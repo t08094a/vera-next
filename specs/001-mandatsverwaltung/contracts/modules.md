@@ -38,7 +38,8 @@ ProtectionContext(String dataType, String documentId)
 ```text
 ChangeLog
   void record(ChangeRecord record)   // nur innerhalb einer laufenden Transaktion (MANDATORY)
-ChangeRecord(UserId actor, String subjectType, UUID subjectId, ChangeAction action,
+ChangeRecord(ChangeActor actor,          // Benutzer oder SYSTEM
+             String subjectType, UUID subjectId, ChangeAction action,
              List<FieldChange> changes, Instant occurredAt)
 FieldChange(String field, String oldValue, String newValue)       // toString() ohne Werte
 
@@ -78,13 +79,15 @@ UsageLimiter                                       // FR-056
   void consume(UserId user, UsageKind kind)        // wirft bei überschrittener Grenze
 ```
 
-Anlage, Änderung und Archivierung rufen `consume` innerhalb ihrer Transaktion auf; speichert
+Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Löschung und Widerspruch rufen `consume` innerhalb ihrer Transaktion auf; speichert
 nichts, zählt nichts. Die Schnittstelle liegt in `shared`, die Umsetzung in `web`.
 
 ## `mandate`
 
 Keine Java-API für andere Module; Zugang nur über HTTP. Jeder Datenzugriff filtert nach
-`ownerId` des angemeldeten Benutzers. Es gibt keine Löschoperation.
+`ownerId` des angemeldeten Benutzers. Gelöscht werden nur Fehlanlagen und widersprochene Mandate durch
+Entfernen des Inhalts (FR-066 bis FR-068). Ein
+zeitgesteuerter Lauf im Modul speichert fällige Archivierungen (FR-065).
 
 ## Ereignisse
 

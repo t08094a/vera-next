@@ -56,17 +56,20 @@ Testdaten sind frei erfunden zu wählen, z. B. IBAN `DE89370400440532013000`.
 | 3 | Abmelden, „Zurück“ im Browser | keine Mandatsdaten, Anmeldeseite | FR-004, FR-032 |
 | 4 | Im selben Browser dreimal falsches Passwort, sofort richtiges, nach 30 s erneut | erst abgewiesen, dann Passkey-Abfrage; Hinweis auf Fehlversuche | FR-003, FR-053 |
 | 5 | Mandat anlegen | fünfstellige Nummer, Summe neu korrekt, alt `0,00` | US2 |
-| 6 | Speichern mit fehlendem Pflichtfeld und falscher IBAN | Feldfehler, nichts angelegt, Eingaben bleiben | FR-022 |
+| 6 | Mit Einzugsermächtigung speichern, dabei ein Pflichtfeld leer lassen und eine falsche IBAN eingeben; danach ein Mandat ohne Einzugsermächtigung anlegen | erst Feldfehler, nichts angelegt, Eingaben bleiben; dann Anlage ohne Bankverbindung | FR-022, FR-070 |
 | 7 | Einen Betrag um 5.000 erhöhen | alt = bisherige Summe, neu = alt + 5.000 | US4 |
 | 8 | In zwei Tabs bearbeiten und nacheinander speichern | zweite Speicherung wird abgewiesen | FR-026 |
 | 9 | Als `obmann.b` (anderes Browserprofil) den Link aus Schritt 5 öffnen | gleiche Antwort wie bei erfundener ID | US3, SC-005 |
-| 10 | Mandat als A archivieren | gekennzeichnet, nicht bearbeitbar, kein Löschen | US5 |
+| 10 | Als A Kündigung mit Eingang heute erfassen, ändern, zurücknehmen; dann mit Eingang 30.09. des Vorjahres erfassen | zuerst Vertragsende nach Stichtag, änderbar, widerrufbar; danach nach Warnung sofort archiviert, nicht bearbeitbar, kein Löschen | US5, FR-063 bis FR-065 |
 | 11 | `security_events` ansehen | je Listenabruf und geöffnetem Mandat ein Lesezugriff ohne Mandatsdaten | FR-045 |
 | 12 | Unter „Konto“ Passwort ändern | erst erneute Anmeldung, dann Angebot, andere Sitzungen zu beenden | US6 |
 | 13 | Zweite Sitzung eröffnen und aus der ersten beenden | nächste Anfrage der zweiten führt zur Anmeldung | FR-052 |
 | 14 | Abmelden, mit Passwort und Ersatzcode anmelden | gelingt einmal; derselbe Code danach abgewiesen | US1 |
 | 15 | Am selben Tag ein 11. Mandat anlegen; eine 21. Änderung speichern | abgewiesen, nichts gespeichert, Ereignis protokolliert | FR-056 |
 | 16 | Dreimal falsches Passwort in einem privaten Fenster, dann im bekannten Browser anmelden; im zweiten privaten Fenster sofort versuchen | bekannter Browser gelingt sofort, zweites Fenster wird abgewiesen | FR-003, FR-062 |
+| 17 | Neues Mandat anlegen, als Fehlanlage löschen, alten Link öffnen | nicht in der Liste, Antwort wie bei erfundener ID, Protokolleintrag mit Werten, Nummer nicht erneut vergeben | US7, FR-066, FR-067 |
+| 18 | Neues Mandat anlegen und einen Widerspruch mit Eingang heute erfassen | wie Schritt 17; Protokolleintrag `OBJECTED` mit Eingangsdatum | US7, FR-068 |
+| 19 | Ausschluss wegen Nichtzahlung mit Wirksamkeit heute erfassen und zurücknehmen | „ausgeschlossen zum …“, bis 31.12. aktiv und änderbar, Rücknahme möglich | US5, FR-069 |
 
 ## Daten kontrollieren
 
@@ -75,7 +78,8 @@ docker compose exec mongodb mongosh    # Anmeldung mit dem Root-Benutzer aus .en
 ```
 
 Erwartet: `mandates.content` und `change_log.changes` sind unlesbar (verschlüsselt); zu jeder
-Anlage, Änderung und Archivierung gibt es einen Eintrag; Zugriff aus Schritt 9 steht als
+Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Archivierung, Löschung und Widerspruch gibt es
+einen Eintrag; Zugriff aus Schritt 9 steht als
 `MANDATE_NOT_ACCESSIBLE` in `security_events`. In `docker compose logs app` kommt weder die
 IBAN noch der Name des Versicherungsnehmers vor.
 

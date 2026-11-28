@@ -1,6 +1,6 @@
 # Prüfung: Wann müssen archivierte Mandate gelöscht werden?
 
-**Stand**: 2026-11-28 · **Rechtsraum**: Deutschland (angenommen) · **Verantwortlich**: Geschäftsführer
+**Stand**: 2026-11-28 · **Rechtsraum**: Deutschland · **Verantwortlich**: Geschäftsführer
 
 Dies ist eine technische Vorprüfung, **keine Rechtsberatung**. Vor dem Produktivbetrieb ist sie
 durch Datenschutzbeauftragte oder eine Anwaltskanzlei zu bestätigen.
@@ -15,10 +15,12 @@ durch Datenschutzbeauftragte oder eine Anwaltskanzlei zu bestätigen.
 3. Längste regelmäßige Frist ist **10 Jahre**. Sie beginnt **nicht mit der Archivierung**,
    sondern mit dem Schluss des Kalenderjahres, in dem der letzte aufbewahrungspflichtige
    Eintrag oder Beleg entstanden ist.
-4. Faustformel: Ist **X** das Jahr dieses letzten Eintrags, endet die Frist am 31.12. des
-   Jahres X+10; zu löschen ist ab dem 1.1. des Jahres **X+11**. Beispiel: Archivierung und
-   letzter Beleg 2030 → Löschung ab 1.1.2041.
-5. Die 10 Jahre gelten **nicht pauschal für das ganze Mandat**, sondern nur für die
+4. Festlegung für VERA (2026-11-28): **X** ist das Jahr des Vertragsendes; archiviert wird zu
+   Beginn des Jahres X+1, danach entstehen keine Belege (vgl. K4).
+5. Faustformel: Ist **X** dieses Jahr, endet die Frist am 31.12. des
+   Jahres X+10; zu löschen ist ab dem 1.1. des Jahres **X+11**. Beispiel: Vertragsende
+   31.12.2030, Archivierung 1.1.2031 → Löschung ab 1.1.2041.
+6. Die 10 Jahre gelten **nicht pauschal für das ganze Mandat**, sondern nur für die
    aufbewahrungspflichtigen Unterlagen und Angaben.
 
 ## Fristen
@@ -42,7 +44,7 @@ Eigene Einschätzung, zu bestätigen.
 | Angaben | Aufbewahrung | Begründung |
 |---------|--------------|------------|
 | Name und Anschrift des Versicherungsnehmers, Versicherungssummen, Mandatsnummer (sofern sie die Versicherungsscheinnummer ist) | 10 Jahre | Pflichtinhalt der Aufzeichnungen zur Feuerschutzsteuer (§ 9 Abs. 1 FeuerschStG), damit Aufzeichnungen nach § 147 Abs. 1 Nr. 1 AO |
-| Bankverbindung | 10 Jahre, soweit Teil von Buchungsbelegen | das Stammdatenfeld allein ist kein Beleg |
+| Bankverbindung (nur bei Einzugsermächtigung erfasst) | 10 Jahre, soweit Teil von Buchungsbelegen | das Stammdatenfeld allein ist kein Beleg |
 | Vertrauensperson, Kontaktdaten, Bemerkungen, Mitglied seit, optierend | keine Pflicht erkennbar | löschen, sobald nicht mehr erforderlich; als Anhalt spätestens nach Ablauf der regelmäßigen Verjährung (Jahr X+4), falls nichts anderes begründet ist |
 
 Daten, die nur noch wegen Aufbewahrungspflichten vorliegen, sind in der Verarbeitung
@@ -50,23 +52,55 @@ einzuschränken. So verlangen es auch die Verhaltensregeln der Versicherungswirt
 (Art. 24b, Stand 29.06.2018; gelten nur für beigetretene Unternehmen), die außerdem eine
 Prüfung auf Löschbedarf **mindestens jährlich** vorsehen.
 
-## Zu klären
+## Angaben zur Organisation
 
-| Nr. | Frage | Wirkung |
+| Angabe | Inhalt | Quelle |
+|--------|--------|--------|
+| Rechtsform | kleinerer Versicherungsverein auf Gegenseitigkeit (§ 210 VAG) | Satzung § 1 in der Fassung von 2022 |
+| Aufsicht | Regierung von Mittelfranken | Impressum; Satzung § 1 |
+| Geschäftsjahr | Kalenderjahr | Satzung § 4 |
+| Aufbewahrungsfristen der Satzung | keine gefunden | Satzung einschließlich Änderungen von 2022 |
+| Eigene Aussage zur Löschung | Aufbewahrung nach HGB, **Löschung nach Fristablauf** | Datenschutzerklärung der Website |
+
+## Beantwortete Fragen
+
+| Nr. | Frage | Antwort |
 |-----|-------|---------|
-| D1 | Ist VERA das führende System für diese Aufzeichnungen oder hält es nur eine Kopie? | Bei einer Kopie rechtfertigen die Fristen die Speicherung in VERA nicht; dann früher löschen. Ist VERA führend, braucht die Finanzbehörde maschinellen Zugriff (§ 147 Abs. 6 AO), den die Spec nicht vorsieht |
-| D2 | Bedeutet Archivierung das Ende des Versicherungsverhältnisses? Gibt es danach noch Belege (z. B. Schadenfälle)? | bestimmt das Jahr X, das VERA derzeit nicht erfasst |
-| D3 | Unterliegt die Organisation der Aufsicht nach § 1 Abs. 1 VAG, oder ist sie nach § 5 VAG freigestellt? | 8 oder 10 Jahre für Buchungsbelege |
-| D4 | Gibt es satzungsmäßige oder vertragliche Aufbewahrungsfristen? | Einschränkung statt Löschung möglich (§ 35 Abs. 3 BDSG) |
-| D5 | Welche Fristen gelten für Änderungsprotokoll, Sicherheitsereignisse, Lesezugriffe und Sicherungen? | alle enthalten personenbezogene Daten; nicht Teil dieser Prüfung |
+| D1 | Führendes System? | Ja. Ein maschineller Zugriff der Finanzbehörde ist nicht vorgesehen (Entscheidung 2026-11-28) |
+| D2 | Fristbeginn? | Ende des Jahres des Vertragsendes; in VERA enden Kündigungen zum 31.12., ein Ausschluss wegen Nichtzahlung auch unterjährig |
+| D3 | Aufsicht oder Freistellung? | Unter Aufsicht; ein Hinweis auf eine Freistellung nach § 5 VAG wurde nicht gefunden. Damit 10 Jahre für Buchungsbelege |
+| D4 | Satzungsmäßige Fristen? | Keine in der Satzung. Sonstige Verträge wurden nicht geprüft |
+| D5 | Fristen für Protokolle und Sicherungen? | Keine; das Änderungsprotokoll wird nicht gelöscht (Entscheidung 2026-11-28) |
 
-## Widersprüche zur Spec
+## Offene Rechtsrisiken
 
-- FR-029 („keine Möglichkeit, Mandate zu löschen“) und die Vorgabe „Mandate werden nie
-  gelöscht“ lassen keine Löschung nach Fristablauf zu.
-- Archivierte Mandate bleiben für den Obmann vollständig einsehbar (FR-028). Das passt nicht
-  zur Einschränkung der Verarbeitung, sobald nur noch die Aufbewahrungspflicht besteht.
-- Der Schlüssel muss mindestens so lange verfügbar bleiben wie die Daten (vgl. R-10).
+Diese Punkte lassen sich nicht durch eine Risikoakzeptanz erledigen.
+
+| Nr. | Punkt | Empfehlung |
+|-----|-------|------------|
+| K1 | Ein dauerhaftes Änderungsprotokoll mit Name, Anschrift und Bankverbindung widerspricht der Speicherbegrenzung (Art. 5 Abs. 1 Buchst. e) und Löschpflicht (Art. 17 DSGVO) sowie der eigenen Datenschutzerklärung. Auch die automatische Löschung der Mandate liefe leer | nach Fristablauf Werte entfernen; wer, wann und welches Feld bleiben |
+| K2 | Bei einer Außenprüfung kann die Finanzbehörde für Unterlagen aus einem DV-System Einsicht, Auswertung oder Überlassung verlangen (§ 147 Abs. 6 AO); die Daten müssen maschinell auswertbar sein (Abs. 2 Nr. 2) | mit Steuerberatung klären; ein Datenexport durch den Betreiber auf Anforderung könnte genügen |
+| K3 | Von den Beendigungen durch den Verein bildet VERA nur den Ausschluss wegen Nichtzahlung ab (Satzung § 9 Nr. 1), nicht die übrigen Ausschlussgründe, die Kündigung durch den Verein (§ 14) und den Übergang auf die Erben (§ 11). Die Kündigung ist laut § 8 an die Geschäftsführung zu richten; VERA lässt auch den früheren Eingang beim Obmann zählen. Das Widerspruchsrecht der Produktinformation (14 Tage ab Aushändigung) deckt VERA nur ab, soweit der Widerspruch binnen 20 Tagen ab Anlage erfasst wird | Regeln mit der Satzung abgleichen |
+| K4 | Satzung § 35: Der Jahresbeitrag wird zum Jahresende nachträglich festgesetzt. Belege zum letzten Versicherungsjahr können also im Folgejahr entstehen | klären; dann beginnt die Frist ein Jahr später |
+
+## Folgen für die Spec
+
+Am 2026-11-28 angepasst: Aufbewahrungspflichtige Angaben werden nicht vor Fristablauf gelöscht
+(ersetzt „Mandate werden nie gelöscht“). Feature 001 löscht nur Fehlanlagen und
+widersprochene Mandate binnen 20 Tagen nach der Anlage; deren Werte bleiben im
+Änderungsprotokoll. Bei einem Widerspruch kommt kein Vertrag zustande, die dauerhafte
+Speicherung dieser Werte verschärft K1.
+
+Entscheidung vom 2026-11-28: Nach Ablauf der Frist wird **automatisch** gelöscht (eigenes
+Feature). Voraussetzungen dafür sind ein eindeutig erfasster Fristbeginn und eine Löschsperre
+für Hinderungsgründe, weil eine Löschung nicht rückgängig zu machen ist.
+
+Offen bis zum eigenen Feature zur Aufbewahrung und Löschung:
+
+- Die Anwendung kann weder fällige Daten löschen noch die Verarbeitung einschränken; dafür
+  braucht es ein Übergangsverfahren.
+- Der Schlüssel muss dauerhaft verfügbar bleiben, weil das Änderungsprotokoll nicht gelöscht
+  wird (vgl. R-10).
 
 ## Quellen
 
@@ -79,3 +113,5 @@ Abgerufen am 2026-11-28.
 - VAG [§ 1](https://www.gesetze-im-internet.de/vag_2016/__1.html), [§ 5](https://www.gesetze-im-internet.de/vag_2016/__5.html)
 - DSGVO [Art. 5](https://dsgvo-gesetz.de/art-5-dsgvo/), [Art. 17](https://dsgvo-gesetz.de/art-17-dsgvo/) (nichtamtliche Wiedergabe)
 - [GDV-Verhaltensregeln, Stand 29.06.2018](https://www.gdv.de/resource/blob/90408/c391b1dd04b41448fdb99918ce6d03bf/download-code-of-conduct-data.pdf); ob eine neuere Fassung besteht, wurde nicht geprüft
+- Produktinformation des Vereins (vom Auftraggeber bereitgestellte PDF-Datei, nicht im Repository); sie enthält keine Angaben zu Datenschutz, Aufbewahrung oder Löschung
+- Versicherungsverein für Brandfälle Buchheim VVaG: [Satzung](https://versicherungsverein-buchheim.de/wp-content/uploads/2023/03/Satzung-inkl.aenderungen2023.pdf), [Impressum](https://versicherungsverein-buchheim.de/impressum/), [Datenschutzerklärung](https://versicherungsverein-buchheim.de/datenschutzerklaerung/)

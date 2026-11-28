@@ -60,6 +60,9 @@ Passwörter werden unverändert gesendet. „Passwort anzeigen“ ist möglich.
   Feld; Eingaben bleiben erhalten.
 - Beträge: Eingabe und Anzeige im deutschen Format (`1.234,50`), Übertragung als `1234.50`,
   ohne Gleitkommarechnung. Mehrdeutige Eingaben werden als Fehler angezeigt, nicht geraten.
+- „Einzugsermächtigung“: Ja/Nein, Voreinstellung Ja. Bankverbindungsfelder erscheinen nur
+  bei Ja; beim Wechsel auf Nein weist das Formular darauf hin, dass die gespeicherte
+  Bankverbindung beim Speichern entfernt wird.
 - IBAN: Gruppierungsleerzeichen werden vor dem Senden entfernt, Buchstaben großgeschrieben.
 - Mandatsnummer, Summe neu und Summe alt werden nur angezeigt.
 - „Optierend“: drei Auswahlmöglichkeiten (keine Angabe, Ja, Nein).
@@ -67,7 +70,19 @@ Passwörter werden unverändert gesendet. „Passwort anzeigen“ ist möglich.
   des Sendens gesperrt.
 - `STALE_VERSION`: Hinweis auf zwischenzeitliche Änderung und Angebot, neu zu laden; die
   eigenen Eingaben werden nicht automatisch gespeichert.
-- Archivieren nur nach Bestätigungsdialog mit Hinweis, dass es endgültig ist.
+- Kündigen: Eingangsdatum erfassen (bei Eingang ab 1.10. zusätzlich Auswahl
+  „außerordentlich wegen Todesfalls“), Vertragsende vom Server anzeigen, dann bestätigen. Wird
+  sofort archiviert, sagt der Dialog das ausdrücklich und nennt es endgültig.
+- „Ausschluss wegen Nichtzahlung“: eigenes Datumsfeld „wirksam zum (laut Bescheid)“, danach
+  Vertragsende und Zeitpunkt der Archivierung anzeigen und bestätigen.
+- Am Feld für das Eingangsdatum steht: „frühester Eingang beim Obmann oder bei der
+  Geschäftsstelle“.
+- Beendete Mandate zeigen in Liste und Ansicht „gekündigt zum TT.MM.JJJJ“ bzw.
+  „ausgeschlossen zum TT.MM.JJJJ“; die Ansicht bietet bis zur Archivierung Bearbeiten und
+  „Kündigung zurücknehmen“ bzw. „Ausschluss zurücknehmen“ (mit Bestätigung).
+- „Als Fehlanlage löschen“ und „Widerspruch“ nur, solange `deletableUntil` gesetzt ist.
+  „Widerspruch“ erfasst das Eingangsdatum. Beide Bestätigungsdialoge nennen Mandatsnummer,
+  Frist und Unwiderruflichkeit. Es gibt keine Schaltfläche zum Archivieren.
 - Archivierte Mandate sind deutlich gekennzeichnet und haben keine Bearbeiten-Schaltfläche.
 
 ## Sitzung und Datenschutz (FR-004, FR-032)
