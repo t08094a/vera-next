@@ -1,0 +1,87 @@
+# UI-Vertrag (React)
+
+Oberfläche auf Deutsch, nutzbar an Arbeitsplatz- und Mobilgeräten. Daten kommen
+ausschließlich über [openapi.yaml](openapi.yaml). Das Frontend entscheidet nie über
+Berechtigungen; es bildet nur ab, was der Server zulässt.
+
+## Routen
+
+| Route | Inhalt | Anmeldeschritt |
+|-------|--------|----------------|
+| `/anmelden` | Benutzerkennung und Passwort | `ANONYMOUS` |
+| `/erstanmeldung/passwort` | eigenes Passwort festlegen | `PASSWORD_CHANGE` |
+| `/erstanmeldung/passkey` | Passkey registrieren, Ersatzcodes sichern | `PASSKEY_ENROLLMENT` |
+| `/anmelden/zweiter-faktor` | Passkey, ersatzweise Ersatzcode | `SECOND_FACTOR` |
+| `/mandate` | Hinweis zur letzten Anmeldung, Liste, Umschalter aktiv/archiviert, „Neues Mandat“ | `AUTHENTICATED` |
+| `/mandate/neu` | Anlageformular | `AUTHENTICATED` |
+| `/mandate/:id` | Detailansicht | `AUTHENTICATED` |
+| `/mandate/:id/bearbeiten` | Bearbeitungsformular (nur aktiv) | `AUTHENTICATED` |
+| `/konto` | Passwort, Passkeys, Ersatzcodes, Sitzungen | `AUTHENTICATED` |
+
+Passt die Route nicht zum Anmeldeschritt, wird zur passenden Seite umgeleitet. Links
+enthalten nur die zufällige Mandats-ID (FR-014). „Abmelden“ ist auf jeder Seite nach der
+Anmeldung sichtbar.
+
+## Passwortmanager und Passkeys (FR-008, FR-001)
+
+Echte `<form>`-Elemente mit Absende-Schaltfläche; Einfügen wird nirgends blockiert.
+
+| Feld | `autocomplete` |
+|------|----------------|
+| Benutzerkennung | `username` |
+| Passwort bei Anmeldung, aktuelles Passwort | `current-password` |
+| Neues Passwort | `new-password`, `minlength="15"`, `maxlength="128"` |
+| Seiten mit neuem Passwort | zusätzlich verstecktes Feld `username` |
+| Ersatzcode | `one-time-code` |
+
+Passwörter werden unverändert gesendet. „Passwort anzeigen“ ist möglich.
+
+- Passkeys über die Browser-Schnittstelle WebAuthn; Registrierung und Nutzung nur nach
+  ausdrücklichem Klick.
+- Bei der Registrierung wird ein Name vergeben; ein zweiter Passkey wird empfohlen.
+- Fehlt die Browser-Unterstützung oder wird abgebrochen: verständlicher Hinweis, erneuter
+  Versuch oder Ersatzcode.
+- Ersatzcodes werden gruppiert angezeigt, ohne Gruppierung gesendet, lassen sich kopieren;
+  „Weiter“ erst nach Bestätigung, dass sie gesichert sind.
+
+## Zugang verwalten (FR-049 bis FR-053)
+
+- Vor Änderungen an Passwort, Passkeys oder Ersatzcodes wird die erneute Anmeldung mit beiden
+  Faktoren verlangt (gilt 5 Minuten); zum Beenden von Sitzungen genügt ein Faktor.
+- Der letzte Passkey hat keine Entfernen-Möglichkeit.
+- Nach Änderung von Passwort oder Passkeys wird „Andere Sitzungen beenden“ angeboten.
+- Der Hinweis nach der Anmeldung nennt vorherige Anmeldung und Fehlversuche seither.
+
+## Formulare
+
+- Alle Mandatsfelder und das Formular tragen `autocomplete="off"` (FR-032); Browser befolgen
+  das nicht in jedem Fall. Die Anmeldefelder oben sind ausgenommen.
+- Pflichtfelder sind gekennzeichnet. Serverfehler (`errors[].field` und `code`) erscheinen am
+  Feld; Eingaben bleiben erhalten.
+- Beträge: Eingabe und Anzeige im deutschen Format (`1.234,50`), Übertragung als `1234.50`,
+  ohne Gleitkommarechnung. Mehrdeutige Eingaben werden als Fehler angezeigt, nicht geraten.
+- IBAN: Gruppierungsleerzeichen werden vor dem Senden entfernt, Buchstaben großgeschrieben.
+- Mandatsnummer, Summe neu und Summe alt werden nur angezeigt.
+- „Optierend“: drei Auswahlmöglichkeiten (keine Angabe, Ja, Nein).
+- `creationRequestId` entsteht beim Öffnen des Anlageformulars; die Schaltfläche ist während
+  des Sendens gesperrt.
+- `STALE_VERSION`: Hinweis auf zwischenzeitliche Änderung und Angebot, neu zu laden; die
+  eigenen Eingaben werden nicht automatisch gespeichert.
+- Archivieren nur nach Bestätigungsdialog mit Hinweis, dass es endgültig ist.
+- Archivierte Mandate sind deutlich gekennzeichnet und haben keine Bearbeiten-Schaltfläche.
+
+## Sitzung und Datenschutz (FR-004, FR-032)
+
+- Inaktivität heißt: keine Benutzereingabe (FR-004).
+- Bei Aktivität höchstens einmal je Minute `GET /api/auth/session`; so beendet reines Tippen
+  die Sitzung nicht.
+- Nach 15 Minuten ohne Aktivität, bei `401` oder beim Abmelden: Zustand verwerfen und per
+  vollständigem Seitenwechsel zu `/anmelden`.
+- Bei `pageshow` mit `persisted = true` (Zurück-Navigation) wird die Seite neu geladen.
+- Das Geräte-Cookie setzt und liest nur der Server; es bleibt beim Abmelden bestehen. Die
+  Anmeldeseite weist darauf hin, dass dieses technisch notwendige Cookie gesetzt wird.
+- Während einer Wartezeit erscheint dieselbe neutrale Meldung wie bei falschen Angaben, mit
+  dem allgemeinen Hinweis, es später erneut zu versuchen.
+- Keine Mandatsdaten, Passwörter oder Codes in `localStorage`, `sessionStorage`, IndexedDB,
+  URLs oder Konsolenausgaben. Kein Service Worker.
+- Keine externen Skripte, Schriften oder Analysedienste; kein `dangerouslySetInnerHTML`.
