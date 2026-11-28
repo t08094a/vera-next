@@ -1,0 +1,103 @@
+# Quickstart: Mandatsverwaltung prüfen
+
+Diese Anleitung beschreibt den Zielzustand. Die Befehle funktionieren, sobald die Aufgaben
+der Implementierung umgesetzt sind.
+
+## Voraussetzungen
+
+- Docker mit Compose
+- Für die Entwicklung zusätzlich JDK 25 und Node 24 LTS (Gradle kommt über den Wrapper)
+- Browser mit Passkey-Unterstützung; lokal über `http://localhost` (nicht über eine IP-Adresse)
+
+## Einrichten
+
+```bash
+./gradlew -p backend generateLocalSecrets   # erzeugt .env (nicht versioniert):
+                                            # Datenbankpasswörter, Schlüsselsatz, Startpasswort
+```
+
+## Variante A – alles im Container
+
+```bash
+docker compose --profile app up --build     # Image-Ziel „local“, http://localhost:8080
+```
+
+## Variante B – Entwicklung
+
+```bash
+docker compose up -d mongodb
+./gradlew -p backend bootRunLocal                                      # :8080, mit localDev
+npm --prefix frontend ci
+npm --prefix frontend run dev                                          # :5173
+```
+
+Das Profil `local` legt die Konten `obmann.a` und `obmann.b` an. Das Startpasswort steht in
+`.env` (`VERA_SEED_START_PASSWORD`) und ist 7 Tage gültig.
+
+## Automatische Prüfungen
+
+```bash
+./gradlew -p backend check          # Format, Analyse, Javadoc, Modulgrenzen, Tests (braucht Docker)
+npm --prefix frontend run check     # Format, Lint, Typen, Doku-Lint, Unit-Tests
+npm --prefix frontend run e2e       # Playwright gegen die laufende Anwendung (Variante A)
+./gradlew -p backend performanceTest   # SC-004 mit 1.000 Mandaten
+```
+
+Erwartet: alle Befehle enden ohne Fehler.
+
+## Manuelle Abnahme
+
+Testdaten sind frei erfunden zu wählen, z. B. IBAN `DE89370400440532013000`.
+
+| # | Schritt | Erwartung | Bezug |
+|---|---------|-----------|-------|
+| 1 | Als `obmann.a` mit Startpasswort anmelden | Passwortwechsel wird erzwungen; 14 Zeichen werden abgewiesen | US1, FR-005/006 |
+| 2 | Passwort mit Passwortmanager erzeugen, Passkey registrieren, Ersatzcodes sichern | 10 Ersatzcodes, danach leere Liste | US1 |
+| 3 | Abmelden, „Zurück“ im Browser | keine Mandatsdaten, Anmeldeseite | FR-004, FR-032 |
+| 4 | Im selben Browser dreimal falsches Passwort, sofort richtiges, nach 30 s erneut | erst abgewiesen, dann Passkey-Abfrage; Hinweis auf Fehlversuche | FR-003, FR-053 |
+| 5 | Mandat anlegen | fünfstellige Nummer, Summe neu korrekt, alt `0,00` | US2 |
+| 6 | Speichern mit fehlendem Pflichtfeld und falscher IBAN | Feldfehler, nichts angelegt, Eingaben bleiben | FR-022 |
+| 7 | Einen Betrag um 5.000 erhöhen | alt = bisherige Summe, neu = alt + 5.000 | US4 |
+| 8 | In zwei Tabs bearbeiten und nacheinander speichern | zweite Speicherung wird abgewiesen | FR-026 |
+| 9 | Als `obmann.b` (anderes Browserprofil) den Link aus Schritt 5 öffnen | gleiche Antwort wie bei erfundener ID | US3, SC-005 |
+| 10 | Mandat als A archivieren | gekennzeichnet, nicht bearbeitbar, kein Löschen | US5 |
+| 11 | `security_events` ansehen | je Listenabruf und geöffnetem Mandat ein Lesezugriff ohne Mandatsdaten | FR-045 |
+| 12 | Unter „Konto“ Passwort ändern | erst erneute Anmeldung, dann Angebot, andere Sitzungen zu beenden | US6 |
+| 13 | Zweite Sitzung eröffnen und aus der ersten beenden | nächste Anfrage der zweiten führt zur Anmeldung | FR-052 |
+| 14 | Abmelden, mit Passwort und Ersatzcode anmelden | gelingt einmal; derselbe Code danach abgewiesen | US1 |
+| 15 | Am selben Tag ein 11. Mandat anlegen; eine 21. Änderung speichern | abgewiesen, nichts gespeichert, Ereignis protokolliert | FR-056 |
+| 16 | Dreimal falsches Passwort in einem privaten Fenster, dann im bekannten Browser anmelden; im zweiten privaten Fenster sofort versuchen | bekannter Browser gelingt sofort, zweites Fenster wird abgewiesen | FR-003, FR-062 |
+
+## Daten kontrollieren
+
+```bash
+docker compose exec mongodb mongosh    # Anmeldung mit dem Root-Benutzer aus .env
+```
+
+Erwartet: `mandates.content` und `change_log.changes` sind unlesbar (verschlüsselt); zu jeder
+Anlage, Änderung und Archivierung gibt es einen Eintrag; Zugriff aus Schritt 9 steht als
+`MANDATE_NOT_ACCESSIBLE` in `security_events`. In `docker compose logs app` kommt weder die
+IBAN noch der Name des Versicherungsnehmers vor.
+
+## Online betreiben (AWS, Google Cloud, Azure)
+
+Dasselbe Image ohne Profil `local` in einem Containerdienst starten. Je Organisation eine
+eigene Instanz.
+
+| Einstellung | Inhalt |
+|-------------|--------|
+| `SPRING_MONGODB_URI` | Atlas-Verbindung mit TLS und X.509-Clientzertifikat; Benutzer mit der Anwendungsrolle aus `deploy/mongodb/` |
+| Clientzertifikat | aus dem Secret-Dienst, mit Ablaufdatum und Wechselplan |
+| `VERA_PUBLIC_ORIGIN` | eigener Hostname der Instanz (Passkeys sind daran gebunden) |
+| `VERA_ENCRYPTION_KEYSET` | eigener Schlüsselsatz je Instanz, aus dem Secret-Dienst; sicher sichern, ohne ihn sind die Daten verloren |
+
+Außerdem nötig: TLS am Load Balancer mit Weitergabe der Client-Adresse, ausgehender Zugriff
+auf `api.pwnedpasswords.com` (sonst keine weiteren Ziele außer der Datenbank),
+Weiterleitung der Protokolle an ein getrenntes System (FR-061), TLS 1.2 oder 1.3,
+Weiterleitung von HTTP nur für Seiten, nicht für `/api`. Verpflichtend sind außerdem eine Ratenbegrenzung je
+Quelladresse für `/api/auth/**` (FR-047), Speicherverschlüsselung (FR-030) und eine tägliche
+verschlüsselte Sicherung mit halbjährlich erprobter Wiederherstellung (FR-041).
+Prüfung auf Bereitschaft: `/actuator/health/readiness`.
+
+**Noch nicht möglich**: Produktive Obmann-Konten kann derzeit kein Feature anlegen. Vor dem
+Produktivbetrieb sind außerdem die Nachweise nach [asvs-level2.md](asvs-level2.md) zu führen.
