@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Mandatsverwaltung für Obmänner
+# Specification Quality Checklist: Mandatsverwaltung für Vertrauenspersonen
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-11-27

@@ -19,7 +19,7 @@ einfache Hosting erschwert.
 ## Folgen
 
 - Der zweite Faktor ist phishing-resistent; Ersatzcodes sind es nicht.
-- Jeder Obmann braucht ein passkey-fähiges Gerät.
+- Jede Vertrauensperson braucht ein passkey-fähiges Gerät.
 - Passkeys sind an den Hostnamen der Instanz gebunden.
 - Eigene MongoDB-Speicherung für Passkeys nötig.
 - Verworfen: TOTP; Passkey ohne Passwort; ASVS Stufe 3.

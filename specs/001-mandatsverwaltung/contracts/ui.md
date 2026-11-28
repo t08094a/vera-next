@@ -63,6 +63,8 @@ Passwörter werden unverändert gesendet. „Passwort anzeigen“ ist möglich.
 - „Einzugsermächtigung“: Ja/Nein, Voreinstellung Ja. Bankverbindungsfelder erscheinen nur
   bei Ja; beim Wechsel auf Nein weist das Formular darauf hin, dass die gespeicherte
   Bankverbindung beim Speichern entfernt wird.
+- „Unterlagen ausgehändigt am“: bearbeitbar, solange `documentsHandoverEditable` gilt; der
+  Hinweis am Feld sagt, dass das Datum nach dem Speichern nicht mehr änderbar ist.
 - IBAN: Gruppierungsleerzeichen werden vor dem Senden entfernt, Buchstaben großgeschrieben.
 - Mandatsnummer, Summe neu und Summe alt werden nur angezeigt.
 - „Optierend“: drei Auswahlmöglichkeiten (keine Angabe, Ja, Nein).
@@ -73,16 +75,20 @@ Passwörter werden unverändert gesendet. „Passwort anzeigen“ ist möglich.
 - Kündigen: Eingangsdatum erfassen (bei Eingang ab 1.10. zusätzlich Auswahl
   „außerordentlich wegen Todesfalls“), Vertragsende vom Server anzeigen, dann bestätigen. Wird
   sofort archiviert, sagt der Dialog das ausdrücklich und nennt es endgültig.
-- „Ausschluss wegen Nichtzahlung“: eigenes Datumsfeld „wirksam zum (laut Bescheid)“, danach
-  Vertragsende und Zeitpunkt der Archivierung anzeigen und bestätigen.
-- Am Feld für das Eingangsdatum steht: „frühester Eingang beim Obmann oder bei der
+- „Ausschluss wegen Nichtzahlung“: eigenes Datumsfeld „wirksam zum (laut Bescheid)“; die Nachfrage
+  (FR-072) nennt Mandatsnummer, Versicherungsnehmer und die Folgen: sofort und endgültig
+  archiviert, keine Änderung oder Rücknahme, Korrektur nur durch Neuanlage mit neuer Nummer.
+- Am Feld für das Eingangsdatum steht: „frühester Eingang bei der Vertrauensperson oder bei der
   Geschäftsstelle“.
-- Beendete Mandate zeigen in Liste und Ansicht „gekündigt zum TT.MM.JJJJ“ bzw.
-  „ausgeschlossen zum TT.MM.JJJJ“; die Ansicht bietet bis zur Archivierung Bearbeiten und
-  „Kündigung zurücknehmen“ bzw. „Ausschluss zurücknehmen“ (mit Bestätigung).
-- „Als Fehlanlage löschen“ und „Widerspruch“ nur, solange `deletableUntil` gesetzt ist.
-  „Widerspruch“ erfasst das Eingangsdatum. Beide Bestätigungsdialoge nennen Mandatsnummer,
-  Frist und Unwiderruflichkeit. Es gibt keine Schaltfläche zum Archivieren.
+- Gekündigte Mandate zeigen in Liste und Ansicht „gekündigt zum TT.MM.JJJJ“ und bieten bis
+  zur Archivierung Bearbeiten und „Kündigung zurücknehmen“ (mit Bestätigung). Ausgeschlossene
+  Mandate zeigen „ausgeschlossen zum TT.MM.JJJJ“.
+- „Als Fehlanlage löschen“ nur, solange `deletableUntil` gesetzt ist; „Widerspruch“ nur,
+  solange `objectionPossibleUntil` gesetzt ist, mit Eingangsdatum. Die Nachfrage (FR-072) nennt
+  Mandatsnummer, Versicherungsnehmer, Frist und die Folgen: unwiderruflich entfernt, auch
+  die Werte im Änderungsprotokoll, keine Wiederherstellung, Nummer wird nicht neu vergeben.
+- Bei Ausschluss, Löschung und Widerspruch ist „Abbrechen“ voreingestellt und reagiert auf die
+  Eingabetaste; bestätigt wird nur mit der eigens beschrifteten Schaltfläche. Es gibt keine Schaltfläche zum Archivieren.
 - Archivierte Mandate sind deutlich gekennzeichnet und haben keine Bearbeiten-Schaltfläche.
 
 ## Sitzung und Datenschutz (FR-004, FR-032)

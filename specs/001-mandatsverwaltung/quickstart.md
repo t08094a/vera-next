@@ -31,7 +31,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev                                          # :5173
 ```
 
-Das Profil `local` legt die Konten `obmann.a` und `obmann.b` an. Das Startpasswort steht in
+Das Profil `local` legt die Konten `vertrauensperson.a` und `vertrauensperson.b` an. Das Startpasswort steht in
 `.env` (`VERA_SEED_START_PASSWORD`) und ist 7 Tage gültig.
 
 ## Automatische Prüfungen
@@ -51,7 +51,7 @@ Testdaten sind frei erfunden zu wählen, z. B. IBAN `DE89370400440532013000`.
 
 | # | Schritt | Erwartung | Bezug |
 |---|---------|-----------|-------|
-| 1 | Als `obmann.a` mit Startpasswort anmelden | Passwortwechsel wird erzwungen; 14 Zeichen werden abgewiesen | US1, FR-005/006 |
+| 1 | Als `vertrauensperson.a` mit Startpasswort anmelden | Passwortwechsel wird erzwungen; 14 Zeichen werden abgewiesen | US1, FR-005/006 |
 | 2 | Passwort mit Passwortmanager erzeugen, Passkey registrieren, Ersatzcodes sichern | 10 Ersatzcodes, danach leere Liste | US1 |
 | 3 | Abmelden, „Zurück“ im Browser | keine Mandatsdaten, Anmeldeseite | FR-004, FR-032 |
 | 4 | Im selben Browser dreimal falsches Passwort, sofort richtiges, nach 30 s erneut | erst abgewiesen, dann Passkey-Abfrage; Hinweis auf Fehlversuche | FR-003, FR-053 |
@@ -59,7 +59,7 @@ Testdaten sind frei erfunden zu wählen, z. B. IBAN `DE89370400440532013000`.
 | 6 | Mit Einzugsermächtigung speichern, dabei ein Pflichtfeld leer lassen und eine falsche IBAN eingeben; danach ein Mandat ohne Einzugsermächtigung anlegen | erst Feldfehler, nichts angelegt, Eingaben bleiben; dann Anlage ohne Bankverbindung | FR-022, FR-070 |
 | 7 | Einen Betrag um 5.000 erhöhen | alt = bisherige Summe, neu = alt + 5.000 | US4 |
 | 8 | In zwei Tabs bearbeiten und nacheinander speichern | zweite Speicherung wird abgewiesen | FR-026 |
-| 9 | Als `obmann.b` (anderes Browserprofil) den Link aus Schritt 5 öffnen | gleiche Antwort wie bei erfundener ID | US3, SC-005 |
+| 9 | Als `vertrauensperson.b` (anderes Browserprofil) den Link aus Schritt 5 öffnen | gleiche Antwort wie bei erfundener ID | US3, SC-005 |
 | 10 | Als A Kündigung mit Eingang heute erfassen, ändern, zurücknehmen; dann mit Eingang 30.09. des Vorjahres erfassen | zuerst Vertragsende nach Stichtag, änderbar, widerrufbar; danach nach Warnung sofort archiviert, nicht bearbeitbar, kein Löschen | US5, FR-063 bis FR-065 |
 | 11 | `security_events` ansehen | je Listenabruf und geöffnetem Mandat ein Lesezugriff ohne Mandatsdaten | FR-045 |
 | 12 | Unter „Konto“ Passwort ändern | erst erneute Anmeldung, dann Angebot, andere Sitzungen zu beenden | US6 |
@@ -67,9 +67,9 @@ Testdaten sind frei erfunden zu wählen, z. B. IBAN `DE89370400440532013000`.
 | 14 | Abmelden, mit Passwort und Ersatzcode anmelden | gelingt einmal; derselbe Code danach abgewiesen | US1 |
 | 15 | Am selben Tag ein 11. Mandat anlegen; eine 21. Änderung speichern | abgewiesen, nichts gespeichert, Ereignis protokolliert | FR-056 |
 | 16 | Dreimal falsches Passwort in einem privaten Fenster, dann im bekannten Browser anmelden; im zweiten privaten Fenster sofort versuchen | bekannter Browser gelingt sofort, zweites Fenster wird abgewiesen | FR-003, FR-062 |
-| 17 | Neues Mandat anlegen, als Fehlanlage löschen, alten Link öffnen | nicht in der Liste, Antwort wie bei erfundener ID, Protokolleintrag mit Werten, Nummer nicht erneut vergeben | US7, FR-066, FR-067 |
-| 18 | Neues Mandat anlegen und einen Widerspruch mit Eingang heute erfassen | wie Schritt 17; Protokolleintrag `OBJECTED` mit Eingangsdatum | US7, FR-068 |
-| 19 | Ausschluss wegen Nichtzahlung mit Wirksamkeit heute erfassen und zurücknehmen | „ausgeschlossen zum …“, bis 31.12. aktiv und änderbar, Rücknahme möglich | US5, FR-069 |
+| 17 | Neues Mandat anlegen, Löschung als Fehlanlage auslösen und zuerst abbrechen, dann bestätigen, alten Link öffnen | Nachfrage nennt die Folgen, Abbruch ändert nichts; danach nicht in der Liste, Antwort wie bei erfundener ID, Protokolleintrag ohne lesbare Werte, Nummer nicht erneut vergeben | US7, FR-066, FR-067 |
+| 18 | Mandat mit Aushändigung heute anlegen und Widerspruch mit Eingang heute erfassen; zweites Mandat mit Aushändigung vor 15 Tagen anlegen, Widerspruch mit Eingang heute versuchen, dann die Aushändigung ändern | erstes wie Schritt 17, Eintrag `OBJECTED` mit beiden Daten; beim zweiten Widerspruch und Änderung abgewiesen | US7, FR-068, FR-071 |
+| 19 | Ausschluss wegen Nichtzahlung mit Wirksamkeit heute erfassen | Nachfrage nennt die Folgen; nach Bestätigung archiviert, nicht bearbeitbar, keine Rücknahme | US5, FR-069 |
 
 ## Daten kontrollieren
 
@@ -80,7 +80,8 @@ docker compose exec mongodb mongosh    # Anmeldung mit dem Root-Benutzer aus .en
 Erwartet: `mandates.content` und `change_log.changes` sind unlesbar (verschlüsselt); zu jeder
 Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Archivierung, Löschung und Widerspruch gibt es
 einen Eintrag; Zugriff aus Schritt 9 steht als
-`MANDATE_NOT_ACCESSIBLE` in `security_events`. In `docker compose logs app` kommt weder die
+`MANDATE_NOT_ACCESSIBLE` in `security_events`; die Mandate aus Schritt 17 und 18 haben weder
+`content` noch `dataKey`. In `docker compose logs app` kommt weder die
 IBAN noch der Name des Versicherungsnehmers vor.
 
 ## Online betreiben (AWS, Google Cloud, Azure)
@@ -103,5 +104,5 @@ Quelladresse für `/api/auth/**` (FR-047), Speicherverschlüsselung (FR-030) und
 verschlüsselte Sicherung mit halbjährlich erprobter Wiederherstellung (FR-041).
 Prüfung auf Bereitschaft: `/actuator/health/readiness`.
 
-**Noch nicht möglich**: Produktive Obmann-Konten kann derzeit kein Feature anlegen. Vor dem
+**Noch nicht möglich**: Produktive Konten von Vertrauenspersonen kann derzeit kein Feature anlegen. Vor dem
 Produktivbetrieb sind außerdem die Nachweise nach [asvs-level2.md](asvs-level2.md) zu führen.

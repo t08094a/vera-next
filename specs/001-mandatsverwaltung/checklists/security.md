@@ -1,4 +1,4 @@
-# Security Checklist: Mandatsverwaltung für Obmänner
+# Security Checklist: Mandatsverwaltung für Vertrauenspersonen
 
 **Purpose**: Qualität der Anforderungen zu Sicherheit und Datenschutz vor `/speckit-tasks` prüfen (Anmeldung, Zugriffsschutz, Verschlüsselung, Protokolle)
 **Created**: 2026-11-27
@@ -18,7 +18,7 @@
 - [ ] CHK006 Ist festgelegt, was bei der Passwortvergabe gilt, wenn die Prüfung auf kompromittierte Passwörter nicht möglich ist? [Edge Case, Spec §FR-006, Gap]
 - [ ] CHK007 Ist „Inaktivität“ so definiert, dass klar ist, ob Eingaben ohne Speichern zählen und was nach Ablauf am Bildschirm sichtbar bleiben darf? [Clarity, Spec §FR-004, §FR-032]
 - [ ] CHK008 Ist gefordert, dass laufende Sitzungen enden, wenn ein Konto gesperrt oder zurückgesetzt wird? [Gap, Spec §Assumptions]
-- [ ] CHK009 Sind gleichzeitige Sitzungen desselben Obmanns ausdrücklich erlaubt, begrenzt oder ausgeschlossen? [Coverage, Gap]
+- [ ] CHK009 Sind gleichzeitige Sitzungen derselben Vertrauensperson ausdrücklich erlaubt, begrenzt oder ausgeschlossen? [Coverage, Gap]
 - [ ] CHK010 Sind Anforderungen gegen massenhafte Anmeldeversuche über viele Konten oder aus einer Quelle definiert, einschließlich der Zuständigkeit (Anwendung oder Plattform)? [Gap, Spec §FR-003, Plan §T13]
 
 ## Zuständigkeit und Zugriffsschutz
@@ -30,7 +30,7 @@
 
 ## Datenschutz und Verschlüsselung
 
-- [ ] CHK015 Ist „personenbezogene Daten“ abschließend definiert, auch für Angaben zum Obmann, Quelladressen und Versicherungssummen? [Ambiguity, Spec §FR-030, §FR-031]
+- [ ] CHK015 Ist „personenbezogene Daten“ abschließend definiert, auch für Angaben zur Vertrauensperson, Quelladressen und Versicherungssummen? [Ambiguity, Spec §FR-030, §FR-031]
 - [ ] CHK016 Ist das Verbot personenbezogener Daten im Protokoll der Sicherheitsereignisse vereinbar mit der Pflicht, Benutzer (und laut Plan Quelladressen) festzuhalten? [Conflict, Spec §FR-031, §FR-037, §SC-008]
 - [ ] CHK017 Deckt die Verschlüsselungsanforderung alle im Datenmodell vorgesehenen Speicherorte ab, einschließlich Konten, Sitzungen und Sicherheitsereignissen? [Consistency, Spec §FR-030, Plan §Threat Model]
 - [ ] CHK018 Sind Anforderungen an Verwaltung, Wechsel, Sicherung und Verlust des Schlüsselsatzes definiert? [Gap, Plan §Risiken]

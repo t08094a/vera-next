@@ -20,7 +20,7 @@ alles unter `internal` ist privat. `ApplicationModules.verify()` prüft das in d
 
 - `UserId`
 - `AuthenticatedUser { UserId id(); }`
-- `Authorities`: Konstanten für Rolle `OBMANN` und die Anmeldefaktoren
+- `Authorities`: Konstanten für Rolle `TRUSTED_PERSON` (Vertrauensperson) und die Anmeldefaktoren
 - Fachliche Ausnahmen: `ResourceNotAccessibleException`, `StateConflictException(code)`,
   `ValidationFailedException(errors)`
 
@@ -28,8 +28,9 @@ alles unter `internal` ist privat. `ApplicationModules.verify()` prüft das in d
 
 ```text
 DataProtector
-  byte[] encrypt(byte[] plaintext, ProtectionContext context)
-  byte[] decrypt(byte[] ciphertext, ProtectionContext context)   // Fehler bei falschem Kontext
+  WrappedDataKey newDataKey()          // je Mandat, mit dem Schlüssel der Organisation verschlüsselt (R20)
+  byte[] encrypt(byte[] plaintext, WrappedDataKey key, ProtectionContext context)
+  byte[] decrypt(byte[] ciphertext, WrappedDataKey key, ProtectionContext context)   // Fehler bei falschem Kontext
 ProtectionContext(String dataType, String documentId)
 ```
 
@@ -40,7 +41,8 @@ ChangeLog
   void record(ChangeRecord record)   // nur innerhalb einer laufenden Transaktion (MANDATORY)
 ChangeRecord(ChangeActor actor,          // Benutzer oder SYSTEM
              String subjectType, UUID subjectId, ChangeAction action,
-             List<FieldChange> changes, Instant occurredAt)
+             List<FieldChange> changes, WrappedDataKey valueKey,
+             Map<String, String> details, Instant occurredAt)   // details nur bei OBJECTED
 FieldChange(String field, String oldValue, String newValue)       // toString() ohne Werte
 
 SecurityEventLog
@@ -69,7 +71,7 @@ Produktivartefakt) und Tests. `SessionTermination` nutzt das Wartungswerkzeug de
 Für beides gibt es bewusst keinen HTTP-Endpunkt.
 
 Zugriffsregel: `/api/auth/**`, `/api/account/**`, `/webauthn/**` und `/login/webauthn` gemäß [openapi.yaml](openapi.yaml); jede andere `/api/**`-Anfrage
-verlangt Rolle `OBMANN` **und** beide Faktoren; alles nicht ausdrücklich Erlaubte wird
+verlangt Rolle `TRUSTED_PERSON` **und** beide Faktoren; alles nicht ausdrücklich Erlaubte wird
 verweigert. `mandate` prüft Rolle und Zuständigkeit zusätzlich selbst am Service.
 
 ## `web`
@@ -86,7 +88,7 @@ nichts, zählt nichts. Die Schnittstelle liegt in `shared`, die Umsetzung in `we
 
 Keine Java-API für andere Module; Zugang nur über HTTP. Jeder Datenzugriff filtert nach
 `ownerId` des angemeldeten Benutzers. Gelöscht werden nur Fehlanlagen und widersprochene Mandate durch
-Entfernen des Inhalts (FR-066 bis FR-068). Ein
+Entfernen von Inhalt und Mandatsschlüssel (FR-066 bis FR-068, R20). Ein
 zeitgesteuerter Lauf im Modul speichert fällige Archivierungen (FR-065).
 
 ## Ereignisse
