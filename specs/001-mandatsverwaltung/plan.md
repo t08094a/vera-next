@@ -15,7 +15,7 @@ protokolliert, und jeder Zugriff ist auf die zuständige Vertrauensperson beschr
 
 ## Technical Context
 
-**Language/Version**: Java 25 (LTS); TypeScript 5.9.3 (`strict`); Node 24 LTS
+**Language/Version**: Java 25 (LTS); TypeScript 5.9.3 (`strict`); Node 26 LTS
 
 **Primary Dependencies**: Spring Boot 4.2.0 (Web, Security, Data MongoDB, Validation, Actuator),
 Spring Modulith 2.2.0, spring-security-webauthn 7.2.0, mongodb-spring-session 4.0.0,

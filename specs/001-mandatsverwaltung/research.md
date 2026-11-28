@@ -15,12 +15,13 @@ Versionen wurden am 2026-11-27 in Maven Central, npm und Docker Hub abgefragt.
 | Build Backend | Gradle 9.9.3 über Wrapper (das lokal installierte Gradle 4.4.1 ist unbrauchbar alt) |
 | Sprache Frontend | TypeScript 5.9.3, `strict` |
 | Frontend | React 19.3, React Router 8.5, Vite 8.4 |
-| Node | 24 LTS |
+| Node | 26 LTS |
 | Datenbank | MongoDB 8.0, Replica Set; online MongoDB Atlas |
 
 **Begründung**: Aktuelle stabile Linien. TypeScript bleibt auf 5.9, weil `openapi-typescript`
-`^5.x` verlangt und `typescript-eslint` TypeScript ab 6.1 nicht unterstützt. Node 24, weil
-`eslint-plugin-jsdoc` mindestens Node 22.22.2 verlangt (lokal vorhanden: 22.22.1).
+`^5.x` verlangt und `typescript-eslint` TypeScript ab 6.1 nicht unterstützt. Node 26, weil
+es die aktive LTS-Linie ist (Node 24 nur noch in Wartung) und `eslint-plugin-jsdoc` mindestens
+Node 22.22.2 verlangt. Die Version steht in `.nvmrc` und `package.json` (`engines`).
 MongoDB 8.0 statt 9.0, weil die ältere Hauptversion bei Hostern breiter verfügbar ist.
 
 **Verworfen**: TypeScript 7 (Werkzeuge noch nicht kompatibel); Thymeleaf (Vorgabe React).
