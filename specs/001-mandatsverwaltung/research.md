@@ -1,4 +1,4 @@
-# Research: Mandatsverwaltung für Obmänner
+# Research: Mandatsverwaltung für Vertrauenspersonen
 
 **Stand**: 2026-11-27 · **Spec**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md)
 
@@ -129,9 +129,10 @@ gebremst); gemeinsame Wartezeit für alle (Aussperren möglich); Schlafen im Anf
 
 **Entscheidung**: Anwendungsseitig mit Google Tink 1.24.0 (AES-256-GCM). Verschlüsselt werden
 der gesamte fachliche Inhalt eines Mandats und die Werte im Änderungsprotokoll. Zusatzdaten (AAD) binden jeden Chiffretext an Datentyp und Dokument-ID.
-Je Organisation (Instanz) gilt **ein** Schlüssel für die Daten aller Obmänner; es gibt keine
-Schlüssel je Obmann (FR-040). Die Trennung zwischen Obmännern leistet allein die
-Zugriffsprüfung (FR-010 bis FR-015). Technisch liegt der Schlüssel in einem Tink-Schlüsselsatz,
+Je Organisation (Instanz) gilt **ein** Schlüssel für die Daten aller Vertrauenspersonen; es gibt keine
+Schlüssel je Vertrauensperson (FR-040). Die Trennung zwischen Vertrauenspersonen leistet allein die
+Zugriffsprüfung (FR-010 bis FR-015). Je Mandat kommt ein Datenschlüssel hinzu, der mit dem
+Schlüssel der Organisation verschlüsselt ist (R20); er dient dem Löschen, nicht der Trennung. Technisch liegt der Schlüssel in einem Tink-Schlüsselsatz,
 der nach einem Wechsel zusätzlich die früheren Schlüssel zum Lesen enthält.
 Der Schlüsselsatz kommt aus Umgebung bzw. Secret-Dienst; ohne ihn startet die Anwendung nicht.
 Rotation über mehrere Schlüssel im Satz: neue Schreibvorgänge nutzen den neuen Schlüssel, alte
@@ -150,7 +151,7 @@ Auswahl einzelner Felder.
 **Folge**: Datenbankseitiges Suchen oder Sortieren nach Inhalten ist nicht möglich. Die Liste
 sortiert nach Mandatsnummer; Suche gehört nicht zum Feature.
 
-**Verworfen**: Schlüssel je Obmann (nicht gewünscht); MongoDB Queryable Encryption/CSFLE (zusätzliche native Bibliothek, Funktionen
+**Verworfen**: Schlüssel je Vertrauensperson (nicht gewünscht); MongoDB Queryable Encryption/CSFLE (zusätzliche native Bibliothek, Funktionen
 teils an Atlas/Enterprise gebunden); eigene JCA-Verschlüsselung (fehleranfällig bei
 Rotation); nur Datenträgerverschlüsselung (schützt nicht gegen Datenbankzugriff).
 
@@ -280,7 +281,8 @@ Start und stündlich) speichert den Statuswechsel je Mandat in einer Transaktion
 Protokolleintrag; er ändert nur Mandate mit passender Version und darf auf mehreren Instanzen
 gleichzeitig laufen. Die Uhr ist injizierbar, damit Stichtage und Jahreswechsel testbar sind.
 Das Vertragsende einer Kündigung berechnet nur der Server aus Eingangsdatum und Art; beim
-Ausschluss wird der Tag aus dem Bescheid erfasst und auf seine Grenzen geprüft.
+Ausschluss wird der Tag aus dem Bescheid erfasst, auf seine Grenzen geprüft und das Mandat
+in derselben Transaktion archiviert.
 
 **Begründung**: Die Sperre gilt pünktlich, auch wenn der Lauf ausfällt oder verspätet ist.
 
@@ -290,7 +292,7 @@ Berechnung in der Oberfläche (zweite Quelle der Regel).
 ## R19 – Löschen bei Fehlanlage und Widerspruch
 
 **Entscheidung** (FR-066 bis FR-068): Der Mandatseintrag erhält den Status `DELETED`, sein Inhalt
-wird in derselben Transaktion wie der Protokolleintrag entfernt. Nummer, Zuständiger und
+und sein Schlüssel (R20) werden in derselben Transaktion wie der Protokolleintrag entfernt. Nummer, Zuständiger und
 `creationRequestId` bleiben. Die Datenbankrolle bleibt ohne `remove` (R9).
 
 **Begründung**: Nummern werden nicht neu vergeben, wiederholtes Absenden bleibt wirkungslos,
@@ -298,6 +300,24 @@ und die Anwendung braucht keine zusätzlichen Rechte.
 
 **Verworfen**: Entfernen des Eintrags (zusätzliches Recht und eigener Merker nötig).
 
-**Folge**: Das Änderungsprotokoll behält die Werte (Entscheidung des Auftraggebers). Fehlanlage
-und Widerspruch unterscheiden sich nur in der protokollierten Vorgangsart und dem
-Eingangsdatum.
+**Folge**: Die Werte im Änderungsprotokoll werden mit dem Schlüssel unlesbar (R20); erhalten
+bleiben Vorgang, Benutzer, Zeitpunkt, Feldnamen und beim Widerspruch die beiden Daten.
+
+## R20 – Schlüssel je Mandat zum Löschen von Protokollwerten
+
+**Entscheidung** (FR-035, FR-067): Jedes Mandat erhält bei der Anlage einen zufälligen
+Datenschlüssel (Tink, AES-256-GCM), der mit dem Schlüssel der Organisation verschlüsselt im
+Mandat liegt (`dataKey`). Mandatsinhalt und Werte seiner Protokolleinträge werden damit
+verschlüsselt. Beim Löschen werden Inhalt und `dataKey` in derselben Transaktion wie der
+Protokolleintrag entfernt; `change_log` bleibt für die Anwendung „nur Einfügen und Lesen“ (R9).
+
+**Begründung**: Werte werden unlesbar, ohne Protokolleinträge zu ändern. Das künftige Feature
+zur Aufbewahrung und Löschung kann denselben Weg nutzen. Ein Wechsel des
+Organisationsschlüssels muss nur die Datenschlüssel neu verschlüsseln.
+
+**Verworfen**: Ändern der Protokolleinträge (Schreibrecht auf `change_log`, widerspricht R9);
+Werte behalten (widerspricht der Entscheidung vom 2026-11-28).
+
+**Grenzen**: Es ist kein Schlüssel je Vertrauensperson (FR-040 bleibt erfüllt). Sicherungen
+enthalten Inhalt und Schlüssel, bis sie selbst ablaufen; die Aufbewahrungsdauer der
+Sicherungen legt das Feature zur Aufbewahrung und Löschung fest.

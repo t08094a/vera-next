@@ -2,7 +2,8 @@
 
 **Spec**: [spec.md](spec.md) · **API**: [contracts/openapi.yaml](contracts/openapi.yaml)
 
-„🔒“ = anwendungsseitig mit dem Schlüssel der Organisation verschlüsselt. FR-Nummern verweisen auf die Spec.
+„🔒“ = anwendungsseitig mit dem Schlüssel des Mandats verschlüsselt, der seinerseits mit dem
+Schlüssel der Organisation verschlüsselt ist (research R20). FR-Nummern verweisen auf die Spec.
 
 ## Begriffe (Oberfläche → Code)
 
@@ -10,7 +11,8 @@
 |-------------|------|
 | Mandat / Mandatsnummer | `Mandate` / `mandateNumber` |
 | Versicherungsnehmer (Kontaktdaten) | `policyholder` (`contact`) |
-| Vertrauensperson | `trustedPerson` |
+| Vertrauensperson (zuständiges Konto) | Rolle `TRUSTED_PERSON`; im Mandat `ownerId` |
+| Unterlagen ausgehändigt am | `documentsHandedOverOn` |
 | Einzugsermächtigung | `directDebit` |
 | Bankverbindung (Kontoinhaber) | `bankAccount` (`accountHolder`, `iban`) |
 | Gültig ab / Mitglied seit | `validFrom` / `memberSince` |
@@ -33,14 +35,16 @@
 |------|-----|-------|
 | `_id` | Text (22) | 128 Bit Zufall, Base64url; öffentliche Kennung in Links (FR-014, FR-057) |
 | `mandateNumber` | int | 10000–99999, eindeutig, unveränderlich (FR-020) |
-| `ownerId` | UUID | genau ein Obmann, unveränderlich (FR-011, FR-012) |
+| `ownerId` | UUID | genau eine Vertrauensperson, unveränderlich (FR-011, FR-012) |
 | `status` | `ACTIVE` \| `ARCHIVED` \| `DELETED` | gespeicherter Stand |
 | `deletedAt` | Instant? | nur bei `DELETED` |
-| `termination` | Objekt? | `kind` (`ORDINARY` \| `DEATH` \| `NON_PAYMENT`), `endsOn` (Datum), `receivedOn` (fehlt bei `NON_PAYMENT`); `endsOn` vom System (FR-063), nur beim Ausschluss erfasst (FR-069); Fristbeginn für die spätere Löschung |
+| `termination` | Objekt? | `kind` (`ORDINARY` \| `DEATH` \| `NON_PAYMENT`), `endsOn` (Datum), `receivedOn` (fehlt bei `NON_PAYMENT`); `endsOn` vom System (FR-063), nur beim Ausschluss erfasst (FR-069); beim Ausschluss zugleich `status = ARCHIVED`; Fristbeginn für die spätere Löschung |
+| `documentsHandedOverOn` | Datum? | nicht in der Zukunft, frühestens 20 Tage vor `createdAt`; setzbar nur bis 480 Stunden nach `createdAt` und nur einmal (FR-071) |
+| `dataKey` | Binär? | Schlüssel des Mandats, mit dem Schlüssel der Organisation verschlüsselt (R20); entfernt bei `DELETED` |
 | `version` | long | Start 0, +1 je wirksamer Änderung |
 | `creationRequestId` | UUID | gegen doppeltes Absenden (FR-021) |
 | `createdAt`, `updatedAt` | Instant (UTC) | |
-| `content` 🔒 | Binär? | `MandateContent` als JSON; entfernt bei `DELETED` |
+| `content` 🔒 | Binär? | `MandateContent` als JSON, mit `dataKey`; entfernt bei `DELETED` |
 
 **Indizes**: eindeutig `mandateNumber`; eindeutig (`ownerId`, `creationRequestId`);
 (`ownerId`, `status`, `mandateNumber`); (`status`, `termination.endsOn`) für die Archivierung.
@@ -64,8 +68,6 @@ Steuerzeichen sind verboten (in Bemerkungen sind Zeilenumbrüche erlaubt).
 | `bankAccount.iban` | genau bei `directDebit` | Großbuchstaben ohne Leerzeichen, 15–34 Zeichen, DE = 22, Prüfziffer mod 97 |
 | `validFrom` | ja | ISO-Datum, 1900-01-01 bis 2100-12-31 |
 | `memberSince` | nein | ab 1900-01-01, nicht in der Zukunft (Zeitzone Europe/Berlin) |
-| `trustedPerson.name` | ja | ≤ 200 |
-| `trustedPerson.phone`, `.email` | mindestens eines | Regeln wie oben |
 | `publicNote`, `internalNote` | nein | ≤ 2.000 |
 | `vatDeductible` | nein | `true`, `false` oder `null` |
 | `insuredSums.*` (9 Felder) | ja | 0 bis 999999999.99, höchstens 2 Nachkommastellen |
@@ -89,17 +91,22 @@ Anlage:   totalSumNew = Summe(insuredSums);  totalSumPrevious = 0.00
 (neu) ──anlegen──▶ ACTIVE ──kündigen──▶ ACTIVE mit termination ──1.1. nach endsOn──▶ ARCHIVED
                      ▲                          │                                    (Endzustand)
                      └──────── zurücknehmen ────┘
+
+ACTIVE (auch mit Kündigung) ──Ausschluss──▶ ARCHIVED (sofort)
 ```
 
 - `ACTIVE` ohne Kündigung: lesen, ändern, kündigen, Ausschluss erfassen.
-- „Kündigung“ in diesem Abschnitt umfasst den Ausschluss (FR-069).
-- `ACTIVE` mit Kündigung: lesen, ändern, Kündigung zurücknehmen (FR-064).
+- Ausschluss (FR-069): aus `ACTIVE`, auch mit Kündigung; setzt `termination` mit `NON_PAYMENT`
+  und sofort `ARCHIVED`.
+- `ACTIVE` mit Kündigung: lesen, ändern, Kündigung zurücknehmen (FR-064), Ausschluss erfassen.
 - `ARCHIVED`: nur lesen (FR-028).
 - **Wirksamer Status** (FR-065): `ARCHIVED`, wenn gespeichert so oder wenn das Jahr von
   `termination.endsOn` vor dem heutigen Jahr (Europe/Berlin) liegt. Jede Prüfung und Ausgabe
   nutzt den wirksamen Status.
-- `DELETED` (Fehlanlage oder Widerspruch, FR-066 bis FR-068): nur aus `ACTIVE` ohne
-  `termination`, bis 480 Stunden nach `createdAt`. `content` wird entfernt; der Eintrag bleibt mit Nummer, Zuständigem und
+- `DELETED` (FR-066 bis FR-068): nur aus `ACTIVE` ohne `termination`; als Fehlanlage bis
+  480 Stunden nach `createdAt`, durch Widerspruch bis zum Ablauf des 20. Tages nach
+  `documentsHandedOverOn` (Eingang höchstens 14 Tage danach). `content` und `dataKey` werden
+  entfernt, damit sind auch die Werte im Änderungsprotokoll unlesbar; der Eintrag bleibt mit Nummer, Zuständigem und
   `creationRequestId`, wird nie ausgegeben und verhält sich wie nicht vorhanden. Kein `remove`.
 - Löschung nach Fristablauf ist ein eigenes Feature.
 - Speichern ohne inhaltliche Änderung: keine neue Version, kein Protokolleintrag.
@@ -117,12 +124,14 @@ Anlage:   totalSumNew = Summe(insuredSums);  totalSumPrevious = 0.00
 | `actorId` | UUID? | Benutzer; leer bei `ARCHIVED` (Auslöser „System“) |
 | `subjectType`, `subjectId` | Text, Text | `MANDATE`, Mandats-ID |
 | `action` | `CREATED` \| `UPDATED` \| `TERMINATED` \| `TERMINATION_REVOKED` \| `ARCHIVED` \| `DELETED` \| `OBJECTED` | |
-| `changes` 🔒 | Binär | Liste `{field, oldValue, newValue}` |
+| `fields` | Liste | Namen der betroffenen Felder, unverschlüsselt |
+| `changes` 🔒 | Binär? | Liste `{field, oldValue, newValue}`, mit dem `dataKey` des Mandats (R20) |
+| `details` | Objekt? | nur bei `OBJECTED`: `documentsHandedOverOn`, `receivedOn` |
 
 Anlage: alle Werte mit `oldValue = null`. Änderung: nur geänderte Felder einschließlich
 Gesamtsummen. Kündigung, Ausschluss und Rücknahme: `kind`, `endsOn` und, falls vorhanden,
-`receivedOn`. Löschung (`DELETED`) und Widerspruch (`OBJECTED`): alle entfernten Werte mit
-`newValue = null`; beim Widerspruch zusätzlich `objection.receivedOn`. Archivierung: `status` von
+`receivedOn`. Löschung (`DELETED`) und Widerspruch (`OBJECTED`): keine Werte, nur `fields`; mit dem
+Entfernen des `dataKey` werden die Werte aller Einträge des Mandats unlesbar (FR-067). Archivierung: `status` von
 `ACTIVE` auf `ARCHIVED`.
 **Index**: (`subjectId`, `occurredAt`).
 
@@ -151,7 +160,7 @@ Mandatsdaten ausgegeben. **Index**: (`subjectIds`, `occurredAt`).
 |------|-----|-------|
 | `_id` | UUID | = `ownerId` |
 | `username` | Text | eindeutig; `[a-z0-9._-]{3,64}` |
-| `role` | `OBMANN` | |
+| `role` | `TRUSTED_PERSON` | Vertrauensperson |
 | `status` | `PENDING_PASSWORD` \| `PENDING_MFA` \| `ACTIVE` \| `DISABLED` | |
 | `passwordHash` | Text | Argon2id |
 | `setupDeadline` | Instant? | höchstens 7 Tage; gilt für `PENDING_PASSWORD` und `PENDING_MFA` (FR-005) |

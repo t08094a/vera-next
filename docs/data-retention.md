@@ -16,7 +16,9 @@ durch Datenschutzbeauftragte oder eine Anwaltskanzlei zu bestätigen.
    sondern mit dem Schluss des Kalenderjahres, in dem der letzte aufbewahrungspflichtige
    Eintrag oder Beleg entstanden ist.
 4. Festlegung für VERA (2026-11-28): **X** ist das Jahr des Vertragsendes; archiviert wird zu
-   Beginn des Jahres X+1, danach entstehen keine Belege (vgl. K4).
+   Beginn des Jahres X+1, ein ausgeschlossenes Mandat schon mit dem Ausschluss. Der
+   Jahresbeitrag wird im Dezember rückwirkend für das laufende Jahr eingezogen; Belege zum
+   letzten Vertragsjahr entstehen daher im Jahr X (K4).
 5. Faustformel: Ist **X** dieses Jahr, endet die Frist am 31.12. des
    Jahres X+10; zu löschen ist ab dem 1.1. des Jahres **X+11**. Beispiel: Vertragsende
    31.12.2030, Archivierung 1.1.2031 → Löschung ab 1.1.2041.
@@ -45,7 +47,7 @@ Eigene Einschätzung, zu bestätigen.
 |---------|--------------|------------|
 | Name und Anschrift des Versicherungsnehmers, Versicherungssummen, Mandatsnummer (sofern sie die Versicherungsscheinnummer ist) | 10 Jahre | Pflichtinhalt der Aufzeichnungen zur Feuerschutzsteuer (§ 9 Abs. 1 FeuerschStG), damit Aufzeichnungen nach § 147 Abs. 1 Nr. 1 AO |
 | Bankverbindung (nur bei Einzugsermächtigung erfasst) | 10 Jahre, soweit Teil von Buchungsbelegen | das Stammdatenfeld allein ist kein Beleg |
-| Vertrauensperson, Kontaktdaten, Bemerkungen, Mitglied seit, optierend | keine Pflicht erkennbar | löschen, sobald nicht mehr erforderlich; als Anhalt spätestens nach Ablauf der regelmäßigen Verjährung (Jahr X+4), falls nichts anderes begründet ist |
+| Kontaktdaten des Versicherungsnehmers, Bemerkungen, Mitglied seit, optierend, Aushändigung der Unterlagen | keine Pflicht erkennbar | löschen, sobald nicht mehr erforderlich; als Anhalt spätestens nach Ablauf der regelmäßigen Verjährung (Jahr X+4), falls nichts anderes begründet ist |
 
 Daten, die nur noch wegen Aufbewahrungspflichten vorliegen, sind in der Verarbeitung
 einzuschränken. So verlangen es auch die Verhaltensregeln der Versicherungswirtschaft
@@ -66,30 +68,30 @@ Prüfung auf Löschbedarf **mindestens jährlich** vorsehen.
 
 | Nr. | Frage | Antwort |
 |-----|-------|---------|
-| D1 | Führendes System? | Ja. Ein maschineller Zugriff der Finanzbehörde ist nicht vorgesehen (Entscheidung 2026-11-28) |
+| D1 | Führendes System? | Ja. Die Finanzbehörde erhält Daten über einen Export (eigenes Feature, Entscheidung 2026-11-28) |
 | D2 | Fristbeginn? | Ende des Jahres des Vertragsendes; in VERA enden Kündigungen zum 31.12., ein Ausschluss wegen Nichtzahlung auch unterjährig |
 | D3 | Aufsicht oder Freistellung? | Unter Aufsicht; ein Hinweis auf eine Freistellung nach § 5 VAG wurde nicht gefunden. Damit 10 Jahre für Buchungsbelege |
 | D4 | Satzungsmäßige Fristen? | Keine in der Satzung. Sonstige Verträge wurden nicht geprüft |
-| D5 | Fristen für Protokolle und Sicherungen? | Keine; das Änderungsprotokoll wird nicht gelöscht (Entscheidung 2026-11-28) |
+| D5 | Fristen für Protokolle und Sicherungen? | Änderungsprotokoll: mit dem Mandat nach Fristablauf löschen, bei Fehlanlage und Widerspruch Werte sofort entfernen. Sicherheitsereignisse und Lesezugriffe: 2 Jahre (zu bestätigen). Sicherungen: offen (Entscheidung 2026-11-28) |
 
-## Offene Rechtsrisiken
+## Rechtsrisiken und Entscheidungen
 
-Diese Punkte lassen sich nicht durch eine Risikoakzeptanz erledigen.
+Entschieden hat der Auftraggeber am 2026-11-28. Eine Bestätigung durch Datenschutz und
+Steuerberatung bleibt empfohlen.
 
-| Nr. | Punkt | Empfehlung |
+| Nr. | Punkt | Stand |
 |-----|-------|------------|
-| K1 | Ein dauerhaftes Änderungsprotokoll mit Name, Anschrift und Bankverbindung widerspricht der Speicherbegrenzung (Art. 5 Abs. 1 Buchst. e) und Löschpflicht (Art. 17 DSGVO) sowie der eigenen Datenschutzerklärung. Auch die automatische Löschung der Mandate liefe leer | nach Fristablauf Werte entfernen; wer, wann und welches Feld bleiben |
-| K2 | Bei einer Außenprüfung kann die Finanzbehörde für Unterlagen aus einem DV-System Einsicht, Auswertung oder Überlassung verlangen (§ 147 Abs. 6 AO); die Daten müssen maschinell auswertbar sein (Abs. 2 Nr. 2) | mit Steuerberatung klären; ein Datenexport durch den Betreiber auf Anforderung könnte genügen |
-| K3 | Von den Beendigungen durch den Verein bildet VERA nur den Ausschluss wegen Nichtzahlung ab (Satzung § 9 Nr. 1), nicht die übrigen Ausschlussgründe, die Kündigung durch den Verein (§ 14) und den Übergang auf die Erben (§ 11). Die Kündigung ist laut § 8 an die Geschäftsführung zu richten; VERA lässt auch den früheren Eingang beim Obmann zählen. Das Widerspruchsrecht der Produktinformation (14 Tage ab Aushändigung) deckt VERA nur ab, soweit der Widerspruch binnen 20 Tagen ab Anlage erfasst wird | Regeln mit der Satzung abgleichen |
-| K4 | Satzung § 35: Der Jahresbeitrag wird zum Jahresende nachträglich festgesetzt. Belege zum letzten Versicherungsjahr können also im Folgejahr entstehen | klären; dann beginnt die Frist ein Jahr später |
+| K1 | Ein dauerhaftes Änderungsprotokoll mit Name, Anschrift und Bankverbindung widerspräche der Speicherbegrenzung (Art. 5 Abs. 1 Buchst. e) und Löschpflicht (Art. 17 DSGVO) sowie der eigenen Datenschutzerklärung | entschieden: Einträge werden mit dem Mandat nach Ablauf seiner Frist gelöscht; bei Fehlanlage und Widerspruch werden die Werte sofort unlesbar |
+| K2 | Bei einer Außenprüfung kann die Finanzbehörde für Unterlagen aus einem DV-System Einsicht, Auswertung oder Überlassung verlangen (§ 147 Abs. 6 AO); die Daten müssen maschinell auswertbar sein (Abs. 2 Nr. 2) | entschieden: Export als eigenes Feature, Voraussetzung für den Produktivbetrieb |
+| K3 | Von den Beendigungen durch den Verein bildet VERA nur den Ausschluss wegen Nichtzahlung ab (Satzung § 9 Nr. 1), nicht die übrigen Ausschlussgründe, die Kündigung durch den Verein (§ 14) und den Übergang auf die Erben (§ 11). Die Kündigung ist laut § 8 an die Geschäftsführung zu richten; VERA lässt auch den früheren Eingang bei der Vertrauensperson zählen | bestätigt: so gewollt. Ein Ausschluss archiviert sofort; den Widerspruch prüft VERA anhand der erfassten Aushändigung |
+| K4 | Satzung § 35: Der Jahresbeitrag wird nachträglich festgesetzt | geklärt: Einzug im Dezember rückwirkend für das laufende Jahr, Fristbeginn bleibt das Jahr des Vertragsendes. Zahlungen erst im Folgejahr (etwa nach Mahnung) sind eigene Belege mit späterem Fristbeginn |
 
 ## Folgen für die Spec
 
 Am 2026-11-28 angepasst: Aufbewahrungspflichtige Angaben werden nicht vor Fristablauf gelöscht
-(ersetzt „Mandate werden nie gelöscht“). Feature 001 löscht nur Fehlanlagen und
-widersprochene Mandate binnen 20 Tagen nach der Anlage; deren Werte bleiben im
-Änderungsprotokoll. Bei einem Widerspruch kommt kein Vertrag zustande, die dauerhafte
-Speicherung dieser Werte verschärft K1.
+(ersetzt „Mandate werden nie gelöscht“). Feature 001 löscht nur Fehlanlagen (binnen
+20 Tagen nach der Anlage) und widersprochene Mandate (Eingang binnen 14 Tagen nach der
+Aushändigung); ihre Werte werden auch im Änderungsprotokoll unlesbar.
 
 Entscheidung vom 2026-11-28: Nach Ablauf der Frist wird **automatisch** gelöscht (eigenes
 Feature). Voraussetzungen dafür sind ein eindeutig erfasster Fristbeginn und eine Löschsperre
@@ -99,8 +101,10 @@ Offen bis zum eigenen Feature zur Aufbewahrung und Löschung:
 
 - Die Anwendung kann weder fällige Daten löschen noch die Verarbeitung einschränken; dafür
   braucht es ein Übergangsverfahren.
-- Der Schlüssel muss dauerhaft verfügbar bleiben, weil das Änderungsprotokoll nicht gelöscht
-  wird (vgl. R-10).
+- Der Schlüssel muss verfügbar bleiben, solange Mandate und Protokolleinträge aufbewahrt
+  werden (vgl. R-10).
+- Sicherheitsereignisse und Lesezugriffe sind nach 2 Jahren zu löschen; die Frist ist vom
+  Datenschutz zu bestätigen. Für Sicherungen ist eine Aufbewahrungsdauer festzulegen.
 
 ## Quellen
 

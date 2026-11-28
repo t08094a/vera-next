@@ -80,7 +80,7 @@ Neue Anforderungen werden ab FR-038 nummeriert, damit bestehende Verweise gülti
 | Nr. | Frage | Empfehlung |
 |-----|-------|------------|
 | E1 | Frist für Startpasswort und Abschluss der Erstanmeldung? | 7 Tage für beides |
-| E2 | Mehrere gleichzeitige Sitzungen je Obmann? | erlauben (Arbeitsplatz und Mobilgerät) |
+| E2 | Mehrere gleichzeitige Sitzungen je Vertrauensperson? | erlauben (Arbeitsplatz und Mobilgerät) |
 | E3 | Ratenbegrenzung je Quelladresse in Anwendung oder Plattform? | Plattform, als verbindliche Betriebsanforderung |
 | E4 | Lesezugriffe auf Mandate protokollieren? | nein; nur der Zuständige kann lesen, Anmeldungen werden protokolliert |
 | E5 | ASVS-Stufe? | Stufe 2 |

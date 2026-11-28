@@ -1,4 +1,4 @@
-# Implementation Plan: Mandatsverwaltung für Obmänner
+# Implementation Plan: Mandatsverwaltung für Vertrauenspersonen
 
 **Branch**: `001-mandatsverwaltung` | **Date**: 2026-11-28 | **Spec**: [spec.md](spec.md)
 
@@ -6,11 +6,11 @@
 
 ## Summary
 
-Obmänner melden sich mit Passwort und Passkey an, verwalten ihren Zugang und legen eigene
-Versicherungsmandate an, listen, öffnen, bearbeiten und kündigen sie; gekündigte und ausgeschlossene Mandate archiviert das System zum Jahreswechsel; Fehlanlagen und widersprochene Mandate sind 20 Tage lang löschbar. Umsetzung als Modulith: Spring Boot liefert die API und
+Vertrauenspersonen melden sich mit Passwort und Passkey an, verwalten ihren Zugang und legen eigene
+Versicherungsmandate an, listen, öffnen, bearbeiten und kündigen sie; gekündigte Mandate archiviert das System zum Jahreswechsel, ausgeschlossene sofort; Fehlanlagen sind 20 Tage lang löschbar, widersprochene Mandate innerhalb der Widerspruchsfrist. Umsetzung als Modulith: Spring Boot liefert die API und
 die React-Oberfläche aus einem Container-Image; MongoDB speichert die Daten. Fachliche Inhalte
 werden in der Anwendung verschlüsselt, jede Änderung wird in derselben Transaktion
-protokolliert, und jeder Zugriff ist auf den zuständigen Obmann beschränkt. Details:
+protokolliert, und jeder Zugriff ist auf die zuständige Vertrauensperson beschränkt. Details:
 [research.md](research.md).
 
 ## Technical Context
@@ -35,13 +35,13 @@ aktuelle Desktop- und Mobilbrowser
 **Project Type**: Webanwendung (Backend und Frontend, ein Deployable)
 
 **Performance Goals**: Liste und Mandat in 95 % der Aufrufe unter 2 s bei 1.000 Mandaten je
-Obmann (SC-004)
+Vertrauensperson (SC-004)
 
 **Constraints**: sichere Voreinstellungen; keine sensiblen Daten in Logs, URLs, Fehlern;
 mehrere Instanzen ohne lokalen Zustand; offline testbar; Anfragen ≤ 64 KB
 
 **Scale/Scope**: eine Organisation je Instanz; höchstens 90.000 Mandate; Annahme bis 200
-Obmänner und 100 gleichzeitige Nutzer; 9 Seiten, 28 API-Operationen
+Vertrauenspersonen und 100 gleichzeitige Nutzer; 9 Seiten, 28 API-Operationen
 
 ## Threat Model
 
@@ -78,7 +78,7 @@ Passwortprüfdienst; CI → Image → Laufzeit; Betreiber/Administrator → Date
 | T23 | Massenanlage oder Massenabruf durch ein Konto | Mengenbegrenzung (FR-056), Ereignis | Integrationstest |
 | T24 | Testfunktionen in Produktion | eigener Quellsatz, Prüfung des Artefakts (FR-059) | Build-Test |
 | T25 | Falsches oder manipuliertes Eingangs- oder Wirksamkeitsdatum führt zu verfrühter Archivierung und später Löschung | Grenzen für das Datum, Vertragsende einer Kündigung nur vom Server, Bestätigung, Protokoll (FR-027, FR-063, FR-069) | Stichtagstests (SC-016) |
-| T26 | Löschen echter Mandate als „Fehlanlage“ oder durch angeblichen Widerspruch (Umgehen der Aufbewahrung, übernommenes Konto) | nur eigene, nicht gekündigte Mandate, 20 Tage, Tagesgrenze, Protokoll behält alle Werte (FR-066 bis FR-068) | Tests (SC-017) |
+| T26 | Löschen echter Mandate als „Fehlanlage“ oder durch angeblichen Widerspruch (Umgehen der Aufbewahrung, übernommenes Konto) | nur eigene, nicht gekündigte Mandate, 20 Tage, Aushändigung nur bis 20 Tage nach Anlage und einmal setzbar, Tagesgrenze, Nachfrage mit Folgen (FR-072), Protokoll mit Vorgang, Benutzer, Zeitpunkt und Feldnamen (FR-066 bis FR-068, FR-071); Werte sind danach nicht wiederherstellbar (R-11) | Tests (SC-017, SC-019) |
 
 **Restrisiken**: geführt in [docs/risk-acceptance.md](../../docs/risk-acceptance.md). Noch ist
 keines akzeptiert; verantwortlich ist der Geschäftsführer, fällig vor dem Produktivbetrieb.
@@ -200,7 +200,7 @@ als Pakete im Backend.
 | Kein Feature legt produktive Konten an, setzt zurück oder entsperrt | **nicht produktiv nutzbar** | eigenes Feature spezifizieren |
 | Organisationsanlage ist eigenes Feature | in 001 ohne Datenbezug | keine Vorarbeit in 001 |
 | Feature zur Aufbewahrung und Löschung fehlt; Fristen rechtlich unbestätigt | Anwendung kann fällige Daten nicht löschen | Geschäftsführer: Übergangsverfahren vor Produktivbetrieb |
-| Änderungsprotokoll dauerhaft; kein Zugriff für die Finanzbehörde; Satzung kennt unterjährige Beendigungen | mögliche Verstöße gegen DSGVO und AO; Abweichung vom Vertragsrecht | Geschäftsführer: Punkte K1–K4 in [data-retention.md](../../docs/data-retention.md) vor Produktivbetrieb |
+| Fristen für Protokolle und Sicherungen nicht rechtlich bestätigt; Export für die Finanzbehörde fehlt | mögliche Verstöße gegen DSGVO und AO | Geschäftsführer: K1–K4 in [data-retention.md](../../docs/data-retention.md) bestätigen lassen; Export-Feature vor Produktivbetrieb |
 | Auswertung der Protokolle und Vorgehen bei Vorfällen fehlen | Angriffe bleiben unbemerkt | Geschäftsführer, vor Produktivbetrieb |
 | Passkey-Ablauf mit Spring Security noch nicht erprobt | eigene Endpunkte nötig, API ändert sich | Integrationstest zuerst (R5) |
 | Verlust des Schlüsselsatzes | Daten unlesbar | Sicherung im Secret-Dienst dokumentieren |
