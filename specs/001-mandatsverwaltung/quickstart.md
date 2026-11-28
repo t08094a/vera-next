@@ -6,7 +6,7 @@ der Implementierung umgesetzt sind.
 ## Voraussetzungen
 
 - Docker mit Compose
-- Für die Entwicklung zusätzlich JDK 25 und Node 24 LTS (Gradle kommt über den Wrapper)
+- Für die Entwicklung zusätzlich JDK 25 und Node 26 LTS (Version in `.nvmrc`) (Gradle kommt über den Wrapper)
 - Browser mit Passkey-Unterstützung; lokal über `http://localhost` (nicht über eine IP-Adresse)
 
 ## Einrichten
