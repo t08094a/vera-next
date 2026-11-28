@@ -179,7 +179,8 @@ Schreibkonflikte.
 auf `mandates` und `accounts`; nur `find` und `insert` auf `change_log` und
 `security_events`. Skript für lokal und Anleitung für Atlas; ein Test prüft die Rechte.
 
-**Begründung**: Löschverbot und Unveränderlichkeit gelten dann auch bei Programmfehlern.
+**Begründung**: Löschverbot und Unveränderlichkeit gelten dann auch bei Programmfehlern. Das
+künftige Feature zur Aufbewahrung und Löschung braucht dafür eine eigene Regelung der Rechte.
 
 **Restrisiko**: Ein Datenbankadministrator kann Einträge entfernen (nicht lesen). Kryptografische
 Verkettung des Protokolls ist nicht verlangt.
@@ -271,3 +272,32 @@ Sicherungsfunktion.
 | Nachweise (15.1.2) | Stückliste (CycloneDX) je Build |
 | Protokolltransport (16.4.3) | Sicherheitsereignisse zusätzlich als strukturierte Logzeile; Weiterleitung durch die Plattform |
 
+## R18 – Kündigung und automatische Archivierung
+
+**Entscheidung** (FR-063 bis FR-065, FR-069): Der wirksame Status wird bei jedem Zugriff aus
+Status, Jahr des Vertragsendes und heutigem Datum (Europe/Berlin) abgeleitet. Ein zeitgesteuerter Lauf (beim
+Start und stündlich) speichert den Statuswechsel je Mandat in einer Transaktion mit dem
+Protokolleintrag; er ändert nur Mandate mit passender Version und darf auf mehreren Instanzen
+gleichzeitig laufen. Die Uhr ist injizierbar, damit Stichtage und Jahreswechsel testbar sind.
+Das Vertragsende einer Kündigung berechnet nur der Server aus Eingangsdatum und Art; beim
+Ausschluss wird der Tag aus dem Bescheid erfasst und auf seine Grenzen geprüft.
+
+**Begründung**: Die Sperre gilt pünktlich, auch wenn der Lauf ausfällt oder verspätet ist.
+
+**Verworfen**: Verlassen auf einen Lauf um Mitternacht (Ausfall ließe Änderungen zu);
+Berechnung in der Oberfläche (zweite Quelle der Regel).
+
+## R19 – Löschen bei Fehlanlage und Widerspruch
+
+**Entscheidung** (FR-066 bis FR-068): Der Mandatseintrag erhält den Status `DELETED`, sein Inhalt
+wird in derselben Transaktion wie der Protokolleintrag entfernt. Nummer, Zuständiger und
+`creationRequestId` bleiben. Die Datenbankrolle bleibt ohne `remove` (R9).
+
+**Begründung**: Nummern werden nicht neu vergeben, wiederholtes Absenden bleibt wirkungslos,
+und die Anwendung braucht keine zusätzlichen Rechte.
+
+**Verworfen**: Entfernen des Eintrags (zusätzliches Recht und eigener Merker nötig).
+
+**Folge**: Das Änderungsprotokoll behält die Werte (Entscheidung des Auftraggebers). Fehlanlage
+und Widerspruch unterscheiden sich nur in der protokollierten Vorgangsart und dem
+Eingangsdatum.

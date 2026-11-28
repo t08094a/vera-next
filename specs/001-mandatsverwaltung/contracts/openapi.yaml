@@ -413,12 +413,72 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
-  /api/mandates/{mandateId}/archive:
+  /api/mandates/{mandateId}/termination/preview:
     parameters:
       - { $ref: "#/components/parameters/MandateId" }
     post:
       tags: [mandates]
-      operationId: archiveMandate
+      operationId: previewTermination
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind]
+              properties:
+                receivedOn: { type: string, format: date, description: "Frühester Eingang beim Obmann oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig" }
+                endsOn: { type: string, format: date, description: "Wirksamkeitstag laut Bescheid; Pflicht bei NON_PAYMENT, sonst unzulässig" }
+                kind: { $ref: "#/components/schemas/TerminationKind" }
+      responses:
+        "200":
+          description: Vertragsende und Zeitpunkt der Archivierung; ändert nichts (FR-027, FR-069)
+          content: { application/json: { schema: { $ref: "#/components/schemas/TerminationPreview" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/mandates/{mandateId}/termination:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [mandates]
+      operationId: terminateMandate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, kind]
+              properties:
+                version: { type: integer, minimum: 0 }
+                receivedOn: { type: string, format: date, description: "Frühester Eingang beim Obmann oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig" }
+                endsOn: { type: string, format: date, description: "Wirksamkeitstag laut Bescheid; Pflicht bei NON_PAYMENT, sonst unzulässig" }
+                kind: { $ref: "#/components/schemas/TerminationKind" }
+      responses:
+        "200":
+          description: Kündigung oder Ausschluss gespeichert; bei Vertragsende in einem früheren Jahr sofort archiviert
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/termination/revocation:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [mandates]
+      operationId: revokeTermination
       requestBody:
         required: true
         content:
@@ -431,13 +491,67 @@ paths:
                 version: { type: integer, minimum: 0 }
       responses:
         "200":
-          description: Archiviert
+          description: Kündigung oder Ausschluss zurückgenommen
           content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/deletion:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [mandates]
+      operationId: deleteErroneousMandate
+      summary: Fehlanlage löschen (FR-066, FR-067)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 0 }
+      responses:
+        "204": { description: Gelöscht }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/objection:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [mandates]
+      operationId: recordObjection
+      summary: Widerspruch erfassen; das Mandat wird gelöscht (FR-067, FR-068)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, receivedOn]
+              properties:
+                version: { type: integer, minimum: 0 }
+                receivedOn: { type: string, format: date, description: Frühester Eingang beim Obmann oder bei der Geschäftsstelle }
+      responses:
+        "204": { description: Widerspruch protokolliert und Mandat gelöscht }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
 components:
@@ -499,7 +613,7 @@ components:
       description: Nicht vorhanden ODER fremd; beide Fälle sind identisch
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     Conflict:
-      description: "Codes: STALE_VERSION, ARCHIVED"
+      description: "Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED"
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     Invalid:
       description: Feldfehler; nichts gespeichert (Sicherheitsereignis INPUT_REJECTED)
@@ -559,6 +673,28 @@ components:
       type: string
       enum: [ACTIVE, ARCHIVED]
 
+    Termination:
+      type: [object, "null"]
+      additionalProperties: false
+      required: [kind, endsOn]
+      properties:
+        receivedOn: { type: [string, "null"], format: date, description: Fehlt bei NON_PAYMENT }
+        kind: { $ref: "#/components/schemas/TerminationKind" }
+        endsOn: { type: string, format: date }
+
+    TerminationKind:
+      type: string
+      enum: [ORDINARY, DEATH, NON_PAYMENT]
+      description: DEATH nur bei Eingang ab dem 1.10. (FR-063); NON_PAYMENT ist der Ausschluss (FR-069)
+
+    TerminationPreview:
+      type: object
+      additionalProperties: false
+      required: [endsOn, archivesImmediately]
+      properties:
+        endsOn: { type: string, format: date }
+        archivesImmediately: { type: boolean }
+
     Amount:
       type: string
       pattern: "^(0|[1-9][0-9]{0,8})(\\.[0-9]{1,2})?$"
@@ -589,7 +725,7 @@ components:
     MandateInput:
       type: object
       additionalProperties: false
-      required: [policyholder, address, bankAccount, validFrom, trustedPerson, insuredSums]
+      required: [policyholder, address, directDebit, validFrom, trustedPerson, insuredSums]
       properties:
         policyholder:
           type: object
@@ -613,8 +749,10 @@ components:
             houseNumber: { type: string, minLength: 1, maxLength: 20 }
             postalCode: { type: string, pattern: "^[0-9]{5}$" }
             city: { $ref: "#/components/schemas/ShortText" }
+        directDebit: { type: boolean, description: Einzugsermächtigung }
         bankAccount:
-          type: object
+          type: [object, "null"]
+          description: Pflicht genau bei directDebit = true, sonst unzulässig (FR-070)
           additionalProperties: false
           required: [accountHolder, iban]
           properties:
@@ -666,6 +804,8 @@ components:
         id: { $ref: "#/components/schemas/RandomId" }
         mandateNumber: { type: integer, minimum: 10000, maximum: 99999 }
         status: { $ref: "#/components/schemas/MandateStatus" }
+        termination: { $ref: "#/components/schemas/Termination" }
+        deletableUntil: { type: [string, "null"], format: date-time, description: Gesetzt, solange Löschung als Fehlanlage oder durch Widerspruch möglich ist }
         version: { type: integer, minimum: 0 }
         content: { $ref: "#/components/schemas/MandateInput" }
         totalSumNew: { $ref: "#/components/schemas/TotalAmount" }
@@ -682,6 +822,8 @@ components:
         city: { type: string }
         validFrom: { type: string, format: date }
         status: { $ref: "#/components/schemas/MandateStatus" }
+        terminationEndsOn: { type: [string, "null"], format: date }
+        terminationKind: { anyOf: [{ $ref: "#/components/schemas/TerminationKind" }, { type: "null" }] }
 
     MandatePage:
       type: object

@@ -21,8 +21,10 @@ Fachdatenbestand. Es speichert alte und neue Werte vollständig, mit diesen Aufl
 ## Folgen
 
 - Änderungen sind lückenlos nachvollziehbar.
-- Sensible Daten liegen zusätzlich in historischer Form vor und werden nie gelöscht.
-  Aufbewahrungsfristen und Löschansprüche nach DSGVO sind vor dem Produktivbetrieb zu klären.
+- Sensible Daten liegen zusätzlich in historischer Form vor; die Anwendung löscht sie in
+  Feature 001 nicht, und das Protokoll wird auch später nicht gelöscht (Entscheidung
+  2026-11-28). Das ist datenschutzrechtlich ungeklärt, siehe
+  [data-retention.md](../data-retention.md).
 - Eine spätere Auswertung braucht ein eigenes Feature mit eigener Berechtigung.
 - Verworfen: maskierte Werte (nur teilweise nachvollziehbar); nur Feldnamen (widerspricht der
   Anforderung).

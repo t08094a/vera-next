@@ -11,6 +11,7 @@
 | Mandat / Mandatsnummer | `Mandate` / `mandateNumber` |
 | Versicherungsnehmer (Kontaktdaten) | `policyholder` (`contact`) |
 | Vertrauensperson | `trustedPerson` |
+| Einzugsermächtigung | `directDebit` |
 | Bankverbindung (Kontoinhaber) | `bankAccount` (`accountHolder`, `iban`) |
 | Gültig ab / Mitglied seit | `validFrom` / `memberSince` |
 | Bemerkung öffentlich / intern | `publicNote` / `internalNote` |
@@ -33,14 +34,16 @@
 | `_id` | Text (22) | 128 Bit Zufall, Base64url; öffentliche Kennung in Links (FR-014, FR-057) |
 | `mandateNumber` | int | 10000–99999, eindeutig, unveränderlich (FR-020) |
 | `ownerId` | UUID | genau ein Obmann, unveränderlich (FR-011, FR-012) |
-| `status` | `ACTIVE` \| `ARCHIVED` | |
+| `status` | `ACTIVE` \| `ARCHIVED` \| `DELETED` | gespeicherter Stand |
+| `deletedAt` | Instant? | nur bei `DELETED` |
+| `termination` | Objekt? | `kind` (`ORDINARY` \| `DEATH` \| `NON_PAYMENT`), `endsOn` (Datum), `receivedOn` (fehlt bei `NON_PAYMENT`); `endsOn` vom System (FR-063), nur beim Ausschluss erfasst (FR-069); Fristbeginn für die spätere Löschung |
 | `version` | long | Start 0, +1 je wirksamer Änderung |
 | `creationRequestId` | UUID | gegen doppeltes Absenden (FR-021) |
 | `createdAt`, `updatedAt` | Instant (UTC) | |
-| `content` 🔒 | Binär | `MandateContent` als JSON |
+| `content` 🔒 | Binär? | `MandateContent` als JSON; entfernt bei `DELETED` |
 
 **Indizes**: eindeutig `mandateNumber`; eindeutig (`ownerId`, `creationRequestId`);
-(`ownerId`, `status`, `mandateNumber`).
+(`ownerId`, `status`, `mandateNumber`); (`status`, `termination.endsOn`) für die Archivierung.
 
 ### `MandateContent` und Feldregeln
 
@@ -56,8 +59,9 @@ Steuerzeichen sind verboten (in Bemerkungen sind Zeilenumbrüche erlaubt).
 | `address.street`, `.city` | ja | ≤ 200 |
 | `address.houseNumber` | ja | ≤ 20 |
 | `address.postalCode` | ja | genau 5 Ziffern |
-| `bankAccount.accountHolder` | ja | ≤ 200 |
-| `bankAccount.iban` | ja | Großbuchstaben ohne Leerzeichen, 15–34 Zeichen, DE = 22, Prüfziffer mod 97 |
+| `directDebit` | ja | `true` oder `false` |
+| `bankAccount.accountHolder` | genau bei `directDebit` | ≤ 200; sonst fehlt `bankAccount` (FR-070) |
+| `bankAccount.iban` | genau bei `directDebit` | Großbuchstaben ohne Leerzeichen, 15–34 Zeichen, DE = 22, Prüfziffer mod 97 |
 | `validFrom` | ja | ISO-Datum, 1900-01-01 bis 2100-12-31 |
 | `memberSince` | nein | ab 1900-01-01, nicht in der Zukunft (Zeitzone Europe/Berlin) |
 | `trustedPerson.name` | ja | ≤ 200 |
@@ -82,12 +86,22 @@ Anlage:   totalSumNew = Summe(insuredSums);  totalSumPrevious = 0.00
 ### Zustände
 
 ```text
-(neu) ──anlegen──▶ ACTIVE ──archivieren──▶ ARCHIVED   (Endzustand)
+(neu) ──anlegen──▶ ACTIVE ──kündigen──▶ ACTIVE mit termination ──1.1. nach endsOn──▶ ARCHIVED
+                     ▲                          │                                    (Endzustand)
+                     └──────── zurücknehmen ────┘
 ```
 
-- `ACTIVE`: lesen, ändern, archivieren.
+- `ACTIVE` ohne Kündigung: lesen, ändern, kündigen, Ausschluss erfassen.
+- „Kündigung“ in diesem Abschnitt umfasst den Ausschluss (FR-069).
+- `ACTIVE` mit Kündigung: lesen, ändern, Kündigung zurücknehmen (FR-064).
 - `ARCHIVED`: nur lesen (FR-028).
-- Kein Löschen (FR-029).
+- **Wirksamer Status** (FR-065): `ARCHIVED`, wenn gespeichert so oder wenn das Jahr von
+  `termination.endsOn` vor dem heutigen Jahr (Europe/Berlin) liegt. Jede Prüfung und Ausgabe
+  nutzt den wirksamen Status.
+- `DELETED` (Fehlanlage oder Widerspruch, FR-066 bis FR-068): nur aus `ACTIVE` ohne
+  `termination`, bis 480 Stunden nach `createdAt`. `content` wird entfernt; der Eintrag bleibt mit Nummer, Zuständigem und
+  `creationRequestId`, wird nie ausgegeben und verhält sich wie nicht vorhanden. Kein `remove`.
+- Löschung nach Fristablauf ist ein eigenes Feature.
 - Speichern ohne inhaltliche Änderung: keine neue Version, kein Protokolleintrag.
 
 ## Sammlung `sequences` (Modul `mandate`)
@@ -100,13 +114,16 @@ Anlage:   totalSumNew = Summe(insuredSums);  totalSumPrevious = 0.00
 |------|-----|-------|
 | `_id` | UUID | |
 | `occurredAt` | Instant | |
-| `actorId` | UUID | Benutzer |
+| `actorId` | UUID? | Benutzer; leer bei `ARCHIVED` (Auslöser „System“) |
 | `subjectType`, `subjectId` | Text, Text | `MANDATE`, Mandats-ID |
-| `action` | `CREATED` \| `UPDATED` \| `ARCHIVED` | |
+| `action` | `CREATED` \| `UPDATED` \| `TERMINATED` \| `TERMINATION_REVOKED` \| `ARCHIVED` \| `DELETED` \| `OBJECTED` | |
 | `changes` 🔒 | Binär | Liste `{field, oldValue, newValue}` |
 
 Anlage: alle Werte mit `oldValue = null`. Änderung: nur geänderte Felder einschließlich
-Gesamtsummen. Archivierung: `status` von `ACTIVE` auf `ARCHIVED`.
+Gesamtsummen. Kündigung, Ausschluss und Rücknahme: `kind`, `endsOn` und, falls vorhanden,
+`receivedOn`. Löschung (`DELETED`) und Widerspruch (`OBJECTED`): alle entfernten Werte mit
+`newValue = null`; beim Widerspruch zusätzlich `objection.receivedOn`. Archivierung: `status` von
+`ACTIVE` auf `ARCHIVED`.
 **Index**: (`subjectId`, `occurredAt`).
 
 ## Sammlung `security_events` (Modul `audit`, nur Einfügen und Lesen)
@@ -120,7 +137,7 @@ Kennungen.
 `INITIAL_SETUP_COMPLETED`, `REAUTHENTICATED`, `RECOVERY_CODE_USED`,
 `RECOVERY_CODES_REGENERATED`, `PASSWORD_CHANGED`, `PASSKEY_ADDED`, `PASSKEY_REMOVED`,
 `SESSIONS_TERMINATED`, `SESSION_REVOKED`, `LOGOUT`, `ACCESS_DENIED`,
-`MANDATE_NOT_ACCESSIBLE`, `ARCHIVED_CHANGE_REJECTED`, `INPUT_REJECTED`,
+`MANDATE_NOT_ACCESSIBLE`, `ARCHIVED_CHANGE_REJECTED`, `DELETION_REJECTED`, `INPUT_REJECTED`,
 `USAGE_LIMIT_EXCEEDED`, `MANDATE_LIST_READ`, `MANDATE_READ`, `KEY_MAINTENANCE_PERFORMED`.
 
 **Lesezugriffe** (FR-045): `MANDATE_LIST_READ` mit allen IDs der ausgegebenen Seite,
@@ -183,7 +200,7 @@ Zähler je (Benutzer, Art, Zeitfenster) für FR-056; atomar erhöht; Ablauf per 
 | Art | Grenze | Zeitfenster | zählt |
 |-----|--------|-------------|-------|
 | `MANDATE_CREATE` | 10 | Kalendertag (Europe/Berlin) | nur wirksame Anlagen |
-| `MANDATE_CHANGE` | 20 | Kalendertag (Europe/Berlin) | wirksame Änderungen und Archivierungen |
+| `MANDATE_CHANGE` | 20 | Kalendertag (Europe/Berlin) | wirksame Änderungen, Kündigungen, Ausschlüsse, Rücknahmen, Löschungen und Widersprüche |
 | `MANDATE_READ` | 300 | 10 Minuten | jeder Abruf (Liste, Öffnen) |
 
 ## Sammlung `sessions` (Modul `identity`)
