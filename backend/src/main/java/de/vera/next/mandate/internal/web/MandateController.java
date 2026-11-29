@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -95,6 +96,19 @@ class MandateController {
     return MandateResponse.of(service.get(mandateId));
   }
 
+  /**
+   * Operation {@code updateMandate}: replaces all fields entered by the trusted person.
+   *
+   * @param mandateId the public ID
+   * @param body the version the change is based on and the content
+   * @return the mandate after the change
+   */
+  @PutMapping(path = "/{mandateId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse update(
+      @PathVariable String mandateId, @Valid @RequestBody UpdateMandateRequest body) {
+    return MandateResponse.of(service.update(mandateId, body.version(), body.content()));
+  }
+
   /** Statuses a list can be asked for; deleted mandates are never listed. */
   enum ListedStatus {
     /** Active mandates, also terminated ones until their archiving. */
@@ -130,4 +144,12 @@ class MandateController {
    * @param content the content
    */
   record CreateMandateRequest(@NotNull UUID creationRequestId, @NotNull MandateInput content) {}
+
+  /**
+   * Body of {@code updateMandate}.
+   *
+   * @param version the version the change is based on (FR-026)
+   * @param content the content
+   */
+  record UpdateMandateRequest(@NotNull @Min(0) Long version, @NotNull MandateInput content) {}
 }

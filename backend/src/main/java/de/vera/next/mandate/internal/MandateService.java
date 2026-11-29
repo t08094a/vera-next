@@ -18,9 +18,12 @@ import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;
 import de.vera.next.shared.UserId;
+import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -215,9 +218,168 @@ public class MandateService {
   public MandateView get(String id) {
     UserId owner = trustedPersons.current();
     limiter.consume(owner, UsageKind.MANDATE_READ);
+    Instant now = clock.instant();
+    MandateDocument found = findOwnOrReject(owner, id, now);
+    MandateView view = MandateDeadlines.view(found, protection.decrypt(found), now);
+    recordRead(owner, id);
+    return view;
+  }
+
+  /**
+   * Changes all fields entered by the trusted person of an own active mandate (US4, FR-025, FR-026,
+   * FR-028, FR-033, FR-034, FR-070, FR-071).
+   *
+   * <p>Order of the checks: own mandate (otherwise as not existing), not archived, current version,
+   * valid input, handover date still changeable. Without effective change nothing is counted,
+   * stored or logged. Otherwise the content, the new version and the change log entry with the
+   * changed fields only are stored in one transaction, whose update filters on ID, owner, status
+   * and version, so a concurrent change is never overwritten (research R8).
+   *
+   * @param id the public ID
+   * @param version the version the change is based on
+   * @param input the unchecked content
+   * @return the mandate after the change
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED} or {@code STALE_VERSION}
+   * @throws de.vera.next.shared.ValidationFailedException if the input is invalid
+   * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
+   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the read is not recorded
+   */
+  public MandateView update(String id, long version, MandateInput input) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    if (EffectiveStatus.of(current, now) != MandateStatus.ACTIVE) {
+      events.record(
+          new SecurityEvent(
+              now,
+              SecurityEventType.ARCHIVED_CHANGE_REJECTED,
+              owner,
+              sourceAddress(),
+              CorrelationIds.current(),
+              List.of(id),
+              null));
+      throw new StateConflictException("ARCHIVED");
+    }
+    if (current.version() != version) {
+      throw new StateConflictException("STALE_VERSION");
+    }
+    ValidatedMandate checked = validator.validate(input, current.createdAt());
+    requireHandoverChangeable(current, checked, now);
+    StoredContent before = protection.decrypt(current);
+    StoredContent after =
+        new StoredContent(
+            checked.content(), before.totals().afterChange(checked.content().insuredSums()));
+    List<FieldChange> changes =
+        MandateChanges.between(
+            MandateChanges.values(before, current.documentsHandedOverOn()),
+            MandateChanges.values(after, checked.documentsHandedOverOn()));
+    if (changes.isEmpty()) {
+      recordRead(owner, id);
+      return MandateDeadlines.view(current, before, now);
+    }
+    MandateDocument updated = null;
+    for (int attempt = 1; updated == null; attempt++) {
+      try {
+        updated =
+            transactions.execute(
+                status -> storeChange(owner, current, checked, after, changes, now));
+      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
+        if (attempt == MAX_ATTEMPTS) {
+          throw conflict;
+        }
+      }
+    }
+    recordRead(owner, id);
+    return MandateDeadlines.view(updated, after, clock.instant());
+  }
+
+  /**
+   * Rejects a change of the handover date: once stored it stays, and it can be recorded only within
+   * 480 hours after the creation (FR-071).
+   *
+   * @param current the stored mandate
+   * @param checked the checked input
+   * @param now the current time
+   * @throws de.vera.next.shared.ValidationFailedException with {@code NOT_CHANGEABLE}
+   */
+  private static void requireHandoverChangeable(
+      MandateDocument current, ValidatedMandate checked, Instant now) {
+    LocalDate stored = current.documentsHandedOverOn();
+    LocalDate wanted = checked.documentsHandedOverOn();
+    boolean changed = !Objects.equals(stored, wanted);
+    boolean periodOver = !now.isBefore(current.createdAt().plus(MandateDeadlines.AFTER_CREATION));
+    if (changed && (stored != null || periodOver)) {
+      throw new ValidationFailedException(
+          List.of(new FieldError("documentsHandedOverOn", "NOT_CHANGEABLE")));
+    }
+  }
+
+  /**
+   * Counts the change, stores the new state if the version is still current and writes the change
+   * log entry; runs inside the transaction.
+   *
+   * @param owner the trusted person
+   * @param current the mandate the change is based on
+   * @param checked the checked input
+   * @param after content and totals after the change
+   * @param changes the changed fields
+   * @param now time of the change
+   * @return the stored mandate
+   * @throws StateConflictException {@code STALE_VERSION} if changed concurrently
+   */
+  private MandateDocument storeChange(
+      UserId owner,
+      MandateDocument current,
+      ValidatedMandate checked,
+      StoredContent after,
+      List<FieldChange> changes,
+      Instant now) {
+    limiter.consume(owner, UsageKind.MANDATE_CHANGE);
+    MandateDocument updated =
+        new MandateDocument(
+            current.id(),
+            current.mandateNumber(),
+            current.ownerId(),
+            current.status(),
+            checked.documentsHandedOverOn(),
+            current.termination(),
+            current.dataKey(),
+            current.version() + 1,
+            current.creationRequestId(),
+            current.createdAt(),
+            now,
+            protection.encrypt(after, current.dataKey(), current.id()));
+    if (!mandates.replaceIfCurrent(updated, current.version())) {
+      throw new StateConflictException("STALE_VERSION");
+    }
+    changeLog.record(
+        new ChangeRecord(
+            ChangeActor.user(owner),
+            SUBJECT_TYPE,
+            current.id(),
+            ChangeAction.UPDATED,
+            changes,
+            current.dataKey(),
+            Map.of(),
+            now));
+    return updated;
+  }
+
+  /**
+   * Finds an own mandate; foreign, deleted, unknown and malformed IDs take the same path, are
+   * recorded as {@code MANDATE_NOT_ACCESSIBLE} and answered as not existing (FR-013).
+   *
+   * @param owner the trusted person
+   * @param id the public ID from the link
+   * @param now the current time
+   * @return the stored mandate
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   */
+  private MandateDocument findOwnOrReject(UserId owner, String id, Instant now) {
     boolean wellFormed = MANDATE_ID.matcher(id).matches();
     Optional<MandateDocument> found = wellFormed ? mandates.findOwn(owner, id) : Optional.empty();
-    Instant now = clock.instant();
     if (found.isEmpty()) {
       events.record(
           new SecurityEvent(
@@ -230,9 +392,7 @@ public class MandateService {
               null));
       throw new ResourceNotAccessibleException();
     }
-    MandateView view = MandateDeadlines.view(found.get(), protection.decrypt(found.get()), now);
-    recordRead(owner, id);
-    return view;
+    return found.get();
   }
 
   /**
@@ -322,13 +482,8 @@ public class MandateService {
     changes.add(created("mandateNumber", Integer.toString(document.mandateNumber())));
     changes.add(created("ownerId", document.ownerId().toString()));
     changes.add(created("status", document.status().name()));
-    stored.content().values().forEach((field, value) -> changes.add(created(field, value)));
-    if (document.documentsHandedOverOn() != null) {
-      changes.add(created("documentsHandedOverOn", document.documentsHandedOverOn().toString()));
-    }
-    changes.add(created("totalSumNew", MandateContent.plain(stored.totals().totalSumNew())));
-    changes.add(
-        created("totalSumPrevious", MandateContent.plain(stored.totals().totalSumPrevious())));
+    MandateChanges.values(stored, document.documentsHandedOverOn())
+        .forEach((field, value) -> changes.add(created(field, value)));
     return changes;
   }
 

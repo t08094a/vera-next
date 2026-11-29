@@ -16,6 +16,7 @@ const BY_FIELD: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   validFrom: { DATE_RANGE: 'Bitte ein Datum zwischen 1900 und 2100 eingeben.' },
   memberSince: { DATE_RANGE: 'Das Datum darf nicht in der Zukunft und nicht vor 1900 liegen.' },
   documentsHandedOverOn: {
+    NOT_CHANGEABLE: 'Das Datum kann nicht mehr geändert oder entfernt werden.',
     DATE_RANGE: 'Das Datum darf nicht in der Zukunft und höchstens 20 Tage vor der Anlage liegen.',
   },
   bankAccount: { NOT_ALLOWED: 'Ohne Einzugsermächtigung wird keine Bankverbindung gespeichert.' },

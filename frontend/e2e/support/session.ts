@@ -4,7 +4,7 @@
  * The accounts `e2e.NN` are created by the local seeder with the start password
  * `E2E_START_PASSWORD`; each test uses its own account because the initial setup changes it.
  */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { addVirtualPasskey } from './passkey';
 
 /** Start password of the seeded accounts. */
@@ -32,4 +32,82 @@ export async function loggedInAs(page: Page, username: string): Promise<void> {
   await page.getByLabel('Ich habe die Ersatzcodes sicher aufbewahrt.').check();
   await page.getByRole('button', { name: 'Weiter' }).click();
   await expect(page.getByRole('heading', { name: 'Meine Mandate' })).toBeVisible();
+}
+
+/**
+ * Opens a new browser context and logs in a seeded account.
+ *
+ * @param browser the browser
+ * @param username the account
+ * @returns the logged in page
+ */
+export async function personPage(browser: Browser, username: string): Promise<Page> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await loggedInAs(page, username);
+  return page;
+}
+
+/**
+ * Creates a mandate over the API of the logged in page; all data is invented.
+ *
+ * @param page the logged in page
+ * @param name the name of the policyholder
+ * @param harvestValue the first insured sum; all others are 100
+ * @returns the public ID
+ */
+export async function createMandate(
+  page: Page,
+  name: string,
+  harvestValue = '100',
+): Promise<string> {
+  return page.evaluate(
+    async ([policyholder, first]) => {
+      const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
+      const fields = [
+        'deadStock',
+        'deadStockCommercial',
+        'deadStockSingleItems',
+        'livestock',
+        'householdContents',
+        'precautionaryCover',
+        'fireBrigadeCosts',
+        'clearanceAndSalvageCosts',
+      ];
+      const sums = {
+        harvestValue: first,
+        ...Object.fromEntries(fields.map((field) => [field, '100'])),
+      };
+      const response = await fetch('/api/mandates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
+        body: JSON.stringify({
+          creationRequestId: crypto.randomUUID(),
+          content: {
+            policyholder: {
+              name: policyholder,
+              contact: { phone: null, mobile: null, email: 'test@example.org' },
+            },
+            address: {
+              street: 'Musterweg',
+              houseNumber: '1',
+              postalCode: '80331',
+              city: 'München',
+            },
+            directDebit: true,
+            bankAccount: { accountHolder: policyholder, iban: 'DE89370400440532013000' },
+            validFrom: '2026-01-01',
+            publicNote: 'öffentliche Bemerkung',
+            vatDeductible: true,
+            insuredSums: sums,
+          },
+        }),
+      });
+      if (response.status !== 201) {
+        throw new Error(`creation failed: ${String(response.status)}`);
+      }
+      return ((await response.json()) as { id: string }).id;
+    },
+    [name, harvestValue] as const,
+  );
 }
