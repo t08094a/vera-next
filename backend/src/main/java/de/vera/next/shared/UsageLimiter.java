@@ -1,0 +1,20 @@
+package de.vera.next.shared;
+
+/**
+ * Usage limits per trusted person (FR-056). Implemented in module {@code web}.
+ *
+ * <p>Changing operations call {@link #consume} inside their transaction, so a use counts only if
+ * the change is stored. Reads call it before data is returned.
+ */
+public interface UsageLimiter {
+
+  /**
+   * Counts one use.
+   *
+   * @param user the trusted person
+   * @param kind the kind of use
+   * @throws UsageLimitExceededException if the limit of the current time window is exhausted; then
+   *     nothing is counted once the surrounding transaction rolls back
+   */
+  void consume(UserId user, UsageKind kind);
+}

@@ -1,0 +1,351 @@
+package de.vera.next.web.internal;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import de.vera.next.audit.SecurityEvent;
+import de.vera.next.audit.SecurityEventLog;
+import de.vera.next.audit.SecurityEventNotRecordedException;
+import de.vera.next.audit.SecurityEventType;
+import de.vera.next.shared.ResourceNotAccessibleException;
+import de.vera.next.shared.StateConflictException;
+import de.vera.next.shared.UsageLimitExceededException;
+import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.web.CorrelationIds;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+/**
+ * Error answers of all endpoints as {@code application/problem+json} (FR-031, research R10, R11,
+ * contracts/openapi.yaml: Problem).
+ *
+ * <p>An answer contains status, code, correlation ID and, for field errors, field and code. It
+ * never contains input values, exception messages or internal details. Logs name only the class of
+ * an unexpected exception and the correlation ID, because messages of input and database errors may
+ * contain values. Rejected inputs are recorded as security event {@code INPUT_REJECTED}.
+ */
+@RestControllerAdvice
+class ProblemResponses {
+
+  /** Media type of problem answers. */
+  static final MediaType PROBLEM = MediaType.APPLICATION_PROBLEM_JSON;
+
+  private static final Logger LOG = LoggerFactory.getLogger(ProblemResponses.class);
+
+  /** Generic field error codes for Bean Validation constraints. */
+  private static final Map<String, String> CONSTRAINT_CODES =
+      Map.ofEntries(
+          Map.entry("NotNull", "REQUIRED"),
+          Map.entry("NotBlank", "REQUIRED"),
+          Map.entry("NotEmpty", "REQUIRED"),
+          Map.entry("Size", "LENGTH"),
+          Map.entry("Pattern", "FORMAT"),
+          Map.entry("Email", "FORMAT"),
+          Map.entry("Min", "RANGE"),
+          Map.entry("Max", "RANGE"),
+          Map.entry("DecimalMin", "RANGE"),
+          Map.entry("DecimalMax", "RANGE"),
+          Map.entry("Digits", "RANGE"),
+          Map.entry("Positive", "RANGE"),
+          Map.entry("PositiveOrZero", "RANGE"),
+          Map.entry("Past", "DATE_RANGE"),
+          Map.entry("PastOrPresent", "DATE_RANGE"),
+          Map.entry("Future", "DATE_RANGE"),
+          Map.entry("FutureOrPresent", "DATE_RANGE"));
+
+  private final SecurityEventLog events;
+  private final Clock clock;
+
+  /**
+   * Creates the handler.
+   *
+   * @param events log of security events
+   * @param clock time source
+   */
+  ProblemResponses(SecurityEventLog events, Clock clock) {
+    this.events = events;
+    this.clock = clock;
+  }
+
+  /**
+   * Field errors of the business validation.
+   *
+   * @param failure the failure
+   * @return 400 with field errors
+   */
+  @ExceptionHandler(ValidationFailedException.class)
+  ResponseEntity<Problem> validationFailed(ValidationFailedException failure) {
+    inputRejected();
+    return answer(
+        HttpStatus.BAD_REQUEST,
+        "VALIDATION_FAILED",
+        failure.errors().stream().map(e -> new FieldProblem(e.field(), e.code())).toList());
+  }
+
+  /**
+   * Field errors of Bean Validation on request bodies.
+   *
+   * @param failure the failure
+   * @return 400 with field errors
+   */
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  ResponseEntity<Problem> beanValidationFailed(MethodArgumentNotValidException failure) {
+    inputRejected();
+    List<FieldProblem> errors =
+        failure.getBindingResult().getFieldErrors().stream()
+            .map(e -> new FieldProblem(e.getField(), constraintCode(e)))
+            .toList();
+    return answer(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", errors);
+  }
+
+  /**
+   * Bodies that are not exactly valid JSON of the expected type, or too large.
+   *
+   * @param failure the failure
+   * @return 400 without details, or 413 if the body was too large
+   */
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  ResponseEntity<Problem> notReadable(HttpMessageNotReadableException failure) {
+    if (causedByTooLarge(failure)) {
+      return answer(HttpStatus.CONTENT_TOO_LARGE, "PAYLOAD_TOO_LARGE", null);
+    }
+    inputRejected();
+    return answer(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST", null);
+  }
+
+  /**
+   * Missing or wrongly typed request parameters.
+   *
+   * @param failure the failure
+   * @return 400 without details
+   */
+  @ExceptionHandler({
+    MissingServletRequestParameterException.class,
+    MethodArgumentTypeMismatchException.class
+  })
+  ResponseEntity<Problem> badParameter(Exception failure) {
+    inputRejected();
+    return answer(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST", null);
+  }
+
+  /**
+   * Foreign, unknown or deleted resources and unknown paths, all answered identically (FR-013).
+   *
+   * @param failure the failure
+   * @return 404
+   */
+  @ExceptionHandler({ResourceNotAccessibleException.class, NoResourceFoundException.class})
+  ResponseEntity<Problem> notFound(Exception failure) {
+    return answer(HttpStatus.NOT_FOUND, "NOT_FOUND", null);
+  }
+
+  /**
+   * Conflicts with the current state.
+   *
+   * @param conflict the conflict
+   * @return 409 with the conflict code
+   */
+  @ExceptionHandler(StateConflictException.class)
+  ResponseEntity<Problem> conflict(StateConflictException conflict) {
+    return answer(HttpStatus.CONFLICT, conflict.code(), null);
+  }
+
+  /**
+   * Exhausted usage limit (FR-056); the limiter has recorded the event.
+   *
+   * @param exceeded the exception
+   * @return 429
+   */
+  @ExceptionHandler(UsageLimitExceededException.class)
+  ResponseEntity<Problem> usageLimit(UsageLimitExceededException exceeded) {
+    return answer(HttpStatus.TOO_MANY_REQUESTS, "USAGE_LIMIT_EXCEEDED", null);
+  }
+
+  /**
+   * A required security event could not be stored, so no data is returned (FR-045).
+   *
+   * @param failure the failure
+   * @return 503
+   */
+  @ExceptionHandler(SecurityEventNotRecordedException.class)
+  ResponseEntity<Problem> eventNotRecorded(SecurityEventNotRecordedException failure) {
+    LOG.error(
+        "security_event_required correlationId={} cause={}",
+        CorrelationIds.current(),
+        failure.getClass().getSimpleName());
+    return answer(HttpStatus.SERVICE_UNAVAILABLE, "SECURITY_EVENT_NOT_RECORDED", null);
+  }
+
+  /**
+   * Wrong HTTP method.
+   *
+   * @param failure the failure
+   * @return 405
+   */
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  ResponseEntity<Problem> methodNotAllowed(HttpRequestMethodNotSupportedException failure) {
+    return answer(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", null);
+  }
+
+  /**
+   * Unsupported request media type.
+   *
+   * @param failure the failure
+   * @return 415
+   */
+  @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+  ResponseEntity<Problem> unsupportedMediaType(HttpMediaTypeNotSupportedException failure) {
+    inputRejected();
+    return answer(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", null);
+  }
+
+  /**
+   * No acceptable answer format.
+   *
+   * @param failure the failure
+   * @return 406
+   */
+  @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+  ResponseEntity<Problem> notAcceptable(HttpMediaTypeNotAcceptableException failure) {
+    return answer(HttpStatus.NOT_ACCEPTABLE, "NOT_ACCEPTABLE", null);
+  }
+
+  /**
+   * Any other failure: logged with class and correlation ID only, answered without details.
+   *
+   * @param failure the failure
+   * @return 500
+   */
+  @ExceptionHandler(Exception.class)
+  ResponseEntity<Problem> unexpected(Exception failure) {
+    LOG.error(
+        "unexpected_error correlationId={} exception={}",
+        CorrelationIds.current(),
+        failure.getClass().getName());
+    return answer(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", null);
+  }
+
+  /**
+   * Writes a problem answer outside Spring MVC, for filters that reject a request early.
+   *
+   * @param response the response
+   * @param status the HTTP status
+   * @param code the problem code; must not contain quotes
+   * @throws IOException if writing fails
+   */
+  static void writeDirectly(HttpServletResponse response, HttpStatus status, String code)
+      throws IOException {
+    String correlationId = CorrelationIds.current();
+    response.setStatus(status.value());
+    response.setContentType(PROBLEM.toString());
+    String json =
+        "{\"status\":"
+            + status.value()
+            + ",\"code\":\""
+            + code
+            + "\""
+            + (correlationId == null ? "" : ",\"correlationId\":\"" + correlationId + "\"")
+            + "}";
+    response.getOutputStream().write(json.getBytes(StandardCharsets.US_ASCII));
+  }
+
+  /**
+   * Builds the answer.
+   *
+   * @param status HTTP status
+   * @param code problem code
+   * @param errors field errors, or null
+   * @return the answer
+   */
+  private static ResponseEntity<Problem> answer(
+      HttpStatus status, String code, @Nullable List<FieldProblem> errors) {
+    return ResponseEntity.status(status)
+        .contentType(PROBLEM)
+        .body(new Problem(status.value(), code, CorrelationIds.current(), errors));
+  }
+
+  /** Records a rejected input; a failure to record does not change the answer. */
+  private void inputRejected() {
+    try {
+      events.record(
+          new SecurityEvent(
+              clock.instant(),
+              SecurityEventType.INPUT_REJECTED,
+              RequestOrigin.user(),
+              RequestOrigin.sourceAddress(),
+              CorrelationIds.current(),
+              List.of(),
+              null));
+    } catch (SecurityEventNotRecordedException e) {
+      LOG.warn("input_rejected_not_recorded correlationId={}", CorrelationIds.current());
+    }
+  }
+
+  /**
+   * Maps a Bean Validation constraint to a generic field error code.
+   *
+   * @param error the field error
+   * @return the code, {@code INVALID} if the constraint is not listed
+   */
+  private static String constraintCode(FieldError error) {
+    String constraint = error.getCode();
+    return constraint == null ? "INVALID" : CONSTRAINT_CODES.getOrDefault(constraint, "INVALID");
+  }
+
+  /**
+   * Tells whether reading stopped because the body was too large.
+   *
+   * @param failure the failure
+   * @return true if {@link RequestTooLargeException} is in the cause chain
+   */
+  private static boolean causedByTooLarge(Throwable failure) {
+    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof RequestTooLargeException) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Problem answer of contracts/openapi.yaml.
+   *
+   * @param status HTTP status
+   * @param code problem code
+   * @param correlationId ID of the request
+   * @param errors field errors, only for validation failures
+   */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  record Problem(
+      int status,
+      String code,
+      @Nullable String correlationId,
+      @Nullable List<FieldProblem> errors) {}
+
+  /**
+   * One rejected field.
+   *
+   * @param field path of the field
+   * @param code error code
+   */
+  record FieldProblem(String field, String code) {}
+}

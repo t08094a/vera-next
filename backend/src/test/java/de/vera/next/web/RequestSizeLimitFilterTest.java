@@ -1,0 +1,59 @@
+package de.vera.next.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.vera.next.web.internal.RequestSizeLimitFilter;
+import de.vera.next.web.internal.RequestTooLargeException;
+import jakarta.servlet.ServletRequest;
+import java.io.InputStream;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+/** Request size limit for requests without declared length (FR-044). */
+class RequestSizeLimitFilterTest {
+
+  /** A body without content length is cut off once it exceeds 64 KB. */
+  @Test
+  @DisplayName("Anfrage ohne Längenangabe wird beim Lesen nach 64 KB abgebrochen")
+  void limitsStreamWithoutLength() throws Exception {
+    MockHttpServletRequest request =
+        new MockHttpServletRequest("POST", "/api/test/echo") {
+          @Override
+          public int getContentLength() {
+            return -1;
+          }
+
+          @Override
+          public long getContentLengthLong() {
+            return -1;
+          }
+        };
+    request.setContent(new byte[70_000]);
+    AtomicReference<ServletRequest> seen = new AtomicReference<>();
+
+    new RequestSizeLimitFilter()
+        .doFilter(request, new MockHttpServletResponse(), (req, res) -> seen.set(req));
+
+    InputStream body = seen.get().getInputStream();
+    assertThatThrownBy(body::readAllBytes).isInstanceOf(RequestTooLargeException.class);
+  }
+
+  /** A body up to the limit is passed through unchanged. */
+  @Test
+  @DisplayName("Anfrage bis 64 KB wird unverändert gelesen")
+  void passesSmallStream() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test/echo");
+    request.setContent(new byte[RequestSizeLimitFilter.MAX_BYTES]);
+    AtomicReference<ServletRequest> seen = new AtomicReference<>();
+
+    new RequestSizeLimitFilter()
+        .doFilter(request, new MockHttpServletResponse(), (req, res) -> seen.set(req));
+
+    assertThat(seen.get().getInputStream().readAllBytes())
+        .hasSize(RequestSizeLimitFilter.MAX_BYTES);
+  }
+}

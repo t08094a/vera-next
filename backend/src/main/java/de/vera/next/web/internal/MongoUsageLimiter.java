@@ -1,0 +1,180 @@
+package de.vera.next.web.internal;
+
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+
+import de.vera.next.audit.SecurityEvent;
+import de.vera.next.audit.SecurityEventLog;
+import de.vera.next.audit.SecurityEventNotRecordedException;
+import de.vera.next.audit.SecurityEventType;
+import de.vera.next.shared.UsageKind;
+import de.vera.next.shared.UsageLimitExceededException;
+import de.vera.next.shared.UsageLimiter;
+import de.vera.next.shared.UserId;
+import de.vera.next.web.CorrelationIds;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import org.bson.Document;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.stereotype.Component;
+
+/**
+ * Usage limits in MongoDB collection {@code usage_limits} (FR-056, data-model.md, research R17).
+ *
+ * <p>One counter per user, kind and time window, increased atomically. Inside a transaction the
+ * increase belongs to the business change and disappears with its rollback, so only effective
+ * changes count. A rejected use rolls back its own increase together with the surrounding
+ * transaction. Counters expire through a TTL index one day after their window.
+ */
+@Component
+class MongoUsageLimiter implements UsageLimiter {
+
+  /** Collection of the counters. */
+  static final String COLLECTION = "usage_limits";
+
+  /** Calendar of the daily limits. */
+  private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
+
+  /** Window of the read limit. */
+  private static final Duration READ_WINDOW = Duration.ofMinutes(10);
+
+  /** Time a counter stays after its window, so that a late request still finds it. */
+  private static final Duration RETENTION = Duration.ofDays(1);
+
+  /** Manual creations per calendar day (data-model.md: usage_limits). */
+  private static final int CREATIONS_PER_DAY = 10;
+
+  /** Changes, terminations, exclusions, revocations, deletions and objections per day. */
+  private static final int CHANGES_PER_DAY = 20;
+
+  /** Reads (list or opened mandate) per 10 minutes. */
+  private static final int READS_PER_WINDOW = 300;
+
+  private static final Logger LOG = LoggerFactory.getLogger(MongoUsageLimiter.class);
+
+  private final MongoTemplate mongo;
+  private final SecurityEventLog events;
+  private final Clock clock;
+
+  /**
+   * Creates the limiter.
+   *
+   * @param mongo database access
+   * @param events log of security events
+   * @param clock time source
+   */
+  MongoUsageLimiter(MongoTemplate mongo, SecurityEventLog events, Clock clock) {
+    this.mongo = mongo;
+    this.events = events;
+    this.clock = clock;
+  }
+
+  /**
+   * Counts one use and rejects it beyond the limit.
+   *
+   * @param user the trusted person
+   * @param kind the kind of use
+   */
+  @Override
+  public void consume(UserId user, UsageKind kind) {
+    Instant now = clock.instant();
+    Window window = window(kind, now);
+    Document counter =
+        mongo.findAndModify(
+            Query.query(where("_id").is(user + ":" + kind + ":" + window.key())),
+            new Update()
+                .inc("count", 1)
+                .setOnInsert("userId", user.value())
+                .setOnInsert("kind", kind.name())
+                .setOnInsert("expireAt", Date.from(window.end().plus(RETENTION))),
+            FindAndModifyOptions.options().upsert(true).returnNew(true),
+            Document.class,
+            COLLECTION);
+    if (counter == null || counter.get("count", Number.class).intValue() > limit(kind)) {
+      exceeded(user, now);
+      throw new UsageLimitExceededException(kind);
+    }
+  }
+
+  /**
+   * Returns the limit of a kind of use.
+   *
+   * @param kind the kind of use
+   * @return the number of allowed uses per window
+   */
+  private static int limit(UsageKind kind) {
+    return switch (kind) {
+      case MANDATE_CREATE -> CREATIONS_PER_DAY;
+      case MANDATE_CHANGE -> CHANGES_PER_DAY;
+      case MANDATE_READ -> READS_PER_WINDOW;
+    };
+  }
+
+  /** Creates the TTL index on the expiry time at start. */
+  @EventListener(ApplicationReadyEvent.class)
+  void createIndexes() {
+    mongo
+        .indexOps(COLLECTION)
+        .createIndex(new Index().on("expireAt", Sort.Direction.ASC).expire(0, TimeUnit.SECONDS));
+  }
+
+  /**
+   * Records the exceeded limit; a failure to record does not let the use through.
+   *
+   * @param user the trusted person
+   * @param now time of the rejection
+   */
+  private void exceeded(UserId user, Instant now) {
+    try {
+      events.record(
+          new SecurityEvent(
+              now,
+              SecurityEventType.USAGE_LIMIT_EXCEEDED,
+              user,
+              RequestOrigin.sourceAddress(),
+              CorrelationIds.current(),
+              List.of(),
+              null));
+    } catch (SecurityEventNotRecordedException e) {
+      LOG.warn("usage_limit_event_not_recorded correlationId={}", CorrelationIds.current());
+    }
+  }
+
+  /**
+   * Determines the time window of a use.
+   *
+   * @param kind the kind of use
+   * @param now the current time
+   * @return key and end of the window
+   */
+  private static Window window(UsageKind kind, Instant now) {
+    if (kind == UsageKind.MANDATE_READ) {
+      long index = now.getEpochSecond() / READ_WINDOW.toSeconds();
+      return new Window("T" + index, Instant.ofEpochSecond((index + 1) * READ_WINDOW.toSeconds()));
+    }
+    LocalDate day = LocalDate.ofInstant(now, BERLIN);
+    return new Window(day.toString(), day.plusDays(1).atStartOfDay(BERLIN).toInstant());
+  }
+
+  /**
+   * A time window of a limit.
+   *
+   * @param key part of the counter ID
+   * @param end first instant after the window
+   */
+  private record Window(String key, Instant end) {}
+}

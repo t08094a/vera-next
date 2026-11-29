@@ -9,6 +9,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import org.bson.Document;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.containers.GenericContainer;
@@ -91,14 +92,17 @@ public final class MongoTestSupport {
   }
 
   /**
-   * Removes all collections of the application database, including append-only ones, so each test
-   * class starts from an empty database.
+   * Removes all documents of the application database, including append-only collections, so each
+   * test starts from an empty database. Collections and their indexes stay, as in production, where
+   * the application creates indexes once at start.
    */
   public static void resetDatabase() {
     try (MongoClient client = openAdministratorClient()) {
       MongoDatabase database = client.getDatabase(DATABASE);
       for (String name : database.listCollectionNames()) {
-        database.getCollection(name).drop();
+        if (!name.startsWith("system.")) {
+          database.getCollection(name).deleteMany(new Document());
+        }
       }
     }
   }
