@@ -58,10 +58,67 @@ class MandateRepository {
     Document found =
         mongo.findOne(
             Query.query(
-                where("ownerId").is(owner.value()).and("creationRequestId").is(creationRequestId)),
+                where("ownerId")
+                    .is(owner.value())
+                    .and("creationRequestId")
+                    .is(creationRequestId)
+                    .and("status")
+                    .ne(MandateStatus.DELETED.name())),
             Document.class,
             COLLECTION);
     return Optional.ofNullable(found).map(MandateDocument::fromBson);
+  }
+
+  /**
+   * Tells whether the form already created a mandate that was deleted since (FR-021, FR-067).
+   *
+   * @param owner the trusted person
+   * @param creationRequestId the ID of the form
+   * @return true if a deleted mandate of this form exists
+   */
+  boolean createdAndDeleted(UserId owner, UUID creationRequestId) {
+    return mongo.exists(
+        Query.query(
+            where("ownerId")
+                .is(owner.value())
+                .and("creationRequestId")
+                .is(creationRequestId)
+                .and("status")
+                .is(MandateStatus.DELETED.name())),
+        COLLECTION);
+  }
+
+  /**
+   * Deletes an active mandate of the expected version: status {@code DELETED}, time of deletion,
+   * content and data key removed (FR-067, research R19, R20). Number, owner and creation request
+   * stay, so the number is never handed out again and the form creates nothing new.
+   *
+   * @param current the mandate the deletion is based on
+   * @param now the time of the deletion
+   * @return true if deleted, false if changed concurrently
+   */
+  boolean markDeleted(MandateDocument current, java.time.Instant now) {
+    return mongo
+            .updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(current.id())
+                        .and("ownerId")
+                        .is(current.ownerId().value())
+                        .and("status")
+                        .is(MandateStatus.ACTIVE.name())
+                        .and("version")
+                        .is(current.version())),
+                new org.springframework.data.mongodb.core.query.Update()
+                    .set("status", MandateStatus.DELETED.name())
+                    .set("deletedAt", java.util.Date.from(now))
+                    .set("updatedAt", java.util.Date.from(now))
+                    .inc("version", 1)
+                    .unset("content")
+                    .unset("dataKey"),
+                COLLECTION)
+            .getModifiedCount()
+        == 1;
   }
 
   /**

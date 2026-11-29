@@ -6,7 +6,7 @@
  * browser storage (FR-032).
  */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
@@ -53,6 +53,8 @@ function formatTime(iso: string): string {
  */
 export function MandateListPage(): React.JSX.Element {
   const { state } = useSession();
+  const location = useLocation();
+  const notice = (location.state as { notice?: string } | null)?.notice;
   const previous = state?.previousLogin;
   const [status, setStatus] = useState<MandateStatus>('ACTIVE');
   const [page, setPage] = useState(0);
@@ -105,6 +107,7 @@ export function MandateListPage(): React.JSX.Element {
   return (
     <section>
       <h1>Meine Mandate</h1>
+      {notice !== undefined && <p role="status">{notice}</p>}
       {previous?.failedAttemptsSince !== undefined && (
         <p className="previous-login">
           {previous.at === undefined || previous.at === null

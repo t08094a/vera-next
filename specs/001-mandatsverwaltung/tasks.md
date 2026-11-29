@@ -270,16 +270,16 @@ und geprüft werden kann.
 
 ### Tests for User Story 7 ⚠️
 
-- [ ] T098 [P] [US7] Integrationstest in `backend/src/test/java/de/vera/next/mandate/ErroneousDeletionIT.java`: nur die anlegende Vertrauensperson, nur aktiv und nicht gekündigt, bis 480 Stunden nach `data-model.md: mandates.createdAt`, sonst `DELETION_PERIOD_EXPIRED` und `DELETION_REJECTED`; ohne `confirmed: true` keine Änderung (FR-072); `mandates.status` = `DELETED`, `mandates.deletedAt` gesetzt, `mandates.content` und `mandates.dataKey` entfernt; alle Protokollwerte des Mandats danach nicht entschlüsselbar, `change_log.fields` erhalten (FR-067, SC-019); Antwort wie bei nicht vorhandenem Mandat; Nummer nicht neu vergeben; erneutes Absenden der ursprünglichen Anlage erzeugt nichts (FR-021) (FR-066, FR-029)
-- [ ] T099 [P] [US7] Integrationstest in `backend/src/test/java/de/vera/next/mandate/ObjectionIT.java`: nur mit `data-model.md: mandates.documentsHandedOverOn`; Eingang zwischen Aushändigung und 14 Tagen danach, nicht in der Zukunft; Erfassung bis zum Ablauf des 20. Tages nach der Aushändigung, sonst `OBJECTION_NOT_POSSIBLE`; Eintrag `OBJECTED` mit `change_log.details` (Aushändigung und Eingang); Löschung wie in T098 (FR-068, SC-017)
-- [ ] T100 [P] [US7] Frontend-Tests in `frontend/src/features/mandates/DeletionDialog.test.tsx` und `ObjectionDialog.test.tsx`: Schaltflächen nur bei `deletableUntil` bzw. `objectionPossibleUntil`; Nachfrage mit Mandatsnummer, Versicherungsnehmer, Frist und Folgen nach FR-072; Abbruch ändert nichts
-- [ ] T101 [P] [US7] E2E für Akzeptanzszenarien 1 bis 8 der US7 in `frontend/e2e/us7-loeschen.spec.ts`
+- [X] T098 [P] [US7] Integrationstest in `backend/src/test/java/de/vera/next/mandate/ErroneousDeletionIT.java`: nur die anlegende Vertrauensperson, nur aktiv und nicht gekündigt, bis 480 Stunden nach `data-model.md: mandates.createdAt`, sonst `DELETION_PERIOD_EXPIRED` und `DELETION_REJECTED`; ohne `confirmed: true` keine Änderung (FR-072); `mandates.status` = `DELETED`, `mandates.deletedAt` gesetzt, `mandates.content` und `mandates.dataKey` entfernt; alle Protokollwerte des Mandats danach nicht entschlüsselbar, `change_log.fields` erhalten (FR-067, SC-019); Antwort wie bei nicht vorhandenem Mandat; Nummer nicht neu vergeben; erneutes Absenden der ursprünglichen Anlage erzeugt nichts (FR-021) (FR-066, FR-029)
+- [X] T099 [P] [US7] Integrationstest in `backend/src/test/java/de/vera/next/mandate/ObjectionIT.java`: nur mit `data-model.md: mandates.documentsHandedOverOn`; Eingang zwischen Aushändigung und 14 Tagen danach, nicht in der Zukunft; Erfassung bis zum Ablauf des 20. Tages nach der Aushändigung, sonst `OBJECTION_NOT_POSSIBLE`; Eintrag `OBJECTED` mit `change_log.details` (Aushändigung und Eingang); Löschung wie in T098 (FR-068, SC-017)
+- [X] T100 [P] [US7] Frontend-Tests in `frontend/src/features/mandates/DeletionDialog.test.tsx` und `ObjectionDialog.test.tsx`: Schaltflächen nur bei `deletableUntil` bzw. `objectionPossibleUntil`; Nachfrage mit Mandatsnummer, Versicherungsnehmer, Frist und Folgen nach FR-072; Abbruch ändert nichts
+- [X] T101 [P] [US7] E2E für Akzeptanzszenarien 1 bis 8 der US7 in `frontend/e2e/us7-loeschen.spec.ts`
 
 ### Implementation for User Story 7
 
-- [ ] T102 [US7] `MandateService.deleteErroneous` und `recordObjection` in `backend/src/main/java/de/vera/next/mandate/internal/MandateService.java`: Inhalt und Datenschlüssel in derselben Transaktion wie der Protokolleintrag entfernen (research R19, R20)
-- [ ] T103 [US7] Endpunkte `deleteErroneousMandate` und `recordObjection` in `backend/src/main/java/de/vera/next/mandate/internal/web/MandateController.java`
-- [ ] T104 [US7] `DeletionDialog.tsx` und `ObjectionDialog.tsx` in `frontend/src/features/mandates/` mit `ConfirmDialog.tsx`; Einbindung in `MandateDetailPage.tsx`
+- [X] T102 [US7] `MandateService.deleteErroneous` und `recordObjection` in `backend/src/main/java/de/vera/next/mandate/internal/MandateService.java`: Inhalt und Datenschlüssel in derselben Transaktion wie der Protokolleintrag entfernen (research R19, R20)
+- [X] T103 [US7] Endpunkte `deleteErroneousMandate` und `recordObjection` in `backend/src/main/java/de/vera/next/mandate/internal/web/MandateController.java`
+- [X] T104 [US7] `DeletionDialog.tsx` und `ObjectionDialog.tsx` in `frontend/src/features/mandates/` mit `ConfirmDialog.tsx`; Einbindung in `MandateDetailPage.tsx`
 
 **Checkpoint**: Alle User Stories sind für sich funktionsfähig.
 

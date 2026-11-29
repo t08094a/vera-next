@@ -6,7 +6,7 @@
  * once terminated, the revocation of the termination (US5, FR-027, FR-064, FR-069).
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
@@ -14,12 +14,14 @@ import { formatIban } from '../../shared/format/iban';
 import { SUM_FIELDS, SUM_LABELS, type Mandate } from './mandateFormValues';
 import { statusText } from './mandateStatus';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DeletionDialog } from './DeletionDialog';
 import { ExclusionDialog } from './ExclusionDialog';
+import { ObjectionDialog } from './ObjectionDialog';
 import { revokeTermination, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
 
 /** Open dialog of the page. */
-type Dialog = 'termination' | 'exclusion' | 'revocation' | undefined;
+type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
 
 /** Result of loading a mandate, remembered with its ID. */
 interface Loaded {
@@ -64,6 +66,7 @@ export function MandateDetailPage(): React.JSX.Element {
   const { id = '' } = useParams();
   const [loaded, setLoaded] = useState<Loaded | undefined>(undefined);
   const [dialog, setDialog] = useState<Dialog>(undefined);
+  const navigate = useNavigate();
   const [actionProblem, setActionProblem] = useState<string | undefined>(undefined);
   const shown = loaded?.id === id ? loaded : undefined;
   const mandate = shown?.mandate;
@@ -189,7 +192,56 @@ export function MandateDetailPage(): React.JSX.Element {
           >
             Ausschluss wegen Nichtzahlung
           </button>
+          {mandate.deletableUntil !== null && mandate.deletableUntil !== undefined && (
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('deletion');
+              }}
+            >
+              Als Fehlanlage löschen
+            </button>
+          )}
+          {mandate.objectionPossibleUntil !== null &&
+            mandate.objectionPossibleUntil !== undefined && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('objection');
+                }}
+              >
+                Widerspruch erfassen
+              </button>
+            )}
         </div>
+      )}
+      {dialog === 'deletion' && (
+        <DeletionDialog
+          mandate={mandate}
+          onDone={() => {
+            void navigate('/mandate', { state: { notice: 'Das Mandat wurde gelöscht.' } });
+          }}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+          onProblem={(problem) => {
+            setDialog(undefined);
+            setActionProblem(problem);
+          }}
+        />
+      )}
+      {dialog === 'objection' && (
+        <ObjectionDialog
+          mandate={mandate}
+          onDone={() => {
+            void navigate('/mandate', {
+              state: { notice: 'Der Widerspruch wurde erfasst und das Mandat gelöscht.' },
+            });
+          }}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
       )}
       {dialog === 'termination' && (
         <TerminationDialog

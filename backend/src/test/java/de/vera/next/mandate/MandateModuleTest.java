@@ -302,6 +302,26 @@ class MandateModuleTest {
             argThat((ChangeRecord record) -> record.action() == ChangeAction.TERMINATION_REVOKED));
   }
 
+  /** A deletion counts the use and is logged without values (FR-067). */
+  @Test
+  @DisplayName("Löschung als Fehlanlage: Mengenbegrenzung, Protokoll ohne Werte")
+  void deletesThroughPublishedServices() {
+    String id =
+        service.create(UUID.randomUUID(), MandateTestData.valid()).mandate().document().id();
+
+    service.deleteErroneous(id, 0);
+
+    verify(limiter).consume(owner, UsageKind.MANDATE_CHANGE);
+    verify(changeLog)
+        .record(
+            argThat((ChangeRecord record) ->
+                record.action() == ChangeAction.DELETED
+                    && !record.hasValues()
+                    && record.valueKey() == null
+                    && record.fieldNames().contains("policyholder.name")));
+    assertThatThrownBy(() -> service.get(id)).isInstanceOf(ResourceNotAccessibleException.class);
+  }
+
   /** The service checks role and factors itself (contracts/modules.md). */
   @Test
   @DisplayName("ohne Rolle oder zweiten Faktor verweigert der Service")

@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.jayway.jsonpath.JsonPath;
 import de.vera.next.VeraApplication;
 import de.vera.next.identity.AccountProvisioning;
+import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.shared.UserId;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
@@ -101,6 +102,41 @@ abstract class MandateIntegrationTest {
                                 UUID.randomUUID(), MandateTestData.valid()))));
     assertThat(result.getResponse().getStatus()).isEqualTo(201);
     return JsonPath.read(body(result), "$.id");
+  }
+
+  /**
+   * Creates a mandate with the given content over HTTP.
+   *
+   * @param person the logged in person
+   * @param input the content
+   * @return the public ID
+   * @throws Exception if the request fails
+   */
+  protected String createMandate(TrustedPerson person, MandateInput input) throws Exception {
+    MvcResult result =
+        person
+            .browser()
+            .send(
+                post("/api/mandates")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        MandateTestData.json(
+                            MandateTestData.createBody(UUID.randomUUID(), input))));
+    assertThat(result.getResponse().getStatus()).isEqualTo(201);
+    return JsonPath.read(body(result), "$.id");
+  }
+
+  /**
+   * Sends a POST request with JSON body.
+   *
+   * @param person the logged in person
+   * @param path the path
+   * @param json the body
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  protected MvcResult postJson(TrustedPerson person, String path, String json) throws Exception {
+    return person.browser().send(post(path).contentType(MediaType.APPLICATION_JSON).content(json));
   }
 
   /**
