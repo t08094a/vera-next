@@ -1,0 +1,15 @@
+{
+  "primaryKeyId": 618289242,
+  "key": [
+    {
+      "keyData": {
+        "typeUrl": "type.googleapis.com/google.crypto.tink.AesGcmKey",
+        "value": "GiAYIdD9maRIogDSJMqj9ZI0ESX7IYY0ITDrkKSUhomIfA==",
+        "keyMaterialType": "SYMMETRIC"
+      },
+      "status": "ENABLED",
+      "keyId": 618289242,
+      "outputPrefixType": "TINK"
+    }
+  ]
+}

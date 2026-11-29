@@ -26,7 +26,7 @@ Sync Impact Report
   first plan.md.
 -->
 
-# VERA Next Constitution
+# VERA next Constitution
 
 ## Core Principles
 

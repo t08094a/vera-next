@@ -381,3 +381,18 @@ pyrightconfig.json
 .ionide
 
 # End of https://www.toptal.com/developers/gitignore/api/linux,python,visualstudiocode,jetbrains,intellij+all
+
+# VERA next
+node_modules/
+.gradle/
+backend/build/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/
+.env.*
+!.env.example
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+!backend/gradle/wrapper/gradle-wrapper.jar
