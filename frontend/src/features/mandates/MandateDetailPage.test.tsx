@@ -1,7 +1,8 @@
 /**
  * Tests of the mandate view (tasks.md T072; FR-024, FR-028; contracts/ui.md).
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubServer, type StubAnswer } from '../../test/session';
@@ -105,6 +106,37 @@ describe('MandateDetailPage', () => {
 
     expect(await screen.findByText('gekündigt zum 31.12.2026')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Bearbeiten' })).toBeVisible();
+  });
+
+  it('bietet Kündigen und Ausschluss; nach Kündigung die Rücknahme mit Bestätigung', async () => {
+    const terminated = mandate({
+      termination: { kind: 'ORDINARY', endsOn: '2026-12-31', receivedOn: '2026-03-01' },
+    });
+    const requests = stubServer({
+      [`GET /api/mandates/${ID}`]: terminated,
+      [`POST /api/mandates/${ID}/termination/revocation`]: mandate({ version: 4 }),
+    });
+
+    renderView();
+
+    expect(
+      await screen.findByRole('button', { name: 'Ausschluss wegen Nichtzahlung' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Kündigen' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Kündigung zurücknehmen' }));
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Kündigung zurücknehmen',
+      }),
+    );
+
+    expect(await screen.findByText('aktiv')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Kündigen' })).toBeVisible();
+    expect(
+      requests.find((r) => r.call === `POST /api/mandates/${ID}/termination/revocation`)?.body,
+    ).toEqual({
+      version: 3,
+    });
   });
 
   it('kennzeichnet archivierte Mandate deutlich und bietet kein Bearbeiten', async () => {

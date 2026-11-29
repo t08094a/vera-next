@@ -2,7 +2,8 @@
  * Page `/mandate/:id`: all fields of an own mandate (US3, FR-024, contracts/ui.md).
  *
  * Foreign, deleted and unknown mandates show the same message (FR-013). Archived mandates are
- * marked clearly and offer no editing (FR-028).
+ * marked clearly and offer no editing (FR-028). Active mandates offer termination, exclusion and,
+ * once terminated, the revocation of the termination (US5, FR-027, FR-064, FR-069).
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
@@ -12,6 +13,13 @@ import { formatDate } from '../../shared/format/date';
 import { formatIban } from '../../shared/format/iban';
 import { SUM_FIELDS, SUM_LABELS, type Mandate } from './mandateFormValues';
 import { statusText } from './mandateStatus';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { ExclusionDialog } from './ExclusionDialog';
+import { revokeTermination, problemText } from './terminationApi';
+import { TerminationDialog } from './TerminationDialog';
+
+/** Open dialog of the page. */
+type Dialog = 'termination' | 'exclusion' | 'revocation' | undefined;
 
 /** Result of loading a mandate, remembered with its ID. */
 interface Loaded {
@@ -55,6 +63,8 @@ function optionalDate(iso: string | null | undefined): string {
 export function MandateDetailPage(): React.JSX.Element {
   const { id = '' } = useParams();
   const [loaded, setLoaded] = useState<Loaded | undefined>(undefined);
+  const [dialog, setDialog] = useState<Dialog>(undefined);
+  const [actionProblem, setActionProblem] = useState<string | undefined>(undefined);
   const shown = loaded?.id === id ? loaded : undefined;
   const mandate = shown?.mandate;
   const failure = shown?.failure;
@@ -102,7 +112,30 @@ export function MandateDetailPage(): React.JSX.Element {
   }
 
   const { content } = mandate;
+  const current = mandate;
   const contact = content.policyholder.contact;
+
+  /**
+   * Shows the mandate after a change and closes the dialog.
+   *
+   * @param changed the changed mandate
+   */
+  function changed(changed: Mandate): void {
+    setLoaded({ id, mandate: changed });
+    setDialog(undefined);
+    setActionProblem(undefined);
+  }
+
+  /** Revokes the termination after the confirmation. */
+  async function revoke(): Promise<void> {
+    try {
+      changed(await revokeTermination(current));
+    } catch (error: unknown) {
+      setDialog(undefined);
+      setActionProblem(problemText(error));
+    }
+  }
+
   const archived = mandate.status === 'ARCHIVED';
   const vat =
     content.vatDeductible === null || content.vatDeductible === undefined
@@ -125,7 +158,70 @@ export function MandateDetailPage(): React.JSX.Element {
           Dieses Mandat ist archiviert und kann nicht mehr geändert werden.
         </p>
       )}
-      {!archived && <Link to={`/mandate/${mandate.id}/bearbeiten`}>Bearbeiten</Link>}
+      {actionProblem !== undefined && <p role="alert">{actionProblem}</p>}
+      {!archived && (
+        <div className="actions">
+          <Link to={`/mandate/${mandate.id}/bearbeiten`}>Bearbeiten</Link>
+          {mandate.termination === null || mandate.termination === undefined ? (
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('termination');
+              }}
+            >
+              Kündigen
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('revocation');
+              }}
+            >
+              Kündigung zurücknehmen
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setDialog('exclusion');
+            }}
+          >
+            Ausschluss wegen Nichtzahlung
+          </button>
+        </div>
+      )}
+      {dialog === 'termination' && (
+        <TerminationDialog
+          mandate={mandate}
+          onDone={changed}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog === 'exclusion' && (
+        <ExclusionDialog
+          mandate={mandate}
+          onDone={changed}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog === 'revocation' && (
+        <ConfirmDialog
+          title="Kündigung zurücknehmen"
+          mandateNumber={String(mandate.mandateNumber)}
+          policyholder={content.policyholder.name}
+          consequences={['Das Vertragsende entfällt; das Mandat bleibt aktiv.']}
+          confirmLabel="Kündigung zurücknehmen"
+          onConfirm={() => void revoke()}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
       <Group title="Versicherungsnehmer">
         <Entry label="Name">{content.policyholder.name}</Entry>
         <Entry label="Telefon">{optional(contact?.phone)}</Entry>

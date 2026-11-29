@@ -4,6 +4,7 @@ import de.vera.next.mandate.internal.MandateService;
 import de.vera.next.mandate.internal.MandateService.Creation;
 import de.vera.next.mandate.internal.MandateService.Listing;
 import de.vera.next.mandate.internal.MandateStatus;
+import de.vera.next.mandate.internal.TerminationRules;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -107,6 +108,55 @@ class MandateController {
   MandateResponse update(
       @PathVariable String mandateId, @Valid @RequestBody UpdateMandateRequest body) {
     return MandateResponse.of(service.update(mandateId, body.version(), body.content()));
+  }
+
+  /**
+   * Operation {@code previewTermination}: end of the contract and immediate archiving; changes
+   * nothing.
+   *
+   * @param mandateId the public ID
+   * @param body kind and dates
+   * @return the preview
+   */
+  @PostMapping(
+      path = "/{mandateId}/termination/preview",
+      consumes = MediaType.APPLICATION_JSON_VALUE)
+  TerminationRequests.PreviewAnswer previewTermination(
+      @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Preview body) {
+    TerminationRules.Decision decision =
+        service.previewTermination(mandateId, body.kind(), body.receivedOn(), body.endsOn());
+    return new TerminationRequests.PreviewAnswer(
+        decision.termination().endsOn(), decision.archivesImmediately());
+  }
+
+  /**
+   * Operation {@code terminateMandate}: termination or exclusion after confirmation.
+   *
+   * @param mandateId the public ID
+   * @param body version, confirmation, kind and dates
+   * @return the mandate after the termination
+   */
+  @PostMapping(path = "/{mandateId}/termination", consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse terminate(
+      @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Terminate body) {
+    return MandateResponse.of(
+        service.terminate(
+            mandateId, body.version(), body.kind(), body.receivedOn(), body.endsOn()));
+  }
+
+  /**
+   * Operation {@code revokeTermination}.
+   *
+   * @param mandateId the public ID
+   * @param body the version
+   * @return the mandate without termination
+   */
+  @PostMapping(
+      path = "/{mandateId}/termination/revocation",
+      consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse revokeTermination(
+      @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Revoke body) {
+    return MandateResponse.of(service.revokeTermination(mandateId, body.version()));
   }
 
   /** Statuses a list can be asked for; deleted mandates are never listed. */
