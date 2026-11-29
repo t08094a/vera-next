@@ -3,10 +3,14 @@ package de.vera.next.mandate.internal;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.shared.UserId;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.bson.Document;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
@@ -59,4 +63,81 @@ class MandateRepository {
             COLLECTION);
     return Optional.ofNullable(found).map(MandateDocument::fromBson);
   }
+
+  /**
+   * Finds an own mandate that is not deleted. Foreign, deleted and unknown IDs give the same empty
+   * result through the same query (FR-013).
+   *
+   * @param owner the trusted person
+   * @param id the public ID
+   * @return the mandate, if it is an own one
+   */
+  Optional<MandateDocument> findOwn(UserId owner, String id) {
+    Document found =
+        mongo.findOne(
+            Query.query(
+                where("_id")
+                    .is(id)
+                    .and("ownerId")
+                    .is(owner.value())
+                    .and("status")
+                    .ne(MandateStatus.DELETED.name())),
+            Document.class,
+            COLLECTION);
+    return Optional.ofNullable(found).map(MandateDocument::fromBson);
+  }
+
+  /**
+   * Reads one page of own mandates with an effective status, sorted by mandate number (FR-023).
+   *
+   * @param owner the trusted person
+   * @param status {@code ACTIVE} or {@code ARCHIVED}, as effective status (FR-065)
+   * @param firstDayOfYear 1 January of the current year; earlier contract ends are archived
+   * @param page the page, starting at 0
+   * @param size the page size
+   * @return the mandates of the page and the number of all matching mandates
+   */
+  Page page(UserId owner, MandateStatus status, LocalDate firstDayOfYear, int page, int size) {
+    Query query = Query.query(effective(owner, status, firstDayOfYear.toString()));
+    long total = mongo.count(query, COLLECTION);
+    query.with(Sort.by(Sort.Direction.ASC, "mandateNumber")).skip((long) page * size).limit(size);
+    List<MandateDocument> items =
+        mongo.find(query, Document.class, COLLECTION).stream()
+            .map(MandateDocument::fromBson)
+            .toList();
+    return new Page(items, total);
+  }
+
+  /**
+   * Criteria of an effective status; dates are ISO text, so text order is date order.
+   *
+   * @param owner the trusted person
+   * @param status {@code ACTIVE} or {@code ARCHIVED}
+   * @param firstDayOfYear 1 January of the current year as ISO text
+   * @return the criteria
+   */
+  private static Criteria effective(UserId owner, MandateStatus status, String firstDayOfYear) {
+    Criteria own = where("ownerId").is(owner.value());
+    String active = MandateStatus.ACTIVE.name();
+    if (status == MandateStatus.ACTIVE) {
+      return own.and("status")
+          .is(active)
+          .orOperator(
+              where("termination").exists(false), where("termination.endsOn").gte(firstDayOfYear));
+    }
+    if (status == MandateStatus.ARCHIVED) {
+      return own.orOperator(
+          where("status").is(MandateStatus.ARCHIVED.name()),
+          where("status").is(active).and("termination.endsOn").lt(firstDayOfYear));
+    }
+    throw new IllegalArgumentException("Deleted mandates are never listed");
+  }
+
+  /**
+   * A page of mandates.
+   *
+   * @param items the mandates of the page
+   * @param total the number of all matching mandates
+   */
+  record Page(List<MandateDocument> items, long total) {}
 }

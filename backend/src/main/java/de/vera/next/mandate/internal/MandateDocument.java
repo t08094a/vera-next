@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @param ownerId the responsible trusted person, unchangeable (FR-011, FR-012)
  * @param status the stored status
  * @param documentsHandedOverOn handover of policy and statutes (FR-071)
+ * @param termination the termination, if any (FR-063, FR-069)
  * @param dataKey the wrapped data key of the mandate
  * @param version 0 at creation, plus 1 per effective change
  * @param creationRequestId ID of the creation form against double submission (FR-021)
@@ -36,6 +37,7 @@ public record MandateDocument(
     UserId ownerId,
     MandateStatus status,
     @Nullable LocalDate documentsHandedOverOn,
+    @Nullable Termination termination,
     WrappedDataKey dataKey,
     long version,
     UUID creationRequestId,
@@ -78,6 +80,9 @@ public record MandateDocument(
     if (documentsHandedOverOn != null) {
       document.append("documentsHandedOverOn", documentsHandedOverOn.toString());
     }
+    if (termination != null) {
+      document.append("termination", termination.toBson());
+    }
     return document;
   }
 
@@ -95,6 +100,7 @@ public record MandateDocument(
         UserId.of(document.get("ownerId", UUID.class)),
         MandateStatus.valueOf(document.getString("status")),
         handover == null ? null : LocalDate.parse(handover),
+        Termination.fromBson(document.get("termination", Document.class)),
         WrappedDataKey.of(document.get("dataKey", Binary.class).getData()),
         document.get("version", Number.class).longValue(),
         document.get("creationRequestId", UUID.class),

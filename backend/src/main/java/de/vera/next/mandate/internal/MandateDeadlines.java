@@ -9,9 +9,10 @@ import org.jspecify.annotations.Nullable;
 /**
  * Deadlines of a mandate (FR-066, FR-068, FR-071, data-model.md: Zustände).
  *
- * <p>Within 480 hours after the creation a mandate can be deleted as mistaken creation and the
- * handover date can be recorded once. An objection can be recorded until the end of the 20th day
- * after the handover.
+ * <p>Within 480 hours after the creation an active mandate without termination can be deleted as
+ * mistaken creation, and the handover date of an active mandate can be recorded once. An objection
+ * to an active mandate without termination can be recorded until the end of the 20th day after the
+ * handover.
  */
 final class MandateDeadlines {
 
@@ -28,7 +29,7 @@ final class MandateDeadlines {
   private MandateDeadlines() {}
 
   /**
-   * Decrypts nothing; adds the deadlines valid now.
+   * Adds the effective status and the deadlines valid now; decrypts nothing.
    *
    * @param document the stored mandate
    * @param stored its decrypted content
@@ -36,15 +37,18 @@ final class MandateDeadlines {
    * @return the view
    */
   static MandateView view(MandateDocument document, StoredContent stored, Instant now) {
-    boolean active = document.status() == MandateStatus.ACTIVE;
+    MandateStatus status = EffectiveStatus.of(document, now);
+    boolean active = status == MandateStatus.ACTIVE;
+    boolean deletable = active && document.termination() == null;
     Instant creationPeriodEnd = document.createdAt().plus(AFTER_CREATION);
-    boolean inCreationPeriod = active && now.isBefore(creationPeriodEnd);
+    boolean inCreationPeriod = now.isBefore(creationPeriodEnd);
     return new MandateView(
         document,
         stored,
-        inCreationPeriod ? creationPeriodEnd : null,
-        objectionUntil(document, now, active),
-        inCreationPeriod && document.documentsHandedOverOn() == null);
+        status,
+        deletable && inCreationPeriod ? creationPeriodEnd : null,
+        objectionUntil(document, now, deletable),
+        active && inCreationPeriod && document.documentsHandedOverOn() == null);
   }
 
   /**
@@ -52,13 +56,13 @@ final class MandateDeadlines {
    *
    * @param document the stored mandate
    * @param now the current time
-   * @param active whether the mandate is active
+   * @param deletable whether the mandate is active and not terminated
    * @return the day, or null
    */
   private static @Nullable LocalDate objectionUntil(
-      MandateDocument document, Instant now, boolean active) {
+      MandateDocument document, Instant now, boolean deletable) {
     LocalDate handover = document.documentsHandedOverOn();
-    if (!active || handover == null) {
+    if (!deletable || handover == null) {
       return null;
     }
     LocalDate lastDay = handover.plusDays(OBJECTION_DAYS);

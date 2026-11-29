@@ -2,15 +2,22 @@ package de.vera.next.mandate.internal.web;
 
 import de.vera.next.mandate.internal.MandateService;
 import de.vera.next.mandate.internal.MandateService.Creation;
+import de.vera.next.mandate.internal.MandateService.Listing;
+import de.vera.next.mandate.internal.MandateStatus;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -22,6 +29,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(path = "/api/mandates", produces = MediaType.APPLICATION_JSON_VALUE)
 class MandateController {
+
+  /** Largest page number (contracts/openapi.yaml: listMandates). */
+  private static final int MAX_PAGE = 100_000;
+
+  /** Largest page size (contracts/openapi.yaml: listMandates). */
+  private static final int MAX_SIZE = 100;
 
   private final MandateService service;
 
@@ -48,6 +61,66 @@ class MandateController {
       return ResponseEntity.ok(response);
     }
     return ResponseEntity.created(URI.create("/api/mandates/" + response.id())).body(response);
+  }
+
+  /**
+   * Operation {@code listMandates}: own mandates by effective status, sorted by number.
+   *
+   * @param status {@code ACTIVE} (default) or {@code ARCHIVED}
+   * @param page the page, from 0 to 100000
+   * @param size the page size, from 1 to 100
+   * @return the page
+   */
+  @GetMapping
+  MandatePageResponse list(
+      @RequestParam(defaultValue = "ACTIVE") ListedStatus status,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(MAX_PAGE) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_SIZE) int size) {
+    Listing listing = service.list(status.stored(), page, size);
+    return new MandatePageResponse(
+        listing.items().stream().map(MandateSummaryResponse::of).toList(),
+        page,
+        size,
+        listing.total());
+  }
+
+  /**
+   * Operation {@code getMandate}: an own mandate with all fields; otherwise 404 (FR-013).
+   *
+   * @param mandateId the public ID
+   * @return the mandate
+   */
+  @GetMapping("/{mandateId}")
+  MandateResponse get(@PathVariable String mandateId) {
+    return MandateResponse.of(service.get(mandateId));
+  }
+
+  /** Statuses a list can be asked for; deleted mandates are never listed. */
+  enum ListedStatus {
+    /** Active mandates, also terminated ones until their archiving. */
+    ACTIVE(MandateStatus.ACTIVE),
+    /** Archived mandates. */
+    ARCHIVED(MandateStatus.ARCHIVED);
+
+    private final MandateStatus stored;
+
+    /**
+     * Creates the value.
+     *
+     * @param stored the status of the module
+     */
+    ListedStatus(MandateStatus stored) {
+      this.stored = stored;
+    }
+
+    /**
+     * Returns the status of the module.
+     *
+     * @return the status
+     */
+    MandateStatus stored() {
+      return stored;
+    }
   }
 
   /**
