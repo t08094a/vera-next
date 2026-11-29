@@ -28,6 +28,14 @@ function stubSession(step: Step): string[] {
       if (url === '/api/auth/logout') {
         return Promise.resolve(new Response(null, { status: 204 }));
       }
+      if (url.startsWith('/api/mandates')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [], page: 0, size: 50, totalItems: 0 }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
       return Promise.resolve(
         new Response(JSON.stringify({ step, username: 'vertrauensperson.a' }), {
           status: 200,

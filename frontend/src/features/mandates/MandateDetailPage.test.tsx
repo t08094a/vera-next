@@ -1,0 +1,144 @@
+/**
+ * Tests of the mandate view (tasks.md T072; FR-024, FR-028; contracts/ui.md).
+ */
+import { render, screen } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubServer, type StubAnswer } from '../../test/session';
+import { MandateDetailPage } from './MandateDetailPage';
+
+/** ID of the shown mandate. */
+const ID = 'AAAAAAAAAAAAAAAAAAAAAA';
+
+/**
+ * A mandate answer.
+ *
+ * @param extra fields to change
+ * @returns the answer
+ */
+function mandate(extra: Record<string, unknown> = {}): StubAnswer {
+  return {
+    status: 200,
+    body: {
+      id: ID,
+      mandateNumber: 10042,
+      status: 'ACTIVE',
+      termination: null,
+      deletableUntil: null,
+      objectionPossibleUntil: null,
+      documentsHandoverEditable: false,
+      version: 3,
+      totalSumNew: '3400.00',
+      totalSumPrevious: '1200.00',
+      content: {
+        policyholder: {
+          name: 'Erika Mustermann',
+          contact: { phone: null, mobile: null, email: 'erika@example.org' },
+        },
+        address: { street: 'Musterweg', houseNumber: '12a', postalCode: '80331', city: 'München' },
+        directDebit: true,
+        bankAccount: { accountHolder: 'Erika Mustermann', iban: 'DE89370400440532013000' },
+        validFrom: '2026-01-01',
+        memberSince: null,
+        documentsHandedOverOn: '2026-11-20',
+        publicNote: 'erste Zeile\nzweite Zeile',
+        internalNote: null,
+        vatDeductible: true,
+        insuredSums: {
+          harvestValue: '1000.50',
+          deadStock: '2000.00',
+          deadStockCommercial: '0.00',
+          deadStockSingleItems: '0.10',
+          livestock: '0.20',
+          householdContents: '300.00',
+          precautionaryCover: '0.00',
+          fireBrigadeCosts: '0.00',
+          clearanceAndSalvageCosts: '99.20',
+        },
+      },
+      ...extra,
+    },
+  };
+}
+
+/** Renders the view of {@link ID}. */
+function renderView(): void {
+  const router = createMemoryRouter([{ path: '/mandate/:id', element: <MandateDetailPage /> }], {
+    initialEntries: [`/mandate/${ID}`],
+  });
+  render(<RouterProvider router={router} />);
+}
+
+describe('MandateDetailPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('zeigt alle erfassten Felder in deutschem Format', async () => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate() });
+
+    renderView();
+
+    expect(await screen.findByRole('heading', { name: 'Mandat 10042' })).toBeVisible();
+    expect(screen.getByText('erika@example.org')).toBeVisible();
+    expect(screen.getByText('DE89 3704 0044 0532 0130 00')).toBeVisible();
+    expect(screen.getByText('1.000,50')).toBeVisible();
+    expect(screen.getByText('3.400,00')).toBeVisible();
+    expect(screen.getByText('1.200,00')).toBeVisible();
+    expect(screen.getByText('20.11.2026')).toBeVisible();
+    expect(screen.getByText(/erste Zeile/)).toBeVisible();
+    expect(screen.getByText('aktiv')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Bearbeiten' })).toHaveAttribute(
+      'href',
+      `/mandate/${ID}/bearbeiten`,
+    );
+  });
+
+  it('zeigt „gekündigt zum …“ und bietet weiter Bearbeiten', async () => {
+    stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({
+        termination: { kind: 'ORDINARY', endsOn: '2026-12-31', receivedOn: '2026-03-01' },
+      }),
+    });
+
+    renderView();
+
+    expect(await screen.findByText('gekündigt zum 31.12.2026')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Bearbeiten' })).toBeVisible();
+  });
+
+  it('kennzeichnet archivierte Mandate deutlich und bietet kein Bearbeiten', async () => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate({ status: 'ARCHIVED' }) });
+
+    renderView();
+
+    expect(await screen.findByRole('note')).toHaveTextContent(/archiviert und kann nicht mehr/);
+    expect(screen.getByText('archiviert')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Bearbeiten' })).toBeNull();
+  });
+
+  it('zeigt „ausgeschlossen zum …“', async () => {
+    stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({
+        status: 'ARCHIVED',
+        termination: { kind: 'NON_PAYMENT', endsOn: '2026-03-15', receivedOn: null },
+      }),
+    });
+
+    renderView();
+
+    expect(await screen.findByText('ausgeschlossen zum 15.03.2026')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Bearbeiten' })).toBeNull();
+  });
+
+  it('zeigt fremde und unbekannte Mandate gleich als nicht vorhanden', async () => {
+    stubServer({
+      [`GET /api/mandates/${ID}`]: { status: 404, body: { status: 404, code: 'NOT_FOUND' } },
+    });
+
+    renderView();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/gibt es nicht/);
+    expect(screen.getByRole('link', { name: 'Zur Mandatsliste' })).toBeVisible();
+  });
+});

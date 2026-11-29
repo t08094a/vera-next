@@ -178,16 +178,16 @@ und geprüft werden kann.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T070 [P] [US3] Integrationstest in `backend/src/test/java/de/vera/next/mandate/ReadMandatesIT.java`: Liste nur eigener Mandate, sortiert nach Nummer, standardmäßig aktive, archivierte wählbar, Seitengröße höchstens 100, ohne Bankverbindung (FR-023); Ansicht mit allen Feldern (FR-024); wirksamer Status nach `data-model.md: mandates.status` (Zustände); `DELETED` nie ausgegeben; Lesezugriffe `MANDATE_LIST_READ` und `MANDATE_READ` vor der Antwort, ohne Eintrag 503 ohne Daten (FR-045, SC-013); 301. Abruf in 10 min → 429
-- [ ] T071 [P] [US3] Integrationstest fremde und erfundene IDs in `backend/src/test/java/de/vera/next/mandate/ForeignMandateReadIT.java`: gleicher Status, gleicher Inhalt außer `correlationId`, Ereignis `MANDATE_NOT_ACCESSIBLE` (FR-013, T4); Benutzer ohne Rolle `TRUSTED_PERSON` → verweigert und protokolliert
-- [ ] T072 [P] [US3] Frontend-Tests in `frontend/src/features/mandates/MandateListPage.test.tsx` und `MandateDetailPage.test.tsx`: leere Liste mit Hinweis und „Neues Mandat“, Umschalter aktiv/archiviert, „gekündigt zum …“, „ausgeschlossen zum …“, archiviert deutlich gekennzeichnet ohne Bearbeiten
-- [ ] T073 [P] [US3] E2E für Akzeptanzszenarien 1 bis 5 der US3 in `frontend/e2e/us3-auflisten.spec.ts`
+- [X] T070 [P] [US3] Integrationstest in `backend/src/test/java/de/vera/next/mandate/ReadMandatesIT.java`: Liste nur eigener Mandate, sortiert nach Nummer, standardmäßig aktive, archivierte wählbar, Seitengröße höchstens 100, ohne Bankverbindung (FR-023); Ansicht mit allen Feldern (FR-024); wirksamer Status nach `data-model.md: mandates.status` (Zustände); `DELETED` nie ausgegeben; Lesezugriffe `MANDATE_LIST_READ` und `MANDATE_READ` vor der Antwort, ohne Eintrag 503 ohne Daten (FR-045, SC-013); 301. Abruf in 10 min → 429
+- [X] T071 [P] [US3] Integrationstest fremde und erfundene IDs in `backend/src/test/java/de/vera/next/mandate/ForeignMandateReadIT.java`: gleicher Status, gleicher Inhalt außer `correlationId`, Ereignis `MANDATE_NOT_ACCESSIBLE` (FR-013, T4); Benutzer ohne Rolle `TRUSTED_PERSON` → verweigert und protokolliert
+- [X] T072 [P] [US3] Frontend-Tests in `frontend/src/features/mandates/MandateListPage.test.tsx` und `MandateDetailPage.test.tsx`: leere Liste mit Hinweis und „Neues Mandat“, Umschalter aktiv/archiviert, „gekündigt zum …“, „ausgeschlossen zum …“, archiviert deutlich gekennzeichnet ohne Bearbeiten
+- [X] T073 [P] [US3] E2E für Akzeptanzszenarien 1 bis 5 der US3 in `frontend/e2e/us3-auflisten.spec.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T074 [US3] Lesen in `backend/src/main/java/de/vera/next/mandate/internal/MandateService.java`: Filter nach `data-model.md: mandates.ownerId` in jeder Abfrage, wirksamer Status, Protokoll des Lesezugriffs vor der Ausgabe, Mengenbegrenzung `MANDATE_READ`
-- [ ] T075 [US3] Endpunkte `listMandates` und `getMandate` mit `MandateSummary` und `Mandate` (inkl. `deletableUntil`, `objectionPossibleUntil`, `documentsHandoverEditable`) aus contracts/openapi.yaml in `backend/src/main/java/de/vera/next/mandate/internal/web/MandateController.java`
-- [ ] T076 [US3] Frontend `/mandate` und `/mandate/:id` in `frontend/src/features/mandates/MandateListPage.tsx` und `MandateDetailPage.tsx`
+- [X] T074 [US3] Lesen in `backend/src/main/java/de/vera/next/mandate/internal/MandateService.java`: Filter nach `data-model.md: mandates.ownerId` in jeder Abfrage, wirksamer Status, Protokoll des Lesezugriffs vor der Ausgabe, Mengenbegrenzung `MANDATE_READ`
+- [X] T075 [US3] Endpunkte `listMandates` und `getMandate` mit `MandateSummary` und `Mandate` (inkl. `deletableUntil`, `objectionPossibleUntil`, `documentsHandoverEditable`) aus contracts/openapi.yaml in `backend/src/main/java/de/vera/next/mandate/internal/web/MandateController.java`
+- [X] T076 [US3] Frontend `/mandate` und `/mandate/:id` in `frontend/src/features/mandates/MandateListPage.tsx` und `MandateDetailPage.tsx`
 
 **Checkpoint**: US1 bis US3 laufen; die Trennung zwischen Vertrauenspersonen ist beim Lesen nachgewiesen.
 

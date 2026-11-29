@@ -20,10 +20,13 @@ import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.internal.MandateService;
 import de.vera.next.mandate.internal.MandateService.Creation;
+import de.vera.next.mandate.internal.MandateStatus;
+import de.vera.next.mandate.internal.MandateView;
 import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.AuthenticatedUser;
 import de.vera.next.shared.Authorities;
+import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;
 import de.vera.next.shared.UserId;
@@ -192,6 +195,48 @@ class MandateModuleTest {
 
     assertThat(mongo.getCollection("mandates").countDocuments(new Document())).isZero();
     verify(events, never()).record(any());
+  }
+
+  /** List and view count the read and record it before returning (FR-045, FR-056). */
+  @Test
+  @DisplayName("Liste und Ansicht: Mengenbegrenzung und Lesezugriff vor der Ausgabe")
+  void readsThroughPublishedServices() {
+    String id =
+        service.create(UUID.randomUUID(), MandateTestData.valid()).mandate().document().id();
+
+    MandateService.Listing listing = service.list(MandateStatus.ACTIVE, 0, 50);
+    MandateView view = service.get(id);
+
+    assertThat(listing.items()).extracting(item -> item.document().id()).containsExactly(id);
+    assertThat(view.stored().content().policyholder().name()).isEqualTo(MandateTestData.NAME);
+    verify(limiter, org.mockito.Mockito.times(2)).consume(owner, UsageKind.MANDATE_READ);
+    verify(events)
+        .record(
+            argThat(event ->
+                event.type() == SecurityEventType.MANDATE_LIST_READ
+                    && event.subjectIds().equals(List.of(id))));
+  }
+
+  /** A foreign mandate is not found and the attempt is recorded (FR-013). */
+  @Test
+  @DisplayName("fremdes Mandat: nicht zugänglich und protokolliert")
+  void foreignMandateNotAccessible() {
+    String id =
+        service.create(UUID.randomUUID(), MandateTestData.valid()).mandate().document().id();
+    AuthenticatedUser other = UserId::random;
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            UsernamePasswordAuthenticationToken.authenticated(
+                other,
+                null,
+                AuthorityUtils.createAuthorityList(
+                    Authorities.TRUSTED_PERSON_ROLE,
+                    Authorities.PASSWORD_FACTOR,
+                    Authorities.PASSKEY_FACTOR)));
+
+    assertThatThrownBy(() -> service.get(id)).isInstanceOf(ResourceNotAccessibleException.class);
+    verify(events)
+        .record(argThat(event -> event.type() == SecurityEventType.MANDATE_NOT_ACCESSIBLE));
   }
 
   /** The service checks role and factors itself (contracts/modules.md). */

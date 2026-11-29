@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param document the stored mandate
  * @param stored the decrypted content and totals
+ * @param status the effective status (FR-065)
  * @param deletableUntil end of the deletion as mistaken creation, while possible (FR-066)
  * @param objectionPossibleUntil last day to record an objection, while possible (FR-068)
  * @param documentsHandoverEditable whether the handover date may still be recorded (FR-071)
@@ -16,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 public record MandateView(
     MandateDocument document,
     StoredContent stored,
+    MandateStatus status,
     @Nullable Instant deletableUntil,
     @Nullable LocalDate objectionPossibleUntil,
     boolean documentsHandoverEditable) {

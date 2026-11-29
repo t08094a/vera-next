@@ -13,6 +13,7 @@ import de.vera.next.mandate.internal.validation.ValidatedMandate;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.CorrelationIds;
+import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;
@@ -27,6 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessException;
@@ -55,6 +57,9 @@ public class MandateService {
    * or the unique index; MongoDB then aborts one transaction, which is repeated.
    */
   private static final int MAX_ATTEMPTS = 3;
+
+  /** Format of a mandate ID: 128 bits in Base64url without padding. */
+  private static final Pattern MANDATE_ID = Pattern.compile("[A-Za-z0-9_-]{22}");
 
   /** Subject type in the change log. */
   private static final String SUBJECT_TYPE = "MANDATE";
@@ -159,6 +164,78 @@ public class MandateService {
   }
 
   /**
+   * Lists own mandates with an effective status, sorted by number (US3, FR-023, FR-045).
+   *
+   * <p>The page is decrypted, the read with all IDs of the page is recorded, and only then
+   * returned. The list contains no bank account; the caller maps only the summary fields.
+   *
+   * @param status {@code ACTIVE} or {@code ARCHIVED}
+   * @param page the page, starting at 0
+   * @param size the page size, at most 100
+   * @return the decrypted mandates of the page and the number of all matching mandates
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws de.vera.next.shared.UsageLimitExceededException after 300 reads in 10 minutes
+   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the read is not recorded
+   */
+  public Listing list(MandateStatus status, int page, int size) {
+    UserId owner = trustedPersons.current();
+    limiter.consume(owner, UsageKind.MANDATE_READ);
+    Instant now = clock.instant();
+    MandateRepository.Page found =
+        mandates.page(owner, status, EffectiveStatus.firstDayOfYear(now), page, size);
+    List<MandateView> items =
+        found.items().stream()
+            .map(document -> MandateDeadlines.view(document, protection.decrypt(document), now))
+            .toList();
+    events.record(
+        new SecurityEvent(
+            now,
+            SecurityEventType.MANDATE_LIST_READ,
+            owner,
+            sourceAddress(),
+            CorrelationIds.current(),
+            items.stream().map(item -> item.document().id()).toList(),
+            null));
+    return new Listing(items, found.total());
+  }
+
+  /**
+   * Opens an own mandate with all fields (US3, FR-013, FR-024, FR-045).
+   *
+   * <p>Foreign, deleted, unknown and malformed IDs take the same path and give the same answer; the
+   * attempt is recorded as {@code MANDATE_NOT_ACCESSIBLE}.
+   *
+   * @param id the public ID from the link
+   * @return the decrypted mandate
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws de.vera.next.shared.UsageLimitExceededException after 300 reads in 10 minutes
+   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the read is not recorded
+   */
+  public MandateView get(String id) {
+    UserId owner = trustedPersons.current();
+    limiter.consume(owner, UsageKind.MANDATE_READ);
+    boolean wellFormed = MANDATE_ID.matcher(id).matches();
+    Optional<MandateDocument> found = wellFormed ? mandates.findOwn(owner, id) : Optional.empty();
+    Instant now = clock.instant();
+    if (found.isEmpty()) {
+      events.record(
+          new SecurityEvent(
+              now,
+              SecurityEventType.MANDATE_NOT_ACCESSIBLE,
+              owner,
+              sourceAddress(),
+              CorrelationIds.current(),
+              wellFormed ? List.of(id) : List.of(),
+              null));
+      throw new ResourceNotAccessibleException();
+    }
+    MandateView view = MandateDeadlines.view(found.get(), protection.decrypt(found.get()), now);
+    recordRead(owner, id);
+    return view;
+  }
+
+  /**
    * Stores the mandate, counts the creation and writes the change log entry; runs inside the
    * transaction.
    *
@@ -187,6 +264,7 @@ public class MandateService {
             owner,
             MandateStatus.ACTIVE,
             checked.documentsHandedOverOn(),
+            null,
             key,
             0,
             creationRequestId,
@@ -306,6 +384,14 @@ public class MandateService {
     }
     return null;
   }
+
+  /**
+   * A page of own mandates.
+   *
+   * @param items the mandates of the page
+   * @param total the number of all matching mandates
+   */
+  public record Listing(List<MandateView> items, long total) {}
 
   /**
    * Result of a creation.

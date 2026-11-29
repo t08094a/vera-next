@@ -1,5 +1,9 @@
 package de.vera.next.mandate;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.jayway.jsonpath.JsonPath;
 import de.vera.next.VeraApplication;
 import de.vera.next.identity.AccountProvisioning;
 import de.vera.next.shared.UserId;
@@ -8,8 +12,10 @@ import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.MongoTestSupport;
 import de.vera.next.support.SoftwarePasskey;
 import de.vera.next.support.TestClock;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,9 +23,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * Base of the integration tests of the mandates: whole application, real MongoDB, real login with
@@ -72,6 +81,61 @@ abstract class MandateIntegrationTest {
         IdentityTestSupport.OWN_PASSWORD,
         new SoftwarePasskey(LoginBrowser.ORIGIN));
     return new TrustedPerson(id, username, browser);
+  }
+
+  /**
+   * Creates a valid mandate over HTTP.
+   *
+   * @param person the logged in person
+   * @return the public ID
+   * @throws Exception if the request fails
+   */
+  protected String createMandate(TrustedPerson person) throws Exception {
+    MvcResult result =
+        person
+            .browser()
+            .send(
+                post("/api/mandates")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        MandateTestData.json(
+                            MandateTestData.createBody(
+                                UUID.randomUUID(), MandateTestData.valid()))));
+    assertThat(result.getResponse().getStatus()).isEqualTo(201);
+    return JsonPath.read(body(result), "$.id");
+  }
+
+  /**
+   * Sends a GET request.
+   *
+   * @param person the logged in person
+   * @param path the path with query
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  protected MvcResult get(TrustedPerson person, String path) throws Exception {
+    return person.browser().send(MockMvcRequestBuilders.get(path));
+  }
+
+  /**
+   * Reads the body of an answer.
+   *
+   * @param result the result
+   * @return the body as text
+   * @throws Exception if the body cannot be read
+   */
+  protected static String body(MvcResult result) throws Exception {
+    return result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+  }
+
+  /**
+   * Changes a stored mandate directly in the database, for states later stories create.
+   *
+   * @param id the public ID
+   * @param set the fields to set
+   */
+  protected void storeDirectly(String id, Document set) {
+    mongo.getCollection("mandates").updateOne(new Document("_id", id), new Document("$set", set));
   }
 
   /**

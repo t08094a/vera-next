@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  * @param id public ID
  * @param mandateNumber the mandate number
  * @param status the effective status
- * @param termination the termination; always empty until US5
+ * @param termination the termination, if any
  * @param deletableUntil end of the deletion as mistaken creation, while possible
  * @param objectionPossibleUntil last day of an objection, while possible
  * @param documentsHandoverEditable whether the handover date may still be recorded
@@ -35,7 +35,7 @@ public record MandateResponse(
     String id,
     int mandateNumber,
     String status,
-    @Nullable Object termination,
+    @Nullable TerminationResponse termination,
     @Nullable Instant deletableUntil,
     @Nullable LocalDate objectionPossibleUntil,
     boolean documentsHandoverEditable,
@@ -55,8 +55,8 @@ public record MandateResponse(
     return new MandateResponse(
         view.document().id(),
         view.document().mandateNumber(),
-        view.document().status().name(),
-        null,
+        view.status().name(),
+        TerminationResponse.of(view.document().termination()),
         view.deletableUntil(),
         view.objectionPossibleUntil(),
         view.documentsHandoverEditable(),
