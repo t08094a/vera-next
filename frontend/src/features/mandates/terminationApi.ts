@@ -30,6 +30,9 @@ const MESSAGES: Readonly<Record<string, string>> = {
   ARCHIVED: 'Das Mandat ist archiviert und kann nicht mehr geändert werden.',
   ALREADY_TERMINATED: 'Das Mandat ist bereits gekündigt.',
   NOT_TERMINATED: 'Das Mandat ist nicht gekündigt.',
+  TERMINATED: 'Ein gekündigtes Mandat kann nicht gelöscht werden.',
+  DELETION_PERIOD_EXPIRED: 'Die Frist für die Löschung als Fehlanlage ist abgelaufen.',
+  OBJECTION_NOT_POSSIBLE: 'Ein Widerspruch ist für dieses Mandat nicht mehr möglich.',
   USAGE_LIMIT_EXCEEDED:
     'Heute wurden bereits 20 Änderungen gespeichert. Weitere Änderungen sind ab morgen möglich.',
 };

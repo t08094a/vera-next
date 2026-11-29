@@ -49,6 +49,28 @@ final class MandateTestData {
   }
 
   /**
+   * The valid input with a handover date.
+   *
+   * @param documentsHandedOverOn the handover date as ISO text
+   * @return the input
+   */
+  static MandateInput withHandover(String documentsHandedOverOn) {
+    MandateInput v = valid();
+    return new MandateInput(
+        v.policyholder(),
+        v.address(),
+        v.directDebit(),
+        v.bankAccount(),
+        v.validFrom(),
+        v.memberSince(),
+        documentsHandedOverOn,
+        v.publicNote(),
+        v.internalNote(),
+        v.vatDeductible(),
+        v.insuredSums());
+  }
+
+  /**
    * Nine insured sums.
    *
    * @param values the nine amounts in contract order

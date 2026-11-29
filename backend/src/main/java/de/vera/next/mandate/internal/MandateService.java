@@ -64,6 +64,15 @@ public class MandateService {
   /** Format of a mandate ID: 128 bits in Base64url without padding. */
   private static final Pattern MANDATE_ID = Pattern.compile("[A-Za-z0-9_-]{22}");
 
+  /** Time zone of calendar days. */
+  private static final java.time.ZoneId BERLIN = java.time.ZoneId.of("Europe/Berlin");
+
+  /** Days after the handover until which an objection can be recorded (FR-068). */
+  private static final int OBJECTION_PERIOD_DAYS = 20;
+
+  /** Days after the handover within which the objection must have been received (FR-068). */
+  private static final int OBJECTION_RECEIPT_DAYS = 14;
+
   /** ISO calendar date with four digit year. */
   private static final Pattern ISO_DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
 
@@ -140,6 +149,9 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     ValidatedMandate checked = validator.validate(input, now);
+    if (mandates.createdAndDeleted(owner, creationRequestId)) {
+      throw new StateConflictException("ALREADY_CREATED");
+    }
     Optional<MandateDocument> existing = mandates.findByCreationRequest(owner, creationRequestId);
     if (existing.isPresent()) {
       return repeated(owner, existing.get(), checked);
@@ -156,6 +168,9 @@ public class MandateService {
             transactions.execute(
                 status -> insert(owner, creationRequestId, number, checked, stored, now));
       } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
+        if (mandates.createdAndDeleted(owner, creationRequestId)) {
+          throw new StateConflictException("ALREADY_CREATED");
+        }
         Optional<MandateDocument> other = mandates.findByCreationRequest(owner, creationRequestId);
         if (other.isPresent()) {
           return repeated(owner, other.get(), checked);
@@ -391,6 +406,171 @@ public class MandateService {
             changes,
             now);
     return readBack(owner, updated, now);
+  }
+
+  /**
+   * Deletes an own mistaken creation after confirmation (US7, FR-066, FR-067, FR-072).
+   *
+   * <p>Possible for an active mandate without termination until 480 hours after its creation.
+   * Content and data key are removed in the transaction of the change log entry {@code DELETED}, so
+   * the values of all change log entries of the mandate become unreadable; the entry keeps the
+   * field names. Rejections are recorded as {@code DELETION_REJECTED}.
+   *
+   * @param id the public ID
+   * @param version the version the deletion is based on
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION}, {@code TERMINATED} or
+   *     {@code DELETION_PERIOD_EXPIRED}
+   * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
+   */
+  public void deleteErroneous(String id, long version) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    requireDeletable(owner, current, version, now);
+    if (!now.isBefore(current.createdAt().plus(MandateDeadlines.AFTER_CREATION))) {
+      throw deletionRejected(owner, current, now, "DELETION_PERIOD_EXPIRED");
+    }
+    delete(owner, current, ChangeAction.DELETED, Map.of(), now);
+  }
+
+  /**
+   * Records an objection and deletes the mandate after confirmation (US7, FR-067, FR-068, FR-072).
+   *
+   * <p>Possible for an active mandate without termination with recorded handover, until the end of
+   * the 20th day after the handover (Europe/Berlin). The receipt lies between the handover and 14
+   * days after it and not in the future. The entry {@code OBJECTED} keeps handover and receipt.
+   *
+   * @param id the public ID
+   * @param version the version the objection is based on
+   * @param receivedOn the receipt as ISO date
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION}, {@code TERMINATED} or
+   *     {@code OBJECTION_NOT_POSSIBLE}
+   * @throws ValidationFailedException if the receipt is malformed or out of range
+   * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
+   */
+  public void recordObjection(String id, long version, String receivedOn) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    requireDeletable(owner, current, version, now);
+    LocalDate handover = current.documentsHandedOverOn();
+    LocalDate today = LocalDate.ofInstant(now, BERLIN);
+    if (handover == null || today.isAfter(handover.plusDays(OBJECTION_PERIOD_DAYS))) {
+      throw deletionRejected(owner, current, now, "OBJECTION_NOT_POSSIBLE");
+    }
+    List<FieldError> errors = new ArrayList<>();
+    LocalDate received = isoDate("receivedOn", receivedOn, errors);
+    if (received != null
+        && (received.isBefore(handover)
+            || received.isAfter(handover.plusDays(OBJECTION_RECEIPT_DAYS))
+            || received.isAfter(today))) {
+      errors.add(new FieldError("receivedOn", "DATE_RANGE"));
+    }
+    if (!errors.isEmpty() || received == null) {
+      throw new ValidationFailedException(errors);
+    }
+    delete(
+        owner,
+        current,
+        ChangeAction.OBJECTED,
+        Map.of("documentsHandedOverOn", handover.toString(), "receivedOn", received.toString()),
+        now);
+  }
+
+  /**
+   * Common checks of both deletions.
+   *
+   * @param owner the trusted person
+   * @param current the stored mandate
+   * @param version the version the deletion is based on
+   * @param now the current time
+   * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION} or {@code TERMINATED}
+   */
+  private void requireDeletable(UserId owner, MandateDocument current, long version, Instant now) {
+    if (EffectiveStatus.of(current, now) != MandateStatus.ACTIVE) {
+      throw deletionRejected(owner, current, now, "ARCHIVED");
+    }
+    if (current.version() != version) {
+      throw new StateConflictException("STALE_VERSION");
+    }
+    if (current.termination() != null) {
+      throw deletionRejected(owner, current, now, "TERMINATED");
+    }
+  }
+
+  /**
+   * Records a rejected deletion and returns the conflict.
+   *
+   * @param owner the trusted person
+   * @param current the stored mandate
+   * @param now the current time
+   * @param code the conflict code
+   * @return the conflict to throw
+   */
+  private StateConflictException deletionRejected(
+      UserId owner, MandateDocument current, Instant now, String code) {
+    events.record(
+        new SecurityEvent(
+            now,
+            SecurityEventType.DELETION_REJECTED,
+            owner,
+            sourceAddress(),
+            CorrelationIds.current(),
+            List.of(current.id()),
+            null));
+    return new StateConflictException(code);
+  }
+
+  /**
+   * Deletes the mandate with counted use and change log entry, in one transaction.
+   *
+   * @param owner the trusted person
+   * @param current the stored mandate
+   * @param action {@code DELETED} or {@code OBJECTED}
+   * @param details handover and receipt of an objection, otherwise empty
+   * @param now the current time
+   */
+  private void delete(
+      UserId owner,
+      MandateDocument current,
+      ChangeAction action,
+      Map<String, String> details,
+      Instant now) {
+    List<FieldChange> fields =
+        MandateChanges.values(protection.decrypt(current), current.documentsHandedOverOn())
+            .keySet()
+            .stream()
+            .map(field -> new FieldChange(field, null, null))
+            .toList();
+    for (int attempt = 1; ; attempt++) {
+      try {
+        transactions.executeWithoutResult(tx -> {
+          limiter.consume(owner, UsageKind.MANDATE_CHANGE);
+          if (!mandates.markDeleted(current, now)) {
+            throw new StateConflictException("STALE_VERSION");
+          }
+          changeLog.record(
+              new ChangeRecord(
+                  ChangeActor.user(owner),
+                  SUBJECT_TYPE,
+                  current.id(),
+                  action,
+                  fields,
+                  null,
+                  details,
+                  now));
+        });
+        return;
+      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
+        if (attempt == MAX_ATTEMPTS) {
+          throw conflict;
+        }
+      }
+    }
   }
 
   /**
@@ -735,13 +915,9 @@ public class MandateService {
    * @param existing the mandate created by the form
    * @param checked the checked input of the repetition
    * @return the existing mandate, not created now
-   * @throws StateConflictException {@code ALREADY_CREATED} if the content differs or the mandate
-   *     was deleted
+   * @throws StateConflictException {@code ALREADY_CREATED} if the content differs
    */
   private Creation repeated(UserId owner, MandateDocument existing, ValidatedMandate checked) {
-    if (existing.status() == MandateStatus.DELETED) {
-      throw new StateConflictException("ALREADY_CREATED");
-    }
     StoredContent stored = protection.decrypt(existing);
     boolean same =
         stored.content().equals(checked.content())

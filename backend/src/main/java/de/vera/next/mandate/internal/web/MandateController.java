@@ -159,6 +159,34 @@ class MandateController {
     return MandateResponse.of(service.revokeTermination(mandateId, body.version()));
   }
 
+  /**
+   * Operation {@code deleteErroneousMandate}: deletion as mistaken creation after confirmation.
+   *
+   * @param mandateId the public ID
+   * @param body version and confirmation
+   * @return 204
+   */
+  @PostMapping(path = "/{mandateId}/deletion", consumes = MediaType.APPLICATION_JSON_VALUE)
+  ResponseEntity<Void> deleteErroneous(
+      @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Deletion body) {
+    service.deleteErroneous(mandateId, body.version());
+    return ResponseEntity.noContent().build();
+  }
+
+  /**
+   * Operation {@code recordObjection}: objection after confirmation; the mandate is deleted.
+   *
+   * @param mandateId the public ID
+   * @param body version, confirmation and receipt
+   * @return 204
+   */
+  @PostMapping(path = "/{mandateId}/objection", consumes = MediaType.APPLICATION_JSON_VALUE)
+  ResponseEntity<Void> recordObjection(
+      @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Objection body) {
+    service.recordObjection(mandateId, body.version(), body.receivedOn());
+    return ResponseEntity.noContent().build();
+  }
+
   /** Statuses a list can be asked for; deleted mandates are never listed. */
   enum ListedStatus {
     /** Active mandates, also terminated ones until their archiving. */
