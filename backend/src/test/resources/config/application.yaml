@@ -1,0 +1,15 @@
+# Settings for all backend tests. Overrides src/main/resources/application.yaml.
+# Profile "test" relaxes the start-up checks for the Testcontainers database (no TLS,
+# password login); it must never be used outside tests.
+spring:
+  profiles:
+    active: test
+
+vera:
+  encryption:
+    keyset-location: classpath:test-keyset.json
+
+logging:
+  structured:
+    format:
+      console: ""

@@ -1,0 +1,13 @@
+# Local development only (quickstart.md). Invented test data only (FR-030).
+spring:
+  mongodb:
+    uri: mongodb://vera_app:${MONGO_APP_PASSWORD}@${MONGO_HOST:localhost}:27017/vera?authSource=vera&directConnection=true
+
+vera:
+  encryption:
+    keyset: ${VERA_ENCRYPTION_KEYSET}
+
+logging:
+  structured:
+    format:
+      console: ""

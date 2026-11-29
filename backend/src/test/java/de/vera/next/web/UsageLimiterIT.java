@@ -1,0 +1,228 @@
+package de.vera.next.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.verify;
+
+import de.vera.next.ApplicationConfiguration;
+import de.vera.next.audit.SecurityEventLog;
+import de.vera.next.audit.SecurityEventType;
+import de.vera.next.shared.UsageKind;
+import de.vera.next.shared.UsageLimitExceededException;
+import de.vera.next.shared.UsageLimiter;
+import de.vera.next.shared.UserId;
+import de.vera.next.support.MongoTestSupport;
+import de.vera.next.support.TestClock;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import org.bson.Document;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Usage limits per trusted person (tasks.md T029, FR-056, data-model.md: usage_limits), as module
+ * test of {@code web} with {@link SecurityEventLog} replaced (constitution VII).
+ */
+@ApplicationModuleTest
+@Import(ApplicationConfiguration.class)
+class UsageLimiterIT {
+
+  @Autowired private UsageLimiter limiter;
+
+  @Autowired private TestClock clock;
+
+  @Autowired private TransactionTemplate transactions;
+
+  @Autowired private MongoTemplate mongo;
+
+  @MockitoBean private SecurityEventLog events;
+
+  private final UserId user = UserId.random();
+
+  /**
+   * Connects the context to the test database as the restricted application user.
+   *
+   * @param registry property registry of the test context
+   */
+  @DynamicPropertySource
+  static void database(DynamicPropertyRegistry registry) {
+    MongoTestSupport.registerApplicationConnection(registry);
+  }
+
+  /** Starts each test on 29 November 2026, 10:00 in Berlin, with an empty database. */
+  @BeforeEach
+  void reset() {
+    MongoTestSupport.resetDatabase();
+    clock.setBerlinTime(LocalDateTime.of(2026, 11, 29, 10, 0));
+  }
+
+  /** Ten manual creations per calendar day; the eleventh is rejected and recorded. */
+  @Test
+  @DisplayName("10 Anlagen je Tag, die 11. abgewiesen mit Ereignis")
+  void limitsCreationsPerDay() {
+    consumeCommitted(UsageKind.MANDATE_CREATE, 10);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.MANDATE_CREATE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    verify(events)
+        .record(
+            argThat(event ->
+                event.type() == SecurityEventType.USAGE_LIMIT_EXCEEDED
+                    && user.equals(event.userId())));
+  }
+
+  /** Twenty changes per calendar day. */
+  @Test
+  @DisplayName("20 Änderungen je Tag")
+  void limitsChangesPerDay() {
+    consumeCommitted(UsageKind.MANDATE_CHANGE, 20);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.MANDATE_CHANGE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+  }
+
+  /** 300 reads per 10 minutes; the next window starts fresh. */
+  @Test
+  @DisplayName("300 Abrufe je 10 Minuten, danach neues Zeitfenster")
+  void limitsReadsPerTenMinutes() {
+    for (int i = 0; i < 300; i++) {
+      limiter.consume(user, UsageKind.MANDATE_READ);
+    }
+
+    assertThatThrownBy(() -> limiter.consume(user, UsageKind.MANDATE_READ))
+        .isInstanceOf(UsageLimitExceededException.class);
+    clock.advance(Duration.ofMinutes(10));
+    limiter.consume(user, UsageKind.MANDATE_READ);
+  }
+
+  /** A day is the calendar day in Europe/Berlin, also around midnight UTC. */
+  @Test
+  @DisplayName("Kalendertag Europe/Berlin")
+  void usesBerlinCalendarDay() {
+    clock.setBerlinTime(LocalDateTime.of(2026, 11, 29, 23, 59));
+    consumeCommitted(UsageKind.MANDATE_CREATE, 10);
+
+    clock.setBerlinTime(LocalDateTime.of(2026, 11, 30, 0, 1));
+    consumeCommitted(UsageKind.MANDATE_CREATE, 10);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.MANDATE_CREATE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+  }
+
+  /** Uses in a rolled back transaction do not count (only effective changes count). */
+  @Test
+  @DisplayName("nur wirksam gespeicherte Vorgänge zählen")
+  void countsOnlyCommittedUses() {
+    for (int i = 0; i < 15; i++) {
+      try {
+        transactions.executeWithoutResult(status -> {
+          limiter.consume(user, UsageKind.MANDATE_CREATE);
+          throw new IllegalStateException("simulated failure of the change");
+        });
+      } catch (IllegalStateException expected) {
+        // the business change failed, so the use must not count
+      }
+    }
+
+    consumeCommitted(UsageKind.MANDATE_CREATE, 10);
+  }
+
+  /** The rejected use itself changes nothing. */
+  @Test
+  @DisplayName("abgewiesener Vorgang ändert nichts")
+  void rejectionChangesNothing() {
+    consumeCommitted(UsageKind.MANDATE_CREATE, 10);
+    long before = counterValue();
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.MANDATE_CREATE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+
+    assertThat(counterValue()).isEqualTo(before);
+  }
+
+  /** Limits are per trusted person. */
+  @Test
+  @DisplayName("Grenzen gelten je Vertrauensperson")
+  void limitsPerPerson() {
+    consumeCommitted(UsageKind.MANDATE_CREATE, 10);
+
+    transactions.executeWithoutResult(
+        status -> limiter.consume(UserId.random(), UsageKind.MANDATE_CREATE));
+  }
+
+  /** Counters expire by themselves (TTL index). */
+  @Test
+  @DisplayName("Zähler laufen per TTL ab")
+  void countersExpire() {
+    consumeCommitted(UsageKind.MANDATE_CREATE, 1);
+
+    List<Document> ttl = new ArrayList<>();
+    mongo
+        .getCollection("usage_limits")
+        .listIndexes()
+        .forEach(index -> {
+          if (index.containsKey("expireAfterSeconds")) {
+            ttl.add(index);
+          }
+        });
+    Document counter = mongo.getCollection("usage_limits").find().first();
+
+    assertThat(ttl).isNotEmpty();
+    assertThat(counter).isNotNull();
+    assertThat(counter.get("expireAt")).isNotNull();
+  }
+
+  /**
+   * Counts uses, each in its own committed transaction.
+   *
+   * @param kind the kind of use
+   * @param times how often
+   */
+  private void consumeCommitted(UsageKind kind, int times) {
+    for (int i = 0; i < times; i++) {
+      transactions.executeWithoutResult(status -> limiter.consume(user, kind));
+    }
+  }
+
+  /**
+   * Reads the stored count of the only counter.
+   *
+   * @return the count
+   */
+  private long counterValue() {
+    Document counter = mongo.getCollection("usage_limits").find().first();
+    assertThat(counter).isNotNull();
+    return counter.get("count", Number.class).longValue();
+  }
+
+  /** Adjustable clock instead of the system clock. */
+  @TestConfiguration
+  static class Time {
+
+    /**
+     * The adjustable clock.
+     *
+     * @return the clock
+     */
+    @Bean
+    @Primary
+    TestClock testClock() {
+      return TestClock.atBerlinTime(LocalDateTime.of(2026, 11, 29, 10, 0));
+    }
+  }
+}

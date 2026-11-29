@@ -49,7 +49,8 @@ services:
       VERA_SEED_START_PASSWORD: ${VERA_SEED_START_PASSWORD}
       VERA_PUBLIC_ORIGIN: ${VERA_PUBLIC_ORIGIN}
     ports:
-      - "127.0.0.1:8080:8080"
+      # Host port changeable if 8080 is taken: VERA_PORT=18080 docker compose --profile app up
+      - "127.0.0.1:${VERA_PORT:-8080}:8080"
 
 volumes:
   mongodb-data:

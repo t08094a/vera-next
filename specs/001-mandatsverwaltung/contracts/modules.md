@@ -40,13 +40,14 @@ ProtectionContext(String dataType, String documentId)
 ChangeLog
   void record(ChangeRecord record)   // nur innerhalb einer laufenden Transaktion (MANDATORY)
 ChangeRecord(ChangeActor actor,          // Benutzer oder SYSTEM
-             String subjectType, UUID subjectId, ChangeAction action,
+             String subjectType, String subjectId, ChangeAction action,   // subjectId = Mandats-ID (Base64url)
              List<FieldChange> changes, WrappedDataKey valueKey,
              Map<String, String> details, Instant occurredAt)   // details nur bei OBJECTED
-FieldChange(String field, String oldValue, String newValue)       // toString() ohne Werte
+FieldChange(String field, String oldValue, String newValue)       // toString() ohne Werte; bei DELETED/OBJECTED ohne Werte
 
 SecurityEventLog
-  void record(SecurityEvent event)   // eigene Schreiboperation, übersteht Rollbacks
+  void record(SecurityEvent event)   // eigene Schreiboperation, übersteht Rollbacks;
+                                     // wirft SecurityEventNotRecordedException
 ```
 
 - Schlägt `record` im Änderungsprotokoll fehl, wird die fachliche Transaktion verworfen.

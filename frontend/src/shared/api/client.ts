@@ -1,0 +1,197 @@
+/**
+ * HTTP client of the frontend (contracts/ui.md, research R2).
+ *
+ * Talks only to the own origin with the session cookie; changing requests carry the CSRF token
+ * from the cookie set by the server. Nothing is stored in the browser. A `401` means the session
+ * has ended: the page is left with a full navigation to `/anmelden`, which discards all state.
+ */
+
+/** HTTP methods used by the contract. */
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/** A field error of a problem answer. */
+export interface FieldError {
+  /** Path of the field, for example `bankAccount.iban`. */
+  readonly field: string;
+  /** Error code, translated into German by the form. */
+  readonly code: string;
+}
+
+/** Problem answer of contracts/openapi.yaml. */
+interface ProblemBody {
+  readonly status?: unknown;
+  readonly code?: unknown;
+  readonly correlationId?: unknown;
+  readonly errors?: unknown;
+}
+
+/** Name of the CSRF cookie in production (`__Host-` prefix) and locally over HTTP. */
+const CSRF_COOKIES = ['__Host-XSRF-TOKEN', 'XSRF-TOKEN'] as const;
+
+/** Header that carries the CSRF token. */
+const CSRF_HEADER = 'X-XSRF-TOKEN';
+
+/** Methods that change state and therefore need the CSRF token. */
+const CHANGING_METHODS: ReadonlySet<HttpMethod> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/** Status of an answer without content. */
+const NO_CONTENT = 204;
+
+/** Status of a missing or ended session. */
+const UNAUTHORIZED = 401;
+
+/** An error answer of the server in the problem format. */
+export class ApiProblem extends Error {
+  /** HTTP status of the answer. */
+  readonly status: number;
+  /** Problem code, for example `VALIDATION_FAILED` or `STALE_VERSION`. */
+  readonly code: string;
+  /** ID of the request for support; contains no data. */
+  readonly correlationId: string | undefined;
+  /** Rejected fields; empty if the problem concerns no field. */
+  readonly fieldErrors: readonly FieldError[];
+
+  /**
+   * Creates the error.
+   *
+   * @param status HTTP status
+   * @param code problem code
+   * @param correlationId ID of the request
+   * @param fieldErrors rejected fields
+   */
+  constructor(
+    status: number,
+    code: string,
+    correlationId: string | undefined,
+    fieldErrors: readonly FieldError[],
+  ) {
+    super(`HTTP ${String(status)} ${code}`);
+    this.name = 'ApiProblem';
+    this.status = status;
+    this.code = code;
+    this.correlationId = correlationId;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+/** The session ended; the browser is already on its way to the login page. */
+export class SessionEndedError extends Error {
+  /** Creates the error. */
+  constructor() {
+    super('Session ended');
+    this.name = 'SessionEndedError';
+  }
+}
+
+/** Full page navigations; an object so that tests can replace them. */
+export const navigation = {
+  /** Leaves the application state completely and opens the login page. */
+  toLogin(): void {
+    window.location.assign('/anmelden');
+  },
+};
+
+/**
+ * Sends a request to the backend.
+ *
+ * @param method the HTTP method
+ * @param path absolute path on the own origin, for example `/api/mandates`
+ * @param body request body, sent as JSON
+ * @returns the parsed JSON answer, or `undefined` for `204`
+ * @throws {TypeError} if the path does not point to the own origin
+ * @throws {SessionEndedError} on `401`, after starting the navigation to the login page
+ * @throws {ApiProblem} on any other error status
+ */
+export async function apiRequest<T = undefined>(
+  method: HttpMethod,
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  if (!path.startsWith('/') || path.startsWith('//')) {
+    throw new TypeError('Only absolute paths on the own origin are allowed');
+  }
+  const headers = new Headers({ Accept: 'application/json' });
+  if (body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+  }
+  const token = csrfToken();
+  if (CHANGING_METHODS.has(method) && token !== undefined) {
+    headers.set(CSRF_HEADER, token);
+  }
+  const response = await fetch(path, {
+    method,
+    headers,
+    credentials: 'same-origin',
+    redirect: 'error',
+    cache: 'no-store',
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  if (response.status === UNAUTHORIZED) {
+    navigation.toLogin();
+    throw new SessionEndedError();
+  }
+  if (!response.ok) {
+    throw await problemOf(response);
+  }
+  if (response.status === NO_CONTENT) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+/**
+ * Reads the CSRF token from its cookie.
+ *
+ * @returns the token, or `undefined` if the server has not set it yet
+ */
+function csrfToken(): string | undefined {
+  const cookies = document.cookie.split(';').map((cookie) => cookie.trim());
+  for (const name of CSRF_COOKIES) {
+    const prefix = `${name}=`;
+    const match = cookies.find((cookie) => cookie.startsWith(prefix));
+    const value = match?.slice(prefix.length);
+    if (value !== undefined && value !== '') {
+      return decodeURIComponent(value);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Converts an error answer into an {@link ApiProblem}.
+ *
+ * @param response the error answer
+ * @returns the problem
+ */
+async function problemOf(response: Response): Promise<ApiProblem> {
+  const type = response.headers.get('Content-Type') ?? '';
+  if (!type.startsWith('application/problem+json')) {
+    return new ApiProblem(response.status, 'UNEXPECTED_RESPONSE', undefined, []);
+  }
+  const body = (await response.json()) as ProblemBody;
+  return new ApiProblem(
+    response.status,
+    typeof body.code === 'string' ? body.code : 'UNEXPECTED_RESPONSE',
+    typeof body.correlationId === 'string' ? body.correlationId : undefined,
+    fieldErrorsOf(body.errors),
+  );
+}
+
+/**
+ * Keeps only well-formed field errors.
+ *
+ * @param errors the `errors` member of a problem answer
+ * @returns the field errors
+ */
+function fieldErrorsOf(errors: unknown): FieldError[] {
+  if (!Array.isArray(errors)) {
+    return [];
+  }
+  return errors.flatMap((error: unknown) => {
+    if (typeof error !== 'object' || error === null) {
+      return [];
+    }
+    const { field, code } = error as { field?: unknown; code?: unknown };
+    return typeof field === 'string' && typeof code === 'string' ? [{ field, code }] : [];
+  });
+}
