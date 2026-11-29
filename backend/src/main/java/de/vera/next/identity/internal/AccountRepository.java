@@ -112,6 +112,21 @@ public class AccountRepository {
   }
 
   /**
+   * Replaces the password of an active account (FR-049).
+   *
+   * @param id the account
+   * @param passwordHash the Argon2id hash of the new password
+   * @return true if changed, false if the account is not active
+   */
+  boolean changePassword(UserId id, String passwordHash) {
+    return changed(
+        mongo.updateFirst(
+            Query.query(where("_id").is(id.value()).and("status").is(AccountStatus.ACTIVE.name())),
+            new Update().set("passwordHash", passwordHash),
+            COLLECTION));
+  }
+
+  /**
    * Replaces the stored recovery codes.
    *
    * @param id the account ID

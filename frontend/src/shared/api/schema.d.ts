@@ -129,7 +129,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Erneute Anmeldung beginnen; der zweite Faktor folgt über /login/webauthn oder /api/auth/recovery-code */
+        /**
+         * Erneute Anmeldung beginnen; der zweite Faktor folgt über /login/webauthn oder /api/auth/recovery-code
+         * @description 401 mit LOGIN_FAILED bei falschem Passwort oder während einer Wartezeit; die Sitzung bleibt bestehen. Änderungen an Passwort, Passkeys und Ersatzcodes verlangen danach den zweiten Faktor (5 Minuten gültig), das Beenden von Sitzungen nur das Passwort (5 Minuten gültig); sonst 403 REAUTHENTICATION_REQUIRED.
+         */
         post: operations["reauthenticate"];
         delete?: never;
         options?: never;
@@ -915,8 +918,24 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["Invalid"];
+            /** @description Code: REAUTHENTICATION_REQUIRED, wenn die erneute Anmeldung fehlt oder älter als 5 Minuten ist */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: currentPassword WRONG_PASSWORD; newPassword TOO_SHORT, TOO_LONG, CONTAINS_USERNAME, CONTAINS_CONTEXT_WORD, SAME_AS_CURRENT_PASSWORD, COMPROMISED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Prüfung auf kompromittierte Passwörter nicht möglich; nichts geändert */
             503: {
                 headers: {

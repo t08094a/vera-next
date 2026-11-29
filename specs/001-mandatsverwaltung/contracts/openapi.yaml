@@ -142,6 +142,7 @@ paths:
       tags: [account]
       operationId: reauthenticate
       summary: Erneute Anmeldung beginnen; der zweite Faktor folgt über /login/webauthn oder /api/auth/recovery-code
+      description: "401 mit LOGIN_FAILED bei falschem Passwort oder während einer Wartezeit; die Sitzung bleibt bestehen. Änderungen an Passwort, Passkeys und Ersatzcodes verlangen danach den zweiten Faktor (5 Minuten gültig), das Beenden von Sitzungen nur das Passwort (5 Minuten gültig); sonst 403 REAUTHENTICATION_REQUIRED."
       requestBody:
         required: true
         content:
@@ -176,8 +177,12 @@ paths:
       responses:
         "204": { description: Geändert; neue Sitzungs-ID }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "422": { $ref: "#/components/responses/Invalid" }
+        "403":
+          description: "Code: REAUTHENTICATION_REQUIRED, wenn die erneute Anmeldung fehlt oder älter als 5 Minuten ist"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: currentPassword WRONG_PASSWORD; newPassword TOO_SHORT, TOO_LONG, CONTAINS_USERNAME, CONTAINS_CONTEXT_WORD, SAME_AS_CURRENT_PASSWORD, COMPROMISED"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "503":
           description: Prüfung auf kompromittierte Passwörter nicht möglich; nichts geändert
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }

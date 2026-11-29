@@ -2,9 +2,11 @@ package de.vera.next.identity.internal;
 
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.audit.SecurityFactor;
+import de.vera.next.shared.Authorities;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +33,7 @@ public class AuthFlow {
   private final InitialSetupService setup;
   private final RecoveryCodes recoveryCodes;
   private final SecurityEvents events;
+  private final Clock clock;
 
   /**
    * Creates the flow.
@@ -41,6 +44,7 @@ public class AuthFlow {
    * @param setup the initial setup
    * @param recoveryCodes recovery codes
    * @param events security events
+   * @param clock time source
    */
   AuthFlow(
       LoginSteps steps,
@@ -48,7 +52,9 @@ public class AuthFlow {
       LoginService logins,
       InitialSetupService setup,
       RecoveryCodes recoveryCodes,
-      SecurityEvents events) {
+      SecurityEvents events,
+      Clock clock) {
+    this.clock = clock;
     this.steps = steps;
     this.accounts = accounts;
     this.logins = logins;
@@ -82,6 +88,10 @@ public class AuthFlow {
       previous.put("at", at == null ? null : at.toString());
       previous.put("failedAttemptsSince", failed);
       state.put("previousLogin", previous);
+    }
+    if (step == LoginStep.AUTHENTICATED) {
+      Instant until = Reauthentication.validUntil(request, clock.instant());
+      state.put("reauthenticatedUntil", until == null ? null : until.toString());
     }
     return state;
   }
@@ -193,7 +203,29 @@ public class AuthFlow {
     }
     events.require(
         SecurityEventType.RECOVERY_CODE_USED, account.id(), SecurityFactor.RECOVERY_CODE, request);
-    logins.complete(account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+    if (LoginSteps.factors(passwordStep).contains(Authorities.PASSKEY_FACTOR)) {
+      logins.reauthenticated(
+          account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+    } else {
+      logins.complete(account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+    }
+    return ResponseEntity.ok(state(request));
+  }
+
+  /**
+   * Password step of a renewed login inside the running session (FR-051); the second factor follows
+   * over {@code /login/webauthn} or {@code /api/auth/recovery-code}.
+   *
+   * @param password the entered password
+   * @param request the request
+   * @return the AuthState, or 401 with the neutral message
+   */
+  public ResponseEntity<Map<String, Object>> reauthenticate(
+      String password, HttpServletRequest request) {
+    Account account = currentAccount();
+    if (account == null || !logins.reauthenticatePassword(account, password, request)) {
+      return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
+    }
     return ResponseEntity.ok(state(request));
   }
 

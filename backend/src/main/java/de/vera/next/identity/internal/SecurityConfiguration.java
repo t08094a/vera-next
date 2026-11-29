@@ -1,6 +1,7 @@
 package de.vera.next.identity.internal;
 
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.identity.internal.webauthn.PasskeyRemoval;
 import de.vera.next.identity.internal.webauthn.SessionPasskeyCeremonies;
 import de.vera.next.shared.Authorities;
 import jakarta.servlet.Filter;
@@ -106,6 +107,7 @@ class SecurityConfiguration {
    * @param ceremonies state of the passkey ceremonies
    * @param contexts storage of the security context
    * @param events security events
+   * @param removal removal of own passkeys
    * @param clock time source
    * @return the chain
    * @throws Exception if the chain cannot be built
@@ -121,6 +123,7 @@ class SecurityConfiguration {
       SessionPasskeyCeremonies ceremonies,
       SecurityContextRepository contexts,
       SecurityEvents events,
+      PasskeyRemoval removal,
       Clock clock)
       throws Exception {
     http.securityContext(context -> context.securityContextRepository(contexts))
@@ -150,16 +153,17 @@ class SecurityConfiguration {
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/recovery-codes",
-                    "/api/auth/recovery-codes/acknowledge",
-                    "/webauthn/register/options",
-                    "/webauthn/register")
+                    "/api/auth/recovery-codes/acknowledge")
                 .access(step(steps, LoginStep.PASSKEY_ENROLLMENT))
+                .requestMatchers(
+                    HttpMethod.POST, "/webauthn/register/options", "/webauthn/register")
+                .access(enrollmentOrReauthenticated(steps, clock))
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/recovery-code",
                     "/webauthn/authenticate/options",
                     "/login/webauthn")
-                .access(step(steps, LoginStep.SECOND_FACTOR))
+                .access(secondFactorOrReauthentication(steps, clock))
                 .requestMatchers("/api/**")
                 .access(authenticatedTrustedPerson(steps))
                 .requestMatchers(HttpMethod.GET, PAGES)
@@ -185,7 +189,8 @@ class SecurityConfiguration {
                 }))
         .addFilterAfter(new SessionPolicyFilter(accounts, clock), SecurityContextHolderFilter.class)
         .addFilterAfter(
-            new LoginStepGuardFilter(steps, accounts, logins), SessionPolicyFilter.class);
+            new LoginStepGuardFilter(steps, accounts, logins, removal, clock),
+            SessionPolicyFilter.class);
     DefaultSecurityFilterChain chain = http.build();
     for (Filter filter : chain.getFilters()) {
       if (filter instanceof PublicKeyCredentialRequestOptionsFilter optionsFilter) {
@@ -210,6 +215,43 @@ class SecurityConfiguration {
   private static AuthorizationManager<RequestAuthorizationContext> step(
       LoginSteps steps, LoginStep step) {
     return (authentication, context) -> decide(steps.step(authentication.get()) == step);
+  }
+
+  /**
+   * Rule: second factor of the login, or of a renewed login whose password was just given (FR-051).
+   *
+   * @param steps the login steps
+   * @param clock time source
+   * @return the rule
+   */
+  private static AuthorizationManager<RequestAuthorizationContext> secondFactorOrReauthentication(
+      LoginSteps steps, Clock clock) {
+    return (authentication, context) -> {
+      LoginStep step = steps.step(current(authentication));
+      return decide(
+          step == LoginStep.SECOND_FACTOR
+              || (step == LoginStep.AUTHENTICATED
+                  && Reauthentication.pending(context.getRequest(), clock.instant())));
+    };
+  }
+
+  /**
+   * Rule: passkey registration of the initial setup, or after a renewed login with both factors
+   * (FR-050, FR-051).
+   *
+   * @param steps the login steps
+   * @param clock time source
+   * @return the rule
+   */
+  private static AuthorizationManager<RequestAuthorizationContext> enrollmentOrReauthenticated(
+      LoginSteps steps, Clock clock) {
+    return (authentication, context) -> {
+      LoginStep step = steps.step(current(authentication));
+      return decide(
+          step == LoginStep.PASSKEY_ENROLLMENT
+              || (step == LoginStep.AUTHENTICATED
+                  && Reauthentication.valid(context.getRequest(), clock.instant())));
+    };
   }
 
   /**

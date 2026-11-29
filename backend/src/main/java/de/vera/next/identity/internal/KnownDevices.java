@@ -93,8 +93,9 @@ class KnownDevices {
    * @param user the account
    * @param request the request
    * @param response the response, receives the cookie
+   * @return the reference of the device
    */
-  void remember(UserId user, HttpServletRequest request, HttpServletResponse response) {
+  String remember(UserId user, HttpServletRequest request, HttpServletResponse response) {
     Instant now = clock.instant();
     Document known = find(user, request);
     if (known != null) {
@@ -105,22 +106,50 @@ class KnownDevices {
               .set("expireAt", Date.from(now.plus(VALIDITY))),
           COLLECTION);
       setCookie(response, cookieValue(request));
-      return;
+      return known.getString("_id");
     }
     String token = cookieValue(request);
     if (token == null) {
       token = randomText(TOKEN_BYTES);
     }
+    String randomRef = randomText(REF_BYTES);
     mongo.insert(
-        new Document("_id", randomText(REF_BYTES))
+        new Document("_id", randomRef)
             .append("tokenHash", new Binary(sha256(token)))
             .append("userId", user.value())
             .append("createdAt", Date.from(now))
             .append("lastSuccessAt", Date.from(now))
             .append("expireAt", Date.from(now.plus(VALIDITY))),
         COLLECTION);
+    String ref = randomRef;
     dropOldest(user);
     setCookie(response, token);
+    return ref;
+  }
+
+  /**
+   * Forgets one known device, for example when its session is ended (FR-062).
+   *
+   * @param ref the reference of the device
+   */
+  void forget(String ref) {
+    mongo.remove(Query.query(where("_id").is(ref)), COLLECTION);
+  }
+
+  /**
+   * Forgets every known device of an account except the one of the request, after a password change
+   * (FR-062).
+   *
+   * @param user the account
+   * @param request the request of the own device
+   */
+  void forgetOthers(UserId user, HttpServletRequest request) {
+    Document own = find(user, request);
+    Query others = Query.query(where("userId").is(user.value()));
+    if (own != null) {
+      others.addCriteria(where("_id").ne(own.getString("_id")));
+    }
+    mongo.remove(others, COLLECTION);
   }
 
   /**

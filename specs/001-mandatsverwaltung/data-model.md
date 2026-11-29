@@ -216,5 +216,8 @@ Zähler je (Benutzer, Art, Zeitfenster) für FR-056; atomar erhöht; Ablauf per 
 ## Sammlung `sessions` (Modul `identity`)
 
 Von Spring Session verwaltet; Sitzungs-ID mit 256 Bit Zufall. Enthält Benutzer-ID,
-Anmeldeschritt, Berechtigungen mit Zeitpunkt je Faktor, Anmeldezeitpunkt, `sessionRef`
-(eigene Zufallskennung für die Übersicht), `deviceRef`, Browserkennung und Quelladresse. Ablauf per TTL.
+Anmeldeschritt, Berechtigungen mit Zeitpunkt je Faktor, Anmeldezeitpunkt, `deviceRef`,
+Browserkennung (höchstens 300 Zeichen), Quelladresse und die Zeitpunkte der erneuten Anmeldung
+(Passwort, Abschluss mit zweitem Faktor; je 5 Minuten gültig, FR-051, FR-052). Die `sessionRef` der
+Übersicht wird nicht gespeichert, sondern per Einweg-Hash (SHA-256, 128 Bit) aus der Sitzungs-ID
+abgeleitet; sie verrät die Sitzungs-ID nicht und folgt jedem Wechsel der ID. Ablauf per TTL.
