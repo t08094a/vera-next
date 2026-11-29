@@ -97,7 +97,11 @@ class PasskeyLoginHandlers {
       return;
     }
     try {
-      logins.complete(account, previous, SecurityFactor.PASSKEY, request, response);
+      if (LoginSteps.factors(previous).contains(Authorities.PASSKEY_FACTOR)) {
+        logins.reauthenticated(account, previous, SecurityFactor.PASSKEY, request, response);
+      } else {
+        logins.complete(account, previous, SecurityFactor.PASSKEY, request, response);
+      }
     } catch (SecurityEventNotRecordedException e) {
       restore(previous, request, response);
       IdentityProblems.write(

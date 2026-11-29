@@ -48,6 +48,7 @@ const LOGIN_ATTEMPTS: ReadonlySet<string> = new Set([
   '/api/auth/login',
   '/api/auth/recovery-code',
   '/login/webauthn',
+  '/api/account/reauthentication',
 ]);
 
 /** An error answer of the server in the problem format. */

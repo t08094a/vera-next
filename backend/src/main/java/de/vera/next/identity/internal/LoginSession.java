@@ -9,7 +9,9 @@ import org.jspecify.annotations.Nullable;
  * Login data kept in the session, as text only (docs/adr/0004: only allowed types in sessions).
  *
  * <p>Holds the start of the login for the 8-hour limit (FR-004), the path of the waiting times
- * chosen at the password step, and the previous login shown after the login (FR-053).
+ * chosen at the password step, and the previous login shown after the login (FR-053). For the
+ * session overview it keeps user agent, source address and the known device of the session (FR-052,
+ * FR-062).
  */
 final class LoginSession {
 
@@ -18,6 +20,12 @@ final class LoginSession {
   private static final String THROTTLE_PATH = "vera.login.throttlePath";
   private static final String PREVIOUS_AT = "vera.login.previousAt";
   private static final String PREVIOUS_FAILED = "vera.login.previousFailed";
+  private static final String DEVICE_REF = "vera.login.deviceRef";
+  private static final String USER_AGENT = "vera.login.userAgent";
+  private static final String SOURCE_ADDRESS = "vera.login.sourceAddress";
+
+  /** Longest stored user agent (contracts/openapi.yaml: listSessions). */
+  private static final int MAX_USER_AGENT = 300;
 
   /** Not instantiable; static access only. */
   private LoginSession() {}
@@ -101,6 +109,49 @@ final class LoginSession {
   static @Nullable Integer previousFailed(HttpServletRequest request) {
     String value = attribute(request, PREVIOUS_FAILED);
     return value == null ? null : Integer.valueOf(value);
+  }
+
+  /**
+   * Records browser and address of the login for the session overview (FR-052).
+   *
+   * @param session the session
+   * @param request the request of the login
+   */
+  static void client(HttpSession session, HttpServletRequest request) {
+    String agent = request.getHeader("User-Agent");
+    if (agent != null) {
+      session.setAttribute(
+          USER_AGENT, agent.length() > MAX_USER_AGENT ? agent.substring(0, MAX_USER_AGENT) : agent);
+    }
+    session.setAttribute(SOURCE_ADDRESS, request.getRemoteAddr());
+  }
+
+  /**
+   * Records the known device of the session, so that ending the session forgets it (FR-062).
+   *
+   * @param session the session
+   * @param deviceRef the reference of the known device
+   */
+  static void device(HttpSession session, String deviceRef) {
+    session.setAttribute(DEVICE_REF, deviceRef);
+  }
+
+  /**
+   * Reads a text attribute of any session, for the session overview.
+   *
+   * @param session the session
+   * @param name {@code userAgent}, {@code sourceAddress} or {@code deviceRef}
+   * @return the value, or null
+   */
+  static @Nullable String of(org.springframework.session.Session session, String name) {
+    String attribute =
+        switch (name) {
+          case "userAgent" -> USER_AGENT;
+          case "sourceAddress" -> SOURCE_ADDRESS;
+          case "deviceRef" -> DEVICE_REF;
+          default -> throw new IllegalArgumentException(name);
+        };
+    return session.getAttribute(attribute);
   }
 
   /**

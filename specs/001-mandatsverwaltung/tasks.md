@@ -249,14 +249,14 @@ und geprüft werden kann.
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T093 [P] [US6] Integrationstest in `backend/src/test/java/de/vera/next/identity/AccountManagementIT.java`: Änderungen nur nach erneuter Anmeldung mit beiden Faktoren innerhalb von 5 min (FR-051); Passwortwechsel nach FR-049 und FR-006, danach bekannte Geräte außer dem eigenen ungültig (FR-062); Passkey hinzufügen, benennen (`data-model.md: passkeys.label`), entfernen, letzter nicht entfernbar (FR-050); neue Ersatzcodes machen alte ungültig; Sitzungsübersicht, Beenden einzelner oder aller anderen nach Bestätigung mit einem Faktor (FR-052); Ereignisse nach FR-037; Wartezeiten auch bei erneuter Anmeldung (FR-003) (FR-039); scheitert das Speichern des Ereignisses, unterbleiben Änderungen an Passwort, Passkeys und Ersatzcodes, Abmelden und Beenden von Sitzungen gelingen (FR-037)
-- [ ] T094 [P] [US6] Frontend-Tests in `frontend/src/features/auth/AccountPage.test.tsx`: Aufforderung zur erneuten Anmeldung, kein Entfernen des letzten Passkeys, Angebot „Andere Sitzungen beenden“
-- [ ] T095 [P] [US6] E2E für Akzeptanzszenarien 1 bis 5 der US6 in `frontend/e2e/us6-zugang.spec.ts`
+- [X] T093 [P] [US6] Integrationstest in `backend/src/test/java/de/vera/next/identity/AccountManagementIT.java`: Änderungen nur nach erneuter Anmeldung mit beiden Faktoren innerhalb von 5 min (FR-051); Passwortwechsel nach FR-049 und FR-006, danach bekannte Geräte außer dem eigenen ungültig (FR-062); Passkey hinzufügen, benennen (`data-model.md: passkeys.label`), entfernen, letzter nicht entfernbar (FR-050); neue Ersatzcodes machen alte ungültig; Sitzungsübersicht, Beenden einzelner oder aller anderen nach Bestätigung mit einem Faktor (FR-052); Ereignisse nach FR-037; Wartezeiten auch bei erneuter Anmeldung (FR-003) (FR-039); scheitert das Speichern des Ereignisses, unterbleiben Änderungen an Passwort, Passkeys und Ersatzcodes, Abmelden und Beenden von Sitzungen gelingen (FR-037)
+- [X] T094 [P] [US6] Frontend-Tests in `frontend/src/features/auth/AccountPage.test.tsx`: Aufforderung zur erneuten Anmeldung, kein Entfernen des letzten Passkeys, Angebot „Andere Sitzungen beenden“
+- [X] T095 [P] [US6] E2E für Akzeptanzszenarien 1 bis 5 der US6 in `frontend/e2e/us6-zugang.spec.ts`
 
 ### Implementation for User Story 6
 
-- [ ] T096 [US6] Endpunkte `reauthenticate`, `changePassword`, `listPasskeys`, `regenerateRecoveryCodes`, `listSessions`, `terminateSession`, `terminateOtherSessions` in `backend/src/main/java/de/vera/next/identity/internal/web/AccountController.java` und `removePasskey` in `.../identity/internal/webauthn/`
-- [ ] T097 [US6] Seite `/konto` in `frontend/src/features/auth/AccountPage.tsx` nach contracts/ui.md (Zugang verwalten)
+- [X] T096 [US6] Endpunkte `reauthenticate`, `changePassword`, `listPasskeys`, `regenerateRecoveryCodes`, `listSessions`, `terminateSession`, `terminateOtherSessions` in `backend/src/main/java/de/vera/next/identity/internal/web/AccountController.java` und `removePasskey` in `.../identity/internal/webauthn/`
+- [X] T097 [US6] Seite `/konto` in `frontend/src/features/auth/AccountPage.tsx` nach contracts/ui.md (Zugang verwalten)
 
 **Checkpoint**: Vertrauenspersonen können bei Verdacht selbst reagieren.
 

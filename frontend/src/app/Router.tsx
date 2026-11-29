@@ -7,6 +7,7 @@
  */
 import { Navigate, type RouteObject } from 'react-router';
 import type { ReactNode } from 'react';
+import { AccountPage } from '../features/auth/AccountPage';
 import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PasskeyEnrollmentPage } from '../features/auth/PasskeyEnrollmentPage';
@@ -72,7 +73,7 @@ const PAGES: readonly PageRoute[] = [
     title: 'Mandat bearbeiten',
     page: MandateEditPage,
   },
-  { path: '/konto', step: 'AUTHENTICATED', title: 'Zugang verwalten' },
+  { path: '/konto', step: 'AUTHENTICATED', title: 'Zugang verwalten', page: AccountPage },
 ];
 
 /**

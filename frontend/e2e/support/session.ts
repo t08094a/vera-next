@@ -5,10 +5,18 @@
  * `E2E_START_PASSWORD`; each test uses its own account because the initial setup changes it.
  */
 import { expect, type Browser, type Page } from '@playwright/test';
-import { addVirtualPasskey } from './passkey';
+import { addVirtualPasskey, type VirtualPasskey } from './passkey';
 
 /** Start password of the seeded accounts. */
 export const START_PASSWORD = process.env.E2E_START_PASSWORD ?? '';
+
+/** Result of the initial setup. */
+export interface Setup {
+  /** The recovery codes, without grouping. */
+  readonly codes: string[];
+  /** The virtual authenticator holding the passkey. */
+  readonly passkey: VirtualPasskey;
+}
 
 /** Own password chosen during the setup. */
 export const OWN_PASSWORD = 'ein eigenes langes Passwort für die Tests';
@@ -18,10 +26,11 @@ export const OWN_PASSWORD = 'ein eigenes langes Passwort für die Tests';
  *
  * @param page the page
  * @param username the seeded account
+ * @returns the recovery codes of the setup and the virtual authenticator
  */
-export async function loggedInAs(page: Page, username: string): Promise<void> {
+export async function loggedInAs(page: Page, username: string): Promise<Setup> {
   expect(START_PASSWORD, 'E2E_START_PASSWORD must be set').not.toBe('');
-  await addVirtualPasskey(page);
+  const passkey = await addVirtualPasskey(page);
   await page.goto('/anmelden');
   await page.getByLabel('Benutzerkennung').fill(username);
   await page.getByLabel('Passwort', { exact: true }).fill(START_PASSWORD);
@@ -29,9 +38,14 @@ export async function loggedInAs(page: Page, username: string): Promise<void> {
   await page.getByLabel('Neues Passwort').fill(OWN_PASSWORD);
   await page.getByRole('button', { name: 'Passwort speichern' }).click();
   await page.getByRole('button', { name: 'Passkey registrieren' }).click();
+  await expect(page.getByRole('heading', { name: 'Ersatzcodes sichern' })).toBeVisible();
+  const codes = (await page.locator('.recovery-codes code').allTextContents()).map((code) =>
+    code.replaceAll(' ', ''),
+  );
   await page.getByLabel('Ich habe die Ersatzcodes sicher aufbewahrt.').check();
   await page.getByRole('button', { name: 'Weiter' }).click();
   await expect(page.getByRole('heading', { name: 'Meine Mandate' })).toBeVisible();
+  return { codes, passkey };
 }
 
 /**

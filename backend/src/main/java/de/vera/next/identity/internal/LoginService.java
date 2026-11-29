@@ -120,6 +120,7 @@ class LoginService {
     authorities.add(factor(Authorities.PASSWORD_FACTOR, now));
     HttpSession session = newSessionId(request);
     LoginSession.passwordAccepted(session, now, key, path);
+    LoginSession.client(session, request);
     save(
         UsernamePasswordAuthenticationToken.authenticated(
             AccountPrincipal.of(account), null, authorities),
@@ -172,7 +173,78 @@ class LoginService {
         response);
     accounts.recordLogin(account.id(), now);
     throttle.recordSuccess(key == null ? accountKey(account.username()) : key, path);
-    devices.remember(account.id(), request, response);
+    LoginSession.client(session, request);
+    LoginSession.device(session, devices.remember(account.id(), request, response));
+  }
+
+  /**
+   * Checks the password of a renewed login inside a running session, with the waiting times of the
+   * login (FR-003, FR-051).
+   *
+   * @param account the logged in account
+   * @param password the entered password
+   * @param request the request
+   * @return true if accepted; the second factor may follow
+   */
+  boolean reauthenticatePassword(Account account, String password, HttpServletRequest request) {
+    Instant now = clock.instant();
+    String key = LoginSession.accountKey(request);
+    String accountKey = key == null ? accountKey(account.username()) : key;
+    String path = LoginSession.throttlePath(request);
+    if (throttle.isBlocked(accountKey, path)) {
+      events.attempt(
+          SecurityEventType.LOGIN_THROTTLED, account.id(), SecurityFactor.PASSWORD, request);
+      return false;
+    }
+    if (!hashing.matches(password, account.passwordHash())) {
+      throttle.recordFailure(accountKey, path);
+      accounts.countFailure(account.id());
+      events.attempt(
+          SecurityEventType.LOGIN_FAILED, account.id(), SecurityFactor.PASSWORD, request);
+      return false;
+    }
+    Reauthentication.passwordGiven(request.getSession(), now);
+    return true;
+  }
+
+  /**
+   * Completes a renewed login with the second factor: records it, keeps the authentication of the
+   * session and gives the session a new ID (FR-051).
+   *
+   * @param account the account
+   * @param authentication the authentication of the session
+   * @param factor how the second factor was given
+   * @param request the request
+   * @param response the response
+   */
+  void reauthenticated(
+      Account account,
+      Authentication authentication,
+      SecurityFactor factor,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    Instant now = clock.instant();
+    events.require(SecurityEventType.REAUTHENTICATED, account.id(), factor, request);
+    String key = LoginSession.accountKey(request);
+    throttle.recordSuccess(
+        key == null ? accountKey(account.username()) : key, LoginSession.throttlePath(request));
+    HttpSession session = newSessionId(request);
+    Reauthentication.completed(session, now);
+    save(authentication, request, response);
+  }
+
+  /**
+   * Gives the session a new ID and keeps its authentication, after a change of the access.
+   *
+   * @param request the request
+   * @param response the response
+   */
+  void renewSessionId(HttpServletRequest request, HttpServletResponse response) {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    newSessionId(request);
+    if (authentication != null) {
+      save(authentication, request, response);
+    }
   }
 
   /**

@@ -1,7 +1,7 @@
 /**
  * Frame of every page: title and, after login, "Abmelden" (contracts/ui.md: Routen).
  */
-import { Outlet } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import { useSession } from './SessionContext';
 
 /**
@@ -22,6 +22,11 @@ export function Layout(): React.JSX.Element {
     <>
       <header className="app-header">
         <span className="app-title">VERA next</span>
+        {state?.step === 'AUTHENTICATED' && (
+          <nav aria-label="Hauptmenü">
+            <Link to="/mandate">Meine Mandate</Link> <Link to="/konto">Zugang verwalten</Link>
+          </nav>
+        )}
         {loggedIn && (
           <button type="button" onClick={handleLogout}>
             Abmelden
