@@ -1,0 +1,104 @@
+package de.vera.next.identity.internal;
+
+import de.vera.next.audit.SecurityEvent;
+import de.vera.next.audit.SecurityEventLog;
+import de.vera.next.audit.SecurityEventNotRecordedException;
+import de.vera.next.audit.SecurityEventType;
+import de.vera.next.audit.SecurityFactor;
+import de.vera.next.shared.CorrelationIds;
+import de.vera.next.shared.UserId;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Clock;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * Security events of the login (FR-037). Never records passwords, codes or entered user names.
+ *
+ * <p>{@link #require} is used where the action must be refused if it cannot be recorded (successful
+ * logins and changes of the access); {@link #attempt} where a rejection stands anyway and a
+ * recording failure only goes to the technical log.
+ */
+@Component
+public class SecurityEvents {
+
+  private static final Logger LOG = LoggerFactory.getLogger(SecurityEvents.class);
+
+  private final SecurityEventLog log;
+  private final Clock clock;
+
+  /**
+   * Creates the component.
+   *
+   * @param log the security event log
+   * @param clock time source
+   */
+  SecurityEvents(SecurityEventLog log, Clock clock) {
+    this.log = log;
+    this.clock = clock;
+  }
+
+  /**
+   * Records an event and fails if that is not possible.
+   *
+   * @param type the event type
+   * @param user the account, if known
+   * @param factor the factor, if any
+   * @param request the request
+   * @throws SecurityEventNotRecordedException if the event could not be stored
+   */
+  public void require(
+      SecurityEventType type,
+      @Nullable UserId user,
+      @Nullable SecurityFactor factor,
+      HttpServletRequest request) {
+    log.record(event(type, user, factor, request));
+  }
+
+  /**
+   * Records an event; a storage failure is only logged, because the rejection stands anyway.
+   *
+   * @param type the event type
+   * @param user the account, if known
+   * @param factor the factor, if any
+   * @param request the request
+   */
+  public void attempt(
+      SecurityEventType type,
+      @Nullable UserId user,
+      @Nullable SecurityFactor factor,
+      HttpServletRequest request) {
+    try {
+      log.record(event(type, user, factor, request));
+    } catch (SecurityEventNotRecordedException e) {
+      LOG.error("security_event_lost type={} correlationId={}", type, CorrelationIds.current());
+    }
+  }
+
+  /**
+   * Builds the event.
+   *
+   * @param type the event type
+   * @param user the account
+   * @param factor the factor
+   * @param request the request
+   * @return the event
+   */
+  private SecurityEvent event(
+      SecurityEventType type,
+      @Nullable UserId user,
+      @Nullable SecurityFactor factor,
+      HttpServletRequest request) {
+    return new SecurityEvent(
+        clock.instant(),
+        type,
+        user,
+        request.getRemoteAddr(),
+        CorrelationIds.current(),
+        List.of(),
+        factor);
+  }
+}

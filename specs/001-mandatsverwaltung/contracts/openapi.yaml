@@ -78,10 +78,10 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422":
-          description: "Codes: TOO_SHORT, TOO_LONG, SAME_AS_START_PASSWORD, COMPROMISED"
+          description: "Codes: TOO_SHORT, TOO_LONG, CONTAINS_USERNAME, CONTAINS_CONTEXT_WORD, SAME_AS_START_PASSWORD, COMPROMISED"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "503":
-          description: Prüfung auf kompromittierte Passwörter nicht möglich; nichts geändert
+          description: "Code: PASSWORD_CHECK_UNAVAILABLE; Prüfung auf kompromittierte Passwörter nicht möglich; nichts geändert"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
 
   /api/auth/recovery-codes:

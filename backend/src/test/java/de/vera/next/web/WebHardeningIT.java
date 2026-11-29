@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import de.vera.next.ApplicationConfiguration;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UsageKind;

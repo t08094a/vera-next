@@ -7,6 +7,11 @@
  */
 import { Navigate, type RouteObject } from 'react-router';
 import type { ReactNode } from 'react';
+import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
+import { LoginPage } from '../features/auth/LoginPage';
+import { PasskeyEnrollmentPage } from '../features/auth/PasskeyEnrollmentPage';
+import { SecondFactorPage } from '../features/auth/SecondFactorPage';
+import { MandateListPage } from '../features/mandates/MandateListPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
 
@@ -30,15 +35,32 @@ interface PageRoute {
   readonly step: Step;
   /** Title shown until the page of the user story exists. */
   readonly title: string;
+  /** The page, once its user story is implemented. */
+  readonly page?: () => React.JSX.Element;
 }
 
 /** All pages of contracts/ui.md. */
 const PAGES: readonly PageRoute[] = [
-  { path: '/anmelden', step: 'ANONYMOUS', title: 'Anmelden' },
-  { path: '/erstanmeldung/passwort', step: 'PASSWORD_CHANGE', title: 'Eigenes Passwort festlegen' },
-  { path: '/erstanmeldung/passkey', step: 'PASSKEY_ENROLLMENT', title: 'Passkey registrieren' },
-  { path: '/anmelden/zweiter-faktor', step: 'SECOND_FACTOR', title: 'Zweiter Faktor' },
-  { path: '/mandate', step: 'AUTHENTICATED', title: 'Meine Mandate' },
+  { path: '/anmelden', step: 'ANONYMOUS', title: 'Anmelden', page: LoginPage },
+  {
+    path: '/erstanmeldung/passwort',
+    step: 'PASSWORD_CHANGE',
+    title: 'Eigenes Passwort festlegen',
+    page: InitialPasswordPage,
+  },
+  {
+    path: '/erstanmeldung/passkey',
+    step: 'PASSKEY_ENROLLMENT',
+    title: 'Passkey registrieren',
+    page: PasskeyEnrollmentPage,
+  },
+  {
+    path: '/anmelden/zweiter-faktor',
+    step: 'SECOND_FACTOR',
+    title: 'Zweiter Faktor',
+    page: SecondFactorPage,
+  },
+  { path: '/mandate', step: 'AUTHENTICATED', title: 'Meine Mandate', page: MandateListPage },
   { path: '/mandate/neu', step: 'AUTHENTICATED', title: 'Neues Mandat' },
   { path: '/mandate/:id', step: 'AUTHENTICATED', title: 'Mandat' },
   { path: '/mandate/:id/bearbeiten', step: 'AUTHENTICATED', title: 'Mandat bearbeiten' },
@@ -100,7 +122,7 @@ export const routes: RouteObject[] = [
         path: page.path,
         element: (
           <StepGuard step={page.step}>
-            <PageTitle title={page.title} />
+            {page.page === undefined ? <PageTitle title={page.title} /> : <page.page />}
           </StepGuard>
         ),
       })),

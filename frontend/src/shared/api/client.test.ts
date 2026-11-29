@@ -165,6 +165,19 @@ describe('apiRequest', () => {
     expect(toLogin).toHaveBeenCalledOnce();
   });
 
+  it('meldet 401 eines Anmeldeversuchs als Fehlschlag ohne Seitenwechsel', async () => {
+    const toLogin = vi.spyOn(navigation, 'toLogin').mockImplementation(() => undefined);
+    stubFetch(json(401, { status: 401, code: 'LOGIN_FAILED' }, 'application/problem+json'));
+
+    const failure: unknown = await apiRequest('POST', '/api/auth/login', {}).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(ApiProblem);
+    expect((failure as ApiProblem).code).toBe('LOGIN_FAILED');
+    expect(toLogin).not.toHaveBeenCalled();
+  });
+
   it('speichert nichts im Browser-Speicher', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     const openDatabase = vi.fn();

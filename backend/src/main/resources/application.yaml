@@ -12,6 +12,12 @@ spring:
     problemdetails:
       enabled: false
 
+vera:
+  identity:
+    # Own origin of the instance (VERA_PUBLIC_ORIGIN); passkeys are bound to its host name.
+    # Without it the application does not start.
+    public-origin: ${VERA_PUBLIC_ORIGIN:}
+
 server:
   error:
     include-message: never

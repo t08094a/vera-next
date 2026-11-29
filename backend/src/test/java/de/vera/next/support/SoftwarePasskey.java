@@ -102,6 +102,24 @@ public final class SoftwarePasskey {
   }
 
   /**
+   * Signs a login challenge as if the page had been served by another origin, for example by
+   * another instance (FR-009). The authenticator and its credentials stay the same.
+   *
+   * @param origin the foreign origin
+   * @param requestOptionsJson body of {@code POST /webauthn/authenticate/options}
+   * @return body for {@code POST /login/webauthn}
+   */
+  public String authenticateFromOrigin(String origin, String requestOptionsJson) {
+    Origin own = platform.getOrigin();
+    platform.setOrigin(new Origin(origin));
+    try {
+      return authenticate(requestOptionsJson, true);
+    } finally {
+      platform.setOrigin(own);
+    }
+  }
+
+  /**
    * Converts the browser JSON of creation options into the emulator's type.
    *
    * @param options parsed creation options

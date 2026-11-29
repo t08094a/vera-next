@@ -40,6 +40,15 @@ const NO_CONTENT = 204;
 /** Status of a missing or ended session. */
 const UNAUTHORIZED = 401;
 
+/**
+ * Login steps whose `401` means a failed attempt (neutral message, FR-002), not an ended session.
+ */
+const LOGIN_ATTEMPTS: ReadonlySet<string> = new Set([
+  '/api/auth/login',
+  '/api/auth/recovery-code',
+  '/login/webauthn',
+]);
+
 /** An error answer of the server in the problem format. */
 export class ApiProblem extends Error {
   /** HTTP status of the answer. */
@@ -99,7 +108,8 @@ export const navigation = {
  * @param body request body, sent as JSON
  * @returns the parsed JSON answer, or `undefined` for `204`
  * @throws {TypeError} if the path does not point to the own origin
- * @throws {SessionEndedError} on `401`, after starting the navigation to the login page
+ * @throws {SessionEndedError} on `401`, after starting the navigation to the login page; for a
+ *     login attempt a `401` is an {@link ApiProblem} instead
  * @throws {ApiProblem} on any other error status
  */
 export async function apiRequest<T = undefined>(
@@ -126,7 +136,7 @@ export async function apiRequest<T = undefined>(
     cache: 'no-store',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  if (response.status === UNAUTHORIZED) {
+  if (response.status === UNAUTHORIZED && !LOGIN_ATTEMPTS.has(path)) {
     navigation.toLogin();
     throw new SessionEndedError();
   }
