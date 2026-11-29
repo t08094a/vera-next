@@ -1,0 +1,55 @@
+# Local environment of VERA next (quickstart.md, research R14).
+#
+#   ./gradlew -p backend generateLocalSecrets      # writes .env
+#   docker compose up -d mongodb                   # variant B: database only
+#   docker compose --profile app up --build        # variant A: database and application
+#
+# Only invented test data may be used locally (FR-030). Ports are bound to localhost only.
+name: vera-next
+
+services:
+  mongodb:
+    image: mongo:8.0.38@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
+    entrypoint: ["/bin/bash", "/deploy/mongodb/entrypoint.sh"]
+    command: ["mongod", "--replSet", "rs0", "--keyFile", "/data/keyfile", "--bind_ip_all"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?run ./gradlew -p backend generateLocalSecrets}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?run ./gradlew -p backend generateLocalSecrets}
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+      - ./deploy/mongodb:/deploy/mongodb:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --norc
+          "mongodb://root:$${MONGO_INITDB_ROOT_PASSWORD}@localhost:27017/admin?directConnection=true"
+          --file /deploy/mongodb/init-replica-set.js
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      target: local
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      MONGO_HOST: mongodb
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
+      VERA_ENCRYPTION_KEYSET: ${VERA_ENCRYPTION_KEYSET}
+      VERA_SEED_START_PASSWORD: ${VERA_SEED_START_PASSWORD}
+      VERA_PUBLIC_ORIGIN: ${VERA_PUBLIC_ORIGIN}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  mongodb-data:

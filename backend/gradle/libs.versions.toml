@@ -1,0 +1,57 @@
+# Fixed versions for the backend (research R1, R12). Change only deliberately and
+# regenerate gradle/verification-metadata.xml afterwards.
+
+[versions]
+spring-boot = "4.2.0"
+spring-modulith = "2.2.0"
+mongodb-spring-session = "4.0.0"
+tink = "1.24.0"
+bouncycastle = "1.87"
+testcontainers = "2.0.5"
+webauthn4j = "0.31.11.RELEASE"
+jspecify = "1.0.1"
+errorprone = "2.53.0"
+nullaway = "0.14.4"
+checkstyle = "14.4.0"
+jacoco = "0.8.16"
+google-java-format = "2.0.0"
+errorprone-plugin = "5.2.0"
+spotless-plugin = "8.12.0"
+cyclonedx-plugin = "3.6.1"
+
+[libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
+testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
+
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-data-mongodb = { module = "org.springframework.boot:spring-boot-starter-data-mongodb" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-session = { module = "org.springframework.boot:spring-boot-session" }
+spring-security-webauthn = { module = "org.springframework.security:spring-security-webauthn" }
+spring-modulith-starter-core = { module = "org.springframework.modulith:spring-modulith-starter-core" }
+mongodb-spring-session = { module = "org.mongodb:mongodb-spring-session", version.ref = "mongodb-spring-session" }
+tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+spring-boot-starter-security-test = { module = "org.springframework.boot:spring-boot-starter-security-test" }
+spring-boot-starter-data-mongodb-test = { module = "org.springframework.boot:spring-boot-starter-data-mongodb-test" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+spring-modulith-starter-test = { module = "org.springframework.modulith:spring-modulith-starter-test" }
+testcontainers-mongodb = { module = "org.testcontainers:testcontainers-mongodb" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+webauthn4j-test = { module = "com.webauthn4j:webauthn4j-test", version.ref = "webauthn4j" }
+
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+errorprone = { id = "net.ltgt.errorprone", version.ref = "errorprone-plugin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless-plugin" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx-plugin" }

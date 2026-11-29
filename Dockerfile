@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1
+#
+# Image of VERA next (research R14): Node builds the frontend, Gradle builds the backend JAR
+# with the frontend as static resources, a slim Java 25 runtime runs it as non-root user.
+#
+#   docker build --target production -t vera-next .   # default target
+#   docker build --target local -t vera-next:local .  # with localDev (test accounts), never
+#                                                      # for production (FR-059)
+#
+# Base images are pinned by digest; update them deliberately.
+
+FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS frontend
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY frontend/ ./
+COPY specs/001-mandatsverwaltung/contracts/openapi.yaml /src/specs/001-mandatsverwaltung/contracts/openapi.yaml
+RUN npm run check:api && npm run build
+
+FROM eclipse-temurin:25.0.5.1_2-jdk-noble@sha256:c7eef3dfeb81468533ea48c67bddaa8c7ca916454259e4d0d734d12bcff8e125 AS backend
+WORKDIR /src
+COPY gradlew ./
+COPY gradle/ gradle/
+COPY backend/ backend/
+COPY --from=frontend /src/frontend/dist/ backend/src/main/resources/static/
+RUN --mount=type=cache,target=/root/.gradle \
+    ./gradlew -p backend --no-daemon bootJar bootJarLocal
+
+FROM eclipse-temurin:25.0.5.1_2-jre-alpine-3.24@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS runtime
+RUN addgroup -S -g 10001 vera && adduser -S -u 10001 -G vera -H -s /sbin/nologin vera
+WORKDIR /app
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/vera-next.jar"]
+
+FROM runtime AS local
+COPY --from=backend --chown=0:0 /src/backend/build/libs/vera-next-local.jar /app/vera-next.jar
+
+FROM runtime AS production
+COPY --from=backend --chown=0:0 /src/backend/build/libs/vera-next.jar /app/vera-next.jar

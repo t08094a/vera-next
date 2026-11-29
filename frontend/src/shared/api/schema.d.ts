@@ -1,0 +1,1489 @@
+/* Generated from specs/001-mandatsverwaltung/contracts/openapi.yaml by
+ * scripts/generate-api.mjs. Do not edit; run `npm run generate:api`. */
+
+export interface paths {
+    "/api/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Anmeldestand abfragen, CSRF-Cookie setzen und Sitzung bei Aktivität verlängern */
+        get: operations["getSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Erster Faktor (Passwort oder Startpasswort) */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/initial-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Startpasswort ersetzen (nur im Schritt PASSWORD_CHANGE) */
+        post: operations["setInitialPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ersatzcodes bei der Erstanmeldung erzeugen (nach dem ersten Passkey) */
+        post: operations["createInitialRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/recovery-codes/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sicherung bestätigen; Konto wird ACTIVE, Anmeldung vollständig */
+        post: operations["acknowledgeRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/recovery-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ersatzcode statt Passkey als zweiten Faktor verwenden */
+        post: operations["useRecoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/reauthentication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Erneute Anmeldung beginnen; der zweite Faktor folgt über /login/webauthn oder /api/auth/recovery-code */
+        post: operations["reauthenticate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Passwort ändern (erneute Anmeldung mit beiden Faktoren, höchstens 5 Minuten alt) */
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPasskeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Neue Ersatzcodes (erneute Anmeldung mit beiden Faktoren) */
+        post: operations["regenerateRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/sessions/{sessionRef}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eine eigene Sitzung beenden (erneute Bestätigung mit mindestens einem Faktor) */
+        delete: operations["terminateSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/sessions/terminate-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Alle anderen eigenen Sitzungen beenden (erneute Bestätigung mit mindestens einem Faktor) */
+        post: operations["terminateOtherSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webauthn/authenticate/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Challenge für die Anmeldung mit Passkey (nur nach angenommenem Passwort) */
+        post: operations["passkeyAssertionOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/login/webauthn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Passkey als zweiten Faktor oder zur erneuten Anmeldung prüfen
+         * @description Der Passkey muss zum bereits angemeldeten Konto gehören. Ohne Passwortschritt kein Zugriff.
+         */
+        post: operations["passkeyLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webauthn/register/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Challenge für die Registrierung (Erstanmeldung oder erneute Anmeldung mit beiden Faktoren) */
+        post: operations["passkeyCreationOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webauthn/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["registerPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webauthn/register/{credentialId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eigenen Passkey entfernen (erneute Anmeldung mit beiden Faktoren) */
+        delete: operations["removePasskey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eigene Mandate, sortiert nach Mandatsnummer */
+        get: operations["listMandates"];
+        put?: never;
+        /** Mandat anlegen; Zuständigkeit, Nummer und Summen setzt das System */
+        post: operations["createMandate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get: operations["getMandate"];
+        /** Alle erfassten Felder ersetzen */
+        put: operations["updateMandate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/termination/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewTermination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/termination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["terminateMandate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/termination/revocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeTermination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fehlanlage löschen (FR-066, FR-067) */
+        post: operations["deleteErroneousMandate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/objection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Widerspruch erfassen; das Mandat wird gelöscht (FR-067, FR-068) */
+        post: operations["recordObjection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        AuthState: {
+            /** @enum {string} */
+            step: "ANONYMOUS" | "PASSWORD_CHANGE" | "PASSKEY_ENROLLMENT" | "SECOND_FACTOR" | "AUTHENTICATED";
+            username?: string;
+            /**
+             * Format: date-time
+             * @description Bis dahin sind Änderungen am Zugang möglich.
+             */
+            reauthenticatedUntil?: string | null;
+            previousLogin?: {
+                /** Format: date-time */
+                at?: string | null;
+                failedAttemptsSince: number;
+            } | null;
+        };
+        /** @description 128 Bit Zufall, Base64url */
+        RandomId: string;
+        /** @description 128 Bit Zufall, Base32; Gruppierung nur in der Anzeige */
+        RecoveryCodeValue: string;
+        Problem: {
+            status: number;
+            code: string;
+            correlationId?: string;
+            mandateId?: components["schemas"]["RandomId"];
+            errors?: {
+                field: string;
+                code: string;
+            }[];
+        };
+        /** @enum {string} */
+        MandateStatus: "ACTIVE" | "ARCHIVED";
+        Termination: {
+            /**
+             * Format: date
+             * @description Fehlt bei NON_PAYMENT
+             */
+            receivedOn?: string | null;
+            kind: components["schemas"]["TerminationKind"];
+            /** Format: date */
+            endsOn: string;
+        } | null;
+        /**
+         * @description DEATH nur bei Eingang ab dem 1.10. (FR-063); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)
+         * @enum {string}
+         */
+        TerminationKind: "ORDINARY" | "DEATH" | "NON_PAYMENT";
+        TerminationPreview: {
+            /** Format: date */
+            endsOn: string;
+            archivesImmediately: boolean;
+        };
+        Amount: string;
+        TotalAmount: string;
+        Phone: string | null;
+        /** Format: email */
+        Email: string | null;
+        ShortText: string;
+        Note: string | null;
+        MandateInput: {
+            policyholder: {
+                name: components["schemas"]["ShortText"];
+                contact?: {
+                    phone?: components["schemas"]["Phone"];
+                    mobile?: components["schemas"]["Phone"];
+                    email?: components["schemas"]["Email"];
+                } | null;
+            };
+            address: {
+                street: components["schemas"]["ShortText"];
+                houseNumber: string;
+                postalCode: string;
+                city: components["schemas"]["ShortText"];
+            };
+            /** @description Einzugsermächtigung */
+            directDebit: boolean;
+            /** @description Pflicht genau bei directDebit = true, sonst unzulässig (FR-070) */
+            bankAccount?: {
+                accountHolder: components["schemas"]["ShortText"];
+                iban: string;
+            } | null;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            memberSince?: string | null;
+            /**
+             * Format: date
+             * @description Aushändigung von Versicherungsschein und Satzung; nur bis 20 Tage nach der Anlage setzbar, danach und einmal gesetzt unveränderlich (FR-071)
+             */
+            documentsHandedOverOn?: string | null;
+            publicNote?: components["schemas"]["Note"];
+            internalNote?: components["schemas"]["Note"];
+            vatDeductible?: boolean | null;
+            insuredSums: {
+                harvestValue: components["schemas"]["Amount"];
+                deadStock: components["schemas"]["Amount"];
+                deadStockCommercial: components["schemas"]["Amount"];
+                deadStockSingleItems: components["schemas"]["Amount"];
+                livestock: components["schemas"]["Amount"];
+                householdContents: components["schemas"]["Amount"];
+                precautionaryCover: components["schemas"]["Amount"];
+                fireBrigadeCosts: components["schemas"]["Amount"];
+                clearanceAndSalvageCosts: components["schemas"]["Amount"];
+            };
+        };
+        Mandate: {
+            id: components["schemas"]["RandomId"];
+            mandateNumber: number;
+            status: components["schemas"]["MandateStatus"];
+            termination?: components["schemas"]["Termination"];
+            /**
+             * Format: date-time
+             * @description Gesetzt
+             */
+            deletableUntil?: string | null;
+            /**
+             * Format: date
+             * @description Letzter Tag für die Erfassung eines Widerspruchs
+             */
+            objectionPossibleUntil?: string | null;
+            /** @description Aushändigung darf noch erfasst werden */
+            documentsHandoverEditable?: boolean;
+            version: number;
+            content: components["schemas"]["MandateInput"];
+            totalSumNew: components["schemas"]["TotalAmount"];
+            totalSumPrevious: components["schemas"]["TotalAmount"];
+        };
+        MandateSummary: {
+            id: components["schemas"]["RandomId"];
+            mandateNumber: number;
+            policyholderName: string;
+            city: string;
+            /** Format: date */
+            validFrom: string;
+            status: components["schemas"]["MandateStatus"];
+            /** Format: date */
+            terminationEndsOn?: string | null;
+            terminationKind?: components["schemas"]["TerminationKind"] | null;
+        };
+        MandatePage: {
+            items: components["schemas"]["MandateSummary"][];
+            page: number;
+            size: number;
+            totalItems: number;
+        };
+    };
+    responses: {
+        /** @description Nachricht nach WebAuthn */
+        WebAuthnMessage: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        /** @description Zehn Ersatzcodes, nur in dieser Antwort */
+        RecoveryCodes: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    recoveryCodes: components["schemas"]["RecoveryCodeValue"][];
+                };
+            };
+        };
+        /** @description Code: USAGE_LIMIT_EXCEEDED; nichts geändert */
+        LimitExceeded: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Lesezugriff konnte nicht protokolliert werden; keine Mandatsdaten */
+        ReadNotLogged: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Aktueller Anmeldeschritt */
+        AuthState: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AuthState"];
+            };
+        };
+        /** @description Fehlerhafte Anfrage (Sicherheitsereignis INPUT_REJECTED) */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Nicht angemeldet, Sitzung abgelaufen oder zweiter Faktor abgewiesen */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Falscher Anmeldeschritt, fehlende Rolle oder ungültiges CSRF-Token */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Nicht vorhanden ODER fremd; beide Fälle sind identisch */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Feldfehler; nichts gespeichert (Sicherheitsereignis INPUT_REJECTED) */
+        Invalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+    };
+    parameters: {
+        MandateId: components["schemas"]["RandomId"];
+    };
+    requestBodies: {
+        WebAuthnMessage: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+    };
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AuthState"];
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    username: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AuthState"];
+            400: components["responses"]["BadRequest"];
+            /** @description Neutral für falsche Daten, unbekanntes, gesperrtes oder deaktiviertes Konto und abgelaufenes Startpasswort */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setInitialPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    newPassword: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AuthState"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Codes: TOO_SHORT, TOO_LONG, SAME_AS_START_PASSWORD, COMPROMISED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Prüfung auf kompromittierte Passwörter nicht möglich; nichts geändert */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createInitialRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["RecoveryCodes"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    acknowledgeRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AuthState"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    useRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    recoveryCode: components["schemas"]["RecoveryCodeValue"];
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AuthState"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /**
+             * @description Sitzung beendet und Sitzungs-Cookie gelöscht. Clear-Site-Data enthält "cache" und
+             *     "storage", nicht "cookies", damit das Gerät bekannt bleibt (FR-062).
+             */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    reauthenticate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AuthState"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    currentPassword: string;
+                    newPassword: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Geändert; neue Sitzungs-ID */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Invalid"];
+            /** @description Prüfung auf kompromittierte Passwörter nicht möglich; nichts geändert */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eigene Passkeys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        credentialId: string;
+                        label: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        lastUsedAt?: string | null;
+                    }[];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    regenerateRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["RecoveryCodes"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aktive Sitzungen; sessionRef ist nicht die Sitzungs-ID */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sessionRef: components["schemas"]["RandomId"];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        lastAccessAt: string;
+                        userAgent?: string;
+                        sourceAddress?: string;
+                        current: boolean;
+                    }[];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    terminateSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionRef: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Beendet */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    terminateOtherSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Beendet */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    passkeyAssertionOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["WebAuthnMessage"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    passkeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["WebAuthnMessage"];
+        responses: {
+            200: components["responses"]["WebAuthnMessage"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    passkeyCreationOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["WebAuthnMessage"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    registerPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["WebAuthnMessage"];
+        responses: {
+            200: components["responses"]["WebAuthnMessage"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    removePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                credentialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Code: LAST_PASSKEY */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMandates: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["MandateStatus"];
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seite ohne Bankverbindungen; der Lesezugriff ist protokolliert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandatePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    createMandate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    creationRequestId: string;
+                    content: components["schemas"]["MandateInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Wiederholtes Absenden mit gleichem Inhalt; vorhandenes Mandat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            /** @description Angelegt */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Codes: ALREADY_CREATED (mit mandateId), MANDATE_NUMBERS_EXHAUSTED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    getMandate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Vollständiges eigenes Mandat; der Lesezugriff ist protokolliert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    updateMandate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    content: components["schemas"]["MandateInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Gespeichert; ohne inhaltliche Änderung bleibt die Version gleich */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    previewTermination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @description Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig
+                     */
+                    receivedOn?: string;
+                    /**
+                     * Format: date
+                     * @description Wirksamkeitstag laut Bescheid, nicht in der Zukunft; Pflicht bei NON_PAYMENT, sonst unzulässig
+                     */
+                    endsOn?: string;
+                    kind: components["schemas"]["TerminationKind"];
+                };
+            };
+        };
+        responses: {
+            /** @description Vertragsende und Zeitpunkt der Archivierung; ändert nichts (FR-027, FR-069) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminationPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    terminateMandate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * @description Ausdrückliche Bestätigung nach Nachfrage mit Folgen (FR-072)
+                     * @constant
+                     */
+                    confirmed: true;
+                    /**
+                     * Format: date
+                     * @description Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig
+                     */
+                    receivedOn?: string;
+                    /**
+                     * Format: date
+                     * @description Wirksamkeitstag laut Bescheid, nicht in der Zukunft; Pflicht bei NON_PAYMENT, sonst unzulässig
+                     */
+                    endsOn?: string;
+                    kind: components["schemas"]["TerminationKind"];
+                };
+            };
+        };
+        responses: {
+            /** @description Kündigung gespeichert (bei Vertragsende in einem früheren Jahr sofort archiviert) oder Ausschluss gespeichert und Mandat archiviert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    revokeTermination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Kündigung zurückgenommen; ein Ausschluss ist nicht rücknehmbar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    deleteErroneousMandate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * @description Ausdrückliche Bestätigung nach Nachfrage mit Folgen (FR-072)
+                     * @constant
+                     */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    recordObjection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * @description Ausdrückliche Bestätigung nach Nachfrage mit Folgen (FR-072)
+                     * @constant
+                     */
+                    confirmed: true;
+                    /**
+                     * Format: date
+                     * @description Frühester Eingang bei der Vertrauensperson oder der Geschäftsstelle; höchstens 14 Tage nach documentsHandedOverOn
+                     */
+                    receivedOn: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Widerspruch protokolliert und Mandat gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+}

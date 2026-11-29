@@ -38,18 +38,18 @@ und geprüft werden kann.
 
 **Purpose**: Gerüst, Werkzeuge und lokale Umgebung (plan.md, Umsetzungsreihenfolge Schritt 1)
 
-- [ ] T001 `.gitignore` um `node_modules/`, `.gradle/`, `backend/build/`, `frontend/dist/`, `frontend/test-results/` ergänzen; `.env` bleibt ausgeschlossen
-- [ ] T002 Gradle-Wrapper 9.9.3 und `backend/settings.gradle.kts`, `backend/build.gradle.kts` mit Java-25-Toolchain, Spring Boot 4.2.0, Spring Modulith 2.2.0, spring-security-webauthn 7.2.0, mongodb-spring-session 4.0.0, Tink 1.24.0, BouncyCastle 1.87, Testcontainers 2.0.5 anlegen; feste Versionen mit Prüfsummen in `backend/gradle/verification-metadata.xml` (research R1, R12)
-- [ ] T003 Qualitätswerkzeuge in `backend/build.gradle.kts` und `backend/config/checkstyle/checkstyle.xml`: Spotless, Error Prone mit NullAway (JSpecify), `-Xlint:all -Werror`, Checkstyle mit Javadoc-Pflicht, JaCoCo; Aufgabe `check` bündelt alles (research R12)
-- [ ] T004 [P] Quellsatz `localDev` in `backend/build.gradle.kts` (nicht im `bootJar`), Aufgaben `bootRunLocal` und `generateLocalSecrets` (schreibt `.env` mit Datenbankpasswörtern, Schlüsselsatz und Startpasswort) (research R17, FR-059)
-- [ ] T005 [P] Frontend-Gerüst `frontend/package.json` (feste Versionen: TypeScript 5.9.3, React 19.3, React Router 8.5, Vite 8.4, Vitest 5.1, Testing Library, Playwright 1.65; `engines.node` `>=26 <27`), `.nvmrc` mit `26`, `frontend/tsconfig.json` mit `strict`, `frontend/vite.config.ts` mit Weiterleitung von `/api`, `/webauthn` und `/login` an `:8080` (research R1, R2)
-- [ ] T006 [P] Frontend-Qualität: `frontend/eslint.config.js` (typescript-eslint, eslint-plugin-jsdoc), `frontend/.prettierrc`, Vitest-Coverage in `frontend/vite.config.ts`, Skripte `check`, `e2e`, `generate:api` in `frontend/package.json` (research R12)
-- [ ] T007 [P] Typen aus dem Vertrag erzeugen: Skript `generate:api` erzeugt `frontend/src/shared/api/schema.d.ts` aus `specs/001-mandatsverwaltung/contracts/openapi.yaml` mit openapi-typescript; `check` scheitert bei veralteter Datei
-- [ ] T008 [P] `compose.yaml` mit MongoDB 8.0 als Replica Set mit Authentifizierung, Profil `app` für die Anwendung; `deploy/mongodb/init-replica-set.js` und `deploy/mongodb/app-role.js` mit Anwendungsrolle nach research R9 (kein `remove` auf `mandates` und `accounts`, nur `find` und `insert` auf `change_log` und `security_events`)
-- [ ] T009 [P] Mehrstufiges `./Dockerfile` (Node 26 baut Frontend, Gradle baut JAR, schlankes Java-25-Laufzeitimage, Nicht-Root) mit Zielen `local` und `production` (research R14)
-- [ ] T010 [P] CI in `.github/workflows/ci.yml` (Node-Version aus `.nvmrc`, JDK 25): Backend `check`, Frontend `check`, E2E gegen Variante A, Semgrep, OSV-Scanner (Abhängigkeiten und Image), gitleaks, CycloneDX-Stückliste; nächtlicher Lauf mit `performanceTest`, ein Fehlschlag sperrt das Release (SC-004); Aktionen auf Commit-Hashes fixiert (research R12, R17)
-- [ ] T011 [P] Playwright-Konfiguration `frontend/playwright.config.ts` und Hilfsfunktion für den virtuellen WebAuthn-Authentifikator von Chromium in `frontend/e2e/support/passkey.ts` (research R13)
-- [ ] T012 [P] Testunterstützung Backend: Testcontainers-MongoDB als Replica Set mit Anwendungsrolle aus `deploy/mongodb/app-role.js` in `backend/src/test/java/de/vera/next/support/MongoTestSupport.java`, verstellbare `Clock` in `backend/src/test/java/de/vera/next/support/TestClock.java`, fester Testschlüsselsatz in `backend/src/test/resources/test-keyset.json`
+- [X] T001 `.gitignore` um `node_modules/`, `.gradle/`, `backend/build/`, `frontend/dist/`, `frontend/test-results/` ergänzen; `.env` bleibt ausgeschlossen
+- [X] T002 Gradle-Wrapper 9.9.3 und `backend/settings.gradle.kts`, `backend/build.gradle.kts` mit Java-25-Toolchain, Spring Boot 4.2.0, Spring Modulith 2.2.0, spring-security-webauthn 7.2.0, mongodb-spring-session 4.0.0, Tink 1.24.0, BouncyCastle 1.87, Testcontainers 2.0.5 anlegen; feste Versionen mit Prüfsummen in `backend/gradle/verification-metadata.xml` (research R1, R12)
+- [X] T003 Qualitätswerkzeuge in `backend/build.gradle.kts` und `backend/config/checkstyle/checkstyle.xml`: Spotless, Error Prone mit NullAway (JSpecify), `-Xlint:all -Werror`, Checkstyle mit Javadoc-Pflicht, JaCoCo; Aufgabe `check` bündelt alles (research R12)
+- [X] T004 [P] Quellsatz `localDev` in `backend/build.gradle.kts` (nicht im `bootJar`), Aufgaben `bootRunLocal` und `generateLocalSecrets` (schreibt `.env` mit Datenbankpasswörtern, Schlüsselsatz und Startpasswort) (research R17, FR-059)
+- [X] T005 [P] Frontend-Gerüst `frontend/package.json` (feste Versionen: TypeScript 5.9.3, React 19.3, React Router 8.5, Vite 8.4, Vitest 5.1, Testing Library, Playwright 1.65; `engines.node` `>=26 <27`), `.nvmrc` mit `26`, `frontend/tsconfig.json` mit `strict`, `frontend/vite.config.ts` mit Weiterleitung von `/api`, `/webauthn` und `/login` an `:8080` (research R1, R2)
+- [X] T006 [P] Frontend-Qualität: `frontend/eslint.config.js` (typescript-eslint, eslint-plugin-jsdoc), `frontend/.prettierrc`, Vitest-Coverage in `frontend/vite.config.ts`, Skripte `check`, `e2e`, `generate:api` in `frontend/package.json` (research R12)
+- [X] T007 [P] Typen aus dem Vertrag erzeugen: Skript `generate:api` erzeugt `frontend/src/shared/api/schema.d.ts` aus `specs/001-mandatsverwaltung/contracts/openapi.yaml` mit openapi-typescript; `check` scheitert bei veralteter Datei
+- [X] T008 [P] `compose.yaml` mit MongoDB 8.0 als Replica Set mit Authentifizierung, Profil `app` für die Anwendung; `deploy/mongodb/init-replica-set.js` und `deploy/mongodb/app-role.js` mit Anwendungsrolle nach research R9 (kein `remove` auf `mandates` und `accounts`, nur `find` und `insert` auf `change_log` und `security_events`)
+- [X] T009 [P] Mehrstufiges `./Dockerfile` (Node 26 baut Frontend, Gradle baut JAR, schlankes Java-25-Laufzeitimage, Nicht-Root) mit Zielen `local` und `production` (research R14)
+- [X] T010 [P] CI in `.github/workflows/ci.yml` (Node-Version aus `.nvmrc`, JDK 25): Backend `check`, Frontend `check`, E2E gegen Variante A, Semgrep, OSV-Scanner (Abhängigkeiten und Image), gitleaks, CycloneDX-Stückliste; nächtlicher Lauf mit `performanceTest`, ein Fehlschlag sperrt das Release (SC-004); Aktionen auf Commit-Hashes fixiert (research R12, R17)
+- [X] T011 [P] Playwright-Konfiguration `frontend/playwright.config.ts` und Hilfsfunktion für den virtuellen WebAuthn-Authentifikator von Chromium in `frontend/e2e/support/passkey.ts` (research R13)
+- [X] T012 [P] Testunterstützung Backend: Testcontainers-MongoDB als Replica Set mit Anwendungsrolle aus `deploy/mongodb/app-role.js` in `backend/src/test/java/de/vera/next/support/MongoTestSupport.java`, verstellbare `Clock` in `backend/src/test/java/de/vera/next/support/TestClock.java`, fester Testschlüsselsatz in `backend/src/test/resources/test-keyset.json`
 
 ---
 
@@ -61,9 +61,9 @@ und geprüft werden kann.
 
 ### Risikotests zuerst (plan.md, Schritt 2)
 
-- [ ] T013 Integrationstest für Sitzungen in MongoDB mit mongodb-spring-session unter Spring Boot 4.2: Speichern, Laden, JSON-Serialisierung, Ablauf, ID-Wechsel in `backend/src/test/java/de/vera/next/identity/SessionStoreSpikeIT.java`; scheitert er, Ausweichweg nach research R3 (eigenes `SessionRepository`) umsetzen
-- [ ] T014 Integrationstest für Passkey als zweiten Faktor mit Spring Security 7.2: kein Zugriff mit Passkey allein, kein fremder Passkey nach eigenem Passwort, Registrierung nur in erlaubten Schritten, Benutzerprüfung `required` in `backend/src/test/java/de/vera/next/identity/PasskeySecondFactorSpikeIT.java`; Ausweichweg nach research R5
-- [ ] T015 Ergebnis beider Risikotests und gewählten Weg festhalten in `docs/adr/0004-session-store-and-passkey-integration.md`
+- [X] T013 Integrationstest für Sitzungen in MongoDB mit mongodb-spring-session unter Spring Boot 4.2: Speichern, Laden, JSON-Serialisierung, Ablauf, ID-Wechsel in `backend/src/test/java/de/vera/next/identity/SessionStoreSpikeIT.java`; scheitert er, Ausweichweg nach research R3 (eigenes `SessionRepository`) umsetzen
+- [X] T014 Integrationstest für Passkey als zweiten Faktor mit Spring Security 7.2: kein Zugriff mit Passkey allein, kein fremder Passkey nach eigenem Passwort, Registrierung nur in erlaubten Schritten, Benutzerprüfung `required` in `backend/src/test/java/de/vera/next/identity/PasskeySecondFactorSpikeIT.java`; Ausweichweg nach research R5
+- [X] T015 Ergebnis beider Risikotests und gewählten Weg festhalten in `docs/adr/0004-session-store-and-passkey-integration.md`
 
 ### `shared` und Modulgrenzen
 
