@@ -23,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -87,16 +88,16 @@ class ProblemResponses {
   }
 
   /**
-   * Field errors of the business validation.
+   * Field errors of the business validation (contracts/openapi.yaml: Invalid).
    *
    * @param failure the failure
-   * @return 400 with field errors
+   * @return 422 with field errors
    */
   @ExceptionHandler(ValidationFailedException.class)
   ResponseEntity<Problem> validationFailed(ValidationFailedException failure) {
     inputRejected();
     return answer(
-        HttpStatus.BAD_REQUEST,
+        HttpStatus.UNPROCESSABLE_CONTENT,
         "VALIDATION_FAILED",
         failure.errors().stream().map(e -> new FieldProblem(e.field(), e.code())).toList());
   }
@@ -166,7 +167,28 @@ class ProblemResponses {
    */
   @ExceptionHandler(StateConflictException.class)
   ResponseEntity<Problem> conflict(StateConflictException conflict) {
-    return answer(HttpStatus.CONFLICT, conflict.code(), null);
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .contentType(PROBLEM)
+        .body(
+            new Problem(
+                HttpStatus.CONFLICT.value(),
+                conflict.code(),
+                CorrelationIds.current(),
+                conflict.mandateId(),
+                null));
+  }
+
+  /**
+   * Access denied by a check in a service, after the filter chain let the request through
+   * (deny-by-default, Constitution I).
+   *
+   * @param denied the exception
+   * @return 403
+   */
+  @ExceptionHandler(AccessDeniedException.class)
+  ResponseEntity<Problem> accessDenied(AccessDeniedException denied) {
+    record(SecurityEventType.ACCESS_DENIED);
+    return answer(HttpStatus.FORBIDDEN, "FORBIDDEN", null);
   }
 
   /**
@@ -280,23 +302,32 @@ class ProblemResponses {
       HttpStatus status, String code, @Nullable List<FieldProblem> errors) {
     return ResponseEntity.status(status)
         .contentType(PROBLEM)
-        .body(new Problem(status.value(), code, CorrelationIds.current(), errors));
+        .body(new Problem(status.value(), code, CorrelationIds.current(), null, errors));
   }
 
   /** Records a rejected input; a failure to record does not change the answer. */
   private void inputRejected() {
+    record(SecurityEventType.INPUT_REJECTED);
+  }
+
+  /**
+   * Records a security event of a rejection; a failure to record does not change the answer.
+   *
+   * @param type the event type
+   */
+  private void record(SecurityEventType type) {
     try {
       events.record(
           new SecurityEvent(
               clock.instant(),
-              SecurityEventType.INPUT_REJECTED,
+              type,
               RequestOrigin.user(),
               RequestOrigin.sourceAddress(),
               CorrelationIds.current(),
               List.of(),
               null));
     } catch (SecurityEventNotRecordedException e) {
-      LOG.warn("input_rejected_not_recorded correlationId={}", CorrelationIds.current());
+      LOG.warn("rejection_not_recorded type={} correlationId={}", type, CorrelationIds.current());
     }
   }
 
@@ -332,6 +363,7 @@ class ProblemResponses {
    * @param status HTTP status
    * @param code problem code
    * @param correlationId ID of the request
+   * @param mandateId mandate a conflict refers to, only for some conflicts
    * @param errors field errors, only for validation failures
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -339,6 +371,7 @@ class ProblemResponses {
       int status,
       String code,
       @Nullable String correlationId,
+      @Nullable String mandateId,
       @Nullable List<FieldProblem> errors) {}
 
   /**

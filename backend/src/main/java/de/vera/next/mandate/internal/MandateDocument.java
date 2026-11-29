@@ -1,0 +1,139 @@
+package de.vera.next.mandate.internal;
+
+import de.vera.next.protection.WrappedDataKey;
+import de.vera.next.shared.UserId;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Date;
+import java.util.UUID;
+import org.bson.Document;
+import org.bson.types.Binary;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A stored mandate (data-model.md: mandates).
+ *
+ * <p>The content is encrypted with the data key of the mandate, which is itself encrypted with the
+ * key of the organisation (research R20); this record holds the ciphertext only.
+ *
+ * @param id public ID, 128 random bits in Base64url (FR-014, FR-057)
+ * @param mandateNumber number from 10000 to 99999, never reassigned (FR-020)
+ * @param ownerId the responsible trusted person, unchangeable (FR-011, FR-012)
+ * @param status the stored status
+ * @param documentsHandedOverOn handover of policy and statutes (FR-071)
+ * @param dataKey the wrapped data key of the mandate
+ * @param version 0 at creation, plus 1 per effective change
+ * @param creationRequestId ID of the creation form against double submission (FR-021)
+ * @param createdAt creation time
+ * @param updatedAt time of the last change
+ * @param content the encrypted {@link StoredContent}
+ */
+// The ciphertext is copied in and out; equals and hashCode are overridden below.
+@SuppressWarnings("ArrayRecordComponent")
+public record MandateDocument(
+    String id,
+    int mandateNumber,
+    UserId ownerId,
+    MandateStatus status,
+    @Nullable LocalDate documentsHandedOverOn,
+    WrappedDataKey dataKey,
+    long version,
+    UUID creationRequestId,
+    Instant createdAt,
+    Instant updatedAt,
+    byte[] content) {
+
+  /** Copies the ciphertext so the record cannot be changed from outside. */
+  public MandateDocument {
+    content = content.clone();
+  }
+
+  /**
+   * Returns a copy of the ciphertext.
+   *
+   * @return the encrypted content
+   */
+  @Override
+  public byte[] content() {
+    return content.clone();
+  }
+
+  /**
+   * Converts to a MongoDB document.
+   *
+   * @return the document
+   */
+  Document toBson() {
+    Document document =
+        new Document("_id", id)
+            .append("mandateNumber", mandateNumber)
+            .append("ownerId", ownerId.value())
+            .append("status", status.name())
+            .append("dataKey", new Binary(dataKey.bytes()))
+            .append("version", version)
+            .append("creationRequestId", creationRequestId)
+            .append("createdAt", Date.from(createdAt))
+            .append("updatedAt", Date.from(updatedAt))
+            .append("content", new Binary(content));
+    if (documentsHandedOverOn != null) {
+      document.append("documentsHandedOverOn", documentsHandedOverOn.toString());
+    }
+    return document;
+  }
+
+  /**
+   * Reads a MongoDB document.
+   *
+   * @param document the document
+   * @return the mandate
+   */
+  static MandateDocument fromBson(Document document) {
+    String handover = document.getString("documentsHandedOverOn");
+    return new MandateDocument(
+        document.getString("_id"),
+        document.getInteger("mandateNumber"),
+        UserId.of(document.get("ownerId", UUID.class)),
+        MandateStatus.valueOf(document.getString("status")),
+        handover == null ? null : LocalDate.parse(handover),
+        WrappedDataKey.of(document.get("dataKey", Binary.class).getData()),
+        document.get("version", Number.class).longValue(),
+        document.get("creationRequestId", UUID.class),
+        document.getDate("createdAt").toInstant(),
+        document.getDate("updatedAt").toInstant(),
+        document.get("content", Binary.class).getData());
+  }
+
+  /**
+   * Names the mandate without content.
+   *
+   * @return ID and status only
+   */
+  @Override
+  public String toString() {
+    return "MandateDocument[id=" + id + ", status=" + status + "]";
+  }
+
+  /**
+   * Compares all values, the ciphertext by content.
+   *
+   * @param other the other object
+   * @return true if equal
+   */
+  @Override
+  public boolean equals(@Nullable Object other) {
+    return other instanceof MandateDocument that
+        && id.equals(that.id)
+        && version == that.version
+        && java.util.Arrays.equals(content, that.content);
+  }
+
+  /**
+   * Hash of ID and version.
+   *
+   * @return the hash code
+   */
+  @Override
+  public int hashCode() {
+    return java.util.Objects.hash(id, version);
+  }
+}

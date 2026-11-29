@@ -155,6 +155,22 @@ class UsageLimiterIT {
     assertThat(counterValue()).isEqualTo(before);
   }
 
+  /** The check before a creation counts nothing and rejects only at the limit (research R8). */
+  @Test
+  @DisplayName("Vorabprüfung zählt nicht und weist erst an der Grenze ab")
+  void checksWithoutCounting() {
+    limiter.requireAvailable(user, UsageKind.MANDATE_CREATE);
+    consumeCommitted(UsageKind.MANDATE_CREATE, 9);
+    limiter.requireAvailable(user, UsageKind.MANDATE_CREATE);
+    assertThat(counterValue()).isEqualTo(9);
+
+    consumeCommitted(UsageKind.MANDATE_CREATE, 1);
+
+    assertThatThrownBy(() -> limiter.requireAvailable(user, UsageKind.MANDATE_CREATE))
+        .isInstanceOf(UsageLimitExceededException.class);
+    assertThat(counterValue()).isEqualTo(10);
+  }
+
   /** Limits are per trusted person. */
   @Test
   @DisplayName("Grenzen gelten je Vertrauensperson")

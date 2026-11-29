@@ -3,6 +3,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { SessionProvider } from '../app/SessionContext';
 
@@ -51,12 +52,16 @@ export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubR
 }
 
 /**
- * Renders a page inside the session context and waits until the session is loaded.
+ * Renders a page inside a router and the session context and waits until the session is loaded.
  *
  * @param page the page
  * @param heading the heading that shows the page is rendered
  */
 export async function renderPage(page: ReactElement, heading: string): Promise<void> {
-  render(<SessionProvider>{page}</SessionProvider>);
+  render(
+    <MemoryRouter>
+      <SessionProvider>{page}</SessionProvider>
+    </MemoryRouter>,
+  );
   await screen.findByRole('heading', { name: heading });
 }

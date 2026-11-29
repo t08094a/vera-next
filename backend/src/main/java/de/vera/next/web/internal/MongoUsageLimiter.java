@@ -111,6 +111,27 @@ class MongoUsageLimiter implements UsageLimiter {
   }
 
   /**
+   * Checks the counter of the current window without changing it.
+   *
+   * @param user the trusted person
+   * @param kind the kind of use
+   */
+  @Override
+  public void requireAvailable(UserId user, UsageKind kind) {
+    Instant now = clock.instant();
+    Window window = window(kind, now);
+    Document counter =
+        mongo.findOne(
+            Query.query(where("_id").is(user + ":" + kind + ":" + window.key())),
+            Document.class,
+            COLLECTION);
+    if (counter != null && counter.get("count", Number.class).intValue() >= limit(kind)) {
+      exceeded(user, now);
+      throw new UsageLimitExceededException(kind);
+    }
+  }
+
+  /**
    * Returns the limit of a kind of use.
    *
    * @param kind the kind of use
