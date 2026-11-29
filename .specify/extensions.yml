@@ -1,0 +1,42 @@
+# Spec Kit hooks for VERA next.
+# Each speckit skill reads this file before and after it runs (hooks.before_<command>,
+# hooks.after_<command>). optional: false runs the command automatically; optional: true
+# only offers it. Dots in a command become hyphens (speckit.analyze -> /speckit-analyze).
+# A non-empty condition makes the skill skip the hook, so none is set here.
+hooks:
+  after_specify:
+    - extension: vera-qualitaet
+      command: speckit.clarify
+      description: Unklare Stellen der neuen Spec klären
+      prompt: Soll ich die Spec jetzt mit /speckit-clarify auf offene Fragen prüfen?
+      optional: true
+      enabled: true
+
+  after_plan:
+    - extension: vera-qualitaet
+      command: speckit.checklist
+      description: Sicherheits- und Datenschutz-Checkliste (ASVS Level 2, DSGVO) für den Plan
+      prompt: Soll ich mit /speckit-checklist eine Sicherheits- und Datenschutz-Checkliste für dieses Feature anlegen?
+      optional: true
+      enabled: true
+
+  after_tasks:
+    - extension: vera-qualitaet
+      command: speckit.analyze
+      description: Spec, Plan und Tasks auf Widersprüche und Lücken prüfen
+      optional: false
+      enabled: true
+
+  after_implement:
+    - extension: vera-qualitaet
+      command: speckit.converge
+      description: Noch nicht Gebautes als neue Tasks an tasks.md anhängen
+      prompt: Soll ich mit /speckit-converge prüfen, was aus Spec und Plan noch fehlt?
+      optional: true
+      enabled: true
+    - extension: vera-qualitaet
+      command: code-review
+      description: Review der Änderungen vor dem Commit
+      prompt: Soll ich die Änderungen mit /code-review prüfen?
+      optional: true
+      enabled: true
