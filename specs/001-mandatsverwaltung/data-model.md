@@ -185,7 +185,8 @@ nächsten Anfrage (FR-038). Mehrere gleichzeitige Sitzungen sind erlaubt (FR-039
 ## Sammlung `passkeys` (Modul `identity`)
 
 `credentialId` (eindeutig), `webAuthnUserHandle`, öffentlicher Schlüssel, Signaturzähler,
-`label` (≤ 100), Transportwege, Sicherungsmerkmale, `createdAt`, `lastUsedAt`. Enthält keine
+`label` (≤ 100), Transportwege, Sicherungsmerkmale, `createdAt`, `lastUsedAt`, Attestierung der
+Registrierung (`attestationObject`, `attestationClientDataJSON`; braucht die Prüfung der Anmeldung). Enthält keine
 Geheimnisse und keine Biometrie. Entfernen ist erlaubt, solange mindestens ein Eintrag bleibt.
 
 ## Sammlung `login_throttles` (Modul `identity`)

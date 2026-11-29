@@ -1,0 +1,142 @@
+/**
+ * Second step of the initial setup: register a passkey, receive and confirm the recovery codes
+ * (FR-005, FR-007, contracts/ui.md).
+ *
+ * The codes are shown exactly once, grouped for reading and copyable without grouping. "Weiter"
+ * is possible only after confirming that they are kept safe.
+ */
+import { useState } from 'react';
+import { apiRequest } from '../../shared/api/client';
+import { useSession } from '../../app/SessionContext';
+import { NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
+import { PasskeyError, registerPasskey, supportsPasskeys } from './webauthn';
+
+/** Characters per display group of a recovery code. */
+const GROUP_SIZE = 4;
+
+/**
+ * Groups a recovery code for reading.
+ *
+ * @param code the code
+ * @returns the code in groups of four
+ */
+export function groupRecoveryCode(code: string): string {
+  return code.match(new RegExp(`.{1,${String(GROUP_SIZE)}}`, 'g'))?.join(' ') ?? code;
+}
+
+/**
+ * The page for passkey and recovery codes.
+ *
+ * @returns the page
+ */
+export function PasskeyEnrollmentPage(): React.JSX.Element {
+  const { refresh } = useSession();
+  const [label, setLabel] = useState('Mein Gerät');
+  const [codes, setCodes] = useState<readonly string[] | undefined>(undefined);
+  const [confirmed, setConfirmed] = useState(false);
+  const [message, setMessage] = useState<string | undefined>(
+    supportsPasskeys() ? undefined : NO_PASSKEY_SUPPORT,
+  );
+  const [sending, setSending] = useState(false);
+
+  /** Registers the passkey and fetches the recovery codes. */
+  async function register(): Promise<void> {
+    setSending(true);
+    try {
+      await registerPasskey(label);
+      const issued = await apiRequest<{ recoveryCodes: string[] }>(
+        'POST',
+        '/api/auth/recovery-codes',
+      );
+      setCodes(issued.recoveryCodes);
+      setMessage(undefined);
+    } catch (error: unknown) {
+      setMessage(
+        error instanceof PasskeyError && error.reason === 'UNSUPPORTED'
+          ? NO_PASSKEY_SUPPORT
+          : PASSKEY_FAILED,
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  /** Confirms the codes and completes the setup. */
+  async function complete(): Promise<void> {
+    setSending(true);
+    try {
+      await apiRequest('POST', '/api/auth/recovery-codes/acknowledge');
+      await refresh();
+    } finally {
+      setSending(false);
+    }
+  }
+
+  /** Copies the codes without grouping. */
+  function copy(): void {
+    if (codes !== undefined) {
+      void navigator.clipboard.writeText(codes.join('\n'));
+    }
+  }
+
+  if (codes === undefined) {
+    return (
+      <section>
+        <h1>Passkey registrieren</h1>
+        <p>
+          Ein Passkey ist Ihr zweiter Faktor. Sie bestätigen ihn mit PIN, Fingerabdruck oder
+          Gesichtserkennung. Ein zweiter Passkey auf einem anderen Gerät wird empfohlen.
+        </p>
+        {message !== undefined && <p role="alert">{message}</p>}
+        <label>
+          Name des Passkeys
+          <input
+            name="label"
+            autoComplete="off"
+            maxLength={100}
+            value={label}
+            onChange={(event) => {
+              setLabel(event.target.value);
+            }}
+          />
+        </label>
+        <button type="button" disabled={sending} onClick={() => void register()}>
+          Passkey registrieren
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <section>
+      <h1>Ersatzcodes sichern</h1>
+      <p>
+        Mit jedem dieser Codes können Sie sich einmal anmelden, wenn kein Passkey verfügbar ist. Sie
+        werden nur jetzt angezeigt. Bewahren Sie sie getrennt von Passwort und Passkey auf.
+      </p>
+      <ol className="recovery-codes">
+        {codes.map((code) => (
+          <li key={code}>
+            <code>{groupRecoveryCode(code)}</code>
+          </li>
+        ))}
+      </ol>
+      <button type="button" onClick={copy}>
+        Codes kopieren
+      </button>
+      <label>
+        <input
+          type="checkbox"
+          checked={confirmed}
+          onChange={(event) => {
+            setConfirmed(event.target.checked);
+          }}
+        />
+        Ich habe die Ersatzcodes sicher aufbewahrt.
+      </label>
+      <button type="button" disabled={!confirmed || sending} onClick={() => void complete()}>
+        Weiter
+      </button>
+    </section>
+  );
+}

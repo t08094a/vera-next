@@ -1,6 +1,6 @@
 package de.vera.next.web.internal;
 
-import de.vera.next.web.CorrelationIds;
+import de.vera.next.shared.CorrelationIds;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

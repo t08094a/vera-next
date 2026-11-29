@@ -71,6 +71,12 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
     };
   }, []);
 
+  const step = state?.step;
+  useEffect(
+    () => (step === undefined || step === 'ANONYMOUS' ? undefined : watchInactivity()),
+    [step],
+  );
+
   const session = useMemo(() => ({ state, refresh, logout }), [state, refresh, logout]);
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
@@ -87,4 +93,52 @@ export function useSession(): Session {
     throw new Error('useSession must be used inside SessionProvider');
   }
   return session;
+}
+
+/** Inactivity limit of FR-004. */
+const INACTIVITY_MS = 15 * 60 * 1000;
+
+/** At most one keep-alive request per minute (contracts/ui.md). */
+const KEEP_ALIVE_MS = 60 * 1000;
+
+/** How often the inactivity limit is checked. */
+const CHECK_MS = 15 * 1000;
+
+/** User inputs that count as activity (FR-004: inputs without saving count). */
+const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'input', 'wheel', 'touchstart'] as const;
+
+/**
+ * Keeps the session alive while the user works and leaves the application after 15 minutes
+ * without input. Without input no request is sent, so the server session ends as well.
+ *
+ * @returns a function that stops watching
+ */
+export function watchInactivity(): () => void {
+  let lastActivity = Date.now();
+  let lastKeepAlive = Date.now();
+
+  /** Records an input and keeps the server session alive at most once a minute. */
+  function onActivity(): void {
+    lastActivity = Date.now();
+    if (lastActivity - lastKeepAlive >= KEEP_ALIVE_MS) {
+      lastKeepAlive = lastActivity;
+      apiRequest('GET', '/api/auth/session').catch(() => undefined);
+    }
+  }
+
+  for (const type of ACTIVITY_EVENTS) {
+    window.addEventListener(type, onActivity, { passive: true });
+  }
+  const timer = window.setInterval(() => {
+    if (Date.now() - lastActivity >= INACTIVITY_MS) {
+      window.clearInterval(timer);
+      navigation.toLogin();
+    }
+  }, CHECK_MS);
+  return () => {
+    window.clearInterval(timer);
+    for (const type of ACTIVITY_EVENTS) {
+      window.removeEventListener(type, onActivity);
+    }
+  };
 }

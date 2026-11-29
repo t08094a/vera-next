@@ -1,4 +1,4 @@
-package de.vera.next.web;
+package de.vera.next.shared;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;

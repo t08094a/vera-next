@@ -780,7 +780,7 @@ export interface operations {
             200: components["responses"]["AuthState"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description Codes: TOO_SHORT, TOO_LONG, SAME_AS_START_PASSWORD, COMPROMISED */
+            /** @description Codes: TOO_SHORT, TOO_LONG, CONTAINS_USERNAME, CONTAINS_CONTEXT_WORD, SAME_AS_START_PASSWORD, COMPROMISED */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -789,7 +789,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Prüfung auf kompromittierte Passwörter nicht möglich; nichts geändert */
+            /** @description Code: PASSWORD_CHECK_UNAVAILABLE; Prüfung auf kompromittierte Passwörter nicht möglich; nichts geändert */
             503: {
                 headers: {
                     [name: string]: unknown;

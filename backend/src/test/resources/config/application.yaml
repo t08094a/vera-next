@@ -8,6 +8,9 @@ spring:
 vera:
   encryption:
     keyset-location: classpath:test-keyset.json
+  identity:
+    public-origin: http://localhost
+    cookie-host-prefix: false
 
 logging:
   structured:
