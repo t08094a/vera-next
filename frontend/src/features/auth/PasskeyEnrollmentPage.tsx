@@ -11,6 +11,14 @@ import { useSession } from '../../app/SessionContext';
 import { NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
 import { PasskeyError, registerPasskey, supportsPasskeys } from './webauthn';
 
+/** Hint if the passkey is registered but the codes could not be fetched. */
+const CODES_FAILED =
+  'Der Passkey ist registriert, die Ersatzcodes konnten aber nicht abgerufen werden. Bitte erneut versuchen.';
+
+/** Hint if the confirmation of the codes failed. */
+const COMPLETION_FAILED =
+  'Die Einrichtung wurde nicht abgeschlossen. Bitte erneut auf „Weiter“ klicken.';
+
 /** Characters per display group of a recovery code. */
 const GROUP_SIZE = 4;
 
@@ -38,24 +46,37 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
     supportsPasskeys() ? undefined : NO_PASSKEY_SUPPORT,
   );
   const [sending, setSending] = useState(false);
+  const [registered, setRegistered] = useState(false);
 
-  /** Registers the passkey and fetches the recovery codes. */
+  /**
+   * Registers the passkey, once, and fetches the recovery codes. If only the fetch fails, a new
+   * attempt fetches the codes again without registering a second passkey.
+   */
   async function register(): Promise<void> {
     setSending(true);
     try {
-      await registerPasskey(label);
-      const issued = await apiRequest<{ recoveryCodes: string[] }>(
-        'POST',
-        '/api/auth/recovery-codes',
-      );
-      setCodes(issued.recoveryCodes);
-      setMessage(undefined);
+      if (!registered) {
+        await registerPasskey(label);
+        setRegistered(true);
+      }
     } catch (error: unknown) {
       setMessage(
         error instanceof PasskeyError && error.reason === 'UNSUPPORTED'
           ? NO_PASSKEY_SUPPORT
           : PASSKEY_FAILED,
       );
+      setSending(false);
+      return;
+    }
+    try {
+      const issued = await apiRequest<{ recoveryCodes: string[] }>(
+        'POST',
+        '/api/auth/recovery-codes',
+      );
+      setCodes(issued.recoveryCodes);
+      setMessage(undefined);
+    } catch {
+      setMessage(CODES_FAILED);
     } finally {
       setSending(false);
     }
@@ -66,7 +87,10 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
     setSending(true);
     try {
       await apiRequest('POST', '/api/auth/recovery-codes/acknowledge');
+      setMessage(undefined);
       await refresh();
+    } catch {
+      setMessage(COMPLETION_FAILED);
     } finally {
       setSending(false);
     }
@@ -101,7 +125,7 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
           />
         </label>
         <button type="button" disabled={sending} onClick={() => void register()}>
-          Passkey registrieren
+          {registered ? 'Ersatzcodes abrufen' : 'Passkey registrieren'}
         </button>
       </section>
     );
@@ -134,6 +158,7 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
         />
         Ich habe die Ersatzcodes sicher aufbewahrt.
       </label>
+      {message !== undefined && <p role="alert">{message}</p>}
       <button type="button" disabled={!confirmed || sending} onClick={() => void complete()}>
         Weiter
       </button>

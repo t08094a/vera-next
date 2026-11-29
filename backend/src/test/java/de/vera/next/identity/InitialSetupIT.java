@@ -107,6 +107,30 @@ class InitialSetupIT extends IdentityIntegrationTest {
     assertThat(browser.step()).isEqualTo("PASSWORD_CHANGE");
   }
 
+  /** Every rejected own password is recorded as rejected input, without the password (FR-037). */
+  @Test
+  @DisplayName("abgewiesenes eigenes Passwort wird als INPUT_REJECTED protokolliert, ohne Wert")
+  void recordsRejectedPasswords() throws Exception {
+    String username = newAccount();
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.login(username, IdentityTestSupport.START_PASSWORD);
+    long before = events("INPUT_REJECTED");
+
+    browser.setInitialPassword("zu kurz");
+    browser.setInitialPassword(TestPasswordCheck.COMPROMISED);
+    browser.setInitialPassword("Mein Passwort " + username);
+
+    assertThat(events("INPUT_REJECTED") - before).isEqualTo(3);
+    Document event =
+        mongo.getCollection("security_events").find(new Document("type", "INPUT_REJECTED")).first();
+    assertThat(event).isNotNull();
+    assertThat(event.get("userId")).isEqualTo(account(username).get("_id"));
+    assertThat(event.toJson())
+        .doesNotContain("zu kurz")
+        .doesNotContain(TestPasswordCheck.COMPROMISED)
+        .doesNotContain("Mein Passwort");
+  }
+
   /** Without the compromised-password service no password is set (FR-006). */
   @Test
   @DisplayName("Prüfdienst nicht erreichbar → nichts geändert")

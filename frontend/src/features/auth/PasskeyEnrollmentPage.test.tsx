@@ -85,6 +85,45 @@ describe('PasskeyEnrollmentPage', () => {
     expect(await screen.findByRole('alert')).toBeVisible();
   });
 
+  it('ruft nach fehlgeschlagenem Abruf nur die Codes erneut ab, ohne zweiten Passkey', async () => {
+    vi.spyOn(webauthn, 'supportsPasskeys').mockReturnValue(true);
+    const register = vi.spyOn(webauthn, 'registerPasskey').mockResolvedValue(undefined);
+    stubServer({
+      ...SERVER,
+      'POST /api/auth/recovery-codes': { status: 503, body: { status: 503, code: 'UNAVAILABLE' } },
+    });
+    await renderPage(<PasskeyEnrollmentPage />, 'Passkey registrieren');
+    await userEvent.click(screen.getByRole('button', { name: 'Passkey registrieren' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Passkey ist registriert/);
+    stubServer(SERVER);
+    await userEvent.click(screen.getByRole('button', { name: 'Ersatzcodes abrufen' }));
+
+    await screen.findByRole('heading', { name: 'Ersatzcodes sichern' });
+    expect(register).toHaveBeenCalledOnce();
+  });
+
+  it('zeigt einen Hinweis, wenn die Bestätigung scheitert', async () => {
+    vi.spyOn(webauthn, 'supportsPasskeys').mockReturnValue(true);
+    vi.spyOn(webauthn, 'registerPasskey').mockResolvedValue(undefined);
+    stubServer({
+      ...SERVER,
+      'POST /api/auth/recovery-codes/acknowledge': {
+        status: 503,
+        body: { status: 503, code: 'UNAVAILABLE' },
+      },
+    });
+    await renderPage(<PasskeyEnrollmentPage />, 'Passkey registrieren');
+    await userEvent.click(screen.getByRole('button', { name: 'Passkey registrieren' }));
+    await screen.findByRole('heading', { name: 'Ersatzcodes sichern' });
+    await userEvent.click(screen.getByLabelText('Ich habe die Ersatzcodes sicher aufbewahrt.'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/nicht abgeschlossen/);
+    expect(screen.getByRole('button', { name: 'Weiter' })).toBeEnabled();
+  });
+
   it('gruppiert Codes in Vierergruppen', () => {
     expect(groupRecoveryCode('ABCDEFGHIJ')).toBe('ABCD EFGH IJ');
   });

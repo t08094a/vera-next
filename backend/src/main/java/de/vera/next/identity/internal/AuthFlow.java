@@ -112,7 +112,8 @@ public class AuthFlow {
    *
    * @param newPassword the own password
    * @param request the request
-   * @return the AuthState, 422 with the reason, or 503 if the check is not possible
+   * @return the AuthState, 422 with the reason, or 503 if the check is not possible; a rejected
+   *     password is recorded as {@code INPUT_REJECTED} without its value (FR-037, Constitution I)
    */
   public ResponseEntity<Map<String, Object>> setInitialPassword(
       String newPassword, HttpServletRequest request) {
@@ -127,6 +128,9 @@ public class AuthFlow {
       return IdentityProblems.answer(HttpStatus.SERVICE_UNAVAILABLE, "PASSWORD_CHECK_UNAVAILABLE");
     }
     if (rejected.isPresent()) {
+      if (!InitialSetupService.STEP_ALREADY_COMPLETED.equals(rejected.get())) {
+        events.attempt(SecurityEventType.INPUT_REJECTED, account.id(), null, request);
+      }
       return IdentityProblems.answer(HttpStatus.UNPROCESSABLE_CONTENT, rejected.get());
     }
     return ResponseEntity.ok(state(request));

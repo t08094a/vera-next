@@ -42,6 +42,24 @@ describe('watchInactivity', () => {
     stop();
   });
 
+  it('endet spätestens mit der Serversitzung, 15 Minuten nach der letzten Anfrage', () => {
+    const toLogin = vi.spyOn(navigation, 'toLogin').mockImplementation(() => undefined);
+    const requests = stubServer({
+      'GET /api/auth/session': { status: 200, body: { step: 'AUTHENTICATED' } },
+    });
+    const stop = watchInactivity();
+
+    vi.advanceTimersByTime(30 * 1000);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+    vi.advanceTimersByTime(14 * 60 * 1000 + 14 * 1000);
+    expect(requests).toHaveLength(0);
+    expect(toLogin).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(16 * 1000);
+
+    expect(toLogin).toHaveBeenCalledOnce();
+    stop();
+  });
+
   it('fragt den Server höchstens einmal je Minute', () => {
     const requests = stubServer({
       'GET /api/auth/session': { status: 200, body: { step: 'AUTHENTICATED' } },
