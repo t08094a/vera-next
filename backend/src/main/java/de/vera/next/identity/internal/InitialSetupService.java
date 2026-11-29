@@ -21,6 +21,9 @@ import org.springframework.stereotype.Service;
 @Service
 class InitialSetupService {
 
+  /** Answer if the password was set concurrently; a state conflict, not a rejected input. */
+  static final String STEP_ALREADY_COMPLETED = "STEP_ALREADY_COMPLETED";
+
   private final AccountRepository accounts;
   private final PasswordHashing hashing;
   private final PasswordPolicy policy;
@@ -84,7 +87,7 @@ class InitialSetupService {
     events.require(
         SecurityEventType.PASSWORD_CHANGED, account.id(), SecurityFactor.PASSWORD, request);
     if (!accounts.setOwnPassword(account.id(), hashing.hash(newPassword))) {
-      return Optional.of("STEP_ALREADY_COMPLETED");
+      return Optional.of(STEP_ALREADY_COMPLETED);
     }
     return Optional.empty();
   }

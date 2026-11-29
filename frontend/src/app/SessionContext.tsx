@@ -108,20 +108,22 @@ const CHECK_MS = 15 * 1000;
 const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'input', 'wheel', 'touchstart'] as const;
 
 /**
- * Keeps the session alive while the user works and leaves the application after 15 minutes
- * without input. Without input no request is sent, so the server session ends as well.
+ * Keeps the session alive while the user works and leaves the application once the server session
+ * ends. Without input no request is sent, so the server session ends after 15 minutes. The server
+ * counts from the last request it received, which may lie up to a minute before the last input;
+ * so the browser counts from the last request too and leaves one check interval early, so it
+ * never shows content after the server session has ended (FR-004, FR-032).
  *
  * @returns a function that stops watching
  */
 export function watchInactivity(): () => void {
-  let lastActivity = Date.now();
-  let lastKeepAlive = Date.now();
+  let lastRequest = Date.now();
 
-  /** Records an input and keeps the server session alive at most once a minute. */
+  /** Keeps the server session alive at most once a minute while the user works. */
   function onActivity(): void {
-    lastActivity = Date.now();
-    if (lastActivity - lastKeepAlive >= KEEP_ALIVE_MS) {
-      lastKeepAlive = lastActivity;
+    const now = Date.now();
+    if (now - lastRequest >= KEEP_ALIVE_MS) {
+      lastRequest = now;
       apiRequest('GET', '/api/auth/session').catch(() => undefined);
     }
   }
@@ -130,7 +132,7 @@ export function watchInactivity(): () => void {
     window.addEventListener(type, onActivity, { passive: true });
   }
   const timer = window.setInterval(() => {
-    if (Date.now() - lastActivity >= INACTIVITY_MS) {
+    if (Date.now() - lastRequest >= INACTIVITY_MS - CHECK_MS) {
       window.clearInterval(timer);
       navigation.toLogin();
     }
