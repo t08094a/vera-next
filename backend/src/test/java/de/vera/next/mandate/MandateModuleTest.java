@@ -239,6 +239,47 @@ class MandateModuleTest {
         .record(argThat(event -> event.type() == SecurityEventType.MANDATE_NOT_ACCESSIBLE));
   }
 
+  /** A change counts the use and is logged; without log entry nothing changes (FR-034). */
+  @Test
+  @DisplayName("Änderung: Mengenbegrenzung und Protokoll; ohne Eintrag keine Änderung")
+  void updatesThroughPublishedServices() {
+    String id =
+        service.create(UUID.randomUUID(), MandateTestData.valid()).mandate().document().id();
+    de.vera.next.mandate.internal.web.MandateInput v = MandateTestData.valid();
+    de.vera.next.mandate.internal.web.MandateInput changed =
+        new de.vera.next.mandate.internal.web.MandateInput(
+            new de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput(
+                "Neuer Name", v.policyholder().contact()),
+            v.address(),
+            v.directDebit(),
+            v.bankAccount(),
+            v.validFrom(),
+            v.memberSince(),
+            null,
+            v.publicNote(),
+            v.internalNote(),
+            v.vatDeductible(),
+            v.insuredSums());
+    doThrow(new IllegalStateException("change log down"))
+        .when(changeLog)
+        .record(argThat((ChangeRecord record) -> record.action() == ChangeAction.UPDATED));
+
+    assertThatThrownBy(() -> service.update(id, 0, changed))
+        .isInstanceOf(IllegalStateException.class);
+    assertThat(service.get(id).document().version()).isZero();
+
+    org.mockito.Mockito.reset(changeLog);
+    MandateView view = service.update(id, 0, changed);
+
+    assertThat(view.document().version()).isEqualTo(1);
+    verify(limiter, org.mockito.Mockito.atLeastOnce()).consume(owner, UsageKind.MANDATE_CHANGE);
+    verify(changeLog)
+        .record(
+            argThat((ChangeRecord record) ->
+                record.action() == ChangeAction.UPDATED
+                    && record.fieldNames().equals(List.of("policyholder.name"))));
+  }
+
   /** The service checks role and factors itself (contracts/modules.md). */
   @Test
   @DisplayName("ohne Rolle oder zweiten Faktor verweigert der Service")

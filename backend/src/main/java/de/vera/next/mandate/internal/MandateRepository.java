@@ -65,6 +65,32 @@ class MandateRepository {
   }
 
   /**
+   * Replaces an active mandate if it still has the expected version (optimistic lock, research R8).
+   * The filter includes owner and status, so neither a foreign nor an archived mandate is ever
+   * changed.
+   *
+   * @param updated the new state, with the version increased by one
+   * @param expectedVersion the version the change is based on
+   * @return true if replaced, false if changed concurrently
+   */
+  boolean replaceIfCurrent(MandateDocument updated, long expectedVersion) {
+    Document replaced =
+        mongo.findAndReplace(
+            Query.query(
+                where("_id")
+                    .is(updated.id())
+                    .and("ownerId")
+                    .is(updated.ownerId().value())
+                    .and("status")
+                    .is(MandateStatus.ACTIVE.name())
+                    .and("version")
+                    .is(expectedVersion)),
+            updated.toBson(),
+            COLLECTION);
+    return replaced != null;
+  }
+
+  /**
    * Finds an own mandate that is not deleted. Foreign, deleted and unknown IDs give the same empty
    * result through the same query (FR-013).
    *

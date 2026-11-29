@@ -50,7 +50,7 @@ Variante A (Datenbank wird dabei geleert):
 
 ```bash
 export VERA_PORT=18080 VERA_PUBLIC_ORIGIN=http://localhost:18080 \
-       VERA_SEED_EXTRA_ACCOUNTS=$(seq -f "e2e.%02g" 1 30 | paste -sd,)
+       VERA_SEED_EXTRA_ACCOUNTS=$(seq -f "e2e.%02g" 1 60 | paste -sd,)
 docker compose --profile app down -v && docker compose --profile app up --build --detach --wait
 E2E_BASE_URL=http://localhost:18080 \
 E2E_START_PASSWORD="$(grep '^VERA_SEED_START_PASSWORD=' .env | cut -d= -f2-)" \

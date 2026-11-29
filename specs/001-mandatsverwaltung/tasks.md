@@ -201,15 +201,15 @@ und geprüft werden kann.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T077 [P] [US4] Integrationstest in `backend/src/test/java/de/vera/next/mandate/UpdateMandateIT.java`: veraltete `data-model.md: mandates.version` → `STALE_VERSION` (FR-026); Gesamtsummen nach Regel (US4, Szenarien 5 und 6); ohne inhaltliche Änderung keine neue Version und kein Eintrag; Eintrag `UPDATED` nur mit geänderten Feldern; Wechsel der Einzugsermächtigung auf „Nein“ entfernt `MandateContent.bankAccount` (FR-070); `mandates.documentsHandedOverOn` nach dem Setzen oder nach 480 Stunden nicht änderbar (FR-071); archiviert → `ARCHIVED` und `ARCHIVED_CHANGE_REJECTED`; fremd → wie nicht vorhanden; 21. Änderung am Tag → 429 (FR-025, SC-009)
-- [ ] T078 [P] [US4] Frontend-Tests in `frontend/src/features/mandates/MandateEditPage.test.tsx`: Hinweis bei `STALE_VERSION` mit Angebot zum Neuladen, eigene Eingaben werden nicht automatisch gespeichert; Hinweis beim Wechsel auf „Nein“, dass die Bankverbindung entfernt wird
-- [ ] T079 [P] [US4] E2E für Akzeptanzszenarien 1 bis 6 der US4 in `frontend/e2e/us4-bearbeiten.spec.ts`
+- [X] T077 [P] [US4] Integrationstest in `backend/src/test/java/de/vera/next/mandate/UpdateMandateIT.java`: veraltete `data-model.md: mandates.version` → `STALE_VERSION` (FR-026); Gesamtsummen nach Regel (US4, Szenarien 5 und 6); ohne inhaltliche Änderung keine neue Version und kein Eintrag; Eintrag `UPDATED` nur mit geänderten Feldern; Wechsel der Einzugsermächtigung auf „Nein“ entfernt `MandateContent.bankAccount` (FR-070); `mandates.documentsHandedOverOn` nach dem Setzen oder nach 480 Stunden nicht änderbar (FR-071); archiviert → `ARCHIVED` und `ARCHIVED_CHANGE_REJECTED`; fremd → wie nicht vorhanden; 21. Änderung am Tag → 429 (FR-025, SC-009)
+- [X] T078 [P] [US4] Frontend-Tests in `frontend/src/features/mandates/MandateEditPage.test.tsx`: Hinweis bei `STALE_VERSION` mit Angebot zum Neuladen, eigene Eingaben werden nicht automatisch gespeichert; Hinweis beim Wechsel auf „Nein“, dass die Bankverbindung entfernt wird
+- [X] T079 [P] [US4] E2E für Akzeptanzszenarien 1 bis 6 der US4 in `frontend/e2e/us4-bearbeiten.spec.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T080 [US4] `MandateService.update` mit Filter auf ID, Zuständige, `ACTIVE` und Version, Summenregel, Feldvergleich für das Protokoll in `backend/src/main/java/de/vera/next/mandate/internal/MandateService.java` (research R8)
-- [ ] T081 [US4] Endpunkt `updateMandate` in `backend/src/main/java/de/vera/next/mandate/internal/web/MandateController.java`
-- [ ] T082 [US4] Bearbeitungsseite `/mandate/:id/bearbeiten` in `frontend/src/features/mandates/MandateEditPage.tsx` auf Basis von `MandateForm.tsx`
+- [X] T080 [US4] `MandateService.update` mit Filter auf ID, Zuständige, `ACTIVE` und Version, Summenregel, Feldvergleich für das Protokoll in `backend/src/main/java/de/vera/next/mandate/internal/MandateService.java` (research R8)
+- [X] T081 [US4] Endpunkt `updateMandate` in `backend/src/main/java/de/vera/next/mandate/internal/web/MandateController.java`
+- [X] T082 [US4] Bearbeitungsseite `/mandate/:id/bearbeiten` in `frontend/src/features/mandates/MandateEditPage.tsx` auf Basis von `MandateForm.tsx`
 
 **Checkpoint**: Pflege des Bestands möglich.
 
