@@ -64,6 +64,9 @@ public class MandateService {
   /** Format of a mandate ID: 128 bits in Base64url without padding. */
   private static final Pattern MANDATE_ID = Pattern.compile("[A-Za-z0-9_-]{22}");
 
+  /** ISO calendar date with four digit year. */
+  private static final Pattern ISO_DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
+
   /** Subject type in the change log. */
   private static final String SUBJECT_TYPE = "MANDATE";
 
@@ -250,21 +253,7 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    if (EffectiveStatus.of(current, now) != MandateStatus.ACTIVE) {
-      events.record(
-          new SecurityEvent(
-              now,
-              SecurityEventType.ARCHIVED_CHANGE_REJECTED,
-              owner,
-              sourceAddress(),
-              CorrelationIds.current(),
-              List.of(id),
-              null));
-      throw new StateConflictException("ARCHIVED");
-    }
-    if (current.version() != version) {
-      throw new StateConflictException("STALE_VERSION");
-    }
+    requireChangeable(owner, current, version, now);
     ValidatedMandate checked = validator.validate(input, current.createdAt());
     requireHandoverChangeable(current, checked, now);
     StoredContent before = protection.decrypt(current);
@@ -293,6 +282,300 @@ public class MandateService {
     }
     recordRead(owner, id);
     return MandateDeadlines.view(updated, after, clock.instant());
+  }
+
+  /**
+   * Shows the end of a termination and whether it archives at once; changes nothing (FR-027,
+   * FR-069).
+   *
+   * @param id the public ID
+   * @param kind the kind of termination
+   * @param receivedOn the receipt as ISO text, for terminations
+   * @param endsOn the day of the notice as ISO text, for exclusions
+   * @return the decision of the rules
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED} or {@code ALREADY_TERMINATED}
+   * @throws de.vera.next.shared.ValidationFailedException if the input is invalid
+   */
+  public TerminationRules.Decision previewTermination(
+      String id, Termination.Kind kind, @Nullable String receivedOn, @Nullable String endsOn) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    if (EffectiveStatus.of(current, now) != MandateStatus.ACTIVE) {
+      throw new StateConflictException("ARCHIVED");
+    }
+    requireNotTerminated(current, kind);
+    return decide(kind, receivedOn, endsOn, now);
+  }
+
+  /**
+   * Records a termination or an exclusion after explicit confirmation (US5, FR-027, FR-063 to
+   * FR-065, FR-069, FR-072).
+   *
+   * <p>A termination keeps the mandate active until the turn of the year after its end, unless that
+   * already lies in the past; an exclusion archives at once and replaces an earlier termination.
+   * Mandate, counted use and change log entry {@code TERMINATED} are stored in one transaction on
+   * the current version.
+   *
+   * @param id the public ID
+   * @param version the version the termination is based on
+   * @param kind the kind of termination
+   * @param receivedOn the receipt as ISO text, for terminations
+   * @param endsOn the day of the notice as ISO text, for exclusions
+   * @return the mandate after the termination
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION} or {@code
+   *     ALREADY_TERMINATED}
+   * @throws de.vera.next.shared.ValidationFailedException if the input is invalid
+   * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
+   */
+  public MandateView terminate(
+      String id,
+      long version,
+      Termination.Kind kind,
+      @Nullable String receivedOn,
+      @Nullable String endsOn) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    requireChangeable(owner, current, version, now);
+    requireNotTerminated(current, kind);
+    TerminationRules.Decision decision = decide(kind, receivedOn, endsOn, now);
+    MandateStatus status =
+        decision.archivesImmediately() ? MandateStatus.ARCHIVED : MandateStatus.ACTIVE;
+    List<FieldChange> changes =
+        MandateChanges.between(
+            terminationValues(current.termination(), current.status()),
+            terminationValues(decision.termination(), status));
+    MandateDocument updated =
+        storeState(
+            owner, current, decision.termination(), status, ChangeAction.TERMINATED, changes, now);
+    return readBack(owner, updated, now);
+  }
+
+  /**
+   * Revokes a termination of an active mandate after confirmation in the interface (FR-064). An
+   * exclusion cannot be revoked, because it archives the mandate at once.
+   *
+   * @param id the public ID
+   * @param version the version the revocation is based on
+   * @return the mandate without termination
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION} or {@code
+   *     NOT_TERMINATED}
+   * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
+   */
+  public MandateView revokeTermination(String id, long version) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    requireChangeable(owner, current, version, now);
+    if (current.termination() == null) {
+      throw new StateConflictException("NOT_TERMINATED");
+    }
+    List<FieldChange> changes =
+        MandateChanges.between(
+            terminationValues(current.termination(), current.status()),
+            terminationValues(null, MandateStatus.ACTIVE));
+    MandateDocument updated =
+        storeState(
+            owner,
+            current,
+            null,
+            MandateStatus.ACTIVE,
+            ChangeAction.TERMINATION_REVOKED,
+            changes,
+            now);
+    return readBack(owner, updated, now);
+  }
+
+  /**
+   * Rejects changes of archived mandates, with security event, and of outdated versions.
+   *
+   * @param owner the trusted person
+   * @param current the stored mandate
+   * @param version the version the change is based on
+   * @param now the current time
+   * @throws StateConflictException {@code ARCHIVED} or {@code STALE_VERSION}
+   */
+  private void requireChangeable(UserId owner, MandateDocument current, long version, Instant now) {
+    if (EffectiveStatus.of(current, now) != MandateStatus.ACTIVE) {
+      events.record(
+          new SecurityEvent(
+              now,
+              SecurityEventType.ARCHIVED_CHANGE_REJECTED,
+              owner,
+              sourceAddress(),
+              CorrelationIds.current(),
+              List.of(current.id()),
+              null));
+      throw new StateConflictException("ARCHIVED");
+    }
+    if (current.version() != version) {
+      throw new StateConflictException("STALE_VERSION");
+    }
+  }
+
+  /**
+   * Allows a second termination only as exclusion, which replaces the first (FR-069).
+   *
+   * @param current the stored mandate
+   * @param kind the kind of the new termination
+   * @throws StateConflictException {@code ALREADY_TERMINATED}
+   */
+  private static void requireNotTerminated(MandateDocument current, Termination.Kind kind) {
+    if (current.termination() != null && kind != Termination.Kind.NON_PAYMENT) {
+      throw new StateConflictException("ALREADY_TERMINATED");
+    }
+  }
+
+  /**
+   * Parses the dates and applies the termination rules.
+   *
+   * @param kind the kind
+   * @param receivedOn the receipt as ISO text
+   * @param endsOn the day of the notice as ISO text
+   * @param now the current time
+   * @return the decision
+   * @throws ValidationFailedException if a date is malformed or a rule is broken
+   */
+  private static TerminationRules.Decision decide(
+      Termination.Kind kind, @Nullable String receivedOn, @Nullable String endsOn, Instant now) {
+    List<FieldError> errors = new ArrayList<>();
+    LocalDate received = isoDate("receivedOn", receivedOn, errors);
+    LocalDate ends = isoDate("endsOn", endsOn, errors);
+    if (!errors.isEmpty()) {
+      throw new ValidationFailedException(errors);
+    }
+    return TerminationRules.decide(kind, received, ends, now);
+  }
+
+  /**
+   * Parses an optional ISO date.
+   *
+   * @param field the field name
+   * @param text the text, or null
+   * @param errors collected errors
+   * @return the date, or null if missing or malformed
+   */
+  private static @Nullable LocalDate isoDate(
+      String field, @Nullable String text, List<FieldError> errors) {
+    if (text == null) {
+      return null;
+    }
+    if (ISO_DATE.matcher(text).matches()) {
+      try {
+        return LocalDate.parse(text);
+      } catch (java.time.DateTimeException malformed) {
+        // reported below
+      }
+    }
+    errors.add(new FieldError(field, "FORMAT"));
+    return null;
+  }
+
+  /**
+   * Values of termination and status for the change log (data-model.md: change_log).
+   *
+   * @param termination the termination, or null
+   * @param status the stored status
+   * @return field path to value
+   */
+  private static Map<String, String> terminationValues(
+      @Nullable Termination termination, MandateStatus status) {
+    Map<String, String> values = new java.util.LinkedHashMap<>();
+    values.put("status", status.name());
+    if (termination != null) {
+      values.put("termination.kind", termination.kind().name());
+      values.put("termination.endsOn", termination.endsOn().toString());
+      if (termination.receivedOn() != null) {
+        values.put("termination.receivedOn", termination.receivedOn().toString());
+      }
+    }
+    return values;
+  }
+
+  /**
+   * Stores a new termination state on the current version with counted use and change log entry.
+   *
+   * @param owner the trusted person
+   * @param current the stored mandate
+   * @param termination the new termination, or null
+   * @param status the new stored status
+   * @param action the action for the change log
+   * @param changes the changed values
+   * @param now the current time
+   * @return the stored mandate
+   */
+  @SuppressWarnings("TooManyParameters") // the parts of one state change
+  private MandateDocument storeState(
+      UserId owner,
+      MandateDocument current,
+      @Nullable Termination termination,
+      MandateStatus status,
+      ChangeAction action,
+      List<FieldChange> changes,
+      Instant now) {
+    MandateDocument updated = null;
+    for (int attempt = 1; updated == null; attempt++) {
+      try {
+        updated =
+            transactions.execute(tx -> {
+              limiter.consume(owner, UsageKind.MANDATE_CHANGE);
+              MandateDocument next =
+                  new MandateDocument(
+                      current.id(),
+                      current.mandateNumber(),
+                      current.ownerId(),
+                      status,
+                      current.documentsHandedOverOn(),
+                      termination,
+                      current.dataKey(),
+                      current.version() + 1,
+                      current.creationRequestId(),
+                      current.createdAt(),
+                      now,
+                      current.content());
+              if (!mandates.replaceIfCurrent(next, current.version())) {
+                throw new StateConflictException("STALE_VERSION");
+              }
+              changeLog.record(
+                  new ChangeRecord(
+                      ChangeActor.user(owner),
+                      SUBJECT_TYPE,
+                      current.id(),
+                      action,
+                      changes,
+                      current.dataKey(),
+                      Map.of(),
+                      now));
+              return next;
+            });
+      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
+        if (attempt == MAX_ATTEMPTS) {
+          throw conflict;
+        }
+      }
+    }
+    return updated;
+  }
+
+  /**
+   * Decrypts a stored mandate, records the read and returns it.
+   *
+   * @param owner the trusted person
+   * @param document the stored mandate
+   * @param now the current time
+   * @return the view
+   */
+  private MandateView readBack(UserId owner, MandateDocument document, Instant now) {
+    MandateView view = MandateDeadlines.view(document, protection.decrypt(document), now);
+    recordRead(owner, document.id());
+    return view;
   }
 
   /**

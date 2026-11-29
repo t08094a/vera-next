@@ -75,12 +75,10 @@ abstract class MandateIntegrationTest {
             IdentityTestSupport.START_PASSWORD.toCharArray(),
             clock.instant().plus(Duration.ofDays(7)));
     LoginBrowser browser = new LoginBrowser(mvc);
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
     browser.completeInitialSetup(
-        username,
-        IdentityTestSupport.START_PASSWORD,
-        IdentityTestSupport.OWN_PASSWORD,
-        new SoftwarePasskey(LoginBrowser.ORIGIN));
-    return new TrustedPerson(id, username, browser);
+        username, IdentityTestSupport.START_PASSWORD, IdentityTestSupport.OWN_PASSWORD, passkey);
+    return new TrustedPerson(id, username, browser, passkey);
   }
 
   /**
@@ -155,6 +153,22 @@ abstract class MandateIntegrationTest {
    * @param id the user ID
    * @param username the user name
    * @param browser the logged in browser
+   * @param passkey the registered passkey
    */
-  protected record TrustedPerson(UserId id, String username, LoginBrowser browser) {}
+  protected record TrustedPerson(
+      UserId id, String username, LoginBrowser browser, SoftwarePasskey passkey) {}
+
+  /**
+   * Logs the person in again with password and passkey, for example after the clock jumped.
+   *
+   * @param person the person
+   * @return the person with a new session on the same device
+   * @throws Exception if a request fails
+   */
+  protected TrustedPerson logInAgain(TrustedPerson person) throws Exception {
+    LoginBrowser browser = person.browser().sameDeviceNewSession();
+    assertThat(browser.login(person.username(), IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(browser.loginWithPasskey(person.passkey(), true, false)).isEqualTo(200);
+    return new TrustedPerson(person.id(), person.username(), browser, person.passkey());
+  }
 }

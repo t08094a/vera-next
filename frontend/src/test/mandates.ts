@@ -1,0 +1,52 @@
+/**
+ * Invented mandate of the frontend tests.
+ */
+import type { Mandate } from '../features/mandates/mandateFormValues';
+
+/** ID of the test mandate. */
+export const MANDATE_ID = 'AAAAAAAAAAAAAAAAAAAAAA';
+
+/**
+ * A stored active mandate.
+ *
+ * @param extra fields to change
+ * @returns the mandate
+ */
+export function testMandate(extra: Partial<Mandate> = {}): Mandate {
+  return {
+    id: MANDATE_ID,
+    mandateNumber: 10042,
+    status: 'ACTIVE',
+    termination: null,
+    deletableUntil: null,
+    objectionPossibleUntil: null,
+    documentsHandoverEditable: false,
+    version: 2,
+    totalSumNew: '100.00',
+    totalSumPrevious: '0.00',
+    content: {
+      policyholder: { name: 'Erika Mustermann', contact: null },
+      address: { street: 'Musterweg', houseNumber: '12a', postalCode: '80331', city: 'München' },
+      directDebit: false,
+      bankAccount: null,
+      validFrom: '2026-01-01',
+      memberSince: null,
+      documentsHandedOverOn: null,
+      publicNote: null,
+      internalNote: null,
+      vatDeductible: null,
+      insuredSums: {
+        harvestValue: '100.00',
+        deadStock: '0.00',
+        deadStockCommercial: '0.00',
+        deadStockSingleItems: '0.00',
+        livestock: '0.00',
+        householdContents: '0.00',
+        precautionaryCover: '0.00',
+        fireBrigadeCosts: '0.00',
+        clearanceAndSalvageCosts: '0.00',
+      },
+    },
+    ...extra,
+  };
+}

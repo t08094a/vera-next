@@ -280,6 +280,28 @@ class MandateModuleTest {
                     && record.fieldNames().equals(List.of("policyholder.name"))));
   }
 
+  /** Termination and revocation count the use and are logged (FR-033, FR-034). */
+  @Test
+  @DisplayName("Kündigung und Rücknahme: Mengenbegrenzung und Protokoll")
+  void terminatesThroughPublishedServices() {
+    String id =
+        service.create(UUID.randomUUID(), MandateTestData.valid()).mandate().document().id();
+
+    MandateView terminated =
+        service.terminate(
+            id, 0, de.vera.next.mandate.internal.Termination.Kind.ORDINARY, "2026-03-01", null);
+    MandateView revoked = service.revokeTermination(id, 1);
+
+    assertThat(terminated.document().termination()).isNotNull();
+    assertThat(revoked.document().termination()).isNull();
+    verify(limiter, org.mockito.Mockito.times(2)).consume(owner, UsageKind.MANDATE_CHANGE);
+    verify(changeLog)
+        .record(argThat((ChangeRecord record) -> record.action() == ChangeAction.TERMINATED));
+    verify(changeLog)
+        .record(
+            argThat((ChangeRecord record) -> record.action() == ChangeAction.TERMINATION_REVOKED));
+  }
+
   /** The service checks role and factors itself (contracts/modules.md). */
   @Test
   @DisplayName("ohne Rolle oder zweiten Faktor verweigert der Service")
