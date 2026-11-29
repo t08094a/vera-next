@@ -22,6 +22,7 @@ interface ProblemBody {
   readonly status?: unknown;
   readonly code?: unknown;
   readonly correlationId?: unknown;
+  readonly mandateId?: unknown;
   readonly errors?: unknown;
 }
 
@@ -60,6 +61,9 @@ export class ApiProblem extends Error {
   /** Rejected fields; empty if the problem concerns no field. */
   readonly fieldErrors: readonly FieldError[];
 
+  /** Mandate a conflict refers to, for example with `ALREADY_CREATED`. */
+  readonly mandateId: string | undefined;
+
   /**
    * Creates the error.
    *
@@ -67,12 +71,14 @@ export class ApiProblem extends Error {
    * @param code problem code
    * @param correlationId ID of the request
    * @param fieldErrors rejected fields
+   * @param mandateId mandate a conflict refers to
    */
   constructor(
     status: number,
     code: string,
     correlationId: string | undefined,
     fieldErrors: readonly FieldError[],
+    mandateId?: string,
   ) {
     super(`HTTP ${String(status)} ${code}`);
     this.name = 'ApiProblem';
@@ -80,6 +86,7 @@ export class ApiProblem extends Error {
     this.code = code;
     this.correlationId = correlationId;
     this.fieldErrors = fieldErrors;
+    this.mandateId = mandateId;
   }
 }
 
@@ -184,6 +191,7 @@ async function problemOf(response: Response): Promise<ApiProblem> {
     typeof body.code === 'string' ? body.code : 'UNEXPECTED_RESPONSE',
     typeof body.correlationId === 'string' ? body.correlationId : undefined,
     fieldErrorsOf(body.errors),
+    typeof body.mandateId === 'string' ? body.mandateId : undefined,
   );
 }
 

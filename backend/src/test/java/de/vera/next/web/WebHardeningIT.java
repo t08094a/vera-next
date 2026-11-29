@@ -77,15 +77,18 @@ class WebHardeningIT {
     MongoTestSupport.registerApplicationConnection(registry);
   }
 
-  /** A rejected field names field and code, never the value; the rejection is recorded. */
+  /**
+   * A rejected field names field and code, never the value; the rejection is recorded
+   * (contracts/openapi.yaml: Invalid → 422).
+   */
   @Test
   @DisplayName("Feldfehler mit Feld und Code, ohne Eingabewert, als Sicherheitsereignis")
   void fieldErrorsNameFieldAndCode() throws Exception {
     MvcResult result =
         mvc.perform(get("/api/test/invalid"))
-            .andExpect(status().isBadRequest())
+            .andExpect(status().isUnprocessableContent())
             .andExpect(content().contentType(PROBLEM))
-            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.status").value(422))
             .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
             .andExpect(jsonPath("$.errors[0].field").value("bankAccount.iban"))
             .andExpect(jsonPath("$.errors[0].code").value("INVALID_CHECKSUM"))
@@ -182,7 +185,28 @@ class WebHardeningIT {
   void mapsConflict() throws Exception {
     mvc.perform(get("/api/test/conflict"))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("STALE_VERSION"));
+        .andExpect(jsonPath("$.code").value("STALE_VERSION"))
+        .andExpect(jsonPath("$.mandateId").doesNotExist());
+  }
+
+  /** A conflict about a named mandate carries its public ID (createMandate: ALREADY_CREATED). */
+  @Test
+  @DisplayName("Konflikt mit Mandat → 409 mit mandateId")
+  void conflictNamesMandate() throws Exception {
+    mvc.perform(get("/api/test/already-created"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("ALREADY_CREATED"))
+        .andExpect(jsonPath("$.mandateId").value("AAAAAAAAAAAAAAAAAAAAAA"));
+  }
+
+  /** A denial inside a service is answered with 403 and recorded (Constitution I). */
+  @Test
+  @DisplayName("Verweigerung im Service → 403 und Sicherheitsereignis")
+  void mapsAccessDenied() throws Exception {
+    mvc.perform(get("/api/test/denied"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    verify(events).record(argThat(event -> event.type() == SecurityEventType.ACCESS_DENIED));
   }
 
   /** Foreign and unknown resources and unknown paths get the same answer (FR-013). */
@@ -367,6 +391,26 @@ class WebHardeningIT {
     @GetMapping("/api/test/conflict")
     String conflict() {
       throw new StateConflictException("STALE_VERSION");
+    }
+
+    /**
+     * Raises a conflict about a mandate.
+     *
+     * @return never
+     */
+    @GetMapping("/api/test/already-created")
+    String alreadyCreated() {
+      throw new StateConflictException("ALREADY_CREATED", "AAAAAAAAAAAAAAAAAAAAAA");
+    }
+
+    /**
+     * Denies access like a service check.
+     *
+     * @return never
+     */
+    @GetMapping("/api/test/denied")
+    String denied() {
+      throw new org.springframework.security.access.AccessDeniedException("denied");
     }
 
     /**

@@ -21,8 +21,9 @@ alles unter `internal` ist privat. `ApplicationModules.verify()` prüft das in d
 - `UserId`
 - `AuthenticatedUser { UserId id(); }`
 - `Authorities`: Konstanten für Rolle `TRUSTED_PERSON` (Vertrauensperson) und die Anmeldefaktoren
-- Fachliche Ausnahmen: `ResourceNotAccessibleException`, `StateConflictException(code)`,
-  `ValidationFailedException(errors)`
+- Fachliche Ausnahmen: `ResourceNotAccessibleException`, `StateConflictException(code)` bzw.
+  `StateConflictException(code, mandateId)` (z. B. `ALREADY_CREATED`),
+  `ValidationFailedException(errors)` (→ 422)
 
 ## `protection`
 
@@ -80,10 +81,12 @@ verweigert. `mandate` prüft Rolle und Zuständigkeit zusätzlich selbst am Serv
 ```text
 UsageLimiter                                       // FR-056
   void consume(UserId user, UsageKind kind)        // wirft bei überschrittener Grenze
+  void requireAvailable(UserId user, UsageKind kind) // prüft ohne zu zählen; wirft an der Grenze
 ```
 
 Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Löschung und Widerspruch rufen `consume` innerhalb ihrer Transaktion auf; speichert
-nichts, zählt nichts. Die Schnittstelle liegt in `shared`, die Umsetzung in `web`.
+nichts, zählt nichts. Die Anlage ruft vorher `requireAvailable` auf, damit eine abgewiesene Anlage keine
+Mandatsnummer verbraucht (research R8). Die Schnittstelle liegt in `shared`, die Umsetzung in `web`.
 
 ## `mandate`
 

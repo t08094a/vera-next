@@ -1,7 +1,8 @@
 /**
  * Mandate list (skeleton of US1): the target after login with the hint on the previous login
- * (FR-053). The list itself follows with US3.
+ * (FR-053) and the way to a new mandate. The list itself follows with US3.
  */
+import { Link } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 
 /**
@@ -29,6 +30,9 @@ export function MandateListPage(): React.JSX.Element {
   return (
     <section>
       <h1>Meine Mandate</h1>
+      <p>
+        <Link to="/mandate/neu">Neues Mandat</Link>
+      </p>
       {previous !== undefined && previous !== null && (
         <p className="previous-login">
           {previous.at === undefined || previous.at === null

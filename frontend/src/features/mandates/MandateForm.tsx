@@ -1,0 +1,417 @@
+/**
+ * Form of a mandate, used for creation and later for changes (contracts/ui.md: Formulare;
+ * FR-016, FR-017, FR-022, FR-032, FR-070, FR-071).
+ *
+ * Every field has `autocomplete="off"`; required fields are marked. Errors of the server appear at
+ * their field and the typed values stay. The browser checks only what it must convert (amounts);
+ * all other rules are checked by the server.
+ */
+import { useId, useState, type ReactNode, type SyntheticEvent } from 'react';
+import type { FieldError } from '../../shared/api/client';
+import { fieldMessage } from './fieldMessages';
+import {
+  EMPTY_VALUES,
+  SUM_FIELDS,
+  SUM_LABELS,
+  toInput,
+  type MandateFormValues,
+  type MandateInput,
+  type SumField,
+  type VatChoice,
+} from './mandateFormValues';
+
+/** Properties of the form. */
+export interface MandateFormProps {
+  /** Values to start with; an empty form with direct debit "Ja" if missing. */
+  readonly initial?: MandateFormValues;
+  /** Whether the handover date may still be entered (`documentsHandoverEditable`). */
+  readonly documentsHandoverEditable: boolean;
+  /** Label of the submit button. */
+  readonly submitLabel: string;
+  /** Field errors of the last answer of the server. */
+  readonly serverErrors: readonly FieldError[];
+  /**
+   * Sends the input; the form is locked until the promise settles.
+   *
+   * @param input the converted input
+   */
+  readonly onSubmit: (input: MandateInput) => Promise<void>;
+}
+
+/** Text fields of the form with label, API path and limits. */
+interface TextField {
+  readonly key: Exclude<keyof MandateFormValues, 'directDebit' | 'vatDeductible' | 'sums'>;
+  readonly path: string;
+  readonly label: string;
+  readonly required?: boolean;
+  readonly maxLength?: number;
+  readonly type?: 'text' | 'email' | 'tel' | 'date';
+  readonly inputMode?: 'numeric' | 'tel' | 'email';
+  readonly hint?: string;
+}
+
+const POLICYHOLDER: readonly TextField[] = [
+  { key: 'name', path: 'policyholder.name', label: 'Name', required: true, maxLength: 200 },
+  {
+    key: 'phone',
+    path: 'policyholder.contact.phone',
+    label: 'Telefon',
+    maxLength: 30,
+    type: 'tel',
+  },
+  {
+    key: 'mobile',
+    path: 'policyholder.contact.mobile',
+    label: 'Mobiltelefon',
+    maxLength: 30,
+    type: 'tel',
+  },
+  {
+    key: 'email',
+    path: 'policyholder.contact.email',
+    label: 'E-Mail',
+    maxLength: 254,
+    type: 'email',
+  },
+];
+
+const ADDRESS: readonly TextField[] = [
+  { key: 'street', path: 'address.street', label: 'Straße', required: true, maxLength: 200 },
+  {
+    key: 'houseNumber',
+    path: 'address.houseNumber',
+    label: 'Hausnummer',
+    required: true,
+    maxLength: 20,
+  },
+  {
+    key: 'postalCode',
+    path: 'address.postalCode',
+    label: 'Postleitzahl',
+    required: true,
+    maxLength: 5,
+    inputMode: 'numeric',
+  },
+  { key: 'city', path: 'address.city', label: 'Ort', required: true, maxLength: 200 },
+];
+
+const BANK: readonly TextField[] = [
+  {
+    key: 'accountHolder',
+    path: 'bankAccount.accountHolder',
+    label: 'Kontoinhaber',
+    required: true,
+    maxLength: 200,
+  },
+  { key: 'iban', path: 'bankAccount.iban', label: 'IBAN', required: true, maxLength: 42 },
+];
+
+const DATES: readonly TextField[] = [
+  { key: 'validFrom', path: 'validFrom', label: 'Gültig ab', required: true, type: 'date' },
+  { key: 'memberSince', path: 'memberSince', label: 'Mitglied seit', type: 'date' },
+];
+
+const HANDOVER: TextField = {
+  key: 'documentsHandedOverOn',
+  path: 'documentsHandedOverOn',
+  label: 'Unterlagen ausgehändigt am',
+  type: 'date',
+  hint: 'Datum der Aushändigung von Versicherungsschein und Satzung. Nach dem Speichern ist es nicht mehr änderbar.',
+};
+
+/**
+ * The mandate form.
+ *
+ * @param props the properties
+ * @returns the form
+ */
+export function MandateForm(props: MandateFormProps): React.JSX.Element {
+  const [values, setValues] = useState<MandateFormValues>(props.initial ?? EMPTY_VALUES);
+  const [localErrors, setLocalErrors] = useState<readonly FieldError[]>([]);
+  const [sending, setSending] = useState(false);
+  const errors = localErrors.length > 0 ? localErrors : props.serverErrors;
+  const storedBankAccount = props.initial?.directDebit === true;
+
+  /**
+   * Changes one text field.
+   *
+   * @param key the field
+   * @param value the new value
+   */
+  function setText(key: TextField['key'], value: string): void {
+    setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  /**
+   * Changes one insured sum.
+   *
+   * @param field the sum
+   * @param value the new value
+   */
+  function setSum(field: SumField, value: string): void {
+    setValues((current) => ({ ...current, sums: { ...current.sums, [field]: value } }));
+  }
+
+  /**
+   * Converts and sends the form.
+   *
+   * @param event the submit event
+   */
+  async function submit(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const conversion = toInput(values);
+    if (!conversion.ok) {
+      setLocalErrors(conversion.errors);
+      return;
+    }
+    setLocalErrors([]);
+    setSending(true);
+    try {
+      await props.onSubmit(conversion.input);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  /**
+   * Renders a text field.
+   *
+   * @param field the field
+   * @returns the field
+   */
+  function text(field: TextField): ReactNode {
+    return (
+      <Field
+        key={field.key}
+        label={field.label}
+        required={field.required}
+        hint={field.hint}
+        error={errorOf(errors, field.path)}
+      >
+        {(id, describedBy) => (
+          <input
+            id={id}
+            name={field.key}
+            type={field.type ?? 'text'}
+            autoComplete="off"
+            maxLength={field.maxLength}
+            inputMode={field.inputMode}
+            aria-required={field.required}
+            aria-invalid={describedBy.includes('error')}
+            aria-describedby={describedBy}
+            value={values[field.key]}
+            onChange={(event) => {
+              setText(field.key, event.target.value);
+            }}
+          />
+        )}
+      </Field>
+    );
+  }
+
+  return (
+    <form method="post" autoComplete="off" noValidate onSubmit={(event) => void submit(event)}>
+      <p className="hint">Mit * gekennzeichnete Felder sind Pflichtangaben.</p>
+      <fieldset>
+        <legend>Versicherungsnehmer</legend>
+        {POLICYHOLDER.map(text)}
+      </fieldset>
+      <fieldset>
+        <legend>Adresse</legend>
+        {ADDRESS.map(text)}
+      </fieldset>
+      <fieldset
+        aria-describedby={
+          errorOf(errors, 'bankAccount') === undefined ? undefined : 'bankAccount-error'
+        }
+      >
+        <legend>Einzugsermächtigung *</legend>
+        <label>
+          <input
+            type="radio"
+            name="directDebit"
+            checked={values.directDebit}
+            onChange={() => {
+              setValues((current) => ({ ...current, directDebit: true }));
+            }}
+          />
+          Ja
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="directDebit"
+            checked={!values.directDebit}
+            onChange={() => {
+              setValues((current) => ({ ...current, directDebit: false }));
+            }}
+          />
+          Nein
+        </label>
+        {errorOf(errors, 'bankAccount') !== undefined && (
+          <p id="bankAccount-error" className="field-error">
+            {errorOf(errors, 'bankAccount')}
+          </p>
+        )}
+        {values.directDebit
+          ? BANK.map(text)
+          : storedBankAccount && (
+              <p className="hint">
+                Die gespeicherte Bankverbindung wird beim Speichern aus dem Mandat entfernt.
+              </p>
+            )}
+      </fieldset>
+      <fieldset>
+        <legend>Daten</legend>
+        {DATES.map(text)}
+        {props.documentsHandoverEditable && text(HANDOVER)}
+      </fieldset>
+      <fieldset>
+        <legend>Bemerkungen und Steuer</legend>
+        <Field label="Bemerkung (öffentlich)" error={errorOf(errors, 'publicNote')}>
+          {(id, describedBy) => (
+            <textarea
+              id={id}
+              name="publicNote"
+              autoComplete="off"
+              maxLength={2000}
+              aria-describedby={describedBy}
+              value={values.publicNote}
+              onChange={(event) => {
+                setText('publicNote', event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <Field label="Bemerkung (intern)" error={errorOf(errors, 'internalNote')}>
+          {(id, describedBy) => (
+            <textarea
+              id={id}
+              name="internalNote"
+              autoComplete="off"
+              maxLength={2000}
+              aria-describedby={describedBy}
+              value={values.internalNote}
+              onChange={(event) => {
+                setText('internalNote', event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <Field
+          label="Optierend"
+          hint="Ja: Die Umsatzsteuer ist im Schadenfall als Vorsteuer abziehbar."
+        >
+          {(id, describedBy) => (
+            <select
+              id={id}
+              name="vatDeductible"
+              autoComplete="off"
+              aria-describedby={describedBy}
+              value={values.vatDeductible}
+              onChange={(event) => {
+                setValues((current) => ({
+                  ...current,
+                  vatDeductible: event.target.value as VatChoice,
+                }));
+              }}
+            >
+              <option value="">keine Angabe</option>
+              <option value="true">Ja</option>
+              <option value="false">Nein</option>
+            </select>
+          )}
+        </Field>
+      </fieldset>
+      <fieldset>
+        <legend>Versicherungssummen in Euro</legend>
+        {SUM_FIELDS.map((field) => (
+          <Field
+            key={field}
+            label={SUM_LABELS[field]}
+            required
+            error={errorOf(errors, `insuredSums.${field}`)}
+          >
+            {(id, describedBy) => (
+              <input
+                id={id}
+                name={field}
+                autoComplete="off"
+                inputMode="decimal"
+                aria-required
+                aria-invalid={describedBy.includes('error')}
+                aria-describedby={describedBy}
+                value={values.sums[field]}
+                onChange={(event) => {
+                  setSum(field, event.target.value);
+                }}
+              />
+            )}
+          </Field>
+        ))}
+      </fieldset>
+      {errors.length > 0 && (
+        <p role="alert">Bitte die markierten Felder prüfen. Es wurde nichts gespeichert.</p>
+      )}
+      <button type="submit" disabled={sending}>
+        {props.submitLabel}
+      </button>
+    </form>
+  );
+}
+
+/**
+ * Returns the message of the first error of a field.
+ *
+ * @param errors the errors
+ * @param path the field path
+ * @returns the message, or undefined
+ */
+function errorOf(errors: readonly FieldError[], path: string): string | undefined {
+  const error = errors.find((candidate) => candidate.field === path);
+  return error === undefined ? undefined : fieldMessage(error.field, error.code);
+}
+
+/** Properties of {@link Field}. */
+interface FieldProps {
+  readonly label: string;
+  readonly required?: boolean | undefined;
+  readonly hint?: string | undefined;
+  readonly error?: string | undefined;
+  readonly children: (id: string, describedBy: string) => ReactNode;
+}
+
+/**
+ * Label, control, hint and error of one field.
+ *
+ * @param props the properties
+ * @returns the field
+ */
+function Field(props: FieldProps): React.JSX.Element {
+  const id = useId();
+  const described = [
+    props.hint === undefined ? undefined : `${id}-hint`,
+    props.error === undefined ? undefined : `${id}-error`,
+  ]
+    .filter((part) => part !== undefined)
+    .join(' ');
+  return (
+    <div className="field">
+      <label htmlFor={id}>
+        {props.label}
+        {props.required === true && ' *'}
+      </label>
+      {props.children(id, described)}
+      {props.hint !== undefined && (
+        <p id={`${id}-hint`} className="hint">
+          {props.hint}
+        </p>
+      )}
+      {props.error !== undefined && (
+        <p id={`${id}-error`} className="field-error">
+          {props.error}
+        </p>
+      )}
+    </div>
+  );
+}

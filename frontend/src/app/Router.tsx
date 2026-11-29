@@ -11,6 +11,7 @@ import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PasskeyEnrollmentPage } from '../features/auth/PasskeyEnrollmentPage';
 import { SecondFactorPage } from '../features/auth/SecondFactorPage';
+import { MandateCreatePage } from '../features/mandates/MandateCreatePage';
 import { MandateListPage } from '../features/mandates/MandateListPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
@@ -61,7 +62,7 @@ const PAGES: readonly PageRoute[] = [
     page: SecondFactorPage,
   },
   { path: '/mandate', step: 'AUTHENTICATED', title: 'Meine Mandate', page: MandateListPage },
-  { path: '/mandate/neu', step: 'AUTHENTICATED', title: 'Neues Mandat' },
+  { path: '/mandate/neu', step: 'AUTHENTICATED', title: 'Neues Mandat', page: MandateCreatePage },
   { path: '/mandate/:id', step: 'AUTHENTICATED', title: 'Mandat' },
   { path: '/mandate/:id/bearbeiten', step: 'AUTHENTICATED', title: 'Mandat bearbeiten' },
   { path: '/konto', step: 'AUTHENTICATED', title: 'Zugang verwalten' },
