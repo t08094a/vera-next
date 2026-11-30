@@ -1,0 +1,39 @@
+# ADR 0007: Protokoll der Lesezugriffe
+
+**Status**: Angenommen (umgesetzt mit 001-mandatsverwaltung; Grundlage research R15)
+
+## Kontext
+
+Jeder Lesezugriff auf Mandate soll mit Benutzer, Zeitpunkt und angezeigten Mandaten
+nachvollziehbar sein, ohne Mandatsdaten zu speichern; ohne Protokolleintrag dürfen keine Daten
+ausgegeben werden (FR-045). Anlass ist der künftige Lesezugriff der Geschäftsstelle.
+
+## Entscheidung
+
+- Je Listenabruf ein Sicherheitsereignis `MANDATE_LIST_READ` mit den IDs der ausgegebenen Seite,
+  je geöffnetem Mandat `MANDATE_READ` mit seiner ID. Auch die Antwort einer Anlage, Änderung,
+  Kündigung oder Rücknahme zählt als Lesezugriff.
+- Geschrieben wird synchron in `security_events`, **bevor** die Antwort entsteht. Schlägt das
+  Schreiben fehl, antwortet der Server mit 503 und gibt keine Mandatsdaten aus
+  (`SECURITY_EVENT_NOT_RECORDED`).
+- Zugriffe auf fremde oder unbekannte Mandate werden als `MANDATE_NOT_ACCESSIBLE` mit der
+  angefragten ID festgehalten, falsch geformte IDs ohne ID.
+- Gezählt werden Abrufe für die Mengenbegrenzung (300 je 10 Minuten, FR-056).
+
+## Folgen
+
+- Eine zusätzliche Schreiboperation je Abruf. Gemessen mit 1.000 Mandaten je Vertrauensperson:
+  95 % der Listenabrufe (100 Einträge) und Ansichten deutlich unter 2 Sekunden (SC-004,
+  `MandatePerformanceTest`).
+- Die Ereignisse enthalten keine Mandatsdaten; sie sind nur auf Speicherebene verschlüsselt
+  (Risikoakzeptanz R-05) und gehen im Produktivbetrieb an ein getrenntes System (FR-061).
+
+## Nachweise
+
+`ReadMandatesIT.recordsReads`, `ReadMandatesIT.noDataWithoutReadEvent`, `MandateModuleTest`,
+`MarkerValueLeakIT` (keine Markerwerte in Ereignissen), `MandatePerformanceTest`.
+
+## Verworfen
+
+Ereignis je Listenzeile (bis zu 100 Schreiboperationen je Abruf), asynchrones Schreiben (Daten
+ohne Nachweis möglich).

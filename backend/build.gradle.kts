@@ -38,6 +38,17 @@ configurations[localDev.implementationConfigurationName].extendsFrom(configurati
 configurations[localDev.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
 configurations[localDev.annotationProcessorConfigurationName].extendsFrom(configurations.annotationProcessor.get())
 
+// Performance test of SC-004 with 1,000 mandates per trusted person; slow, so not part of check.
+// It reuses the helpers and settings of the integration tests.
+val performanceTest: SourceSet = sourceSets.create("performanceTest") {
+    compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+    runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+}
+
+configurations[performanceTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[performanceTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+configurations[performanceTest.annotationProcessorConfigurationName].extendsFrom(configurations.testAnnotationProcessor.get())
+
 dependencies {
     val bom = platform(libs.spring.boot.bom)
     implementation(bom)
@@ -103,6 +114,22 @@ tasks.test {
         jvmArgs("-javaagent:$mockitoAgent")
     }
     finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.register<Test>("performanceTest") {
+    description = "Runs the performance test of SC-004 (1,000 mandates per trusted person)."
+    group = "verification"
+    testClassesDirs = performanceTest.output.classesDirs
+    classpath = performanceTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter(tasks.test)
+    val mockitoAgent = configurations.testRuntimeClasspath.get().find { it.name.startsWith("mockito-core") }
+    if (mockitoAgent != null) {
+        jvmArgs("-javaagent:$mockitoAgent")
+    }
+    testLogging {
+        showStandardStreams = true
+    }
 }
 
 spotless {

@@ -1,7 +1,8 @@
 # Quickstart: Mandatsverwaltung prüfen
 
-Diese Anleitung beschreibt den Zielzustand. Die Befehle funktionieren, sobald die Aufgaben
-der Implementierung umgesetzt sind.
+**Stand**: 2026-11-30, alle Befehle mit dem Stand von 001-mandatsverwaltung durchlaufen
+(T117). Die manuelle Abnahme ist durch die E2E-Tests abgedeckt, die Schritte mit echtem
+Passkey und Passwortmanager bleiben manuell.
 
 ## Voraussetzungen
 
@@ -15,6 +16,11 @@ der Implementierung umgesetzt sind.
 ./gradlew -p backend generateLocalSecrets   # erzeugt .env (nicht versioniert):
                                             # Datenbankpasswörter, Schlüsselsatz, Startpasswort
 ```
+
+Eine vorhandene `.env` wird nicht überschrieben. Ist sie älter als das Wartungswerkzeug, fehlt
+`MONGO_MAINTENANCE_PASSWORD`; dann entsteht lokal kein Wartungsbenutzer (nur für
+docs/operations/maintenance.md nötig). Zum Neuerzeugen `.env` löschen und
+`docker compose down -v` ausführen.
 
 ## Variante A – alles im Container
 
@@ -52,6 +58,7 @@ Variante A (Datenbank wird dabei geleert):
 export VERA_PORT=18080 VERA_PUBLIC_ORIGIN=http://localhost:18080 \
        VERA_SEED_EXTRA_ACCOUNTS=$(seq -f "e2e.%02g" 1 60 | paste -sd,)
 docker compose --profile app down -v && docker compose --profile app up --build --detach --wait
+sleep 8   # Testkonten werden nach „healthy“ angelegt; sonst scheitern alle Tests auf einmal
 E2E_BASE_URL=http://localhost:18080 \
 E2E_START_PASSWORD="$(grep '^VERA_SEED_START_PASSWORD=' .env | cut -d= -f2-)" \
   npm --prefix frontend run e2e
@@ -86,7 +93,8 @@ Testdaten sind frei erfunden zu wählen, z. B. IBAN `DE89370400440532013000`.
 ## Daten kontrollieren
 
 ```bash
-docker compose exec mongodb mongosh    # Anmeldung mit dem Root-Benutzer aus .env
+docker compose exec mongodb sh -c \
+  'mongosh "mongodb://root:$MONGO_INITDB_ROOT_PASSWORD@localhost:27017/vera?authSource=admin&directConnection=true"'
 ```
 
 Erwartet: `mandates.content` und `change_log.changes` sind unlesbar (verschlüsselt); zu jeder
@@ -115,6 +123,11 @@ Weiterleitung von HTTP nur für Seiten, nicht für `/api`. Verpflichtend sind au
 Quelladresse für `/api/auth/**` (FR-047), Speicherverschlüsselung (FR-030) und eine tägliche
 verschlüsselte Sicherung mit halbjährlich erprobter Wiederherstellung (FR-041).
 Prüfung auf Bereitschaft: `/actuator/health/readiness`.
+
+Rollen und X.509: [deploy/mongodb/README.md](../../deploy/mongodb/README.md). Sitzungen beenden
+und Neuverschlüsselung: [docs/operations/maintenance.md](../../docs/operations/maintenance.md).
+Sicherung: [docs/operations/backup-restore.md](../../docs/operations/backup-restore.md).
+Freigabe: [docs/operations/production-readiness.md](../../docs/operations/production-readiness.md).
 
 **Noch nicht möglich**: Produktive Konten von Vertrauenspersonen kann derzeit kein Feature anlegen. Vor dem
 Produktivbetrieb sind außerdem die Nachweise nach [asvs-level2.md](asvs-level2.md) zu führen.

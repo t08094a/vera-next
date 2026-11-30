@@ -1,0 +1,126 @@
+package de.vera.next.mandate.internal;
+
+import de.vera.next.audit.ChangeLogMaintenance;
+import de.vera.next.mandate.MandateKeyMaintenance;
+import de.vera.next.protection.WrappedDataKey;
+import java.util.Arrays;
+import java.util.List;
+import org.bson.Document;
+import org.springframework.dao.DataAccessException;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Implementation of {@link MandateKeyMaintenance} (FR-046).
+ *
+ * <p>Per mandate in one transaction: decrypt the content with the old data key, create a new data
+ * key, encrypt and check the content for equality, re-encrypt the change log values of the mandate,
+ * and store the new key and content only if the version is unchanged. A mandate changed
+ * concurrently is skipped and counted, so the run can be repeated.
+ */
+@Component
+class KeyMaintenance implements MandateKeyMaintenance {
+
+  private static final org.slf4j.Logger LOG =
+      org.slf4j.LoggerFactory.getLogger(KeyMaintenance.class);
+
+  private final MongoTemplate mongo;
+  private final MandateRepository mandates;
+  private final ContentProtection protection;
+  private final ChangeLogMaintenance changeLog;
+  private final TransactionTemplate transactions;
+
+  /**
+   * Creates the component.
+   *
+   * @param mongo the template
+   * @param mandates the repository
+   * @param protection encryption of the content
+   * @param changeLog re-encryption of the change log
+   * @param transactionManager the MongoDB transaction manager
+   */
+  KeyMaintenance(
+      MongoTemplate mongo,
+      MandateRepository mandates,
+      ContentProtection protection,
+      ChangeLogMaintenance changeLog,
+      PlatformTransactionManager transactionManager) {
+    this.mongo = mongo;
+    this.mandates = mandates;
+    this.protection = protection;
+    this.changeLog = changeLog;
+    this.transactions = new TransactionTemplate(transactionManager);
+  }
+
+  /**
+   * Re-encrypts every mandate that is not deleted.
+   *
+   * @return the numbers of the run
+   */
+  @Override
+  public Report reencryptAll() {
+    List<Document> all =
+        mongo.find(
+            Query.query(Criteria.where("status").ne(MandateStatus.DELETED.name())),
+            Document.class,
+            MandateRepository.COLLECTION);
+    int done = 0;
+    int entries = 0;
+    int skipped = 0;
+    for (Document found : all) {
+      MandateDocument current = MandateDocument.fromBson(found);
+      try {
+        Integer reencrypted = transactions.execute(status -> reencrypt(current));
+        if (reencrypted == null) {
+          skipped++;
+        } else {
+          done++;
+          entries += reencrypted;
+        }
+      } catch (DataAccessException failure) {
+        LOG.warn(
+            "key_maintenance_skipped mandate={} cause={}",
+            current.id(),
+            failure.getClass().getSimpleName());
+        skipped++;
+      }
+    }
+    return new Report(done, entries, skipped);
+  }
+
+  /**
+   * Re-encrypts one mandate; runs inside the transaction.
+   *
+   * @param current the mandate as found
+   * @return the number of re-encrypted change log entries
+   * @throws DataAccessException if the mandate changed in between; the run counts it as skipped
+   */
+  private Integer reencrypt(MandateDocument current) {
+    byte[] plaintext = protection.decryptRaw(current);
+    WrappedDataKey key = protection.newDataKey();
+    byte[] content = protection.encryptRaw(plaintext, key, current.id());
+    if (!Arrays.equals(protection.decryptRaw(content, key, current.id()), plaintext)) {
+      throw new IllegalStateException("Mandate content differs after re-encryption");
+    }
+    int entries = changeLog.reencryptValues(current.id(), current.dataKey(), key);
+    if (!mandates.replaceKey(current, key, content)) {
+      throw new ConcurrentChange();
+    }
+    return entries;
+  }
+
+  /** The mandate changed during the run; the transaction is rolled back and it is skipped. */
+  private static final class ConcurrentChange extends DataAccessException {
+
+    private static final long serialVersionUID = 1L;
+
+    /** Creates the exception. */
+    ConcurrentChange() {
+      super("Mandate changed during key maintenance");
+    }
+  }
+}

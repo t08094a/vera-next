@@ -15,13 +15,13 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * <p>The IBAN is the published example IBAN of the German banking industry.
  */
-final class MandateTestData {
+public final class MandateTestData {
 
   /** A valid German example IBAN. */
-  static final String IBAN = "DE89370400440532013000";
+  public static final String IBAN = "DE89370400440532013000";
 
   /** Name of the invented policyholder; used as marker in ciphertext checks. */
-  static final String NAME = "Erika Mustermann-Testhof";
+  public static final String NAME = "Erika Mustermann-Testhof";
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -33,7 +33,7 @@ final class MandateTestData {
    *
    * @return the input
    */
-  static MandateInput valid() {
+  public static MandateInput valid() {
     return new MandateInput(
         new PolicyholderInput(NAME, new ContactInput("+49 89 123456", null, "erika@example.org")),
         new AddressInput("Musterweg", "12a", "80331", "München"),
@@ -54,7 +54,7 @@ final class MandateTestData {
    * @param documentsHandedOverOn the handover date as ISO text
    * @return the input
    */
-  static MandateInput withHandover(String documentsHandedOverOn) {
+  public static MandateInput withHandover(String documentsHandedOverOn) {
     MandateInput v = valid();
     return new MandateInput(
         v.policyholder(),
@@ -76,7 +76,7 @@ final class MandateTestData {
    * @param values the nine amounts in contract order
    * @return the sums
    */
-  static InsuredSumsInput sums(String... values) {
+  public static InsuredSumsInput sums(String... values) {
     return new InsuredSumsInput(
         values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7],
         values[8]);
@@ -89,7 +89,7 @@ final class MandateTestData {
    * @param input the content
    * @return the body
    */
-  static ObjectNode createBody(UUID creationRequestId, MandateInput input) {
+  public static ObjectNode createBody(UUID creationRequestId, MandateInput input) {
     ObjectNode body = JSON.createObjectNode();
     body.put("creationRequestId", creationRequestId.toString());
     body.set("content", JSON.valueToTree(input));
@@ -102,7 +102,7 @@ final class MandateTestData {
    * @param body the tree
    * @return the JSON text
    */
-  static String json(ObjectNode body) {
+  public static String json(ObjectNode body) {
     return JSON.writeValueAsString(body);
   }
 }

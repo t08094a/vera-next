@@ -1,12 +1,16 @@
 package de.vera.next.audit.internal;
 
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+
 import de.vera.next.audit.ChangeLog;
+import de.vera.next.audit.ChangeLogMaintenance;
 import de.vera.next.audit.ChangeRecord;
 import de.vera.next.audit.FieldChange;
 import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.ProtectionContext;
 import de.vera.next.protection.WrappedDataKey;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +20,8 @@ import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
  * evaluable after the data key has been removed (FR-067).
  */
 @Component
-class MongoChangeLog implements ChangeLog {
+class MongoChangeLog implements ChangeLog, ChangeLogMaintenance {
 
   /** Collection of the change log. */
   static final String COLLECTION = "change_log";
@@ -102,5 +108,39 @@ class MongoChangeLog implements ChangeLog {
       values.add(value);
     }
     return values;
+  }
+
+  /**
+   * Re-encrypts the values of all entries of one subject and checks them for equality.
+   *
+   * @param subjectId the mandate ID
+   * @param from the data key the values are encrypted with
+   * @param to the new data key
+   * @return the number of re-encrypted entries
+   */
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public int reencryptValues(String subjectId, WrappedDataKey from, WrappedDataKey to) {
+    int count = 0;
+    for (Document entry :
+        mongo.find(
+            Query.query(where("subjectId").is(subjectId).and("changes").exists(true)),
+            Document.class,
+            COLLECTION)) {
+      UUID entryId = Objects.requireNonNull(entry.get("_id", UUID.class), "_id");
+      ProtectionContext context = new ProtectionContext(COLLECTION, entryId.toString());
+      byte[] plaintext =
+          protector.decrypt(entry.get("changes", Binary.class).getData(), from, context);
+      byte[] ciphertext = protector.encrypt(plaintext, to, context);
+      if (!Arrays.equals(protector.decrypt(ciphertext, to, context), plaintext)) {
+        throw new IllegalStateException("Change log values differ after re-encryption");
+      }
+      mongo.updateFirst(
+          Query.query(where("_id").is(entryId)),
+          new Update().set("changes", new Binary(ciphertext)),
+          COLLECTION);
+      count++;
+    }
+    return count;
   }
 }

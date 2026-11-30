@@ -69,4 +69,38 @@ class ContentProtection {
             mandate.content(), mandate.dataKey(), new ProtectionContext(DATA_TYPE, mandate.id()));
     return JSON.readValue(plaintext, StoredContent.class);
   }
+
+  /**
+   * Decrypts the stored content to its JSON bytes, for the key maintenance.
+   *
+   * @param mandate the stored mandate
+   * @return the plaintext bytes
+   */
+  byte[] decryptRaw(MandateDocument mandate) {
+    return decryptRaw(mandate.content(), mandate.dataKey(), mandate.id());
+  }
+
+  /**
+   * Decrypts content bytes.
+   *
+   * @param ciphertext the ciphertext
+   * @param key the data key
+   * @param mandateId the mandate ID
+   * @return the plaintext bytes
+   */
+  byte[] decryptRaw(byte[] ciphertext, WrappedDataKey key, String mandateId) {
+    return protector.decrypt(ciphertext, key, new ProtectionContext(DATA_TYPE, mandateId));
+  }
+
+  /**
+   * Encrypts content bytes unchanged, for the key maintenance.
+   *
+   * @param plaintext the plaintext bytes
+   * @param key the new data key
+   * @param mandateId the mandate ID
+   * @return the ciphertext
+   */
+  byte[] encryptRaw(byte[] plaintext, WrappedDataKey key, String mandateId) {
+    return protector.encrypt(plaintext, key, new ProtectionContext(DATA_TYPE, mandateId));
+  }
 }

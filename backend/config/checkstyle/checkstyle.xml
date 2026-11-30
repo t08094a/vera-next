@@ -15,7 +15,7 @@
   <property name="fileExtensions" value="java"/>
 
   <module name="SuppressionSingleFilter">
-    <property name="files" value="[/\\]src[/\\]test[/\\]"/>
+    <property name="files" value="[/\\]src[/\\](test|performanceTest)[/\\]"/>
     <property name="checks" value="MagicNumber"/>
   </module>
 

@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -44,6 +45,7 @@ import org.springframework.security.web.webauthn.management.Webauthn4JRelyingPar
  * Spring Security's header writers are off.
  */
 @Configuration(proxyBeanMethods = false)
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableMultiFactorAuthentication(
     authorities = {Authorities.PASSWORD_FACTOR, Authorities.PASSKEY_FACTOR})
 class SecurityConfiguration {

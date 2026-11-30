@@ -4,10 +4,14 @@ import de.vera.next.mandate.internal.Termination;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /** Request bodies of the termination and deletion endpoints (contracts/openapi.yaml). */
 final class TerminationRequests {
+
+  /** Format of dates in requests; checked at the boundary before any business rule. */
+  static final String ISO_DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}";
 
   /** Holder of the request types. */
   private TerminationRequests() {}
@@ -20,7 +24,9 @@ final class TerminationRequests {
    * @param endsOn the day of the notice as ISO date, for exclusions
    */
   record Preview(
-      @NotNull Termination.Kind kind, @Nullable String receivedOn, @Nullable String endsOn) {}
+      @NotNull Termination.Kind kind,
+      @Nullable @Pattern(regexp = ISO_DATE) String receivedOn,
+      @Nullable @Pattern(regexp = ISO_DATE) String endsOn) {}
 
   /**
    * Body of {@code terminateMandate}; the confirmation must be given explicitly (FR-072).
@@ -35,8 +41,8 @@ final class TerminationRequests {
       @NotNull @Min(0) Long version,
       @NotNull @AssertTrue Boolean confirmed,
       @NotNull Termination.Kind kind,
-      @Nullable String receivedOn,
-      @Nullable String endsOn) {}
+      @Nullable @Pattern(regexp = ISO_DATE) String receivedOn,
+      @Nullable @Pattern(regexp = ISO_DATE) String endsOn) {}
 
   /**
    * Body of {@code revokeTermination}.
@@ -63,7 +69,7 @@ final class TerminationRequests {
   record Objection(
       @NotNull @Min(0) Long version,
       @NotNull @AssertTrue Boolean confirmed,
-      @NotNull String receivedOn) {}
+      @NotNull @Pattern(regexp = ISO_DATE) String receivedOn) {}
 
   /**
    * Answer of {@code previewTermination} (contracts/openapi.yaml: TerminationPreview).
