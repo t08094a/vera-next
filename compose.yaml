@@ -16,6 +16,8 @@ services:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?run ./gradlew -p backend generateLocalSecrets}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?run ./gradlew -p backend generateLocalSecrets}
+      # Only for trying out the maintenance tool locally; without it no maintenance user exists
+      MONGO_MAINTENANCE_PASSWORD: ${MONGO_MAINTENANCE_PASSWORD:-}
     ports:
       - "127.0.0.1:27017:27017"
     volumes:

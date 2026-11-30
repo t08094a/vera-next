@@ -2,6 +2,7 @@ package de.vera.next.mandate.internal;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
+import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.UserId;
 import java.time.LocalDate;
 import java.util.List;
@@ -67,6 +68,33 @@ class MandateRepository {
             Document.class,
             COLLECTION);
     return Optional.ofNullable(found).map(MandateDocument::fromBson);
+  }
+
+  /**
+   * Replaces data key and content of a mandate of unchanged version, without changing its version,
+   * for the key maintenance (FR-046).
+   *
+   * @param current the mandate as read
+   * @param key the new data key
+   * @param content the content encrypted with it
+   * @return true if replaced, false if the mandate changed in between
+   */
+  boolean replaceKey(MandateDocument current, WrappedDataKey key, byte[] content) {
+    return mongo
+            .updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(current.id())
+                        .and("version")
+                        .is(current.version())
+                        .and("status")
+                        .ne(MandateStatus.DELETED.name())),
+                new org.springframework.data.mongodb.core.query.Update()
+                    .set("dataKey", new org.bson.types.Binary(key.bytes()))
+                    .set("content", new org.bson.types.Binary(content)),
+                COLLECTION)
+            .getModifiedCount()
+        == 1;
   }
 
   /**

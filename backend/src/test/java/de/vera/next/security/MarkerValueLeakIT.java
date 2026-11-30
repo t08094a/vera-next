@@ -1,0 +1,191 @@
+package de.vera.next.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import com.jayway.jsonpath.JsonPath;
+import de.vera.next.mandate.MandateIntegrationTest;
+import de.vera.next.mandate.MandateTestData;
+import de.vera.next.mandate.internal.web.MandateInput;
+import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
+import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
+import de.vera.next.mandate.internal.web.MandateInput.ContactInput;
+import de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.bson.Document;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Marker values in every mandate field appear nowhere outside the intended answers (tasks.md T107;
+ * SC-008; FR-031; research R11).
+ *
+ * <p>Searched are the technical logs, the security events, the change log outside its encrypted
+ * values, every error answer, every header and every link.
+ */
+@ExtendWith(OutputCaptureExtension.class)
+class MarkerValueLeakIT extends MandateIntegrationTest {
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  /** Text markers, one per text field. */
+  private static final List<String> MARKERS =
+      List.of(
+          "MarkerName7q",
+          "marker.mail7q@example.org",
+          "MarkerStraße7q",
+          "M7q",
+          "MarkerOrt7q",
+          "MarkerInhaber7q",
+          "MarkerOeffentlich7q",
+          "MarkerIntern7q",
+          "MarkerGeaendert7q");
+
+  /** Digits only allowed in these fields, so the markers are rare digit sequences. */
+  private static final List<String> DIGIT_MARKERS = List.of("08973456127", "01739876543", "97341");
+
+  /** A valid IBAN used nowhere else in the tests. */
+  private static final String IBAN = "GB82WEST12345698765432";
+
+  /**
+   * Input with a marker in every field.
+   *
+   * @param name the name marker
+   * @param iban the IBAN
+   * @return the input
+   */
+  private static MandateInput marked(String name, String iban) {
+    return new MandateInput(
+        new PolicyholderInput(
+            name, new ContactInput(DIGIT_MARKERS.get(0), DIGIT_MARKERS.get(1), MARKERS.get(1))),
+        new AddressInput(MARKERS.get(2), MARKERS.get(3), DIGIT_MARKERS.get(2), MARKERS.get(4)),
+        true,
+        new BankAccountInput(MARKERS.get(5), iban),
+        "2026-01-01",
+        "2010-05-01",
+        "2026-11-20",
+        MARKERS.get(6),
+        MARKERS.get(7),
+        true,
+        MandateTestData.sums("777001.11", "0", "0", "0", "0", "0", "0", "0", "0"));
+  }
+
+  /**
+   * Text of all headers of an answer.
+   *
+   * @param result the result
+   * @return the headers
+   */
+  private static String headers(MvcResult result) {
+    StringBuilder text = new StringBuilder();
+    for (String name : result.getResponse().getHeaderNames()) {
+      text.append(name).append(": ").append(result.getResponse().getHeaders(name)).append('\n');
+    }
+    return text.toString();
+  }
+
+  /**
+   * SC-008: zero occurrences of the markers outside the mandate answers themselves.
+   *
+   * @param output the captured technical log of the test
+   */
+  @Test
+  @DisplayName("Markerwerte in keinem Log, Sicherheitsereignis, Fehler, Header oder Link")
+  void markersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    List<String> outside = new ArrayList<>();
+
+    MvcResult created =
+        postJson(
+            a,
+            "/api/mandates",
+            MandateTestData.json(
+                MandateTestData.createBody(UUID.randomUUID(), marked(MARKERS.get(0), IBAN))));
+    String id = JsonPath.read(body(created), "$.id");
+    outside.add(headers(created));
+    outside.add(headers(get(a, "/api/mandates")));
+    outside.add(headers(get(a, "/api/mandates/" + id)));
+
+    ObjectNode invalid = JSON.createObjectNode().put("version", 0);
+    invalid.set(
+        "content",
+        JSON.valueToTree(marked("x".repeat(201) + MARKERS.get(8), "DE00" + MARKERS.get(8))));
+    MvcResult rejected =
+        a.browser()
+            .send(
+                put("/api/mandates/" + id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(JSON.writeValueAsString(invalid)));
+    assertThat(rejected.getResponse().getStatus()).isEqualTo(422);
+    outside.add(body(rejected) + headers(rejected));
+
+    ObjectNode malformed = JSON.createObjectNode().put("version", 0);
+    ObjectNode content = JSON.valueToTree(marked(MARKERS.get(0), IBAN));
+    content.put(MARKERS.get(8), MARKERS.get(8));
+    malformed.set("content", content);
+    MvcResult unknownField =
+        a.browser()
+            .send(
+                put("/api/mandates/" + id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(JSON.writeValueAsString(malformed)));
+    assertThat(unknownField.getResponse().getStatus()).isEqualTo(400);
+    outside.add(body(unknownField) + headers(unknownField));
+
+    ObjectNode changed = JSON.createObjectNode().put("version", 0);
+    changed.set("content", JSON.valueToTree(marked(MARKERS.get(8), IBAN)));
+    MvcResult updated =
+        a.browser()
+            .send(
+                put("/api/mandates/" + id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(JSON.writeValueAsString(changed)));
+    outside.add(headers(updated));
+    MvcResult terminated =
+        postJson(
+            a,
+            "/api/mandates/" + id + "/termination",
+            "{\"version\":1,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
+    outside.add(headers(terminated));
+    MvcResult revoked =
+        postJson(a, "/api/mandates/" + id + "/termination/revocation", "{\"version\":2}");
+    outside.add(headers(revoked));
+    MvcResult objected =
+        postJson(
+            a,
+            "/api/mandates/" + id + "/objection",
+            "{\"version\":3,\"confirmed\":true,\"receivedOn\":\"2026-11-25\"}");
+    assertThat(objected.getResponse().getStatus()).isEqualTo(204);
+    outside.add(body(objected) + headers(objected));
+
+    for (Document event : mongo.getCollection("security_events").find()) {
+      outside.add(event.toJson());
+    }
+    for (Document entry : mongo.getCollection("change_log").find()) {
+      entry.remove("changes");
+      outside.add(entry.toJson());
+    }
+    for (Document mandate : mongo.getCollection("mandates").find()) {
+      outside.add(mandate.toJson());
+    }
+    outside.add(output.getAll());
+
+    String everything = String.join("\n", outside);
+    for (String marker : MARKERS) {
+      assertThat(everything).as(marker).doesNotContain(marker);
+    }
+    for (String marker : DIGIT_MARKERS) {
+      assertThat(everything).as(marker).doesNotContain(marker);
+    }
+    assertThat(everything).doesNotContain(IBAN).doesNotContain("777001.11");
+  }
+}

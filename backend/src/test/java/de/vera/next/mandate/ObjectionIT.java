@@ -82,7 +82,7 @@ class ObjectionIT extends MandateIntegrationTest {
    * @param receivedOn the receipt
    */
   @ParameterizedTest
-  @ValueSource(strings = {"2026-11-09", "2026-11-25", "2026-11-30", "29.11.2026"})
+  @ValueSource(strings = {"2026-11-09", "2026-11-25", "2026-11-30"})
   @DisplayName("Eingang vor der Aushändigung, mehr als 14 Tage danach oder in der Zukunft → 422")
   void receiptRange(String receivedOn) throws Exception {
     TrustedPerson a = loggedIn();
@@ -92,6 +92,17 @@ class ObjectionIT extends MandateIntegrationTest {
 
     assertThat(result.getResponse().getStatus()).isEqualTo(422);
     assertThat(JsonPath.<String>read(body(result), "$.errors[0].field")).isEqualTo("receivedOn");
+    assertThat(status(id)).isEqualTo("ACTIVE");
+  }
+
+  /** A malformed receipt is rejected at the boundary, before any rule of the mandate. */
+  @Test
+  @DisplayName("Eingang im falschen Format → 400")
+  void malformedReceipt() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a, MandateTestData.withHandover("2026-11-10"));
+
+    assertThat(object(a, id, "29.11.2026").getResponse().getStatus()).isEqualTo(400);
     assertThat(status(id)).isEqualTo("ACTIVE");
   }
 

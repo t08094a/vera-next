@@ -28,7 +28,8 @@ class ModuleStructureTest {
           "audit", Set.of("shared", "protection"),
           "identity", Set.of("shared", "audit"),
           "mandate", Set.of("shared", "protection", "audit"),
-          "web", Set.of("shared", "audit"));
+          "web", Set.of("shared", "audit"),
+          "maintenance", Set.of("shared", "identity", "mandate", "audit"));
 
   private static final ApplicationModules MODULES = ApplicationModules.of(VeraApplication.class);
 
@@ -39,9 +40,9 @@ class ModuleStructureTest {
     MODULES.verify();
   }
 
-  /** Exactly the six modules of the plan exist. */
+  /** Exactly the modules of the plan and of the module contract exist. */
   @Test
-  @DisplayName("genau die sechs Module des Plans")
+  @DisplayName("genau die Module des Modulvertrags")
   void hasTheModulesOfThePlan() {
     assertThat(MODULES.stream().map(ApplicationModule::getIdentifier).map(Object::toString))
         .containsExactlyInAnyOrderElementsOf(ALLOWED.keySet());

@@ -136,6 +136,11 @@ class KnownDevices {
     mongo.remove(Query.query(where("_id").is(ref)), COLLECTION);
   }
 
+  /** Forgets every known device of every account, when the operator ends all sessions. */
+  void forgetAll() {
+    mongo.remove(new Query(), COLLECTION);
+  }
+
   /**
    * Forgets every known device of an account except the one of the request, after a password change
    * (FR-062).

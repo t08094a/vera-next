@@ -14,6 +14,7 @@ import java.util.Map;
 import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataAccessException;
@@ -34,6 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * the same time without double entries, and it never overwrites a concurrent change.
  */
 @Component
+@ConditionalOnProperty(name = "vera.archiving.enabled", matchIfMissing = true)
 public class ArchivingJob {
 
   private static final Logger LOG = LoggerFactory.getLogger(ArchivingJob.class);

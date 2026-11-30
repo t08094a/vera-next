@@ -73,6 +73,7 @@ public final class LocalSecretsGenerator {
     Map<String, String> values = new LinkedHashMap<>();
     values.put("MONGO_ROOT_PASSWORD", randomPassword());
     values.put("MONGO_APP_PASSWORD", randomPassword());
+    values.put("MONGO_MAINTENANCE_PASSWORD", randomPassword());
     values.put("VERA_ENCRYPTION_KEYSET", newKeyset());
     values.put("VERA_SEED_START_PASSWORD", randomPassword());
     values.put("VERA_PUBLIC_ORIGIN", LOCAL_ORIGIN);

@@ -68,6 +68,7 @@ class MandateModuleTest {
   @Autowired private MongoTemplate mongo;
 
   @MockitoBean private ChangeLog changeLog;
+  @MockitoBean private de.vera.next.audit.ChangeLogMaintenance changeLogMaintenance;
   @MockitoBean private SecurityEventLog events;
   @MockitoBean private DataProtector protector;
   @MockitoBean private UsageLimiter limiter;

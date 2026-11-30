@@ -22,3 +22,4 @@ if (!db.hello().isWritablePrimary) {
 }
 
 load('/deploy/mongodb/app-role.js');
+load('/deploy/mongodb/maintenance-role.js');

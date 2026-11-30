@@ -48,6 +48,9 @@ public final class MongoTestSupport {
   private static final String ROOT_PASSWORD = randomPassword();
   private static final String APP_PASSWORD = randomPassword();
 
+  /** Password of the maintenance user of this run. */
+  private static final String MAINTENANCE_PASSWORD = randomPassword();
+
   private static final GenericContainer<?> CONTAINER = createContainer();
 
   /** Not instantiable; all members are static. */
@@ -69,6 +72,19 @@ public final class MongoTestSupport {
   public static void registerApplicationConnection(DynamicPropertyRegistry registry) {
     start();
     registry.add("spring.mongodb.uri", MongoTestSupport::applicationConnectionString);
+  }
+
+  /**
+   * Connects an application context as the maintenance tool, with role {@code veraMaintenance} of
+   * {@code deploy/mongodb/maintenance-role.js}.
+   *
+   * @param registry the properties of the test context
+   */
+  public static void registerMaintenanceConnection(DynamicPropertyRegistry registry) {
+    start();
+    registry.add(
+        "spring.mongodb.uri",
+        () -> connectionString("vera_maintenance", MAINTENANCE_PASSWORD, DATABASE));
   }
 
   /**
@@ -139,6 +155,7 @@ public final class MongoTestSupport {
         .withEnv("MONGO_INITDB_ROOT_USERNAME", "root")
         .withEnv("MONGO_INITDB_ROOT_PASSWORD", ROOT_PASSWORD)
         .withEnv("MONGO_APP_PASSWORD", APP_PASSWORD)
+        .withEnv("MONGO_MAINTENANCE_PASSWORD", MAINTENANCE_PASSWORD)
         .withCopyFileToContainer(
             MountableFile.forHostPath(SCRIPTS.resolve("entrypoint.sh"), 0755),
             "/deploy/mongodb/entrypoint.sh")
@@ -148,6 +165,9 @@ public final class MongoTestSupport {
         .withCopyFileToContainer(
             MountableFile.forHostPath(SCRIPTS.resolve("app-role.js")),
             "/deploy/mongodb/app-role.js")
+        .withCopyFileToContainer(
+            MountableFile.forHostPath(SCRIPTS.resolve("maintenance-role.js")),
+            "/deploy/mongodb/maintenance-role.js")
         .withCreateContainerCmdModifier(
             command -> command.withEntrypoint("/bin/bash", "/deploy/mongodb/entrypoint.sh"))
         .withCommand("mongod", "--replSet", "rs0", "--keyFile", "/data/keyfile", "--bind_ip_all")

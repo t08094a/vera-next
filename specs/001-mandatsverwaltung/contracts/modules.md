@@ -13,6 +13,7 @@ alles unter `internal` ist privat. `ApplicationModules.verify()` prüft das in d
 | `identity` | `shared`, `audit` | Konten, Anmeldung, Passkeys, Sitzungen, Zugriffsregeln | `accounts`, `passkeys`, `login_throttles`, `known_devices`, `sessions` |
 | `mandate` | `shared`, `protection`, `audit` | Mandate | `mandates`, `sequences` |
 | `web` | `shared`, `audit` | Fehlerantworten, Sicherheitsheader, Korrelations-ID, Mengenbegrenzung | `usage_limits` |
+| `maintenance` | `shared`, `identity`, `mandate`, `audit` | Wartungswerkzeug des Betreibers ohne Web-Server (FR-046, FR-055) | – |
 
 `mandate` und `identity` kennen sich nicht. Beide nutzen den Principal-Typ aus `shared`.
 
@@ -46,6 +47,9 @@ ChangeRecord(ChangeActor actor,          // Benutzer oder SYSTEM
              Map<String, String> details, Instant occurredAt)   // details nur bei OBJECTED
 FieldChange(String field, String oldValue, String newValue)       // toString() ohne Werte; bei DELETED/OBJECTED ohne Werte
 
+ChangeLogMaintenance                 // nur Wartungswerkzeug, Rolle veraMaintenance (FR-046)
+  int reencryptValues(String subjectId, WrappedDataKey from, WrappedDataKey to)   // MANDATORY, mit Gleichheitsprüfung
+
 SecurityEventLog
   void record(SecurityEvent event)   // eigene Schreiboperation, übersteht Rollbacks;
                                      // wirft SecurityEventNotRecordedException
@@ -64,8 +68,8 @@ AccountProvisioning
   UserId provision(String username, char[] startPassword, Instant setupDeadline)   // ≤ 7 Tage
 
 SessionTermination                                   // Betreiberwartung (FR-055)
-  void terminateFor(UserId user)
-  void terminateAll()
+  int terminateFor(String username)                  // beendet alle Sitzungen des Kontos, vergisst ihre Geräte
+  int terminateAll()                                 // beendet alle Sitzungen, vergisst alle Geräte
 ```
 
 `AccountProvisioning` dient nur dem Testdaten-Aufbau (Quellsatz `localDev`, nicht im
@@ -90,7 +94,12 @@ Mandatsnummer verbraucht (research R8). Die Schnittstelle liegt in `shared`, die
 
 ## `mandate`
 
-Keine Java-API für andere Module; Zugang nur über HTTP. Jeder Datenzugriff filtert nach
+```text
+MandateKeyMaintenance                // nur Wartungswerkzeug (FR-046)
+  Report reencryptAll()              // neuer Datenschlüssel je Mandat, Inhalt und Protokollwerte neu verschlüsselt
+```
+
+Sonst keine Java-API für andere Module; fachlicher Zugang nur über HTTP. Jeder Datenzugriff filtert nach
 `ownerId` des angemeldeten Benutzers. Gelöscht werden nur Fehlanlagen und widersprochene Mandate durch
 Entfernen von Inhalt und Mandatsschlüssel (FR-066 bis FR-068, R20). Ein
 zeitgesteuerter Lauf im Modul speichert fällige Archivierungen (FR-065).
@@ -98,3 +107,12 @@ zeitgesteuerter Lauf im Modul speichert fällige Archivierungen (FR-065).
 ## Ereignisse
 
 Keine Domain-Ereignisse in diesem Feature.
+
+## `maintenance`
+
+Eigener Einstiegspunkt `MaintenanceApplication` ohne Web-Server und ohne Archivierungslauf, mit
+der Datenbankrolle `veraMaintenance` (`deploy/mongodb/maintenance-role.js`; erbt die Rechte der
+Anwendung und darf zusätzlich `change_log` ändern). Befehle: `sessions --user NAME`,
+`sessions --all`, `reencrypt`. Jede Durchführung wird als Sicherheitsereignis ohne Benutzer
+protokolliert (`SESSIONS_TERMINATED`, `KEY_MAINTENANCE_PERFORMED`). Der Befehlsläufer existiert
+nur, wenn ein Befehl gesetzt ist, also nie in der Webanwendung.
