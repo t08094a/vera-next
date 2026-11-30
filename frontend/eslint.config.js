@@ -62,6 +62,21 @@ export default tseslint.config(
       'jsdoc/require-description': 'error',
       'jsdoc/tag-lines': ['error', 'any', { startLines: 1 }],
       'no-console': ['error', { allow: ['warn', 'error'] }],
+      // ASVS 15.3.5: strict comparison only.
+      eqeqeq: ['error', 'always'],
+      // ASVS 1.2.1, 3.2.2: values are rendered as text, never as HTML or code.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Werte nur als Text darstellen (ASVS 1.2.1, 3.2.2).',
+        },
+        {
+          selector: 'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]',
+          message: 'Werte nur als Text darstellen (ASVS 1.2.1, 3.2.2).',
+        },
+      ],
+      'no-eval': 'error',
     },
   },
   {

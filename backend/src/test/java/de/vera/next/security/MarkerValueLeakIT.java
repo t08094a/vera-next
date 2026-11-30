@@ -43,7 +43,8 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
           "MarkerName7q",
           "marker.mail7q@example.org",
           "MarkerStraße7q",
-          "M7q",
+          // "/" never occurs in random Base64url IDs, so the marker cannot match one by chance.
+          "Haus7q/Marker",
           "MarkerOrt7q",
           "MarkerInhaber7q",
           "MarkerOeffentlich7q",

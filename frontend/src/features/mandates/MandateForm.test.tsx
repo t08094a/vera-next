@@ -228,7 +228,7 @@ describe('MandateCreatePage', () => {
     });
     const [a, b] = requests.filter((r) => r.call === 'POST /api/mandates');
     first.dispose();
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
 
     renderPage();
     fillRequired();
