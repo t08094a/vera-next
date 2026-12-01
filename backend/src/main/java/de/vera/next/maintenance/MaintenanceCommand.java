@@ -33,6 +33,9 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
   /** Number of arguments of {@code admin grant|revoke --user NAME}. */
   private static final int ADMIN_ARGS = 4;
 
+  /** Position of the user name in {@code admin grant|revoke --user NAME}. */
+  private static final int ADMIN_USER = 3;
+
   /** Usage text. */
   static final String USAGE =
       "Aufruf: sessions --user BENUTZERKENNUNG | sessions --all | reencrypt | setup-code"
@@ -75,9 +78,9 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
         && args.get(0).equals("admin")
         && List.of("grant", "revoke").contains(args.get(1))
         && args.get(2).equals("--user")
-        && !args.get(3).isBlank()) {
+        && !args.get(ADMIN_USER).isBlank()) {
       return new MaintenanceCommand(
-          args.get(1).equals("grant") ? Kind.ADMIN_GRANT : Kind.ADMIN_REVOKE, args.get(3));
+          args.get(1).equals("grant") ? Kind.ADMIN_GRANT : Kind.ADMIN_REVOKE, args.get(ADMIN_USER));
     }
     if (args.size() == SESSIONS_OF_USER_ARGS
         && args.get(0).equals("sessions")
