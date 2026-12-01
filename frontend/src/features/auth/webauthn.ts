@@ -260,5 +260,6 @@ export function encode(buffer: ArrayBuffer): string {
   for (const byte of new Uint8Array(buffer)) {
     binary += String.fromCharCode(byte);
   }
-  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  // '=' occurs only as padding at the end, so removing every one needs no pattern.
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
