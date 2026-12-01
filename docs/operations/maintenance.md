@@ -1,7 +1,7 @@
 # Wartungsverfahren des Betreibers
 
-**Gilt für**: Beenden von Sitzungen (FR-055) und Neuverschlüsselung nach kompromittiertem
-Schlüssel (FR-046) · **Werkzeug**: `de.vera.next.maintenance.MaintenanceApplication`
+**Gilt für**: Beenden von Sitzungen (FR-055), Neuverschlüsselung nach kompromittiertem
+Schlüssel (FR-046), Ersteinrichtung und Notweg für die Rolle Administrator (002 FR-023, FR-026) · **Werkzeug**: `de.vera.next.maintenance.MaintenanceApplication`
 
 Das Werkzeug ist Teil des Produktivartefakts, startet ohne Web-Server und ohne
 Archivierungslauf, führt einen Befehl aus und endet. Es zeigt nie Mandatsinhalte an. Jede
@@ -30,6 +30,9 @@ java -cp vera-next.jar \
 | `sessions --user BENUTZERKENNUNG` | beendet alle Sitzungen des Kontos, vergisst ihre bekannten Geräte | `SESSIONS_TERMINATED` |
 | `sessions --all` | beendet alle Sitzungen aller Konten, vergisst alle bekannten Geräte | `SESSIONS_TERMINATED` |
 | `reencrypt` | neuer Datenschlüssel je Mandat; Inhalt und Werte des Änderungsprotokolls neu verschlüsselt und auf Gleichheit geprüft | `KEY_MAINTENANCE_PERFORMED` |
+| `setup-code` | Einrichtungscode für den ersten Administrator (002 FR-026): nur solange kein Administrator existiert, 24 Stunden gültig, macht frühere ungültig; der Wert steht nur in der Ausgabe des Werkzeugs, nie im Log | `SETUP_CODE_CREATED` |
+| `admin grant --user BENUTZERKENNUNG` | Notweg: einem freigeschalteten Konto die Rolle Administrator geben (002 FR-023) | `ROLE_GRANTED` |
+| `admin revoke --user BENUTZERKENNUNG` | Notweg: die Rolle Administrator entziehen; mindestens eine Rolle und ein Administrator bleiben | `ROLE_REVOKED` |
 
 Exit-Code 0 nach Erfolg, 1 bei einem Fehler, 2 bei falschem Aufruf.
 
@@ -62,3 +65,15 @@ Exit-Code 0 nach Erfolg, 1 bei einem Fehler, 2 bei falschem Aufruf.
 `MaintenanceIT` (Sitzungen eines und aller Konten, Neuverschlüsselung mit Gleichheitsprüfung,
 Start ohne Web-Server), `MaintenanceCommandTest`. Übung mit Testdaten vor dem Produktivbetrieb
 (plan.md, T18).
+
+## Ersteinrichtung einer neuen Instanz (002 US5)
+
+1. Instanz bereitstellen; `VERA_INVITATION_KEY` (mindestens 256 Bit) im Secret-Dienst ablegen.
+2. Wartungswerkzeug mit `setup-code` ausführen. Der Code erscheint einmal auf der Konsole.
+3. Code auf sicherem Weg (persönlich oder telefonisch) an die Person übergeben, die die Anwendung
+   verwalten soll; Eintrag ins Betriebsbuch ohne den Code.
+4. Die Person legt unter `/konto-anlegen` ihr Konto an und ist danach Administrator.
+5. Bald einen zweiten Administrator ernennen (`/verwaltung/konten`).
+
+Läuft der Code ab, `setup-code` erneut ausführen; der alte wird dabei ungültig. Sobald ein
+Administrator existiert, verweigert das Werkzeug neue Einrichtungscodes.

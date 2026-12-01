@@ -22,6 +22,18 @@ class MaintenanceCommandTest {
         .isEqualTo(MaintenanceCommand.Kind.REENCRYPT);
   }
 
+  /** The commands of 002: setup code and roles of administrators (FR-023, FR-026). */
+  @Test
+  @DisplayName("versteht setup-code und admin grant|revoke")
+  void parsesCommandsOf002() {
+    assertThat(MaintenanceCommand.parse(List.of("setup-code")).kind())
+        .isEqualTo(MaintenanceCommand.Kind.SETUP_CODE);
+    assertThat(MaintenanceCommand.parse(List.of("admin", "grant", "--user", "vp-a")))
+        .isEqualTo(new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_GRANT, "vp-a"));
+    assertThat(MaintenanceCommand.parse(List.of("admin", "revoke", "--user", "vp-a")))
+        .isEqualTo(new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_REVOKE, "vp-a"));
+  }
+
   /** Anything else is refused with the usage text. */
   @Test
   @DisplayName("weist Unbekanntes mit Aufrufhinweis ab")
@@ -31,6 +43,9 @@ class MaintenanceCommandTest {
             List.of(),
             List.of("sessions"),
             List.of("sessions", "--user", " "),
+            List.of("admin", "grant"),
+            List.of("admin", "create", "--user", "x"),
+            List.of("setup-code", "x"),
             List.of("delete"))) {
       assertThatThrownBy(() -> MaintenanceCommand.parse(args))
           .isInstanceOf(IllegalArgumentException.class)

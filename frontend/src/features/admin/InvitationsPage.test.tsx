@@ -2,9 +2,11 @@
  * Tests of the page of invitation codes (002 tasks.md T024; US1; FR-001, FR-003, FR-006;
  * contracts/ui.md: Verwaltung).
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SessionProvider } from '../../app/SessionContext';
 import { renderPage, stubServer, type StubAnswer } from '../../test/session';
 import { InvitationsPage } from './InvitationsPage';
 
@@ -135,5 +137,19 @@ describe('InvitationsPage', () => {
         `POST /api/admin/invitations/${OPEN.id}/revocation`,
       );
     });
+  });
+
+  it('weist nach der Ersteinrichtung auf einen zweiten Administrator hin', async () => {
+    stubServer(server(null));
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/', state: { firstSetup: true } }]}>
+        <SessionProvider>
+          <InvitationsPage />
+        </SessionProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/zweiten Administrator/)).toBeVisible();
   });
 });
