@@ -1,0 +1,53 @@
+# Settings of VERA next. Secure defaults apply without profile "local" (research R14, R17).
+# Secrets come from the environment or a secret service, never from this file.
+spring:
+  application:
+    name: vera-next
+  main:
+    banner-mode: off
+  mongodb:
+    representation:
+      uuid: standard
+  mvc:
+    problemdetails:
+      enabled: false
+  # Only JSON is accepted; no multipart parsing by the container (FR-044).
+  servlet:
+    multipart:
+      enabled: false
+
+vera:
+  identity:
+    # Own origin of the instance (VERA_PUBLIC_ORIGIN); passkeys are bound to its host name.
+    # Without it the application does not start.
+    public-origin: ${VERA_PUBLIC_ORIGIN:}
+
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+  # Behind the load balancer the client address comes from the forwarded headers (FR-037).
+  forward-headers-strategy: native
+  # Form parameters are parsed by the container, outside RequestSizeLimitFilter (FR-044).
+  tomcat:
+    max-http-form-post-size: 64KB
+
+logging:
+  # Production: one JSON object per line on stdout (Elastic Common Schema), forwarded by the
+  # platform to a separate log system (FR-061). Contains no request or response bodies.
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+    # Web and database libraries may log request details or values at lower levels (R11).
+    org.springframework.web: WARN
+    org.springframework.security: WARN
+    org.springframework.data.mongodb: WARN
+    org.mongodb.driver: WARN
+    org.apache.catalina: WARN
+    org.apache.tomcat: WARN

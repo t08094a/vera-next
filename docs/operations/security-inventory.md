@@ -1,0 +1,107 @@
+# Sicherheitsinventar nach FR-060
+
+**Stand**: 2026-11-30 · **Feature**: 001-mandatsverwaltung · **Verantwortlich**: Geschäftsführer
+(Freigabe), Betrieb (Pflege)
+
+Dieses Dokument erfüllt die Dokumentationspflichten aus FR-060 für den Stand dieses Features.
+Es ist bei jeder Änderung an Daten, Schlüsseln, Protokollen, Rechten oder Schnittstellen
+mitzupflegen (Constitution V).
+
+## 1. Datenklassen mit Schutz- und Aufbewahrungsregeln
+
+| Daten | Ort | Schutzbedarf | Schutz | Aufbewahrung |
+|-------|-----|--------------|--------|--------------|
+| Mandatsinhalt (Versicherungsnehmer, Kontakt, Adresse, Bankverbindung, Bemerkungen, Summen) | `mandates.content` | sehr hoch (personenbezogen, Bankdaten) | anwendungsseitig AES-256-GCM mit Schlüssel je Mandat (ADR 0005), Zugriff nur für Zuständige (FR-010 bis FR-015) | bis zur Löschung nach dem Feature Aufbewahrung und Löschung (docs/data-retention.md); Fehlanlage und Widerspruch: sofort unlesbar (FR-067) |
+| Verwaltungsdaten der Mandate (Nummer, Zuständige, Status, Kündigung, Aushändigung, Zeitpunkte) | `mandates` | mittel | Speicherverschlüsselung, Zugriffsprüfung | wie Mandat; nach Löschung bleiben Nummer, Zuständige und Anlagevorgang |
+| Werte des Änderungsprotokolls | `change_log.changes` | sehr hoch | wie Mandatsinhalt, mit dessen Datenschlüssel | solange das Mandat aufbewahrt wird (FR-035); unlesbar mit Entfernen des Datenschlüssels |
+| Metadaten des Änderungsprotokolls (Vorgang, Benutzer, Zeitpunkt, Feldnamen, Widerspruchsdaten) | `change_log` | mittel | Speicherverschlüsselung; nur Einfügen und Lesen (R9) | wie Mandat |
+| Sicherheitsereignisse | `security_events` | mittel | Speicherverschlüsselung; nur Einfügen und Lesen; ohne Passwörter, Codes, Feldinhalte | Frist legt das Feature Aufbewahrung und Löschung fest; bis dahin unbegrenzt |
+| Konten (Benutzerkennung, Passwort-Hash, Ersatzcode-Hashes, WebAuthn-Handle, letzte Anmeldung) | `accounts` | hoch | Argon2id bzw. SHA-256 mit Salz; Speicherverschlüsselung | bis zur Kontolöschung (Feature Kontoverwaltung) |
+| Passkeys (öffentlicher Schlüssel, Zähler, Name) | `passkeys` | mittel | nur öffentliche Schlüssel | bis zum Entfernen durch die Vertrauensperson |
+| Sitzungen (Berechtigungen, Anmeldeschritt, Gerät, Browserkennung, Quelladresse) | `sessions` | hoch | 256-Bit-ID, Cookie `__Host-VERA_SESSION` (HttpOnly, Secure, SameSite=Strict), nur freigegebene Typen (ADR 0004) | 15 Minuten Inaktivität (TTL), höchstens 8 Stunden nach der Anmeldung (`SessionPolicyFilter`) |
+| Bekannte Geräte (Hash des Gerätetokens) | `known_devices` | mittel | SHA-256 eines 256-Bit-Tokens | 180 Tage nach letzter Anmeldung (TTL), höchstens 10 je Konto |
+| Wartezeiten, Mengenzähler | `login_throttles`, `usage_limits` | niedrig | keine Inhalte | TTL (24 Stunden bzw. Zeitfenster plus 1 Tag) |
+| Schlüsselsatz der Organisation | Secret-Dienst (`VERA_ENCRYPTION_KEYSET`) | sehr hoch | getrennt von den Daten, getrennt gesichert | solange Daten mit seinen Schlüsseln existieren |
+
+## 2. Schlüsselverwaltung und Kryptoinventar
+
+| Zweck | Verfahren | Schlüssel bzw. Parameter | Ort |
+|-------|-----------|--------------------------|-----|
+| Mandatsinhalt, Protokollwerte | Tink AEAD AES-256-GCM, Zusatzdaten Datentyp und Dokument-ID | Datenschlüssel je Mandat, mit Schlüsselsatz der Organisation verschlüsselt | `protection` (ADR 0005) |
+| Wechsel des Organisationsschlüssels | neuer Primärschlüssel im Tink-Schlüsselsatz; alte nur zum Lesen | – | Betrieb |
+| Kompromittierter Schlüssel | Neuverschlüsselung mit neuen Datenschlüsseln, Gleichheitsprüfung, Ereignis `KEY_MAINTENANCE_PERFORMED` | – | `MaintenanceApplication reencrypt` (docs/operations/maintenance.md) |
+| Passwörter | Argon2id, 19 MiB, 2 Durchläufe, Parallelität 1, Salz je Passwort | – | `identity` (R4) |
+| Ersatzcodes | 128 Bit Zufall, Base32; SHA-256 mit Salz je Konto | – | `identity` |
+| Gerätetoken | 256 Bit Zufall; SHA-256 gespeichert | – | `identity` |
+| Sitzungs-ID | 256 Bit Zufall | – | Spring Session |
+| CSRF-Token | 128 Bit Zufall, Cookie `__Host-XSRF-TOKEN` | – | `identity` |
+| Mandats-ID | 128 Bit Zufall, Base64url | – | `mandate` |
+| Referenz in der Sitzungsübersicht | SHA-256 über Präfix und Sitzungs-ID, 128 Bit | – | `identity` |
+| Passkeys | WebAuthn, Benutzerprüfung verlangt; Signaturverfahren des Authentifikators | öffentliche Schlüssel | `identity` (webauthn4j über Spring Security) |
+| Prüfung kompromittierter Passwörter | k-Anonymität: SHA-1-Präfix (5 Zeichen) an Pwned Passwords, mit Auffüllung | – | `identity` (Auslegung zu ASVS 11.4.1) |
+| Transport | TLS 1.2/1.3 vor der Anwendung; TLS zur Datenbank Pflicht | Zertifikate der Plattform | Betrieb, `StartupSafetyChecks` |
+| Zufall | `SecureRandom` | – | alle Module |
+
+## 3. Protokollinventar
+
+| Protokoll | Inhalt | Nie enthalten | Ziel |
+|-----------|--------|---------------|------|
+| Änderungsprotokoll `change_log` | Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Archivierung, Löschung, Widerspruch mit Benutzer (oder „System“), Zeitpunkt, Feldnamen, verschlüsselte alte und neue Werte | Klartextwerte | Datenbank (geschützter Fachdatenbestand, FR-036) |
+| Sicherheitsereignisse `security_events` | Typen aus data-model.md (Anmeldung, Faktoren, Wartezeiten, Änderungen am Zugang, Sitzungen, verweigerte Zugriffe, abgewiesene Eingaben, Mengengrenzen, Lesezugriffe, Wartung) mit Zeitpunkt in UTC, Benutzer, Quelladresse, Korrelations-ID, Mandats-IDs | Passwörter, Codes, Feldinhalte, eingegebene Kennungen | Datenbank; im Produktivbetrieb zusätzlich getrenntes System (FR-061) |
+| Technisches Log | Ereignisnamen, Ausnahmeklasse, Korrelations-ID, Zähler | Anfrage- und Antwortinhalte, Mandatsdaten (`MarkerValueLeakIT`) | Standardausgabe; im Produktivbetrieb getrenntes System (FR-061) |
+
+## 4. Berechtigungsregeln
+
+- Jede `/api/**`-Anfrage außer Anmeldung verlangt beide Faktoren und die Rolle
+  `TRUSTED_PERSON`; Seiten und Endpunkte je Anmeldeschritt nach contracts/modules.md; alles
+  nicht ausdrücklich Erlaubte wird verweigert (`AuthorizationMatrixIT`).
+- Jede Mandatsoperation prüft Rolle und Faktoren zusätzlich im Service und arbeitet nur auf
+  Mandaten der angemeldeten Person; fremde Mandate wirken wie nicht vorhanden
+  (`ForeignMandateAccessIT`).
+- Änderungen an Passwort, Passkeys und Ersatzcodes verlangen eine erneute Anmeldung mit beiden
+  Faktoren (5 Minuten), das Beenden von Sitzungen das erneute Passwort (5 Minuten).
+- Administratoren haben keine Oberfläche und keinen Zugriff auf Mandatsinhalte (FR-015).
+- Datenbankrollen: `veraApp` und `veraMaintenance` (ADR 0006, deploy/mongodb/README.md).
+
+## 5. Kommunikationsbeziehungen
+
+| Von | Nach | Zweck | Schutz |
+|-----|------|-------|--------|
+| Browser | Anwendung (HTTPS) | Oberfläche und API | TLS, HSTS, CSP, CSRF-Token, SameSite=Strict |
+| Anwendung | MongoDB | Daten | TLS, X.509 (Produktivbetrieb) |
+| Anwendung | `api.pwnedpasswords.com` | Prüfung kompromittierter Passwörter | TLS, k-Anonymität, keine Weiterleitungen |
+| Anwendung | Secret-Dienst | Schlüsselsatz beim Start | Plattform |
+| Wartungswerkzeug | MongoDB | Wartung | eigene Rolle und eigenes Zertifikat |
+| Anwendung | Log-System | Protokolle | Plattform (FR-061) |
+
+Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder Analysedienste.
+
+## 6. Ressourcenintensive Funktionen
+
+| Funktion | Aufwand | Begrenzung |
+|----------|---------|------------|
+| Passwortprüfung (Argon2id, 19 MiB) | Speicher und CPU je Versuch | begrenzte Parallelität (`PasswordHashing`), Wartezeiten, Plattformbegrenzung (FR-047) |
+| Prüfung kompromittierter Passwörter | externer Aufruf | nur bei Passwortvergabe; ohne Dienst sicheres Scheitern |
+| Mandatsliste | Entschlüsselung je Seite (höchstens 100) | 300 Abrufe je 10 Minuten (FR-056) |
+| Anlage, Änderungen | Transaktion | 10 Anlagen und 20 Änderungen je Tag (FR-056) |
+| Anfragegröße | – | höchstens 64 KB |
+| Neuverschlüsselung | alle Mandate | nur im Wartungsfenster durch den Betreiber |
+
+## 7. Fristen zur Behebung von Schwachstellen
+
+Vorschlag, vom Geschäftsführer zu bestätigen:
+
+| Einstufung (CVSS) | Frist bis zur Behebung im Produktivbetrieb |
+|-------------------|--------------------------------------------|
+| kritisch (9,0–10,0) | 3 Tage; vorher Ausgleichsmaßnahme oder Abschaltung |
+| hoch (7,0–8,9) | 14 Tage |
+| mittel (4,0–6,9) | 90 Tage |
+| niedrig | mit dem nächsten geplanten Release |
+
+Bekannte hohe oder kritische Schwachstellen blockieren jedes Release (Constitution I).
+
+## 8. Stückliste der Fremdkomponenten
+
+Die Stückliste im CycloneDX-Format erzeugt `./gradlew -p backend cyclonedxBom`
+(`backend/build/reports/cyclonedx/application.cdx.json`; im Artefakt unter `META-INF/sbom/application.cdx.json`); die Abhängigkeiten des Frontends stehen in
+`frontend/package-lock.json`. Versionen und Begründungen: docs/adr/0002-technology-stack.md.

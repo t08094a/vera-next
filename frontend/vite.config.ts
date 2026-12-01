@@ -1,0 +1,54 @@
+/**
+ * Build, development server and unit test configuration (research R2, R12).
+ *
+ * The development server forwards API, WebAuthn and login requests to the backend on port
+ * 8080, so the browser only ever talks to one origin (no CORS).
+ */
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+
+/** Backend address during development (`./gradlew -p backend bootRunLocal`). */
+const BACKEND = 'http://localhost:8080';
+
+/** Minimum share of covered lines, branches, functions and statements (constitution VII). */
+const MINIMUM_COVERAGE_PERCENT = 80;
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      '/api': BACKEND,
+      '/webauthn': BACKEND,
+      '/login': BACKEND,
+    },
+  },
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/test/setup.ts'],
+    restoreMocks: true,
+    passWithNoTests: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test/**',
+        'src/shared/api/schema.d.ts',
+        'src/main.tsx',
+      ],
+      thresholds: {
+        lines: MINIMUM_COVERAGE_PERCENT,
+        branches: MINIMUM_COVERAGE_PERCENT,
+        functions: MINIMUM_COVERAGE_PERCENT,
+        statements: MINIMUM_COVERAGE_PERCENT,
+      },
+    },
+  },
+});

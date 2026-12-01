@@ -1,0 +1,194 @@
+package de.vera.next.maintenance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.vera.next.mandate.MandateIntegrationSupport;
+import de.vera.next.mandate.MandateTestData;
+import de.vera.next.protection.DataProtector;
+import de.vera.next.protection.ProtectionContext;
+import de.vera.next.protection.WrappedDataKey;
+import de.vera.next.support.MongoTestSupport;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.bson.Document;
+import org.bson.types.Binary;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringApplication;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/**
+ * Tests of the maintenance procedures (tasks.md T110; FR-046, FR-055, FR-062).
+ *
+ * <p>The context runs with the database role {@code veraMaintenance}; with the application role the
+ * re-encryption of the change log would fail, so the tests also show that the role is needed and
+ * sufficient.
+ */
+class MaintenanceIT extends MandateIntegrationSupport {
+
+  @Autowired private MaintenanceOperations operations;
+  @Autowired private DataProtector protector;
+
+  /**
+   * Connects the context with the maintenance role.
+   *
+   * @param registry the properties
+   */
+  @DynamicPropertySource
+  static void maintenanceDatabase(DynamicPropertyRegistry registry) {
+    MongoTestSupport.registerMaintenanceConnection(registry);
+  }
+
+  /** FR-055, FR-062: the sessions of one account end; others stay; its devices are forgotten. */
+  @Test
+  @DisplayName("Sitzungen eines Kontos beenden, andere bleiben, Geräte vergessen")
+  void endsSessionsOfOneAccount() throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson again = logInAgain(a);
+    TrustedPerson b = loggedIn();
+
+    String summary =
+        operations.run(
+            new MaintenanceCommand(MaintenanceCommand.Kind.SESSIONS_OF_USER, a.username()));
+
+    assertThat(summary).isEqualTo("Beendete Sitzungen: 2");
+    assertThat(get(a, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(get(again, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(get(b, "/api/mandates").getResponse().getStatus()).isEqualTo(200);
+    assertThat(count("known_devices", new Document("userId", a.id().value()))).isZero();
+    assertThat(count("known_devices", new Document("userId", b.id().value()))).isEqualTo(1);
+    Document event =
+        mongo
+            .getCollection("security_events")
+            .find(new Document("type", "SESSIONS_TERMINATED"))
+            .first();
+    assertThat(event).isNotNull();
+    assertThat(event.containsKey("userId")).isFalse();
+  }
+
+  /** FR-055: all sessions of all accounts end. */
+  @Test
+  @DisplayName("alle Sitzungen aller Konten beenden")
+  void endsAllSessions() throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson b = loggedIn();
+
+    operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.ALL_SESSIONS, null));
+
+    assertThat(get(a, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(get(b, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(count("sessions", new Document())).isZero();
+    assertThat(count("known_devices", new Document())).isZero();
+  }
+
+  /** FR-046: new data keys, unchanged content and change log values, recorded. */
+  @Test
+  @DisplayName("Neuverschlüsselung: neue Datenschlüssel, Inhalte und Protokollwerte gleich")
+  void reencrypts() throws Exception {
+    TrustedPerson a = loggedIn();
+    String first = createMandate(a);
+    String second = createMandate(a, MandateTestData.withHandover("2026-11-20"));
+    String deleted = createMandate(a);
+    postJson(a, "/api/mandates/" + deleted + "/deletion", "{\"version\":0,\"confirmed\":true}");
+    Map<String, String> contentBefore = new HashMap<>();
+    Map<String, WrappedDataKey> keysBefore = new HashMap<>();
+    Map<String, byte[]> valuesBefore = new HashMap<>();
+    for (String id : List.of(first, second)) {
+      contentBefore.put(id, body(get(a, "/api/mandates/" + id)));
+      Document mandate = mongo.getCollection("mandates").find(new Document("_id", id)).first();
+      assertThat(mandate).isNotNull();
+      WrappedDataKey key = WrappedDataKey.of(mandate.get("dataKey", Binary.class).getData());
+      keysBefore.put(id, key);
+      for (Document entry : entries(id)) {
+        valuesBefore.put(entry.get("_id").toString(), decrypt(entry, key));
+      }
+    }
+
+    String summary =
+        operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.REENCRYPT, null));
+
+    assertThat(summary).startsWith("Neu verschlüsselt: 2 Mandate, 2 Protokolleinträge");
+    for (String id : List.of(first, second)) {
+      Document mandate = mongo.getCollection("mandates").find(new Document("_id", id)).first();
+      assertThat(mandate).isNotNull();
+      WrappedDataKey key = WrappedDataKey.of(mandate.get("dataKey", Binary.class).getData());
+      assertThat(key).isNotEqualTo(keysBefore.get(id));
+      assertThat(mandate.get("version", Number.class).longValue()).isZero();
+      assertThat(body(get(a, "/api/mandates/" + id))).isEqualTo(contentBefore.get(id));
+      for (Document entry : entries(id)) {
+        assertThat(decrypt(entry, key)).isEqualTo(valuesBefore.get(entry.get("_id").toString()));
+      }
+    }
+    Document gone = mongo.getCollection("mandates").find(new Document("_id", deleted)).first();
+    assertThat(gone).isNotNull();
+    assertThat(gone.containsKey("dataKey")).isFalse();
+    assertThat(count("security_events", new Document("type", "KEY_MAINTENANCE_PERFORMED")))
+        .isEqualTo(1);
+  }
+
+  /** The tool starts without web server, runs its command and exits with 0. */
+  @Test
+  @DisplayName("Werkzeug startet ohne Web-Server und endet mit 0")
+  void startsWithoutWebServer() throws Exception {
+    TrustedPerson a = loggedIn();
+    Map<String, Object> properties =
+        new HashMap<>(
+            new MaintenanceCommand(MaintenanceCommand.Kind.ALL_SESSIONS, null).properties());
+    properties.put("spring.mongodb.uri", maintenanceUri());
+
+    ConfigurableApplicationContext tool = MaintenanceApplication.start(properties);
+    int exitCode = SpringApplication.exit(tool);
+
+    assertThat(exitCode).isZero();
+    assertThat(get(a, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+  }
+
+  /**
+   * The connection string of the maintenance role.
+   *
+   * @return the URI
+   */
+  private static String maintenanceUri() {
+    List<String> uri = new ArrayList<>();
+    MongoTestSupport.registerMaintenanceConnection(
+        new DynamicPropertyRegistry() {
+          @Override
+          public void add(String name, java.util.function.Supplier<Object> valueSupplier) {
+            uri.add(String.valueOf(valueSupplier.get()));
+          }
+        });
+    return uri.get(0);
+  }
+
+  /**
+   * The change log entries of a mandate with values.
+   *
+   * @param id the mandate
+   * @return the entries
+   */
+  private List<Document> entries(String id) {
+    return mongo
+        .getCollection("change_log")
+        .find(new Document("subjectId", id).append("changes", new Document("$exists", true)))
+        .into(new ArrayList<>());
+  }
+
+  /**
+   * Decrypts the values of a change log entry.
+   *
+   * @param entry the entry
+   * @param key the data key
+   * @return the plaintext
+   */
+  private byte[] decrypt(Document entry, WrappedDataKey key) {
+    return protector.decrypt(
+        entry.get("changes", Binary.class).getData(),
+        key,
+        new ProtectionContext("change_log", entry.get("_id").toString()));
+  }
+}

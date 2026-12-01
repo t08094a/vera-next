@@ -1,0 +1,127 @@
+/**
+ * Login of a fresh seeded test account for end-to-end tests (quickstart.md: E2E).
+ *
+ * The accounts `e2e.NN` are created by the local seeder with the start password
+ * `E2E_START_PASSWORD`; each test uses its own account because the initial setup changes it.
+ */
+import { expect, type Browser, type Page } from '@playwright/test';
+import { addVirtualPasskey, type VirtualPasskey } from './passkey';
+
+/** Start password of the seeded accounts. */
+export const START_PASSWORD = process.env.E2E_START_PASSWORD ?? '';
+
+/** Result of the initial setup. */
+export interface Setup {
+  /** The recovery codes, without grouping. */
+  readonly codes: string[];
+  /** The virtual authenticator holding the passkey. */
+  readonly passkey: VirtualPasskey;
+}
+
+/** Own password chosen during the setup. */
+export const OWN_PASSWORD = 'ein eigenes langes Passwort für die Tests';
+
+/**
+ * Completes the initial setup of a seeded account; the page is then logged in with both factors.
+ *
+ * @param page the page
+ * @param username the seeded account
+ * @returns the recovery codes of the setup and the virtual authenticator
+ */
+export async function loggedInAs(page: Page, username: string): Promise<Setup> {
+  expect(START_PASSWORD, 'E2E_START_PASSWORD must be set').not.toBe('');
+  const passkey = await addVirtualPasskey(page);
+  await page.goto('/anmelden');
+  await page.getByLabel('Benutzerkennung').fill(username);
+  await page.getByLabel('Passwort', { exact: true }).fill(START_PASSWORD);
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByLabel('Neues Passwort').fill(OWN_PASSWORD);
+  await page.getByRole('button', { name: 'Passwort speichern' }).click();
+  await page.getByRole('button', { name: 'Passkey registrieren' }).click();
+  await expect(page.getByRole('heading', { name: 'Ersatzcodes sichern' })).toBeVisible();
+  const codes = (await page.locator('.recovery-codes code').allTextContents()).map((code) =>
+    code.replaceAll(' ', ''),
+  );
+  await page.getByLabel('Ich habe die Ersatzcodes sicher aufbewahrt.').check();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByRole('heading', { name: 'Meine Mandate' })).toBeVisible();
+  return { codes, passkey };
+}
+
+/**
+ * Opens a new browser context and logs in a seeded account.
+ *
+ * @param browser the browser
+ * @param username the account
+ * @returns the logged in page
+ */
+export async function personPage(browser: Browser, username: string): Promise<Page> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await loggedInAs(page, username);
+  return page;
+}
+
+/**
+ * Creates a mandate over the API of the logged in page; all data is invented.
+ *
+ * @param page the logged in page
+ * @param name the name of the policyholder
+ * @param harvestValue the first insured sum; all others are 100
+ * @returns the public ID
+ */
+export async function createMandate(
+  page: Page,
+  name: string,
+  harvestValue = '100',
+): Promise<string> {
+  return page.evaluate(
+    async ([policyholder, first]) => {
+      const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
+      const fields = [
+        'deadStock',
+        'deadStockCommercial',
+        'deadStockSingleItems',
+        'livestock',
+        'householdContents',
+        'precautionaryCover',
+        'fireBrigadeCosts',
+        'clearanceAndSalvageCosts',
+      ];
+      const sums = {
+        harvestValue: first,
+        ...Object.fromEntries(fields.map((field) => [field, '100'])),
+      };
+      const response = await fetch('/api/mandates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
+        body: JSON.stringify({
+          creationRequestId: crypto.randomUUID(),
+          content: {
+            policyholder: {
+              name: policyholder,
+              contact: { phone: null, mobile: null, email: 'test@example.org' },
+            },
+            address: {
+              street: 'Musterweg',
+              houseNumber: '1',
+              postalCode: '80331',
+              city: 'München',
+            },
+            directDebit: true,
+            bankAccount: { accountHolder: policyholder, iban: 'DE89370400440532013000' },
+            validFrom: '2026-01-01',
+            publicNote: 'öffentliche Bemerkung',
+            vatDeductible: true,
+            insuredSums: sums,
+          },
+        }),
+      });
+      if (response.status !== 201) {
+        throw new Error(`creation failed: ${String(response.status)}`);
+      }
+      return ((await response.json()) as { id: string }).id;
+    },
+    [name, harvestValue] as const,
+  );
+}

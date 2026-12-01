@@ -1,0 +1,146 @@
+package de.vera.next.audit.internal;
+
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+
+import de.vera.next.audit.ChangeLog;
+import de.vera.next.audit.ChangeLogMaintenance;
+import de.vera.next.audit.ChangeRecord;
+import de.vera.next.audit.FieldChange;
+import de.vera.next.protection.DataProtector;
+import de.vera.next.protection.ProtectionContext;
+import de.vera.next.protection.WrappedDataKey;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import org.bson.Document;
+import org.bson.types.Binary;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Change log in MongoDB collection {@code change_log} (data-model.md, research R9, R20).
+ *
+ * <p>Entries are only ever inserted. The values are serialized as JSON and encrypted with the data
+ * key of the mandate, bound to the entry ID; field names stay readable, so the log remains
+ * evaluable after the data key has been removed (FR-067).
+ */
+@Component
+class MongoChangeLog implements ChangeLog, ChangeLogMaintenance {
+
+  /** Collection of the change log. */
+  static final String COLLECTION = "change_log";
+
+  /** JSON without any special configuration; only lists of strings are written. */
+  private static final ObjectMapper JSON = JsonMapper.builder().build();
+
+  private final MongoTemplate mongo;
+  private final DataProtector protector;
+
+  /**
+   * Creates the change log.
+   *
+   * @param mongo database access
+   * @param protector encryption of the values
+   */
+  MongoChangeLog(MongoTemplate mongo, DataProtector protector) {
+    this.mongo = mongo;
+    this.protector = protector;
+  }
+
+  /**
+   * Inserts the entry within the running transaction.
+   *
+   * @param record the entry
+   */
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void record(ChangeRecord record) {
+    UUID id = UUID.randomUUID();
+    Document entry =
+        new Document("_id", id)
+            .append("occurredAt", Date.from(record.occurredAt()))
+            .append("subjectType", record.subjectType())
+            .append("subjectId", record.subjectId())
+            .append("action", record.action().name())
+            .append("fields", record.fieldNames());
+    if (record.actor().userId() != null) {
+      entry.append("actorId", record.actor().userId().value());
+    }
+    if (record.hasValues()) {
+      WrappedDataKey key = Objects.requireNonNull(record.valueKey(), "valueKey");
+      byte[] ciphertext =
+          protector.encrypt(
+              JSON.writeValueAsBytes(values(record.changes())),
+              key,
+              new ProtectionContext(COLLECTION, id.toString()));
+      entry.append("changes", new Binary(ciphertext));
+    }
+    if (!record.details().isEmpty()) {
+      entry.append("details", new Document(record.details()));
+    }
+    mongo.insert(entry, COLLECTION);
+  }
+
+  /**
+   * Converts the field changes into plain maps for JSON.
+   *
+   * @param changes the field changes
+   * @return one map per change with field, old and new value
+   */
+  private static List<Map<String, Object>> values(List<FieldChange> changes) {
+    List<Map<String, Object>> values = new ArrayList<>();
+    for (FieldChange change : changes) {
+      Map<String, Object> value = new LinkedHashMap<>();
+      value.put("field", change.field());
+      value.put("oldValue", change.oldValue());
+      value.put("newValue", change.newValue());
+      values.add(value);
+    }
+    return values;
+  }
+
+  /**
+   * Re-encrypts the values of all entries of one subject and checks them for equality.
+   *
+   * @param subjectId the mandate ID
+   * @param from the data key the values are encrypted with
+   * @param to the new data key
+   * @return the number of re-encrypted entries
+   */
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public int reencryptValues(String subjectId, WrappedDataKey from, WrappedDataKey to) {
+    int count = 0;
+    for (Document entry :
+        mongo.find(
+            Query.query(where("subjectId").is(subjectId).and("changes").exists(true)),
+            Document.class,
+            COLLECTION)) {
+      UUID entryId = Objects.requireNonNull(entry.get("_id", UUID.class), "_id");
+      ProtectionContext context = new ProtectionContext(COLLECTION, entryId.toString());
+      byte[] plaintext =
+          protector.decrypt(entry.get("changes", Binary.class).getData(), from, context);
+      byte[] ciphertext = protector.encrypt(plaintext, to, context);
+      if (!Arrays.equals(protector.decrypt(ciphertext, to, context), plaintext)) {
+        throw new IllegalStateException("Change log values differ after re-encryption");
+      }
+      mongo.updateFirst(
+          Query.query(where("_id").is(entryId)),
+          new Update().set("changes", new Binary(ciphertext)),
+          COLLECTION);
+      count++;
+    }
+    return count;
+  }
+}

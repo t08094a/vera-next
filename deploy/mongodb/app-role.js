@@ -1,0 +1,57 @@
+// Database role and user of the application (research R9, tasks.md T008).
+//
+// The application may never remove mandates or accounts and may only read and append to the
+// change log and the security events, even in case of a programming error. TTL indexes are
+// enforced by the server itself and need no remove privilege of the application.
+//
+// Idempotent: creates or updates the role `veraApp` and the user `vera_app` in database
+// `vera`. The password comes from the environment variable MONGO_APP_PASSWORD (local only; in
+// production the user authenticates with an X.509 client certificate, see README.md).
+//
+// Run with mongosh as an administrator, for example:
+//   mongosh -u root -p ... --authenticationDatabase admin --file deploy/mongodb/app-role.js
+
+const DATABASE = 'vera';
+const ROLE = 'veraApp';
+const USER = 'vera_app';
+
+const appendOnly = ['find', 'insert'];
+const noRemove = ['find', 'insert', 'update'];
+const full = ['find', 'insert', 'update', 'remove'];
+const maintenance = ['createCollection', 'createIndex', 'listIndexes'];
+
+const collections = {
+  mandates: noRemove,
+  accounts: noRemove,
+  change_log: appendOnly,
+  security_events: appendOnly,
+  sequences: noRemove,
+  passkeys: full,
+  login_throttles: full,
+  known_devices: full,
+  usage_limits: full,
+  sessions: full,
+};
+
+const privileges = Object.entries(collections).map(([collection, actions]) => ({
+  resource: { db: DATABASE, collection },
+  actions: [...actions, ...maintenance],
+}));
+privileges.push({ resource: { db: DATABASE, collection: '' }, actions: ['listCollections'] });
+
+const vera = db.getSiblingDB(DATABASE);
+
+if (vera.getRole(ROLE) === null) {
+  vera.createRole({ role: ROLE, privileges, roles: [] });
+} else {
+  vera.updateRole(ROLE, { privileges, roles: [] });
+}
+
+const password = process.env.MONGO_APP_PASSWORD;
+if (password !== undefined && password !== '') {
+  if (vera.getUser(USER) === null) {
+    vera.createUser({ user: USER, pwd: password, roles: [{ role: ROLE, db: DATABASE }] });
+  } else {
+    vera.updateUser(USER, { pwd: password, roles: [{ role: ROLE, db: DATABASE }] });
+  }
+}

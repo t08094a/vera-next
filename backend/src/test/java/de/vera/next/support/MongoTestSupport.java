@@ -1,0 +1,243 @@
+package de.vera.next.support;
+
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoClients;
+import com.mongodb.client.MongoDatabase;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import org.bson.Document;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.testcontainers.containers.Container.ExecResult;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * MongoDB for integration tests, set up exactly like the local environment (tasks.md T012).
+ *
+ * <p>One container per test run: the same image as {@code compose.yaml}, a single-node replica set
+ * with authentication (transactions need a replica set, research R8) and the application role from
+ * {@code deploy/mongodb/app-role.js} (research R9). Tests connect as the application user, so
+ * missing privileges show up in tests as they would in production; only {@link #resetDatabase()}
+ * uses the administrator, because the application may not remove change log entries.
+ */
+public final class MongoTestSupport {
+
+  /** Same image and digest as in {@code compose.yaml}. */
+  private static final DockerImageName IMAGE =
+      DockerImageName.parse(
+              "mongo:8.0.38@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01")
+          .asCompatibleSubstituteFor("mongo");
+
+  /** Directory with the database scripts, relative to the backend project directory. */
+  private static final Path SCRIPTS = Path.of("..", "deploy", "mongodb");
+
+  /** Name of the application database. */
+  public static final String DATABASE = "vera";
+
+  private static final int PORT = 27017;
+  private static final int PASSWORD_BYTES = 16;
+  private static final Duration SETUP_TIMEOUT = Duration.ofMinutes(2);
+  private static final Duration POLL_INTERVAL = Duration.ofMillis(500);
+
+  private static final String ROOT_PASSWORD = randomPassword();
+  private static final String APP_PASSWORD = randomPassword();
+
+  /** Password of the maintenance user of this run. */
+  private static final String MAINTENANCE_PASSWORD = randomPassword();
+
+  private static final GenericContainer<?> CONTAINER = createContainer();
+
+  /** Not instantiable; all members are static. */
+  private MongoTestSupport() {}
+
+  /** Starts the container on first use and waits until the replica set and the role are ready. */
+  public static synchronized void start() {
+    if (!CONTAINER.isRunning()) {
+      CONTAINER.start();
+      awaitReplicaSetAndRole();
+    }
+  }
+
+  /**
+   * Registers the connection of the application user for a Spring test context.
+   *
+   * @param registry the registry of {@code @DynamicPropertySource}
+   */
+  public static void registerApplicationConnection(DynamicPropertyRegistry registry) {
+    start();
+    registry.add("spring.mongodb.uri", MongoTestSupport::applicationConnectionString);
+  }
+
+  /**
+   * Connects an application context as the maintenance tool, with role {@code veraMaintenance} of
+   * {@code deploy/mongodb/maintenance-role.js}.
+   *
+   * @param registry the properties of the test context
+   */
+  public static void registerMaintenanceConnection(DynamicPropertyRegistry registry) {
+    start();
+    registry.add(
+        "spring.mongodb.uri",
+        () -> connectionString("vera_maintenance", MAINTENANCE_PASSWORD, DATABASE));
+  }
+
+  /**
+   * Returns the connection string of the application user with the restricted role.
+   *
+   * @return connection string to database {@value #DATABASE}
+   */
+  public static String applicationConnectionString() {
+    start();
+    return connectionString("vera_app", APP_PASSWORD, DATABASE);
+  }
+
+  /**
+   * Opens a client with administrator rights, for test setup and inspection only.
+   *
+   * @return a new client; the caller closes it
+   */
+  public static MongoClient openAdministratorClient() {
+    start();
+    return MongoClients.create(connectionString("root", ROOT_PASSWORD, "admin"));
+  }
+
+  /**
+   * Removes all documents of the application database, including append-only collections, so each
+   * test starts from an empty database. Collections and their indexes stay, as in production, where
+   * the application creates indexes once at start.
+   */
+  public static void resetDatabase() {
+    try (MongoClient client = openAdministratorClient()) {
+      MongoDatabase database = client.getDatabase(DATABASE);
+      for (String name : database.listCollectionNames()) {
+        if (!name.startsWith("system.")) {
+          database.getCollection(name).deleteMany(new Document());
+        }
+      }
+    }
+  }
+
+  /**
+   * Builds a connection string to the mapped port.
+   *
+   * @param user the database user
+   * @param password the user's password
+   * @param authenticationDatabase database that holds the user
+   * @return the connection string with direct connection to the single node
+   */
+  private static String connectionString(
+      String user, String password, String authenticationDatabase) {
+    return "mongodb://%s:%s@%s:%d/%s?authSource=%s&directConnection=true"
+        .formatted(
+            user,
+            password,
+            CONTAINER.getHost(),
+            CONTAINER.getMappedPort(PORT),
+            DATABASE,
+            authenticationDatabase);
+  }
+
+  /**
+   * Configures the container like the {@code mongodb} service in {@code compose.yaml}.
+   *
+   * @return the container, not yet started
+   */
+  @SuppressWarnings("resource") // Closed by the Testcontainers resource reaper after the run.
+  private static GenericContainer<?> createContainer() {
+    return new GenericContainer<>(IMAGE)
+        .withExposedPorts(PORT)
+        .withEnv("MONGO_INITDB_ROOT_USERNAME", "root")
+        .withEnv("MONGO_INITDB_ROOT_PASSWORD", ROOT_PASSWORD)
+        .withEnv("MONGO_APP_PASSWORD", APP_PASSWORD)
+        .withEnv("MONGO_MAINTENANCE_PASSWORD", MAINTENANCE_PASSWORD)
+        .withCopyFileToContainer(
+            MountableFile.forHostPath(SCRIPTS.resolve("entrypoint.sh"), 0755),
+            "/deploy/mongodb/entrypoint.sh")
+        .withCopyFileToContainer(
+            MountableFile.forHostPath(SCRIPTS.resolve("init-replica-set.js")),
+            "/deploy/mongodb/init-replica-set.js")
+        .withCopyFileToContainer(
+            MountableFile.forHostPath(SCRIPTS.resolve("app-role.js")),
+            "/deploy/mongodb/app-role.js")
+        .withCopyFileToContainer(
+            MountableFile.forHostPath(SCRIPTS.resolve("maintenance-role.js")),
+            "/deploy/mongodb/maintenance-role.js")
+        .withCreateContainerCmdModifier(
+            command -> command.withEntrypoint("/bin/bash", "/deploy/mongodb/entrypoint.sh"))
+        .withCommand("mongod", "--replSet", "rs0", "--keyFile", "/data/keyfile", "--bind_ip_all")
+        .waitingFor(Wait.forLogMessage(".*Waiting for connections.*", 2))
+        .withStartupTimeout(SETUP_TIMEOUT);
+  }
+
+  /**
+   * Runs {@code init-replica-set.js} until it reports a writable primary with the role in place, as
+   * the health check in {@code compose.yaml} does.
+   */
+  private static void awaitReplicaSetAndRole() {
+    Instant deadline = Instant.now().plus(SETUP_TIMEOUT);
+    String lastOutput = "";
+    while (Instant.now().isBefore(deadline)) {
+      ExecResult result = runSetupScript();
+      if (result.getExitCode() == 0) {
+        return;
+      }
+      lastOutput = result.getStdout() + result.getStderr();
+      sleep(POLL_INTERVAL);
+    }
+    throw new IllegalStateException("MongoDB replica set not ready: " + lastOutput);
+  }
+
+  /**
+   * Executes the setup script once inside the container as administrator.
+   *
+   * @return the result of mongosh
+   */
+  private static ExecResult runSetupScript() {
+    try {
+      return CONTAINER.execInContainer(
+          "mongosh",
+          "--quiet",
+          "--norc",
+          "mongodb://root:%s@localhost:%d/admin?directConnection=true"
+              .formatted(ROOT_PASSWORD, PORT),
+          "--file",
+          "/deploy/mongodb/init-replica-set.js");
+    } catch (IOException e) {
+      throw new IllegalStateException("mongosh could not be executed", e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("Interrupted while setting up MongoDB", e);
+    }
+  }
+
+  /**
+   * Waits between two attempts.
+   *
+   * @param duration time to wait
+   */
+  private static void sleep(Duration duration) {
+    try {
+      Thread.sleep(duration);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("Interrupted while setting up MongoDB", e);
+    }
+  }
+
+  /**
+   * Creates a random password for one test run.
+   *
+   * @return hexadecimal password
+   */
+  private static String randomPassword() {
+    byte[] bytes = new byte[PASSWORD_BYTES];
+    new SecureRandom().nextBytes(bytes);
+    return HexFormat.of().formatHex(bytes);
+  }
+}

@@ -1,0 +1,68 @@
+package de.vera.next.mandate.internal;
+
+import org.springframework.context.SmartLifecycle;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.stereotype.Component;
+
+/**
+ * Creates the indexes of data-model.md: mandates at start, before requests are accepted.
+ *
+ * <p>Unique mandate number (FR-020) and unique creation request per trusted person (FR-021);
+ * further indexes for the list and the archiving.
+ */
+@Component
+class MandateIndexes implements SmartLifecycle {
+
+  private final MongoTemplate mongo;
+  private volatile boolean running;
+
+  /**
+   * Creates the component.
+   *
+   * @param mongo the template
+   */
+  MandateIndexes(MongoTemplate mongo) {
+    this.mongo = mongo;
+  }
+
+  /** Creates the indexes; existing ones are kept. */
+  @Override
+  public void start() {
+    var indexes = mongo.indexOps(MandateRepository.COLLECTION);
+    indexes.createIndex(new Index().on("mandateNumber", Sort.Direction.ASC).unique());
+    indexes.createIndex(
+        new Index()
+            .on("ownerId", Sort.Direction.ASC)
+            .on("creationRequestId", Sort.Direction.ASC)
+            .unique());
+    indexes.createIndex(
+        new Index()
+            .on("ownerId", Sort.Direction.ASC)
+            .on("status", Sort.Direction.ASC)
+            .on("mandateNumber", Sort.Direction.ASC));
+    indexes.createIndex(
+        new Index().on("status", Sort.Direction.ASC).on("termination.endsOn", Sort.Direction.ASC));
+    if (!mongo.collectionExists(MandateNumberAllocator.COLLECTION)) {
+      mongo.createCollection(MandateNumberAllocator.COLLECTION);
+    }
+    running = true;
+  }
+
+  /** Nothing to stop. */
+  @Override
+  public void stop() {
+    running = false;
+  }
+
+  /**
+   * Tells whether the indexes were created.
+   *
+   * @return true after start
+   */
+  @Override
+  public boolean isRunning() {
+    return running;
+  }
+}

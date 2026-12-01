@@ -1,0 +1,285 @@
+/**
+ * Tests of the creation form (tasks.md T061; contracts/ui.md: Formulare; FR-016, FR-021, FR-022,
+ * FR-032, FR-070).
+ */
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubServer, type StubAnswer } from '../../test/session';
+import { MandateCreatePage } from './MandateCreatePage';
+import { SUM_FIELDS, SUM_LABELS } from './mandateFormValues';
+
+/** Answer of a successful creation. */
+const CREATED: StubAnswer = { status: 201, body: { id: 'AAAAAAAAAAAAAAAAAAAAAA' } };
+
+/**
+ * Renders the creation page with a router.
+ *
+ * @returns the router
+ */
+function renderPage(): ReturnType<typeof createMemoryRouter> {
+  const router = createMemoryRouter(
+    [
+      { path: '/mandate/neu', element: <MandateCreatePage /> },
+      { path: '/mandate/:id', element: <h1>Mandat</h1> },
+    ],
+    { initialEntries: ['/mandate/neu'] },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+/**
+ * Finds a field by its label without the required marker.
+ *
+ * @param label the label
+ * @returns the field
+ */
+function field(label: string): HTMLElement {
+  return screen.getByLabelText(new RegExp(`^${label}( \\*)?$`));
+}
+
+/**
+ * Types a value into a field.
+ *
+ * @param label the label
+ * @param value the value
+ */
+function fill(label: string, value: string): void {
+  fireEvent.change(field(label), { target: { value } });
+}
+
+/** Fills every required field validly. */
+function fillRequired(): void {
+  fill('Name', 'Erika Mustermann');
+  fill('Straße', 'Musterweg');
+  fill('Hausnummer', '12a');
+  fill('Postleitzahl', '80331');
+  fill('Ort', 'München');
+  fill('Kontoinhaber', 'Erika Mustermann');
+  fill('IBAN', 'de89 3704 0044 0532 0130 00');
+  fill('Gültig ab', '2026-01-01');
+  for (const sum of SUM_FIELDS) {
+    fill(SUM_LABELS[sum], '0');
+  }
+}
+
+/**
+ * Body of the last creation request.
+ *
+ * @param requests the recorded requests
+ * @returns the body
+ */
+function lastCreation(requests: readonly { call: string; body: unknown }[]): {
+  creationRequestId: string;
+  content: Record<string, unknown> & {
+    bankAccount: { iban: string } | null;
+    insuredSums: Record<string, string>;
+  };
+} {
+  const creations = requests.filter((r) => r.call === 'POST /api/mandates');
+  return creations[creations.length - 1]?.body as ReturnType<typeof lastCreation>;
+}
+
+describe('MandateCreatePage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('kennzeichnet Pflichtfelder', () => {
+    stubServer({});
+    renderPage();
+
+    for (const label of ['Name', 'Straße', 'Hausnummer', 'Postleitzahl', 'Ort', 'Gültig ab']) {
+      expect(screen.getByLabelText(`${label} *`)).toBeInTheDocument();
+    }
+    expect(screen.getByLabelText('Erntewert *')).toBeInTheDocument();
+    expect(screen.getByLabelText('Telefon')).toBeInTheDocument();
+  });
+
+  it('fordert keine Speicherung zur Vervollständigung an', () => {
+    stubServer({});
+    const { container } = render(
+      <RouterProvider
+        router={createMemoryRouter([{ path: '/', element: <MandateCreatePage /> }])}
+      />,
+    );
+
+    expect(container.querySelector('form')).toHaveAttribute('autocomplete', 'off');
+    const controls = container.querySelectorAll('input:not([type=radio]), textarea, select');
+    expect(controls.length).toBeGreaterThan(20);
+    for (const control of controls) {
+      expect(control).toHaveAttribute('autocomplete', 'off');
+    }
+  });
+
+  it('stellt Einzugsermächtigung auf Ja mit Bankfeldern, bei Nein ohne', async () => {
+    stubServer({});
+    renderPage();
+
+    expect(screen.getByRole('radio', { name: 'Ja' })).toBeChecked();
+    expect(field('IBAN')).toBeVisible();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Nein' }));
+
+    expect(screen.queryByLabelText(/^IBAN/)).toBeNull();
+    expect(screen.queryByLabelText(/^Kontoinhaber/)).toBeNull();
+  });
+
+  it('sendet Beträge, IBAN und leere Felder im Format der API', async () => {
+    const requests = stubServer({ 'POST /api/mandates': CREATED });
+    renderPage();
+    fillRequired();
+    fill('Erntewert', '1.234,5');
+    await userEvent.selectOptions(field('Optierend'), 'Ja');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    await waitFor(() => {
+      expect(lastCreation(requests)).toBeDefined();
+    });
+    const { content } = lastCreation(requests);
+    expect(content.insuredSums.harvestValue).toBe('1234.50');
+    expect(content.insuredSums.deadStock).toBe('0.00');
+    expect(content.bankAccount?.iban).toBe('DE89370400440532013000');
+    expect(content.memberSince).toBeNull();
+    expect(content.vatDeductible).toBe(true);
+    expect((content.policyholder as { contact: unknown }).contact).toBeNull();
+  });
+
+  it('sendet ohne Einzugsermächtigung keine Bankverbindung', async () => {
+    const requests = stubServer({ 'POST /api/mandates': CREATED });
+    renderPage();
+    fillRequired();
+    await userEvent.click(screen.getByRole('radio', { name: 'Nein' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    await waitFor(() => {
+      expect(lastCreation(requests)).toBeDefined();
+    });
+    expect(lastCreation(requests).content.bankAccount).toBeNull();
+    expect(lastCreation(requests).content.directDebit).toBe(false);
+  });
+
+  it('weist mehrdeutige Beträge vor dem Senden ab', async () => {
+    const requests = stubServer({ 'POST /api/mandates': CREATED });
+    renderPage();
+    fillRequired();
+    fill('Lebendes Inventar', '1.23');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    expect(await screen.findByText(/Der Betrag ist mehrdeutig/)).toBeVisible();
+    expect(field('Lebendes Inventar')).toHaveAttribute('aria-invalid', 'true');
+    expect(requests.filter((r) => r.call === 'POST /api/mandates')).toHaveLength(0);
+  });
+
+  it('zeigt Feldfehler des Servers am Feld; Eingaben bleiben', async () => {
+    stubServer({
+      'POST /api/mandates': {
+        status: 422,
+        body: {
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'bankAccount.iban', code: 'INVALID_CHECKSUM' }],
+        },
+      },
+    });
+    renderPage();
+    fillRequired();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    const message = await screen.findByText(/Die Prüfziffer der IBAN stimmt nicht/);
+    const iban = field('IBAN');
+    expect(iban.getAttribute('aria-describedby')).toContain(message.id);
+    expect(iban).toHaveAttribute('aria-invalid', 'true');
+    expect(iban).toHaveValue('de89 3704 0044 0532 0130 00');
+    expect(field('Name')).toHaveValue('Erika Mustermann');
+    expect(screen.getByRole('alert')).toHaveTextContent('Es wurde nichts gespeichert.');
+  });
+
+  it('sperrt die Schaltfläche während des Sendens', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined)),
+    );
+    renderPage();
+    fillRequired();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    expect(screen.getByRole('button', { name: 'Mandat anlegen' })).toBeDisabled();
+  });
+
+  it('verwendet je geöffnetem Formular eine eigene creationRequestId', async () => {
+    const requests = stubServer({
+      'POST /api/mandates': { status: 429, body: { status: 429, code: 'USAGE_LIMIT_EXCEEDED' } },
+    });
+    const first = renderPage();
+    fillRequired();
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+    await screen.findByText(/bereits 10 Mandate angelegt/);
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+    await waitFor(() => {
+      expect(requests.filter((r) => r.call === 'POST /api/mandates')).toHaveLength(2);
+    });
+    const [a, b] = requests.filter((r) => r.call === 'POST /api/mandates');
+    first.dispose();
+    document.body.replaceChildren();
+
+    renderPage();
+    fillRequired();
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+    await waitFor(() => {
+      expect(requests.filter((r) => r.call === 'POST /api/mandates')).toHaveLength(3);
+    });
+
+    const ids = requests
+      .filter((r) => r.call === 'POST /api/mandates')
+      .map((r) => (r.body as { creationRequestId: string }).creationRequestId);
+    expect((a?.body as { creationRequestId: string }).creationRequestId).toBe(
+      (b?.body as { creationRequestId: string }).creationRequestId,
+    );
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('öffnet nach dem Speichern das neue Mandat', async () => {
+    stubServer({ 'POST /api/mandates': CREATED });
+    const router = renderPage();
+    fillRequired();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mandate/AAAAAAAAAAAAAAAAAAAAAA');
+    });
+  });
+
+  it('verweist bei abweichendem Inhalt auf das bereits gespeicherte Mandat', async () => {
+    stubServer({
+      'POST /api/mandates': {
+        status: 409,
+        body: { status: 409, code: 'ALREADY_CREATED', mandateId: 'BBBBBBBBBBBBBBBBBBBBBB' },
+      },
+    });
+    renderPage();
+    fillRequired();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    expect(
+      await screen.findByRole('link', { name: 'Gespeichertes Mandat öffnen' }),
+    ).toHaveAttribute('href', '/mandate/BBBBBBBBBBBBBBBBBBBBBB');
+  });
+
+  it('weist auf die Unveränderlichkeit von „Unterlagen ausgehändigt am“ hin', () => {
+    stubServer({});
+    renderPage();
+
+    expect(field('Unterlagen ausgehändigt am')).toHaveAccessibleDescription(/nicht mehr änderbar/);
+  });
+});

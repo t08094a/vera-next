@@ -1,0 +1,118 @@
+# Modulverträge
+
+Basispaket `de.vera.next`. Jedes Modul veröffentlicht nur die Typen in seinem Wurzelpaket;
+alles unter `internal` ist privat. `ApplicationModules.verify()` prüft das in der CI.
+
+## Abhängigkeiten (azyklisch)
+
+| Modul | darf nutzen | Verantwortung | eigene Daten |
+|-------|-------------|---------------|--------------|
+| `shared` | – | kleine, stabile Grundtypen | – |
+| `protection` | `shared` | Ver- und Entschlüsselung | Schlüsselsatz (Konfiguration) |
+| `audit` | `shared`, `protection` | Änderungsprotokoll, Sicherheitsereignisse | `change_log`, `security_events` |
+| `identity` | `shared`, `audit` | Konten, Anmeldung, Passkeys, Sitzungen, Zugriffsregeln | `accounts`, `passkeys`, `login_throttles`, `known_devices`, `sessions` |
+| `mandate` | `shared`, `protection`, `audit` | Mandate | `mandates`, `sequences` |
+| `web` | `shared`, `audit` | Fehlerantworten, Sicherheitsheader, Korrelations-ID, Mengenbegrenzung | `usage_limits` |
+| `maintenance` | `shared`, `identity`, `mandate`, `audit` | Wartungswerkzeug des Betreibers ohne Web-Server (FR-046, FR-055) | – |
+
+`mandate` und `identity` kennen sich nicht. Beide nutzen den Principal-Typ aus `shared`.
+
+## `shared`
+
+- `UserId`
+- `AuthenticatedUser { UserId id(); }`
+- `Authorities`: Konstanten für Rolle `TRUSTED_PERSON` (Vertrauensperson) und die Anmeldefaktoren
+- Fachliche Ausnahmen: `ResourceNotAccessibleException`, `StateConflictException(code)` bzw.
+  `StateConflictException(code, mandateId)` (z. B. `ALREADY_CREATED`),
+  `ValidationFailedException(errors)` (→ 422)
+
+## `protection`
+
+```text
+DataProtector
+  WrappedDataKey newDataKey()          // je Mandat, mit dem Schlüssel der Organisation verschlüsselt (R20)
+  byte[] encrypt(byte[] plaintext, WrappedDataKey key, ProtectionContext context)
+  byte[] decrypt(byte[] ciphertext, WrappedDataKey key, ProtectionContext context)   // Fehler bei falschem Kontext
+ProtectionContext(String dataType, String documentId)
+```
+
+## `audit`
+
+```text
+ChangeLog
+  void record(ChangeRecord record)   // nur innerhalb einer laufenden Transaktion (MANDATORY)
+ChangeRecord(ChangeActor actor,          // Benutzer oder SYSTEM
+             String subjectType, String subjectId, ChangeAction action,   // subjectId = Mandats-ID (Base64url)
+             List<FieldChange> changes, WrappedDataKey valueKey,
+             Map<String, String> details, Instant occurredAt)   // details nur bei OBJECTED
+FieldChange(String field, String oldValue, String newValue)       // toString() ohne Werte; bei DELETED/OBJECTED ohne Werte
+
+ChangeLogMaintenance                 // nur Wartungswerkzeug, Rolle veraMaintenance (FR-046)
+  int reencryptValues(String subjectId, WrappedDataKey from, WrappedDataKey to)   // MANDATORY, mit Gleichheitsprüfung
+
+SecurityEventLog
+  void record(SecurityEvent event)   // eigene Schreiboperation, übersteht Rollbacks;
+                                     // wirft SecurityEventNotRecordedException
+```
+
+- Schlägt `record` im Änderungsprotokoll fehl, wird die fachliche Transaktion verworfen.
+- Kann eine erfolgreiche Anmeldung nicht protokolliert werden, wird sie verweigert. Abweisungen
+  bleiben bestehen; der Ausfall erscheint im technischen Log.
+- `mandate` meldet Lesezugriffe (`MANDATE_LIST_READ`, `MANDATE_READ`) über `SecurityEventLog`,
+  bevor Daten ausgegeben werden; schlägt das fehl, endet die Anfrage mit einem Fehler.
+
+## `identity`
+
+```text
+AccountProvisioning
+  UserId provision(String username, char[] startPassword, Instant setupDeadline)   // ≤ 7 Tage
+
+SessionTermination                                   // Betreiberwartung (FR-055)
+  int terminateFor(String username)                  // beendet alle Sitzungen des Kontos, vergisst ihre Geräte
+  int terminateAll()                                 // beendet alle Sitzungen, vergisst alle Geräte
+```
+
+`AccountProvisioning` dient nur dem Testdaten-Aufbau (Quellsatz `localDev`, nicht im
+Produktivartefakt) und Tests. `SessionTermination` nutzt das Wartungswerkzeug des Betreibers.
+Für beides gibt es bewusst keinen HTTP-Endpunkt.
+
+Zugriffsregel: `/api/auth/**`, `/api/account/**`, `/webauthn/**` und `/login/webauthn` gemäß [openapi.yaml](openapi.yaml); jede andere `/api/**`-Anfrage
+verlangt Rolle `TRUSTED_PERSON` **und** beide Faktoren; alles nicht ausdrücklich Erlaubte wird
+verweigert. `mandate` prüft Rolle und Zuständigkeit zusätzlich selbst am Service.
+
+## `web`
+
+```text
+UsageLimiter                                       // FR-056
+  void consume(UserId user, UsageKind kind)        // wirft bei überschrittener Grenze
+  void requireAvailable(UserId user, UsageKind kind) // prüft ohne zu zählen; wirft an der Grenze
+```
+
+Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Löschung und Widerspruch rufen `consume` innerhalb ihrer Transaktion auf; speichert
+nichts, zählt nichts. Die Anlage ruft vorher `requireAvailable` auf, damit eine abgewiesene Anlage keine
+Mandatsnummer verbraucht (research R8). Die Schnittstelle liegt in `shared`, die Umsetzung in `web`.
+
+## `mandate`
+
+```text
+MandateKeyMaintenance                // nur Wartungswerkzeug (FR-046)
+  Report reencryptAll()              // neuer Datenschlüssel je Mandat, Inhalt und Protokollwerte neu verschlüsselt
+```
+
+Sonst keine Java-API für andere Module; fachlicher Zugang nur über HTTP. Jeder Datenzugriff filtert nach
+`ownerId` des angemeldeten Benutzers. Gelöscht werden nur Fehlanlagen und widersprochene Mandate durch
+Entfernen von Inhalt und Mandatsschlüssel (FR-066 bis FR-068, R20). Ein
+zeitgesteuerter Lauf im Modul speichert fällige Archivierungen (FR-065).
+
+## Ereignisse
+
+Keine Domain-Ereignisse in diesem Feature.
+
+## `maintenance`
+
+Eigener Einstiegspunkt `MaintenanceApplication` ohne Web-Server und ohne Archivierungslauf, mit
+der Datenbankrolle `veraMaintenance` (`deploy/mongodb/maintenance-role.js`; erbt die Rechte der
+Anwendung und darf zusätzlich `change_log` ändern). Befehle: `sessions --user NAME`,
+`sessions --all`, `reencrypt`. Jede Durchführung wird als Sicherheitsereignis ohne Benutzer
+protokolliert (`SESSIONS_TERMINATED`, `KEY_MAINTENANCE_PERFORMED`). Der Befehlsläufer existiert
+nur, wenn ein Befehl gesetzt ist, also nie in der Webanwendung.
