@@ -109,8 +109,15 @@ class InvitationRepositoryIT extends IdentityIntegrationTest {
 
     long open = mongo.getCollection("invitations").countDocuments(new Document("status", "OPEN"));
     assertThat(open).isLessThanOrEqualTo(20);
+    long created = 0;
+    for (Future<Boolean> result : results) {
+      created += Boolean.TRUE.equals(result.get()) ? 1 : 0;
+    }
+    assertThat(18 + created).isEqualTo(open);
+    for (int seed = 300; open < 20; seed++, open++) {
+      assertThat(invitations.createIfFewerThan(invitation(), hash(seed), 20)).isTrue();
+    }
     assertThat(invitations.createIfFewerThan(invitation(), hash(200), 20)).isFalse();
-    assertThat(results).isNotEmpty();
   }
 
   /** Expired codes are marked by the job; the note is removed. */

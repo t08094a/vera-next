@@ -186,6 +186,37 @@ public final class LoginBrowser {
     return sendAssertion(lastAssertion);
   }
 
+  /**
+   * Renewed login with password and passkey, as needed before changes that create access (FR-051;
+   * 002 FR-001, FR-016, FR-023).
+   *
+   * @param password the own password
+   * @param passkey the registered passkey
+   * @throws Exception if a request fails
+   */
+  public void reauthenticate(String password, SoftwarePasskey passkey) throws Exception {
+    MvcResult result =
+        send(
+            post("/api/account/reauthentication")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    JSON.writeValueAsString(JSON.createObjectNode().put("password", password))));
+    assertThat(result.getResponse().getStatus()).isEqualTo(HttpStatus.OK.value());
+    assertThat(loginWithPasskey(passkey, true, false)).isEqualTo(HttpStatus.OK.value());
+  }
+
+  /**
+   * Sends a JSON body with CSRF token.
+   *
+   * @param request the request without body
+   * @param json the body
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  public MvcResult sendJson(MockHttpServletRequestBuilder request, String json) throws Exception {
+    return send(request.contentType(MediaType.APPLICATION_JSON).content(json));
+  }
+
   /** The last passkey answer sent, to test replays. */
   private @Nullable String lastAssertion;
 

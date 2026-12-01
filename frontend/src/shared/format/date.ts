@@ -20,3 +20,17 @@ export function formatDate(iso: string): string {
   }
   return `${match[3] ?? ''}.${match[2] ?? ''}.${match[1] ?? ''}`;
 }
+
+/**
+ * Formats a time in German.
+ *
+ * @param iso the time of the server
+ * @returns date and time in Europe/Berlin
+ */
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('de-DE', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Europe/Berlin',
+  }).format(new Date(iso));
+}

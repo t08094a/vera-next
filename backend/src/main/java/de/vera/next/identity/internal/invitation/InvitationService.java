@@ -1,0 +1,189 @@
+package de.vera.next.identity.internal.invitation;
+
+import de.vera.next.audit.SecurityEventType;
+import de.vera.next.identity.internal.Account;
+import de.vera.next.identity.internal.AccountRepository;
+import de.vera.next.identity.internal.IdentityProblems;
+import de.vera.next.identity.internal.Reauthentication;
+import de.vera.next.identity.internal.SecurityEvents;
+import de.vera.next.shared.ResourceNotAccessibleException;
+import de.vera.next.shared.StateConflictException;
+import de.vera.next.shared.UsageKind;
+import de.vera.next.shared.UsageLimiter;
+import de.vera.next.shared.UserId;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+/**
+ * Invitation codes of administrators (002 US1; FR-001 to FR-007, FR-021).
+ *
+ * <p>Security assumptions: the filter chain lets only approved administrators with both factors
+ * call these operations (research R7); creating a code additionally needs a renewed login of at
+ * most 5 minutes, because it creates access (FR-001). The note was validated at the module boundary
+ * (data-model.md: Validierungsregeln {@code note}). The value of a code leaves the server only in
+ * the answer to its creation and is never stored or recorded (FR-003, FR-021).
+ */
+@Service
+public class InvitationService {
+
+  /** Validity of an invitation code (FR-005). */
+  static final Duration VALIDITY = Duration.ofDays(7);
+
+  /** Largest number of open invitation codes (FR-007). */
+  static final int MAX_OPEN = 20;
+
+  private final InvitationRepository invitations;
+  private final InvitationCodes codes;
+  private final UsageLimiter limiter;
+  private final AccountRepository accounts;
+  private final SecurityEvents events;
+  private final Clock clock;
+
+  /**
+   * Creates the service.
+   *
+   * @param invitations storage of the codes
+   * @param codes generation and hash of codes
+   * @param limiter daily limit per administrator
+   * @param accounts the accounts, for user names of administrators
+   * @param events security events
+   * @param clock time source
+   */
+  InvitationService(
+      InvitationRepository invitations,
+      InvitationCodes codes,
+      UsageLimiter limiter,
+      AccountRepository accounts,
+      SecurityEvents events,
+      Clock clock) {
+    this.invitations = invitations;
+    this.codes = codes;
+    this.limiter = limiter;
+    this.accounts = accounts;
+    this.events = events;
+    this.clock = clock;
+  }
+
+  /**
+   * Creates an invitation code; the value is only in this answer.
+   *
+   * @param note the validated note of the administrator
+   * @param request the request
+   * @return 201 with the code, 403 without renewed login, 409 with 20 open codes; 429 is thrown by
+   *     the limiter
+   */
+  public ResponseEntity<Map<String, Object>> create(String note, HttpServletRequest request) {
+    Instant now = clock.instant();
+    if (!Reauthentication.valid(request, now)) {
+      return IdentityProblems.answer(HttpStatus.FORBIDDEN, "REAUTHENTICATION_REQUIRED");
+    }
+    UserId admin = CurrentUser.id();
+    limiter.requireAvailable(admin, UsageKind.INVITATION_CREATE);
+    if (invitations.listOpen(now).size() >= MAX_OPEN) {
+      throw new StateConflictException("TOO_MANY_OPEN_INVITATIONS");
+    }
+    String code = codes.generate();
+    Invitation invitation =
+        Invitation.open(
+            UUID.randomUUID(), InvitationKind.INVITATION, note, admin, now, now.plus(VALIDITY));
+    events.require(
+        SecurityEventType.INVITATION_CREATED,
+        admin,
+        List.of(invitation.id().toString()),
+        Map.of(),
+        null,
+        request);
+    if (!invitations.createIfFewerThan(
+        invitation, codes.hash(InvitationCodes.withoutSeparators(code)), MAX_OPEN)) {
+      throw new StateConflictException("TOO_MANY_OPEN_INVITATIONS");
+    }
+    limiter.consume(admin, UsageKind.INVITATION_CREATE);
+    Map<String, Object> body = summary(invitation, new HashMap<>());
+    body.put("code", code);
+    return ResponseEntity.status(HttpStatus.CREATED).body(body);
+  }
+
+  /**
+   * Lists the open invitation codes without their values (FR-006).
+   *
+   * @return the codes, newest first
+   */
+  public List<Map<String, Object>> listOpen() {
+    Map<UserId, String> names = new HashMap<>();
+    return invitations.listOpen(clock.instant()).stream()
+        .map(invitation -> summary(invitation, names))
+        .toList();
+  }
+
+  /**
+   * Revokes an open invitation code (FR-005).
+   *
+   * @param id the ID of the code
+   * @param request the request
+   * @throws ResourceNotAccessibleException if there is no such invitation code
+   * @throws StateConflictException {@code NOT_OPEN} if it was used, revoked or has expired
+   */
+  public void revoke(UUID id, HttpServletRequest request) {
+    Instant now = clock.instant();
+    Invitation invitation =
+        invitations
+            .findById(id)
+            .filter(found -> found.kind() == InvitationKind.INVITATION)
+            .orElseThrow(ResourceNotAccessibleException::new);
+    if (!invitation.validAt(now)) {
+      throw new StateConflictException("NOT_OPEN");
+    }
+    UserId admin = CurrentUser.id();
+    events.require(
+        SecurityEventType.INVITATION_REVOKED,
+        admin,
+        List.of(id.toString()),
+        Map.of(),
+        null,
+        request);
+    if (!invitations.revoke(id, admin, now)) {
+      throw new StateConflictException("NOT_OPEN");
+    }
+  }
+
+  /**
+   * Builds the summary of a code (contracts/openapi.yaml: InvitationSummary).
+   *
+   * @param invitation the code
+   * @param names cache of user names of administrators
+   * @return the summary
+   */
+  private Map<String, Object> summary(Invitation invitation, Map<UserId, String> names) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("id", invitation.id().toString());
+    body.put("note", invitation.note() == null ? "" : invitation.note());
+    body.put("createdAt", invitation.createdAt().toString());
+    body.put("expiresAt", invitation.expiresAt().toString());
+    UserId creator = invitation.createdBy();
+    body.put(
+        "createdBy",
+        creator == null ? "Betreiber" : names.computeIfAbsent(creator, this::username));
+    return body;
+  }
+
+  /**
+   * Returns the user name of an account.
+   *
+   * @param id the account
+   * @return the user name, or an empty text if the account is gone
+   */
+  private String username(UserId id) {
+    Account account = accounts.findById(id);
+    return account == null ? "" : account.username();
+  }
+}

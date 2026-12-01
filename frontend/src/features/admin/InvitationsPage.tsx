@@ -1,0 +1,226 @@
+/**
+ * Page `/verwaltung/einladungen`: invitation codes of the administrators (002 US1; FR-001 to
+ * FR-007; contracts/ui.md: Verwaltung).
+ *
+ * A created code is shown exactly once and kept only in the state of this page; it is never
+ * written to the browser storage, the URL or the history (FR-003). Creating a code needs a renewed
+ * login (FR-001); revoking asks first.
+ */
+import { useEffect, useId, useState, type SyntheticEvent } from 'react';
+import { useSession } from '../../app/SessionContext';
+import { SessionEndedError } from '../../shared/api/client';
+import { formatDateTime } from '../../shared/format/date';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { Renewal, type RenewalProgress } from '../auth/Renewal';
+import {
+  createInvitation,
+  listOpenInvitations,
+  revokeInvitation,
+  type CreatedInvitation,
+  type InvitationSummary,
+} from './adminApi';
+import { adminProblemText, needsRenewal } from './problems';
+
+/** Longest note (data-model.md: Validierungsregeln note). */
+const MAX_NOTE = 60;
+
+/**
+ * The page of invitation codes.
+ *
+ * @returns the page
+ */
+export function InvitationsPage(): React.JSX.Element {
+  const { state, refresh } = useSession();
+  const noteId = useId();
+  const [renewal, setRenewal] = useState<RenewalProgress>('none');
+  const [open, setOpen] = useState<readonly InvitationSummary[] | undefined>(undefined);
+  const [note, setNote] = useState('');
+  const [created, setCreated] = useState<CreatedInvitation | undefined>(undefined);
+  const [revoking, setRevoking] = useState<InvitationSummary | undefined>(undefined);
+  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [reloads, setReloads] = useState(0);
+  const until = state?.reauthenticatedUntil;
+  const renewed = renewal === 'complete' || (until !== undefined && until !== null);
+
+  useEffect(() => {
+    let active = true;
+    listOpenInvitations().then(
+      (found) => {
+        if (active) {
+          setOpen(found);
+        }
+      },
+      (error: unknown) => {
+        if (active && !(error instanceof SessionEndedError)) {
+          setMessage(adminProblemText(error));
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [reloads]);
+
+  /**
+   * Shows the failure of a request and reloads the list.
+   *
+   * @param error the error
+   */
+  function failed(error: unknown): void {
+    if (error instanceof SessionEndedError) {
+      return;
+    }
+    if (needsRenewal(error)) {
+      setRenewal('none');
+    }
+    setMessage(adminProblemText(error));
+    setReloads((count) => count + 1);
+  }
+
+  /**
+   * Creates a code with the entered note.
+   *
+   * @param event the submit event
+   */
+  async function create(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    setMessage(undefined);
+    try {
+      setCreated(await createInvitation(note.trim()));
+      setNote('');
+      setReloads((count) => count + 1);
+    } catch (error: unknown) {
+      failed(error);
+    }
+  }
+
+  /** Revokes the code the administrator confirmed. */
+  async function revoke(): Promise<void> {
+    const target = revoking;
+    setRevoking(undefined);
+    if (target === undefined) {
+      return;
+    }
+    setMessage(undefined);
+    try {
+      await revokeInvitation(target.id);
+      setMessage(`Der Code „${target.note}“ wurde widerrufen.`);
+      setReloads((count) => count + 1);
+    } catch (error: unknown) {
+      failed(error);
+    }
+  }
+
+  return (
+    <section>
+      <h1>Einladungscodes</h1>
+      {message !== undefined && <p role="status">{message}</p>}
+      {created !== undefined && (
+        <section aria-labelledby="created-title" className="created-code">
+          <h2 id="created-title">Neuer Code für „{created.note}“</h2>
+          <p>
+            <output className="code-display">{created.code}</output>{' '}
+            <button
+              type="button"
+              onClick={() =>
+                void navigator.clipboard.writeText(created.code).catch(() => undefined)
+              }
+            >
+              Kopieren
+            </button>
+          </p>
+          <p>
+            Gültig bis {formatDateTime(created.expiresAt)}. Bitte persönlich oder telefonisch
+            übergeben, nicht per E-Mail. Der Code wird nur jetzt angezeigt.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setCreated(undefined);
+            }}
+          >
+            Code übergeben, schließen
+          </button>
+        </section>
+      )}
+      <Renewal
+        renewal={renewal}
+        until={renewed ? (until ?? undefined) : undefined}
+        purpose="Vor dem Erzeugen eines Codes bitte erneut mit Passwort und Passkey anmelden."
+        onPassword={() => {
+          setRenewal('password');
+        }}
+        onComplete={async () => {
+          setRenewal('complete');
+          await refresh();
+        }}
+      />
+      <form method="post" autoComplete="off" onSubmit={(event) => void create(event)}>
+        <label htmlFor={noteId}>Vermerk zur vorgesehenen Person</label>
+        <input
+          id={noteId}
+          name="note"
+          autoComplete="off"
+          required
+          maxLength={MAX_NOTE}
+          value={note}
+          onChange={(event) => {
+            setNote(event.target.value);
+          }}
+        />
+        <button type="submit" disabled={!renewed}>
+          Neuen Code erzeugen
+        </button>
+      </form>
+      <h2>Offene Codes</h2>
+      {open?.length === 0 && <p>Keine offenen Einladungscodes.</p>}
+      {open?.length !== undefined && open.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Vermerk</th>
+              <th scope="col">Erzeugt</th>
+              <th scope="col">Von</th>
+              <th scope="col">Gültig bis</th>
+              <th scope="col">
+                <span className="visually-hidden">Aktion</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {open.map((invitation) => (
+              <tr key={invitation.id}>
+                <td>{invitation.note}</td>
+                <td>{formatDateTime(invitation.createdAt)}</td>
+                <td>{invitation.createdBy}</td>
+                <td>{formatDateTime(invitation.expiresAt)}</td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRevoking(invitation);
+                    }}
+                  >
+                    Widerrufen
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {revoking !== undefined && (
+        <ConfirmDialog
+          title="Code widerrufen"
+          subject={`Code für „${revoking.note}“, gültig bis ${formatDateTime(revoking.expiresAt)}`}
+          consequences={['Der Code kann danach nicht mehr eingelöst werden.']}
+          confirmLabel="Code widerrufen"
+          onConfirm={() => void revoke()}
+          onCancel={() => {
+            setRevoking(undefined);
+          }}
+        />
+      )}
+    </section>
+  );
+}

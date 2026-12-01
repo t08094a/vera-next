@@ -101,15 +101,15 @@ Story beginnt vor Abschluss dieser Phase.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T023 [P] [US1] Integrationstest `backend/src/test/java/de/vera/next/identity/InvitationIT.java`: Erzeugen mit Vermerk (data-model.md: Validierungsregeln `note`), Wert nur in der 201-Antwort, Liste ohne Wert (FR-006), Widerruf nur `OPEN` (`409 NOT_OPEN`), Tagesgrenze 10 und Bestandsgrenze 20 auch bei gleichzeitiger Erzeugung (FR-007, research R10), erneute Anmeldung nur fürs Erzeugen (FR-001), Ereignisse `INVITATION_CREATED`/`INVITATION_REVOKED` ohne Wert und Vermerk (FR-021), Vorgang unterbleibt ohne Ereignis; Antworten mit dem Codewert tragen `Cache-Control: no-store` (FR-003)
-- [ ] T024 [P] [US1] Frontend-Tests `frontend/src/features/admin/InvitationsPage.test.tsx` (einmalige Anzeige, Kopieren, Liste, Widerruf mit Nachfrage, erneute Anmeldung, leere Liste; der Codewert landet weder in `localStorage`, `sessionStorage`, IndexedDB noch in URL oder Verlauf und ist nach Verlassen der Anzeige nicht mehr im Zustand der Seite (FR-003); contracts/ui.md, Verwaltung)
+- [X] T023 [P] [US1] Integrationstest `backend/src/test/java/de/vera/next/identity/InvitationIT.java`: Erzeugen mit Vermerk (data-model.md: Validierungsregeln `note`), Wert nur in der 201-Antwort, Liste ohne Wert (FR-006), Widerruf nur `OPEN` (`409 NOT_OPEN`), Tagesgrenze 10 und Bestandsgrenze 20 auch bei gleichzeitiger Erzeugung (FR-007, research R10), erneute Anmeldung nur fürs Erzeugen (FR-001), Ereignisse `INVITATION_CREATED`/`INVITATION_REVOKED` ohne Wert und Vermerk (FR-021), Vorgang unterbleibt ohne Ereignis; Antworten mit dem Codewert tragen `Cache-Control: no-store` (FR-003)
+- [X] T024 [P] [US1] Frontend-Tests `frontend/src/features/admin/InvitationsPage.test.tsx` (einmalige Anzeige, Kopieren, Liste, Widerruf mit Nachfrage, erneute Anmeldung, leere Liste; der Codewert landet weder in `localStorage`, `sessionStorage`, IndexedDB noch in URL oder Verlauf und ist nach Verlassen der Anzeige nicht mehr im Zustand der Seite (FR-003); contracts/ui.md, Verwaltung)
 - [ ] T025 [P] [US1] E2E `frontend/e2e/us8-einladung.spec.ts` (US1-Szenarien 1–4)
 
 ### Implementation for User Story 1
 
-- [ ] T026 [US1] `InvitationService` (Erzeugen mit Vermerk nach data-model.md: invitations.note und Validierungsregeln `note`, Grenzen, Liste offener Codes, Widerruf; Vermerk-Löschung bei Widerruf nach Spec FR-004) in `backend/src/main/java/de/vera/next/identity/internal/invitation/InvitationService.java`
-- [ ] T027 [US1] `InvitationController` für `GET/POST /api/admin/invitations`, `POST /api/admin/invitations/{id}/revocation` mit eigenen Eingabetypen (data-model.md: Validierungsregeln `note`, Pfad-IDs, unbekannte Felder) und `Reauthentication.valid` beim Erzeugen in `backend/src/main/java/de/vera/next/identity/internal/invitation/InvitationController.java`
-- [ ] T028 [US1] `frontend/src/features/admin/adminApi.ts` und `frontend/src/features/admin/InvitationsPage.tsx`; Route `/verwaltung/einladungen`
+- [X] T026 [US1] `InvitationService` (Erzeugen mit Vermerk nach data-model.md: invitations.note und Validierungsregeln `note`, Grenzen, Liste offener Codes, Widerruf; Vermerk-Löschung bei Widerruf nach Spec FR-004) in `backend/src/main/java/de/vera/next/identity/internal/invitation/InvitationService.java`
+- [X] T027 [US1] `InvitationController` für `GET/POST /api/admin/invitations`, `POST /api/admin/invitations/{id}/revocation` mit eigenen Eingabetypen (data-model.md: Validierungsregeln `note`, Pfad-IDs, unbekannte Felder) und `Reauthentication.valid` beim Erzeugen in `backend/src/main/java/de/vera/next/identity/internal/invitation/InvitationController.java`
+- [X] T028 [US1] `frontend/src/features/admin/adminApi.ts` und `frontend/src/features/admin/InvitationsPage.tsx`; Route `/verwaltung/einladungen`
 
 **Checkpoint**: Codes lassen sich erzeugen und widerrufen.
 
