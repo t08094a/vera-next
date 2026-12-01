@@ -15,6 +15,7 @@ import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PasskeyEnrollmentPage } from '../features/auth/PasskeyEnrollmentPage';
 import { SecondFactorPage } from '../features/auth/SecondFactorPage';
+import { AwaitingApprovalPage } from '../features/registration/AwaitingApprovalPage';
 import { RegistrationCodePage } from '../features/registration/RegistrationCodePage';
 import { RegistrationPasswordPage } from '../features/registration/RegistrationPasswordPage';
 import { MandateCreatePage } from '../features/mandates/MandateCreatePage';
@@ -128,7 +129,12 @@ const PAGES: readonly PageRoute[] = [
     title: 'Passkey registrieren',
     page: PasskeyEnrollmentPage,
   },
-  { path: '/freigabe-ausstehend', steps: ['AWAITING_APPROVAL'], title: 'Freigabe ausstehend' },
+  {
+    path: '/freigabe-ausstehend',
+    steps: ['AWAITING_APPROVAL'],
+    title: 'Freigabe ausstehend',
+    page: AwaitingApprovalPage,
+  },
   { path: '/mandate', ...TRUSTED, title: 'Meine Mandate', page: MandateListPage },
   { path: '/mandate/neu', ...TRUSTED, title: 'Neues Mandat', page: MandateCreatePage },
   { path: '/mandate/:id', ...TRUSTED, title: 'Mandat', page: MandateDetailPage },
