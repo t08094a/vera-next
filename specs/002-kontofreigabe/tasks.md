@@ -199,14 +199,14 @@ Story beginnt vor Abschluss dieser Phase.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T057 [P] [US4] Integrationstest `backend/src/test/java/de/vera/next/identity/AwaitingApprovalIT.java`: Anmeldung mit beiden Faktoren → `AWAITING_APPROVAL`; jede Mandatsoperation → 403 und `ACCESS_DENIED` (FR-014, SC-003); Passwort, Passkeys, Ersatzcodes und Sitzungen mit erneuter Anmeldung änderbar; nach Freigabe ohne neue Anmeldung `AUTHENTICATED`
-- [ ] T058 [P] [US4] Frontend-Test `frontend/src/features/registration/AwaitingApprovalPage.test.tsx` (Abfrage beim Laden und bei Rückkehr in den Tab)
+- [X] T057 [P] [US4] Integrationstest `backend/src/test/java/de/vera/next/identity/AwaitingApprovalIT.java`: Anmeldung mit beiden Faktoren → `AWAITING_APPROVAL`; jede Mandatsoperation → 403 und `ACCESS_DENIED` (FR-014, SC-003); Passwort, Passkeys, Ersatzcodes und Sitzungen mit erneuter Anmeldung änderbar; nach Freigabe ohne neue Anmeldung `AUTHENTICATED`
+- [X] T058 [P] [US4] Frontend-Test `frontend/src/features/registration/AwaitingApprovalPage.test.tsx` (Abfrage beim Laden und bei Rückkehr in den Tab)
 - [ ] T059 [P] [US4] E2E `frontend/e2e/us11-warten.spec.ts` (US4-Szenarien 1–3)
 
 ### Implementation for User Story 4
 
-- [ ] T060 [US4] `frontend/src/features/registration/AwaitingApprovalPage.tsx`, Route `/freigabe-ausstehend`, `/konto` auch in `AWAITING_APPROVAL` in `frontend/src/app/Router.tsx` und `frontend/src/features/auth/AccountPage.tsx`
-- [ ] T061 [US4] Zugangsverwaltung im Schritt `AWAITING_APPROVAL` freigeben: Passwortwechsel, Passkeys, Ersatzcodes und Sitzungen in `backend/src/main/java/de/vera/next/identity/internal/web/AccountController.java` sowie erneute Anmeldung (Passwort und Passkey) in `backend/src/main/java/de/vera/next/identity/internal/Reauthentication.java` und `LoginStepGuardFilter.java` für diesen Schritt zulassen; Mandatsendpunkte bleiben gesperrt (FR-014)
+- [X] T060 [US4] `frontend/src/features/registration/AwaitingApprovalPage.tsx`, Route `/freigabe-ausstehend`, `/konto` auch in `AWAITING_APPROVAL` in `frontend/src/app/Router.tsx` und `frontend/src/features/auth/AccountPage.tsx`
+- [X] T061 [US4] Zugangsverwaltung im Schritt `AWAITING_APPROVAL` freigeben: Passwortwechsel, Passkeys, Ersatzcodes und Sitzungen in `backend/src/main/java/de/vera/next/identity/internal/web/AccountController.java` sowie erneute Anmeldung (Passwort und Passkey) in `backend/src/main/java/de/vera/next/identity/internal/Reauthentication.java` und `LoginStepGuardFilter.java` für diesen Schritt zulassen; Mandatsendpunkte bleiben gesperrt (FR-014)
 
 **Checkpoint**: Spec-Rahmenbedingung „nichts bearbeiten vor der Freigabe“ ist erfüllt und nachgewiesen.
 

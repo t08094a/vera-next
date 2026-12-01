@@ -120,16 +120,20 @@ public class AccountRepository {
   }
 
   /**
-   * Replaces the password of an active account (FR-049).
+   * Replaces the password of an active account or of one waiting for approval (FR-049; 002 FR-014).
    *
    * @param id the account
    * @param passwordHash the Argon2id hash of the new password
-   * @return true if changed, false if the account is not active
+   * @return true if changed, false if the account is neither active nor waiting for approval
    */
   boolean changePassword(UserId id, String passwordHash) {
     return changed(
         mongo.updateFirst(
-            Query.query(where("_id").is(id.value()).and("status").is(AccountStatus.ACTIVE.name())),
+            Query.query(
+                where("_id")
+                    .is(id.value())
+                    .and("status")
+                    .in(AccountStatus.ACTIVE.name(), AccountStatus.PENDING_APPROVAL.name())),
             new Update().set("passwordHash", passwordHash),
             COLLECTION));
   }

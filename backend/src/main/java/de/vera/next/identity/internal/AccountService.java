@@ -126,7 +126,10 @@ public class AccountService {
     }
     events.require(
         SecurityEventType.PASSWORD_CHANGED, account.id(), SecurityFactor.PASSWORD, request);
-    accounts.changePassword(account.id(), hashing.hash(newPassword));
+    if (!accounts.changePassword(account.id(), hashing.hash(newPassword))) {
+      // The account was locked or rejected meanwhile; report it instead of a false success.
+      return IdentityProblems.answer(HttpStatus.CONFLICT, "NOT_ACTIVE");
+    }
     devices.forgetOthers(account.id(), request);
     logins.renewSessionId(request, response);
     return ResponseEntity.noContent().build();
