@@ -216,7 +216,7 @@ Ein Administrator gibt einem freigeschalteten Konto die Rolle Administrator oder
 
 ## Assumptions
 
-- Dieses Feature setzt auf der Anmeldung aus `001-mandatsverwaltung` auf (Passwort und Passkey, Ersatzcodes, Wartezeiten, Sitzungsregeln) und verwendet deren Regeln für Passwörter und zweiten Faktor unverändert.
+- Abhängigkeit: die umgesetzte Anmeldung aus `001-mandatsverwaltung`; welche ihrer Regeln gelten, legt FR-028 fest.
 - Neue Konten von Vertrauenspersonen entstehen ausschließlich über die Kontoanlage mit Einladungscode; die Bereitstellung neuer Konten mit Startpasswort (001, Annahme „Konten werden außerhalb angelegt …“) entfällt. Für das Zurücksetzen eines bestehenden Kontos (z. B. bei Verlust aller Faktoren) bleiben Startpasswort und Erstanmeldung aus 001 (FR-005) erhalten; das Zurücksetzen selbst ist nicht Teil dieses Features.
 - Den Einrichtungscode übergibt der Betreiber auf sicherem Weg an die Person, die die Anwendung verwalten soll; sie richtet die Instanz zeitnah nach der Bereitstellung ein.
 - Der Administrator übergibt den Code außerhalb der Anwendung auf einem sicheren Weg (z. B. persönlich oder telefonisch) und vergewissert sich vor der Freigabe, dass das Konto der vorgesehenen Person gehört (z. B. durch Rückfrage nach der angezeigten Benutzerkennung).

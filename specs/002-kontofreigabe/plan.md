@@ -48,7 +48,7 @@ mehrere Instanzen ohne lokalen Zustand, Anfragen ≤ 64 KB); Codewert nur einmal
 Antwort; Vermerk nur bis zur Entscheidung gespeichert
 
 **Scale/Scope**: höchstens 20 offene Codes, 10 Codes je Administrator und Tag; wenige
-Administratoren; 3 neue API-Bereiche (10 Operationen), 7 neue Seiten
+Administratoren; 3 neue API-Bereiche (11 Operationen), 7 neue Seiten
 
 ## Threat Model
 

@@ -108,7 +108,7 @@ werden, damit gleichzeitige Vorgänge in einen Schreibkonflikt laufen:
 | `summaryReported` | bool | `INVITATION_INSTANCE_LIMIT_ENDED` schon protokolliert |
 | `rejectedTotal` | int | alle abgewiesenen Code-Eingaben des Fensters (falsch, Wartezeit, Bremse) |
 | `attackReported` | bool | `INVITATION_ATTACK_REPORTABLE` schon protokolliert (ab 10.000) |
-| `expiresAt` | Instant | Fensterende + 1 Tag; TTL |
+| `expiresAt` | Instant | Zeitpunkt des letzten Versuchs + 24 Stunden, bei jedem Versuch neu gesetzt (FR-024); TTL. Die Zusammenfassung nach Fensterende entsteht spätestens rund 2 Stunden nach dem letzten Versuch, also vor dem Löschen |
 
 Grenze: 100 geprüfte falsche Codes je Fenster (FR-022); Abweisungen wegen Wartezeit oder Bremse zählen nicht.
 

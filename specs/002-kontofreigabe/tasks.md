@@ -101,8 +101,8 @@ Story beginnt vor Abschluss dieser Phase.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T023 [P] [US1] Integrationstest `backend/src/test/java/de/vera/next/identity/InvitationIT.java`: Erzeugen mit Vermerk (data-model.md: Validierungsregeln `note`), Wert nur in der 201-Antwort, Liste ohne Wert (FR-006), Widerruf nur `OPEN` (`409 NOT_OPEN`), Tagesgrenze 10 und Bestandsgrenze 20 auch bei gleichzeitiger Erzeugung (FR-007, research R10), erneute Anmeldung nur fürs Erzeugen (FR-001), Ereignisse `INVITATION_CREATED`/`INVITATION_REVOKED` ohne Wert und Vermerk (FR-021), Vorgang unterbleibt ohne Ereignis
-- [ ] T024 [P] [US1] Frontend-Tests `frontend/src/features/admin/InvitationsPage.test.tsx` (einmalige Anzeige, Kopieren, Liste, Widerruf mit Nachfrage, erneute Anmeldung, leere Liste; contracts/ui.md, Verwaltung)
+- [ ] T023 [P] [US1] Integrationstest `backend/src/test/java/de/vera/next/identity/InvitationIT.java`: Erzeugen mit Vermerk (data-model.md: Validierungsregeln `note`), Wert nur in der 201-Antwort, Liste ohne Wert (FR-006), Widerruf nur `OPEN` (`409 NOT_OPEN`), Tagesgrenze 10 und Bestandsgrenze 20 auch bei gleichzeitiger Erzeugung (FR-007, research R10), erneute Anmeldung nur fürs Erzeugen (FR-001), Ereignisse `INVITATION_CREATED`/`INVITATION_REVOKED` ohne Wert und Vermerk (FR-021), Vorgang unterbleibt ohne Ereignis; Antworten mit dem Codewert tragen `Cache-Control: no-store` (FR-003)
+- [ ] T024 [P] [US1] Frontend-Tests `frontend/src/features/admin/InvitationsPage.test.tsx` (einmalige Anzeige, Kopieren, Liste, Widerruf mit Nachfrage, erneute Anmeldung, leere Liste; der Codewert landet weder in `localStorage`, `sessionStorage`, IndexedDB noch in URL oder Verlauf und ist nach Verlassen der Anzeige nicht mehr im Zustand der Seite (FR-003); contracts/ui.md, Verwaltung)
 - [ ] T025 [P] [US1] E2E `frontend/e2e/us8-einladung.spec.ts` (US1-Szenarien 1–4)
 
 ### Implementation for User Story 1
@@ -154,7 +154,7 @@ Story beginnt vor Abschluss dieser Phase.
 
 - [ ] T042 [P] [US5] Integrationstest `backend/src/test/java/de/vera/next/identity/FirstAdministratorSetupIT.java`: Erzeugen nur ohne Administrator, früherer Code ungültig, 24 Stunden (data-model.md: invitations.kind, invitations.expiresAt), Einlösen wie Einladungscode, Abschluss → data-model.md: accounts.status `ACTIVE`, accounts.roles `[ADMINISTRATOR]` ohne Freigabe; danach jeder Einrichtungscode neutral abgewiesen; zwei gleichzeitige Ersteinrichtungen → höchstens ein Administrator (Zähler data-model.md: invitation_counter `admins`); ohne Code keine Kontoanlage auf leerer Instanz (FR-027, SC-001)
 - [ ] T043 [P] [US5] Test `backend/src/test/java/de/vera/next/maintenance/MaintenanceCommandTest.java` und `MaintenanceIT.java` erweitern: `setup-code` gibt den Wert nur auf stdout des Werkzeugs aus, nie über das Logging (research R3), Ereignis `SETUP_CODE_CREATED`, Abbruch bei vorhandenem Administrator
-- [ ] T044 [P] [US5] E2E `frontend/e2e/us12-ersteinrichtung.spec.ts` (leere Datenbank, Code über Hilfsbefehl, US5-Szenarien 1–4)
+- [ ] T044 [P] [US5] E2E `frontend/e2e/us12-ersteinrichtung.spec.ts` (US5-Szenarien 1–4) gegen einen eigenen, frisch gestarteten Stack mit `VERA_SEED=none` und eigenem Port; Hilfsfunktion `frontend/e2e/support/maintenance.ts` ruft das Wartungswerkzeug über `docker compose exec` mit dem Befehl `setup-code` auf (Aufruf wie docs/operations/maintenance.md) und liest den Code aus stdout; Start des Stacks und Aufruf in `frontend/package.json` als Skript `e2e:setup` und im CI-Workflow `.github/workflows/` als eigener Schritt
 
 ### Implementation for User Story 5
 
@@ -239,9 +239,9 @@ Story beginnt vor Abschluss dieser Phase.
 - [ ] T068 [P] Architekturtest in `backend/src/test/java/de/vera/next/architecture/ModuleStructureTest.java`: Controller unter `/api/admin/**` liefern keine Typen aus `mandate` oder `audit.ChangeRecord` (contracts/modules.md, FR-020)
 - [ ] T069 [P] Testdaten im Profil `local`: Administrator `admin.a`, feste Codes aus `VERA_SEED_INVITATION_CODES`, Schalter `VERA_SEED=none` in `backend/src/localDev/java/de/vera/next/identity/localdev/LocalAccountSeeder.java`; Prüfung „nicht im Produktivartefakt“ wie 001-FR-059 in bestehendem Build-Test
 - [ ] T070 [P] Dokumentation: `backend/src/main/java/de/vera/next/identity/README.md` (Daten, Endpunkte, Regeln, Tests), `specs/001-mandatsverwaltung/contracts/modules.md` (Ergänzungen aus contracts/modules.md), `docs/risk-acceptance.md` (Restrisiken T-A2, T-A9, T-A11), `docs/data-retention.md` (Fristen aus FR-005, FR-017, FR-024), `docs/operations/production-readiness.md` (Datenschutzhinweise, Meldeverfahren ab 10.000)
-- [ ] T071 [P] Sicherheitsinventar und ASVS-Nachweis: `docs/operations/security-inventory.md` um neue Sammlungen, Schlüssel und Endpunkte ergänzen; in `specs/002-kontofreigabe/asvs-level2.md` Nummern gegen ASVS 5.0.0 bestätigen und je Zeile den Test nennen
+- [ ] T071 [P] Sicherheitsinventar und ASVS-Nachweis: `docs/operations/security-inventory.md` um neue Sammlungen, Schlüssel und Endpunkte ergänzen; in `specs/002-kontofreigabe/asvs-level2.md` Nummern gegen ASVS 5.0.0 bestätigen und je Zeile den Test nennen; Rechnung zu SC-001 (≤ 100 geprüfte Versuche je Stunde × 8.760 Stunden × 20 / 31¹² ≈ 2 · 10⁻¹¹ < 10⁻⁹) als Nachweis aufnehmen
 - [ ] T072 Ausdrückliche Sicherheitsprüfung (Constitution, Änderungen an Authentifizierung und Autorisierung) gegen `specs/002-kontofreigabe/checklists/security.md` und plan.md §Threat Model; Ergebnis in `specs/002-kontofreigabe/security-review.md`
-- [ ] T073 `./gradlew -p backend check`, `npm --prefix frontend run check`, `npm --prefix frontend run e2e` und die manuelle Abnahme aus `specs/002-kontofreigabe/quickstart.md` durchlaufen; je Schritt den abdeckenden Test in quickstart.md eintragen
+- [ ] T073 `./gradlew -p backend check`, `npm --prefix frontend run check`, `npm --prefix frontend run e2e` und die manuelle Abnahme aus `specs/002-kontofreigabe/quickstart.md` durchlaufen; je Schritt den abdeckenden Test in quickstart.md eintragen; dabei SC-002 (Code erzeugen < 1 min, Kontoanlage < 10 min) und SC-006 (Ersteinrichtung bis zum ersten Einladungscode < 15 min) mit Uhr messen und die Zeiten in quickstart.md festhalten
 
 ---
 
