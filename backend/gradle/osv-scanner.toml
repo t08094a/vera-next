@@ -1,0 +1,13 @@
+# Accepted findings of OSV-Scanner for gradle/verification-metadata.xml (CI job "SAST, secrets,
+# dependencies, image"). Each entry names exactly one version and is reviewed again by its date.
+
+[[PackageOverrides]]
+name = "com.google.guava:guava"
+version = "33.6.0-jre"
+ecosystem = "Maven"
+effectiveUntil = 2027-03-01
+vulnerability.ignore = true
+reason = """GHSA-xxph-c9ww-hj94 (Java deserialization of CompactHashMap and others). Only on the \
+classpath of google-java-format 2.0.0, which Spotless loads to format our own sources at build \
+time; no deserialization happens there and the version cannot be raised from the build script. \
+Application and other tools use Guava 33.7.2 or later."""

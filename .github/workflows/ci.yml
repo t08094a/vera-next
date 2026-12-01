@@ -83,11 +83,20 @@ jobs:
       - name: Local secrets (invented test data only)
         run: ./gradlew -p backend generateLocalSecrets
       - name: Start database and application
-        run: docker compose --profile app up --build --detach --wait
+        run: |
+          # Each E2E test runs the initial setup with its own account (quickstart.md).
+          VERA_SEED_EXTRA_ACCOUNTS="$(seq -f 'e2e.%02g' 1 60 | paste -sd,)" \
+            docker compose --profile app up --build --detach --wait
+          # The accounts are created after "healthy"; wait for the last one.
+          timeout 120 sh -c 'until docker compose logs app | grep -q "local_test_account_created username=e2e.60"; do sleep 2; done'
       - working-directory: frontend
         run: |
           npm ci --ignore-scripts
           npx --no-install playwright install --with-deps chromium
+          # Start password of the test accounts, generated above; never in the log.
+          E2E_START_PASSWORD="$(grep '^VERA_SEED_START_PASSWORD=' ../.env | cut -d= -f2-)"
+          echo "::add-mask::$E2E_START_PASSWORD"
+          export E2E_START_PASSWORD
           npm run e2e
       - name: Application log on failure
         if: failure()
