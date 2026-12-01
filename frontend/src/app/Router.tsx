@@ -14,6 +14,8 @@ import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PasskeyEnrollmentPage } from '../features/auth/PasskeyEnrollmentPage';
 import { SecondFactorPage } from '../features/auth/SecondFactorPage';
+import { RegistrationCodePage } from '../features/registration/RegistrationCodePage';
+import { RegistrationPasswordPage } from '../features/registration/RegistrationPasswordPage';
 import { MandateCreatePage } from '../features/mandates/MandateCreatePage';
 import { MandateDetailPage } from '../features/mandates/MandateDetailPage';
 import { MandateEditPage } from '../features/mandates/MandateEditPage';
@@ -107,11 +109,17 @@ const PAGES: readonly PageRoute[] = [
     title: 'Zweiter Faktor',
     page: SecondFactorPage,
   },
-  { path: '/konto-anlegen', steps: ['ANONYMOUS'], title: 'Konto mit Einladungscode anlegen' },
+  {
+    path: '/konto-anlegen',
+    steps: ['ANONYMOUS'],
+    title: 'Konto mit Einladungscode anlegen',
+    page: RegistrationCodePage,
+  },
   {
     path: '/konto-anlegen/passwort',
     steps: ['REGISTRATION_PASSWORD'],
     title: 'Eigenes Passwort festlegen',
+    page: RegistrationPasswordPage,
   },
   {
     path: '/konto-anlegen/passkey',
