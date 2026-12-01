@@ -195,7 +195,7 @@ Je (Konto-Schlüssel, Zählweg): Zahl der Fehlversuche und `nextAllowedAt`. Zäh
 `deviceRef` eines bekannten Geräts oder `UNKNOWN`. Der Konto-Schlüssel ist ein Hash der
 Kennung, damit sich unbekannte Kennungen gleich verhalten. Ablauf per TTL 24 Stunden nach dem
 letzten Fehlversuch (FR-003). Während ein Passwort oder Ersatzcode geprüft wird, belegt der
-Versuch den Zählweg (`claimedUntil`, höchstens 10 Sekunden, und `claimToken`); der Ablauf reicht
+Versuch den Zählweg (`claimedUntil`, höchstens 30 Sekunden, und `claimToken`); der Ablauf reicht
 mindestens bis zum Ende der Belegung. Ein Versuch auf einem belegten Zählweg erhält dieselbe
 Antwort wie während einer Wartezeit und wird als `LOGIN_CONCURRENT_ATTEMPT` protokolliert.
 

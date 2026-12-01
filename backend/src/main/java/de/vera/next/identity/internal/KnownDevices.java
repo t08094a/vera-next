@@ -20,6 +20,7 @@ import org.bson.Document;
 import org.bson.types.Binary;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -112,16 +113,24 @@ class KnownDevices {
     if (token == null) {
       token = randomText(TOKEN_BYTES);
     }
-    String randomRef = randomText(REF_BYTES);
-    mongo.insert(
-        new Document("_id", randomRef)
-            .append("tokenHash", new Binary(sha256(token)))
-            .append("userId", user.value())
-            .append("createdAt", Date.from(now))
-            .append("lastSuccessAt", Date.from(now))
-            .append("expireAt", Date.from(now.plus(VALIDITY))),
-        COLLECTION);
-    String ref = randomRef;
+    // Upsert on the unique pair: a record that has expired but is not yet removed by the TTL
+    // index, or one written by a parallel login with the same cookie, is taken over.
+    Document stored =
+        mongo.findAndModify(
+            Query.query(
+                where("tokenHash").is(new Binary(sha256(token))).and("userId").is(user.value())),
+            new Update()
+                .setOnInsert("_id", randomText(REF_BYTES))
+                .set("createdAt", Date.from(now))
+                .set("lastSuccessAt", Date.from(now))
+                .set("expireAt", Date.from(now.plus(VALIDITY))),
+            FindAndModifyOptions.options().upsert(true).returnNew(true),
+            Document.class,
+            COLLECTION);
+    if (stored == null) {
+      throw new IllegalStateException("Upsert of a known device returned nothing");
+    }
+    String ref = stored.getString("_id");
     dropOldest(user);
     setCookie(response, token);
     return ref;

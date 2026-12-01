@@ -23,7 +23,7 @@ public class PasswordHashing {
   private static final int ITERATIONS = 2;
 
   /** Maximum time a request waits for a free hashing slot. */
-  private static final long WAIT_SECONDS = 10;
+  static final long WAIT_SECONDS = 10;
 
   private final Argon2PasswordEncoder encoder =
       new Argon2PasswordEncoder(SALT_BYTES, HASH_BYTES, PARALLELISM, MEMORY_KIB, ITERATIONS);

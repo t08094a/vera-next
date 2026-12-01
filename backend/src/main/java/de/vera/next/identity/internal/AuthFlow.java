@@ -203,7 +203,7 @@ public class AuthFlow {
     try {
       return useRecoveryCode(account, passwordStep, code, request, response);
     } finally {
-      logins.finishSecondFactor(account, request, start);
+      logins.finishSecondFactor(start);
     }
   }
 

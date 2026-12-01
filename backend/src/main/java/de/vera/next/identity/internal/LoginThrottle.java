@@ -30,8 +30,13 @@ public class LoginThrottle {
   /** Longest waiting time. */
   private static final Duration LONGEST_WAIT = Duration.ofMinutes(15);
 
-  /** Longest check of one attempt; a claim not released ends after it. */
-  private static final Duration LONGEST_CHECK = Duration.ofSeconds(10);
+  /**
+   * Longest check of one attempt; a claim not released ends after it. It covers the wait for a free
+   * hashing slot, the hash itself and recording the result, so a claim does not end while its
+   * attempt is still being checked.
+   */
+  private static final Duration LONGEST_CHECK =
+      Duration.ofSeconds(PasswordHashing.WAIT_SECONDS).plusSeconds(20);
 
   /** A counter without failure for this long starts again. */
   private static final Duration RESET_AFTER = Duration.ofHours(24);
@@ -98,26 +103,25 @@ public class LoginThrottle {
     String id = id(accountKey, path);
     String token = UUID.randomUUID().toString();
     if (store.claim(id, token, now, now.plus(LONGEST_CHECK))) {
-      return new Start(token, false);
+      return new Start(accountKey, path, token, false);
     }
     Optional<ThrottleState> state = store.find(id);
     boolean waiting =
         state.isPresent() && !stale(state.get(), now) && state.get().nextAllowedAt().isAfter(now);
-    return new Start(null, waiting);
+    return new Start(accountKey, path, null, waiting);
   }
 
   /**
    * Ends an attempt started with {@link #tryStart}, after its failure or success was recorded. Only
-   * its own claim is released, even if the attempt ran longer than the claim.
+   * its own claim on the path it was started on is released, even if the attempt ran longer than
+   * the claim or the session moved to another path meanwhile.
    *
-   * @param accountKey hash of the entered user name
-   * @param path device reference or {@link #UNKNOWN_DEVICE}
    * @param start the result of {@link #tryStart}
    */
-  public void finish(String accountKey, String path, Start start) {
+  public void finish(Start start) {
     String token = start.token();
     if (token != null) {
-      store.release(id(accountKey, path), token);
+      store.release(id(start.accountKey(), start.path()), token);
     }
   }
 
@@ -155,11 +159,13 @@ public class LoginThrottle {
   /**
    * Result of {@link #tryStart}.
    *
+   * @param accountKey hash of the entered user name
+   * @param path the path the attempt was started on
    * @param token identifies the claim of a started attempt, null if not started
    * @param waiting true if not started because of a waiting time, false if another attempt on the
    *     path is being checked
    */
-  public record Start(@Nullable String token, boolean waiting) {
+  public record Start(String accountKey, String path, @Nullable String token, boolean waiting) {
 
     /**
      * Tells whether the attempt may be checked.

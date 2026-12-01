@@ -88,6 +88,34 @@ class RequestSizeLimitFilterTest {
     assertThat(seenKnown.get().getReader()).isSameAs(seenKnown.get().getReader());
   }
 
+  /**
+   * Stream and reader exclude each other as in the container (servlet specification; review of
+   * 2026-12-01).
+   */
+  @Test
+  @DisplayName("Stream und Reader schließen sich aus")
+  void streamAndReaderExcludeEachOther() throws Exception {
+    AtomicReference<ServletRequest> byStream = new AtomicReference<>();
+    AtomicReference<ServletRequest> byReader = new AtomicReference<>();
+    new RequestSizeLimitFilter()
+        .doFilter(
+            new MockHttpServletRequest("POST", "/api/test/echo"),
+            new MockHttpServletResponse(),
+            (req, res) -> byStream.set(req));
+    new RequestSizeLimitFilter()
+        .doFilter(
+            new MockHttpServletRequest("POST", "/api/test/echo"),
+            new MockHttpServletResponse(),
+            (req, res) -> byReader.set(req));
+
+    byStream.get().getInputStream();
+    byReader.get().getReader();
+
+    assertThatThrownBy(() -> byStream.get().getReader()).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> byReader.get().getInputStream())
+        .isInstanceOf(IllegalStateException.class);
+  }
+
   /** A body up to the limit is passed through unchanged. */
   @Test
   @DisplayName("Anfrage bis 64 KB wird unverändert gelesen")

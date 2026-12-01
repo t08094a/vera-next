@@ -1,6 +1,7 @@
 package de.vera.next.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -36,6 +37,8 @@ class AccountManagementIT extends IdentityIntegrationTest {
   private static final String NEW_PASSWORD = "ein ganz neues langes Passwort für später";
 
   @MockitoSpyBean private SecurityEventLog eventLog;
+
+  @MockitoSpyBean private de.vera.next.identity.internal.PasswordHashing hashing;
 
   /**
    * A logged in person: account with completed setup, logged in with both factors in a new browser
@@ -502,6 +505,62 @@ class AccountManagementIT extends IdentityIntegrationTest {
     return java.util.Base64.getUrlEncoder()
         .withoutPadding()
         .encodeToString(java.util.Arrays.copyOf(hash, 16));
+  }
+
+  /**
+   * After a login the device is known, and the session counts its renewed logins on the path of
+   * that device, not on the path shared by unknown devices (FR-003, FR-062; review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("erneute Anmeldung zählt auf dem Weg des nun bekannten Geräts")
+  void sessionUsesPathOfRememberedDevice() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    Person person = loggedIn(passkey);
+    for (int i = 0; i < 3; i++) {
+      new LoginBrowser(mvc).login(person.username(), "falsches Passwort, lang");
+    }
+
+    assertThat(reauthenticate(person.browser(), IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+  }
+
+  /**
+   * A device whose record has expired but is not yet removed by the TTL index is remembered again
+   * instead of failing the login (data-model.md: known_devices; review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("abgelaufenes, noch nicht entferntes Gerät wird erneut gemerkt")
+  void expiredDeviceIsRememberedAgain() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    Person person = loggedIn(passkey);
+    person.browser().logout();
+    clock.advance(Duration.ofDays(181));
+
+    LoginBrowser again = person.browser().sameDeviceNewSession();
+    assertThat(again.login(person.username(), IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(again.loginWithPasskey(passkey, true, false)).isEqualTo(200);
+    assertThat(again.step()).isEqualTo("AUTHENTICATED");
+  }
+
+  /**
+   * While all hashing slots are busy, a renewed login gets the same answer as the login: try again
+   * later (review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("ausgelastete Passwortprüfung: später erneut versuchen")
+  void busyHashingAsksToTryLater() throws Exception {
+    Person person = loggedIn(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    doThrow(new de.vera.next.identity.internal.PasswordHashing.HashingBusyException())
+        .when(hashing)
+        .matches(any(), any());
+
+    MvcResult result =
+        json(
+            person.browser(),
+            post("/api/account/reauthentication"),
+            "{\"password\":\"" + IdentityTestSupport.OWN_PASSWORD + "\"}");
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(503);
+    assertThat(result.getResponse().getContentAsString()).contains("TRY_AGAIN_LATER");
   }
 
   /**
