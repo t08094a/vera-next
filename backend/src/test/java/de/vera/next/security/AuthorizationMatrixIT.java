@@ -549,6 +549,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
             Step.AUTHENTICATED, authenticated,
             Step.PASSWORD_CHANGE, browserIn(Step.PASSWORD_CHANGE),
             Step.REGISTRATION_PASSWORD, browserIn(Step.REGISTRATION_PASSWORD),
+            Step.ADMINISTRATOR, browserIn(Step.ADMINISTRATOR),
             Step.SECOND_FACTOR, browserIn(Step.SECOND_FACTOR));
     String ownMandate =
         tools.jackson.databind.json.JsonMapper.builder()

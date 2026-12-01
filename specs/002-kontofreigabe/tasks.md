@@ -220,15 +220,15 @@ Story beginnt vor Abschluss dieser Phase.
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T062 [P] [US6] Integrationstest `backend/src/test/java/de/vera/next/identity/RoleManagementIT.java`: `GET /api/admin/accounts` ohne Zugangsdaten (contracts/openapi.yaml: AccountRoles), `PUT …/roles` mit erneuter Anmeldung, nicht eigenes Konto (`OWN_ACCOUNT`), nur `ACTIVE` (`NOT_ACTIVE`), leere Menge → 400, letzter Administrator (`LAST_ADMINISTRATOR`) auch bei zwei gleichzeitigen Entzügen (data-model.md: invitation_counter `admins`), Wirkung mit der nächsten Anfrage, Konto mit beiden Rollen sieht nur eigene Mandate (FR-023), Ereignisse `ROLE_GRANTED`/`ROLE_REVOKED`
-- [ ] T063 [P] [US6] Wartungsbefehle `admin grant|revoke` in `backend/src/test/java/de/vera/next/maintenance/MaintenanceCommandTest.java` und `MaintenanceIT.java` (gleiche Regeln, Akteur `OPERATOR`)
+- [X] T062 [P] [US6] Integrationstest `backend/src/test/java/de/vera/next/identity/RoleManagementIT.java`: `GET /api/admin/accounts` ohne Zugangsdaten (contracts/openapi.yaml: AccountRoles), `PUT …/roles` mit erneuter Anmeldung, nicht eigenes Konto (`OWN_ACCOUNT`), nur `ACTIVE` (`NOT_ACTIVE`), leere Menge → 400, letzter Administrator (`LAST_ADMINISTRATOR`) auch bei zwei gleichzeitigen Entzügen (data-model.md: invitation_counter `admins`), Wirkung mit der nächsten Anfrage, Konto mit beiden Rollen sieht nur eigene Mandate (FR-023), Ereignisse `ROLE_GRANTED`/`ROLE_REVOKED`
+- [X] T063 [P] [US6] Wartungsbefehle `admin grant|revoke` in `backend/src/test/java/de/vera/next/maintenance/MaintenanceCommandTest.java` und `MaintenanceIT.java` (gleiche Regeln, Akteur `OPERATOR`)
 - [ ] T064 [P] [US6] Frontend-Test `frontend/src/features/admin/AccountsPage.test.tsx` und E2E `frontend/e2e/us13-rollen.spec.ts` (US6-Szenarien 1–5)
 
 ### Implementation for User Story 6
 
-- [ ] T065 [US6] `RoleManagementService` und `RoleManagementController` (research R17; Eingabe nach data-model.md: accounts.roles und Validierungsregeln Pfad-IDs, unbekannte Felder) in `backend/src/main/java/de/vera/next/identity/internal/registration/RoleManagementService.java` und `…/registration/RoleManagementController.java`
-- [ ] T066 [US6] Befehle `admin grant|revoke --user` in `backend/src/main/java/de/vera/next/maintenance/MaintenanceCommand.java` und `MaintenanceOperations.java`; `docs/operations/maintenance.md` ergänzen
-- [ ] T067 [US6] `frontend/src/features/admin/AccountsPage.tsx`, Route `/verwaltung/konten` (contracts/ui.md, Konten)
+- [X] T065 [US6] `RoleManagementService` und `RoleManagementController` (research R17; Eingabe nach data-model.md: accounts.roles und Validierungsregeln Pfad-IDs, unbekannte Felder) in `backend/src/main/java/de/vera/next/identity/internal/registration/RoleManagementService.java` und `…/registration/RoleManagementController.java`
+- [X] T066 [US6] Befehle `admin grant|revoke --user` in `backend/src/main/java/de/vera/next/maintenance/MaintenanceCommand.java` und `MaintenanceOperations.java`; `docs/operations/maintenance.md` ergänzen
+- [X] T067 [US6] `frontend/src/features/admin/AccountsPage.tsx`, Route `/verwaltung/konten` (contracts/ui.md, Konten)
 
 **Checkpoint**: Alle User Stories umgesetzt.
 
