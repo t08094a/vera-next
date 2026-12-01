@@ -75,22 +75,36 @@ public class AuthFlow {
       token.getToken();
     }
     Authentication authentication = current();
-    LoginStep step = steps.step(authentication);
+    LoginStep step = steps.step(authentication, request);
+    boolean loggedIn = SecurityConfiguration.LOGGED_IN.contains(step);
     Map<String, Object> state = new LinkedHashMap<>();
     state.put("step", step.name());
     AccountPrincipal principal = LoginSteps.principal(authentication);
-    if (step != LoginStep.ANONYMOUS && principal != null) {
-      state.put("username", principal.getName());
+    Account account =
+        step == LoginStep.ANONYMOUS || principal == null ? null : accounts.findById(principal.id());
+    if (account != null) {
+      state.put("username", account.username());
+    } else if (step == LoginStep.REGISTRATION_PASSWORD) {
+      state.put("username", RegistrationSession.username(request));
+    }
+    state.put(
+        "roles",
+        loggedIn && account != null
+            ? account.roles().stream().map(Enum::name).sorted().toList()
+            : List.of());
+    if (step == LoginStep.REGISTRATION_PASSWORD || step == LoginStep.REGISTRATION_PASSKEY) {
+      Instant deadline = RegistrationSession.deadline(request);
+      state.put("registrationExpiresAt", deadline == null ? null : deadline.toString());
     }
     Integer failed = LoginSession.previousFailed(request);
-    if (step == LoginStep.AUTHENTICATED && failed != null) {
+    if (loggedIn && failed != null) {
       Map<String, Object> previous = new LinkedHashMap<>();
       Instant at = LoginSession.previousAt(request);
       previous.put("at", at == null ? null : at.toString());
       previous.put("failedAttemptsSince", failed);
       state.put("previousLogin", previous);
     }
-    if (step == LoginStep.AUTHENTICATED) {
+    if (loggedIn) {
       Instant until = Reauthentication.validUntil(request, clock.instant());
       state.put("reauthenticatedUntil", until == null ? null : until.toString());
     }
