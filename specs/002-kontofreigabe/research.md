@@ -145,6 +145,7 @@ Verschlüsselung über `protection` (neue Modulabhängigkeit, Wert wäre wiederh
   erste Überschreiten erzeugt `INVITATION_INSTANCE_LIMIT_REACHED`. Weitere Abweisungen im
   Fenster werden nur in `rejectedDuringLimit` gezählt; der `RegistrationExpiryJob` schreibt
   nach Fensterende einmal `INVITATION_INSTANCE_LIMIT_ENDED` mit der Anzahl (Klärung CHK028).
+  Das Dokument läuft 24 Stunden nach dem letzten Versuch ab (Spec-FR-024).
   `rejectedTotal` zählt jede abgewiesene Code-Eingabe des Fensters (falsch, Wartezeit, Bremse);
   beim Erreichen von 10.000 entsteht einmal `INVITATION_ATTACK_REPORTABLE`, das einzige
   meldepflichtige Ereignis der Kontoanlage (Klärung: Meldung ab 10.000).
