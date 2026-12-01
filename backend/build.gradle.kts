@@ -8,6 +8,17 @@ import net.ltgt.gradle.errorprone.errorprone
 import org.springframework.boot.gradle.tasks.bundling.BootJar
 import org.springframework.boot.gradle.tasks.run.BootRun
 
+// Build-time libraries of the CycloneDX plugin raised past known vulnerabilities
+// (GHSA-xxph-c9ww-hj94 in Guava, GHSA-j288-q9x7-2f5v in Commons Lang; OSV-Scanner in CI).
+buildscript {
+    dependencies {
+        constraints {
+            classpath("com.google.guava:guava:33.8.0-jre")
+            classpath("org.apache.commons:commons-lang3:3.21.0")
+        }
+    }
+}
+
 plugins {
     java
     checkstyle
