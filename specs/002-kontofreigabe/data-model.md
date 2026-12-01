@@ -20,7 +20,7 @@ dem Modul `identity`; Zeitpunkte in UTC, Kalendergrenzen in Europe/Berlin.
 |------|-----|-------|
 | `roles` | Menge aus `TRUSTED_PERSON`, `ADMINISTRATOR` | mindestens eine; ersetzt `role` aus 001 (Migration: `role` → `[role]`); bei Kontoanlage genau `[TRUSTED_PERSON]`; durch Eingaben nicht setzbar (FR-013), `ADMINISTRATOR` nur über das Wartungswerkzeug (FR-023) |
 | `status` | `PENDING_PASSWORD` \| `PENDING_MFA` \| `REGISTERING` \| `PENDING_APPROVAL` \| `ACTIVE` \| `REJECTED` \| `DISABLED` | |
-| `registrationExpiresAt` | Instant? | nur bei `REGISTERING`; TTL-Index (Ablauf 0 s) entfernt den vorläufigen Datensatz |
+| `registrationExpiresAt` | Instant? | nur bei `REGISTERING`; = früherer Zeitpunkt von Frist (Einlösen + 60 min) und letzter Anfrage der Kontoanlage + 15 min, bei jeder Anfrage neu gesetzt (FR-012); TTL-Index (Ablauf 0 s) entfernt den vorläufigen Datensatz |
 | `registeredAt` | Instant? | Abschluss der Kontoanlage; Beginn der 30-Tage-Frist (FR-018) |
 | `invitationId` | UUID? | verwendeter Code |
 | `approvedAt`, `approvedBy` | Instant?, UUID? | Freigabe |
@@ -119,7 +119,7 @@ Zählweg für die Code-Eingabe: Konto-Schlüssel `invitation`, Zählweg = SHA-25
 
 ## Sammlung `passkeys` (Ergänzung)
 
-`pendingUntil` (Instant?): gesetzt bei Registrierung während `REGISTERING`, entfernt bei
+`pendingUntil` (Instant?): gesetzt bei Registrierung während `REGISTERING` und mit accounts.registrationExpiresAt gleich gehalten, entfernt bei
 Abschluss; TTL-Index entfernt verwaiste Einträge.
 
 ## Sammlung `usage_limits` (Ergänzung, Modul `web`)

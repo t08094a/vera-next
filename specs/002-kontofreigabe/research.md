@@ -78,9 +78,12 @@ den Betreiber (ersetzt durch Klärung).
    Benutzerkennung, Frist = jetzt + 60 Minuten). Der Code bleibt `OPEN`.
 2. `POST /api/registration/password` prüft das Passwort nach 001-FR-006/-054 und legt einen
    **vorläufigen Datensatz** in `accounts` an: Status `REGISTERING`, Rolle `TRUSTED_PERSON`,
-   `registrationExpiresAt` = Frist. Die Sitzung erhält den Passwortfaktor.
+   `registrationExpiresAt` = früherer Zeitpunkt von Frist und letzter Anfrage + 15 Minuten
+   (Inaktivitätsgrenze aus 001-FR-004); jede weitere Anfrage der Kontoanlage setzt ihn neu.
+   Die Sitzung erhält den Passwortfaktor.
 3. Passkey über die vorhandenen Endpunkte `/webauthn/register/options` und
-   `/webauthn/register`; der Passkey-Eintrag erhält `pendingUntil` = Frist.
+   `/webauthn/register`; der Passkey-Eintrag erhält `pendingUntil` = `registrationExpiresAt`
+   und wird mit ihm fortgeschrieben.
 4. Ersatzcodes über die vorhandenen Endpunkte `POST /api/auth/recovery-codes` und
    `POST /api/auth/recovery-codes/acknowledge` (auch im Schritt `REGISTRATION_PASSKEY`
    erlaubt). Die Quittierung schließt die Kontoanlage ab: In **einer Transaktion**
@@ -90,7 +93,8 @@ den Betreiber (ersetzt durch Klärung).
    (Schritt `AWAITING_APPROVAL`).
 
 Vorläufige Datensätze entfernt MongoDB per TTL-Index auf `registrationExpiresAt` bzw.
-`pendingUntil` (spätestens rund eine Minute nach Fristende); `DELETE /api/registration`
+`pendingUntil` (spätestens rund eine Minute nach Frist- oder Sitzungsende, also innerhalb der
+5 Minuten aus Spec-FR-012); `DELETE /api/registration`
 entfernt sie sofort. Ein vorläufiger Datensatz kann sich nicht anmelden, erscheint in keiner
 Liste und zählt nicht als Konto im Sinne der Spec.
 
@@ -253,8 +257,10 @@ neues UI-Framework.
 ## R13 Test- und Entwicklungsdaten
 
 **Decision**: `LocalAccountSeeder` (`localDev`) legt zusätzlich ein Administratorkonto und für
-E2E-Tests feste Codes an. Die Codes und der HMAC-Schlüssel für `local` stehen nur im Quellsatz
-`localDev` (001-FR-059). E2E-Tests decken jede Akzeptanz-Story ab (Prinzip VII).
+E2E-Tests feste Codes aus `VERA_SEED_INVITATION_CODES` an; der Code dafür steht nur im
+Quellsatz `localDev` (001-FR-059). Der HMAC-Schlüssel steht auch lokal nicht im Quellcode,
+sondern wird wie die übrigen lokalen Geheimnisse von `generateLocalSecrets` in `.env` erzeugt
+(T001; Constitution I: keine Geheimnisse im Repository). E2E-Tests decken jede Akzeptanz-Story ab (Prinzip VII).
 
 ## R15 Aufbewahrung nicht zugeordneter Ereignisse
 

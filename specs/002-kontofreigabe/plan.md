@@ -193,9 +193,10 @@ docs/adr/0008-…md, docs/risk-acceptance.md, docs/operations/maintenance.md
    Ausweichweg: Zustand nur in der Sitzung mit eigenem Repository.
 2. Grundlagen: Status, Schritte, Rolle, Zugriffsmatrix (Matrixtest zuerst), Ereignistypen,
    Startprüfung des HMAC-Schlüssels, Befehl `admin` im Wartungswerkzeug.
-3. US5 Ersteinrichtung (Einrichtungscode, Wartungsbefehl `setup-code`) → US1 Codes
-   erzeugen/widerrufen → US2 Kontoanlage inkl. Drosselung → US3 Freigabe/Ablehnung und
-   Ablaufjob → US4 Wartehinweis → US6 Rollenverwaltung.
+3. US1 Codes erzeugen/widerrufen → US2 Kontoanlage inkl. Drosselung → US5 Ersteinrichtung
+   (Einrichtungscode, Wartungsbefehl `setup-code`; nutzt den Ablauf aus US2, bis dahin legen
+   Tests und Profil `local` Administratoren über `AccountProvisioning` an) → US3
+   Freigabe/Ablehnung und Ablaufjob → US4 Wartehinweis → US6 Rollenverwaltung.
 4. Frontend und E2E je Story; Dokumente (README, ADR 0008, Wartungsdoku, Restrisiken).
 
 | Risiko / offener Punkt | Folge | Umgang |
