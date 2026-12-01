@@ -1,0 +1,39 @@
+package de.vera.next.identity;
+
+import de.vera.next.shared.Authorities;
+
+/**
+ * Roles of an account (002 FR-023, data-model.md: accounts.roles).
+ *
+ * <p>An account has at least one role and may have both. The role of an administrator grants no
+ * access to mandate contents; mandate functions check the role of a trusted person and the
+ * responsibility (001 FR-010).
+ */
+public enum AccountRole {
+
+  /** Trusted person: manages own mandates. */
+  TRUSTED_PERSON(Authorities.TRUSTED_PERSON_ROLE),
+
+  /** Administrator: invitation codes, approval, roles. */
+  ADMINISTRATOR(Authorities.ADMINISTRATOR_ROLE);
+
+  private final String authority;
+
+  /**
+   * Binds the role to its granted authority.
+   *
+   * @param authority the authority with prefix {@code ROLE_}
+   */
+  AccountRole(String authority) {
+    this.authority = authority;
+  }
+
+  /**
+   * Returns the granted authority of the role.
+   *
+   * @return the authority with prefix {@code ROLE_}
+   */
+  public String authority() {
+    return authority;
+  }
+}

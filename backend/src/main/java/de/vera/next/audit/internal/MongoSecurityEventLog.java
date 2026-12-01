@@ -102,6 +102,12 @@ class MongoSecurityEventLog implements SecurityEventLog {
     if (event.factor() != null) {
       document.append("factor", event.factor().name());
     }
+    if (!event.details().isEmpty()) {
+      document.append("details", new Document(event.details()));
+    }
+    if (event.expiresAt() != null) {
+      document.append("expiresAt", Date.from(event.expiresAt()));
+    }
     return document;
   }
 }

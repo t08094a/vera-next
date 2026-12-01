@@ -1,5 +1,6 @@
 package de.vera.next.identity.internal;
 
+import de.vera.next.identity.AccountRole;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,7 +10,13 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -54,29 +61,53 @@ final class SessionPolicyFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     AccountPrincipal principal = LoginSteps.principal(authentication);
-    if (principal != null && !valid(principal, request)) {
-      HttpSession session = request.getSession(false);
-      if (session != null) {
-        session.invalidate();
+    if (principal != null) {
+      Account account = accounts.findById(principal.id());
+      if (account == null || !valid(account, request)) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+          session.invalidate();
+        }
+        SecurityContextHolder.clearContext();
+      } else {
+        useCurrentRoles(principal, LoginSteps.factorAuthorities(authentication), account);
       }
-      SecurityContextHolder.clearContext();
     }
     chain.doFilter(request, response);
   }
 
   /**
-   * Tells whether the login of the session may continue.
+   * Replaces the roles of the authentication of this request by the roles the account has now, so
+   * approvals and role changes take effect with the next request and a pending account has none
+   * (002 FR-014, FR-016, FR-023, research R2). The stored session is not changed.
    *
    * @param principal the logged-in account
-   * @param request the request
-   * @return false if the account cannot log in or the login is too old
+   * @param factors the factor authorities of the session
+   * @param account the current account
    */
-  private boolean valid(AccountPrincipal principal, HttpServletRequest request) {
+  private static void useCurrentRoles(
+      AccountPrincipal principal, List<GrantedAuthority> factors, Account account) {
+    List<GrantedAuthority> authorities = new ArrayList<>(factors);
+    for (AccountRole role : account.effectiveRoles()) {
+      authorities.add(new SimpleGrantedAuthority(role.authority()));
+    }
+    SecurityContext context = SecurityContextHolder.createEmptyContext();
+    context.setAuthentication(
+        UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities));
+    SecurityContextHolder.setContext(context);
+  }
+
+  /**
+   * Tells whether the login of the session may continue.
+   *
+   * @param account the logged-in account
+   * @param request the request
+   * @return false if the account cannot keep a session or the login is too old
+   */
+  private boolean valid(Account account, HttpServletRequest request) {
     Instant now = clock.instant();
-    Account account = accounts.findById(principal.id());
     Instant startedAt = LoginSession.startedAt(request);
-    return account != null
-        && account.canLogIn(now)
+    return account.sessionValid(now)
         && startedAt != null
         && now.isBefore(startedAt.plus(MAX_DURATION));
   }

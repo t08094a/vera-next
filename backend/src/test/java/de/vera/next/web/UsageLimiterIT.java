@@ -86,6 +86,24 @@ class UsageLimiterIT {
                     && user.equals(event.userId())));
   }
 
+  /**
+   * Ten invitation codes per administrator and calendar day in Berlin, revoked ones included (002
+   * FR-007); the next day counts anew. Runs after the real date, because the TTL monitor of the
+   * database removes counters by real time.
+   */
+  @Test
+  @DisplayName("10 Einladungscodes je Kalendertag, der 11. abgewiesen, am Folgetag wieder möglich")
+  void limitsInvitationCodesPerCalendarDay() {
+    clock.setBerlinTime(LocalDateTime.of(2030, 3, 4, 23, 30));
+    consumeCommitted(UsageKind.INVITATION_CREATE, 10);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.INVITATION_CREATE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+
+    clock.setBerlinTime(LocalDateTime.of(2030, 3, 5, 0, 1));
+    consumeCommitted(UsageKind.INVITATION_CREATE, 1);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

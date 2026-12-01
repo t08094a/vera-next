@@ -19,8 +19,9 @@ import org.springframework.util.ClassUtils;
  *
  * <p>Without profile {@code local} (or {@code test} for the automated tests) the application only
  * starts if the database connection uses TLS, the database login does not use a password, an
- * encryption keyset and a key for invitation codes are configured and no development code from source set {@code localDev} is on
- * the class path. All findings are reported together; the message never contains secrets.
+ * encryption keyset and a key for invitation codes are configured and no development code from
+ * source set {@code localDev} is on the class path. All findings are reported together; the message
+ * never contains secrets.
  *
  * <p>Security assumption: profiles {@code local} and {@code test} are never activated in
  * production; the image target {@code production} contains no configuration that sets them.

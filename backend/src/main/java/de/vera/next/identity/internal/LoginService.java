@@ -2,6 +2,7 @@ package de.vera.next.identity.internal;
 
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.audit.SecurityFactor;
+import de.vera.next.identity.AccountRole;
 import de.vera.next.shared.Authorities;
 import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
@@ -142,7 +143,9 @@ class LoginService {
     events.require(
         SecurityEventType.LOGIN_PASSWORD_ACCEPTED, account.id(), SecurityFactor.PASSWORD, request);
     List<GrantedAuthority> authorities = new ArrayList<>();
-    authorities.add(new SimpleGrantedAuthority(Authorities.TRUSTED_PERSON_ROLE));
+    for (AccountRole role : account.effectiveRoles()) {
+      authorities.add(new SimpleGrantedAuthority(role.authority()));
+    }
     authorities.add(factor(Authorities.PASSWORD_FACTOR, now));
     HttpSession session = newSessionId(request);
     LoginSession.passwordAccepted(session, now, key, path);

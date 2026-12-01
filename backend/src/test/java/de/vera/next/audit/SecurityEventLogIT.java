@@ -6,9 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.vera.next.ApplicationConfiguration;
 import de.vera.next.shared.UserId;
 import de.vera.next.support.MongoTestSupport;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +47,9 @@ class SecurityEventLogIT {
           "sourceAddress",
           "correlationId",
           "subjectIds",
-          "factor");
+          "factor",
+          "details",
+          "expiresAt");
 
   @Autowired private SecurityEventLog events;
 
@@ -134,6 +139,83 @@ class SecurityEventLogIT {
   }
 
   /**
+   * Details and expiry are stored for events of feature 002 (data-model.md:
+   * security_events.expiresAt, research R15).
+   */
+  @Test
+  @DisplayName("Details und Ablauf werden gespeichert")
+  void storesDetailsAndExpiry() {
+    Instant expiry = NOW.plus(Duration.ofDays(31));
+    events.record(
+        new SecurityEvent(
+            NOW,
+            SecurityEventType.INVITATION_CODE_REJECTED,
+            null,
+            "203.0.113.9",
+            "corr-3",
+            List.of(),
+            null,
+            Map.of(SecurityEvent.DETAIL_COUNT, "17"),
+            expiry));
+
+    Document stored = mongo.getCollection("security_events").find().first();
+    assertThat(stored).isNotNull();
+    assertThat(stored.get("details", Document.class)).containsEntry("count", "17");
+    assertThat(stored.get("expiresAt", Date.class).toInstant()).isEqualTo(expiry);
+  }
+
+  /** Events without expiry keep no field, so they stay for the 2 years of 001. */
+  @Test
+  @DisplayName("ohne Ablauf kein Feld expiresAt")
+  void omitsExpiryByDefault() {
+    events.record(event(SecurityEventType.ACCOUNT_APPROVED, List.of()));
+
+    Document stored = mongo.getCollection("security_events").find().first();
+    assertThat(stored).isNotNull();
+    assertThat(stored.keySet()).doesNotContain("expiresAt", "details");
+  }
+
+  /** The database removes expired events through a TTL index on expiresAt (FR-024). */
+  @Test
+  @DisplayName("TTL-Index auf expiresAt")
+  void hasTtlIndexOnExpiry() {
+    List<Document> ttl = new ArrayList<>();
+    mongo
+        .getCollection("security_events")
+        .listIndexes()
+        .forEach(index -> {
+          if (index.containsKey("expireAfterSeconds")
+              && index.get("key", Document.class).containsKey("expiresAt")) {
+            ttl.add(index);
+          }
+        });
+
+    assertThat(ttl).hasSize(1);
+    assertThat(ttl.get(0).get("expireAfterSeconds", Number.class).longValue()).isZero();
+  }
+
+  /** Details only take known keys and plain values, so no content can be stored (FR-021). */
+  @Test
+  @DisplayName("Details nur mit bekannten Schlüsseln und einfachen Werten")
+  void refusesContentInDetails() {
+    assertThatThrownBy(() -> detailEvent(Map.of("note", "Max Mustermann")))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> detailEvent(Map.of(SecurityEvent.DETAIL_ROLE, "Max Mustermann")))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /**
+   * Builds an event with the given details.
+   *
+   * @param details the details
+   * @return the event
+   */
+  private static SecurityEvent detailEvent(Map<String, String> details) {
+    return new SecurityEvent(
+        NOW, SecurityEventType.ROLE_GRANTED, null, null, null, List.of(), null, details, null);
+  }
+
+  /**
    * Each event is also written as a structured log line for the separate log system (R17).
    *
    * @param output captured console output
@@ -176,7 +258,21 @@ class SecurityEventLogIT {
             "USAGE_LIMIT_EXCEEDED",
             "MANDATE_LIST_READ",
             "MANDATE_READ",
-            "KEY_MAINTENANCE_PERFORMED");
+            "KEY_MAINTENANCE_PERFORMED",
+            "INVITATION_CREATED",
+            "INVITATION_REVOKED",
+            "INVITATION_EXPIRED",
+            "INVITATION_CODE_REJECTED",
+            "INVITATION_THROTTLED",
+            "INVITATION_INSTANCE_LIMIT_REACHED",
+            "INVITATION_INSTANCE_LIMIT_ENDED",
+            "INVITATION_ATTACK_REPORTABLE",
+            "SETUP_CODE_CREATED",
+            "ACCOUNT_REGISTERED",
+            "ACCOUNT_APPROVED",
+            "ACCOUNT_REJECTED",
+            "ROLE_GRANTED",
+            "ROLE_REVOKED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");

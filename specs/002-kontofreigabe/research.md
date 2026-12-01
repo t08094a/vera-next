@@ -105,6 +105,15 @@ Wege unverändert; die bedingte Transaktion am Ende erfüllt FR-012 (höchstens 
 Code, Code erst mit Abschluss verbraucht) und Story 2 Szenario 5 (Abbruch: nichts bleibt, Code
 weiter verwendbar).
 
+**Nachweis des Risikos (T005, 2026-12-01)**: `AccountUserEntities` liefert die
+WebAuthn-Entität zu jedem vorhandenen Kontodatensatz unabhängig vom Status, und `PasskeyStore`
+verlangt beim Speichern nur ein Konto zum Handle und eine laufende Anfrage. Beides gilt für
+`REGISTERING` wie für `PENDING_MFA` in 001; ein Ausweichweg ist nicht nötig. Der ausführbare
+Nachweis steht als erster Test in `RegistrationIT` (T029), weil er die Schritte aus T013/T015
+braucht. TTL-Löschungen werden wie in 001 über die Existenz der Indizes geprüft; der
+TTL-Dienst der Datenbank arbeitet mit Echtzeit, Tests mit Ablaufzeitpunkten nutzen daher eine
+Uhr in der Zukunft (wie `ThrottleClaimIT`).
+
 **Alternatives considered**: alle Angaben bis zum Abschluss nur in der Sitzung halten – braucht
 eigene Repository-Implementierungen für Passkeys und eine zweite Speicherlogik; Reservieren
 des Codes beim ersten Schritt – ein abgebrochener Versuch würde den Code verbrauchen

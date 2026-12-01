@@ -1,7 +1,9 @@
 package de.vera.next.identity.internal;
 
+import de.vera.next.identity.AccountRole;
 import de.vera.next.shared.UserId;
 import java.time.Instant;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -19,6 +21,9 @@ import org.jspecify.annotations.Nullable;
  * @param hasRecoveryCodes whether recovery codes are stored ({@code accounts.recoveryCodes})
  * @param lastLoginAt time of the last complete login ({@code accounts.lastLoginAt})
  * @param failedSinceLastLogin failed attempts since then ({@code accounts.failedSinceLastLogin})
+ * @param roles roles of the account, at least one (002 data-model.md: accounts.roles)
+ * @param registrationExpiresAt end of a running account creation, only in status {@code
+ *     REGISTERING} (002 data-model.md: accounts.registrationExpiresAt)
  */
 // The handle is copied in and out, so the array cannot be changed from outside.
 @SuppressWarnings("ArrayRecordComponent")
@@ -31,10 +36,17 @@ public record Account(
     byte[] webAuthnUserHandle,
     boolean hasRecoveryCodes,
     @Nullable Instant lastLoginAt,
-    int failedSinceLastLogin) {
+    int failedSinceLastLogin,
+    Set<AccountRole> roles,
+    @Nullable Instant registrationExpiresAt) {
 
-  /** Role of every account of this feature ({@code accounts.role}). */
-  public static final String ROLE = "TRUSTED_PERSON";
+  /** Statuses in which a login with password is possible at all. */
+  private static final Set<AccountStatus> LOGIN_STATUSES =
+      Set.of(
+          AccountStatus.PENDING_PASSWORD,
+          AccountStatus.PENDING_MFA,
+          AccountStatus.PENDING_APPROVAL,
+          AccountStatus.ACTIVE);
 
   /**
    * Copies the handle.
@@ -48,9 +60,12 @@ public record Account(
    * @param hasRecoveryCodes whether recovery codes are stored
    * @param lastLoginAt time of the last complete login
    * @param failedSinceLastLogin failed attempts since then
+   * @param roles roles of the account
+   * @param registrationExpiresAt end of a running account creation
    */
   public Account {
     webAuthnUserHandle = webAuthnUserHandle.clone();
+    roles = Set.copyOf(roles);
   }
 
   /**
@@ -75,13 +90,36 @@ public record Account(
   }
 
   /**
-   * Tells whether a login is possible at all.
+   * Tells whether a login with password is possible at all.
    *
    * @param now the current time
-   * @return false for disabled accounts and expired setups
+   * @return false for disabled, rejected and provisional accounts and expired setups
    */
   public boolean canLogIn(Instant now) {
-    return status != AccountStatus.DISABLED && !setupExpired(now);
+    return LOGIN_STATUSES.contains(status) && !setupExpired(now);
+  }
+
+  /**
+   * Tells whether a running session of the account may continue: after a login, or during the
+   * account creation until its deadline (002 FR-012).
+   *
+   * @param now the current time
+   * @return true if the session may continue
+   */
+  public boolean sessionValid(Instant now) {
+    if (status == AccountStatus.REGISTERING) {
+      return registrationExpiresAt != null && now.isBefore(registrationExpiresAt);
+    }
+    return canLogIn(now);
+  }
+
+  /**
+   * Returns the roles that take effect: none before the approval (002 FR-014).
+   *
+   * @return the roles of an active account, otherwise an empty set
+   */
+  public Set<AccountRole> effectiveRoles() {
+    return status == AccountStatus.ACTIVE ? roles : Set.of();
   }
 
   /**
@@ -111,7 +149,9 @@ public record Account(
         && java.util.Arrays.equals(webAuthnUserHandle, account.webAuthnUserHandle)
         && hasRecoveryCodes == account.hasRecoveryCodes
         && java.util.Objects.equals(lastLoginAt, account.lastLoginAt)
-        && failedSinceLastLogin == account.failedSinceLastLogin;
+        && failedSinceLastLogin == account.failedSinceLastLogin
+        && roles.equals(account.roles)
+        && java.util.Objects.equals(registrationExpiresAt, account.registrationExpiresAt);
   }
 
   /**
