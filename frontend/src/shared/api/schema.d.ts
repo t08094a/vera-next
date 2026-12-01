@@ -648,14 +648,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Aktueller Anmeldeschritt, Rollen und Frist der Kontoanlage (001, 002) */
         AuthState: {
             /** @enum {string} */
-            step: "ANONYMOUS" | "PASSWORD_CHANGE" | "PASSKEY_ENROLLMENT" | "SECOND_FACTOR" | "AUTHENTICATED";
+            step: "ANONYMOUS" | "PASSWORD_CHANGE" | "PASSKEY_ENROLLMENT" | "SECOND_FACTOR" | "REGISTRATION_PASSWORD" | "REGISTRATION_PASSKEY" | "AWAITING_APPROVAL" | "AUTHENTICATED";
+            /** @description Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer */
+            roles?: ("TRUSTED_PERSON" | "ADMINISTRATOR")[];
             username?: string;
             /**
              * Format: date-time
-             * @description Bis dahin sind Änderungen am Zugang möglich.
+             * @description Nur in REGISTRATION_*
              */
+            registrationExpiresAt?: string | null;
+            /** Format: date-time */
             reauthenticatedUntil?: string | null;
             previousLogin?: {
                 /** Format: date-time */

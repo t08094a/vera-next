@@ -884,18 +884,33 @@ components:
 
   schemas:
     AuthState:
+      description: Aktueller Anmeldeschritt, Rollen und Frist der Kontoanlage (001, 002)
       type: object
       additionalProperties: false
       required: [step]
       properties:
         step:
           type: string
-          enum: [ANONYMOUS, PASSWORD_CHANGE, PASSKEY_ENROLLMENT, SECOND_FACTOR, AUTHENTICATED]
+          enum:
+            - ANONYMOUS
+            - PASSWORD_CHANGE
+            - PASSKEY_ENROLLMENT
+            - SECOND_FACTOR
+            - REGISTRATION_PASSWORD
+            - REGISTRATION_PASSKEY
+            - AWAITING_APPROVAL
+            - AUTHENTICATED
+        roles:
+          type: array
+          uniqueItems: true
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR] }
+          description: Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer
         username: { type: string }
-        reauthenticatedUntil:
+        registrationExpiresAt:
           type: [string, "null"]
           format: date-time
-          description: Bis dahin sind Änderungen am Zugang möglich.
+          description: Nur in REGISTRATION_*
+        reauthenticatedUntil: { type: [string, "null"], format: date-time }
         previousLogin:
           type: [object, "null"]
           additionalProperties: false
