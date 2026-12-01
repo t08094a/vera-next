@@ -140,12 +140,17 @@ jobs:
           tags: vera-next:ci
           load: true
           push: false
+      - name: Save image for the scan
+        run: docker save vera-next:ci -o vera-next.tar
       - name: OSV-Scanner (image)
         uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
+          # The action's container has no Docker client: scan the image as an archive.
           scan-args: |-
+            scan
             image
-            vera-next:ci
+            --archive
+            vera-next.tar
 
   performance:
     name: Performance test (nightly, SC-004)
