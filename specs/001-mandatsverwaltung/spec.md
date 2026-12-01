@@ -363,7 +363,7 @@ Eine Vertrauensperson löscht ein Mandat, das sie versehentlich angelegt hat, od
 - Export von Mandatsdaten, auch für die Finanzbehörde bei einer Außenprüfung (§ 147 Abs. 6 AO; eigenes Feature)
 - Anlage und Pflege der Organisation durch den Administrator (eigenes Feature)
 - Zugriff für Geschäftsstelle und Kunden
-- Administrationsfunktionen (einschließlich Anlage, Sperrung und Zurücksetzen von Benutzerkonten)
+- Administrationsfunktionen (einschließlich Anlage, Sperrung und Zurücksetzen von Benutzerkonten); Kontoanlage mit Einladungscode, Freigabe, Ersteinrichtung des ersten Administrators und Rollenverwaltung regelt `002-kontofreigabe`
 - Wiederherstellung bei vergessenem Passwort oder bei Verlust aller Passkeys und Ersatzcodes
 
 ### Key Entities *(include if feature involves data)*
@@ -408,7 +408,7 @@ Begriffe: **Mandatsdaten** sind alle zu einem Mandat erfassten Felder einschlie�
 ## Assumptions
 
 - Abhängigkeit: Die Organisation der Instanz ist angelegt, bevor Vertrauenspersonen das System nutzen. Bis das Feature zur Organisationsanlage umgesetzt ist, wird sie für Entwicklung und Test vorbereitet bereitgestellt.
-- Konten von Vertrauenspersonen werden außerhalb dieses Features angelegt, gesperrt und zurückgesetzt; dabei wird ein zufällig erzeugtes Startpasswort (FR-057) auf sicherem Weg übergeben. Ab Feature `002-kontofreigabe` entstehen neue Konten über einen Einladungscode mit Freigabe durch den Administrator; das Startpasswort bleibt für das Zurücksetzen bestehender Konten.
+- Konten von Vertrauenspersonen werden außerhalb dieses Features angelegt, gesperrt und zurückgesetzt; dabei wird ein zufällig erzeugtes Startpasswort (FR-057) auf sicherem Weg übergeben. Ab Feature `002-kontofreigabe` entstehen neue Konten über einen Einladungscode mit Freigabe durch den Administrator; das Startpasswort bleibt für das Zurücksetzen bestehender Konten. Seit 002 hat ein Konto eine Menge von Rollen (Vertrauensperson, Administrator oder beide); die Rolle Administrator gewährt keinen Zugriff auf Mandatsinhalte (FR-015 gilt für sie unverändert), ein Konto mit beiden Rollen sieht nur die eigenen Mandate.
 - Der zweite Faktor ist ein Passkey nach FIDO2: entweder auf einem Sicherheitsschlüssel oder in einem Gerät bzw. Passwortmanager (auch synchronisiert), jeweils mit Entsperrung durch PIN oder Biometrie. Die Biometrie bleibt auf dem Gerät.
 - Jede Vertrauensperson verfügt über ein geeignetes Gerät; ein zweiter Passkey wird empfohlen.
 - Jede Instanz ist unter einem eigenen Hostnamen erreichbar; Passkeys sind an ihn gebunden, ein Wechsel macht sie ungültig.

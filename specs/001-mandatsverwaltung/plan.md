@@ -66,7 +66,7 @@ Passwortprüfdienst; CI → Image → Laufzeit; Betreiber/Administrator → Date
 | T11 | Manipulation oder Löschen von Mandaten und Protokoll | Datenbankrolle ohne `remove`/`update`, Transaktion | Rechtetest |
 | T12 | Vertauschen von Chiffretexten | AAD an Typ und Dokument gebunden | Unit-Test |
 | T13 | Überlastung (Hashing, große Anfragen, Aussperren) | Größenlimit, begrenzte Parallelität, Seitenlimit, verbindliche Ratenbegrenzung der Plattform (FR-047) | Tests, Betriebsvorgabe |
-| T14 | Administrator liest Inhalte | keine Admin-Rolle, keine Admin-Endpunkte | Matrixtest |
+| T14 | Administrator liest Inhalte | keine Admin-Rolle, keine Admin-Endpunkte (seit 002: Admin-Rolle ohne Mandatszugriff, siehe 002 Plan T-A5) | Matrixtest |
 | T15 | Kompromittierte Abhängigkeit oder Pipeline, Geheimnis im Repository | fixierte Versionen mit Prüfsummen, OSV-Scanner, gitleaks, Semgrep | CI |
 | T16 | Unsichere Konfiguration in Produktion | sichere Standardwerte, Startabbruch, Testdaten nur im Profil `local` | Starttests |
 | T17 | Unbemerktes Auslesen von Mandaten (z. B. übernommenes Konto) | Lesezugriffe protokollieren, ohne Eintrag keine Daten (R15) | Integrationstest (SC-013) |
