@@ -311,9 +311,11 @@ Task: "T040 privacyNotice.md und Build-Prüfung"
 2. US6: Rollenverwaltung
 3. Phase 9 vor jedem Produktivbetrieb
 
-Produktivbetrieb setzt zusätzlich voraus: freigegebener Text der Datenschutzhinweise, Verfahren
-zur Protokollauswertung mit Meldefrist, akzeptierte Restrisiken (plan.md, Risiken) sowie die
-weiterhin fehlenden Features zum Sperren und Zurücksetzen von Konten.
+Datenschutzhinweise (freigegeben), Verfahren zur Protokollauswertung (eingerichtet) und
+Restrisiken R-13 bis R-15 (akzeptiert) liegen seit 2026-12-01 vor; offen bleiben die
+Unterschrift in docs/risk-acceptance.md, die Übernahme des Textes in `privacyNotice.md` (T040)
+und die weiterhin fehlenden Features zum Sperren und Zurücksetzen von Konten
+(docs/operations/production-readiness.md, P-05, P-16 bis P-18).
 
 ---
 

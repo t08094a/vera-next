@@ -102,10 +102,9 @@ mindestens einmal):
 FR-006, FR-011 und FR-015 sind Bedienanforderungen mit Sicherheitsbezug über T-A2 und T-A5;
 der Abgleich mit ASVS steht in [asvs-level2.md](asvs-level2.md).
 
-**Restrisiken** (in [docs/risk-acceptance.md](../../docs/risk-acceptance.md) aufzunehmen,
-verantwortlich ist der Geschäftsführer): T-A11 (kein Vier-Augen-Prinzip); T-A2 (Sicherheit
-hängt am Übergabeweg und an der Rückfrage des Administrators); T-A9 (kurzzeitige Sperre der
-Kontoanlage bei Angriffen).
+**Restrisiken**: T-A2, T-A9 und T-A11 hat der Geschäftsführer am 2026-12-01 akzeptiert; sie
+stehen als R-13 bis R-15 in [docs/risk-acceptance.md](../../docs/risk-acceptance.md)
+(Unterschrift mit Name und Datum dort noch einzutragen).
 
 ## Constitution Check
 
@@ -206,8 +205,8 @@ docs/adr/0008-…md, docs/risk-acceptance.md, docs/operations/maintenance.md
 | Nur ein Administrator | Verlust blockiert Kontoanlage | zweiten Administrator über die Verwaltung ernennen (empfohlen); Notweg `admin grant` des Betreibers |
 | Instanz wird bereitgestellt, aber nicht zeitnah eingerichtet | Einrichtungscode läuft ab | `setup-code` erneut ausführen; alter Code wird dabei ungültig |
 | E2E-Testkonten aus 001 nutzen Startpasswort | Tests bleiben gültig (Startpasswort weiter für Zurücksetzen) | keine Änderung nötig; neue E2E-Tests nutzen feste Codes |
-| Restrisiken T-A2, T-A9, T-A11 noch nicht akzeptiert | Produktivbetrieb blockiert | Geschäftsführer, vor Produktivbetrieb |
-| Text der Datenschutzhinweise (Art. 13) fehlt | Build für Produktion bricht ab (R16) | Geschäftsführer liefert und gibt frei |
+| Restrisiken T-A2, T-A9, T-A11 | erledigt: am 2026-12-01 akzeptiert (R-13 bis R-15) | Unterschrift in docs/risk-acceptance.md (P-05) |
+| Freigegebener Text der Datenschutzhinweise (Art. 13) noch nicht im Repository | Build für Produktion bricht ab (R16) | Text am 2026-12-01 freigegeben; in `privacyNotice.md` übernehmen (T040, P-16) |
 | Umstellung `role` → `roles` in bestehenden Daten | Konten aus 001 ohne Rollenmenge | Migration beim Start, idempotent, mit Test |
 
 ## Complexity Tracking
