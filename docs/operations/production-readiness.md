@@ -1,0 +1,24 @@
+# Freigabeliste vor dem Produktivstart
+
+**Feature**: 001-mandatsverwaltung · **Verantwortlich**: Geschäftsführer (Freigabe), Betrieb
+
+Der Produktivbetrieb beginnt erst, wenn jeder Punkt erledigt und abgezeichnet ist. Automatische
+Prüfungen ersetzen diese Punkte nicht; sie betreffen Plattform, Organisation und Unterschriften.
+
+| Nr. | Punkt | Grundlage | Nachweis | Erledigt (Name, Datum) |
+|-----|-------|-----------|----------|------------------------|
+| P-01 | Ratenbegrenzung der Anmeldeversuche je Quelladresse durch die Plattform (z. B. WAF oder Gateway) eingerichtet und getestet | FR-047 | Konfiguration und Testprotokoll | |
+| P-02 | Speicherverschlüsselung der Datenbank aktiv (Atlas immer; Eigenbetrieb nachweisen) | FR-030 | Bildschirmfoto bzw. Konfiguration | |
+| P-03 | Technische Protokolle und Sicherheitsereignisse werden an ein getrenntes System übertragen; Prüfung mit Markerwerten ohne Mandatsdaten | FR-061, SC-008 | Konfiguration, Stichprobe | |
+| P-04 | Erprobte Probe-Wiederherstellung einschließlich Schlüssel aus der Offline-Kopie, Datenverlust höchstens 24 h, Protokoll unterschrieben (manuelle Abnahme) | FR-041, SC-014 | docs/operations/backup-restore.md | |
+| P-05 | Risikoakzeptanzen R-01 bis R-11 vom Geschäftsführer unterschrieben | FR-048 | docs/risk-acceptance.md | |
+| P-06 | ASVS-Nachweis für 100 % der zutreffenden Anforderungen der Stufen 1 und 2 oder akzeptierte Abweichung | FR-048, SC-015 | specs/001-mandatsverwaltung/asvs-level2.md | |
+| P-07 | Datenbankbenutzer `vera_app` und `vera_maintenance` mit X.509, ohne Passwort; Rollen nach deploy/mongodb/README.md | FR-058 | Atlas-Konfiguration | |
+| P-08 | Schlüsselsatz aus dem Secret-Dienst, Offline-Kopie verwahrt, Zugriffe protokolliert, wenige benannte Personen | FR-040, R-04, R-10 | Betriebsbuch | |
+| P-09 | TLS 1.2/1.3, HSTS, eigener Hostname je Instanz, `VERA_PUBLIC_ORIGIN` gesetzt | FR-030, ASVS 3.4.1, 3.5.4, 12.x | Prüfbericht (z. B. SSL Labs) | |
+| P-10 | Übung des Wartungsverfahrens (Sitzungen beenden, Neuverschlüsselung) mit Testdaten | FR-046, FR-055, plan.md T18 | docs/operations/maintenance.md, Betriebsbuch | |
+| P-11 | Fristen zur Behebung von Schwachstellen bestätigt; keine bekannten hohen oder kritischen Schwachstellen | FR-060, Constitution I | docs/operations/security-inventory.md, Prüfbericht der Abhängigkeiten | |
+| P-12 | Vorabprüfung der Aufbewahrungsfristen durch Datenschutzbeauftragte oder Kanzlei bestätigt | FR-029 | docs/data-retention.md | |
+| P-13 | Folgefeatures bereit: Kontoverwaltung, Organisation, Export, Aufbewahrung und Löschung | spec.md (Assumptions), plan.md (Risiken) | Release-Notizen | |
+| P-14 | Leistungstest mit 1.000 Mandaten je Vertrauensperson auf der Zielplattform wiederholt | SC-004 | `./gradlew -p backend performanceTest`, Messung im Browser | |
+| P-15 | Quickstart mit allen Schritten 1 bis 19 auf der Zielumgebung durchlaufen | quickstart.md | Abnahmeprotokoll | |

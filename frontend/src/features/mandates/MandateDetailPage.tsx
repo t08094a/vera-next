@@ -1,0 +1,368 @@
+/**
+ * Page `/mandate/:id`: all fields of an own mandate (US3, FR-024, contracts/ui.md).
+ *
+ * Foreign, deleted and unknown mandates show the same message (FR-013). Archived mandates are
+ * marked clearly and offer no editing (FR-028). Active mandates offer termination, exclusion and,
+ * once terminated, the revocation of the termination (US5, FR-027, FR-064, FR-069).
+ */
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
+import { formatAmount } from '../../shared/format/amount';
+import { formatDate } from '../../shared/format/date';
+import { formatIban } from '../../shared/format/iban';
+import { SUM_FIELDS, SUM_LABELS, type Mandate } from './mandateFormValues';
+import { statusText } from './mandateStatus';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { DeletionDialog } from './DeletionDialog';
+import { ExclusionDialog } from './ExclusionDialog';
+import { ObjectionDialog } from './ObjectionDialog';
+import { revokeTermination, problemText } from './terminationApi';
+import { TerminationDialog } from './TerminationDialog';
+
+/** Open dialog of the page. */
+type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
+
+/** Result of loading a mandate, remembered with its ID. */
+interface Loaded {
+  readonly id: string;
+  readonly mandate?: Mandate;
+  readonly failure?: string;
+}
+
+/** Messages of failed loads. */
+const LOAD_PROBLEMS: Readonly<Record<string, string>> = {
+  NOT_FOUND: 'Dieses Mandat gibt es nicht oder es gehört nicht zu Ihren Mandaten.',
+  USAGE_LIMIT_EXCEEDED:
+    'Zu viele Abrufe in kurzer Zeit. Bitte in einigen Minuten erneut versuchen.',
+};
+
+/**
+ * Shows an optional value.
+ *
+ * @param value the value
+ * @returns the value, or „–“ if missing
+ */
+function optional(value: string | null | undefined): string {
+  return value === null || value === undefined || value === '' ? '–' : value;
+}
+
+/**
+ * Shows an optional date.
+ *
+ * @param iso the ISO date
+ * @returns the German date, or „–“ if missing
+ */
+function optionalDate(iso: string | null | undefined): string {
+  return iso === null || iso === undefined ? '–' : formatDate(iso);
+}
+
+/**
+ * The detail page.
+ *
+ * @returns the page
+ */
+export function MandateDetailPage(): React.JSX.Element {
+  const { id = '' } = useParams();
+  const [loaded, setLoaded] = useState<Loaded | undefined>(undefined);
+  const [dialog, setDialog] = useState<Dialog>(undefined);
+  const navigate = useNavigate();
+  const [actionProblem, setActionProblem] = useState<string | undefined>(undefined);
+  const shown = loaded?.id === id ? loaded : undefined;
+  const mandate = shown?.mandate;
+  const failure = shown?.failure;
+
+  useEffect(() => {
+    let current = true;
+    apiRequest<Mandate>('GET', `/api/mandates/${encodeURIComponent(id)}`).then(
+      (found) => {
+        if (current) {
+          setLoaded({ id, mandate: found });
+        }
+      },
+      (error: unknown) => {
+        if (current && !(error instanceof SessionEndedError)) {
+          setLoaded({
+            id,
+            failure:
+              (error instanceof ApiProblem ? LOAD_PROBLEMS[error.code] : undefined) ??
+              'Das Mandat konnte nicht geladen werden. Bitte später erneut versuchen.',
+          });
+        }
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [id]);
+
+  if (failure !== undefined) {
+    return (
+      <section>
+        <h1>Mandat</h1>
+        <p role="alert">{failure}</p>
+        <Link to="/mandate">Zur Mandatsliste</Link>
+      </section>
+    );
+  }
+  if (mandate === undefined) {
+    return (
+      <section>
+        <h1>Mandat</h1>
+        <p aria-busy="true">Mandat wird geladen …</p>
+      </section>
+    );
+  }
+
+  const { content } = mandate;
+  const current = mandate;
+  const contact = content.policyholder.contact;
+
+  /**
+   * Shows the mandate after a change and closes the dialog.
+   *
+   * @param changed the changed mandate
+   */
+  function changed(changed: Mandate): void {
+    setLoaded({ id, mandate: changed });
+    setDialog(undefined);
+    setActionProblem(undefined);
+  }
+
+  /** Revokes the termination after the confirmation. */
+  async function revoke(): Promise<void> {
+    try {
+      changed(await revokeTermination(current));
+    } catch (error: unknown) {
+      setDialog(undefined);
+      setActionProblem(problemText(error));
+    }
+  }
+
+  const archived = mandate.status === 'ARCHIVED';
+  const vat =
+    content.vatDeductible === null || content.vatDeductible === undefined
+      ? 'keine Angabe'
+      : content.vatDeductible
+        ? 'Ja'
+        : 'Nein';
+
+  return (
+    <section>
+      <h1>Mandat {mandate.mandateNumber}</h1>
+      <p className={archived ? 'status archived' : 'status'}>
+        Status:{' '}
+        <strong>
+          {statusText(mandate.status, mandate.termination?.kind, mandate.termination?.endsOn)}
+        </strong>
+      </p>
+      {archived && (
+        <p role="note" className="archived-note">
+          Dieses Mandat ist archiviert und kann nicht mehr geändert werden.
+        </p>
+      )}
+      {actionProblem !== undefined && <p role="alert">{actionProblem}</p>}
+      {!archived && (
+        <div className="actions">
+          <Link to={`/mandate/${mandate.id}/bearbeiten`}>Bearbeiten</Link>
+          {mandate.termination === null || mandate.termination === undefined ? (
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('termination');
+              }}
+            >
+              Kündigen
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('revocation');
+              }}
+            >
+              Kündigung zurücknehmen
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setDialog('exclusion');
+            }}
+          >
+            Ausschluss wegen Nichtzahlung
+          </button>
+          {mandate.deletableUntil !== null && mandate.deletableUntil !== undefined && (
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('deletion');
+              }}
+            >
+              Als Fehlanlage löschen
+            </button>
+          )}
+          {mandate.objectionPossibleUntil !== null &&
+            mandate.objectionPossibleUntil !== undefined && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('objection');
+                }}
+              >
+                Widerspruch erfassen
+              </button>
+            )}
+        </div>
+      )}
+      {dialog === 'deletion' && (
+        <DeletionDialog
+          mandate={mandate}
+          onDone={() => {
+            void navigate('/mandate', { state: { notice: 'Das Mandat wurde gelöscht.' } });
+          }}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+          onProblem={(problem) => {
+            setDialog(undefined);
+            setActionProblem(problem);
+          }}
+        />
+      )}
+      {dialog === 'objection' && (
+        <ObjectionDialog
+          mandate={mandate}
+          onDone={() => {
+            void navigate('/mandate', {
+              state: { notice: 'Der Widerspruch wurde erfasst und das Mandat gelöscht.' },
+            });
+          }}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog === 'termination' && (
+        <TerminationDialog
+          mandate={mandate}
+          onDone={changed}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog === 'exclusion' && (
+        <ExclusionDialog
+          mandate={mandate}
+          onDone={changed}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog === 'revocation' && (
+        <ConfirmDialog
+          title="Kündigung zurücknehmen"
+          mandateNumber={String(mandate.mandateNumber)}
+          policyholder={content.policyholder.name}
+          consequences={['Das Vertragsende entfällt; das Mandat bleibt aktiv.']}
+          confirmLabel="Kündigung zurücknehmen"
+          onConfirm={() => void revoke()}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      <Group title="Versicherungsnehmer">
+        <Entry label="Name">{content.policyholder.name}</Entry>
+        <Entry label="Telefon">{optional(contact?.phone)}</Entry>
+        <Entry label="Mobiltelefon">{optional(contact?.mobile)}</Entry>
+        <Entry label="E-Mail">{optional(contact?.email)}</Entry>
+      </Group>
+      <Group title="Adresse">
+        <Entry label="Straße und Hausnummer">
+          {content.address.street} {content.address.houseNumber}
+        </Entry>
+        <Entry label="Postleitzahl und Ort">
+          {content.address.postalCode} {content.address.city}
+        </Entry>
+      </Group>
+      <Group title="Einzugsermächtigung">
+        <Entry label="Einzugsermächtigung">{content.directDebit ? 'Ja' : 'Nein'}</Entry>
+        {content.bankAccount !== null && content.bankAccount !== undefined && (
+          <>
+            <Entry label="Kontoinhaber">{content.bankAccount.accountHolder}</Entry>
+            <Entry label="IBAN">{formatIban(content.bankAccount.iban)}</Entry>
+          </>
+        )}
+      </Group>
+      <Group title="Daten">
+        <Entry label="Gültig ab">{formatDate(content.validFrom)}</Entry>
+        <Entry label="Mitglied seit">{optionalDate(content.memberSince)}</Entry>
+        <Entry label="Unterlagen ausgehändigt am">
+          {optionalDate(content.documentsHandedOverOn)}
+        </Entry>
+        {mandate.termination !== null && mandate.termination !== undefined && (
+          <>
+            <Entry label="Vertragsende">{formatDate(mandate.termination.endsOn)}</Entry>
+            <Entry label="Kündigung eingegangen am">
+              {optionalDate(mandate.termination.receivedOn)}
+            </Entry>
+          </>
+        )}
+      </Group>
+      <Group title="Bemerkungen und Steuer">
+        <Entry label="Bemerkung (öffentlich)">{optional(content.publicNote)}</Entry>
+        <Entry label="Bemerkung (intern)">{optional(content.internalNote)}</Entry>
+        <Entry label="Optierend">{vat}</Entry>
+      </Group>
+      <Group title="Versicherungssummen in Euro">
+        {SUM_FIELDS.map((field) => (
+          <Entry key={field} label={SUM_LABELS[field]}>
+            {formatAmount(content.insuredSums[field])}
+          </Entry>
+        ))}
+        <Entry label="Gesamte Versicherungssumme neu">{formatAmount(mandate.totalSumNew)}</Entry>
+        <Entry label="Gesamte Versicherungssumme alt">
+          {formatAmount(mandate.totalSumPrevious)}
+        </Entry>
+      </Group>
+      <Link to="/mandate">Zur Mandatsliste</Link>
+    </section>
+  );
+}
+
+/**
+ * A titled group of entries.
+ *
+ * @param props title and entries
+ * @param props.title the title
+ * @param props.children the entries
+ * @returns the group
+ */
+function Group(props: { readonly title: string; readonly children: ReactNode }): React.JSX.Element {
+  return (
+    <section aria-label={props.title}>
+      <h2>{props.title}</h2>
+      <dl>{props.children}</dl>
+    </section>
+  );
+}
+
+/**
+ * One entry of a group.
+ *
+ * @param props label and value
+ * @param props.label the label
+ * @param props.children the value
+ * @returns the entry
+ */
+function Entry(props: { readonly label: string; readonly children: ReactNode }): React.JSX.Element {
+  return (
+    <div className="entry">
+      <dt>{props.label}</dt>
+      <dd className="preserve-lines">{props.children}</dd>
+    </div>
+  );
+}

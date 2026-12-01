@@ -1,7 +1,10 @@
 # Created by https://www.toptal.com/developers/gitignore/api/linux,python,visualstudiocode,jetbrains,intellij+all
 # Edit at https://www.toptal.com/developers/gitignore?templates=linux,python,visualstudiocode,jetbrains,intellij+all
 
-.claude
+# Claude Code: lokal bis auf die geteilten Projekt-Hooks
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 
 ### Intellij+all ###
 # Covers JetBrains IDEs: IntelliJ, RubyMine, PhpStorm, AppCode, PyCharm, CLion, Android Studio, WebStorm and Rider
@@ -381,3 +384,18 @@ pyrightconfig.json
 .ionide
 
 # End of https://www.toptal.com/developers/gitignore/api/linux,python,visualstudiocode,jetbrains,intellij+all
+
+# VERA next
+node_modules/
+.gradle/
+backend/build/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/
+.env.*
+!.env.example
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+!backend/gradle/wrapper/gradle-wrapper.jar

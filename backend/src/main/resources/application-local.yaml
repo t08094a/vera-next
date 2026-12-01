@@ -1,0 +1,20 @@
+# Local development only (quickstart.md). Invented test data only (FR-030).
+spring:
+  mongodb:
+    uri: mongodb://vera_app:${MONGO_APP_PASSWORD}@${MONGO_HOST:localhost}:27017/vera?authSource=vera&directConnection=true
+
+vera:
+  encryption:
+    keyset: ${VERA_ENCRYPTION_KEYSET}
+  identity:
+    public-origin: ${VERA_PUBLIC_ORIGIN:http://localhost:8080}
+    # Local HTTP: cookies without __Host- prefix (contracts/openapi.yaml)
+    cookie-host-prefix: false
+  seed:
+    start-password: ${VERA_SEED_START_PASSWORD}
+    extra-accounts: ${VERA_SEED_EXTRA_ACCOUNTS:}
+
+logging:
+  structured:
+    format:
+      console: ""

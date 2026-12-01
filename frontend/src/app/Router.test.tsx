@@ -1,0 +1,174 @@
+/**
+ * Tests of the app skeleton (tasks.md T035, contracts/ui.md: Routen, Sitzung und Datenschutz).
+ */
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { navigation } from '../shared/api/client';
+import { reloadWhenRestoredFromCache } from './pageCache';
+import { HOME_BY_STEP, routes } from './Router';
+import { SessionProvider } from './SessionContext';
+
+/** Login step as used by the session endpoint. */
+type Step = keyof typeof HOME_BY_STEP;
+
+/**
+ * Lets the session endpoint answer with the given step and records all requests.
+ *
+ * @param step the login step of the session
+ * @returns the captured request paths and methods
+ */
+function stubSession(step: Step): string[] {
+  const requests: string[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init: RequestInit) => {
+      requests.push(`${init.method ?? 'GET'} ${url}`);
+      if (url === '/api/auth/logout') {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (url.startsWith('/api/mandates')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [], page: 0, size: 50, totalItems: 0 }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ step, username: 'vertrauensperson.a' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }),
+  );
+  return requests;
+}
+
+/**
+ * Renders the app at the given path.
+ *
+ * @param path the start path
+ * @returns the memory router
+ */
+function renderAt(path: string): ReturnType<typeof createMemoryRouter> {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <SessionProvider>
+      <RouterProvider router={router} />
+    </SessionProvider>,
+  );
+  return router;
+}
+
+describe('Router', () => {
+  let toLogin: MockInstance<() => void>;
+
+  beforeEach(() => {
+    toLogin = vi.spyOn(navigation, 'toLogin').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['ANONYMOUS', '/mandate', '/anmelden'],
+    ['PASSWORD_CHANGE', '/mandate', '/erstanmeldung/passwort'],
+    ['PASSKEY_ENROLLMENT', '/anmelden', '/erstanmeldung/passkey'],
+    ['SECOND_FACTOR', '/konto', '/anmelden/zweiter-faktor'],
+    ['AUTHENTICATED', '/anmelden', '/mandate'],
+    ['AUTHENTICATED', '/gibt-es-nicht', '/mandate'],
+  ] as const)('leitet im Schritt %s von %s nach %s um', async (step, from, to) => {
+    stubSession(step);
+
+    const router = renderAt(from);
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(to);
+    });
+  });
+
+  it.each([
+    ['/mandate'],
+    ['/mandate/neu'],
+    ['/mandate/AAAAAAAAAAAAAAAAAAAAAA'],
+    ['/mandate/AAAAAAAAAAAAAAAAAAAAAA/bearbeiten'],
+    ['/konto'],
+  ])('erlaubt %s nach vollständiger Anmeldung', async (path) => {
+    stubSession('AUTHENTICATED');
+
+    const router = renderAt(path);
+
+    await screen.findByRole('main');
+    expect(router.state.location.pathname).toBe(path);
+  });
+
+  it('zeigt „Abmelden“ auf jeder Seite nach der Anmeldung', async () => {
+    stubSession('AUTHENTICATED');
+
+    renderAt('/konto');
+
+    expect(await screen.findByRole('button', { name: 'Abmelden' })).toBeVisible();
+  });
+
+  it('zeigt „Abmelden“ auch während der Erstanmeldung', async () => {
+    stubSession('PASSWORD_CHANGE');
+
+    renderAt('/erstanmeldung/passwort');
+
+    expect(await screen.findByRole('button', { name: 'Abmelden' })).toBeVisible();
+  });
+
+  it('zeigt vor der Anmeldung kein „Abmelden“', async () => {
+    stubSession('ANONYMOUS');
+
+    renderAt('/anmelden');
+
+    await screen.findByRole('main');
+    expect(screen.queryByRole('button', { name: 'Abmelden' })).toBeNull();
+  });
+
+  it('meldet ab und lädt die Anmeldeseite vollständig neu', async () => {
+    const requests = stubSession('AUTHENTICATED');
+
+    renderAt('/mandate');
+    await userEvent.click(await screen.findByRole('button', { name: 'Abmelden' }));
+
+    await waitFor(() => {
+      expect(toLogin).toHaveBeenCalledOnce();
+    });
+    expect(requests).toContain('POST /api/auth/logout');
+  });
+});
+
+describe('reloadWhenRestoredFromCache', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lädt neu, wenn die Seite aus dem Zwischenspeicher zurückkehrt', () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    const stop = reloadWhenRestoredFromCache();
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    stop();
+
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('lädt beim normalen Aufruf nicht neu', () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    const stop = reloadWhenRestoredFromCache();
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+    stop();
+
+    expect(reload).not.toHaveBeenCalled();
+  });
+});

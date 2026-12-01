@@ -1,0 +1,329 @@
+package de.vera.next.identity.internal;
+
+import de.vera.next.audit.SecurityEventNotRecordedException;
+import de.vera.next.audit.SecurityEventType;
+import de.vera.next.audit.SecurityFactor;
+import de.vera.next.shared.Authorities;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.stereotype.Component;
+
+/**
+ * The login as seen by the HTTP endpoints: builds the answers of contracts/openapi.yaml from the
+ * login, the initial setup and the recovery codes.
+ */
+@Component
+public class AuthFlow {
+
+  private final LoginSteps steps;
+  private final AccountRepository accounts;
+  private final LoginService logins;
+  private final InitialSetupService setup;
+  private final RecoveryCodes recoveryCodes;
+  private final SecurityEvents events;
+  private final Clock clock;
+
+  /**
+   * Creates the flow.
+   *
+   * @param steps the login steps
+   * @param accounts the accounts
+   * @param logins the login
+   * @param setup the initial setup
+   * @param recoveryCodes recovery codes
+   * @param events security events
+   * @param clock time source
+   */
+  AuthFlow(
+      LoginSteps steps,
+      AccountRepository accounts,
+      LoginService logins,
+      InitialSetupService setup,
+      RecoveryCodes recoveryCodes,
+      SecurityEvents events,
+      Clock clock) {
+    this.clock = clock;
+    this.steps = steps;
+    this.accounts = accounts;
+    this.logins = logins;
+    this.setup = setup;
+    this.recoveryCodes = recoveryCodes;
+    this.events = events;
+  }
+
+  /**
+   * Returns the AuthState and makes sure the CSRF cookie is set.
+   *
+   * @param request the request
+   * @return the AuthState
+   */
+  public Map<String, Object> state(HttpServletRequest request) {
+    if (request.getAttribute(CsrfToken.class.getName()) instanceof CsrfToken token) {
+      token.getToken();
+    }
+    Authentication authentication = current();
+    LoginStep step = steps.step(authentication);
+    Map<String, Object> state = new LinkedHashMap<>();
+    state.put("step", step.name());
+    AccountPrincipal principal = LoginSteps.principal(authentication);
+    if (step != LoginStep.ANONYMOUS && principal != null) {
+      state.put("username", principal.getName());
+    }
+    Integer failed = LoginSession.previousFailed(request);
+    if (step == LoginStep.AUTHENTICATED && failed != null) {
+      Map<String, Object> previous = new LinkedHashMap<>();
+      Instant at = LoginSession.previousAt(request);
+      previous.put("at", at == null ? null : at.toString());
+      previous.put("failedAttemptsSince", failed);
+      state.put("previousLogin", previous);
+    }
+    if (step == LoginStep.AUTHENTICATED) {
+      Instant until = Reauthentication.validUntil(request, clock.instant());
+      state.put("reauthenticatedUntil", until == null ? null : until.toString());
+    }
+    return state;
+  }
+
+  /**
+   * First factor.
+   *
+   * @param username the user name
+   * @param password the password
+   * @param request the request
+   * @param response the response
+   * @return the AuthState, or the neutral 401
+   */
+  public ResponseEntity<Map<String, Object>> login(
+      String username, String password, HttpServletRequest request, HttpServletResponse response) {
+    try {
+      if (!logins.checkPassword(username, password, request, response)) {
+        return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
+      }
+    } catch (PasswordHashing.HashingBusyException e) {
+      return IdentityProblems.answer(HttpStatus.SERVICE_UNAVAILABLE, "TRY_AGAIN_LATER");
+    }
+    return ResponseEntity.ok(state(request));
+  }
+
+  /**
+   * Replaces the start password.
+   *
+   * @param newPassword the own password
+   * @param request the request
+   * @return the AuthState, 422 with the reason, or 503 if the check is not possible; a rejected
+   *     password is recorded as {@code INPUT_REJECTED} without its value (FR-037, Constitution I)
+   */
+  public ResponseEntity<Map<String, Object>> setInitialPassword(
+      String newPassword, HttpServletRequest request) {
+    Account account = currentAccount();
+    if (account == null) {
+      return IdentityProblems.answer(HttpStatus.FORBIDDEN, "FORBIDDEN");
+    }
+    Optional<String> rejected;
+    try {
+      rejected = setup.setOwnPassword(account, newPassword, request);
+    } catch (PasswordCheckUnavailableException e) {
+      return IdentityProblems.answer(HttpStatus.SERVICE_UNAVAILABLE, "PASSWORD_CHECK_UNAVAILABLE");
+    }
+    if (rejected.isPresent()) {
+      if (!InitialSetupService.STEP_ALREADY_COMPLETED.equals(rejected.get())) {
+        events.attempt(SecurityEventType.INPUT_REJECTED, account.id(), null, request);
+      }
+      return IdentityProblems.answer(HttpStatus.UNPROCESSABLE_CONTENT, rejected.get());
+    }
+    return ResponseEntity.ok(state(request));
+  }
+
+  /**
+   * Creates the recovery codes of the initial setup.
+   *
+   * @return the codes, or 403 without passkey
+   */
+  public ResponseEntity<Map<String, Object>> issueRecoveryCodes() {
+    Account account = currentAccount();
+    Optional<List<String>> codes =
+        account == null ? Optional.empty() : setup.issueRecoveryCodes(account);
+    if (codes.isEmpty()) {
+      return IdentityProblems.answer(HttpStatus.FORBIDDEN, "PASSKEY_MISSING");
+    }
+    return ResponseEntity.ok(Map.of("recoveryCodes", codes.get()));
+  }
+
+  /**
+   * Completes the initial setup.
+   *
+   * @param request the request
+   * @param response the response
+   * @return the AuthState, or 403 if passkey or codes are missing
+   */
+  public ResponseEntity<Map<String, Object>> completeSetup(
+      HttpServletRequest request, HttpServletResponse response) {
+    Account account = currentAccount();
+    Authentication passwordStep = current();
+    if (account == null
+        || passwordStep == null
+        || !setup.complete(account, passwordStep, request, response)) {
+      return IdentityProblems.answer(HttpStatus.FORBIDDEN, "SETUP_INCOMPLETE");
+    }
+    return ResponseEntity.ok(state(request));
+  }
+
+  /**
+   * Recovery code instead of the passkey (FR-001, FR-003).
+   *
+   * @param code the entered code
+   * @param request the request
+   * @param response the response
+   * @return the AuthState, or 401
+   */
+  public ResponseEntity<Map<String, Object>> useRecoveryCode(
+      String code, HttpServletRequest request, HttpServletResponse response) {
+    Account account = currentAccount();
+    Authentication passwordStep = current();
+    if (account == null || passwordStep == null) {
+      return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
+    }
+    LoginThrottle.Start start = logins.startSecondFactor(account, request);
+    if (!start.started()) {
+      return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
+    }
+    try {
+      return useRecoveryCode(account, passwordStep, code, request, response);
+    } finally {
+      logins.finishSecondFactor(start);
+    }
+  }
+
+  /**
+   * Checks a recovery code of a started attempt and completes the login with it.
+   *
+   * @param account the account of the password step
+   * @param passwordStep the authentication of the password step
+   * @param code the entered code
+   * @param request the request
+   * @param response the response
+   * @return the AuthState, or 401
+   */
+  private ResponseEntity<Map<String, Object>> useRecoveryCode(
+      Account account,
+      Authentication passwordStep,
+      String code,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    RecoveryCodes.Stored stored = accounts.recoveryCodes(account.id());
+    byte[] hash = stored == null ? null : recoveryCodes.match(stored, code);
+    if (stored == null || hash == null || !accounts.consumeRecoveryCode(account.id(), hash)) {
+      logins.secondFactorFailed(account, SecurityFactor.RECOVERY_CODE, request);
+      return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
+    }
+    try {
+      events.require(
+          SecurityEventType.RECOVERY_CODE_USED,
+          account.id(),
+          SecurityFactor.RECOVERY_CODE,
+          request);
+    } catch (SecurityEventNotRecordedException notRecorded) {
+      // The use is not recorded and the login is refused, so the code stays valid (FR-037).
+      restoreRecoveryCode(account, stored, hash, notRecorded);
+      throw notRecorded;
+    }
+    // The use is recorded from here on: if the login fails now, the code stays used, so the log
+    // never shows a use of a code that is still valid. Both record their event first.
+    if (LoginSteps.factors(passwordStep).contains(Authorities.PASSKEY_FACTOR)) {
+      logins.reauthenticated(
+          account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+    } else {
+      logins.complete(account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+    }
+    return ResponseEntity.ok(state(request));
+  }
+
+  /**
+   * Puts a consumed recovery code back after its use could not be recorded. A failure here does not
+   * replace the original one, so the answer still says that the event was not recorded.
+   *
+   * @param account the account
+   * @param stored the codes the code was taken from
+   * @param hash hash of the code
+   * @param notRecorded the original failure
+   */
+  private void restoreRecoveryCode(
+      Account account,
+      RecoveryCodes.Stored stored,
+      byte[] hash,
+      SecurityEventNotRecordedException notRecorded) {
+    try {
+      accounts.restoreRecoveryCode(account.id(), stored.salt(), hash);
+    } catch (RuntimeException restoreFailed) {
+      notRecorded.addSuppressed(restoreFailed);
+    }
+  }
+
+  /**
+   * Password step of a renewed login inside the running session (FR-051); the second factor follows
+   * over {@code /login/webauthn} or {@code /api/auth/recovery-code}.
+   *
+   * @param password the entered password
+   * @param request the request
+   * @return the AuthState, or 401 with the neutral message
+   */
+  public ResponseEntity<Map<String, Object>> reauthenticate(
+      String password, HttpServletRequest request) {
+    Account account = currentAccount();
+    if (account == null || !logins.reauthenticatePassword(account, password, request)) {
+      return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
+    }
+    return ResponseEntity.ok(state(request));
+  }
+
+  /**
+   * Ends the session; the device stays known (FR-062).
+   *
+   * @param request the request
+   * @param response the response
+   */
+  public void logout(HttpServletRequest request, HttpServletResponse response) {
+    AccountPrincipal principal = LoginSteps.principal(current());
+    if (principal != null) {
+      events.attempt(SecurityEventType.LOGOUT, principal.id(), null, request);
+    }
+    HttpSession session = request.getSession(false);
+    if (session != null) {
+      session.invalidate();
+    }
+    SecurityContextHolder.clearContext();
+    response.setHeader("Clear-Site-Data", "\"cache\", \"storage\"");
+  }
+
+  /**
+   * Returns the current authentication.
+   *
+   * @return the authentication, possibly absent
+   */
+  private static @Nullable Authentication current() {
+    return SecurityContextHolder.getContext().getAuthentication();
+  }
+
+  /**
+   * Returns the account of the current login.
+   *
+   * @return the account, or null
+   */
+  private @Nullable Account currentAccount() {
+    AccountPrincipal principal = LoginSteps.principal(current());
+    return principal == null ? null : accounts.findById(principal.id());
+  }
+}

@@ -1,0 +1,174 @@
+# Continuous integration of VERA next (constitution I, VII, Development Standards; research
+# R12, R17). Every job must pass before merge; high or critical findings of the scanners block.
+# Actions and tool images are pinned to commit hashes or digests; update them deliberately.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *" # nightly: full run plus performance test (SC-004)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Format, analysis, Javadoc, module boundaries, tests, coverage
+        run: ./gradlew -p backend check
+      - name: Software bill of materials (backend)
+        run: ./gradlew -p backend cyclonedxBom
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: backend-reports
+          path: |
+            backend/build/reports/
+            backend/build/reports/cyclonedx/
+
+  frontend:
+    name: Frontend check
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - name: Contract types, type check, lint, format, unit tests with coverage
+        run: npm run check
+      - name: Software bill of materials (frontend)
+        run: npx --yes --ignore-scripts @cyclonedx/cyclonedx-npm@7.0.1 --omit dev --output-file sbom-frontend.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-sbom
+          path: frontend/sbom-frontend.cdx.json
+
+  e2e:
+    name: End-to-end (variant A)
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Local secrets (invented test data only)
+        run: ./gradlew -p backend generateLocalSecrets
+      - name: Start database and application
+        run: |
+          # Each E2E test runs the initial setup with its own account (quickstart.md).
+          VERA_SEED_EXTRA_ACCOUNTS="$(seq -f 'e2e.%02g' 1 60 | paste -sd,)" \
+            docker compose --profile app up --build --detach --wait
+          # The accounts are created after "healthy"; wait for the last one.
+          timeout 120 sh -c 'until docker compose logs app | grep -q "local_test_account_created username=e2e.60"; do sleep 2; done'
+      - working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install --with-deps chromium
+          # Start password of the test accounts, generated above; never in the log.
+          E2E_START_PASSWORD="$(grep '^VERA_SEED_START_PASSWORD=' ../.env | cut -d= -f2-)"
+          echo "::add-mask::$E2E_START_PASSWORD"
+          export E2E_START_PASSWORD
+          npm run e2e
+      - name: Application log on failure
+        if: failure()
+        run: docker compose logs app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+
+  security:
+    name: SAST, secrets, dependencies, image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Semgrep (SAST)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src
+          semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+          semgrep scan --metrics off --config p/default --config p/owasp-top-ten --severity ERROR --error
+          --exclude frontend/src/shared/api/schema.d.ts
+      - name: gitleaks (secrets in the whole history)
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --exit-code 1
+      - name: OSV-Scanner (dependencies)
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --lockfile=frontend/package-lock.json
+            --lockfile=backend/gradle/verification-metadata.xml
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build production image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: production
+          tags: vera-next:ci
+          load: true
+          push: false
+      - name: Save image for the scan
+        run: docker save vera-next:ci -o vera-next.tar
+      - name: OSV-Scanner (image)
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          # The action's container has no Docker client: scan the image as an archive.
+          scan-args: |-
+            scan
+            image
+            --archive
+            vera-next.tar
+
+  performance:
+    name: Performance test (nightly, SC-004)
+    runs-on: ubuntu-24.04
+    needs: [backend]
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # Runs once the performance test source set exists (tasks.md); a failure blocks the release.
+      - name: Performance test
+        run: |
+          if [ -d backend/src/performanceTest ]; then
+            ./gradlew -p backend performanceTest
+          else
+            echo "Performance test not implemented yet (tasks.md, Phase 10)."
+          fi

@@ -1,0 +1,10 @@
+# Context words that must not appear in a password (FR-054). Compared without regard to case.
+# Product, organisation and role names; add words of further organisations here.
+vera
+brandversicherung
+brandfälle
+brandfaelle
+versicherungsverein
+buchheim
+vertrauensperson
+mandat
