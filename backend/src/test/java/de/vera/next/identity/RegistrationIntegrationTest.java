@@ -7,6 +7,7 @@ import de.vera.next.identity.internal.invitation.InvitationCodes;
 import de.vera.next.identity.internal.invitation.InvitationKind;
 import de.vera.next.identity.internal.invitation.InvitationRepository;
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.SoftwarePasskey;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -60,6 +61,37 @@ abstract class RegistrationIntegrationTest extends IdentityIntegrationTest {
         Integer.MAX_VALUE);
     return code;
   }
+
+  /**
+   * Creates an account with an invitation code; it waits for approval and stays logged in.
+   *
+   * @return the pending account
+   * @throws Exception if a request fails
+   */
+  protected Pending pendingAccount() throws Exception {
+    String code = openCode(InvitationKind.INVITATION);
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.state();
+    String username = json(redeem(browser, code)).path("username").asString();
+    password(browser, PASSWORD);
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    browser.registerPasskey(passkey);
+    browser.createRecoveryCodes();
+    browser.acknowledgeRecoveryCodes();
+    return new Pending(
+        username, account(username).get("_id", UUID.class).toString(), browser, passkey);
+  }
+
+  /**
+   * An account waiting for approval, logged in.
+   *
+   * @param username the user name
+   * @param id the account ID
+   * @param browser the logged in browser
+   * @param passkey the passkey
+   */
+  protected record Pending(
+      String username, String id, LoginBrowser browser, SoftwarePasskey passkey) {}
 
   /**
    * Sends {@code redeemInvitation}.

@@ -8,6 +8,7 @@
  */
 import { Navigate, type RouteObject } from 'react-router';
 import type { ReactNode } from 'react';
+import { ApprovalsPage } from '../features/admin/ApprovalsPage';
 import { InvitationsPage } from '../features/admin/InvitationsPage';
 import { AccountPage } from '../features/auth/AccountPage';
 import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
@@ -149,7 +150,7 @@ const PAGES: readonly PageRoute[] = [
     title: 'Einladungscodes',
     page: InvitationsPage,
   },
-  { path: '/verwaltung/freigaben', ...ADMIN, title: 'Freigaben' },
+  { path: '/verwaltung/freigaben', ...ADMIN, title: 'Freigaben', page: ApprovalsPage },
   { path: '/verwaltung/konten', ...ADMIN, title: 'Konten und Rollen' },
 ];
 
