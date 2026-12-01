@@ -143,7 +143,7 @@ Entfernen des `dataKey` werden die Werte aller Einträge des Mandats unlesbar (F
 Kennungen.
 
 `type`: `LOGIN_PASSWORD_ACCEPTED`, `LOGIN_SUCCEEDED`, `LOGIN_FAILED`, `LOGIN_THROTTLED`,
-`INITIAL_SETUP_COMPLETED`, `REAUTHENTICATED`, `RECOVERY_CODE_USED`,
+`LOGIN_CONCURRENT_ATTEMPT`, `INITIAL_SETUP_COMPLETED`, `REAUTHENTICATED`, `RECOVERY_CODE_USED`,
 `RECOVERY_CODES_REGENERATED`, `PASSWORD_CHANGED`, `PASSKEY_ADDED`, `PASSKEY_REMOVED`,
 `SESSIONS_TERMINATED`, `SESSION_REVOKED`, `LOGOUT`, `ACCESS_DENIED`,
 `MANDATE_NOT_ACCESSIBLE`, `ARCHIVED_CHANGE_REJECTED`, `DELETION_REJECTED`, `INPUT_REJECTED`,
@@ -194,7 +194,10 @@ Geheimnisse und keine Biometrie. Entfernen ist erlaubt, solange mindestens ein E
 Je (Konto-Schlüssel, Zählweg): Zahl der Fehlversuche und `nextAllowedAt`. Zählweg ist die
 `deviceRef` eines bekannten Geräts oder `UNKNOWN`. Der Konto-Schlüssel ist ein Hash der
 Kennung, damit sich unbekannte Kennungen gleich verhalten. Ablauf per TTL 24 Stunden nach dem
-letzten Fehlversuch (FR-003).
+letzten Fehlversuch (FR-003). Während ein Passwort oder Ersatzcode geprüft wird, belegt der
+Versuch den Zählweg (`claimedUntil`, höchstens 10 Sekunden, und `claimToken`); der Ablauf reicht
+mindestens bis zum Ende der Belegung. Ein Versuch auf einem belegten Zählweg erhält dieselbe
+Antwort wie während einer Wartezeit und wird als `LOGIN_CONCURRENT_ATTEMPT` protokolliert.
 
 ## Sammlung `known_devices` (Modul `identity`)
 

@@ -199,12 +199,13 @@ class LoginThrottleTest {
      * Claims a path; the unit tests check only the waiting times, so there are no parallel claims.
      *
      * @param id the counter ID
+     * @param token identifies the claim
      * @param now the current time
      * @param until end of the claim
      * @return true outside a waiting time
      */
     @Override
-    public boolean claim(String id, Instant now, Instant until) {
+    public boolean claim(String id, String token, Instant now, Instant until) {
       ThrottleState current = states.get(id);
       return current == null || !current.nextAllowedAt().isAfter(now);
     }
@@ -213,20 +214,25 @@ class LoginThrottleTest {
      * Releases a claim; nothing to do here.
      *
      * @param id the counter ID
+     * @param token identifies the claim
      */
     @Override
-    public void release(String id) {
+    public void release(String id, String token) {
       // no claims are kept
     }
 
     /**
-     * Removes a counter.
+     * Sets the failures to zero and ends the waiting time.
      *
      * @param id the counter ID
+     * @param now the current time
      */
     @Override
-    public void delete(String id) {
-      states.remove(id);
+    public void reset(String id, Instant now) {
+      ThrottleState current = states.get(id);
+      if (current != null) {
+        states.put(id, new ThrottleState(id, 0, current.lastFailureAt(), now, current.expireAt()));
+      }
     }
 
     /**

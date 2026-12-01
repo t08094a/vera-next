@@ -3,6 +3,7 @@ package de.vera.next.identity.internal;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.audit.SecurityFactor;
 import de.vera.next.shared.Authorities;
+import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -89,18 +90,15 @@ class LoginService {
     Account account = accounts.findByUsername(username);
     String key = accountKey(username);
     String path = devices.pathFor(account == null ? null : account.id(), request);
-    if (!throttle.tryStart(key, path)) {
-      events.attempt(
-          SecurityEventType.LOGIN_THROTTLED,
-          account == null ? null : account.id(),
-          SecurityFactor.PASSWORD,
-          request);
+    LoginThrottle.Start start = throttle.tryStart(key, path);
+    if (!start.started()) {
+      refused(start, account == null ? null : account.id(), SecurityFactor.PASSWORD, request);
       return false;
     }
     try {
       return checkPassword(account, key, path, password, request, response, now);
     } finally {
-      throttle.finish(key, path);
+      throttle.finish(key, path, start);
     }
   }
 
@@ -235,9 +233,9 @@ class LoginService {
   boolean confirmPassword(Account account, String password, HttpServletRequest request) {
     String accountKey = throttleKey(account, request);
     String path = LoginSession.throttlePath(request);
-    if (!throttle.tryStart(accountKey, path)) {
-      events.attempt(
-          SecurityEventType.LOGIN_THROTTLED, account.id(), SecurityFactor.PASSWORD, request);
+    LoginThrottle.Start start = throttle.tryStart(accountKey, path);
+    if (!start.started()) {
+      refused(start, account.id(), SecurityFactor.PASSWORD, request);
       return false;
     }
     try {
@@ -250,7 +248,7 @@ class LoginService {
       }
       return true;
     } finally {
-      throttle.finish(accountKey, path);
+      throttle.finish(accountKey, path, start);
     }
   }
 
@@ -315,15 +313,15 @@ class LoginService {
    *
    * @param account the account of the password step
    * @param request the request
-   * @return true if the code may be checked
+   * @return the started check, or why the code may not be checked
    */
-  boolean startSecondFactor(Account account, HttpServletRequest request) {
-    boolean started =
+  LoginThrottle.Start startSecondFactor(Account account, HttpServletRequest request) {
+    LoginThrottle.Start start =
         throttle.tryStart(throttleKey(account, request), LoginSession.throttlePath(request));
-    if (!started) {
-      events.attempt(SecurityEventType.LOGIN_THROTTLED, account.id(), null, request);
+    if (!start.started()) {
+      refused(start, account.id(), null, request);
     }
-    return started;
+    return start;
   }
 
   /**
@@ -331,9 +329,33 @@ class LoginService {
    *
    * @param account the account of the password step
    * @param request the request
+   * @param start the started check
    */
-  void finishSecondFactor(Account account, HttpServletRequest request) {
-    throttle.finish(throttleKey(account, request), LoginSession.throttlePath(request));
+  void finishSecondFactor(Account account, HttpServletRequest request, LoginThrottle.Start start) {
+    throttle.finish(throttleKey(account, request), LoginSession.throttlePath(request), start);
+  }
+
+  /**
+   * Records an attempt that was not checked: during a waiting time, or while another attempt on the
+   * same path was being checked. Both get the same neutral answer (FR-003).
+   *
+   * @param start why it was not started
+   * @param account the account, if known
+   * @param factor the factor of the attempt, if known
+   * @param request the request
+   */
+  private void refused(
+      LoginThrottle.Start start,
+      @Nullable UserId account,
+      @Nullable SecurityFactor factor,
+      HttpServletRequest request) {
+    events.attempt(
+        start.waiting()
+            ? SecurityEventType.LOGIN_THROTTLED
+            : SecurityEventType.LOGIN_CONCURRENT_ATTEMPT,
+        account,
+        factor,
+        request);
   }
 
   /**

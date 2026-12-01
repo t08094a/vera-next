@@ -54,6 +54,7 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
   private static final class LimitedRequest extends HttpServletRequestWrapper {
 
     private @org.jspecify.annotations.Nullable LimitedInputStream stream;
+    private java.io.@org.jspecify.annotations.Nullable BufferedReader reader;
 
     /**
      * Wraps the request.
@@ -81,19 +82,45 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Returns a reader over the counting body stream, so reading as text is limited as well.
+     * Returns a reader over the counting body stream, so reading as text is limited as well; the
+     * same instance on every call.
      *
      * @return the reader
+     * @throws java.io.UnsupportedEncodingException if the character set of the request is unknown,
+     *     as in the container
      * @throws IOException if the original stream cannot be opened
      */
     @Override
     public java.io.BufferedReader getReader() throws IOException {
+      java.io.BufferedReader current = reader;
+      if (current == null) {
+        current =
+            new java.io.BufferedReader(new java.io.InputStreamReader(getInputStream(), charset()));
+        reader = current;
+      }
+      return current;
+    }
+
+    /**
+     * Character set of the body, UTF-8 if none is given.
+     *
+     * @return the character set
+     * @throws java.io.UnsupportedEncodingException if it is unknown or its name is invalid
+     */
+    private java.nio.charset.Charset charset() throws java.io.UnsupportedEncodingException {
       String encoding = getCharacterEncoding();
-      java.nio.charset.Charset charset =
-          encoding == null
-              ? java.nio.charset.StandardCharsets.UTF_8
-              : java.nio.charset.Charset.forName(encoding);
-      return new java.io.BufferedReader(new java.io.InputStreamReader(getInputStream(), charset));
+      if (encoding == null) {
+        return java.nio.charset.StandardCharsets.UTF_8;
+      }
+      try {
+        return java.nio.charset.Charset.forName(encoding);
+      } catch (java.nio.charset.UnsupportedCharsetException
+          | java.nio.charset.IllegalCharsetNameException e) {
+        java.io.UnsupportedEncodingException failure =
+            new java.io.UnsupportedEncodingException(encoding);
+        failure.initCause(e);
+        throw failure;
+      }
     }
   }
 
