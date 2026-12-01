@@ -11,7 +11,7 @@ Prüfungen ersetzen diese Punkte nicht; sie betreffen Plattform, Organisation un
 | P-02 | Speicherverschlüsselung der Datenbank aktiv (Atlas immer; Eigenbetrieb nachweisen) | FR-030 | Bildschirmfoto bzw. Konfiguration | |
 | P-03 | Technische Protokolle und Sicherheitsereignisse werden an ein getrenntes System übertragen; Prüfung mit Markerwerten ohne Mandatsdaten | FR-061, SC-008 | Konfiguration, Stichprobe | |
 | P-04 | Erprobte Probe-Wiederherstellung einschließlich Schlüssel aus der Offline-Kopie, Datenverlust höchstens 24 h, Protokoll unterschrieben (manuelle Abnahme) | FR-041, SC-014 | docs/operations/backup-restore.md | |
-| P-05 | Risikoakzeptanzen R-01 bis R-11 vom Geschäftsführer unterschrieben | FR-048 | docs/risk-acceptance.md | |
+| P-05 | Risikoakzeptanzen R-01 bis R-15 vom Geschäftsführer unterschrieben | FR-048 | docs/risk-acceptance.md | |
 | P-06 | ASVS-Nachweis für 100 % der zutreffenden Anforderungen der Stufen 1 und 2 oder akzeptierte Abweichung | FR-048, SC-015 | specs/001-mandatsverwaltung/asvs-level2.md | |
 | P-07 | Datenbankbenutzer `vera_app` und `vera_maintenance` mit X.509, ohne Passwort; Rollen nach deploy/mongodb/README.md | FR-058 | Atlas-Konfiguration | |
 | P-08 | Schlüsselsatz aus dem Secret-Dienst, Offline-Kopie verwahrt, Zugriffe protokolliert, wenige benannte Personen | FR-040, R-04, R-10 | Betriebsbuch | |
@@ -22,3 +22,6 @@ Prüfungen ersetzen diese Punkte nicht; sie betreffen Plattform, Organisation un
 | P-13 | Folgefeatures bereit: Kontoverwaltung, Organisation, Export, Aufbewahrung und Löschung | spec.md (Assumptions), plan.md (Risiken) | Release-Notizen | |
 | P-14 | Leistungstest mit 1.000 Mandaten je Vertrauensperson auf der Zielplattform wiederholt | SC-004 | `./gradlew -p backend performanceTest`, Messung im Browser | |
 | P-15 | Quickstart mit allen Schritten 1 bis 19 auf der Zielumgebung durchlaufen | quickstart.md | Abnahmeprotokoll | |
+| P-16 | Datenschutzhinweise der Kontoanlage vom Geschäftsführer freigegeben und unverändert in `frontend/src/features/registration/privacyNotice.md` übernommen | 002 FR-025 | Freigabe (laut Geschäftsführer erteilt 2026-12-01), Datei im Repository | |
+| P-17 | Verfahren zur Protokollauswertung mit Meldefrist eingerichtet; Ereignis `INVITATION_ATTACK_REPORTABLE` (ab 10.000 Abweisungen je Stunde) ist als meldepflichtig aufgenommen | 001 Assumptions, 002 FR-022 | Verfahrensbeschreibung (laut Geschäftsführer eingerichtet 2026-12-01) | |
+| P-18 | Ersteinrichtung der Produktivinstanz mit `setup-code` zeitnah nach der Bereitstellung durchgeführt; zweiter Administrator ernannt | 002 FR-026, FR-027, plan 002 Risiken | Betriebsbuch | |
