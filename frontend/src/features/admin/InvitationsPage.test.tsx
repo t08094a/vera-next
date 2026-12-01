@@ -143,7 +143,7 @@ describe('InvitationsPage', () => {
     stubServer(server(null));
 
     render(
-      <MemoryRouter initialEntries={[{ pathname: '/', state: { firstSetup: true } }]}>
+      <MemoryRouter initialEntries={['/verwaltung/einladungen?ersteinrichtung=1']}>
         <SessionProvider>
           <InvitationsPage />
         </SessionProvider>

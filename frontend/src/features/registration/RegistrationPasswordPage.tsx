@@ -6,9 +6,8 @@
  * together. Aborting removes the provisional data; the code stays valid.
  */
 import { useState, type SyntheticEvent } from 'react';
-import { useNavigate } from 'react-router';
 import { useSession } from '../../app/SessionContext';
-import { ApiProblem } from '../../shared/api/client';
+import { ApiProblem, navigation } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { passwordRejection } from '../auth/messages';
 import { abortRegistration, setRegistrationPassword } from './registrationApi';
@@ -24,7 +23,6 @@ const MAX_LENGTH = 128;
  */
 export function RegistrationPasswordPage(): React.JSX.Element {
   const { state, refresh } = useSession();
-  const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState<string | undefined>(undefined);
@@ -45,8 +43,7 @@ export function RegistrationPasswordPage(): React.JSX.Element {
       await refresh();
     } catch (error: unknown) {
       if (error instanceof ApiProblem && error.code === 'REGISTRATION_EXPIRED') {
-        await refresh();
-        void navigate('/konto-anlegen', { state: { expired: true } });
+        navigation.toRegistration(true);
         return;
       }
       setMessage(passwordRejection(error instanceof ApiProblem ? error.code : ''));
@@ -60,8 +57,7 @@ export function RegistrationPasswordPage(): React.JSX.Element {
     try {
       await abortRegistration();
     } finally {
-      await refresh();
-      void navigate('/konto-anlegen');
+      navigation.toRegistration(false);
     }
   }
 

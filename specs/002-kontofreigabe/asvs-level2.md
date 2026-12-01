@@ -60,7 +60,15 @@ V5 (Dateien), V9 (selbst enthaltene Token), V10 (OAuth/OIDC), V17 (WebRTC) – w
 | V14 Datenschutz | `RegistrationExpiryJobIT`, `SecurityEventLogIT` (Ablauf), Datenschutzhinweise (FR-025) |
 | V16 Protokollierung | `RegistrationMarkerLeakIT`, `InvitationIT`, `InvitationThrottleIT` |
 
-Offen: Die Nummern der ASVS-Anforderungen in Abschnitt A und B sind noch gegen die offizielle
-Liste ASVS 5.0.0 zu bestätigen (wie 001 T121); dieser Abgleich ist bei der Umsetzung noch nicht
-erfolgt.
+**Abgleich der Nummern** (2026-12-01, Quelle: github.com/OWASP/ASVS, Tag v5.0.0, Kapitel V2, V6,
+V7):
+
+| Nummer | Stufe | Bestätigt | Anmerkung |
+|--------|-------|-----------|-----------|
+| 6.4.1 | 1 | ja: vom System erzeugte Erstpasswörter oder Aktivierungscodes zufällig, kurzlebig, nach erster Verwendung ungültig | Einladungs- und Einrichtungscodes erfüllen das (7 Tage bzw. 24 Stunden, einmalig) |
+| 7.5.1 | 2 | ja: erneute Anmeldung vor Änderung von Merkmalen, die die Anmeldung betreffen | VERA verlangt sie darüber hinaus vor Code erzeugen, Freischalten und Rollen ändern (eigene, strengere Festlegung) |
+| 2.4.1 | 2 | ja: Schutz vor Automatisierung gegen übermäßige Aufrufe | Wartezeit je Browser und Obergrenze je Instanz |
+
+Die Kapitelverweise V8 und V16 in Abschnitt B nennen keine Einzelnummern; deren Nachweise stehen
+in 001 asvs-level2.md, Abschnitt F.
 

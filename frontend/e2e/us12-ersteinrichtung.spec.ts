@@ -30,7 +30,7 @@ test('US5: der Erste mit Einrichtungscode wird Administrator, danach kein Einric
   await page.getByLabel('Ich habe die Ersatzcodes sicher aufbewahrt.').check();
   await page.getByRole('button', { name: 'Weiter' }).click();
 
-  await expect(page).toHaveURL(/\/verwaltung\/einladungen$/);
+  await expect(page).toHaveURL(/\/verwaltung\/einladungen\?ersteinrichtung=1$/);
   await expect(page.getByText(/zweiten Administrator/)).toBeVisible();
   expect(() => maintenance()).toThrow();
 });

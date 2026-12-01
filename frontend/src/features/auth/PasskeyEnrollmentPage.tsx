@@ -6,8 +6,7 @@
  * is possible only after confirming that they are kept safe.
  */
 import { useState } from 'react';
-import { ApiProblem, apiRequest } from '../../shared/api/client';
-import { useNavigate } from 'react-router';
+import { ApiProblem, apiRequest, navigation } from '../../shared/api/client';
 import { useSession, type AuthState } from '../../app/SessionContext';
 import { NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
 import { PasskeyError, registerPasskey, supportsPasskeys } from './webauthn';
@@ -39,8 +38,7 @@ export function groupRecoveryCode(code: string): string {
  * @returns the page
  */
 export function PasskeyEnrollmentPage(): React.JSX.Element {
-  const { refresh } = useSession();
-  const navigate = useNavigate();
+  const { state, refresh } = useSession();
   const [label, setLabel] = useState('Mein Gerät');
   const [codes, setCodes] = useState<readonly string[] | undefined>(undefined);
   const [confirmed, setConfirmed] = useState(false);
@@ -90,16 +88,20 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
     try {
       const next = await apiRequest<AuthState>('POST', '/api/auth/recovery-codes/acknowledge');
       setMessage(undefined);
-      await refresh();
-      if (next.step === 'AUTHENTICATED' && next.roles?.includes('ADMINISTRATOR') === true) {
+      if (
+        state?.step === 'REGISTRATION_PASSKEY' &&
+        next.step === 'AUTHENTICATED' &&
+        next.roles?.includes('ADMINISTRATOR') === true
+      ) {
         // First setup with a setup code (002 US5): start with the invitation codes.
-        void navigate('/verwaltung/einladungen', { state: { firstSetup: true } });
+        navigation.toFirstSetupDone();
+        return;
       }
+      await refresh();
     } catch (error: unknown) {
       if (error instanceof ApiProblem && error.code === 'REGISTRATION_EXPIRED') {
         // The account creation ended meanwhile (002 FR-009, FR-012); start again with the code.
-        await refresh();
-        void navigate('/konto-anlegen', { state: { expired: true } });
+        navigation.toRegistration(true);
         return;
       }
       setMessage(COMPLETION_FAILED);

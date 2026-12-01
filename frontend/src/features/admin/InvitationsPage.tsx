@@ -7,7 +7,7 @@
  * login (FR-001); revoking asks first.
  */
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
-import { useLocation } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 import { AdminNav } from './AdminNav';
 import { SessionEndedError } from '../../shared/api/client';
@@ -33,8 +33,8 @@ const MAX_NOTE = 60;
  */
 export function InvitationsPage(): React.JSX.Element {
   const { state, refresh } = useSession();
-  const location = useLocation();
-  const firstSetup = (location.state as { firstSetup?: boolean } | null)?.firstSetup === true;
+  const [search] = useSearchParams();
+  const firstSetup = search.get('ersteinrichtung') === '1';
   const noteId = useId();
   const [renewal, setRenewal] = useState<RenewalProgress>('none');
   const [open, setOpen] = useState<readonly InvitationSummary[] | undefined>(undefined);
