@@ -25,7 +25,7 @@ dem Modul `identity`; Zeitpunkte in UTC, Kalendergrenzen in Europe/Berlin.
 | `invitationId` | UUID? | verwendeter Code |
 | `approvedAt`, `approvedBy` | Instant?, UUID? | Freigabe |
 | `rejectedAt`, `rejectedBy` | Instant?, UUID \| `SYSTEM`? | Ablehnung |
-| `purgeAt` | Instant? | `rejectedAt` + 1 Monat; danach bleiben nur `_id`, `username`, `status` (FR-017) |
+| `purgeAt` | Instant? | `rejectedAt` + 1 Monat (31 Tage); danach bleiben nur `_id`, `username`, `status` und der zufällige `webAuthnUserHandle` ohne Personenbezug, den der eindeutige Index braucht (FR-017) |
 
 `username` wird bei der Kontoanlage vom System vergeben (`vp-` + 8 Zeichen, research R11).
 Bei `REJECTED` sind `passwordHash`, `recoveryCodes` entfernt und die Passkeys gelöscht; nach

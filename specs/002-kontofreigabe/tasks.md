@@ -175,17 +175,17 @@ Story beginnt vor Abschluss dieser Phase.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T049 [P] [US3] Integrationstest `backend/src/test/java/de/vera/next/identity/ApprovalIT.java`: Liste nach FR-015 (contracts/openapi.yaml: PendingAccount, ohne Zugangsdaten), Freischalten mit erneuter Anmeldung (FR-016), Ablehnen ohne, Wirkung mit der nächsten Anfrage (SC-004), Ablehnung entfernt Zugangsdaten und Passkeys und beendet Sitzungen (FR-017, data-model.md: accounts.rejectedAt, accounts.rejectedBy, accounts.purgeAt), `409 NOT_PENDING` bei zweiter Entscheidung, eigenes Konto abgewiesen, Rollen unverändert (FR-019), Vermerk nach Entscheidung gelöscht (FR-004), Ereignisse `ACCOUNT_APPROVED`/`ACCOUNT_REJECTED`
-- [ ] T050 [P] [US3] Integrationstest mit `TestClock` `backend/src/test/java/de/vera/next/identity/RegistrationExpiryJobIT.java`: automatische Ablehnung nach 30 Tagen (FR-018), Codes nach `expiresAt` → `EXPIRED` mit Ereignis, Bereinigung abgelehnter Konten nach data-model.md: accounts.purgeAt (nur `_id`, `username`, `status` bleiben), beendete Codes ohne Vermerk mit data-model.md: invitations.retainUntil, Zusammenfassung der Bremse nach Fensterende, gleichzeitige Freigabe und Ablehnung (Spec Edge Cases), idempotent bei zwei Läufen
-- [ ] T051 [P] [US3] Frontend-Tests `frontend/src/features/admin/ApprovalsPage.test.tsx` (Nachfrage mit Benutzerkennung und Folgen, erneute Anmeldung beim Freischalten, `NOT_PENDING`, leere Liste)
+- [X] T049 [P] [US3] Integrationstest `backend/src/test/java/de/vera/next/identity/ApprovalIT.java`: Liste nach FR-015 (contracts/openapi.yaml: PendingAccount, ohne Zugangsdaten), Freischalten mit erneuter Anmeldung (FR-016), Ablehnen ohne, Wirkung mit der nächsten Anfrage (SC-004), Ablehnung entfernt Zugangsdaten und Passkeys und beendet Sitzungen (FR-017, data-model.md: accounts.rejectedAt, accounts.rejectedBy, accounts.purgeAt), `409 NOT_PENDING` bei zweiter Entscheidung, eigenes Konto abgewiesen, Rollen unverändert (FR-019), Vermerk nach Entscheidung gelöscht (FR-004), Ereignisse `ACCOUNT_APPROVED`/`ACCOUNT_REJECTED`
+- [X] T050 [P] [US3] Integrationstest mit `TestClock` `backend/src/test/java/de/vera/next/identity/RegistrationExpiryJobIT.java`: automatische Ablehnung nach 30 Tagen (FR-018), Codes nach `expiresAt` → `EXPIRED` mit Ereignis, Bereinigung abgelehnter Konten nach data-model.md: accounts.purgeAt (nur `_id`, `username`, `status` bleiben), beendete Codes ohne Vermerk mit data-model.md: invitations.retainUntil, Zusammenfassung der Bremse nach Fensterende, gleichzeitige Freigabe und Ablehnung (Spec Edge Cases), idempotent bei zwei Läufen
+- [X] T051 [P] [US3] Frontend-Tests `frontend/src/features/admin/ApprovalsPage.test.tsx` (Nachfrage mit Benutzerkennung und Folgen, erneute Anmeldung beim Freischalten, `NOT_PENDING`, leere Liste)
 - [ ] T052 [P] [US3] E2E `frontend/e2e/us10-freigabe.spec.ts` (US3-Szenarien 1–5)
 
 ### Implementation for User Story 3
 
-- [ ] T053 [US3] `ApprovalService` (Liste, Freischalten, Ablehnen mit `SessionTermination`, bedingte Übergänge nach research R8) in `backend/src/main/java/de/vera/next/identity/internal/registration/ApprovalService.java`
-- [ ] T054 [US3] `ApprovalController` für `/api/admin/pending-accounts/**` in `backend/src/main/java/de/vera/next/identity/internal/registration/ApprovalController.java`
-- [ ] T055 [US3] `RegistrationExpiryJob` (stündlich und beim Start wie `ArchivingJob`; Ablehnung nach 30 Tagen, Ablauf von Codes, Bereinigung nach `purgeAt`, Zusammenfassung der Bremse) in `backend/src/main/java/de/vera/next/identity/internal/registration/RegistrationExpiryJob.java`
-- [ ] T056 [US3] `frontend/src/features/admin/ApprovalsPage.tsx` und Erweiterung von `frontend/src/features/admin/adminApi.ts`; Route `/verwaltung/freigaben`
+- [X] T053 [US3] `ApprovalService` (Liste, Freischalten, Ablehnen mit `SessionTermination`, bedingte Übergänge nach research R8) in `backend/src/main/java/de/vera/next/identity/internal/registration/ApprovalService.java`
+- [X] T054 [US3] `ApprovalController` für `/api/admin/pending-accounts/**` in `backend/src/main/java/de/vera/next/identity/internal/registration/ApprovalController.java`
+- [X] T055 [US3] `RegistrationExpiryJob` (stündlich und beim Start wie `ArchivingJob`; Ablehnung nach 30 Tagen, Ablauf von Codes, Bereinigung nach `purgeAt`, Zusammenfassung der Bremse) in `backend/src/main/java/de/vera/next/identity/internal/registration/RegistrationExpiryJob.java`
+- [X] T056 [US3] `frontend/src/features/admin/ApprovalsPage.tsx` und Erweiterung von `frontend/src/features/admin/adminApi.ts`; Route `/verwaltung/freigaben`
 
 **Checkpoint**: Neue Vertrauenspersonen können vollständig aufgenommen werden.
 

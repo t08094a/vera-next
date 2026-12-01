@@ -60,6 +60,7 @@ public final class MaintenanceApplication {
   static ConfigurableApplicationContext start(Map<String, Object> properties) {
     Map<String, Object> all = new HashMap<>(properties);
     all.put("vera.archiving.enabled", "false");
+    all.put("vera.registration-expiry.enabled", "false");
     return new SpringApplicationBuilder(VeraApplication.class)
         .web(WebApplicationType.NONE)
         .properties(all)

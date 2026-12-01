@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -305,6 +306,145 @@ public class AccountRepository {
             .unset("recoveryCodes")
             .set("registrationExpiresAt", Date.from(now)),
         COLLECTION);
+  }
+
+  /**
+   * An account waiting for approval (002 FR-015).
+   *
+   * @param id the account
+   * @param username its user name
+   * @param registeredAt end of its account creation
+   */
+  public record PendingEntry(UserId id, String username, Instant registeredAt) {}
+
+  /**
+   * Lists the accounts waiting for approval, oldest first.
+   *
+   * @return the accounts
+   */
+  public List<PendingEntry> listPending() {
+    return mongo
+        .find(
+            Query.query(where("status").is(AccountStatus.PENDING_APPROVAL.name()))
+                .with(Sort.by(Sort.Direction.ASC, "registeredAt")),
+            Document.class,
+            COLLECTION)
+        .stream()
+        .map(document ->
+            new PendingEntry(
+                UserId.of(document.get("_id", UUID.class)),
+                document.getString("username"),
+                document.getDate("registeredAt").toInstant()))
+        .toList();
+  }
+
+  /**
+   * Lists the accounts that waited for approval at least until the given time (002 FR-018).
+   *
+   * @param registeredUntil latest end of the account creation
+   * @return the accounts
+   */
+  public List<PendingEntry> listPendingSince(Instant registeredUntil) {
+    return listPending().stream()
+        .filter(entry -> !entry.registeredAt().isAfter(registeredUntil))
+        .toList();
+  }
+
+  /**
+   * Approves a pending account (002 FR-016).
+   *
+   * @param id the account
+   * @param by the administrator
+   * @param now the current time
+   * @return true if the account was still pending
+   */
+  public boolean approve(UserId id, UserId by, Instant now) {
+    return changed(
+        mongo.updateFirst(
+            Query.query(
+                where("_id")
+                    .is(id.value())
+                    .and("status")
+                    .is(AccountStatus.PENDING_APPROVAL.name())),
+            new Update()
+                .set("status", AccountStatus.ACTIVE.name())
+                .set("approvedAt", Date.from(now))
+                .set("approvedBy", by.value()),
+            COLLECTION));
+  }
+
+  /**
+   * Rejects a pending account and removes its access data at once (002 FR-017).
+   *
+   * @param id the account
+   * @param by the administrator, or null for the automatic rejection
+   * @param now the current time
+   * @param purgeAt time from which only the blocked user name remains
+   * @return true if the account was still pending
+   */
+  public boolean reject(UserId id, @Nullable UserId by, Instant now, Instant purgeAt) {
+    Account account = findById(id);
+    boolean changed =
+        changed(
+            mongo.updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(id.value())
+                        .and("status")
+                        .is(AccountStatus.PENDING_APPROVAL.name())),
+                new Update()
+                    .set("status", AccountStatus.REJECTED.name())
+                    .set("rejectedAt", Date.from(now))
+                    .set("rejectedBy", by == null ? "SYSTEM" : by.value())
+                    .set("purgeAt", Date.from(purgeAt))
+                    .unset("passwordHash")
+                    .unset("recoveryCodes"),
+                COLLECTION));
+    if (changed && account != null) {
+      mongo.remove(
+          Query.query(where("userHandle").is(new Binary(account.webAuthnUserHandle()))),
+          "passkeys");
+    }
+    return changed;
+  }
+
+  /**
+   * Removes everything but the blocked user name of rejected accounts after one month (002 FR-017).
+   * The random WebAuthn handle stays, because the unique index needs it; it has no personal
+   * reference.
+   *
+   * @param now the current time
+   * @return the number of purged accounts
+   */
+  public long purgeRejected(Instant now) {
+    Update purge = new Update();
+    for (String field :
+        List.of(
+            "passwordHash",
+            "recoveryCodes",
+            "roles",
+            "registeredAt",
+            "invitationId",
+            "rejectedAt",
+            "rejectedBy",
+            "purgeAt",
+            "approvedAt",
+            "approvedBy",
+            "lastLoginAt",
+            "failedSinceLastLogin",
+            "setupDeadline")) {
+      purge.unset(field);
+    }
+    return mongo
+        .updateMulti(
+            Query.query(
+                where("status")
+                    .is(AccountStatus.REJECTED.name())
+                    .and("purgeAt")
+                    .lte(Date.from(now))),
+            purge,
+            COLLECTION)
+        .getModifiedCount();
   }
 
   /**
