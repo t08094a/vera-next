@@ -6,7 +6,7 @@ set -u
 input=$(cat)
 f=$(echo "$input" | jq -r '.tool_response.filePath // .tool_input.file_path // empty')
 sid=$(echo "$input" | jq -r '.session_id // "unknown"')
-[ -n "$f" ] || exit 0
+[[ -n "$f" ]] || exit 0
 state="${TMPDIR:-/tmp}/claude-hooks-vera"
 mkdir -p "$state" && echo "$f" >> "$state/$sid.files"
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
@@ -16,10 +16,10 @@ case "$f" in
   "$fe"/*.ts|"$fe"/*.tsx|"$fe"/*.js|"$fe"/*.mjs) ;;
   *) exit 0 ;;
 esac
-[ -f "$f" ] || exit 0
+[[ -f "$f" ]] || exit 0
 cd "$fe" || exit 0
 out=$( { ./node_modules/.bin/eslint --max-warnings 0 "$f" && ./node_modules/.bin/prettier --check "$f"; } 2>&1 )
-if [ $? -ne 0 ]; then
+if [[ $? -ne 0 ]]; then
   echo "Lint/Format-Befund in $f:" >&2
   echo "$out" | tail -40 >&2
   exit 2

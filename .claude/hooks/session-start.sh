@@ -4,11 +4,11 @@ set -u
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 cd "$root" || exit 0
 dir=$(jq -r '.feature_directory // empty' .specify/feature.json 2>/dev/null)
-[ -n "$dir" ] || exit 0
+[[ -n "$dir" ]] || exit 0
 tasks="$dir/tasks.md"
 branch=$(git branch --show-current 2>/dev/null)
 msg="Spec-Kit-Feature: $dir (Branch: ${branch:-unbekannt})."
-if [ -f "$tasks" ]; then
+if [[ -f "$tasks" ]]; then
   open=$(grep -c '^- \[ \]' "$tasks")
   done=$(grep -c '^- \[[xX]\]' "$tasks")
   next=$(grep -m3 '^- \[ \]' "$tasks" | cut -c1-140)

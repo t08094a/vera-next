@@ -4,10 +4,10 @@
 # Die vollen Prüfungen (npm run check, ./gradlew -p backend check) bleiben bei CI und /speckit-implement.
 set -u
 input=$(cat)
-[ "$(echo "$input" | jq -r '.stop_hook_active // false')" = "true" ] && exit 0
+[[ "$(echo "$input" | jq -r '.stop_hook_active // false')" = "true" ]] && exit 0
 sid=$(echo "$input" | jq -r '.session_id // "unknown"')
 list="${TMPDIR:-/tmp}/claude-hooks-vera/$sid.files"
-[ -f "$list" ] || exit 0
+[[ -f "$list" ]] || exit 0
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 cd "$root" || exit 0
 fail=""
@@ -21,7 +21,7 @@ if grep -qE "^$root/backend/.*\.(java|kts)$" "$list"; then
 Backend (Spotless/Kompilieren) fehlgeschlagen:
 $(echo "$out" | tail -40)"
 fi
-if [ -n "$fail" ]; then
+if [[ -n "$fail" ]]; then
   echo "$fail" >&2
   exit 2
 fi
