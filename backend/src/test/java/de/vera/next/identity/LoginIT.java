@@ -111,6 +111,43 @@ class LoginIT extends IdentityIntegrationTest {
     assertThat(browser.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
   }
 
+  /**
+   * Parallel attempts on one path do not get past the waiting time: at most the free failures and
+   * the one that starts the wait are checked, the others are throttled (FR-003; code review of
+   * 2026-12-01).
+   */
+  @Test
+  @DisplayName("parallele Fehlversuche umgehen die Wartezeit nicht")
+  void parallelAttemptsAreThrottled() throws Exception {
+    String username = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    int attempts = 12;
+    List<LoginBrowser> browsers = new java.util.ArrayList<>();
+    for (int i = 0; i < attempts; i++) {
+      LoginBrowser browser = new LoginBrowser(mvc);
+      browser.state();
+      browsers.add(browser);
+    }
+    java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+    java.util.concurrent.ExecutorService pool =
+        java.util.concurrent.Executors.newFixedThreadPool(attempts);
+    List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+    for (LoginBrowser browser : browsers) {
+      results.add(
+          pool.submit(() -> {
+            start.await();
+            return browser.login(username, "falsches Passwort, lang");
+          }));
+    }
+    start.countDown();
+    for (java.util.concurrent.Future<Integer> result : results) {
+      assertThat(result.get()).isEqualTo(401);
+    }
+    pool.shutdown();
+
+    assertThat(events("LOGIN_FAILED")).isLessThanOrEqualTo(3);
+    assertThat(events("LOGIN_FAILED") + events("LOGIN_THROTTLED")).isEqualTo(attempts);
+  }
+
   /** An attacker on unknown devices does not block a known device (scenario 12, FR-062). */
   @Test
   @DisplayName("bekanntes Gerät wird durch Angriff von unbekannten Geräten nicht aufgehalten")
@@ -241,6 +278,47 @@ class LoginIT extends IdentityIntegrationTest {
                 new Document("collMod", "security_events").append("validator", new Document()));
       }
     }
+  }
+
+  /**
+   * A login refused because its event cannot be recorded does not use up the recovery code (FR-037;
+   * code review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("ohne Protokoll keine Anmeldung, der Ersatzcode bleibt gültig")
+  void recoveryCodeKeptWithoutEvent() throws Exception {
+    String username = newAccount();
+    List<String> codes =
+        new LoginBrowser(mvc)
+            .completeInitialSetup(
+                username,
+                IdentityTestSupport.START_PASSWORD,
+                IdentityTestSupport.OWN_PASSWORD,
+                new SoftwarePasskey(LoginBrowser.ORIGIN));
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.login(username, IdentityTestSupport.OWN_PASSWORD);
+
+    try (var client = de.vera.next.support.MongoTestSupport.openAdministratorClient()) {
+      client
+          .getDatabase("vera")
+          .runCommand(
+              new Document("collMod", "security_events")
+                  .append(
+                      "validator", new Document("type", new Document("$ne", "RECOVERY_CODE_USED")))
+                  .append("validationAction", "error"));
+      try {
+        assertThat(browser.useRecoveryCode(codes.getFirst())).isGreaterThanOrEqualTo(500);
+        assertThat(browser.step()).isEqualTo("SECOND_FACTOR");
+      } finally {
+        client
+            .getDatabase("vera")
+            .runCommand(
+                new Document("collMod", "security_events").append("validator", new Document()));
+      }
+    }
+
+    assertThat(browser.useRecoveryCode(codes.getFirst())).isEqualTo(200);
+    assertThat(browser.step()).isEqualTo("AUTHENTICATED");
   }
 
   /**

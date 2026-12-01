@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.Optional;
 import org.bson.Document;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -43,13 +44,63 @@ class MongoThrottleStore implements ThrottleStore {
   }
 
   /**
-   * Stores a counter.
+   * Extends the waiting time with {@code $max}, so a concurrent failure never shortens it and the
+   * failures stay as counted.
    *
-   * @param state the counter
+   * @param id the counter ID
+   * @param until the end of the waiting time
    */
   @Override
-  public void save(ThrottleState state) {
-    mongo.save(document(state), COLLECTION);
+  public void extendWait(String id, Instant until) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(id)),
+        new Update().max("nextAllowedAt", Date.from(until)),
+        COLLECTION);
+  }
+
+  /**
+   * Claims the path with one upsert whose filter requires no wait and no running claim. If the
+   * counter exists but does not match, the upsert collides with its ID: the path is not free.
+   *
+   * @param id the counter ID
+   * @param now the current time
+   * @param until end of the claim
+   * @return true if claimed
+   */
+  @Override
+  public boolean claim(String id, Instant now, Instant until) {
+    Date current = Date.from(now);
+    try {
+      mongo.upsert(
+          Query.query(
+              where("_id")
+                  .is(id)
+                  .and("nextAllowedAt")
+                  .lte(current)
+                  .orOperator(
+                      where("claimedUntil").exists(false), where("claimedUntil").lte(current))),
+          new Update()
+              .set("claimedUntil", Date.from(until))
+              .setOnInsert("failures", 0)
+              .setOnInsert("lastFailureAt", current)
+              .setOnInsert("nextAllowedAt", current)
+              .setOnInsert("expireAt", Date.from(until)),
+          COLLECTION);
+      return true;
+    } catch (DuplicateKeyException taken) {
+      return false;
+    }
+  }
+
+  /**
+   * Releases the claim.
+   *
+   * @param id the counter ID
+   */
+  @Override
+  public void release(String id) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(id)), new Update().unset("claimedUntil"), COLLECTION);
   }
 
   /**
@@ -102,19 +153,5 @@ class MongoThrottleStore implements ThrottleStore {
         document.getDate("lastFailureAt").toInstant(),
         document.getDate("nextAllowedAt").toInstant(),
         document.getDate("expireAt").toInstant());
-  }
-
-  /**
-   * Converts a counter for storage.
-   *
-   * @param state the counter
-   * @return the document
-   */
-  private static Document document(ThrottleState state) {
-    return new Document("_id", state.id())
-        .append("failures", state.failures())
-        .append("lastFailureAt", Date.from(state.lastFailureAt()))
-        .append("nextAllowedAt", Date.from(state.nextAllowedAt()))
-        .append("expireAt", Date.from(state.expireAt()));
   }
 }

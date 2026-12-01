@@ -160,14 +160,23 @@ public class MandateService {
         new StoredContent(
             checked.content(), TotalSums.forCreation(checked.content().insuredSums()));
     MandateDocument created = null;
+    Integer number = null;
     for (int attempt = 1; created == null; attempt++) {
       limiter.requireAvailable(owner, UsageKind.MANDATE_CREATE);
-      int number = numbers.next();
+      if (number == null) {
+        number = numbers.next();
+      }
+      int taken = number;
       try {
         created =
             transactions.execute(
-                status -> insert(owner, creationRequestId, number, checked, stored, now));
+                status -> insert(owner, creationRequestId, taken, checked, stored, now));
       } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
+        // After a transient conflict nothing was stored and the number is used again; after a
+        // unique index conflict it may be taken.
+        if (conflict instanceof DataIntegrityViolationException) {
+          number = null;
+        }
         if (mandates.createdAndDeleted(owner, creationRequestId)) {
           throw new StateConflictException("ALREADY_CREATED");
         }

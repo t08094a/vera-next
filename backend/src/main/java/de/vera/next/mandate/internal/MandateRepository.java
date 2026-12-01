@@ -72,7 +72,8 @@ class MandateRepository {
 
   /**
    * Replaces data key and content of a mandate of unchanged version, without changing its version,
-   * for the key maintenance (FR-046).
+   * for the key maintenance (FR-046). A change read before is rejected by the data key in the
+   * filter of {@link #replaceIfCurrent}.
    *
    * @param current the mandate as read
    * @param key the new data key
@@ -152,9 +153,10 @@ class MandateRepository {
   /**
    * Replaces an active mandate if it still has the expected version (optimistic lock, research R8).
    * The filter includes owner and status, so neither a foreign nor an archived mandate is ever
-   * changed.
+   * changed. It also includes the data key: the key maintenance keeps the version, and a change
+   * read before it must not restore the old key (FR-046).
    *
-   * @param updated the new state, with the version increased by one
+   * @param updated the new state, with the version increased by one and the data key as read
    * @param expectedVersion the version the change is based on
    * @return true if replaced, false if changed concurrently
    */
@@ -169,7 +171,9 @@ class MandateRepository {
                     .and("status")
                     .is(MandateStatus.ACTIVE.name())
                     .and("version")
-                    .is(expectedVersion)),
+                    .is(expectedVersion)
+                    .and("dataKey")
+                    .is(new org.bson.types.Binary(updated.dataKey().bytes()))),
             updated.toBson(),
             COLLECTION);
     return replaced != null;

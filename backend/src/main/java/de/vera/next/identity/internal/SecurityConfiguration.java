@@ -24,6 +24,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.webauthn.api.AuthenticatorSelectionCriteria;
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialRpEntity;
 import org.springframework.security.web.webauthn.api.ResidentKeyRequirement;
@@ -190,9 +191,9 @@ class SecurityConfiguration {
                   IdentityProblems.write(response, HttpStatus.FORBIDDEN, "FORBIDDEN");
                 }))
         .addFilterAfter(new SessionPolicyFilter(accounts, clock), SecurityContextHolderFilter.class)
+        // After the CSRF check: the guard answers the removal of a passkey itself.
         .addFilterAfter(
-            new LoginStepGuardFilter(steps, accounts, logins, removal, clock),
-            SessionPolicyFilter.class);
+            new LoginStepGuardFilter(steps, accounts, logins, removal, clock), CsrfFilter.class);
     DefaultSecurityFilterChain chain = http.build();
     for (Filter filter : chain.getFilters()) {
       if (filter instanceof PublicKeyCredentialRequestOptionsFilter optionsFilter) {

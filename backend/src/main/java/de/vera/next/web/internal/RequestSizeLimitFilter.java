@@ -19,7 +19,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *
  * <p>A declared length above the limit is rejected before anything is read. Without declared length
  * the body is counted while being read and reading stops with {@link RequestTooLargeException},
- * which {@link ProblemResponses} answers with 413.
+ * which {@link ProblemResponses} answers with 413. Form parameters are parsed by the container from
+ * the original request; their size is limited by {@code server.tomcat.max-http-form-post-size} and
+ * multipart is switched off (application.yaml).
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -76,6 +78,22 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
         stream = current;
       }
       return current;
+    }
+
+    /**
+     * Returns a reader over the counting body stream, so reading as text is limited as well.
+     *
+     * @return the reader
+     * @throws IOException if the original stream cannot be opened
+     */
+    @Override
+    public java.io.BufferedReader getReader() throws IOException {
+      String encoding = getCharacterEncoding();
+      java.nio.charset.Charset charset =
+          encoding == null
+              ? java.nio.charset.StandardCharsets.UTF_8
+              : java.nio.charset.Charset.forName(encoding);
+      return new java.io.BufferedReader(new java.io.InputStreamReader(getInputStream(), charset));
     }
   }
 

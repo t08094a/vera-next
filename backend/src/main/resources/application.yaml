@@ -11,6 +11,10 @@ spring:
   mvc:
     problemdetails:
       enabled: false
+  # Only JSON is accepted; no multipart parsing by the container (FR-044).
+  servlet:
+    multipart:
+      enabled: false
 
 vera:
   identity:
@@ -28,6 +32,9 @@ server:
       enabled: false
   # Behind the load balancer the client address comes from the forwarded headers (FR-037).
   forward-headers-strategy: native
+  # Form parameters are parsed by the container, outside RequestSizeLimitFilter (FR-044).
+  tomcat:
+    max-http-form-post-size: 64KB
 
 logging:
   # Production: one JSON object per line on stdout (Elastic Common Schema), forwarded by the

@@ -89,7 +89,7 @@ class LoginService {
     Account account = accounts.findByUsername(username);
     String key = accountKey(username);
     String path = devices.pathFor(account == null ? null : account.id(), request);
-    if (throttle.isBlocked(key, path)) {
+    if (!throttle.tryStart(key, path)) {
       events.attempt(
           SecurityEventType.LOGIN_THROTTLED,
           account == null ? null : account.id(),
@@ -97,6 +97,34 @@ class LoginService {
           request);
       return false;
     }
+    try {
+      return checkPassword(account, key, path, password, request, response, now);
+    } finally {
+      throttle.finish(key, path);
+    }
+  }
+
+  /**
+   * Checks the password of a started attempt and records the result.
+   *
+   * @param account the account, or null for an unknown user name
+   * @param key hash of the entered user name
+   * @param path the throttle path
+   * @param password the entered password
+   * @param request the request
+   * @param response the response
+   * @param now the current time
+   * @return true if the password step was accepted
+   */
+  @SuppressWarnings("TooManyParameters") // the parts of one login attempt
+  private boolean checkPassword(
+      @Nullable Account account,
+      String key,
+      String path,
+      String password,
+      HttpServletRequest request,
+      HttpServletResponse response,
+      Instant now) {
     boolean matches =
         account == null
             ? hashing.verifyDummy(password)
@@ -188,23 +216,42 @@ class LoginService {
    */
   boolean reauthenticatePassword(Account account, String password, HttpServletRequest request) {
     Instant now = clock.instant();
-    String key = LoginSession.accountKey(request);
-    String accountKey = key == null ? accountKey(account.username()) : key;
-    String path = LoginSession.throttlePath(request);
-    if (throttle.isBlocked(accountKey, path)) {
-      events.attempt(
-          SecurityEventType.LOGIN_THROTTLED, account.id(), SecurityFactor.PASSWORD, request);
-      return false;
-    }
-    if (!hashing.matches(password, account.passwordHash())) {
-      throttle.recordFailure(accountKey, path);
-      accounts.countFailure(account.id());
-      events.attempt(
-          SecurityEventType.LOGIN_FAILED, account.id(), SecurityFactor.PASSWORD, request);
+    if (!confirmPassword(account, password, request)) {
       return false;
     }
     Reauthentication.passwordGiven(request.getSession(), now);
     return true;
+  }
+
+  /**
+   * Checks the password of the logged in account, for a renewed login or a change of the access,
+   * with the waiting times and failure counting of the login (FR-003).
+   *
+   * @param account the logged in account
+   * @param password the entered password
+   * @param request the request
+   * @return true if it matches and no waiting time applies
+   */
+  boolean confirmPassword(Account account, String password, HttpServletRequest request) {
+    String accountKey = throttleKey(account, request);
+    String path = LoginSession.throttlePath(request);
+    if (!throttle.tryStart(accountKey, path)) {
+      events.attempt(
+          SecurityEventType.LOGIN_THROTTLED, account.id(), SecurityFactor.PASSWORD, request);
+      return false;
+    }
+    try {
+      if (!hashing.matches(password, account.passwordHash())) {
+        throttle.recordFailure(accountKey, path);
+        accounts.countFailure(account.id());
+        events.attempt(
+            SecurityEventType.LOGIN_FAILED, account.id(), SecurityFactor.PASSWORD, request);
+        return false;
+      }
+      return true;
+    } finally {
+      throttle.finish(accountKey, path);
+    }
   }
 
   /**
@@ -260,6 +307,45 @@ class LoginService {
         key == null ? accountKey(account.username()) : key, LoginSession.throttlePath(request));
     accounts.countFailure(account.id());
     events.attempt(SecurityEventType.LOGIN_FAILED, account.id(), factor, request);
+  }
+
+  /**
+   * Starts the check of a recovery code: outside a waiting time and one at a time per path. Every
+   * started check is ended with {@link #finishSecondFactor}.
+   *
+   * @param account the account of the password step
+   * @param request the request
+   * @return true if the code may be checked
+   */
+  boolean startSecondFactor(Account account, HttpServletRequest request) {
+    boolean started =
+        throttle.tryStart(throttleKey(account, request), LoginSession.throttlePath(request));
+    if (!started) {
+      events.attempt(SecurityEventType.LOGIN_THROTTLED, account.id(), null, request);
+    }
+    return started;
+  }
+
+  /**
+   * Ends a check started with {@link #startSecondFactor}.
+   *
+   * @param account the account of the password step
+   * @param request the request
+   */
+  void finishSecondFactor(Account account, HttpServletRequest request) {
+    throttle.finish(throttleKey(account, request), LoginSession.throttlePath(request));
+  }
+
+  /**
+   * The throttle key of the session: the hash of the user name entered in its password step.
+   *
+   * @param account the account of the password step
+   * @param request the request
+   * @return the hash of the user name
+   */
+  private String throttleKey(Account account, HttpServletRequest request) {
+    String key = LoginSession.accountKey(request);
+    return key == null ? accountKey(account.username()) : key;
   }
 
   /**

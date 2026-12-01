@@ -275,6 +275,51 @@ class AccountManagementIT extends IdentityIntegrationTest {
     assertThat(remaining).containsExactly(ids.get(1));
   }
 
+  /**
+   * A wrong current password counts as a failed attempt and waits like the login (FR-003; code
+   * review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("falsches aktuelles Passwort beim Wechsel zählt als Fehlversuch mit Wartezeit")
+  void wrongCurrentPasswordIsThrottled() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    Person person = loggedIn(passkey);
+    reauthenticateFully(person.browser(), passkey);
+    long failedBefore = events("LOGIN_FAILED");
+
+    for (int i = 0; i < 3; i++) {
+      changePassword(person.browser(), "nicht das aktuelle", NEW_PASSWORD);
+    }
+    MvcResult blocked =
+        changePassword(person.browser(), IdentityTestSupport.OWN_PASSWORD, NEW_PASSWORD);
+
+    assertThat(events("LOGIN_FAILED") - failedBefore).isEqualTo(3);
+    assertThat(blocked.getResponse().getStatus()).isNotEqualTo(204);
+    assertThat(events("PASSWORD_CHANGED")).isEqualTo(1);
+  }
+
+  /** The removal of a passkey needs the CSRF token like every other change (ASVS 3.5.1). */
+  @Test
+  @DisplayName("Passkey entfernen ohne CSRF-Token wird abgewiesen")
+  void removalNeedsCsrfToken() throws Exception {
+    SoftwarePasskey first = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    SoftwarePasskey second = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    Person person = loggedIn(first);
+    LoginBrowser browser = person.browser();
+    reauthenticateFully(browser, first);
+    assertThat(browser.registerPasskey(second)).isEqualTo(200);
+    List<String> ids =
+        JsonPath.read(body(browser.send(get("/api/account/passkeys"))), "$[*].credentialId");
+
+    MvcResult forged = browser.perform(delete("/webauthn/register/" + ids.get(0)));
+
+    assertThat(forged.getResponse().getStatus()).isEqualTo(403);
+    assertThat(events("PASSKEY_REMOVED")).isZero();
+    List<String> remaining =
+        JsonPath.read(body(browser.send(get("/api/account/passkeys"))), "$[*].credentialId");
+    assertThat(remaining).hasSize(2);
+  }
+
   /** A foreign passkey cannot be removed; the answer equals an unknown one. */
   @Test
   @DisplayName("fremder Passkey nicht entfernbar, Antwort wie unbekannt")

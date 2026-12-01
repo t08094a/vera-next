@@ -56,6 +56,19 @@ class PwnedPasswordCheckerTest {
     assertThat(paths).containsExactly("/range/" + PREFIX);
   }
 
+  /** A base address with path, for example of a proxy, keeps its path (code review 2026-12-01). */
+  @Test
+  @DisplayName("Basisadresse mit Pfad behält den Pfad")
+  void keepsBasePath() throws IOException {
+    start(200, SUFFIX + ":42\r\n", 0);
+    String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/hibp";
+
+    new PwnedPasswordRangeCheck(URI.create(base), TIMEOUT).isCompromised("password");
+    new PwnedPasswordRangeCheck(URI.create(base + "/"), TIMEOUT).isCompromised("password");
+
+    assertThat(paths).containsExactly("/hibp/range/" + PREFIX, "/hibp/range/" + PREFIX);
+  }
+
   /** A password not in the answer is not compromised; padding entries with count 0 are ignored. */
   @Test
   @DisplayName("nicht enthaltenes Passwort, Füllzeilen mit 0 ignoriert")

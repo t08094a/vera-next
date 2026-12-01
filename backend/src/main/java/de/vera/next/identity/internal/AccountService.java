@@ -106,7 +106,8 @@ public class AccountService {
     if (account == null || !Reauthentication.valid(request, clock.instant())) {
       return IdentityProblems.answer(HttpStatus.FORBIDDEN, "REAUTHENTICATION_REQUIRED");
     }
-    if (!hashing.matches(currentPassword, account.passwordHash())) {
+    // Counted and throttled like the login; during a wait the answer is the same (FR-003).
+    if (!logins.confirmPassword(account, currentPassword, request)) {
       throw rejected("currentPassword", "WRONG_PASSWORD");
     }
     Optional<String> violation = policy.check(newPassword, account.username());

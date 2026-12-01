@@ -11,7 +11,8 @@ import java.util.Optional;
  * <p>From the third consecutive failure 30 seconds, doubled with each further failure up to 15
  * minutes; no fixed lock. Each known device of an account has its own path, all unknown devices of
  * the account share one. Attempts during a wait are rejected without extending it. A counter is
- * reset only by a complete login on the same path or after 24 hours without failure.
+ * reset only by a complete login on the same path or after 24 hours without failure. Password and
+ * recovery code are checked one at a time per path ({@link #tryStart}).
  */
 public class LoginThrottle {
 
@@ -26,6 +27,9 @@ public class LoginThrottle {
 
   /** Longest waiting time. */
   private static final Duration LONGEST_WAIT = Duration.ofMinutes(15);
+
+  /** Longest check of one attempt; a claim not released ends after it. */
+  private static final Duration LONGEST_CHECK = Duration.ofSeconds(10);
 
   /** A counter without failure for this long starts again. */
   private static final Duration RESET_AFTER = Duration.ofHours(24);
@@ -79,6 +83,30 @@ public class LoginThrottle {
   }
 
   /**
+   * Starts a checked attempt on a path: in one atomic step only outside a waiting time and while no
+   * other attempt is being checked on the path. Parallel attempts therefore cannot all pass the
+   * check before the first failure is counted. Every started attempt is ended with {@link #finish}.
+   *
+   * @param accountKey hash of the entered user name
+   * @param path device reference or {@link #UNKNOWN_DEVICE}
+   * @return true if the attempt may be checked, false if it has to wait
+   */
+  public boolean tryStart(String accountKey, String path) {
+    Instant now = clock.instant();
+    return store.claim(id(accountKey, path), now, now.plus(LONGEST_CHECK));
+  }
+
+  /**
+   * Ends an attempt started with {@link #tryStart}, after its failure or success was recorded.
+   *
+   * @param accountKey hash of the entered user name
+   * @param path device reference or {@link #UNKNOWN_DEVICE}
+   */
+  public void finish(String accountKey, String path) {
+    store.release(id(accountKey, path));
+  }
+
+  /**
    * Counts a failed attempt and starts a waiting time from the third one.
    *
    * @param accountKey hash of the entered user name
@@ -94,8 +122,7 @@ public class LoginThrottle {
     ThrottleState counted = store.increment(id, now, now.plus(RESET_AFTER));
     Duration wait = waitAfter(counted.failures());
     if (!wait.isZero()) {
-      store.save(
-          new ThrottleState(id, counted.failures(), now, now.plus(wait), counted.expireAt()));
+      store.extendWait(id, now.plus(wait));
     }
   }
 

@@ -15,11 +15,31 @@ public interface ThrottleStore {
   Optional<ThrottleState> find(String id);
 
   /**
-   * Stores a counter.
+   * Extends the waiting time of a counter to the given time, never shortening it, without changing
+   * the failures.
    *
-   * @param state the counter
+   * @param id the counter ID
+   * @param until the end of the waiting time
    */
-  void save(ThrottleState state);
+  void extendWait(String id, Instant until);
+
+  /**
+   * Claims a path for one attempt in one atomic step: only outside a waiting time and if no other
+   * attempt holds the path; creates the counter if needed.
+   *
+   * @param id the counter ID
+   * @param now the current time
+   * @param until end of the claim, if it is never released
+   * @return true if claimed, false during a waiting time or another attempt
+   */
+  boolean claim(String id, Instant now, Instant until);
+
+  /**
+   * Releases the claim of a path.
+   *
+   * @param id the counter ID
+   */
+  void release(String id);
 
   /**
    * Removes a counter.
