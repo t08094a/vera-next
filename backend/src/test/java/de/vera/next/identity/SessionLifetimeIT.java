@@ -110,6 +110,31 @@ class SessionLifetimeIT extends IdentityIntegrationTest {
     assertThat(second.perform(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
   }
 
+  /** A rejected account ends all its sessions with the next request (002 FR-017, T017). */
+  @Test
+  @DisplayName("abgelehntes Konto beendet alle Sitzungen mit der nächsten Anfrage")
+  void rejectedAccountEndsSessions() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    LoginBrowser browser = loggedIn(username, passkey);
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("username", username),
+            new Document("$set", new Document("status", "PENDING_APPROVAL")));
+    assertThat(browser.step()).isEqualTo("AWAITING_APPROVAL");
+
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("username", username),
+            new Document("$set", new Document("status", "REJECTED")));
+
+    assertThat(browser.step()).isEqualTo("ANONYMOUS");
+    assertThat(browser.perform(get("/api/account/sessions")).getResponse().getStatus())
+        .isEqualTo(401);
+  }
+
   /** Session IDs carry 256 bits, CSRF tokens 128 bits of randomness (FR-057). */
   @Test
   @DisplayName("Sitzungs-ID 256 Bit, CSRF-Token 128 Bit")

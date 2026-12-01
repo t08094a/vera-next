@@ -43,6 +43,28 @@ class HttpSurfaceIT extends MandateIntegrationTest {
     }
   }
 
+  /**
+   * The routes of the account creation and the administration open the application without login;
+   * the page contains no data (002 contracts/ui.md, tasks.md T022).
+   */
+  @Test
+  @DisplayName("Seiten der Kontoanlage und Verwaltung öffnen die Anwendung")
+  void servesPagesOfFeature002() throws Exception {
+    for (String path :
+        List.of(
+            "/konto-anlegen",
+            "/konto-anlegen/passwort",
+            "/konto-anlegen/passkey",
+            "/freigabe-ausstehend",
+            "/verwaltung/einladungen",
+            "/verwaltung/freigaben",
+            "/verwaltung/konten")) {
+      MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
+      assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);
+      assertThat(result.getResponse().getForwardedUrl()).as(path).isEqualTo("/index.html");
+    }
+  }
+
   /** TRACE is rejected and echoes nothing, not even the session cookie. */
   @Test
   @DisplayName("TRACE wird abgewiesen")

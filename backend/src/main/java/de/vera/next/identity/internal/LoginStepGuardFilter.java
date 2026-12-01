@@ -90,11 +90,11 @@ final class LoginStepGuardFilter extends OncePerRequestFilter {
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-    LoginStep step = steps.step(authentication);
+    LoginStep step = steps.step(authentication, request);
+    boolean loggedIn = SecurityConfiguration.LOGGED_IN.contains(step);
     Instant now = clock.instant();
     if (LOGIN_OPTIONS.matches(request) || LOGIN.matches(request)) {
-      boolean reauthentication =
-          step == LoginStep.AUTHENTICATED && Reauthentication.pending(request, now);
+      boolean reauthentication = loggedIn && Reauthentication.pending(request, now);
       if (step != LoginStep.SECOND_FACTOR && !reauthentication) {
         IdentityProblems.write(response, HttpStatus.FORBIDDEN, "WRONG_LOGIN_STEP");
         return;
@@ -114,11 +114,12 @@ final class LoginStepGuardFilter extends OncePerRequestFilter {
     }
     if ((REGISTRATION_OPTIONS.matches(request) || REGISTRATION.matches(request))
         && step != LoginStep.PASSKEY_ENROLLMENT
-        && !(step == LoginStep.AUTHENTICATED && Reauthentication.valid(request, now))) {
+        && step != LoginStep.REGISTRATION_PASSKEY
+        && !(loggedIn && Reauthentication.valid(request, now))) {
       IdentityProblems.write(
           response,
           HttpStatus.FORBIDDEN,
-          step == LoginStep.AUTHENTICATED ? "REAUTHENTICATION_REQUIRED" : "WRONG_LOGIN_STEP");
+          loggedIn ? "REAUTHENTICATION_REQUIRED" : "WRONG_LOGIN_STEP");
       return;
     }
     if (REMOVAL.matches(request)) {
@@ -146,7 +147,7 @@ final class LoginStepGuardFilter extends OncePerRequestFilter {
       Instant now)
       throws IOException {
     AccountPrincipal principal = LoginSteps.principal(authentication);
-    if (step != LoginStep.AUTHENTICATED || principal == null) {
+    if (!SecurityConfiguration.LOGGED_IN.contains(step) || principal == null) {
       IdentityProblems.write(response, HttpStatus.FORBIDDEN, "FORBIDDEN");
       return;
     }
