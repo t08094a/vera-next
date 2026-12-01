@@ -33,6 +33,9 @@ public final class LoginBrowser {
   /** Device cookie in profile test. */
   public static final String DEVICE_COOKIE = "VERA_DEVICE";
 
+  /** Name of the cookie of the code entry (002 research R6), locally without prefix. */
+  public static final String REGISTRATION_COOKIE = "VERA_REG";
+
   /** CSRF cookie in profile test. */
   public static final String CSRF_COOKIE = "XSRF-TOKEN";
 
@@ -48,6 +51,7 @@ public final class LoginBrowser {
   private @Nullable Cookie session;
   private @Nullable Cookie device;
   private @Nullable Cookie csrf;
+  private @Nullable Cookie registration;
 
   /**
    * Creates a browser without cookies.
@@ -312,6 +316,11 @@ public final class LoginBrowser {
     return device;
   }
 
+  /** Forgets the cookie of the code entry, like a client that drops cookies (002 FR-010). */
+  public void forgetRegistrationCookie() {
+    registration = null;
+  }
+
   /**
    * Replaces the session cookie, for example with one of another browser.
    *
@@ -356,7 +365,11 @@ public final class LoginBrowser {
     if (csrf != null) {
       request.cookie(csrf);
     }
+    if (registration != null) {
+      request.cookie(registration);
+    }
     MvcResult result = mvc.perform(request).andReturn();
+    registration = updated(result, REGISTRATION_COOKIE, registration);
     session = updated(result, SESSION_COOKIE, session);
     device = updated(result, DEVICE_COOKIE, device);
     csrf = updated(result, CSRF_COOKIE, csrf);

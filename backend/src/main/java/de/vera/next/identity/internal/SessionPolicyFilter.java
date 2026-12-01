@@ -29,6 +29,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 final class SessionPolicyFilter extends OncePerRequestFilter {
 
+  /** Inactivity that ends a running account creation (002 FR-012, 001 FR-004). */
+  static final Duration REGISTRATION_INACTIVITY = Duration.ofMinutes(15);
+
   /** Longest duration of a login (FR-004). */
   static final Duration MAX_DURATION = Duration.ofHours(8);
 
@@ -71,6 +74,7 @@ final class SessionPolicyFilter extends OncePerRequestFilter {
         SecurityContextHolder.clearContext();
       } else {
         useCurrentRoles(principal, LoginSteps.factorAuthorities(authentication), account);
+        extendRunningRegistration(account, request);
       }
     }
     chain.doFilter(request, response);
@@ -95,6 +99,22 @@ final class SessionPolicyFilter extends OncePerRequestFilter {
     context.setAuthentication(
         UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities));
     SecurityContextHolder.setContext(context);
+  }
+
+  /**
+   * Moves the end of a running account creation: 15 minutes after this request, at most until its
+   * deadline of 60 minutes (002 FR-012, research R4).
+   *
+   * @param account the current account
+   * @param request the request
+   */
+  private void extendRunningRegistration(Account account, HttpServletRequest request) {
+    Instant deadline = RegistrationSession.deadline(request);
+    if (account.status() != AccountStatus.REGISTERING || deadline == null) {
+      return;
+    }
+    Instant until = clock.instant().plus(REGISTRATION_INACTIVITY);
+    accounts.extendRegistration(account.id(), until.isBefore(deadline) ? until : deadline);
   }
 
   /**

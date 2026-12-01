@@ -2,6 +2,10 @@ package de.vera.next.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.vera.next.identity.internal.invitation.Invitation;
+import de.vera.next.identity.internal.invitation.InvitationCodes;
+import de.vera.next.identity.internal.invitation.InvitationKind;
+import de.vera.next.identity.internal.invitation.InvitationRepository;
 import de.vera.next.mandate.MandateIntegrationSupport.TrustedPerson;
 import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
@@ -23,6 +27,7 @@ import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -43,6 +48,10 @@ import tools.jackson.databind.node.ObjectNode;
  */
 class AuthorizationMatrixIT extends MandateIntegrationTest {
 
+  @Autowired private InvitationRepository invitations;
+
+  @Autowired private InvitationCodes codes;
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   /** Codes of a denial by login step, role or missing renewed login. */
@@ -58,14 +67,14 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
 
   /**
    * Contexts of a request: login steps of contracts/openapi.yaml: AuthState, a complete login split
-   * by roles. The step {@code REGISTRATION_PASSWORD} needs a redeemed code and is added with the
-   * account creation (002 tasks.md T029).
+   * by roles.
    */
   private enum Step {
     ANONYMOUS("ANONYMOUS"),
     PASSWORD_CHANGE("PASSWORD_CHANGE"),
     PASSKEY_ENROLLMENT("PASSKEY_ENROLLMENT"),
     SECOND_FACTOR("SECOND_FACTOR"),
+    REGISTRATION_PASSWORD("REGISTRATION_PASSWORD"),
     REGISTRATION_PASSKEY("REGISTRATION_PASSKEY"),
     AWAITING_APPROVAL("AWAITING_APPROVAL"),
     AUTHENTICATED("AUTHENTICATED"),
@@ -231,6 +240,18 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"code\":\"AAAA-AAAA-AAAA\"}",
               EnumSet.of(Step.ANONYMOUS)),
           new Operation(
+              "setRegistrationPassword",
+              HttpMethod.POST,
+              "/api/registration/password",
+              "{\"newPassword\":\"zu kurz\"}",
+              EnumSet.of(Step.REGISTRATION_PASSWORD)),
+          new Operation(
+              "abortRegistration",
+              HttpMethod.DELETE,
+              "/api/registration",
+              null,
+              EnumSet.of(Step.REGISTRATION_PASSWORD, Step.REGISTRATION_PASSKEY)),
+          new Operation(
               "listOpenInvitations", HttpMethod.GET, "/api/admin/invitations", null, ADMINS),
           new Operation(
               "createInvitation",
@@ -314,6 +335,26 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     LoginBrowser browser = new LoginBrowser(mvc);
     if (step == Step.ANONYMOUS) {
       browser.state();
+      return browser;
+    }
+    if (step == Step.REGISTRATION_PASSWORD) {
+      String code = codes.generate();
+      invitations.createIfFewerThan(
+          Invitation.open(
+              UUID.randomUUID(),
+              InvitationKind.INVITATION,
+              "Matrix",
+              null,
+              clock.instant(),
+              clock.instant().plus(Duration.ofDays(7))),
+          codes.hash(InvitationCodes.withoutSeparators(code)),
+          Integer.MAX_VALUE);
+      MvcResult redeemed =
+          browser.sendJson(
+              MockMvcRequestBuilders.post("/api/registration/invitation"),
+              "{\"code\":\"" + code + "\"}");
+      assertThat(redeemed.getResponse().getStatus()).isEqualTo(200);
+      assertThat(browser.step()).isEqualTo(step.loginStep);
       return browser;
     }
     String username = IdentityTestSupport.newUsername();
@@ -507,6 +548,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
         Map.of(
             Step.AUTHENTICATED, authenticated,
             Step.PASSWORD_CHANGE, browserIn(Step.PASSWORD_CHANGE),
+            Step.REGISTRATION_PASSWORD, browserIn(Step.REGISTRATION_PASSWORD),
             Step.SECOND_FACTOR, browserIn(Step.SECOND_FACTOR));
     String ownMandate =
         tools.jackson.databind.json.JsonMapper.builder()
