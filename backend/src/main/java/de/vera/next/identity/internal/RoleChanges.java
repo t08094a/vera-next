@@ -2,11 +2,13 @@ package de.vera.next.identity.internal;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
+import com.mongodb.MongoException;
 import de.vera.next.identity.AccountRole;
 import de.vera.next.shared.UserId;
 import java.util.EnumSet;
 import java.util.Set;
 import org.bson.Document;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -30,6 +32,9 @@ public class RoleChanges {
 
   /** Collection of the counter documents (002 data-model.md: invitation_counter). */
   public static final String COUNTER_COLLECTION = "invitation_counter";
+
+  /** Attempts of a transaction that conflicts with a concurrent one. */
+  private static final int MAX_ATTEMPTS = 5;
 
   /** Counter document of the administrators. */
   public static final String ADMINS_COUNTER = "admins";
@@ -73,6 +78,41 @@ public class RoleChanges {
     if (roles.isEmpty()) {
       return Result.NO_ROLE;
     }
+    for (int attempt = 1; ; attempt++) {
+      try {
+        return setOnce(account, roles);
+      } catch (DataAccessException conflict) {
+        if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
+          throw conflict;
+        }
+      }
+    }
+  }
+
+  /**
+   * Tells whether a failure is a write conflict of concurrent transactions that may be retried.
+   *
+   * @param failure the failure
+   * @return true if MongoDB labelled it as transient
+   */
+  public static boolean retryable(Throwable failure) {
+    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof MongoException mongo
+          && mongo.hasErrorLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * One attempt of {@link #set(UserId, Set)}.
+   *
+   * @param account the account
+   * @param roles the new roles
+   * @return the result
+   */
+  private Result setOnce(UserId account, Set<AccountRole> roles) {
     Result result =
         transactions.execute(status -> {
           lockAdministrators();

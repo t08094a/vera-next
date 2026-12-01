@@ -1,0 +1,196 @@
+package de.vera.next.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import de.vera.next.support.IdentityTestSupport;
+import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.SoftwarePasskey;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.bson.Document;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Roles managed by administrators (002 tasks.md T062; US6; FR-023; data-model.md:
+ * invitation_counter._id {@code admins}; contracts/openapi.yaml: AccountRoles).
+ */
+class RoleManagementIT extends RegistrationIntegrationTest {
+
+  private Administrator admin;
+
+  /**
+   * One logged in administrator.
+   *
+   * @throws Exception if a request fails
+   */
+  @BeforeEach
+  void administrator() throws Exception {
+    admin = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+  }
+
+  /** The list names user names and roles of active accounts only, no access data. */
+  @Test
+  @DisplayName("Liste freigeschalteter Konten mit Rollen, ohne Zugangsdaten")
+  void listsAccounts() throws Exception {
+    Person person = person();
+    pendingAccount();
+
+    JsonNode list = json(admin.browser().send(get("/api/admin/accounts")));
+
+    assertThat(list.size()).isEqualTo(2);
+    assertThat(list.toString())
+        .contains(person.username())
+        .contains("TRUSTED_PERSON")
+        .doesNotContain("passwordHash");
+  }
+
+  /**
+   * An administrator gives and takes roles after a renewed login; changes act with the next request
+   * (US6-1, US6-2, US6-5).
+   */
+  @Test
+  @DisplayName("Rollen vergeben und entziehen nach erneuter Anmeldung, Wirkung sofort")
+  void changesRoles() throws Exception {
+    Person person = person();
+    long grantedBefore = events("ROLE_GRANTED");
+    long revokedBefore = events("ROLE_REVOKED");
+    assertThat(
+            change(person.id(), "[\"TRUSTED_PERSON\",\"ADMINISTRATOR\"]").getResponse().getStatus())
+        .isEqualTo(403);
+
+    admin.reauthenticate();
+    assertThat(
+            change(person.id(), "[\"TRUSTED_PERSON\",\"ADMINISTRATOR\"]").getResponse().getStatus())
+        .isEqualTo(204);
+
+    assertThat(person.browser().send(get("/api/admin/invitations")).getResponse().getStatus())
+        .isEqualTo(200);
+    assertThat(person.browser().send(get("/api/mandates")).getResponse().getStatus())
+        .isEqualTo(200);
+    assertThat(events("ROLE_GRANTED") - grantedBefore).isEqualTo(1);
+
+    assertThat(change(person.id(), "[\"TRUSTED_PERSON\"]").getResponse().getStatus())
+        .isEqualTo(204);
+    assertThat(person.browser().send(get("/api/admin/invitations")).getResponse().getStatus())
+        .isEqualTo(403);
+    assertThat(events("ROLE_REVOKED") - revokedBefore).isEqualTo(1);
+  }
+
+  /** The own roles and the last administrator are protected; only active accounts (US6-3/4). */
+  @Test
+  @DisplayName("eigenes Konto, letzter Administrator und nicht freigeschaltete Konten geschützt")
+  void protectsInvariants() throws Exception {
+    admin.reauthenticate();
+    String adminId = account(admin.username()).get("_id").toString();
+    MvcResult own = change(adminId, "[\"TRUSTED_PERSON\"]");
+    assertThat(own.getResponse().getStatus()).isEqualTo(403);
+    assertThat(json(own).path("code").asString()).isEqualTo("OWN_ACCOUNT");
+
+    Pending pending = pendingAccount();
+    MvcResult notActive = change(pending.id(), "[\"ADMINISTRATOR\"]");
+    assertThat(notActive.getResponse().getStatus()).isEqualTo(409);
+    assertThat(json(notActive).path("code").asString()).isEqualTo("NOT_ACTIVE");
+    assertThat(change(pending.id(), "[]").getResponse().getStatus()).isEqualTo(400);
+
+    Person other = person();
+    change(other.id(), "[\"ADMINISTRATOR\"]");
+    other.browser().reauthenticate(IdentityTestSupport.OWN_PASSWORD, other.passkey());
+    MvcResult firstDemotion =
+        other
+            .browser()
+            .sendJson(
+                put("/api/admin/accounts/" + adminId + "/roles"),
+                "{\"roles\":[\"TRUSTED_PERSON\"]}");
+    assertThat(firstDemotion.getResponse().getStatus()).isEqualTo(204);
+    MvcResult last = change(other.id(), "[\"TRUSTED_PERSON\"]");
+    assertThat(last.getResponse().getStatus()).isIn(403, 409);
+  }
+
+  /** Two simultaneous demotions of the last two administrators: one administrator remains. */
+  @Test
+  @DisplayName("zwei gleichzeitige Entzüge: ein Administrator bleibt")
+  void keepsOneAdministratorUnderConcurrency() throws Exception {
+    Person other = person();
+    admin.reauthenticate();
+    change(other.id(), "[\"ADMINISTRATOR\",\"TRUSTED_PERSON\"]");
+    Administrator third = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    third.reauthenticate();
+    String adminId = account(admin.username()).get("_id").toString();
+
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+    List<Callable<Integer>> demotions = new ArrayList<>();
+    demotions.add(() ->
+        third
+            .browser()
+            .sendJson(
+                put("/api/admin/accounts/" + adminId + "/roles"),
+                "{\"roles\":[\"TRUSTED_PERSON\"]}")
+            .getResponse()
+            .getStatus());
+    demotions.add(() ->
+        admin
+            .browser()
+            .sendJson(
+                put("/api/admin/accounts/" + other.id() + "/roles"),
+                "{\"roles\":[\"TRUSTED_PERSON\"]}")
+            .getResponse()
+            .getStatus());
+    executor.invokeAll(demotions);
+    executor.shutdown();
+
+    assertThat(
+            mongo
+                .getCollection("accounts")
+                .countDocuments(new Document("roles", "ADMINISTRATOR").append("status", "ACTIVE")))
+        .isGreaterThanOrEqualTo(1);
+  }
+
+  /**
+   * Sends {@code changeRoles} as the administrator.
+   *
+   * @param id the account
+   * @param roles the roles as JSON array
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  private MvcResult change(String id, String roles) throws Exception {
+    return admin
+        .browser()
+        .sendJson(put("/api/admin/accounts/" + id + "/roles"), "{\"roles\":" + roles + "}");
+  }
+
+  /**
+   * Creates a logged in trusted person.
+   *
+   * @return the person
+   * @throws Exception if a request fails
+   */
+  private Person person() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.login(username, IdentityTestSupport.OWN_PASSWORD);
+    browser.loginWithPasskey(passkey, true, false);
+    return new Person(username, account(username).get("_id").toString(), browser, passkey);
+  }
+
+  /**
+   * A logged in person.
+   *
+   * @param username the user name
+   * @param id the account ID
+   * @param browser the browser
+   * @param passkey the passkey
+   */
+  private record Person(
+      String username, String id, LoginBrowser browser, SoftwarePasskey passkey) {}
+}

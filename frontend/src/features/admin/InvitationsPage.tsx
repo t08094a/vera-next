@@ -9,6 +9,7 @@
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { useLocation } from 'react-router';
 import { useSession } from '../../app/SessionContext';
+import { AdminNav } from './AdminNav';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -116,6 +117,7 @@ export function InvitationsPage(): React.JSX.Element {
 
   return (
     <section>
+      <AdminNav />
       <h1>Einladungscodes</h1>
       {firstSetup && (
         <p className="hint">

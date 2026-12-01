@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useSession } from '../../app/SessionContext';
+import { AdminNav } from './AdminNav';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -89,6 +90,7 @@ export function ApprovalsPage(): React.JSX.Element {
 
   return (
     <section>
+      <AdminNav />
       <h1>Freigaben</h1>
       {message !== undefined && <p role="status">{message}</p>}
       <Renewal

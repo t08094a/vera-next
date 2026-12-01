@@ -343,6 +343,23 @@ public class AccountRepository {
   }
 
   /**
+   * Lists the approved accounts, by user name (002 FR-023).
+   *
+   * @return the accounts
+   */
+  public List<Account> listActive() {
+    return mongo
+        .find(
+            Query.query(where("status").is(AccountStatus.ACTIVE.name()))
+                .with(Sort.by(Sort.Direction.ASC, "username")),
+            Document.class,
+            COLLECTION)
+        .stream()
+        .map(AccountRepository::account)
+        .toList();
+  }
+
+  /**
    * Lists the accounts that waited for approval at least until the given time (002 FR-018).
    *
    * @param registeredUntil latest end of the account creation
