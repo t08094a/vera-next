@@ -90,6 +90,22 @@ public class LoginThrottle {
   }
 
   /**
+   * Returns the rest of the waiting time of a path (002 contracts/openapi.yaml: Retry-After).
+   *
+   * @param accountKey the key of the counter
+   * @param path the path
+   * @return the remaining wait, or zero outside a waiting time
+   */
+  public Duration waitRemaining(String accountKey, String path) {
+    Instant now = clock.instant();
+    Optional<ThrottleState> state = store.find(id(accountKey, path));
+    if (state.isEmpty() || stale(state.get(), now) || !state.get().nextAllowedAt().isAfter(now)) {
+      return Duration.ZERO;
+    }
+    return Duration.between(now, state.get().nextAllowedAt());
+  }
+
+  /**
    * Starts a checked attempt on a path: in one atomic step only outside a waiting time and while no
    * other attempt is being checked on the path. Parallel attempts therefore cannot all pass the
    * check before the first failure is counted. Every started attempt is ended with {@link #finish}.

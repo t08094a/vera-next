@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -34,6 +35,7 @@ public class AuthFlow {
   private final InitialSetupService setup;
   private final RecoveryCodes recoveryCodes;
   private final SecurityEvents events;
+  private final ObjectProvider<RegistrationCompletion> registrations;
   private final Clock clock;
 
   /**
@@ -45,6 +47,7 @@ public class AuthFlow {
    * @param setup the initial setup
    * @param recoveryCodes recovery codes
    * @param events security events
+   * @param registrations completion of an account creation, resolved on use (002)
    * @param clock time source
    */
   AuthFlow(
@@ -54,7 +57,9 @@ public class AuthFlow {
       InitialSetupService setup,
       RecoveryCodes recoveryCodes,
       SecurityEvents events,
+      ObjectProvider<RegistrationCompletion> registrations,
       Clock clock) {
+    this.registrations = registrations;
     this.clock = clock;
     this.steps = steps;
     this.accounts = accounts;
@@ -187,6 +192,12 @@ public class AuthFlow {
       HttpServletRequest request, HttpServletResponse response) {
     Account account = currentAccount();
     Authentication passwordStep = current();
+    if (account != null
+        && passwordStep != null
+        && account.status() == AccountStatus.REGISTERING
+        && account.hasRecoveryCodes()) {
+      return registrations.getObject().complete(account, passwordStep, request, response);
+    }
     if (account == null
         || passwordStep == null
         || !setup.complete(account, passwordStep, request, response)) {

@@ -1,6 +1,7 @@
 package de.vera.next.identity.internal.web;
 
 import de.vera.next.identity.internal.AuthFlow;
+import de.vera.next.identity.internal.invitation.InvitationThrottle;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -26,25 +27,34 @@ import org.springframework.web.bind.annotation.RestController;
 class AuthController {
 
   private final AuthFlow flow;
+  private final InvitationThrottle invitationThrottle;
 
   /**
    * Creates the controller.
    *
    * @param flow the login flow
+   * @param invitationThrottle waiting times of the code entry, for the browser cookie
    */
-  AuthController(AuthFlow flow) {
+  AuthController(AuthFlow flow, InvitationThrottle invitationThrottle) {
     this.flow = flow;
+    this.invitationThrottle = invitationThrottle;
   }
 
   /**
-   * Returns the login state and sets the CSRF cookie.
+   * Returns the login state and sets the CSRF cookie; an anonymous browser also gets its cookie of
+   * the code entry, so its first code is counted on its own path (002 FR-010, research R6).
    *
    * @param request the request
+   * @param response the response
    * @return the AuthState
    */
   @GetMapping("/session")
-  Map<String, Object> session(HttpServletRequest request) {
-    return flow.state(request);
+  Map<String, Object> session(HttpServletRequest request, HttpServletResponse response) {
+    Map<String, Object> state = flow.state(request);
+    if ("ANONYMOUS".equals(state.get("step"))) {
+      invitationThrottle.path(request, response);
+    }
+    return state;
   }
 
   /**

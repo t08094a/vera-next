@@ -49,7 +49,7 @@ public class AccountRepository {
    *
    * @param account the account
    */
-  void insert(Account account) {
+  public void insert(Account account) {
     Document document =
         new Document("_id", account.id().value())
             .append("username", account.username())
@@ -212,6 +212,99 @@ public class AccountRepository {
                 where("_id").is(id.value()).and("status").is(AccountStatus.PENDING_MFA.name())),
             new Update().set("status", AccountStatus.ACTIVE.name()).unset("setupDeadline"),
             COLLECTION));
+  }
+
+  /**
+   * Moves the end of a running account creation and of its passkeys (002 FR-012).
+   *
+   * @param id the provisional record
+   * @param until the new end
+   */
+  public void extendRegistration(UserId id, Instant until) {
+    Account account = findById(id);
+    if (account == null || account.status() != AccountStatus.REGISTERING) {
+      return;
+    }
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value()).and("status").is(AccountStatus.REGISTERING.name())),
+        new Update().set("registrationExpiresAt", Date.from(until)),
+        COLLECTION);
+    mongo.updateMulti(
+        Query.query(
+            where("userHandle")
+                .is(new Binary(account.webAuthnUserHandle()))
+                .and("pendingUntil")
+                .exists(true)),
+        new Update().set("pendingUntil", Date.from(until)),
+        "passkeys");
+  }
+
+  /**
+   * Completes an account creation inside the running transaction: the provisional record becomes an
+   * account with the given status and roles, its passkeys stay (002 FR-012, FR-013, FR-027).
+   *
+   * @param id the provisional record
+   * @param invitationId the used code
+   * @param status {@code PENDING_APPROVAL}, or {@code ACTIVE} for the first administrator
+   * @param roles the roles of the account
+   * @param now the current time
+   * @return true if the record was still running
+   */
+  public boolean completeRegistration(
+      UserId id,
+      java.util.UUID invitationId,
+      AccountStatus status,
+      Set<AccountRole> roles,
+      Instant now) {
+    Account account = findById(id);
+    boolean changed =
+        changed(
+            mongo.updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(id.value())
+                        .and("status")
+                        .is(AccountStatus.REGISTERING.name())
+                        .and("registrationExpiresAt")
+                        .gt(Date.from(now))),
+                new Update()
+                    .set("status", status.name())
+                    .set("roles", roles.stream().map(Enum::name).sorted().toList())
+                    .set("registeredAt", Date.from(now))
+                    .set("invitationId", invitationId)
+                    .unset("registrationExpiresAt"),
+                COLLECTION));
+    if (changed && account != null) {
+      mongo.updateMulti(
+          Query.query(where("userHandle").is(new Binary(account.webAuthnUserHandle()))),
+          new Update().unset("pendingUntil"),
+          "passkeys");
+    }
+    return changed;
+  }
+
+  /**
+   * Ends a running account creation at once: removes password, recovery codes and passkeys and lets
+   * the database remove the rest by its TTL index (002 FR-012, research R4; the application never
+   * removes accounts).
+   *
+   * @param id the provisional record
+   * @param now the current time
+   */
+  public void abandonRegistration(UserId id, Instant now) {
+    Account account = findById(id);
+    if (account == null || account.status() != AccountStatus.REGISTERING) {
+      return;
+    }
+    mongo.remove(
+        Query.query(where("userHandle").is(new Binary(account.webAuthnUserHandle()))), "passkeys");
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value()).and("status").is(AccountStatus.REGISTERING.name())),
+        new Update()
+            .unset("passwordHash")
+            .unset("recoveryCodes")
+            .set("registrationExpiresAt", Date.from(now)),
+        COLLECTION);
   }
 
   /**
