@@ -18,8 +18,9 @@
     "test": "vitest run --coverage",
     "generate:api": "node scripts/generate-api.mjs",
     "check:api": "node scripts/generate-api.mjs --check",
-    "check": "npm run check:api && npm run typecheck && npm run lint && npm run format:check && npm run test",
-    "e2e": "playwright test"
+    "check": "npm run check:api && npm run check:privacy && npm run typecheck && npm run lint && npm run format:check && npm run test",
+    "e2e": "playwright test",
+    "check:privacy": "node scripts/check-privacy-notice.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

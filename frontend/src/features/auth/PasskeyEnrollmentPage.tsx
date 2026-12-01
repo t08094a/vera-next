@@ -6,7 +6,8 @@
  * is possible only after confirming that they are kept safe.
  */
 import { useState } from 'react';
-import { apiRequest } from '../../shared/api/client';
+import { ApiProblem, apiRequest } from '../../shared/api/client';
+import { useNavigate } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 import { NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
 import { PasskeyError, registerPasskey, supportsPasskeys } from './webauthn';
@@ -39,6 +40,7 @@ export function groupRecoveryCode(code: string): string {
  */
 export function PasskeyEnrollmentPage(): React.JSX.Element {
   const { refresh } = useSession();
+  const navigate = useNavigate();
   const [label, setLabel] = useState('Mein Gerät');
   const [codes, setCodes] = useState<readonly string[] | undefined>(undefined);
   const [confirmed, setConfirmed] = useState(false);
@@ -89,7 +91,13 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
       await apiRequest('POST', '/api/auth/recovery-codes/acknowledge');
       setMessage(undefined);
       await refresh();
-    } catch {
+    } catch (error: unknown) {
+      if (error instanceof ApiProblem && error.code === 'REGISTRATION_EXPIRED') {
+        // The account creation ended meanwhile (002 FR-009, FR-012); start again with the code.
+        await refresh();
+        void navigate('/konto-anlegen', { state: { expired: true } });
+        return;
+      }
       setMessage(COMPLETION_FAILED);
     } finally {
       setSending(false);
