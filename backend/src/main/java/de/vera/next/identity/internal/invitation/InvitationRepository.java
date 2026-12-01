@@ -1,0 +1,399 @@
+package de.vera.next.identity.internal.invitation;
+
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+
+import de.vera.next.identity.internal.RoleChanges;
+import de.vera.next.shared.UserId;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import org.bson.Document;
+import org.bson.types.Binary;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Codes in MongoDB collection {@code invitations} (002 data-model.md: invitations).
+ *
+ * <p>Only the keyed hash of a code is stored ({@code codeHash}), never its value. Status changes
+ * are conditional updates from {@code OPEN}, so a code is used, revoked or expired at most once.
+ * Ended codes keep no note and are removed by a TTL index 2 years after their end ({@code
+ * retainUntil}, FR-005). The application never removes codes.
+ */
+@Repository
+public class InvitationRepository implements SmartLifecycle {
+
+  /** Collection of the codes. */
+  public static final String COLLECTION = "invitations";
+
+  /** Counter document of the open invitation codes (002 data-model.md: invitation_counter). */
+  static final String OPEN_COUNTER = "open";
+
+  /** Retention of ended codes: 2 years (FR-005). */
+  static final long RETENTION_DAYS = 730;
+
+  private final MongoTemplate mongo;
+  private final TransactionTemplate transactions;
+  private volatile boolean running;
+
+  /**
+   * Creates the repository.
+   *
+   * @param mongo database access
+   * @param transactionManager transactions of MongoDB
+   */
+  InvitationRepository(MongoTemplate mongo, PlatformTransactionManager transactionManager) {
+    this.mongo = mongo;
+    this.transactions = new TransactionTemplate(transactionManager);
+  }
+
+  /** Creates the indexes at start: unique hash, open codes by expiry, TTL of ended codes. */
+  @Override
+  public void start() {
+    mongo.indexOps(COLLECTION).createIndex(new Index().on("codeHash", Sort.Direction.ASC).unique());
+    mongo
+        .indexOps(COLLECTION)
+        .createIndex(
+            new Index().on("status", Sort.Direction.ASC).on("expiresAt", Sort.Direction.ASC));
+    mongo
+        .indexOps(COLLECTION)
+        .createIndex(new Index().on("retainUntil", Sort.Direction.ASC).expire(0, TimeUnit.SECONDS));
+    mongo.indexOps(COLLECTION).createIndex(new Index().on("accountId", Sort.Direction.ASC));
+    running = true;
+  }
+
+  /** Nothing to stop. */
+  @Override
+  public void stop() {
+    running = false;
+  }
+
+  /**
+   * Tells whether the indexes were created.
+   *
+   * @return true after start
+   */
+  @Override
+  public boolean isRunning() {
+    return running;
+  }
+
+  /**
+   * Stores a new invitation code if fewer than the given number of invitation codes are open. The
+   * count and the insertion run in one transaction that also changes the counter document {@code
+   * open}, so concurrent creations conflict instead of exceeding the limit (research R10).
+   *
+   * @param invitation the new code
+   * @param codeHash the keyed hash of its value
+   * @param maxOpen the largest allowed number of open invitation codes
+   * @return true if stored, false if the limit is reached
+   */
+  public boolean createIfFewerThan(Invitation invitation, byte[] codeHash, int maxOpen) {
+    Boolean created =
+        transactions.execute(status -> {
+          lock(OPEN_COUNTER);
+          long open =
+              mongo.count(
+                  Query.query(
+                      where("kind")
+                          .is(InvitationKind.INVITATION.name())
+                          .and("status")
+                          .is(InvitationStatus.OPEN.name())
+                          .and("expiresAt")
+                          .gt(Date.from(invitation.createdAt()))),
+                  COLLECTION);
+          if (open >= maxOpen) {
+            return false;
+          }
+          mongo.insert(document(invitation, codeHash), COLLECTION);
+          return true;
+        });
+    return Boolean.TRUE.equals(created);
+  }
+
+  /**
+   * Stores a new setup code and revokes all open setup codes before it (FR-026).
+   *
+   * @param invitation the new setup code
+   * @param codeHash the keyed hash of its value
+   */
+  public void replaceSetupCode(Invitation invitation, byte[] codeHash) {
+    transactions.executeWithoutResult(status -> {
+      Instant now = invitation.createdAt();
+      mongo.updateMulti(
+          Query.query(
+              where("kind")
+                  .is(InvitationKind.SETUP.name())
+                  .and("status")
+                  .is(InvitationStatus.OPEN.name())),
+          ended(InvitationStatus.REVOKED, now).set("revokedAt", Date.from(now)),
+          COLLECTION);
+      mongo.insert(document(invitation, codeHash), COLLECTION);
+    });
+  }
+
+  /**
+   * Finds a code that is open and not expired.
+   *
+   * @param codeHash the keyed hash of the entered code
+   * @param now the current time
+   * @return the code, or empty
+   */
+  public Optional<Invitation> findValid(byte[] codeHash, Instant now) {
+    Document document =
+        mongo.findOne(
+            Query.query(
+                where("codeHash")
+                    .is(new Binary(codeHash))
+                    .and("status")
+                    .is(InvitationStatus.OPEN.name())
+                    .and("expiresAt")
+                    .gt(Date.from(now))),
+            Document.class,
+            COLLECTION);
+    return Optional.ofNullable(document).map(InvitationRepository::invitation);
+  }
+
+  /**
+   * Finds a code by ID.
+   *
+   * @param id the ID
+   * @return the code, or empty
+   */
+  public Optional<Invitation> findById(UUID id) {
+    return Optional.ofNullable(mongo.findById(id, Document.class, COLLECTION))
+        .map(InvitationRepository::invitation);
+  }
+
+  /**
+   * Finds the code an account was created with.
+   *
+   * @param accountId the account
+   * @return the code, or empty
+   */
+  public Optional<Invitation> findByAccount(UserId accountId) {
+    return Optional.ofNullable(
+            mongo.findOne(
+                Query.query(where("accountId").is(accountId.value())), Document.class, COLLECTION))
+        .map(InvitationRepository::invitation);
+  }
+
+  /**
+   * Lists the open, not expired invitation codes, newest first (FR-006).
+   *
+   * @param now the current time
+   * @return the codes
+   */
+  public List<Invitation> listOpen(Instant now) {
+    return mongo
+        .find(
+            Query.query(
+                    where("kind")
+                        .is(InvitationKind.INVITATION.name())
+                        .and("status")
+                        .is(InvitationStatus.OPEN.name())
+                        .and("expiresAt")
+                        .gt(Date.from(now)))
+                .with(Sort.by(Sort.Direction.DESC, "createdAt")),
+            Document.class,
+            COLLECTION)
+        .stream()
+        .map(InvitationRepository::invitation)
+        .toList();
+  }
+
+  /**
+   * Revokes an open invitation code and removes its note (FR-004, FR-005).
+   *
+   * @param id the ID
+   * @param by the administrator
+   * @param now the current time
+   * @return true if the code was open
+   */
+  public boolean revoke(UUID id, UserId by, Instant now) {
+    return mongo
+            .updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(id)
+                        .and("kind")
+                        .is(InvitationKind.INVITATION.name())
+                        .and("status")
+                        .is(InvitationStatus.OPEN.name())),
+                ended(InvitationStatus.REVOKED, now)
+                    .set("revokedAt", Date.from(now))
+                    .set("revokedBy", by.value()),
+                COLLECTION)
+            .getModifiedCount()
+        == 1;
+  }
+
+  /**
+   * Marks a valid code as used by the given account; part of the transaction that completes the
+   * account creation (FR-012). The note stays until the decision about the account (FR-004).
+   *
+   * @param id the ID
+   * @param accountId the new account
+   * @param now the current time
+   * @return true if the code was still open and not expired
+   */
+  public boolean markUsed(UUID id, UserId accountId, Instant now) {
+    return mongo
+            .updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(id)
+                        .and("status")
+                        .is(InvitationStatus.OPEN.name())
+                        .and("expiresAt")
+                        .gt(Date.from(now))),
+                new Update()
+                    .set("status", InvitationStatus.USED.name())
+                    .set("usedAt", Date.from(now))
+                    .set("accountId", accountId.value())
+                    .set("retainUntil", Date.from(now.plus(RETENTION_DAYS, ChronoUnit.DAYS))),
+                COLLECTION)
+            .getModifiedCount()
+        == 1;
+  }
+
+  /**
+   * Revokes all open setup codes, when the first administrator exists (FR-027).
+   *
+   * @param now the current time
+   */
+  public void revokeOpenSetupCodes(Instant now) {
+    mongo.updateMulti(
+        Query.query(
+            where("kind")
+                .is(InvitationKind.SETUP.name())
+                .and("status")
+                .is(InvitationStatus.OPEN.name())),
+        ended(InvitationStatus.REVOKED, now).set("revokedAt", Date.from(now)),
+        COLLECTION);
+  }
+
+  /**
+   * Removes the note of the code an account was created with, after the decision (FR-004).
+   *
+   * @param accountId the account
+   */
+  public void clearNote(UserId accountId) {
+    mongo.updateFirst(
+        Query.query(where("accountId").is(accountId.value())),
+        new Update().unset("note"),
+        COLLECTION);
+  }
+
+  /**
+   * Marks all open codes whose validity has ended as expired, one at a time.
+   *
+   * @param now the current time
+   * @return the IDs of the codes this call expired
+   */
+  public List<UUID> expireDue(Instant now) {
+    List<UUID> expired = new ArrayList<>();
+    while (true) {
+      Document document =
+          mongo.findAndModify(
+              Query.query(
+                  where("status")
+                      .is(InvitationStatus.OPEN.name())
+                      .and("expiresAt")
+                      .lte(Date.from(now))),
+              ended(InvitationStatus.EXPIRED, now),
+              FindAndModifyOptions.options().returnNew(false),
+              Document.class,
+              COLLECTION);
+      if (document == null) {
+        return expired;
+      }
+      expired.add(document.get("_id", UUID.class));
+    }
+  }
+
+  /**
+   * Increases a counter document inside the running transaction.
+   *
+   * @param counter the ID of the counter document
+   */
+  private void lock(String counter) {
+    mongo.findAndModify(
+        Query.query(where("_id").is(counter)),
+        new Update().inc("version", 1),
+        FindAndModifyOptions.options().upsert(true),
+        Document.class,
+        RoleChanges.COUNTER_COLLECTION);
+  }
+
+  /**
+   * The change into an end state: status, no note, retention of 2 years.
+   *
+   * @param status the end state
+   * @param now the current time
+   * @return the update
+   */
+  private static Update ended(InvitationStatus status, Instant now) {
+    return new Update()
+        .set("status", status.name())
+        .unset("note")
+        .set("retainUntil", Date.from(now.plus(RETENTION_DAYS, ChronoUnit.DAYS)));
+  }
+
+  /**
+   * Builds the stored document.
+   *
+   * @param invitation the code
+   * @param codeHash its keyed hash
+   * @return the document
+   */
+  private static Document document(Invitation invitation, byte[] codeHash) {
+    Document document =
+        new Document("_id", invitation.id())
+            .append("kind", invitation.kind().name())
+            .append("codeHash", new Binary(codeHash))
+            .append("status", invitation.status().name())
+            .append("createdAt", Date.from(invitation.createdAt()))
+            .append(
+                "createdBy",
+                invitation.createdBy() == null ? "OPERATOR" : invitation.createdBy().value())
+            .append("expiresAt", Date.from(invitation.expiresAt()));
+    if (invitation.note() != null) {
+      document.append("note", invitation.note());
+    }
+    return document;
+  }
+
+  /**
+   * Converts a stored document.
+   *
+   * @param document the document
+   * @return the code
+   */
+  private static Invitation invitation(Document document) {
+    Object createdBy = document.get("createdBy");
+    Object accountId = document.get("accountId");
+    return new Invitation(
+        document.get("_id", UUID.class),
+        InvitationKind.valueOf(document.getString("kind")),
+        document.getString("note"),
+        InvitationStatus.valueOf(document.getString("status")),
+        createdBy instanceof UUID uuid ? UserId.of(uuid) : null,
+        document.getDate("createdAt").toInstant(),
+        document.getDate("expiresAt").toInstant(),
+        accountId instanceof UUID uuid ? UserId.of(uuid) : null);
+  }
+}

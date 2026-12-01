@@ -1,7 +1,9 @@
 /**
- * Frame of every page: title and, after login, "Abmelden" (contracts/ui.md: Routen).
+ * Frame of every page: title, navigation by roles and, after login, "Abmelden" (contracts/ui.md:
+ * Routen; 002 contracts/ui.md: Routen).
  */
 import { Link, Outlet } from 'react-router';
+import { hasRole } from './Router';
 import { useSession } from './SessionContext';
 
 /**
@@ -22,11 +24,22 @@ export function Layout(): React.JSX.Element {
     <>
       <header className="app-header">
         <span className="app-title">VERA next</span>
-        {state?.step === 'AUTHENTICATED' && (
-          <nav aria-label="Hauptmenü">
-            <Link to="/mandate">Meine Mandate</Link> <Link to="/konto">Zugang verwalten</Link>
-          </nav>
-        )}
+        {state !== undefined &&
+          (state.step === 'AUTHENTICATED' || state.step === 'AWAITING_APPROVAL') && (
+            <nav aria-label="Hauptmenü">
+              {state.step === 'AUTHENTICATED' && hasRole(state, 'TRUSTED_PERSON') && (
+                <>
+                  <Link to="/mandate">Meine Mandate</Link>{' '}
+                </>
+              )}
+              {state.step === 'AUTHENTICATED' && hasRole(state, 'ADMINISTRATOR') && (
+                <>
+                  <Link to="/verwaltung/freigaben">Verwaltung</Link>{' '}
+                </>
+              )}
+              <Link to="/konto">Zugang verwalten</Link>
+            </nav>
+          )}
         {loggedIn && (
           <button type="button" onClick={handleLogout}>
             Abmelden
