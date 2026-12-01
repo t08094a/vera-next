@@ -75,5 +75,47 @@ public enum SecurityEventType {
   MANDATE_READ,
 
   /** The operator re-encrypted data after a compromised key. */
-  KEY_MAINTENANCE_PERFORMED
+  KEY_MAINTENANCE_PERFORMED,
+
+  /** An administrator created an invitation code (002 FR-021). */
+  INVITATION_CREATED,
+
+  /** An administrator revoked an open invitation code. */
+  INVITATION_REVOKED,
+
+  /** An invitation or setup code expired unused. */
+  INVITATION_EXPIRED,
+
+  /** An entered code was wrong, expired, revoked or used; no account is known. */
+  INVITATION_CODE_REJECTED,
+
+  /** A code entry was refused during the waiting time of a browser. */
+  INVITATION_THROTTLED,
+
+  /** The limit of wrong codes per hour of the instance was exceeded for the first time. */
+  INVITATION_INSTANCE_LIMIT_REACHED,
+
+  /** Summary after the hour of a limit: number of entries refused while it was in force. */
+  INVITATION_INSTANCE_LIMIT_ENDED,
+
+  /** 10,000 refused code entries in one hour; to be reported to the managing director (FR-022). */
+  INVITATION_ATTACK_REPORTABLE,
+
+  /** The operator created a setup code for the first administrator (002 FR-026). */
+  SETUP_CODE_CREATED,
+
+  /** An account was created with an invitation or setup code. */
+  ACCOUNT_REGISTERED,
+
+  /** An administrator approved a pending account. */
+  ACCOUNT_APPROVED,
+
+  /** A pending account was rejected by an administrator or after 30 days. */
+  ACCOUNT_REJECTED,
+
+  /** A role was granted to an account. */
+  ROLE_GRANTED,
+
+  /** A role was taken from an account. */
+  ROLE_REVOKED
 }

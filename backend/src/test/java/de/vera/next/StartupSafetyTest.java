@@ -18,8 +18,7 @@ import org.springframework.mock.env.MockEnvironment;
 class StartupSafetyTest {
 
   /** 32 random-looking bytes in Base64; only a test value. */
-  private static final String VALID_INVITATION_KEY =
-      "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=";
+  private static final String VALID_INVITATION_KEY = "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=";
 
   private static final String SECURE_URI =
       "mongodb+srv://cluster.example.net/vera?authMechanism=MONGODB-X509&authSource=%24external";

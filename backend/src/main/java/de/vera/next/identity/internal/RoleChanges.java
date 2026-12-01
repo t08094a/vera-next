@@ -1,0 +1,150 @@
+package de.vera.next.identity.internal;
+
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+
+import de.vera.next.identity.AccountRole;
+import de.vera.next.shared.UserId;
+import java.util.EnumSet;
+import java.util.Set;
+import org.bson.Document;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Changes the roles of an active account so that it keeps at least one role and the instance at
+ * least one active administrator (002 FR-023, research R17).
+ *
+ * <p>Every change runs in a transaction that also increases the counter document {@code admins} in
+ * {@code invitation_counter} (002 data-model.md: invitation_counter._id,
+ * invitation_counter.version). Two concurrent changes therefore conflict instead of both removing
+ * the last administrators. Security assumption: the caller has checked who may change roles; this
+ * class only guards the invariants.
+ */
+@Component
+public class RoleChanges {
+
+  /** Collection of the counter documents (002 data-model.md: invitation_counter). */
+  public static final String COUNTER_COLLECTION = "invitation_counter";
+
+  /** Counter document of the administrators. */
+  public static final String ADMINS_COUNTER = "admins";
+
+  private final MongoTemplate mongo;
+  private final TransactionTemplate transactions;
+
+  /**
+   * Creates the component.
+   *
+   * @param mongo database access
+   * @param transactionManager transactions of MongoDB
+   */
+  RoleChanges(MongoTemplate mongo, PlatformTransactionManager transactionManager) {
+    this.mongo = mongo;
+    this.transactions = new TransactionTemplate(transactionManager);
+  }
+
+  /** Result of a role change. */
+  public enum Result {
+    /** The roles were set. */
+    CHANGED,
+    /** The roles were already the requested ones. */
+    UNCHANGED,
+    /** The account is not active (or does not exist). */
+    NOT_ACTIVE,
+    /** The account would keep no role. */
+    NO_ROLE,
+    /** No active administrator would remain. */
+    LAST_ADMINISTRATOR
+  }
+
+  /**
+   * Sets the roles of an active account.
+   *
+   * @param account the account
+   * @param roles the complete new set of roles
+   * @return the result; nothing is changed unless {@link Result#CHANGED}
+   */
+  public Result set(UserId account, Set<AccountRole> roles) {
+    if (roles.isEmpty()) {
+      return Result.NO_ROLE;
+    }
+    Result result =
+        transactions.execute(status -> {
+          lockAdministrators();
+          Document current =
+              mongo.findOne(
+                  Query.query(
+                      where("_id")
+                          .is(account.value())
+                          .and("status")
+                          .is(AccountStatus.ACTIVE.name())),
+                  Document.class,
+                  AccountRepository.COLLECTION);
+          if (current == null) {
+            return Result.NOT_ACTIVE;
+          }
+          Set<AccountRole> before = roles(current);
+          if (before.equals(roles)) {
+            return Result.UNCHANGED;
+          }
+          if (before.contains(AccountRole.ADMINISTRATOR)
+              && !roles.contains(AccountRole.ADMINISTRATOR)
+              && activeAdministrators() <= 1) {
+            return Result.LAST_ADMINISTRATOR;
+          }
+          mongo.updateFirst(
+              Query.query(where("_id").is(account.value())),
+              new Update().set("roles", roles.stream().map(Enum::name).sorted().toList()),
+              AccountRepository.COLLECTION);
+          return Result.CHANGED;
+        });
+    return result == null ? Result.NOT_ACTIVE : result;
+  }
+
+  /**
+   * Counts the active administrators.
+   *
+   * @return the number of active accounts with the role of an administrator
+   */
+  public long activeAdministrators() {
+    return mongo.count(
+        Query.query(
+            where("status")
+                .is(AccountStatus.ACTIVE.name())
+                .and("roles")
+                .is(AccountRole.ADMINISTRATOR.name())),
+        AccountRepository.COLLECTION);
+  }
+
+  /**
+   * Increases the counter of the administrators inside the running transaction, so concurrent
+   * changes of administrators conflict.
+   */
+  public void lockAdministrators() {
+    mongo.findAndModify(
+        Query.query(where("_id").is(ADMINS_COUNTER)),
+        new Update().inc("version", 1),
+        FindAndModifyOptions.options().upsert(true),
+        Document.class,
+        COUNTER_COLLECTION);
+  }
+
+  /**
+   * Reads the stored roles.
+   *
+   * @param account the stored account
+   * @return the roles
+   */
+  private static Set<AccountRole> roles(Document account) {
+    Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
+    for (String name : account.getList("roles", String.class, java.util.List.of())) {
+      roles.add(AccountRole.valueOf(name));
+    }
+    return roles;
+  }
+}

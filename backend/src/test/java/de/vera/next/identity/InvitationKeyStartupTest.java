@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
  * Key for invitation codes in the settings of the login (002 tasks.md T002, research R5, plan
  * T-A7).
  *
- * <p>Without a key of at least 256 bits the settings cannot be created, so the application does
- * not start in any profile; the message never contains the key.
+ * <p>Without a key of at least 256 bits the settings cannot be created, so the application does not
+ * start in any profile; the message never contains the key.
  */
 class InvitationKeyStartupTest {
 

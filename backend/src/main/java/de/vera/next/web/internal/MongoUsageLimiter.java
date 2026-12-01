@@ -61,6 +61,9 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Changes, terminations, exclusions, revocations, deletions and objections per day. */
   private static final int CHANGES_PER_DAY = 20;
 
+  /** Invitation codes per administrator and calendar day; revoked ones count (002 FR-007). */
+  private static final int INVITATIONS_PER_DAY = 10;
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -142,6 +145,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case MANDATE_CREATE -> CREATIONS_PER_DAY;
       case MANDATE_CHANGE -> CHANGES_PER_DAY;
       case MANDATE_READ -> READS_PER_WINDOW;
+      case INVITATION_CREATE -> INVITATIONS_PER_DAY;
     };
   }
 

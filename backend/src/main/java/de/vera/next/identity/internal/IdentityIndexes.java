@@ -9,26 +9,31 @@ import org.springframework.stereotype.Component;
 
 /**
  * Indexes of the identity collections (data-model.md): unique user names, handles and passkeys, TTL
- * of waiting times and known devices. Created at start, before requests are served.
+ * of waiting times, known devices and provisional records of an account creation (002), and the
+ * migration of the roles. Created at start, before requests are served.
  */
 @Component
 class IdentityIndexes implements SmartLifecycle {
 
   private final MongoTemplate mongo;
+  private final RoleMigration roleMigration;
   private volatile boolean running;
 
   /**
    * Creates the component.
    *
    * @param mongo database access
+   * @param roleMigration migration of the roles of 001
    */
-  IdentityIndexes(MongoTemplate mongo) {
+  IdentityIndexes(MongoTemplate mongo, RoleMigration roleMigration) {
     this.mongo = mongo;
+    this.roleMigration = roleMigration;
   }
 
-  /** Creates the indexes; identical existing indexes stay unchanged. */
+  /** Migrates the roles and creates the indexes; identical existing indexes stay unchanged. */
   @Override
   public void start() {
+    roleMigration.migrate();
     mongo
         .indexOps(AccountRepository.COLLECTION)
         .createIndex(new Index().on("username", Sort.Direction.ASC).unique());
@@ -52,6 +57,22 @@ class IdentityIndexes implements SmartLifecycle {
         .indexOps(KnownDevices.COLLECTION)
         .createIndex(new Index().on("expireAt", Sort.Direction.ASC).expire(0, TimeUnit.SECONDS));
     mongo.indexOps("passkeys").createIndex(new Index().on("userHandle", Sort.Direction.ASC));
+    // Feature 002: provisional records of an account creation (data-model.md 002) are removed by
+    // the database once their deadline has passed; documents without the field stay.
+    mongo
+        .indexOps(AccountRepository.COLLECTION)
+        .createIndex(
+            new Index()
+                .on("registrationExpiresAt", Sort.Direction.ASC)
+                .expire(0, TimeUnit.SECONDS));
+    mongo
+        .indexOps("passkeys")
+        .createIndex(
+            new Index().on("pendingUntil", Sort.Direction.ASC).expire(0, TimeUnit.SECONDS));
+    mongo
+        .indexOps(AccountRepository.COLLECTION)
+        .createIndex(
+            new Index().on("status", Sort.Direction.ASC).on("registeredAt", Sort.Direction.ASC));
     running = true;
   }
 

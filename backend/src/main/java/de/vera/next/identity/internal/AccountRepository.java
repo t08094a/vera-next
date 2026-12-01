@@ -3,10 +3,14 @@ package de.vera.next.identity.internal;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import com.mongodb.client.result.UpdateResult;
+import de.vera.next.identity.AccountRole;
 import de.vera.next.shared.UserId;
 import java.time.Instant;
 import java.util.Date;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Binary;
@@ -49,13 +53,16 @@ public class AccountRepository {
     Document document =
         new Document("_id", account.id().value())
             .append("username", account.username())
-            .append("role", Account.ROLE)
+            .append("roles", account.roles().stream().map(Enum::name).sorted().toList())
             .append("status", account.status().name())
             .append("passwordHash", account.passwordHash())
             .append("webAuthnUserHandle", new Binary(account.webAuthnUserHandle()))
             .append("failedSinceLastLogin", 0);
     if (account.setupDeadline() != null) {
       document.append("setupDeadline", Date.from(account.setupDeadline()));
+    }
+    if (account.registrationExpiresAt() != null) {
+      document.append("registrationExpiresAt", Date.from(account.registrationExpiresAt()));
     }
     mongo.insert(document, COLLECTION);
   }
@@ -252,17 +259,41 @@ public class AccountRepository {
   private static Account account(Document document) {
     Date deadline = document.getDate("setupDeadline");
     Date lastLogin = document.getDate("lastLoginAt");
+    Date registrationEnd = document.getDate("registrationExpiresAt");
     Integer failed = document.getInteger("failedSinceLastLogin");
+    Binary handle = document.get("webAuthnUserHandle", Binary.class);
     return new Account(
         UserId.of(document.get("_id", UUID.class)),
         document.getString("username"),
         AccountStatus.valueOf(document.getString("status")),
-        document.getString("passwordHash"),
+        Objects.requireNonNullElse(document.getString("passwordHash"), ""),
         deadline == null ? null : deadline.toInstant(),
-        document.get("webAuthnUserHandle", Binary.class).getData(),
+        handle == null ? new byte[0] : handle.getData(),
         document.get("recoveryCodes") != null,
         lastLogin == null ? null : lastLogin.toInstant(),
-        failed == null ? 0 : failed);
+        failed == null ? 0 : failed,
+        roles(document),
+        registrationEnd == null ? null : registrationEnd.toInstant());
+  }
+
+  /**
+   * Reads the roles; documents from before feature 002 still carry the single field {@code role}
+   * until {@link IdentityIndexes} has migrated them.
+   *
+   * @param document the stored account
+   * @return the roles
+   */
+  private static Set<AccountRole> roles(Document document) {
+    List<String> names = document.getList("roles", String.class);
+    if (names == null) {
+      String single = document.getString("role");
+      names = single == null ? List.of() : List.of(single);
+    }
+    Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
+    for (String name : names) {
+      roles.add(AccountRole.valueOf(name));
+    }
+    return roles;
   }
 
   /**

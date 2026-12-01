@@ -23,8 +23,8 @@ import java.util.Map;
  *
  * <p>The file holds the database passwords for Docker Compose, a Tink keyset for the
  * application-side encryption, the key for invitation codes (feature 002, research R5) and the
- * start password of the local test accounts. It must never be
- * committed ({@code .gitignore}) and is only meant for invented test data (FR-030).
+ * start password of the local test accounts. It must never be committed ({@code .gitignore}) and is
+ * only meant for invented test data (FR-030).
  *
  * <p>Security assumptions: the developer machine is trusted; the file is created with owner-only
  * permissions where the file system supports POSIX permissions. An existing file is kept unless
@@ -111,7 +111,8 @@ public final class LocalSecretsGenerator {
       }
     }
     if (appended > 0) {
-      Files.writeString(target, addition.toString(), StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+      Files.writeString(
+          target, addition.toString(), StandardCharsets.UTF_8, StandardOpenOption.APPEND);
     }
     return appended;
   }
