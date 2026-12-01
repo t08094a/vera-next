@@ -2,6 +2,7 @@ package de.vera.next.identity.internal.invitation;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
+import com.mongodb.MongoException;
 import de.vera.next.identity.internal.RoleChanges;
 import de.vera.next.shared.UserId;
 import java.time.Instant;
@@ -15,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.springframework.context.SmartLifecycle;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -41,6 +43,9 @@ public class InvitationRepository implements SmartLifecycle {
 
   /** Counter document of the open invitation codes (002 data-model.md: invitation_counter). */
   static final String OPEN_COUNTER = "open";
+
+  /** Attempts of a transaction that conflicts with a concurrent one. */
+  private static final int MAX_ATTEMPTS = 5;
 
   /** Retention of ended codes: 2 years (FR-005). */
   static final long RETENTION_DAYS = 730;
@@ -102,6 +107,26 @@ public class InvitationRepository implements SmartLifecycle {
    * @return true if stored, false if the limit is reached
    */
   public boolean createIfFewerThan(Invitation invitation, byte[] codeHash, int maxOpen) {
+    for (int attempt = 1; ; attempt++) {
+      try {
+        return createOnce(invitation, codeHash, maxOpen);
+      } catch (DataAccessException conflict) {
+        if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
+          throw conflict;
+        }
+      }
+    }
+  }
+
+  /**
+   * One attempt of {@link #createIfFewerThan(Invitation, byte[], int)}.
+   *
+   * @param invitation the new code
+   * @param codeHash the keyed hash of its value
+   * @param maxOpen the largest allowed number of open invitation codes
+   * @return true if stored, false if the limit is reached
+   */
+  private boolean createOnce(Invitation invitation, byte[] codeHash, int maxOpen) {
     Boolean created =
         transactions.execute(status -> {
           lock(OPEN_COUNTER);
@@ -122,6 +147,22 @@ public class InvitationRepository implements SmartLifecycle {
           return true;
         });
     return Boolean.TRUE.equals(created);
+  }
+
+  /**
+   * Tells whether a failure is a write conflict of concurrent transactions that may be retried.
+   *
+   * @param failure the failure
+   * @return true if MongoDB labelled it as transient
+   */
+  static boolean retryable(Throwable failure) {
+    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof MongoException mongo
+          && mongo.hasErrorLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

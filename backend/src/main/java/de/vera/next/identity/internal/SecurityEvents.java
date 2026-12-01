@@ -9,7 +9,9 @@ import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,6 +58,63 @@ public class SecurityEvents {
       @Nullable SecurityFactor factor,
       HttpServletRequest request) {
     log.record(event(type, user, factor, request));
+  }
+
+  /**
+   * Records an event with affected IDs, plain details and an optional expiry, and fails if that is
+   * not possible (002 FR-021, FR-024).
+   *
+   * @param type the event type
+   * @param user the account, if known
+   * @param subjects affected IDs of codes or accounts
+   * @param details plain values, see {@link SecurityEvent#details()}
+   * @param expiresAt time of removal by the database, or null for the regular retention
+   * @param request the request, or null for jobs without request
+   * @throws SecurityEventNotRecordedException if the event could not be stored
+   */
+  public void require(
+      SecurityEventType type,
+      @Nullable UserId user,
+      List<String> subjects,
+      Map<String, String> details,
+      @Nullable Instant expiresAt,
+      @Nullable HttpServletRequest request) {
+    log.record(
+        new SecurityEvent(
+            clock.instant(),
+            type,
+            user,
+            request == null ? null : request.getRemoteAddr(),
+            CorrelationIds.current(),
+            subjects,
+            null,
+            details,
+            expiresAt));
+  }
+
+  /**
+   * Like {@link #require(SecurityEventType, UserId, List, Map, Instant, HttpServletRequest)}, but a
+   * storage failure is only logged, because the rejection stands anyway.
+   *
+   * @param type the event type
+   * @param user the account, if known
+   * @param subjects affected IDs
+   * @param details plain values
+   * @param expiresAt time of removal by the database, or null
+   * @param request the request, or null
+   */
+  public void attempt(
+      SecurityEventType type,
+      @Nullable UserId user,
+      List<String> subjects,
+      Map<String, String> details,
+      @Nullable Instant expiresAt,
+      @Nullable HttpServletRequest request) {
+    try {
+      require(type, user, subjects, details, expiresAt, request);
+    } catch (SecurityEventNotRecordedException e) {
+      LOG.error("security_event_lost type={} correlationId={}", type, CorrelationIds.current());
+    }
   }
 
   /**
