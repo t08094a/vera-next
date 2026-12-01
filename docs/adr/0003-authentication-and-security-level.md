@@ -23,3 +23,9 @@ einfache Hosting erschwert.
 - Passkeys sind an den Hostnamen der Instanz gebunden.
 - Eigene MongoDB-Speicherung für Passkeys nötig.
 - Verworfen: TOTP; Passkey ohne Passwort; ASVS Stufe 3.
+
+## Ergänzung (Feature 002)
+
+Kontoanlage mit Einladungscode, Freigabe durch Administratoren, Rollenmenge und Ersteinrichtung:
+[ADR 0008](0008-kontoanlage-mit-einladungscode-und-freigabe.md). Anmeldung, zweiter Faktor und
+Wartezeiten gelten unverändert für alle Konten.

@@ -44,10 +44,10 @@ Ablauf der Kontoanlage aus US2 nutzt (spec.md, FR-027); bis dahin legen Tests un
 
 **Purpose**: Geheimnis, Vertrag, Dokumentrahmen
 
-- [ ] T001 `generateLocalSecrets` in `backend/build.gradle.kts` schreibt zusätzlich `VERA_INVITATION_KEY` (256 Bit, Base64) in `.env`, ohne eine vorhandene `.env` zu überschreiben; `compose.yaml` reicht die Variable an die Anwendung durch (research R5)
-- [ ] T002 [P] Starttest zuerst in `backend/src/test/java/de/vera/next/identity/InvitationKeyStartupTest.java` (fehlender oder zu kurzer Schlüssel außerhalb des Profils `local` bricht den Start ab), dann Eigenschaft `invitationKey` in `backend/src/main/java/de/vera/next/identity/internal/IdentityProperties.java` (research R5, plan T-A7)
-- [ ] T003 [P] Vertrag zusammenführen: Pfade, Schemas und erweitertes `AuthState` aus `specs/002-kontofreigabe/contracts/openapi.yaml` in `specs/001-mandatsverwaltung/contracts/openapi.yaml` übernehmen (Version 1.2.0), Typen mit `npm --prefix frontend run generate:api` nach `frontend/src/shared/api/schema.d.ts` erzeugen; `check:api` muss grün sein
-- [ ] T004 [P] ADR `docs/adr/0008-kontoanlage-mit-einladungscode-und-freigabe.md` anlegen (Entscheidungen research R1–R6, R15–R17; Status „angenommen“) und `docs/adr/0003-authentication-and-security-level.md` um Verweis ergänzen
+- [X] T001 `generateLocalSecrets` in `backend/build.gradle.kts` schreibt zusätzlich `VERA_INVITATION_KEY` (256 Bit, Base64) in `.env`, ohne eine vorhandene `.env` zu überschreiben; `compose.yaml` reicht die Variable an die Anwendung durch (research R5)
+- [X] T002 [P] Starttest zuerst in `backend/src/test/java/de/vera/next/identity/InvitationKeyStartupTest.java` und `backend/src/test/java/de/vera/next/StartupSafetyTest.java` (fehlender oder zu kurzer Schlüssel außerhalb des Profils `local` bricht den Start ab), dann Eigenschaft `invitationKey` in `backend/src/main/java/de/vera/next/identity/internal/IdentityProperties.java` (research R5, plan T-A7)
+- [X] T003 [P] Vertrag zusammenführen: Pfade, Schemas und erweitertes `AuthState` aus `specs/002-kontofreigabe/contracts/openapi.yaml` in `specs/001-mandatsverwaltung/contracts/openapi.yaml` übernehmen (Version 1.2.0), Typen mit `npm --prefix frontend run generate:api` nach `frontend/src/shared/api/schema.d.ts` erzeugen; `check:api` muss grün sein
+- [X] T004 [P] ADR `docs/adr/0008-kontoanlage-mit-einladungscode-und-freigabe.md` anlegen (Entscheidungen research R1–R6, R15–R17; Status „angenommen“) und `docs/adr/0003-authentication-and-security-level.md` um Verweis ergänzen
 
 ---
 

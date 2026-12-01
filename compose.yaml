@@ -48,6 +48,7 @@ services:
       MONGO_HOST: mongodb
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
       VERA_ENCRYPTION_KEYSET: ${VERA_ENCRYPTION_KEYSET}
+      VERA_INVITATION_KEY: ${VERA_INVITATION_KEY}
       VERA_SEED_START_PASSWORD: ${VERA_SEED_START_PASSWORD}
       VERA_PUBLIC_ORIGIN: ${VERA_PUBLIC_ORIGIN}
       # Only for end-to-end tests: further local test accounts, comma-separated

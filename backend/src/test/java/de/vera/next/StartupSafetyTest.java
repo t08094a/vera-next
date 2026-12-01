@@ -17,6 +17,10 @@ import org.springframework.mock.env.MockEnvironment;
  */
 class StartupSafetyTest {
 
+  /** 32 random-looking bytes in Base64; only a test value. */
+  private static final String VALID_INVITATION_KEY =
+      "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=";
+
   private static final String SECURE_URI =
       "mongodb+srv://cluster.example.net/vera?authMechanism=MONGODB-X509&authSource=%24external";
 
@@ -107,6 +111,20 @@ class StartupSafetyTest {
         .hasMessageContaining("keyset");
   }
 
+  /** Without key for invitation codes the application does not start (002 research R5). */
+  @Test
+  @DisplayName("ohne Schlüssel für Einladungscodes kein Start")
+  void refusesMissingInvitationKey() {
+    MockEnvironment environment =
+        new MockEnvironment()
+            .withProperty("spring.mongodb.uri", SECURE_URI)
+            .withProperty("vera.encryption.keyset", "{\"primaryKeyId\":1}");
+
+    assertThatThrownBy(() -> check(environment, StartupSafetyTest::noDevelopmentCode))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("VERA_INVITATION_KEY");
+  }
+
   /** Development code on the class path stops the start (FR-059). */
   @Test
   @DisplayName("mit Klassen aus localDev kein Start")
@@ -156,7 +174,8 @@ class StartupSafetyTest {
   private static MockEnvironment production(String uri) {
     return new MockEnvironment()
         .withProperty("spring.mongodb.uri", uri)
-        .withProperty("vera.encryption.keyset", "{\"primaryKeyId\":1}");
+        .withProperty("vera.encryption.keyset", "{\"primaryKeyId\":1}")
+        .withProperty("vera.identity.invitation-key", VALID_INVITATION_KEY);
   }
 
   /**
