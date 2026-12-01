@@ -42,6 +42,28 @@ class RequestSizeLimitFilterTest {
     assertThatThrownBy(body::readAllBytes).isInstanceOf(RequestTooLargeException.class);
   }
 
+  /** Reading the body as text is limited like reading it as bytes (code review of 2026-12-01). */
+  @Test
+  @DisplayName("Lesen als Text wird ebenfalls nach 64 KB abgebrochen")
+  void limitsReader() throws Exception {
+    MockHttpServletRequest request =
+        new MockHttpServletRequest("POST", "/api/test/echo") {
+          @Override
+          public long getContentLengthLong() {
+            return -1;
+          }
+        };
+    request.setContent(new byte[70_000]);
+    AtomicReference<ServletRequest> seen = new AtomicReference<>();
+
+    new RequestSizeLimitFilter()
+        .doFilter(request, new MockHttpServletResponse(), (req, res) -> seen.set(req));
+
+    java.io.BufferedReader reader = seen.get().getReader();
+    assertThatThrownBy(() -> reader.transferTo(java.io.Writer.nullWriter()))
+        .isInstanceOf(RequestTooLargeException.class);
+  }
+
   /** A body up to the limit is passed through unchanged. */
   @Test
   @DisplayName("Anfrage bis 64 KB wird unverändert gelesen")

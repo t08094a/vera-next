@@ -179,6 +179,20 @@ public class AccountRepository {
   }
 
   /**
+   * Puts a removed recovery code back after a refused login, if the codes were not renewed since.
+   *
+   * @param id the account ID
+   * @param salt salt of the codes the hash belongs to
+   * @param hash hash of the code
+   */
+  void restoreRecoveryCode(UserId id, byte[] salt, byte[] hash) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value()).and("recoveryCodes.salt").is(new Binary(salt))),
+        new Update().addToSet("recoveryCodes.hashes", new Binary(hash)),
+        COLLECTION);
+  }
+
+  /**
    * Completes the initial setup.
    *
    * @param id the account ID

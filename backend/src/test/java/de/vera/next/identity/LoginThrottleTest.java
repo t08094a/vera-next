@@ -179,13 +179,44 @@ class LoginThrottleTest {
     }
 
     /**
-     * Stores a counter.
+     * Extends the waiting time, never shortening it.
      *
-     * @param state the counter
+     * @param id the counter ID
+     * @param until the end of the waiting time
      */
     @Override
-    public void save(ThrottleState state) {
-      states.put(state.id(), state);
+    public void extendWait(String id, Instant until) {
+      ThrottleState current = states.get(id);
+      if (current != null && until.isAfter(current.nextAllowedAt())) {
+        states.put(
+            id,
+            new ThrottleState(
+                id, current.failures(), current.lastFailureAt(), until, current.expireAt()));
+      }
+    }
+
+    /**
+     * Claims a path; the unit tests check only the waiting times, so there are no parallel claims.
+     *
+     * @param id the counter ID
+     * @param now the current time
+     * @param until end of the claim
+     * @return true outside a waiting time
+     */
+    @Override
+    public boolean claim(String id, Instant now, Instant until) {
+      ThrottleState current = states.get(id);
+      return current == null || !current.nextAllowedAt().isAfter(now);
+    }
+
+    /**
+     * Releases a claim; nothing to do here.
+     *
+     * @param id the counter ID
+     */
+    @Override
+    public void release(String id) {
+      // no claims are kept
     }
 
     /**

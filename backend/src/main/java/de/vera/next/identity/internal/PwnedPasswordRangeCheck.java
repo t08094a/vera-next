@@ -40,7 +40,9 @@ public final class PwnedPasswordRangeCheck implements CompromisedPasswordCheck {
    * @param timeout limit for connecting and answering
    */
   public PwnedPasswordRangeCheck(URI baseUrl, Duration timeout) {
-    this.baseUrl = baseUrl;
+    // With a trailing slash a relative "range/..." keeps a path of the base address.
+    String base = baseUrl.toString();
+    this.baseUrl = base.endsWith("/") ? baseUrl : URI.create(base + "/");
     this.timeout = timeout;
     this.client =
         HttpClient.newBuilder()
@@ -61,7 +63,7 @@ public final class PwnedPasswordRangeCheck implements CompromisedPasswordCheck {
     String prefix = hash.substring(0, PREFIX_LENGTH);
     String suffix = hash.substring(PREFIX_LENGTH);
     HttpRequest request =
-        HttpRequest.newBuilder(baseUrl.resolve("/range/" + prefix))
+        HttpRequest.newBuilder(baseUrl.resolve("range/" + prefix))
             .timeout(timeout)
             .header("Add-Padding", "true")
             .header("User-Agent", "vera-next-password-check")

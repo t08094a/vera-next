@@ -1,5 +1,6 @@
 package de.vera.next.identity.internal;
 
+import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.audit.SecurityFactor;
 import de.vera.next.shared.Authorities;
@@ -192,22 +193,55 @@ public class AuthFlow {
       String code, HttpServletRequest request, HttpServletResponse response) {
     Account account = currentAccount();
     Authentication passwordStep = current();
-    if (account == null || passwordStep == null || logins.secondFactorBlocked(account, request)) {
+    if (account == null || passwordStep == null || !logins.startSecondFactor(account, request)) {
       return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
     }
+    try {
+      return useRecoveryCode(account, passwordStep, code, request, response);
+    } finally {
+      logins.finishSecondFactor(account, request);
+    }
+  }
+
+  /**
+   * Checks a recovery code of a started attempt and completes the login with it.
+   *
+   * @param account the account of the password step
+   * @param passwordStep the authentication of the password step
+   * @param code the entered code
+   * @param request the request
+   * @param response the response
+   * @return the AuthState, or 401
+   */
+  private ResponseEntity<Map<String, Object>> useRecoveryCode(
+      Account account,
+      Authentication passwordStep,
+      String code,
+      HttpServletRequest request,
+      HttpServletResponse response) {
     RecoveryCodes.Stored stored = accounts.recoveryCodes(account.id());
     byte[] hash = stored == null ? null : recoveryCodes.match(stored, code);
-    if (hash == null || !accounts.consumeRecoveryCode(account.id(), hash)) {
+    if (stored == null || hash == null || !accounts.consumeRecoveryCode(account.id(), hash)) {
       logins.secondFactorFailed(account, SecurityFactor.RECOVERY_CODE, request);
       return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
     }
-    events.require(
-        SecurityEventType.RECOVERY_CODE_USED, account.id(), SecurityFactor.RECOVERY_CODE, request);
-    if (LoginSteps.factors(passwordStep).contains(Authorities.PASSKEY_FACTOR)) {
-      logins.reauthenticated(
-          account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
-    } else {
-      logins.complete(account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+    try {
+      events.require(
+          SecurityEventType.RECOVERY_CODE_USED,
+          account.id(),
+          SecurityFactor.RECOVERY_CODE,
+          request);
+      // Both record their event first; if that fails, nothing else has changed.
+      if (LoginSteps.factors(passwordStep).contains(Authorities.PASSKEY_FACTOR)) {
+        logins.reauthenticated(
+            account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+      } else {
+        logins.complete(account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+      }
+    } catch (SecurityEventNotRecordedException notRecorded) {
+      // The login is refused, so the code was not used (FR-037).
+      accounts.restoreRecoveryCode(account.id(), stored.salt(), hash);
+      throw notRecorded;
     }
     return ResponseEntity.ok(state(request));
   }
