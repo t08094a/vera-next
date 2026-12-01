@@ -64,6 +64,30 @@ class RequestSizeLimitFilterTest {
         .isInstanceOf(RequestTooLargeException.class);
   }
 
+  /**
+   * An unknown character set is a client error like in the container, and the reader is the same on
+   * every call (servlet specification; code review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("unbekannter Zeichensatz und wiederholter Aufruf des Readers")
+  void readerLikeContainer() throws Exception {
+    MockHttpServletRequest unknown = new MockHttpServletRequest("POST", "/api/test/echo");
+    unknown.setContentType("text/plain; charset=x-no-such-charset");
+    MockHttpServletRequest known = new MockHttpServletRequest("POST", "/api/test/echo");
+    known.setContent("Text".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    AtomicReference<ServletRequest> seenUnknown = new AtomicReference<>();
+    AtomicReference<ServletRequest> seenKnown = new AtomicReference<>();
+
+    new RequestSizeLimitFilter()
+        .doFilter(unknown, new MockHttpServletResponse(), (req, res) -> seenUnknown.set(req));
+    new RequestSizeLimitFilter()
+        .doFilter(known, new MockHttpServletResponse(), (req, res) -> seenKnown.set(req));
+
+    assertThatThrownBy(() -> seenUnknown.get().getReader())
+        .isInstanceOf(java.io.UnsupportedEncodingException.class);
+    assertThat(seenKnown.get().getReader()).isSameAs(seenKnown.get().getReader());
+  }
+
   /** A body up to the limit is passed through unchanged. */
   @Test
   @DisplayName("Anfrage bis 64 KB wird unverändert gelesen")

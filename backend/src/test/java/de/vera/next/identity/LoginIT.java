@@ -3,6 +3,7 @@ package de.vera.next.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import de.vera.next.identity.internal.LoginThrottle;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.SoftwarePasskey;
@@ -11,6 +12,7 @@ import java.util.List;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -19,6 +21,8 @@ import tools.jackson.databind.JsonNode;
  * known_devices).
  */
 class LoginIT extends IdentityIntegrationTest {
+
+  @Autowired private LoginThrottle throttle;
 
   /** Password and own passkey give access and show the previous login (scenario 1, FR-053). */
   @Test
@@ -145,7 +149,9 @@ class LoginIT extends IdentityIntegrationTest {
     pool.shutdown();
 
     assertThat(events("LOGIN_FAILED")).isLessThanOrEqualTo(3);
-    assertThat(events("LOGIN_FAILED") + events("LOGIN_THROTTLED")).isEqualTo(attempts);
+    assertThat(
+            events("LOGIN_FAILED") + events("LOGIN_THROTTLED") + events("LOGIN_CONCURRENT_ATTEMPT"))
+        .isEqualTo(attempts);
   }
 
   /** An attacker on unknown devices does not block a known device (scenario 12, FR-062). */
@@ -319,6 +325,123 @@ class LoginIT extends IdentityIntegrationTest {
 
     assertThat(browser.useRecoveryCode(codes.getFirst())).isEqualTo(200);
     assertThat(browser.step()).isEqualTo("AUTHENTICATED");
+  }
+
+  /**
+   * A code whose use is already recorded is not restored when the login event fails; the log never
+   * shows a use of a code that stays valid (FR-037, code review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("protokollierter Ersatzcode bleibt verbraucht, wenn das Anmeldeereignis fehlt")
+  void recordedCodeStaysUsed() throws Exception {
+    String username = newAccount();
+    List<String> codes =
+        new LoginBrowser(mvc)
+            .completeInitialSetup(
+                username,
+                IdentityTestSupport.START_PASSWORD,
+                IdentityTestSupport.OWN_PASSWORD,
+                new SoftwarePasskey(LoginBrowser.ORIGIN));
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.login(username, IdentityTestSupport.OWN_PASSWORD);
+
+    try (var client = de.vera.next.support.MongoTestSupport.openAdministratorClient()) {
+      var database = client.getDatabase("vera");
+      database.runCommand(
+          new Document("collMod", "security_events")
+              .append("validator", new Document("type", new Document("$ne", "LOGIN_SUCCEEDED")))
+              .append("validationAction", "error"));
+      try {
+        assertThat(browser.useRecoveryCode(codes.getFirst())).isEqualTo(503);
+      } finally {
+        database.runCommand(
+            new Document("collMod", "security_events").append("validator", new Document()));
+      }
+    }
+
+    assertThat(events("RECOVERY_CODE_USED")).isEqualTo(1);
+    assertThat(browser.useRecoveryCode(codes.getFirst())).isEqualTo(401);
+  }
+
+  /**
+   * If restoring the code fails as well, the answer still says that the event was not recorded
+   * (FR-037, code review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("misslungene Rückgabe des Ersatzcodes verdeckt den Protokollfehler nicht")
+  void failedRestoreKeepsAnswer() throws Exception {
+    String username = newAccount();
+    List<String> codes =
+        new LoginBrowser(mvc)
+            .completeInitialSetup(
+                username,
+                IdentityTestSupport.START_PASSWORD,
+                IdentityTestSupport.OWN_PASSWORD,
+                new SoftwarePasskey(LoginBrowser.ORIGIN));
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.login(username, IdentityTestSupport.OWN_PASSWORD);
+
+    try (var client = de.vera.next.support.MongoTestSupport.openAdministratorClient()) {
+      var database = client.getDatabase("vera");
+      database.runCommand(
+          new Document("collMod", "security_events")
+              .append("validator", new Document("type", new Document("$ne", "RECOVERY_CODE_USED")))
+              .append("validationAction", "error"));
+      // After the use one code fewer is valid; putting it back violates the validator.
+      database.runCommand(
+          new Document("collMod", "accounts")
+              .append(
+                  "validator",
+                  new Document("recoveryCodes.hashes", new Document("$size", codes.size() - 1)))
+              .append("validationAction", "error"));
+      try {
+        var result = browser.useRecoveryCodeResult(codes.getFirst());
+        assertThat(result.getResponse().getStatus()).isEqualTo(503);
+        assertThat(result.getResponse().getContentAsString())
+            .contains("SECURITY_EVENT_NOT_RECORDED");
+      } finally {
+        database.runCommand(
+            new Document("collMod", "security_events").append("validator", new Document()));
+        database.runCommand(
+            new Document("collMod", "accounts").append("validator", new Document()));
+      }
+    }
+  }
+
+  /**
+   * An attempt while another one on the same path is checked is rejected with the neutral answer,
+   * but recorded as concurrent, not as throttled (FR-003, code review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("gleichzeitiger Versuch wird eigens protokolliert")
+  void concurrentAttemptIsRecordedAsSuch() throws Exception {
+    String username = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    LoginThrottle.Start running =
+        throttle.tryStart(accountKey(username), LoginThrottle.UNKNOWN_DEVICE);
+    assertThat(running.started()).isTrue();
+
+    assertThat(new LoginBrowser(mvc).login(username, IdentityTestSupport.OWN_PASSWORD))
+        .isEqualTo(401);
+
+    assertThat(events("LOGIN_CONCURRENT_ATTEMPT")).isEqualTo(1);
+    assertThat(events("LOGIN_THROTTLED")).isZero();
+  }
+
+  /**
+   * Computes the throttle key of a user name like the login does.
+   *
+   * @param username the user name
+   * @return the hexadecimal SHA-256 of the lower case name
+   * @throws Exception if SHA-256 is missing
+   */
+  private static String accountKey(String username) throws Exception {
+    return java.util.HexFormat.of()
+        .formatHex(
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest(
+                    username
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
   }
 
   /**

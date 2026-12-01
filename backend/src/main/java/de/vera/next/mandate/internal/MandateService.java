@@ -172,8 +172,10 @@ public class MandateService {
             transactions.execute(
                 status -> insert(owner, creationRequestId, taken, checked, stored, now));
       } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        // After a transient conflict nothing was stored and the number is used again; after a
-        // unique index conflict it may be taken.
+        // After a transient conflict the number is used again: usually nothing was stored. If a
+        // commit with unknown result did store the mandate, the lookup below finds it; if not,
+        // the unique index rejects the number again and the next attempt draws a new one. After a
+        // unique index conflict the number may be taken.
         if (conflict instanceof DataIntegrityViolationException) {
           number = null;
         }

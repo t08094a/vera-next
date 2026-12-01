@@ -15,6 +15,11 @@ public enum SecurityEventType {
   /** A login attempt was rejected during a waiting time. */
   LOGIN_THROTTLED,
 
+  /**
+   * A login attempt was rejected because another attempt on the same path was still being checked.
+   */
+  LOGIN_CONCURRENT_ATTEMPT,
+
   /** The initial setup was completed. */
   INITIAL_SETUP_COMPLETED,
 

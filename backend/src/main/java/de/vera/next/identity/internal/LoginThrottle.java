@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Waiting times after failed attempts (FR-003, research R6).
@@ -89,21 +91,34 @@ public class LoginThrottle {
    *
    * @param accountKey hash of the entered user name
    * @param path device reference or {@link #UNKNOWN_DEVICE}
-   * @return true if the attempt may be checked, false if it has to wait
+   * @return the started attempt, or why it may not be checked
    */
-  public boolean tryStart(String accountKey, String path) {
+  public Start tryStart(String accountKey, String path) {
     Instant now = clock.instant();
-    return store.claim(id(accountKey, path), now, now.plus(LONGEST_CHECK));
+    String id = id(accountKey, path);
+    String token = UUID.randomUUID().toString();
+    if (store.claim(id, token, now, now.plus(LONGEST_CHECK))) {
+      return new Start(token, false);
+    }
+    Optional<ThrottleState> state = store.find(id);
+    boolean waiting =
+        state.isPresent() && !stale(state.get(), now) && state.get().nextAllowedAt().isAfter(now);
+    return new Start(null, waiting);
   }
 
   /**
-   * Ends an attempt started with {@link #tryStart}, after its failure or success was recorded.
+   * Ends an attempt started with {@link #tryStart}, after its failure or success was recorded. Only
+   * its own claim is released, even if the attempt ran longer than the claim.
    *
    * @param accountKey hash of the entered user name
    * @param path device reference or {@link #UNKNOWN_DEVICE}
+   * @param start the result of {@link #tryStart}
    */
-  public void finish(String accountKey, String path) {
-    store.release(id(accountKey, path));
+  public void finish(String accountKey, String path, Start start) {
+    String token = start.token();
+    if (token != null) {
+      store.release(id(accountKey, path), token);
+    }
   }
 
   /**
@@ -117,7 +132,8 @@ public class LoginThrottle {
     String id = id(accountKey, path);
     Optional<ThrottleState> previous = store.find(id);
     if (previous.isPresent() && stale(previous.get(), now)) {
-      store.delete(id);
+      // Not removed: a running claim of the path has to stay.
+      store.reset(id, now);
     }
     ThrottleState counted = store.increment(id, now, now.plus(RESET_AFTER));
     Duration wait = waitAfter(counted.failures());
@@ -133,7 +149,26 @@ public class LoginThrottle {
    * @param path device reference or {@link #UNKNOWN_DEVICE}
    */
   public void recordSuccess(String accountKey, String path) {
-    store.delete(id(accountKey, path));
+    store.reset(id(accountKey, path), clock.instant());
+  }
+
+  /**
+   * Result of {@link #tryStart}.
+   *
+   * @param token identifies the claim of a started attempt, null if not started
+   * @param waiting true if not started because of a waiting time, false if another attempt on the
+   *     path is being checked
+   */
+  public record Start(@Nullable String token, boolean waiting) {
+
+    /**
+     * Tells whether the attempt may be checked.
+     *
+     * @return true if started
+     */
+    public boolean started() {
+      return token != null;
+    }
   }
 
   /**

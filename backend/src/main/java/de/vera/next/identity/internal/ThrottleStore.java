@@ -28,25 +28,28 @@ public interface ThrottleStore {
    * attempt holds the path; creates the counter if needed.
    *
    * @param id the counter ID
+   * @param token identifies the claim
    * @param now the current time
-   * @param until end of the claim, if it is never released
+   * @param until end of the claim, if it is never released; the counter is kept at least as long
    * @return true if claimed, false during a waiting time or another attempt
    */
-  boolean claim(String id, Instant now, Instant until);
+  boolean claim(String id, String token, Instant now, Instant until);
 
   /**
-   * Releases the claim of a path.
+   * Releases a claim of a path, only if it is still the given one.
    *
    * @param id the counter ID
+   * @param token identifies the claim
    */
-  void release(String id);
+  void release(String id, String token);
 
   /**
-   * Removes a counter.
+   * Sets the failures to zero and ends the waiting time, keeping a running claim.
    *
    * @param id the counter ID
+   * @param now the current time
    */
-  void delete(String id);
+  void reset(String id, Instant now);
 
   /**
    * Increases the failures atomically, creating the counter if needed.

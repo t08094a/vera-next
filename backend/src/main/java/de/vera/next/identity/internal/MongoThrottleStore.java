@@ -60,15 +60,17 @@ class MongoThrottleStore implements ThrottleStore {
 
   /**
    * Claims the path with one upsert whose filter requires no wait and no running claim. If the
-   * counter exists but does not match, the upsert collides with its ID: the path is not free.
+   * counter exists but does not match, the upsert collides with its ID: the path is not free. The
+   * expiry is raised to the end of the claim, so the TTL index cannot remove a claimed counter.
    *
    * @param id the counter ID
+   * @param token identifies the claim
    * @param now the current time
    * @param until end of the claim
    * @return true if claimed
    */
   @Override
-  public boolean claim(String id, Instant now, Instant until) {
+  public boolean claim(String id, String token, Instant now, Instant until) {
     Date current = Date.from(now);
     try {
       mongo.upsert(
@@ -81,10 +83,11 @@ class MongoThrottleStore implements ThrottleStore {
                       where("claimedUntil").exists(false), where("claimedUntil").lte(current))),
           new Update()
               .set("claimedUntil", Date.from(until))
+              .set("claimToken", token)
               .setOnInsert("failures", 0)
               .setOnInsert("lastFailureAt", current)
               .setOnInsert("nextAllowedAt", current)
-              .setOnInsert("expireAt", Date.from(until)),
+              .max("expireAt", Date.from(until)),
           COLLECTION);
       return true;
     } catch (DuplicateKeyException taken) {
@@ -93,24 +96,31 @@ class MongoThrottleStore implements ThrottleStore {
   }
 
   /**
-   * Releases the claim.
+   * Releases the claim, only if it is still the given one.
    *
    * @param id the counter ID
+   * @param token identifies the claim
    */
   @Override
-  public void release(String id) {
+  public void release(String id, String token) {
     mongo.updateFirst(
-        Query.query(where("_id").is(id)), new Update().unset("claimedUntil"), COLLECTION);
+        Query.query(where("_id").is(id).and("claimToken").is(token)),
+        new Update().unset("claimedUntil").unset("claimToken"),
+        COLLECTION);
   }
 
   /**
-   * Removes a counter.
+   * Sets the failures to zero and ends the waiting time; a running claim stays.
    *
    * @param id the counter ID
+   * @param now the current time
    */
   @Override
-  public void delete(String id) {
-    mongo.remove(Query.query(where("_id").is(id)), COLLECTION);
+  public void reset(String id, Instant now) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(id)),
+        new Update().set("failures", 0).set("nextAllowedAt", Date.from(now)),
+        COLLECTION);
   }
 
   /**

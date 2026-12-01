@@ -101,6 +101,9 @@ final class LoginStepGuardFilter extends OncePerRequestFilter {
       }
       AccountPrincipal principal = LoginSteps.principal(authentication);
       Account account = principal == null ? null : accounts.findById(principal.id());
+      // Only the waiting time is checked here, not one attempt at a time as for password and
+      // recovery code (LoginThrottle#tryStart): a passkey answer is signed by the device and
+      // bound to the challenge of this session, so parallel answers cannot guess anything.
       if (LOGIN.matches(request)
           && account != null
           && logins.secondFactorBlocked(account, request)) {

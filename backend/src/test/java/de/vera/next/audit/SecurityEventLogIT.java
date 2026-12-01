@@ -157,6 +157,7 @@ class SecurityEventLogIT {
             "LOGIN_SUCCEEDED",
             "LOGIN_FAILED",
             "LOGIN_THROTTLED",
+            "LOGIN_CONCURRENT_ATTEMPT",
             "INITIAL_SETUP_COMPLETED",
             "REAUTHENTICATED",
             "RECOVERY_CODE_USED",

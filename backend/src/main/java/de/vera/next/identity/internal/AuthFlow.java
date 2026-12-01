@@ -193,13 +193,17 @@ public class AuthFlow {
       String code, HttpServletRequest request, HttpServletResponse response) {
     Account account = currentAccount();
     Authentication passwordStep = current();
-    if (account == null || passwordStep == null || !logins.startSecondFactor(account, request)) {
+    if (account == null || passwordStep == null) {
+      return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
+    }
+    LoginThrottle.Start start = logins.startSecondFactor(account, request);
+    if (!start.started()) {
       return IdentityProblems.answer(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
     }
     try {
       return useRecoveryCode(account, passwordStep, code, request, response);
     } finally {
-      logins.finishSecondFactor(account, request);
+      logins.finishSecondFactor(account, request, start);
     }
   }
 
@@ -231,19 +235,41 @@ public class AuthFlow {
           account.id(),
           SecurityFactor.RECOVERY_CODE,
           request);
-      // Both record their event first; if that fails, nothing else has changed.
-      if (LoginSteps.factors(passwordStep).contains(Authorities.PASSKEY_FACTOR)) {
-        logins.reauthenticated(
-            account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
-      } else {
-        logins.complete(account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
-      }
     } catch (SecurityEventNotRecordedException notRecorded) {
-      // The login is refused, so the code was not used (FR-037).
-      accounts.restoreRecoveryCode(account.id(), stored.salt(), hash);
+      // The use is not recorded and the login is refused, so the code stays valid (FR-037).
+      restoreRecoveryCode(account, stored, hash, notRecorded);
       throw notRecorded;
     }
+    // The use is recorded from here on: if the login fails now, the code stays used, so the log
+    // never shows a use of a code that is still valid. Both record their event first.
+    if (LoginSteps.factors(passwordStep).contains(Authorities.PASSKEY_FACTOR)) {
+      logins.reauthenticated(
+          account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+    } else {
+      logins.complete(account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);
+    }
     return ResponseEntity.ok(state(request));
+  }
+
+  /**
+   * Puts a consumed recovery code back after its use could not be recorded. A failure here does not
+   * replace the original one, so the answer still says that the event was not recorded.
+   *
+   * @param account the account
+   * @param stored the codes the code was taken from
+   * @param hash hash of the code
+   * @param notRecorded the original failure
+   */
+  private void restoreRecoveryCode(
+      Account account,
+      RecoveryCodes.Stored stored,
+      byte[] hash,
+      SecurityEventNotRecordedException notRecorded) {
+    try {
+      accounts.restoreRecoveryCode(account.id(), stored.salt(), hash);
+    } catch (RuntimeException restoreFailed) {
+      notRecorded.addSuppressed(restoreFailed);
+    }
   }
 
   /**

@@ -208,9 +208,18 @@ public final class LoginBrowser {
    * @throws Exception if the request fails
    */
   public int useRecoveryCode(String code) throws Exception {
-    return postJson("/api/auth/recovery-code", JSON.createObjectNode().put("recoveryCode", code))
-        .getResponse()
-        .getStatus();
+    return useRecoveryCodeResult(code).getResponse().getStatus();
+  }
+
+  /**
+   * Uses a recovery code instead of the passkey.
+   *
+   * @param code the code
+   * @return the result with status and body
+   * @throws Exception if the request fails
+   */
+  public MvcResult useRecoveryCodeResult(String code) throws Exception {
+    return postJson("/api/auth/recovery-code", JSON.createObjectNode().put("recoveryCode", code));
   }
 
   /**
