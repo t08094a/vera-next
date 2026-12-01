@@ -2,6 +2,10 @@ package de.vera.next.architecture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import de.vera.next.VeraApplication;
 import java.util.Map;
 import java.util.Set;
@@ -46,6 +50,35 @@ class ModuleStructureTest {
   void hasTheModulesOfThePlan() {
     assertThat(MODULES.stream().map(ApplicationModule::getIdentifier).map(Object::toString))
         .containsExactlyInAnyOrderElementsOf(ALLOWED.keySet());
+  }
+
+  /**
+   * The controllers of the administration and the account creation use neither mandates nor the
+   * change log, so they cannot expose mandate contents (002 FR-020, contracts/modules.md, plan
+   * T-A5).
+   */
+  @Test
+  @DisplayName(
+      "Verwaltung und Kontoanlage greifen weder auf Mandate noch auf das Änderungsprotokoll zu")
+  void administrationHasNoMandateContent() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages(
+                "de.vera.next.identity.internal.invitation",
+                "de.vera.next.identity.internal.registration");
+
+    ArchRuleDefinition.noClasses()
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("de.vera.next.mandate..")
+        .orShould()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("de.vera.next.audit.ChangeRecord")
+        .orShould()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("de.vera.next.audit.ChangeLog")
+        .check(classes);
   }
 
   /** The declared dependencies of each module match the contract. */

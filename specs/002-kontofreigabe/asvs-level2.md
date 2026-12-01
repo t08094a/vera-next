@@ -46,3 +46,21 @@ V5 (Dateien), V9 (selbst enthaltene Token), V10 (OAuth/OIDC), V17 (WebRTC) – w
   technische Bindung des Codes (Klärung F1; Plan T-A2).
 - Bei einem verteilten Angriff kann die Kontoanlage bis zum Ende der Stunde gesperrt sein
   (FR-022; Plan T-A9).
+
+## E. Nachweise der Umsetzung (Stand 2026-12-01)
+
+| Bereich | Nachweis |
+|---------|----------|
+| V2 Schutz vor Automatisierung | `InvitationThrottleIT` (Wartezeit je Browser, gemeinsame ohne Cookie, Obergrenze, Meldung); **Rechnung zu SC-001**: höchstens 100 geprüfte falsche Codes je Stunde × 8.760 Stunden × 20 offene Codes / 31¹² ≈ 2,2 · 10⁻¹¹ je Jahr, also unter 10⁻⁹ |
+| V2 Zustandsübergänge | `InvitationRepositoryIT`, `RegistrationConcurrencyIT`, `FirstAdministratorSetupIT`, `ApprovalIT`, `RoleManagementIT` |
+| V6 Registrierung | `RegistrationIT`, `FirstAdministratorSetupIT`, `InvitationCodesTest` |
+| V7 Sitzungen | `RegistrationIT` (neue Sitzungs-ID, Inaktivität, Frist), `SessionLifetimeIT` (Ablehnung) |
+| V8 Autorisierung | `AuthorizationMatrixIT` (Schritt × Rolle × Operation, CSRF, feindliche Eingaben), `AwaitingApprovalIT`, `ModuleStructureTest` |
+| V11 Kryptografie | `InvitationCodesTest`, `InvitationKeyStartupTest`, `StartupSafetyTest` |
+| V14 Datenschutz | `RegistrationExpiryJobIT`, `SecurityEventLogIT` (Ablauf), Datenschutzhinweise (FR-025) |
+| V16 Protokollierung | `RegistrationMarkerLeakIT`, `InvitationIT`, `InvitationThrottleIT` |
+
+Offen: Die Nummern der ASVS-Anforderungen in Abschnitt A und B sind noch gegen die offizielle
+Liste ASVS 5.0.0 zu bestätigen (wie 001 T121); dieser Abgleich ist bei der Umsetzung noch nicht
+erfolgt.
+
