@@ -21,6 +21,9 @@ vera:
     # Own origin of the instance (VERA_PUBLIC_ORIGIN); passkeys are bound to its host name.
     # Without it the application does not start.
     public-origin: ${VERA_PUBLIC_ORIGIN:}
+    # Secret key for invitation and setup codes (VERA_INVITATION_KEY, Base64, at least 256 bits;
+    # 002 research R5). Kept apart from the database; without it the application does not start.
+    invitation-key: ${VERA_INVITATION_KEY:}
 
 server:
   error:

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -11,6 +11,8 @@ info:
     Zugriff ist standardmäßig verweigert.
     Mit Abschluss einer vollständigen Anmeldung wird das Cookie __Host-VERA_DEVICE gesetzt
     (lokal VERA_DEVICE). Es beeinflusst nur die Wartezeit nach Fehlversuchen.
+    Die Kontoanlage (002) setzt beim ersten Aufruf das Cookie __Host-VERA_REG (lokal VERA_REG,
+    128 Bit, 24 h); es beeinflusst nur die Wartezeit nach falschen Codes.
 servers:
   - url: /
 security:
@@ -21,6 +23,10 @@ tags:
   - name: webauthn
     description: Von Spring Security bereitgestellt; Nachrichtenformate nach WebAuthn. Pfade und Formate werden im ersten Integrationstest bestätigt.
   - name: account
+  - name: registration
+    description: Kontoanlage mit Einladungs- oder Einrichtungscode (002), ohne vorherige Anmeldung
+  - name: admin
+    description: Nur Rolle ADMINISTRATOR mit beiden Faktoren (002)
   - name: mandates
 
 paths:
@@ -88,7 +94,7 @@ paths:
     post:
       tags: [auth]
       operationId: createInitialRecoveryCodes
-      summary: Ersatzcodes bei der Erstanmeldung erzeugen (nach dem ersten Passkey)
+      summary: Ersatzcodes bei Erstanmeldung oder Kontoanlage erzeugen (nach dem ersten Passkey)
       responses:
         "200": { $ref: "#/components/responses/RecoveryCodes" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -99,8 +105,15 @@ paths:
       tags: [auth]
       operationId: acknowledgeRecoveryCodes
       summary: Sicherung bestätigen; Konto wird ACTIVE, Anmeldung vollständig
+      description: |
+        Erstanmeldung (PASSKEY_ENROLLMENT): Konto wird ACTIVE. Kontoanlage (REGISTRATION_PASSKEY,
+        002): schließt die Kontoanlage ab; Ergebnis AWAITING_APPROVAL, bei Einrichtungscode
+        AUTHENTICATED mit Rolle ADMINISTRATOR.
       responses:
         "200": { $ref: "#/components/responses/AuthState" }
+        "410":
+          description: REGISTRATION_EXPIRED – neutral für Fristablauf und ungültig gewordenen Code (002 FR-009)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -324,6 +337,247 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "Code: LAST_PASSKEY"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/registration/invitation:
+    post:
+      tags: [registration]
+      operationId: redeemInvitation
+      summary: Einladungs- oder Einrichtungscode prüfen und Kontoanlage beginnen (Schritt ANONYMOUS)
+      description: |
+        Der Code bleibt bis zum Abschluss gültig. Neue Sitzungs-ID; Frist 60 Minuten (FR-012).
+        Gibt die vom System vergebene Benutzerkennung zurück.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, minLength: 1, maxLength: 32 }
+      responses:
+        "200": { $ref: "#/components/responses/AuthState" }
+        "400":
+          description: |
+            INVITATION_REJECTED – neutral für falschen, abgelaufenen, widerrufenen und
+            benutzten Code (FR-009); auch für Formfehler des Codes.
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429":
+          description: TOO_MANY_ATTEMPTS – Wartezeit dieses Browsers oder Obergrenze der Instanz (FR-010, FR-022)
+          headers:
+            Retry-After: { schema: { type: integer, minimum: 1 } }
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/registration/password:
+    post:
+      tags: [registration]
+      operationId: setRegistrationPassword
+      summary: Eigenes Passwort festlegen (Schritt REGISTRATION_PASSWORD)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [newPassword]
+              properties:
+                newPassword: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        "200": { $ref: "#/components/responses/AuthState" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "410":
+          description: REGISTRATION_EXPIRED – Frist abgelaufen oder Code inzwischen ungültig
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: Passwortregel verletzt (Codes wie 001 initial-password)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "503":
+          description: Prüfung auf kompromittierte Passwörter nicht möglich (001-FR-006)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/registration:
+    delete:
+      tags: [registration]
+      operationId: abortRegistration
+      summary: Kontoanlage abbrechen; vorläufige Angaben werden sofort entfernt, Code bleibt gültig
+      responses:
+        "204": { description: Abgebrochen; Sitzung ist anonym }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/invitations:
+    get:
+      tags: [admin]
+      operationId: listOpenInvitations
+      summary: Offene Codes ohne Wert (FR-006)
+      responses:
+        "200":
+          description: Nach Erzeugung absteigend; höchstens 20
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items: { $ref: "#/components/schemas/InvitationSummary" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin]
+      operationId: createInvitation
+      summary: Code erzeugen; der Wert steht nur in dieser Antwort (FR-003)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [note]
+              properties:
+                note: { type: string, minLength: 1, maxLength: 60, pattern: "^[\\p{L}0-9 .,\\-/()]+$" }
+      responses:
+        "201":
+          description: Erzeugt
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/InvitationSummary"
+                  - type: object
+                    required: [code]
+                    properties:
+                      code: { type: string, pattern: "^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED (erneute Anmeldung ≤ 5 min, FR-001) oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: TOO_MANY_OPEN_INVITATIONS (20 offen)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429":
+          description: USAGE_LIMIT_EXCEEDED (10 je Tag und Administrator)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/invitations/{invitationId}/revocation:
+    parameters:
+      - { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin]
+      operationId: revokeInvitation
+      summary: Offenen Code widerrufen
+      responses:
+        "204": { description: Widerrufen }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: NOT_OPEN – bereits benutzt, widerrufen oder abgelaufen
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/pending-accounts:
+    get:
+      tags: [admin]
+      operationId: listPendingAccounts
+      summary: Konten mit ausstehender Freigabe (FR-015)
+      responses:
+        "200":
+          description: Nach Anlage aufsteigend
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PendingAccount" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/pending-accounts/{accountId}/approval:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin]
+      operationId: approveAccount
+      summary: Konto freischalten (FR-016)
+      responses:
+        "204": { description: Freigeschaltet; wirkt mit der nächsten Anfrage des Kontos }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED (erneute Anmeldung ≤ 5 min, FR-016) oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: NOT_PENDING – bereits entschieden (Story 3, Szenario 4)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/pending-accounts/{accountId}/rejection:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin]
+      operationId: rejectAccount
+      summary: Konto ablehnen (FR-017)
+      responses:
+        "204": { description: Abgelehnt; Sitzungen beendet, Zugangsdaten entfernt }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: NOT_PENDING
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/accounts:
+    get:
+      tags: [admin]
+      operationId: listAccounts
+      summary: Freigeschaltete Konten mit Rollen, ohne Zugangsdaten (FR-023)
+      responses:
+        "200":
+          description: Nach Benutzerkennung sortiert
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AccountRoles" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/accounts/{accountId}/roles:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [admin]
+      operationId: changeRoles
+      summary: Rollen eines anderen freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roles]
+              properties:
+                roles:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR] }
+      responses:
+        "204": { description: Geändert; wirkt mit der nächsten Anfrage des Kontos }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: LAST_ADMINISTRATOR oder NOT_ACTIVE
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
 
   /api/mandates:
@@ -608,6 +862,7 @@ components:
     AuthState:
       description: Aktueller Anmeldeschritt
       content: { application/json: { schema: { $ref: "#/components/schemas/AuthState" } } }
+
     BadRequest:
       description: Fehlerhafte Anfrage (Sicherheitsereignis INPUT_REJECTED)
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
@@ -648,6 +903,41 @@ components:
           properties:
             at: { type: [string, "null"], format: date-time }
             failedAttemptsSince: { type: integer, minimum: 0 }
+
+    InvitationSummary:
+      type: object
+      additionalProperties: false
+      required: [id, note, createdAt, expiresAt, createdBy]
+      properties:
+        id: { type: string, format: uuid }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        createdBy: { type: string, description: Benutzerkennung des erzeugenden Administrators }
+
+    AccountRoles:
+      type: object
+      additionalProperties: false
+      required: [id, username, roles]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR] }
+
+    PendingAccount:
+      type: object
+      additionalProperties: false
+      required: [id, username, registeredAt, decisionDeadline]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        registeredAt: { type: string, format: date-time }
+        decisionDeadline: { type: string, format: date-time, description: registeredAt + 30 Tage }
+        invitationNote: { type: [string, "null"] }
 
     RandomId:
       type: string
