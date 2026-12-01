@@ -116,3 +116,13 @@ Anwendung und darf zusätzlich `change_log` ändern). Befehle: `sessions --user 
 `sessions --all`, `reencrypt`. Jede Durchführung wird als Sicherheitsereignis ohne Benutzer
 protokolliert (`SESSIONS_TERMINATED`, `KEY_MAINTENANCE_PERFORMED`). Der Befehlsläufer existiert
 nur, wenn ein Befehl gesetzt ist, also nie in der Webanwendung.
+
+## Ergänzung Feature 002
+
+Die Abhängigkeiten zwischen Modulen bleiben unverändert. Die Erweiterungen von `shared`,
+`audit`, `identity` und `maintenance` beschreibt
+[002 contracts/modules.md](../../002-kontofreigabe/contracts/modules.md): Rollenmenge
+`AccountRole`, `SetupCodes`, Ereignisse mit Details und Ablauf, Wartungsbefehle `setup-code` und
+`admin grant|revoke`. Die Zugriffsregel oben gilt jetzt je Rolle: `/api/admin/**` verlangt
+`ADMINISTRATOR`, übrige fachliche `/api/**` verlangen `TRUSTED_PERSON`.
+
