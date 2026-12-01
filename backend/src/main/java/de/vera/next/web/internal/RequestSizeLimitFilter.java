@@ -55,6 +55,7 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
 
     private @org.jspecify.annotations.Nullable LimitedInputStream stream;
     private java.io.@org.jspecify.annotations.Nullable BufferedReader reader;
+    private boolean streamHandedOut;
 
     /**
      * Wraps the request.
@@ -69,10 +70,26 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
      * Returns the counting body stream; the same instance on every call.
      *
      * @return the stream
+     * @throws IllegalStateException if the body is already read through {@link #getReader}, as in
+     *     the container
      * @throws IOException if the original stream cannot be opened
      */
     @Override
     public ServletInputStream getInputStream() throws IOException {
+      if (reader != null) {
+        throw new IllegalStateException("getReader() has already been called for this request");
+      }
+      streamHandedOut = true;
+      return limitedStream();
+    }
+
+    /**
+     * The counting body stream, created on first use.
+     *
+     * @return the stream
+     * @throws IOException if the original stream cannot be opened
+     */
+    private LimitedInputStream limitedStream() throws IOException {
       LimitedInputStream current = stream;
       if (current == null) {
         current = new LimitedInputStream(super.getInputStream());
@@ -88,14 +105,20 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
      * @return the reader
      * @throws java.io.UnsupportedEncodingException if the character set of the request is unknown,
      *     as in the container
+     * @throws IllegalStateException if the body is already read through {@link #getInputStream}, as
+     *     in the container
      * @throws IOException if the original stream cannot be opened
      */
     @Override
     public java.io.BufferedReader getReader() throws IOException {
+      if (streamHandedOut) {
+        throw new IllegalStateException(
+            "getInputStream() has already been called for this request");
+      }
       java.io.BufferedReader current = reader;
       if (current == null) {
         current =
-            new java.io.BufferedReader(new java.io.InputStreamReader(getInputStream(), charset()));
+            new java.io.BufferedReader(new java.io.InputStreamReader(limitedStream(), charset()));
         reader = current;
       }
       return current;

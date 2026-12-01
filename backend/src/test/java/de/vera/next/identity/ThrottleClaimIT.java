@@ -33,7 +33,7 @@ class ThrottleClaimIT extends IdentityIntegrationTest {
   @DisplayName("Belegung verlängert den Ablauf des Zählers")
   void claimKeepsCounter() {
     LoginThrottle.Start first = throttle.tryStart(KEY, PATH);
-    throttle.finish(KEY, PATH, first);
+    throttle.finish(first);
     clock.advance(Duration.ofSeconds(11));
 
     LoginThrottle.Start second = throttle.tryStart(KEY, PATH);
@@ -43,16 +43,30 @@ class ThrottleClaimIT extends IdentityIntegrationTest {
     assertThat(counter.getDate("expireAt")).isAfterOrEqualTo(counter.getDate("claimedUntil"));
   }
 
+  /**
+   * A claim outlasts the longest wait for a free hashing slot, so a second attempt is not checked
+   * while the first one still waits (review of 2026-12-01).
+   */
+  @Test
+  @DisplayName("Belegung reicht über die Wartezeit auf einen freien Hash-Platz hinaus")
+  void claimOutlastsHashingWait() {
+    LoginThrottle.Start waiting = throttle.tryStart(KEY, PATH);
+    assertThat(waiting.started()).isTrue();
+    clock.advance(Duration.ofSeconds(11));
+
+    assertThat(throttle.tryStart(KEY, PATH).started()).isFalse();
+  }
+
   /** An attempt that ran past its claim does not release the claim of the next one. */
   @Test
   @DisplayName("überlanger Versuch gibt fremde Belegung nicht frei")
   void lateFinishKeepsOtherClaim() {
     LoginThrottle.Start slow = throttle.tryStart(KEY, PATH);
-    clock.advance(Duration.ofSeconds(11));
+    clock.advance(Duration.ofSeconds(31));
     LoginThrottle.Start next = throttle.tryStart(KEY, PATH);
     assertThat(next.started()).isTrue();
 
-    throttle.finish(KEY, PATH, slow);
+    throttle.finish(slow);
 
     assertThat(throttle.tryStart(KEY, PATH).started()).isFalse();
   }

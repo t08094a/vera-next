@@ -127,13 +127,16 @@ final class LoginSession {
   }
 
   /**
-   * Records the known device of the session, so that ending the session forgets it (FR-062).
+   * Records the known device of the session, so that ending the session forgets it (FR-062). From
+   * now on the session counts failures on the path of this device, no longer on the path shared by
+   * unknown devices (FR-003).
    *
    * @param session the session
    * @param deviceRef the reference of the known device
    */
   static void device(HttpSession session, String deviceRef) {
     session.setAttribute(DEVICE_REF, deviceRef);
+    session.setAttribute(THROTTLE_PATH, deviceRef);
   }
 
   /**

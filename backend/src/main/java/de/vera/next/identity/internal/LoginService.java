@@ -98,7 +98,7 @@ class LoginService {
     try {
       return checkPassword(account, key, path, password, request, response, now);
     } finally {
-      throttle.finish(key, path, start);
+      throttle.finish(start);
     }
   }
 
@@ -248,7 +248,7 @@ class LoginService {
       }
       return true;
     } finally {
-      throttle.finish(accountKey, path, start);
+      throttle.finish(start);
     }
   }
 
@@ -325,14 +325,12 @@ class LoginService {
   }
 
   /**
-   * Ends a check started with {@link #startSecondFactor}.
+   * Ends a check started with {@link #startSecondFactor}, on the path it was started on.
    *
-   * @param account the account of the password step
-   * @param request the request
    * @param start the started check
    */
-  void finishSecondFactor(Account account, HttpServletRequest request, LoginThrottle.Start start) {
-    throttle.finish(throttleKey(account, request), LoginSession.throttlePath(request), start);
+  void finishSecondFactor(LoginThrottle.Start start) {
+    throttle.finish(start);
   }
 
   /**
