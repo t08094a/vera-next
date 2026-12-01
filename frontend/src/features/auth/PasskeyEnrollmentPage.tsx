@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { ApiProblem, apiRequest } from '../../shared/api/client';
 import { useNavigate } from 'react-router';
-import { useSession } from '../../app/SessionContext';
+import { useSession, type AuthState } from '../../app/SessionContext';
 import { NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
 import { PasskeyError, registerPasskey, supportsPasskeys } from './webauthn';
 
@@ -88,9 +88,13 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
   async function complete(): Promise<void> {
     setSending(true);
     try {
-      await apiRequest('POST', '/api/auth/recovery-codes/acknowledge');
+      const next = await apiRequest<AuthState>('POST', '/api/auth/recovery-codes/acknowledge');
       setMessage(undefined);
       await refresh();
+      if (next.step === 'AUTHENTICATED' && next.roles?.includes('ADMINISTRATOR') === true) {
+        // First setup with a setup code (002 US5): start with the invitation codes.
+        void navigate('/verwaltung/einladungen', { state: { firstSetup: true } });
+      }
     } catch (error: unknown) {
       if (error instanceof ApiProblem && error.code === 'REGISTRATION_EXPIRED') {
         // The account creation ended meanwhile (002 FR-009, FR-012); start again with the code.

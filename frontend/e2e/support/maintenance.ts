@@ -1,0 +1,49 @@
+/**
+ * Calls the maintenance tool of the running stack for end-to-end tests of 002 (US5).
+ *
+ * Runs `setup-code` inside the application container with `docker compose exec` and reads the
+ * code from its output (docs/operations/maintenance.md). Only for a stack started with
+ * `VERA_SEED=none` and the local maintenance user.
+ */
+import { execFileSync } from 'node:child_process';
+
+/** Pattern of a code in the output. */
+const CODE = /[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}/;
+
+/**
+ * Creates a setup code with the maintenance tool.
+ *
+ * @param args further arguments of the tool, default `setup-code`
+ * @returns the output of the tool
+ */
+export function maintenance(args: readonly string[] = ['setup-code']): string {
+  return execFileSync(
+    'docker',
+    [
+      'compose',
+      'exec',
+      '-T',
+      'app',
+      'java',
+      '-cp',
+      '/app/vera-next.jar',
+      '-Dloader.main=de.vera.next.maintenance.MaintenanceApplication',
+      'org.springframework.boot.loader.launch.PropertiesLauncher',
+      ...args,
+    ],
+    { encoding: 'utf8', cwd: '..' },
+  );
+}
+
+/**
+ * Creates a setup code.
+ *
+ * @returns the code in blocks
+ */
+export function setupCode(): string {
+  const match = CODE.exec(maintenance());
+  if (match === null) {
+    throw new Error('setup-code returned no code');
+  }
+  return match[0];
+}

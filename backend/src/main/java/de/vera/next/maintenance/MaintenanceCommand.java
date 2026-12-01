@@ -11,10 +11,13 @@ import org.jspecify.annotations.Nullable;
  *   sessions --user NAME   end every session of one account (FR-055)
  *   sessions --all         end every session of every account (FR-055)
  *   reencrypt              re-encrypt all mandates and change log values (FR-046)
+ *   setup-code             setup code for the first administrator (002 FR-026)
+ *   admin grant --user NAME   give the role of an administrator (002 FR-023, emergency path)
+ *   admin revoke --user NAME  take the role of an administrator (002 FR-023, emergency path)
  * </pre>
  *
  * @param kind the command
- * @param user the user name, only for {@code sessions --user}
+ * @param user the user name, only for the commands with {@code --user}
  */
 public record MaintenanceCommand(Kind kind, @Nullable String user) {
 
@@ -27,9 +30,13 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
   /** Number of arguments of {@code sessions --user NAME}. */
   private static final int SESSIONS_OF_USER_ARGS = 3;
 
+  /** Number of arguments of {@code admin grant|revoke --user NAME}. */
+  private static final int ADMIN_ARGS = 4;
+
   /** Usage text. */
   static final String USAGE =
-      "Aufruf: sessions --user BENUTZERKENNUNG | sessions --all | reencrypt";
+      "Aufruf: sessions --user BENUTZERKENNUNG | sessions --all | reencrypt | setup-code"
+          + " | admin grant --user BENUTZERKENNUNG | admin revoke --user BENUTZERKENNUNG";
 
   /** Kinds of commands. */
   public enum Kind {
@@ -38,7 +45,13 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
     /** End the sessions of every account. */
     ALL_SESSIONS,
     /** Re-encrypt all mandates. */
-    REENCRYPT
+    REENCRYPT,
+    /** Create a setup code for the first administrator. */
+    SETUP_CODE,
+    /** Give the role of an administrator. */
+    ADMIN_GRANT,
+    /** Take the role of an administrator. */
+    ADMIN_REVOKE
   }
 
   /**
@@ -54,6 +67,17 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
     }
     if (args.equals(List.of("sessions", "--all"))) {
       return new MaintenanceCommand(Kind.ALL_SESSIONS, null);
+    }
+    if (args.equals(List.of("setup-code"))) {
+      return new MaintenanceCommand(Kind.SETUP_CODE, null);
+    }
+    if (args.size() == ADMIN_ARGS
+        && args.get(0).equals("admin")
+        && List.of("grant", "revoke").contains(args.get(1))
+        && args.get(2).equals("--user")
+        && !args.get(3).isBlank()) {
+      return new MaintenanceCommand(
+          args.get(1).equals("grant") ? Kind.ADMIN_GRANT : Kind.ADMIN_REVOKE, args.get(3));
     }
     if (args.size() == SESSIONS_OF_USER_ARGS
         && args.get(0).equals("sessions")

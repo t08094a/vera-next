@@ -1,6 +1,7 @@
 package de.vera.next.maintenance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.vera.next.mandate.MandateIntegrationSupport;
 import de.vera.next.mandate.MandateTestData;
@@ -16,8 +17,11 @@ import org.bson.Document;
 import org.bson.types.Binary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -29,6 +33,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * re-encryption of the change log would fail, so the tests also show that the role is needed and
  * sufficient.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class MaintenanceIT extends MandateIntegrationSupport {
 
   @Autowired private MaintenanceOperations operations;
@@ -129,6 +134,60 @@ class MaintenanceIT extends MandateIntegrationSupport {
     assertThat(gone.containsKey("dataKey")).isFalse();
     assertThat(count("security_events", new Document("type", "KEY_MAINTENANCE_PERFORMED")))
         .isEqualTo(1);
+  }
+
+  /**
+   * The setup code is only given while no administrator exists; its value is only in the summary of
+   * the tool, never in the log or the events (002 FR-026, research R3).
+   *
+   * @param output captured console output
+   */
+  @Test
+  @DisplayName("Einrichtungscode nur ohne Administrator, Wert nur in der Ausgabe des Werkzeugs")
+  void createsSetupCode(CapturedOutput output) throws Exception {
+    String summary =
+        operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.SETUP_CODE, null));
+
+    String code =
+        summary.replaceAll(".*([A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}).*", "$1");
+    assertThat(code).matches("[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}");
+    assertThat(output.getAll()).doesNotContain(code);
+    Document event =
+        mongo
+            .getCollection("security_events")
+            .find(new Document("type", "SETUP_CODE_CREATED"))
+            .first();
+    assertThat(event).isNotNull();
+    assertThat(event.toJson()).doesNotContain(code.replace("-", ""));
+    assertThat(event.get("details", Document.class)).containsEntry("actor", "OPERATOR");
+
+    TrustedPerson admin = loggedIn();
+    operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_GRANT, admin.username()));
+    assertThatThrownBy(
+            () -> operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.SETUP_CODE, null)))
+        .isInstanceOf(IllegalStateException.class);
+  }
+
+  /** The emergency path of the operator for the role of an administrator (002 FR-023, T063). */
+  @Test
+  @DisplayName("Notweg: Rolle Administrator vergeben und entziehen, letzter Administrator bleibt")
+  void grantsAndRevokesAdministrator() throws Exception {
+    TrustedPerson first = loggedIn();
+    TrustedPerson second = loggedIn();
+
+    operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_GRANT, first.username()));
+    operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_GRANT, second.username()));
+    String summary =
+        operations.run(
+            new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_REVOKE, second.username()));
+
+    assertThat(summary).contains("entzogen");
+    assertThat(count("security_events", new Document("type", "ROLE_GRANTED"))).isEqualTo(2);
+    assertThat(count("security_events", new Document("type", "ROLE_REVOKED"))).isEqualTo(1);
+    assertThatThrownBy(() ->
+            operations.run(
+                new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_REVOKE, first.username())))
+        .isInstanceOf(IllegalStateException.class);
   }
 
   /** The tool starts without web server, runs its command and exits with 0. */
