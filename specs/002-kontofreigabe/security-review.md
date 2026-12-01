@@ -1,0 +1,55 @@
+# Sicherheitsprüfung: Kontofreigabe durch Administrator
+
+**Stand**: 2026-12-01 · **Art**: ausdrückliche Sicherheitsprüfung nach Constitution
+(Änderungen an Authentifizierung, Autorisierung, Kryptografie und Eingabeprüfung) ·
+**Prüfer**: Autor (Selbstprüfung gegen Constitution, plan.md §Threat Model und
+checklists/security.md), Bestätigung durch eine zweite Person steht aus.
+
+## Ergebnis
+
+Alle Bedrohungen T-A1 bis T-A15 sind durch Code und automatisierte Tests abgedeckt. Es gibt keine
+offenen Befunde mit hoher Schwere. Drei Befunde mit niedriger Schwere und zwei offene
+Nachweise sind unten aufgeführt.
+
+## Bedrohungen und Nachweise
+
+| Bedrohung | Umsetzung | Test |
+|-----------|-----------|------|
+| T-A1 Massenanlage, Raten von Codes | Code Pflicht vor jeder Angabe; 31¹² Möglichkeiten; Wartezeit je Browser-Cookie, gemeinsame Wartezeit ohne Cookie; Cookie schon beim Laden der Seite, damit Bots ohne Cookie berechtigte Erstversuche nicht blockieren; Obergrenze 100 je Stunde | `InvitationThrottleIT`, `RegistrationIT`, Rechnung in asvs-level2.md |
+| T-A2 abgefangener Code | einmalig, 7 Tage, widerrufbar; Freigabe mit Rückfrage nach der Benutzerkennung; Ablehnung entfernt Zugangsdaten | `InvitationIT`, `ApprovalIT` |
+| T-A3 Zugriff vor der Freigabe | Schritt `AWAITING_APPROVAL`; Rollen erst ab `ACTIVE`, je Anfrage aus der Datenbank (`SessionPolicyFilter`); `TrustedPersons` prüft zusätzlich im Dienst | `AwaitingApprovalIT`, `AuthorizationMatrixIT` |
+| T-A4 Rechteausweitung | eigene Eingabetypen, unbekannte Felder → 400; Rollen nie aus Eingaben der Kontoanlage | `RegistrationIT.refusesManipulatedFields`, Matrix (feindliche Eingaben) |
+| T-A5 Administrator sieht Mandate oder Zugangsdaten | Admin-Rolle ohne Mandatszugriff; Antworten ohne Zugangsdaten; ArchUnit-Regel | `AuthorizationMatrixIT`, `ApprovalIT`, `RoleManagementIT`, `ModuleStructureTest` |
+| T-A6 doppelte Verwendung eines Codes | bedingter Übergang `OPEN → USED` in einer Transaktion mit dem Konto | `RegistrationConcurrencyIT`, `InvitationRepositoryIT` |
+| T-A7 Codewert abgeflossen | nur HMAC mit getrenntem Schlüssel; Startabbruch ohne Schlüssel; Wert nie in Logs, Ereignissen, URLs, Browserspeicher | `RegistrationMarkerLeakIT`, `InvitationKeyStartupTest`, `InvitationsPage.test.tsx`, E2E us8 |
+| T-A8 Aufzählung über Fehler | eine Antwort für alle Gründe, auch beim Abschluss (`410 REGISTRATION_EXPIRED`) | `RegistrationIT` |
+| T-A9 Aussperren über die Obergrenze | Bremse nur bis Stundenende, nur Code-Eingabe | `InvitationThrottleIT.limitsInstancePerHour` |
+| T-A10 liegengebliebene Konten | gleitende Frist 15/60 Minuten mit TTL; automatische Ablehnung nach 30 Tagen | `RegistrationIT`, `RegistrationExpiryJobIT` |
+| T-A11 übernommener Administratorzugang | Passkey-Pflicht, erneute Anmeldung, Grenzen, lückenlose Ereignisse | `InvitationIT`, `ApprovalIT`, `RoleManagementIT`; Restrisiko R-15 |
+| T-A12 Übernahme einer neuen Instanz | Einrichtungscode nur über das Wartungswerkzeug, nur ohne Administrator, höchstens eine Ersteinrichtung | `FirstAdministratorSetupIT`, `MaintenanceIT` |
+| T-A13 CSRF | CSRF-Prüfung aller zustandsändernden Operationen | `AuthorizationMatrixIT.csrf` |
+| T-A14 personenbezogene Daten | Vermerk und anonyme Ereignisse mit Fristen; Datenschutzhinweise | `RegistrationExpiryJobIT`, `SecurityEventLogIT`, `RegistrationCodePage.test.tsx` |
+| T-A15 unbefugte Rollenvergabe | nur Administratoren mit erneuter Anmeldung, nicht das eigene Konto, letzter Administrator geschützt (Transaktion mit Wiederholung) | `RoleManagementIT`, `AccountProvisioningIT`, `MaintenanceIT` |
+
+## Befunde
+
+| Nr. | Schwere | Befund | Umgang |
+|-----|---------|--------|--------|
+| S-1 | niedrig | Beim Abbruch der Kontoanlage werden Passwort-Hash und Passkeys sofort entfernt; den restlichen vorläufigen Datensatz (Benutzerkennung, Handle) löscht die Datenbank über den TTL-Index innerhalb von etwa einer Minute, weil die Anwendung keine Konten löschen darf (Datenbankrolle, ADR 0006). | als Auslegung von FR-012 „sofort“ dokumentiert (research R4); keine Zugangsdaten bleiben |
+| S-2 | niedrig | Ereignisse zu Freigabe, Ablehnung und Rollenänderung werden vor der Änderung geschrieben. Verliert die Änderung einen gleichzeitigen Wettlauf, bleibt ein Ereignis ohne wirksame Änderung. | bewusst: lieber ein Ereignis zu viel als eine Änderung ohne Ereignis (FR-021); Vorprüfungen machen den Fall selten |
+| S-3 | niedrig | Ein Passwortwechsel eines wartenden Kontos meldete Erfolg, ohne das Passwort zu ändern. | behoben, Regressionstest in `AwaitingApprovalIT` |
+
+## Offene Nachweise
+
+- Nummern der ASVS-Anforderungen gegen die offizielle Liste ASVS 5.0.0 bestätigen
+  (asvs-level2.md, Abschnitt E).
+- E2E-Suite (us8 bis us13) und manuelle Abnahme nach quickstart.md auf einem frischen Stack
+  durchlaufen (tasks.md T073).
+- Bestätigung dieser Prüfung durch eine zweite Person (Constitution, Development Workflow).
+
+## Hinweis außerhalb von 002
+
+Mehrere Integrationstests aus 001 setzen ihre Uhr auf November 2026. Datensätze mit Ablauf nach
+dieser Uhr (Wartezeiten, Mengenzähler) können vom TTL-Dienst der Datenbank, der mit Echtzeit
+arbeitet, mitten im Test gelöscht werden. Die Tests aus 002 nutzen deshalb das Jahr 2030; für 001
+wird empfohlen, die Uhren ebenso in die Zukunft zu legen.
