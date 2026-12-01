@@ -6,6 +6,21 @@
  * `VERA_SEED=none` and the local maintenance user.
  */
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+/**
+ * Reads the password of the local maintenance user from `.env` (invented local secret).
+ *
+ * @returns the password
+ */
+function maintenancePassword(): string {
+  const env = readFileSync(new URL('../../../.env', import.meta.url), 'utf8');
+  const line = env.split('\n').find((entry) => entry.startsWith('MONGO_MAINTENANCE_PASSWORD='));
+  if (line === undefined) {
+    throw new Error('MONGO_MAINTENANCE_PASSWORD fehlt in .env');
+  }
+  return line.slice('MONGO_MAINTENANCE_PASSWORD='.length);
+}
 
 /** Pattern of a code in the output. */
 const CODE = /[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}/;
@@ -23,6 +38,8 @@ export function maintenance(args: readonly string[] = ['setup-code']): string {
       'compose',
       'exec',
       '-T',
+      '-e',
+      `VERA_MAINTENANCE_MONGODB_URI=mongodb://vera_maintenance:${maintenancePassword()}@mongodb:27017/vera?authSource=vera&directConnection=true`,
       'app',
       'java',
       '-cp',

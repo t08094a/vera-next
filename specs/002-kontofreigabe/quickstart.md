@@ -15,12 +15,28 @@ Voraussetzungen, Einrichtung und Varianten A/B wie in
 
 ```bash
 ./gradlew -p backend check          # inkl. Matrixtest Schritt × Rolle × Endpunkt, neue Architekturregeln
-npm --prefix frontend run check
-npm --prefix frontend run e2e       # neue Specs us8-einladung, us9-konto-anlegen, us10-freigabe, us11-warten,
-                                    # us12-ersteinrichtung, us13-rollen
+npm --prefix frontend run check     # inkl. Prüfung der Datenschutzhinweise
 ```
 
-Erwartet: alle Befehle enden ohne Fehler.
+E2E (Variante A, Datenbank wird geleert):
+
+```bash
+export VERA_PORT=18080 VERA_PUBLIC_ORIGIN=http://localhost:18080 \
+       VERA_SEED_EXTRA_ACCOUNTS=$(seq -f "e2e.%02g" 1 80 | paste -sd,) \
+       VERA_SEED_EXTRA_ADMINS=$(seq -f "e2eadmin.%02g" 1 10 | paste -sd,) \
+       VERA_SEED_INVITATION_CODES=$(node frontend/e2e/support/codes.mjs)
+docker compose --profile app down -v && docker compose --profile app up --build --detach --wait
+cd frontend && E2E_BASE_URL=http://localhost:18080 \
+  E2E_START_PASSWORD=$(grep '^VERA_SEED_START_PASSWORD=' ../.env | cut -d= -f2-) npm run e2e
+
+# Ersteinrichtung (US5) nur auf einer leeren Instanz:
+cd .. && VERA_SEED=none docker compose --profile app down -v \
+  && VERA_SEED=none docker compose --profile app up --detach --wait
+cd frontend && E2E_BASE_URL=http://localhost:18080 npm run e2e:setup
+```
+
+Erwartet: alle Befehle enden ohne Fehler. **Stand 2026-12-01**: `check` in Backend und Frontend
+grün; E2E 45 bestanden, 1 übersprungen (US5, läuft getrennt); `e2e:setup` bestanden.
 
 ## Manuelle Abnahme (Variante A, echter Passkey)
 
@@ -40,6 +56,31 @@ Erwartet: alle Befehle enden ohne Fehler.
 | 11 | Code erzeugen, widerrufen, dann einlösen | neutrale Abweisung; `INVITATION_REVOKED` | US1-2 |
 | 12 | Kontoanlage beginnen, „Abbrechen“ | Code bleibt einlösbar; kein Eintrag in `accounts` mit Status `REGISTERING` | US2-5 |
 | 13 | Als `admin.a` unter `/verwaltung/konten` dem in Schritt 8 freigeschalteten Konto die Rolle Administrator geben, dann eigene Rolle entfernen wollen | erneute Anmeldung verlangt; Konto hat beide Rollen und sieht Verwaltung und eigene Mandate; eigenes Konto nicht änderbar | US6 |
+
+### Abdeckung der manuellen Schritte (T073)
+
+| # | Automatischer Nachweis | Nur manuell |
+|---|------------------------|-------------|
+| 0 | `FirstAdministratorSetupIT`, `MaintenanceIT.createsSetupCode`, E2E `us12-ersteinrichtung` | echter Passkey, Übergabe des Codes |
+| 1 | `InvitationIT.createsCode`, E2E `us8` US1-1 | – |
+| 2 | `RegistrationIT.createsPendingAccount` (Kleinschreibung, Leerzeichen), E2E `us9` US2-1 | – |
+| 3 | `RegistrationIT.createsPendingAccount`, E2E `us9` US2-1 | Passwortmanager |
+| 4 | `AwaitingApprovalIT.refusesMandates`, E2E `us11` | – |
+| 5 | `AwaitingApprovalIT.managesOwnAccess` | zweiter echter Passkey |
+| 6 | `RegistrationIT.rejectsInvalidCodesNeutrally`, E2E `us9` US2-2 | – |
+| 7 | `InvitationThrottleIT.waitsPerBrowser`, E2E `us9` US2-3 | – |
+| 8 | `ApprovalIT.approves`, E2E `us10`, `us11` | – |
+| 9 | `ApprovalIT.rejects`, E2E `us10` | – |
+| 10 | `AuthorizationMatrixIT` (Administrator ohne Mandatsoperationen), E2E `us8` US1-3 | – |
+| 11 | `InvitationIT.revokesCode`, E2E `us8` US1-2 | – |
+| 12 | `RegistrationIT.abortKeepsCode`, E2E `us9` US2-5 | – |
+| 13 | `RoleManagementIT`, E2E `us13` | – |
+
+**Zeitziele** (gemessen mit den E2E-Tests, virtueller Passkey): Code erzeugen einschließlich
+erneuter Anmeldung unter 10 Sekunden; Kontoanlage mit Code unter 10 Sekunden; Ersteinrichtung bis
+zur Seite der Einladungscodes 11 Sekunden (`e2e:setup`). SC-002 (unter 1 bzw. 10 Minuten) und
+SC-006 (unter 15 Minuten) sind damit technisch erfüllt; die Messung mit echten Personen, echtem
+Passkey und Übergabe des Codes steht für die Abnahme auf der Zielumgebung aus.
 
 ## Prüfung der Zeitabläufe (automatisiert, mit festgelegter Uhr)
 

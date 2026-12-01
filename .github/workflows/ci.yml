@@ -101,6 +101,11 @@ jobs:
           echo "::add-mask::$E2E_START_PASSWORD"
           export E2E_START_PASSWORD
           npm run e2e
+      - name: First setup on an empty instance (002 US5)
+        run: |
+          docker compose --profile app down -v
+          VERA_SEED=none docker compose --profile app up --detach --wait
+          cd frontend && npm run e2e:setup
       - name: Application log on failure
         if: failure()
         run: docker compose logs app

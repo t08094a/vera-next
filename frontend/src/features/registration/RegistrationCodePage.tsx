@@ -6,7 +6,7 @@
  * the server ignores case, spaces and hyphens.
  */
 import { useId, useState, type SyntheticEvent } from 'react';
-import { useLocation } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem } from '../../shared/api/client';
 import { PrivacyNotice } from './PrivacyNotice';
@@ -46,11 +46,11 @@ function refusal(error: unknown): string {
  */
 export function RegistrationCodePage(): React.JSX.Element {
   const { refresh } = useSession();
-  const location = useLocation();
+  const [search] = useSearchParams();
   const codeId = useId();
   const [code, setCode] = useState('');
   const [message, setMessage] = useState<string | undefined>(
-    (location.state as { expired?: boolean } | null)?.expired === true
+    search.get('beendet') === '1'
       ? 'Die Kontoanlage wurde beendet. Ihr Code gilt weiter, sofern er nicht abgelaufen ist; bitte beginnen Sie erneut.'
       : undefined,
   );

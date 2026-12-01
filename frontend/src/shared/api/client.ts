@@ -110,6 +110,19 @@ export const navigation = {
   toLogin(): void {
     window.location.assign('/anmelden');
   },
+  /**
+   * Leaves the application state and opens the start of the account creation (002); a full
+   * navigation, so no page of the ended account creation redirects first.
+   *
+   * @param ended whether the account creation ended because of its deadline or code
+   */
+  toRegistration(ended: boolean): void {
+    window.location.assign(ended ? '/konto-anlegen?beendet=1' : '/konto-anlegen');
+  },
+  /** Opens the invitation codes after the first setup (002 US5), with a full navigation. */
+  toFirstSetupDone(): void {
+    window.location.assign('/verwaltung/einladungen?ersteinrichtung=1');
+  },
 };
 
 /**

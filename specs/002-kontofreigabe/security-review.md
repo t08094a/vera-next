@@ -41,10 +41,9 @@ Nachweise sind unten aufgeführt.
 
 ## Offene Nachweise
 
-- Nummern der ASVS-Anforderungen gegen die offizielle Liste ASVS 5.0.0 bestätigen
-  (asvs-level2.md, Abschnitt E).
-- E2E-Suite (us8 bis us13) und manuelle Abnahme nach quickstart.md auf einem frischen Stack
-  durchlaufen (tasks.md T073).
+- Erledigt 2026-12-01: ASVS-Nummern bestätigt (asvs-level2.md, Abschnitt E); E2E-Suite
+  vollständig grün (quickstart.md). Manuelle Abnahme mit echtem Passkey auf der Zielumgebung
+  steht aus.
 - Bestätigung dieser Prüfung durch eine zweite Person (Constitution, Development Workflow).
 
 ## Hinweis außerhalb von 002

@@ -103,7 +103,7 @@ Story beginnt vor Abschluss dieser Phase.
 
 - [X] T023 [P] [US1] Integrationstest `backend/src/test/java/de/vera/next/identity/InvitationIT.java`: Erzeugen mit Vermerk (data-model.md: Validierungsregeln `note`), Wert nur in der 201-Antwort, Liste ohne Wert (FR-006), Widerruf nur `OPEN` (`409 NOT_OPEN`), Tagesgrenze 10 und Bestandsgrenze 20 auch bei gleichzeitiger Erzeugung (FR-007, research R10), erneute Anmeldung nur fürs Erzeugen (FR-001), Ereignisse `INVITATION_CREATED`/`INVITATION_REVOKED` ohne Wert und Vermerk (FR-021), Vorgang unterbleibt ohne Ereignis; Antworten mit dem Codewert tragen `Cache-Control: no-store` (FR-003)
 - [X] T024 [P] [US1] Frontend-Tests `frontend/src/features/admin/InvitationsPage.test.tsx` (einmalige Anzeige, Kopieren, Liste, Widerruf mit Nachfrage, erneute Anmeldung, leere Liste; der Codewert landet weder in `localStorage`, `sessionStorage`, IndexedDB noch in URL oder Verlauf und ist nach Verlassen der Anzeige nicht mehr im Zustand der Seite (FR-003); contracts/ui.md, Verwaltung)
-- [ ] T025 [P] [US1] E2E `frontend/e2e/us8-einladung.spec.ts` (US1-Szenarien 1–4)
+- [X] T025 [P] [US1] E2E `frontend/e2e/us8-einladung.spec.ts` (US1-Szenarien 1–4)
 
 ### Implementation for User Story 1
 
@@ -128,7 +128,7 @@ Story beginnt vor Abschluss dieser Phase.
 - [X] T031 [P] [US2] Drosselungstest `backend/src/test/java/de/vera/next/identity/InvitationThrottleIT.java`: Wartezeit je Browser-Cookie und gemeinsame Wartezeit ohne Cookie (FR-010), `429` mit `Retry-After`, Obergrenze 100 je Stundenfenster mit `TestClock` (nur geprüfte falsche Codes zählen), Bremse ohne Einfluss auf Anmeldungen, Ereignisse nach FR-021/FR-022 (keine Einzelereignisse während der Bremse, `INVITATION_INSTANCE_LIMIT_REACHED`, `INVITATION_INSTANCE_LIMIT_ENDED` mit Anzahl, `INVITATION_ATTACK_REPORTABLE` ab 10.000), `expiresAt` 1 Monat bei nicht zugeordneten Ereignissen (FR-024)
 - [X] T032 [P] [US2] Markerwert-Test in `backend/src/test/java/de/vera/next/identity/RegistrationMarkerLeakIT.java` (wie 001 `MarkerValueLeakIT`): Codewert, Vermerk und eingegebene Kennung erscheinen nirgends in Logs, Ereignissen, Fehlern oder URLs (FR-003, FR-021)
 - [X] T033 [P] [US2] Frontend-Tests `frontend/src/features/registration/RegistrationCodePage.test.tsx`, `RegistrationPasswordPage.test.tsx` (Datenschutzhinweise vor dem Codefeld, Feldattribute, neutrale Meldungen, Wartezeit, Restzeit, Abbruch, versteckte Benutzerkennung; contracts/ui.md, Kontoanlage)
-- [ ] T034 [P] [US2] E2E `frontend/e2e/us9-konto-anlegen.spec.ts` (US2-Szenarien 1–5; Kleinbuchstaben ohne Bindestriche eingeben)
+- [X] T034 [P] [US2] E2E `frontend/e2e/us9-konto-anlegen.spec.ts` (US2-Szenarien 1–5; Kleinbuchstaben ohne Bindestriche eingeben)
 
 ### Implementation for User Story 2
 
@@ -154,7 +154,7 @@ Story beginnt vor Abschluss dieser Phase.
 
 - [X] T042 [P] [US5] Integrationstest `backend/src/test/java/de/vera/next/identity/FirstAdministratorSetupIT.java`: Erzeugen nur ohne Administrator, früherer Code ungültig, 24 Stunden (data-model.md: invitations.kind, invitations.expiresAt), Einlösen wie Einladungscode, Abschluss → data-model.md: accounts.status `ACTIVE`, accounts.roles `[ADMINISTRATOR]` ohne Freigabe; danach jeder Einrichtungscode neutral abgewiesen; zwei gleichzeitige Ersteinrichtungen → höchstens ein Administrator (Zähler data-model.md: invitation_counter `admins`); ohne Code keine Kontoanlage auf leerer Instanz (FR-027, SC-001)
 - [X] T043 [P] [US5] Test `backend/src/test/java/de/vera/next/maintenance/MaintenanceCommandTest.java` und `MaintenanceIT.java` erweitern: `setup-code` gibt den Wert nur auf stdout des Werkzeugs aus, nie über das Logging (research R3), Ereignis `SETUP_CODE_CREATED`, Abbruch bei vorhandenem Administrator
-- [ ] T044 [P] [US5] E2E `frontend/e2e/us12-ersteinrichtung.spec.ts` (US5-Szenarien 1–4) gegen einen eigenen, frisch gestarteten Stack mit `VERA_SEED=none` und eigenem Port; Hilfsfunktion `frontend/e2e/support/maintenance.ts` ruft das Wartungswerkzeug über `docker compose exec` mit dem Befehl `setup-code` auf (Aufruf wie docs/operations/maintenance.md) und liest den Code aus stdout; Start des Stacks und Aufruf in `frontend/package.json` als Skript `e2e:setup` und im CI-Workflow `.github/workflows/` als eigener Schritt
+- [X] T044 [P] [US5] E2E `frontend/e2e/us12-ersteinrichtung.spec.ts` (US5-Szenarien 1–4) gegen einen eigenen, frisch gestarteten Stack mit `VERA_SEED=none` und eigenem Port; Hilfsfunktion `frontend/e2e/support/maintenance.ts` ruft das Wartungswerkzeug über `docker compose exec` mit dem Befehl `setup-code` auf (Aufruf wie docs/operations/maintenance.md) und liest den Code aus stdout; Start des Stacks und Aufruf in `frontend/package.json` als Skript `e2e:setup` und im CI-Workflow `.github/workflows/` als eigener Schritt
 
 ### Implementation for User Story 5
 
@@ -178,7 +178,7 @@ Story beginnt vor Abschluss dieser Phase.
 - [X] T049 [P] [US3] Integrationstest `backend/src/test/java/de/vera/next/identity/ApprovalIT.java`: Liste nach FR-015 (contracts/openapi.yaml: PendingAccount, ohne Zugangsdaten), Freischalten mit erneuter Anmeldung (FR-016), Ablehnen ohne, Wirkung mit der nächsten Anfrage (SC-004), Ablehnung entfernt Zugangsdaten und Passkeys und beendet Sitzungen (FR-017, data-model.md: accounts.rejectedAt, accounts.rejectedBy, accounts.purgeAt), `409 NOT_PENDING` bei zweiter Entscheidung, eigenes Konto abgewiesen, Rollen unverändert (FR-019), Vermerk nach Entscheidung gelöscht (FR-004), Ereignisse `ACCOUNT_APPROVED`/`ACCOUNT_REJECTED`
 - [X] T050 [P] [US3] Integrationstest mit `TestClock` `backend/src/test/java/de/vera/next/identity/RegistrationExpiryJobIT.java`: automatische Ablehnung nach 30 Tagen (FR-018), Codes nach `expiresAt` → `EXPIRED` mit Ereignis, Bereinigung abgelehnter Konten nach data-model.md: accounts.purgeAt (nur `_id`, `username`, `status` bleiben), beendete Codes ohne Vermerk mit data-model.md: invitations.retainUntil, Zusammenfassung der Bremse nach Fensterende, gleichzeitige Freigabe und Ablehnung (Spec Edge Cases), idempotent bei zwei Läufen
 - [X] T051 [P] [US3] Frontend-Tests `frontend/src/features/admin/ApprovalsPage.test.tsx` (Nachfrage mit Benutzerkennung und Folgen, erneute Anmeldung beim Freischalten, `NOT_PENDING`, leere Liste)
-- [ ] T052 [P] [US3] E2E `frontend/e2e/us10-freigabe.spec.ts` (US3-Szenarien 1–5)
+- [X] T052 [P] [US3] E2E `frontend/e2e/us10-freigabe.spec.ts` (US3-Szenarien 1–5)
 
 ### Implementation for User Story 3
 
@@ -201,7 +201,7 @@ Story beginnt vor Abschluss dieser Phase.
 
 - [X] T057 [P] [US4] Integrationstest `backend/src/test/java/de/vera/next/identity/AwaitingApprovalIT.java`: Anmeldung mit beiden Faktoren → `AWAITING_APPROVAL`; jede Mandatsoperation → 403 und `ACCESS_DENIED` (FR-014, SC-003); Passwort, Passkeys, Ersatzcodes und Sitzungen mit erneuter Anmeldung änderbar; nach Freigabe ohne neue Anmeldung `AUTHENTICATED`
 - [X] T058 [P] [US4] Frontend-Test `frontend/src/features/registration/AwaitingApprovalPage.test.tsx` (Abfrage beim Laden und bei Rückkehr in den Tab)
-- [ ] T059 [P] [US4] E2E `frontend/e2e/us11-warten.spec.ts` (US4-Szenarien 1–3)
+- [X] T059 [P] [US4] E2E `frontend/e2e/us11-warten.spec.ts` (US4-Szenarien 1–3)
 
 ### Implementation for User Story 4
 
@@ -222,7 +222,7 @@ Story beginnt vor Abschluss dieser Phase.
 
 - [X] T062 [P] [US6] Integrationstest `backend/src/test/java/de/vera/next/identity/RoleManagementIT.java`: `GET /api/admin/accounts` ohne Zugangsdaten (contracts/openapi.yaml: AccountRoles), `PUT …/roles` mit erneuter Anmeldung, nicht eigenes Konto (`OWN_ACCOUNT`), nur `ACTIVE` (`NOT_ACTIVE`), leere Menge → 400, letzter Administrator (`LAST_ADMINISTRATOR`) auch bei zwei gleichzeitigen Entzügen (data-model.md: invitation_counter `admins`), Wirkung mit der nächsten Anfrage, Konto mit beiden Rollen sieht nur eigene Mandate (FR-023), Ereignisse `ROLE_GRANTED`/`ROLE_REVOKED`
 - [X] T063 [P] [US6] Wartungsbefehle `admin grant|revoke` in `backend/src/test/java/de/vera/next/maintenance/MaintenanceCommandTest.java` und `MaintenanceIT.java` (gleiche Regeln, Akteur `OPERATOR`)
-- [ ] T064 [P] [US6] Frontend-Test `frontend/src/features/admin/AccountsPage.test.tsx` und E2E `frontend/e2e/us13-rollen.spec.ts` (US6-Szenarien 1–5)
+- [X] T064 [P] [US6] Frontend-Test `frontend/src/features/admin/AccountsPage.test.tsx` und E2E `frontend/e2e/us13-rollen.spec.ts` (US6-Szenarien 1–5)
 
 ### Implementation for User Story 6
 
@@ -239,9 +239,9 @@ Story beginnt vor Abschluss dieser Phase.
 - [X] T068 [P] Architekturtest in `backend/src/test/java/de/vera/next/architecture/ModuleStructureTest.java`: Controller unter `/api/admin/**` liefern keine Typen aus `mandate` oder `audit.ChangeRecord` (contracts/modules.md, FR-020)
 - [X] T069 [P] Testdaten im Profil `local`: Administrator `admin.a`, feste Codes aus `VERA_SEED_INVITATION_CODES`, Schalter `VERA_SEED=none` in `backend/src/localDev/java/de/vera/next/identity/localdev/LocalAccountSeeder.java`; Prüfung „nicht im Produktivartefakt“ wie 001-FR-059 in bestehendem Build-Test
 - [X] T070 [P] Dokumentation: `backend/src/main/java/de/vera/next/identity/README.md` (Daten, Endpunkte, Regeln, Tests), `specs/001-mandatsverwaltung/contracts/modules.md` (Ergänzungen aus contracts/modules.md), `docs/risk-acceptance.md` (Restrisiken T-A2, T-A9, T-A11), `docs/data-retention.md` (Fristen aus FR-005, FR-017, FR-024), `docs/operations/production-readiness.md` (Datenschutzhinweise, Meldeverfahren ab 10.000)
-- [ ] T071 [P] Sicherheitsinventar und ASVS-Nachweis: `docs/operations/security-inventory.md` um neue Sammlungen, Schlüssel und Endpunkte ergänzen; in `specs/002-kontofreigabe/asvs-level2.md` Nummern gegen ASVS 5.0.0 bestätigen und je Zeile den Test nennen; Rechnung zu SC-001 (≤ 100 geprüfte Versuche je Stunde × 8.760 Stunden × 20 / 31¹² ≈ 2 · 10⁻¹¹ < 10⁻⁹) als Nachweis aufnehmen
+- [X] T071 [P] Sicherheitsinventar und ASVS-Nachweis: `docs/operations/security-inventory.md` um neue Sammlungen, Schlüssel und Endpunkte ergänzen; in `specs/002-kontofreigabe/asvs-level2.md` Nummern gegen ASVS 5.0.0 bestätigen und je Zeile den Test nennen; Rechnung zu SC-001 (≤ 100 geprüfte Versuche je Stunde × 8.760 Stunden × 20 / 31¹² ≈ 2 · 10⁻¹¹ < 10⁻⁹) als Nachweis aufnehmen
 - [X] T072 Ausdrückliche Sicherheitsprüfung (Constitution, Änderungen an Authentifizierung und Autorisierung) gegen `specs/002-kontofreigabe/checklists/security.md` und plan.md §Threat Model; Ergebnis in `specs/002-kontofreigabe/security-review.md`
-- [ ] T073 `./gradlew -p backend check`, `npm --prefix frontend run check`, `npm --prefix frontend run e2e` und die manuelle Abnahme aus `specs/002-kontofreigabe/quickstart.md` durchlaufen; je Schritt den abdeckenden Test in quickstart.md eintragen; dabei SC-002 (Code erzeugen < 1 min, Kontoanlage < 10 min) und SC-006 (Ersteinrichtung bis zum ersten Einladungscode < 15 min) mit Uhr messen und die Zeiten in quickstart.md festhalten
+- [X] T073 `./gradlew -p backend check`, `npm --prefix frontend run check`, `npm --prefix frontend run e2e` und die manuelle Abnahme aus `specs/002-kontofreigabe/quickstart.md` durchlaufen; je Schritt den abdeckenden Test in quickstart.md eintragen; dabei SC-002 (Code erzeugen < 1 min, Kontoanlage < 10 min) und SC-006 (Ersteinrichtung bis zum ersten Einladungscode < 15 min) mit Uhr messen und die Zeiten in quickstart.md festhalten
 
 ---
 

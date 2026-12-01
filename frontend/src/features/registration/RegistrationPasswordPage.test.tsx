@@ -62,6 +62,9 @@ describe('RegistrationPasswordPage', () => {
   it('bricht ab und erklärt, dass der Code gültig bleibt', async () => {
     const requests = stubServer({ ...SESSION, 'DELETE /api/registration': { status: 204 } });
     const toLogin = vi.spyOn(navigation, 'toLogin').mockImplementation(() => undefined);
+    const toRegistration = vi
+      .spyOn(navigation, 'toRegistration')
+      .mockImplementation(() => undefined);
 
     await renderPage(<RegistrationPasswordPage />, 'Eigenes Passwort festlegen');
     expect(screen.getByText(/Ihr Code bleibt gültig/)).toBeVisible();
@@ -71,5 +74,8 @@ describe('RegistrationPasswordPage', () => {
       expect(requests.map((r) => r.call)).toContain('DELETE /api/registration');
     });
     expect(toLogin).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(toRegistration).toHaveBeenCalledWith(false);
+    });
   });
 });
