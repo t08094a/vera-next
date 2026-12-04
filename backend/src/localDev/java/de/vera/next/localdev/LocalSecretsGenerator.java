@@ -111,6 +111,11 @@ public final class LocalSecretsGenerator {
       }
     }
     if (appended > 0) {
+      String existing = Files.readString(target, StandardCharsets.UTF_8);
+      if (!existing.isEmpty() && !existing.endsWith("\n")) {
+        // A hand-edited file without final line break: the first new line must not join its last.
+        addition.insert(0, '\n');
+      }
       Files.writeString(
           target, addition.toString(), StandardCharsets.UTF_8, StandardOpenOption.APPEND);
     }

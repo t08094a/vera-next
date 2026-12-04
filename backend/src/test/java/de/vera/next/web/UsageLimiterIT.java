@@ -15,6 +15,7 @@ import de.vera.next.shared.UserId;
 import de.vera.next.support.MongoTestSupport;
 import de.vera.next.support.TestClock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -261,5 +262,35 @@ class UsageLimiterIT {
     TestClock testClock() {
       return TestClock.atBerlinTime(LocalDateTime.of(2030, 11, 29, 10, 0));
     }
+  }
+
+  /** A use given back after midnight is taken from the day it was counted on (review of PR #3). */
+  @Test
+  @DisplayName("Rückgabe nach Mitternacht trifft den Tag der Zählung")
+  void releasesTheCountedDay() {
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 29, 23, 59, 59));
+    Instant counted = limiter.consume(user, UsageKind.INVITATION_CREATE);
+    clock.advance(Duration.ofSeconds(2));
+    limiter.consume(user, UsageKind.INVITATION_CREATE);
+
+    limiter.release(user, UsageKind.INVITATION_CREATE, counted);
+
+    assertThat(count("2030-11-29")).isZero();
+    assertThat(count("2030-11-30")).isEqualTo(1);
+  }
+
+  /**
+   * Reads a daily counter of the invitation codes.
+   *
+   * @param day the calendar day
+   * @return the count, 0 without counter
+   */
+  private int count(String day) {
+    Document counter =
+        mongo
+            .getCollection("usage_limits")
+            .find(new Document("_id", user + ":INVITATION_CREATE:" + day))
+            .first();
+    return counter == null ? 0 : counter.get("count", Number.class).intValue();
   }
 }

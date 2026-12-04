@@ -58,22 +58,29 @@ class MongoSetupCodes implements SetupCodes {
    */
   @Override
   public String create() {
-    if (roles.activeAdministrators() > 0) {
-      throw new IllegalStateException("An administrator exists; no setup code is given");
-    }
     Instant now = clock.instant();
     String code = codes.generate();
     Invitation invitation =
         Invitation.open(
             UUID.randomUUID(), InvitationKind.SETUP, null, null, now, now.plus(VALIDITY));
-    events.require(
-        SecurityEventType.SETUP_CODE_CREATED,
-        null,
-        List.of(invitation.id().toString()),
-        Map.of(SecurityEvent.DETAIL_ACTOR, "OPERATOR"),
-        null,
-        null);
-    invitations.replaceSetupCode(invitation, codes.hash(InvitationCodes.withoutSeparators(code)));
+    // Check and event in the transaction of the code: no code while an administrator exists, and
+    // an event only for a stored code (FR-021, FR-026; review of PR #3).
+    invitations.replaceSetupCode(
+        invitation,
+        codes.hash(InvitationCodes.withoutSeparators(code)),
+        () -> {
+          roles.lockAdministrators();
+          if (roles.activeAdministrators() > 0) {
+            throw new IllegalStateException("An administrator exists; no setup code is given");
+          }
+          events.requireInTransaction(
+              SecurityEventType.SETUP_CODE_CREATED,
+              null,
+              List.of(invitation.id().toString()),
+              Map.of(SecurityEvent.DETAIL_ACTOR, "OPERATOR"),
+              null,
+              null);
+        });
     return code;
   }
 }

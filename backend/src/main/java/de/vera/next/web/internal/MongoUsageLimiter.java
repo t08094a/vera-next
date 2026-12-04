@@ -91,9 +91,10 @@ class MongoUsageLimiter implements UsageLimiter {
    *
    * @param user the trusted person
    * @param kind the kind of use
+   * @return the time the use was counted at
    */
   @Override
-  public void consume(UserId user, UsageKind kind) {
+  public Instant consume(UserId user, UsageKind kind) {
     Instant now = clock.instant();
     Window window = window(kind, now);
     Document counter =
@@ -111,6 +112,23 @@ class MongoUsageLimiter implements UsageLimiter {
       exceeded(user, now);
       throw new UsageLimitExceededException(kind);
     }
+    return now;
+  }
+
+  /**
+   * Gives back one use in the window it was counted in.
+   *
+   * @param user the trusted person
+   * @param kind the kind of use
+   * @param countedAt the time of the use
+   */
+  @Override
+  public void release(UserId user, UsageKind kind, Instant countedAt) {
+    Window window = window(kind, countedAt);
+    mongo.updateFirst(
+        Query.query(where("_id").is(user + ":" + kind + ":" + window.key()).and("count").gt(0)),
+        new Update().inc("count", -1),
+        COLLECTION);
   }
 
   /**
@@ -119,15 +137,6 @@ class MongoUsageLimiter implements UsageLimiter {
    * @param user the trusted person
    * @param kind the kind of use
    */
-  @Override
-  public void release(UserId user, UsageKind kind) {
-    Window window = window(kind, clock.instant());
-    mongo.updateFirst(
-        Query.query(where("_id").is(user + ":" + kind + ":" + window.key()).and("count").gt(0)),
-        new Update().inc("count", -1),
-        COLLECTION);
-  }
-
   @Override
   public void requireAvailable(UserId user, UsageKind kind) {
     Instant now = clock.instant();

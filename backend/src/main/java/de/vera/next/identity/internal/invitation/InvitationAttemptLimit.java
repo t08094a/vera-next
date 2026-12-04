@@ -24,6 +24,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
@@ -130,7 +131,8 @@ public class InvitationAttemptLimit implements SmartLifecycle {
   public void wrongCode() {
     Document window = increment(new Update().inc("failures", 1).inc("rejectedTotal", 1));
     if (window.getInteger("failures", 0) >= LIMIT) {
-      reportOnce("limitReported", SecurityEventType.INVITATION_INSTANCE_LIMIT_REACHED, Map.of());
+      reportOnce(
+          window, "limitReported", SecurityEventType.INVITATION_INSTANCE_LIMIT_REACHED, Map.of());
     }
     reportAttack(window);
   }
@@ -156,8 +158,8 @@ public class InvitationAttemptLimit implements SmartLifecycle {
     mongo
         .find(
             Query.query(
-                where("limitReported")
-                    .is(true)
+                new Criteria()
+                    .orOperator(where("limitReported").is(true), where("failures").gte(LIMIT))
                     .and("summaryReported")
                     .ne(true)
                     .and("_id")
@@ -225,26 +227,40 @@ public class InvitationAttemptLimit implements SmartLifecycle {
    */
   private void reportAttack(Document window) {
     if (window.getInteger("rejectedTotal", 0) >= REPORT) {
-      reportOnce("attackReported", SecurityEventType.INVITATION_ATTACK_REPORTABLE, Map.of());
+      reportOnce(
+          window, "attackReported", SecurityEventType.INVITATION_ATTACK_REPORTABLE, Map.of());
     }
   }
 
   /**
-   * Writes an event for the current hour once, marked by a flag of the counter.
+   * Writes an event for an hour once, marked by a flag of its counter. The hour is the one just
+   * counted, not read again from the clock; if the event cannot be written, the flag is released,
+   * so a later entry writes it (review of PR #3).
    *
+   * @param window the counter of the hour, as just updated
    * @param flag the flag of the counter
    * @param type the event type
    * @param details details of the event
    */
-  private void reportOnce(String flag, SecurityEventType type, Map<String, String> details) {
+  private void reportOnce(
+      Document window, String flag, SecurityEventType type, Map<String, String> details) {
+    Object id = window.get("_id");
+    if (id == null) {
+      return;
+    }
     Document claimed =
         mongo.findAndModify(
-            Query.query(where("_id").is(window(clock.instant())).and(flag).ne(true)),
+            Query.query(where("_id").is(id).and(flag).ne(true)),
             new Update().set(flag, true),
             Document.class,
             COLLECTION);
-    if (claimed != null) {
-      events.attempt(type, null, List.of(), details, null, null);
+    if (claimed == null) {
+      return;
+    }
+    try {
+      events.require(type, null, List.of(), details, null, null);
+    } catch (SecurityEventNotRecordedException lost) {
+      mongo.updateFirst(Query.query(where("_id").is(id)), new Update().unset(flag), COLLECTION);
     }
   }
 

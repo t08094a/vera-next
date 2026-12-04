@@ -252,4 +252,19 @@ class RegistrationIT extends RegistrationIntegrationTest {
     again.state();
     assertThat(redeem(again, code).getResponse().getStatus()).isEqualTo(200);
   }
+
+  /** The account creation is not completed without a passkey (review of PR #3). */
+  @Test
+  @DisplayName("Abschluss ohne Passkey wird abgewiesen")
+  void refusesCompletionWithoutPasskey() throws Exception {
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.state();
+    redeem(browser, openCode(InvitationKind.INVITATION));
+    password(browser, PASSWORD);
+    browser.registerPasskey(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    browser.createRecoveryCodes();
+    mongo.getCollection("passkeys").deleteMany(new org.bson.Document());
+
+    assertThat(browser.acknowledgeRecoveryCodes()).isEqualTo(410);
+  }
 }

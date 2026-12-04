@@ -93,6 +93,22 @@ public class SecurityEvents {
   }
 
   /**
+   * Records an event with a factor inside the running transaction (002 FR-021).
+   *
+   * @param type the type
+   * @param user the account
+   * @param factor the factor, or null
+   * @param request the request
+   */
+  public void requireInTransaction(
+      SecurityEventType type,
+      @Nullable UserId user,
+      @Nullable SecurityFactor factor,
+      HttpServletRequest request) {
+    log.recordInTransaction(event(type, user, factor, request));
+  }
+
+  /**
    * Records an event inside the running transaction, so it is kept only with the change it
    * describes (002 FR-021); a failure rolls the transaction back.
    *
