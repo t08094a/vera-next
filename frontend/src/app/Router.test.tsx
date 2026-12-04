@@ -33,7 +33,9 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
       if (url === '/api/auth/logout') {
         return Promise.resolve(new Response(null, { status: 204 }));
       }
-      if (url.startsWith('/api/admin/')) {
+      // Lists of the account page; answering them with the session state made the page crash on
+      // slower machines (CI) before the assertion ran.
+      if (url.startsWith('/api/admin/') || url.startsWith('/api/account/')) {
         return Promise.resolve(
           new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }),
         );

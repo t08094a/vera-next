@@ -22,6 +22,9 @@ function maintenancePassword(): string {
   return line.slice('MONGO_MAINTENANCE_PASSWORD='.length);
 }
 
+/** Directories searched for docker: system directories only. */
+const SAFE_PATH = '/usr/local/bin:/usr/bin:/bin';
+
 /** Pattern of a code in the output. */
 const CODE = /[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}/;
 
@@ -48,7 +51,8 @@ export function maintenance(args: readonly string[] = ['setup-code']): string {
       'org.springframework.boot.loader.launch.PropertiesLauncher',
       ...args,
     ],
-    { encoding: 'utf8', cwd: '..' },
+    // Fixed search path, so no writable directory of the environment decides which docker runs.
+    { encoding: 'utf8', cwd: '..', env: { ...process.env, PATH: SAFE_PATH } },
   );
 }
 

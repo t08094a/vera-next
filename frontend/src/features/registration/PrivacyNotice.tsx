@@ -157,5 +157,9 @@ function render(block: Block, index: number): React.JSX.Element {
  * @returns the section
  */
 export function PrivacyNotice(): React.JSX.Element {
-  return <section className="privacy-notice">{parseNotice(notice).map(render)}</section>;
+  return (
+    <section className="privacy-notice">
+      {parseNotice(notice).map((block, index) => render(block, index))}
+    </section>
+  );
 }
