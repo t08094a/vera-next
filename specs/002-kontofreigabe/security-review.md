@@ -60,9 +60,23 @@ Alle sieben Befunde sind behoben, jeweils mit Test zuerst:
 | Nr. | Befund | Behebung | Test |
 |-----|--------|----------|------|
 | R-1 | Abgelaufene erneute Anmeldung galt auf den Verwaltungsseiten und unter „Zugang verwalten“ (001) weiter; kein neues Formular | gültig nur bis zur Zeit in der Zukunft, Neuladen des Anmeldestands nach `REAUTHENTICATION_REQUIRED` | `AccountPage.test.tsx`, `AccountsPage.test.tsx`, `ApprovalsPage.test.tsx`, `InvitationsPage.test.tsx` |
-| R-2, R-3 | Ereignisse vor der bedingten Änderung (Rollen, Freigabe, Ablehnung, Abschluss, Widerruf); bei verlorenem Wettlauf Ereignis ohne Änderung | Ereignis innerhalb derselben Transaktion und nur nach wirksamer Änderung; scheitert es, rollt die Änderung zurück (ersetzt S-2) | `DecisionEventsIT`, `RoleManagementIT` |
+| R-2, R-3 | Ereignisse vor der bedingten Änderung (Rollen, Freigabe, Ablehnung, Abschluss, Widerruf); bei verlorenem Wettlauf Ereignis ohne Änderung | Ereignis nur nach wirksamer Änderung (ersetzt S-2). **Korrektur**: Die Aussage „in derselben Transaktion, rollt zurück“ traf zunächst nicht zu, weil das Protokoll außerhalb jeder Transaktion schrieb; behoben mit dem zweiten Review (R2-1) | `DecisionEventsIT`, `RoleManagementIT` |
 | R-4 | Ersteinrichtung ohne Wiederholung bei Schreibkonflikt | Wiederholung wie bei Rollenänderungen | `DecisionEventsIT.retriesFirstSetupOnConflict` |
 | R-5 | gültiger Code setzte die Wartezeit des Browsers zurück | Zurücksetzen erst nach abgeschlossener Kontoanlage | `InvitationThrottleIT.validCodeDoesNotResetCounter` |
 | R-6 | Konto ohne gespeicherte Rollen führte zu Fehler 500 | Rollendifferenz ohne `EnumSet.copyOf` | `RoleManagementIT.handlesAccountWithoutRoles` |
 | R-7 | `admin revoke` beim einzigen Administrator ohne andere Rolle unmöglich | Rolle Vertrauensperson ersetzt die Rolle Administrator | `AccountProvisioningIT.revokesOnlyRoleOfAdministrator` |
+
+## Nachträge aus dem zweiten Code-Review vom 2026-12-04
+
+| Nr. | Befund | Behebung | Test |
+|-----|--------|----------|------|
+| R2-1 | Ereignisse zu Änderungen wurden außerhalb der Transaktion geschrieben (`NOT_SUPPORTED`): nach gescheitertem Commit blieben sie stehen, nach Wiederholung doppelt | neue Schreibmethode `recordInTransaction` (`MANDATORY`), Protokollzeile erst nach dem Commit; genutzt für Rollen, Freigabe, Ablehnung, Abschluss, Erzeugen und Widerruf von Codes | `DecisionEventsIT.roleEventOnceAfterRetriedConflict`, `failedApprovalLeavesNoEvent` |
+| R2-2 | gleichzeitige Entscheidungen über ein Konto: Fehler 500, Job brach ab | Wiederholung bei Schreibkonflikt (dann 409); Job fängt Fehler je Konto | `DecisionEventsIT.retriesApprovalOnConflict`, `rejectOverdueContinuesAfterFailure` |
+| R2-3 | Code gespeichert, obwohl das Tageslimit 429 meldete | Kontingent zuerst atomar verbrauchen, bei nicht gespeichertem Code zurückgeben | `DecisionEventsIT.refusedCreationStoresNoCode` |
+| R2-4 | `INVITATION_CREATED` vor dem Speichern | Ereignis in der Transaktion des Codes | `DecisionEventsIT.noCreatedEventWithoutCode` |
+| R2-5 | ein scheiternder Schritt des stündlichen Jobs stoppte die folgenden, beim Start auch den Start | jeder Schritt einzeln abgesichert | `JobRobustnessIT.failingStepDoesNotStopOthers` |
+| R2-6 | Zusammenfassung der Bremse ging bei Schreibfehler verloren | Markierung wird bei Fehler zurückgenommen | `JobRobustnessIT.lostSummaryIsRetried` |
+| R2-7 | doppelte Stunde der Zeitumstellung teilte einen Zähler | Stundenfenster in UTC | `AttemptWindowTest` |
+| R2-8 | gleiche Benutzerkennung für zwei Kontoanlagen: Fehler 500 | bei Kollision neue Kennung ziehen | `DecisionEventsIT.drawsNewUsernameOnCollision` |
+| R2-9 | Abschluss ohne Cookie setzte die gemeinsame Wartezeit aller Browser ohne Cookie zurück | gemeinsamer Zählweg wird nie zurückgesetzt | `InvitationThrottleIT.completionWithoutCookieKeepsSharedWait` |
 

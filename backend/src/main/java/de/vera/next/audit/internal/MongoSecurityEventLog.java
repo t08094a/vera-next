@@ -13,14 +13,18 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Security events in MongoDB collection {@code security_events} plus a structured log line (FR-037,
  * FR-061, research R17).
  *
- * <p>Runs outside any business transaction ({@link Propagation#NOT_SUPPORTED}), so the event stays
- * when the business change is rolled back. The log line carries type, user, correlation ID and the
- * number of affected mandates, never content.
+ * <p>{@link #record} runs outside any business transaction ({@link Propagation#NOT_SUPPORTED}), so
+ * the event stays when the business change is rolled back (for example refused actions). {@link
+ * #recordInTransaction} joins the running transaction, for events that describe a change which took
+ * effect (002 FR-021). The log line carries type, user, correlation ID and the number of affected
+ * mandates, never content.
  */
 @Component
 class MongoSecurityEventLog implements SecurityEventLog {
@@ -53,6 +57,35 @@ class MongoSecurityEventLog implements SecurityEventLog {
   @Override
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public void record(SecurityEvent event) {
+    store(event);
+    logLine(event);
+  }
+
+  /**
+   * Stores the event in the running transaction; the log line follows the commit.
+   *
+   * @param event the event
+   */
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void recordInTransaction(SecurityEvent event) {
+    store(event);
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            logLine(event);
+          }
+        });
+  }
+
+  /**
+   * Inserts the document of the event.
+   *
+   * @param event the event
+   * @throws SecurityEventNotRecordedException if the database refuses it
+   */
+  private void store(SecurityEvent event) {
     try {
       mongo.insert(document(event), COLLECTION);
     } catch (DataAccessException e) {
@@ -63,6 +96,14 @@ class MongoSecurityEventLog implements SecurityEventLog {
           e.getClass().getSimpleName());
       throw new SecurityEventNotRecordedException(event.type(), e);
     }
+  }
+
+  /**
+   * Writes the structured log line of a stored event.
+   *
+   * @param event the event
+   */
+  private static void logLine(SecurityEvent event) {
     SECURITY_LOG
         .atInfo()
         .setMessage("security_event type={} userId={} correlationId={} subjects={}")

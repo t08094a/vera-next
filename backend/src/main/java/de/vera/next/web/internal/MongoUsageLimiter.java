@@ -120,6 +120,15 @@ class MongoUsageLimiter implements UsageLimiter {
    * @param kind the kind of use
    */
   @Override
+  public void release(UserId user, UsageKind kind) {
+    Window window = window(kind, clock.instant());
+    mongo.updateFirst(
+        Query.query(where("_id").is(user + ":" + kind + ":" + window.key()).and("count").gt(0)),
+        new Update().inc("count", -1),
+        COLLECTION);
+  }
+
+  @Override
   public void requireAvailable(UserId user, UsageKind kind) {
     Instant now = clock.instant();
     Window window = window(kind, now);

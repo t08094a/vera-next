@@ -2,6 +2,11 @@ package de.vera.next.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,14 +15,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.mongodb.MongoException;
 import de.vera.next.identity.internal.AccountRepository;
 import de.vera.next.identity.internal.RoleChanges;
+import de.vera.next.identity.internal.SecurityEvents;
 import de.vera.next.identity.internal.invitation.InvitationKind;
+import de.vera.next.identity.internal.invitation.InvitationRepository;
 import de.vera.next.identity.internal.registration.ApprovalService;
+import de.vera.next.shared.UsageLimiter;
 import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.SoftwarePasskey;
 import java.time.Duration;
+import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.UncategorizedMongoDbException;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
@@ -33,7 +43,182 @@ class DecisionEventsIT extends RegistrationIntegrationTest {
 
   @MockitoSpyBean private RoleChanges roleChangesSpy;
 
+  @MockitoSpyBean private SecurityEvents eventsSpy;
+
+  @MockitoSpyBean private InvitationRepository invitationsSpy;
+
+  @MockitoSpyBean private UsageLimiter limiterSpy;
+
   @Autowired private ApprovalService approvals;
+
+  /**
+   * Builds a write conflict of MongoDB that may be retried.
+   *
+   * @return the conflict
+   */
+  private static UncategorizedMongoDbException conflict() {
+    MongoException transientError = new MongoException("write conflict");
+    transientError.addLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL);
+    return new UncategorizedMongoDbException("write conflict", transientError);
+  }
+
+  /**
+   * A role change whose first attempt fails after its event was written is retried; the event of
+   * the failed attempt is rolled back with it, so there is exactly one (second code review of
+   * 2026-12-04, finding 1).
+   */
+  @Test
+  @DisplayName("Rollenereignis nach wiederholtem Konflikt genau einmal")
+  void roleEventOnceAfterRetriedConflict() throws Exception {
+    Administrator admin = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    String username = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    String id = account(username).get("_id").toString();
+    admin.reauthenticate();
+    long granted = events("ROLE_GRANTED");
+    doAnswer(
+            invocation -> {
+              invocation.callRealMethod();
+              throw conflict();
+            })
+        .doCallRealMethod()
+        .when(eventsSpy)
+        .requireInTransaction(any(), any(), anyList(), anyMap(), any(), any());
+
+    MvcResult result =
+        admin
+            .browser()
+            .sendJson(
+                put("/api/admin/accounts/" + id + "/roles"),
+                "{\"roles\":[\"TRUSTED_PERSON\",\"ADMINISTRATOR\"]}");
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(204);
+    assertThat(events("ROLE_GRANTED") - granted).isEqualTo(1);
+  }
+
+  /** An approval whose transaction fails after the event leaves neither event nor change. */
+  @Test
+  @DisplayName("gescheiterte Freigabe: weder Ereignis noch Änderung")
+  void failedApprovalLeavesNoEvent() throws Exception {
+    Administrator admin = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    Pending pending = pendingAccount();
+    admin.reauthenticate();
+    doAnswer(
+            invocation -> {
+              invocation.callRealMethod();
+              throw new IllegalStateException("commit failed");
+            })
+        .when(eventsSpy)
+        .requireInTransaction(any(), any(), anyList(), anyMap(), any(), any());
+
+    admin.browser().send(post("/api/admin/pending-accounts/" + pending.id() + "/approval"));
+
+    assertThat(events("ACCOUNT_APPROVED")).isZero();
+    assertThat(account(pending.username()).getString("status")).isEqualTo("PENDING_APPROVAL");
+  }
+
+  /** A write conflict of an approval is retried (finding 2). */
+  @Test
+  @DisplayName("Schreibkonflikt bei der Freigabe wird wiederholt")
+  void retriesApprovalOnConflict() throws Exception {
+    Administrator admin = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    Pending pending = pendingAccount();
+    admin.reauthenticate();
+    doThrow(conflict()).doCallRealMethod().when(accountsSpy).approve(any(), any(), any());
+
+    MvcResult result =
+        admin.browser().send(post("/api/admin/pending-accounts/" + pending.id() + "/approval"));
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(204);
+    assertThat(account(pending.username()).getString("status")).isEqualTo("ACTIVE");
+  }
+
+  /** One failing automatic rejection does not stop the others (finding 2). */
+  @Test
+  @DisplayName("automatische Ablehnung läuft nach einem Fehler weiter")
+  void rejectOverdueContinuesAfterFailure() throws Exception {
+    pendingAccount();
+    pendingAccount();
+    clock.advance(Duration.ofDays(30));
+    doThrow(new IllegalStateException("broken"))
+        .doCallRealMethod()
+        .when(accountsSpy)
+        .reject(any(), any(), any(), any());
+
+    assertThat(approvals.rejectOverdue()).isEqualTo(1);
+  }
+
+  /** A code that was not stored records no creation (finding 4). */
+  @Test
+  @DisplayName("nicht gespeicherter Code: kein Ereignis INVITATION_CREATED")
+  void noCreatedEventWithoutCode() throws Exception {
+    Administrator admin = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    admin.reauthenticate();
+    long created = events("INVITATION_CREATED");
+    doReturn(false).when(invitationsSpy).createIfFewerThan(any(), any(), anyInt(), any());
+
+    MvcResult result =
+        admin.browser().sendJson(post("/api/admin/invitations"), "{\"note\":\"Bezirk\"}");
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(409);
+    assertThat(events("INVITATION_CREATED")).isEqualTo(created);
+  }
+
+  /**
+   * Two creations at the daily limit: the refused one stores no code (finding 3). The race is
+   * simulated by letting the read-only check pass.
+   */
+  @Test
+  @DisplayName("Tageslimit: abgewiesene Erzeugung speichert keinen Code")
+  void refusedCreationStoresNoCode() throws Exception {
+    Administrator admin = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    admin.reauthenticate();
+    for (int i = 0; i < 10; i++) {
+      assertThat(
+              admin
+                  .browser()
+                  .sendJson(post("/api/admin/invitations"), "{\"note\":\"Code " + i + "\"}")
+                  .getResponse()
+                  .getStatus())
+          .isEqualTo(201);
+    }
+    doNothing().when(limiterSpy).requireAvailable(any(), any());
+    long open = openInvitations();
+
+    MvcResult result =
+        admin.browser().sendJson(post("/api/admin/invitations"), "{\"note\":\"Code X\"}");
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(429);
+    assertThat(openInvitations()).isEqualTo(open);
+  }
+
+  /** A collision of the drawn user name draws a new one (finding 7). */
+  @Test
+  @DisplayName("Kollision der Benutzerkennung: neue Kennung statt Fehler 500")
+  void drawsNewUsernameOnCollision() throws Exception {
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.state();
+    redeem(browser, openCode(InvitationKind.INVITATION));
+    doThrow(new DuplicateKeyException("username"))
+        .doCallRealMethod()
+        .when(accountsSpy)
+        .insert(any());
+
+    MvcResult result = password(browser, PASSWORD);
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    assertThat(browser.step()).isEqualTo("REGISTRATION_PASSKEY");
+  }
+
+  /**
+   * Counts the open invitation codes in the database.
+   *
+   * @return the number
+   */
+  private long openInvitations() {
+    return mongo
+        .getCollection("invitations")
+        .countDocuments(new Document("status", "OPEN").append("kind", "INVITATION"));
+  }
 
   /** An approval that loses against a concurrent decision records no approval. */
   @Test
@@ -107,12 +292,7 @@ class DecisionEventsIT extends RegistrationIntegrationTest {
   @Test
   @DisplayName("Schreibkonflikt bei der Ersteinrichtung wird wiederholt")
   void retriesFirstSetupOnConflict() throws Exception {
-    MongoException transientError = new MongoException("write conflict");
-    transientError.addLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL);
-    doThrow(new UncategorizedMongoDbException("write conflict", transientError))
-        .doCallRealMethod()
-        .when(roleChangesSpy)
-        .lockAdministrators();
+    doThrow(conflict()).doCallRealMethod().when(roleChangesSpy).lockAdministrators();
     String code = openCode(InvitationKind.SETUP);
     LoginBrowser browser = new LoginBrowser(mvc);
     browser.state();

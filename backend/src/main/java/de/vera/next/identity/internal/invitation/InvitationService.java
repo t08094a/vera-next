@@ -102,18 +102,34 @@ public class InvitationService {
     Invitation invitation =
         Invitation.open(
             UUID.randomUUID(), InvitationKind.INVITATION, note, admin, now, now.plus(VALIDITY));
-    events.require(
-        SecurityEventType.INVITATION_CREATED,
-        admin,
-        List.of(invitation.id().toString()),
-        Map.of(),
-        null,
-        request);
-    if (!invitations.createIfFewerThan(
-        invitation, codes.hash(InvitationCodes.withoutSeparators(code)), MAX_OPEN)) {
+    // The daily quota is taken atomically before the code exists, so a refused request never
+    // leaves a stored code (second code review of 2026-12-04, finding 3); it is given back if no
+    // code is stored.
+    limiter.consume(admin, UsageKind.INVITATION_CREATE);
+    boolean created;
+    try {
+      created =
+          invitations.createIfFewerThan(
+              invitation,
+              codes.hash(InvitationCodes.withoutSeparators(code)),
+              MAX_OPEN,
+              // Recorded in the transaction of the code, only for a stored code (FR-021).
+              () ->
+                  events.requireInTransaction(
+                      SecurityEventType.INVITATION_CREATED,
+                      admin,
+                      List.of(invitation.id().toString()),
+                      Map.of(),
+                      null,
+                      request));
+    } catch (RuntimeException failure) {
+      limiter.release(admin, UsageKind.INVITATION_CREATE);
+      throw failure;
+    }
+    if (!created) {
+      limiter.release(admin, UsageKind.INVITATION_CREATE);
       throw new StateConflictException("TOO_MANY_OPEN_INVITATIONS");
     }
-    limiter.consume(admin, UsageKind.INVITATION_CREATE);
     Map<String, Object> body = summary(invitation, new HashMap<>());
     body.put("code", code);
     return ResponseEntity.status(HttpStatus.CREATED).body(body);
@@ -156,7 +172,7 @@ public class InvitationService {
             return false;
           }
           // Recorded only for a revocation that took effect; a failure rolls it back (FR-021).
-          events.require(
+          events.requireInTransaction(
               SecurityEventType.INVITATION_REVOKED,
               admin,
               List.of(id.toString()),

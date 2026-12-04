@@ -146,7 +146,7 @@ public class RoleManagementService {
       UserId target,
       AccountRole role,
       HttpServletRequest request) {
-    events.require(
+    events.requireInTransaction(
         type,
         admin,
         List.of(target.value().toString()),

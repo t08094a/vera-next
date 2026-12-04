@@ -158,7 +158,7 @@ class MongoAccountProvisioning implements AccountProvisioning {
    * @param role the granted or taken role
    */
   private void record(Account account, SecurityEventType type, AccountRole role) {
-    events.record(
+    events.recordInTransaction(
         new SecurityEvent(
             clock.instant(),
             type,

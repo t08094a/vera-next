@@ -28,4 +28,12 @@ public interface UsageLimiter {
    * @throws UsageLimitExceededException if the limit of the current time window is reached
    */
   void requireAvailable(UserId user, UsageKind kind);
+
+  /**
+   * Gives back one use taken with {@link #consume} when the action was not carried out.
+   *
+   * @param user the user
+   * @param kind the kind of action
+   */
+  void release(UserId user, UsageKind kind);
 }

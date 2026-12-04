@@ -97,9 +97,8 @@ public class InvitationRepository implements SmartLifecycle {
   }
 
   /**
-   * Stores a new invitation code if fewer than the given number of invitation codes are open. The
-   * count and the insertion run in one transaction that also changes the counter document {@code
-   * open}, so concurrent creations conflict instead of exceeding the limit (research R10).
+   * Stores a new invitation code if fewer than the given number of invitation codes are open,
+   * without a security event (seeding and tests).
    *
    * @param invitation the new code
    * @param codeHash the keyed hash of its value
@@ -107,9 +106,26 @@ public class InvitationRepository implements SmartLifecycle {
    * @return true if stored, false if the limit is reached
    */
   public boolean createIfFewerThan(Invitation invitation, byte[] codeHash, int maxOpen) {
+    return createIfFewerThan(invitation, codeHash, maxOpen, () -> {});
+  }
+
+  /**
+   * Stores a new invitation code if fewer than the given number of invitation codes are open. The
+   * count and the insertion run in one transaction that also changes the counter document {@code
+   * open}, so concurrent creations conflict instead of exceeding the limit (research R10).
+   *
+   * @param invitation the new code
+   * @param codeHash the keyed hash of its value
+   * @param maxOpen the largest allowed number of open invitation codes
+   * @param inTransaction runs in the same transaction after the insertion, for the security event;
+   *     an exception rolls the insertion back
+   * @return true if stored, false if the limit is reached
+   */
+  public boolean createIfFewerThan(
+      Invitation invitation, byte[] codeHash, int maxOpen, Runnable inTransaction) {
     for (int attempt = 1; ; attempt++) {
       try {
-        return createOnce(invitation, codeHash, maxOpen);
+        return createOnce(invitation, codeHash, maxOpen, inTransaction);
       } catch (DataAccessException conflict) {
         if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
           throw conflict;
@@ -119,14 +135,16 @@ public class InvitationRepository implements SmartLifecycle {
   }
 
   /**
-   * One attempt of {@link #createIfFewerThan(Invitation, byte[], int)}.
+   * One attempt of {@link #createIfFewerThan(Invitation, byte[], int, Runnable)}.
    *
    * @param invitation the new code
    * @param codeHash the keyed hash of its value
    * @param maxOpen the largest allowed number of open invitation codes
+   * @param inTransaction runs after the insertion
    * @return true if stored, false if the limit is reached
    */
-  private boolean createOnce(Invitation invitation, byte[] codeHash, int maxOpen) {
+  private boolean createOnce(
+      Invitation invitation, byte[] codeHash, int maxOpen, Runnable inTransaction) {
     Boolean created =
         transactions.execute(status -> {
           lock(OPEN_COUNTER);
@@ -144,6 +162,7 @@ public class InvitationRepository implements SmartLifecycle {
             return false;
           }
           mongo.insert(document(invitation, codeHash), COLLECTION);
+          inTransaction.run();
           return true;
         });
     return Boolean.TRUE.equals(created);

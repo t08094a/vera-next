@@ -101,7 +101,7 @@ werden, damit gleichzeitige Vorgänge in einen Schreibkonflikt laufen:
 
 | Feld | Typ | Regel |
 |------|-----|-------|
-| `_id` | Text | Stundenfenster, z. B. `2026-12-01T14` (Europe/Berlin) |
+| `_id` | Text | Stundenfenster, z. B. `2026-12-01T14` (UTC) |
 | `failures` | int | atomar per `$inc` |
 | `limitReported` | bool | `INVITATION_INSTANCE_LIMIT_REACHED` schon protokolliert |
 | `rejectedDuringLimit` | int | während der Bremse abgewiesene Eingaben (nicht einzeln protokolliert) |
