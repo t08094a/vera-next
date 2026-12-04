@@ -25,6 +25,7 @@ import de.vera.next.identity.internal.invitation.InvitationCodes;
 import de.vera.next.identity.internal.invitation.InvitationKind;
 import de.vera.next.identity.internal.invitation.InvitationRepository;
 import de.vera.next.identity.internal.invitation.InvitationThrottle;
+import de.vera.next.identity.internal.webauthn.PasskeyStore;
 import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -90,6 +91,7 @@ public class RegistrationService implements RegistrationCompletion {
   private final RoleChanges roles;
   private final AuthFlow flow;
   private final SecurityEvents events;
+  private final PasskeyStore passkeys;
   private final TransactionTemplate transactions;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
@@ -110,6 +112,7 @@ public class RegistrationService implements RegistrationCompletion {
    * @param roles guard of the administrators
    * @param flow the login flow, for the AuthState
    * @param events security events
+   * @param passkeys the passkeys, checked before the completion
    * @param transactionManager transactions of MongoDB
    * @param clock time source
    */
@@ -128,6 +131,7 @@ public class RegistrationService implements RegistrationCompletion {
       RoleChanges roles,
       AuthFlow flow,
       SecurityEvents events,
+      PasskeyStore passkeys,
       PlatformTransactionManager transactionManager,
       Clock clock) {
     this.invitations = invitations;
@@ -143,6 +147,7 @@ public class RegistrationService implements RegistrationCompletion {
     this.roles = roles;
     this.flow = flow;
     this.events = events;
+    this.passkeys = passkeys;
     this.transactions = new TransactionTemplate(transactionManager);
     this.clock = clock;
   }
@@ -329,12 +334,16 @@ public class RegistrationService implements RegistrationCompletion {
     Optional<Invitation> invitation =
         invitationId == null ? Optional.empty() : invitations.findById(invitationId);
     if (invitationId == null || invitation.isEmpty() || !invitation.get().validAt(now)) {
+      return notCompleted(account, request);
+    }
+    if (!passkeys.hasPasskey(account.webAuthnUserHandle())) {
+      // Like the initial setup of 001: no account without a passkey (review of PR #3).
       return expired(account, request);
     }
     InvitationKind kind = invitation.get().kind();
     boolean completed = completeWithRetry(account, invitationId, kind, now, request);
     if (!completed) {
-      return expired(account, request);
+      return notCompleted(account, request);
     }
     Account created = accounts.findById(account.id());
     if (created == null) {
@@ -453,7 +462,26 @@ public class RegistrationService implements RegistrationCompletion {
   }
 
   /**
-   * Ends an account creation whose code is no longer valid, with the same answer for every reason.
+   * Answers a completion that did not take effect: if the account was completed meanwhile by a
+   * concurrent request of the same session, the session stays; otherwise the creation has expired.
+   *
+   * @param account the provisional record
+   * @param request the request
+   * @return {@code 409 REGISTRATION_COMPLETED} or {@code 410 REGISTRATION_EXPIRED}
+   */
+  private ResponseEntity<Map<String, Object>> notCompleted(
+      Account account, HttpServletRequest request) {
+    Account current = accounts.findById(account.id());
+    if (current != null && current.status() != AccountStatus.REGISTERING) {
+      // A concurrent acknowledgement of the same session completed the account; this one must not
+      // end the session it shares (review of PR #3).
+      return IdentityProblems.answer(HttpStatus.CONFLICT, "REGISTRATION_COMPLETED");
+    }
+    return expired(account, request);
+  }
+
+  /**
+   * Abandons the provisional record and ends the session.
    *
    * @param account the provisional record
    * @param request the request

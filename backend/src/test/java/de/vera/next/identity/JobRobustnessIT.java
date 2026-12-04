@@ -15,6 +15,9 @@ import de.vera.next.identity.internal.SecurityEvents;
 import de.vera.next.identity.internal.invitation.InvitationAttemptLimit;
 import de.vera.next.identity.internal.registration.ApprovalService;
 import de.vera.next.identity.internal.registration.RegistrationExpiryJob;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,5 +75,38 @@ class JobRobustnessIT extends RegistrationIntegrationTest {
     assertThat(attemptLimitSpy.summarizeEndedWindows()).isZero();
     assertThat(attemptLimitSpy.summarizeEndedWindows()).isEqualTo(1);
     assertThat(events("INVITATION_INSTANCE_LIMIT_ENDED")).isEqualTo(1);
+  }
+
+  /**
+   * A limit event that could not be written is written by the next wrong code, and the hour is
+   * summarized even without it (review of PR #3).
+   */
+  @Test
+  @DisplayName("nicht geschriebenes Ereignis der Obergrenze wird nachgeholt")
+  void lostLimitEventIsRetried() {
+    String hour =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH")
+            .format(ZonedDateTime.ofInstant(clock.instant(), ZoneOffset.UTC));
+    mongo
+        .getCollection("invitation_attempts")
+        .insertOne(new Document("_id", hour).append("failures", 99));
+    doThrow(
+            new SecurityEventNotRecordedException(
+                SecurityEventType.INVITATION_INSTANCE_LIMIT_REACHED, new RuntimeException("down")))
+        .doCallRealMethod()
+        .when(eventsSpy)
+        .require(
+            eq(SecurityEventType.INVITATION_INSTANCE_LIMIT_REACHED),
+            any(),
+            anyList(),
+            anyMap(),
+            any(),
+            any());
+
+    attemptLimitSpy.wrongCode();
+    assertThat(events("INVITATION_INSTANCE_LIMIT_REACHED")).isZero();
+    attemptLimitSpy.wrongCode();
+
+    assertThat(events("INVITATION_INSTANCE_LIMIT_REACHED")).isEqualTo(1);
   }
 }

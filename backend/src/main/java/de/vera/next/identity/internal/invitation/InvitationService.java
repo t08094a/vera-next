@@ -105,7 +105,7 @@ public class InvitationService {
     // The daily quota is taken atomically before the code exists, so a refused request never
     // leaves a stored code (second code review of 2026-12-04, finding 3); it is given back if no
     // code is stored.
-    limiter.consume(admin, UsageKind.INVITATION_CREATE);
+    Instant counted = limiter.consume(admin, UsageKind.INVITATION_CREATE);
     boolean created;
     try {
       created =
@@ -123,11 +123,11 @@ public class InvitationService {
                       null,
                       request));
     } catch (RuntimeException failure) {
-      limiter.release(admin, UsageKind.INVITATION_CREATE);
+      limiter.release(admin, UsageKind.INVITATION_CREATE, counted);
       throw failure;
     }
     if (!created) {
-      limiter.release(admin, UsageKind.INVITATION_CREATE);
+      limiter.release(admin, UsageKind.INVITATION_CREATE, counted);
       throw new StateConflictException("TOO_MANY_OPEN_INVITATIONS");
     }
     Map<String, Object> body = summary(invitation, new HashMap<>());

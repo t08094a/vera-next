@@ -24,8 +24,11 @@ import org.springframework.stereotype.Component;
  * <p>A browser is recognized by the random cookie {@code VERA_REG} (128 bits, 24 hours). Its
  * SHA-256 is the path of the counter with the fixed key {@value #KEY} in {@link LoginThrottle}:
  * from the third wrong code 30 seconds, doubled up to 15 minutes, one check at a time. Browsers
- * without the cookie share the path {@value #NO_COOKIE}, so deleting cookies does not escape the
- * waiting time. Security assumption: the cookie only selects a counter and grants nothing.
+ * without the cookie share the path {@value #NO_COOKIE}. The waiting time slows down a person or a
+ * simple script in one browser; it does not stop a script that fetches or invents a fresh cookie
+ * for every attempt. Against that the limit per hour of the instance ({@link
+ * InvitationAttemptLimit}) protects; its brake can lock out real users until the hour ends
+ * (accepted risk T-A9). Security assumption: the cookie only selects a counter and grants nothing.
  */
 @Component
 public class InvitationThrottle {

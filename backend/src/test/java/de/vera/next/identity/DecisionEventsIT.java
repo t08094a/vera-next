@@ -1,10 +1,12 @@
 package de.vera.next.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -13,13 +15,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.mongodb.MongoException;
+import de.vera.next.audit.SecurityEventNotRecordedException;
+import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.internal.AccountRepository;
+import de.vera.next.identity.internal.PasswordHashing;
 import de.vera.next.identity.internal.RoleChanges;
 import de.vera.next.identity.internal.SecurityEvents;
 import de.vera.next.identity.internal.invitation.InvitationKind;
 import de.vera.next.identity.internal.invitation.InvitationRepository;
 import de.vera.next.identity.internal.registration.ApprovalService;
 import de.vera.next.shared.UsageLimiter;
+import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.SoftwarePasskey;
 import java.time.Duration;
@@ -49,7 +55,11 @@ class DecisionEventsIT extends RegistrationIntegrationTest {
 
   @MockitoSpyBean private UsageLimiter limiterSpy;
 
+  @MockitoSpyBean private PasswordHashing hashingSpy;
+
   @Autowired private ApprovalService approvals;
+
+  @Autowired private SetupCodes setupCodes;
 
   /**
    * Builds a write conflict of MongoDB that may be retried.
@@ -207,6 +217,96 @@ class DecisionEventsIT extends RegistrationIntegrationTest {
 
     assertThat(result.getResponse().getStatus()).isEqualTo(200);
     assertThat(browser.step()).isEqualTo("REGISTRATION_PASSKEY");
+  }
+
+  /**
+   * A second acknowledgement that loses against a concurrent one does not end the session of the
+   * account just created (review of PR #3). Simulated: the other request completes just before.
+   */
+  @Test
+  @DisplayName("doppelte Bestätigung: Konto bleibt, Sitzung wird nicht beendet")
+  void duplicateAcknowledgementKeepsSession() throws Exception {
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.state();
+    redeem(browser, openCode(InvitationKind.INVITATION));
+    password(browser, PASSWORD);
+    browser.registerPasskey(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    browser.createRecoveryCodes();
+    String username = browser.state().path("username").asString();
+    // The concurrent request completes first: account pending, code used.
+    doAnswer(
+            invocation -> {
+              mongo
+                  .getCollection("accounts")
+                  .updateOne(
+                      new Document("username", username),
+                      new Document("$set", new Document("status", "PENDING_APPROVAL")));
+              mongo
+                  .getCollection("invitations")
+                  .updateMany(
+                      new Document("status", "OPEN").append("kind", "INVITATION"),
+                      new Document("$set", new Document("status", "USED")));
+              return invocation.callRealMethod();
+            })
+        .when(invitationsSpy)
+        .findById(any());
+
+    assertThat(browser.acknowledgeRecoveryCodes()).isEqualTo(409);
+    assertThat(account(username).getString("status")).isEqualTo("PENDING_APPROVAL");
+    assertThat(browser.step()).isNotEqualTo("ANONYMOUS");
+  }
+
+  /** A password change without effect records no change (review of PR #3). */
+  @Test
+  @DisplayName("Passwortwechsel ohne Wirkung: kein Ereignis PASSWORD_CHANGED")
+  void noPasswordEventWithoutChange() throws Exception {
+    Administrator admin = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    admin.reauthenticate();
+    long changed = events("PASSWORD_CHANGED");
+    // The account is rejected while the new password is hashed, so the change finds no account.
+    doAnswer(
+            invocation -> {
+              Object hash = invocation.callRealMethod();
+              mongo
+                  .getCollection("accounts")
+                  .updateOne(
+                      new Document("username", admin.username()),
+                      new Document("$set", new Document("status", "REJECTED")));
+              return hash;
+            })
+        .when(hashingSpy)
+        .hash(any());
+
+    MvcResult result =
+        admin
+            .browser()
+            .sendJson(
+                put("/api/account/password"),
+                "{\"currentPassword\":\""
+                    + IdentityTestSupport.OWN_PASSWORD
+                    + "\",\"newPassword\":\"ein ganz anderes neues Passwort\"}");
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(409);
+    assertThat(events("PASSWORD_CHANGED")).isEqualTo(changed);
+  }
+
+  /** A setup code whose event cannot be written is not stored (review of PR #3). */
+  @Test
+  @DisplayName("Einrichtungscode ohne Ereignis wird nicht gespeichert")
+  void noSetupCodeWithoutEvent() {
+    doThrow(
+            new SecurityEventNotRecordedException(
+                SecurityEventType.SETUP_CODE_CREATED, new RuntimeException("down")))
+        .when(eventsSpy)
+        .requireInTransaction(
+            eq(SecurityEventType.SETUP_CODE_CREATED), any(), anyList(), anyMap(), any(), any());
+
+    assertThatThrownBy(setupCodes::create).isInstanceOf(SecurityEventNotRecordedException.class);
+    assertThat(
+            mongo
+                .getCollection("invitations")
+                .countDocuments(new Document("kind", "SETUP").append("status", "OPEN")))
+        .isZero();
   }
 
   /**

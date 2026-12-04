@@ -480,6 +480,12 @@ class AccountManagementIT extends IdentityIntegrationTest {
                 event.type() == SecurityEventType.PASSWORD_CHANGED
                     || event.type() == SecurityEventType.RECOVERY_CODES_REGENERATED));
 
+    doThrow(
+            new SecurityEventNotRecordedException(
+                SecurityEventType.PASSWORD_CHANGED, new IllegalStateException()))
+        .when(eventLog)
+        .recordInTransaction(argThat(event -> event.type() == SecurityEventType.PASSWORD_CHANGED));
+
     MvcResult password =
         changePassword(person.browser(), IdentityTestSupport.OWN_PASSWORD, NEW_PASSWORD);
     MvcResult codes = person.browser().send(post("/api/account/recovery-codes"));

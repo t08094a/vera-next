@@ -189,9 +189,12 @@ public class InvitationRepository implements SmartLifecycle {
    *
    * @param invitation the new setup code
    * @param codeHash the keyed hash of its value
+   * @param inTransaction runs first in the same transaction, for the check and the security event;
+   *     an exception rolls everything back
    */
-  public void replaceSetupCode(Invitation invitation, byte[] codeHash) {
+  public void replaceSetupCode(Invitation invitation, byte[] codeHash, Runnable inTransaction) {
     transactions.executeWithoutResult(status -> {
+      inTransaction.run();
       Instant now = invitation.createdAt();
       mongo.updateMulti(
           Query.query(

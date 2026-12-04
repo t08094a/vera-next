@@ -81,3 +81,17 @@ Alle sieben Befunde sind behoben, jeweils mit Test zuerst:
 | R2-8 | gleiche Benutzerkennung für zwei Kontoanlagen: Fehler 500 | bei Kollision neue Kennung ziehen | `DecisionEventsIT.drawsNewUsernameOnCollision` |
 | R2-9 | Abschluss ohne Cookie setzte die gemeinsame Wartezeit aller Browser ohne Cookie zurück | gemeinsamer Zählweg wird nie zurückgesetzt | `InvitationThrottleIT.completionWithoutCookieKeepsSharedWait` |
 
+## Nachträge aus dem Review von PR #3 (2026-12-04)
+
+| Befund | Umgang | Test |
+|--------|--------|------|
+| Wartezeit je Browser lässt sich mit einem neuen oder erfundenen `VERA_REG`-Cookie je Versuch umgehen | **nicht behoben, bewertet**: Auch ein signiertes Cookie hilft nicht, weil der Server jedem Besucher beim Laden der Seite ein neues ausgibt. Gegen Skripte schützt die Obergrenze je Instanz (Rechnung SC-001 unverändert); deren Bremse kann berechtigte Personen bis Stundenende aussperren (T-A9, akzeptiert). Doku in `InvitationThrottle` korrigiert | – |
+| Ereignisse der Obergrenze und der Meldung gingen bei Schreibfehler verloren; Stunde wurde neu von der Uhr gelesen | Stunde des gerade gezählten Dokuments, Markierung bei Fehler zurückgenommen; Zusammenfassung auch ohne Ereignis der Obergrenze | `JobRobustnessIT.lostLimitEventIsRetried` |
+| doppelte Bestätigung der Ersatzcodes beendete die Sitzung des gerade angelegten Kontos | `409 REGISTRATION_COMPLETED` ohne Sitzungsende, wenn das Konto schon angelegt ist | `DecisionEventsIT.duplicateAcknowledgementKeepsSession` |
+| `PASSWORD_CHANGED` vor dem bedingten Passwortwechsel | Wechsel und Ereignis in einer Transaktion | `DecisionEventsIT.noPasswordEventWithoutChange`, `AccountManagementIT.noChangeWithoutEvent` |
+| Abschluss der Kontoanlage ohne Prüfung auf Passkey | Prüfung wie in 001 | `RegistrationIT.refusesCompletionWithoutPasskey` |
+| Rückgabe des Tageskontingents nach Mitternacht traf den falschen Tag | Rückgabe im Zeitfenster der Zählung | `UsageLimiterIT.releasesTheCountedDay` |
+| `SETUP_CODE_CREATED` vor dem Speichern, Prüfung auf Administrator außerhalb der Transaktion | beides in der Transaktion des Codes | `DecisionEventsIT.noSetupCodeWithoutEvent` |
+| `.env` ohne abschließenden Zeilenumbruch: neue Variable an letzte Zeile angehängt | Zeilenumbruch ergänzt | manuell geprüft |
+| Rollen im AuthState bei wartendem Konto | **nicht geändert**: so im Vertrag festgelegt; das Frontend prüft zusätzlich den Schritt | – |
+

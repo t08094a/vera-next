@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -67,8 +68,12 @@ class MongoSecurityEventLog implements SecurityEventLog {
    * @param event the event
    */
   @Override
-  @Transactional(propagation = Propagation.MANDATORY)
   public void recordInTransaction(SecurityEvent event) {
+    // Checked here instead of @Transactional(MANDATORY), so test spies can stub the method; the
+    // insert joins the running transaction through the template.
+    if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+      throw new IllegalTransactionStateException("recordInTransaction needs a running transaction");
+    }
     store(event);
     TransactionSynchronizationManager.registerSynchronization(
         new TransactionSynchronization() {
