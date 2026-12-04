@@ -12,6 +12,21 @@ import { loginWithPasskey } from './webauthn';
 /** Progress of the renewed login. */
 export type RenewalProgress = 'none' | 'password' | 'complete';
 
+/**
+ * Returns the end of the renewed login while it is still in the future (code review 2026-12-04,
+ * finding 1): an expired time counts as no renewed login, so the form is offered again.
+ *
+ * @param until end of the renewed login from the session state
+ * @param now the current time in milliseconds
+ * @returns the end, or undefined if there is none or it has passed
+ */
+export function validRenewal(
+  until: string | null | undefined,
+  now: number = Date.now(),
+): string | undefined {
+  return until !== undefined && until !== null && Date.parse(until) > now ? until : undefined;
+}
+
 /** Properties of {@link Renewal}. */
 export interface RenewalProps {
   readonly renewal: RenewalProgress;

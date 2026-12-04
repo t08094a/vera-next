@@ -52,3 +52,17 @@ Mehrere Integrationstests aus 001 setzen ihre Uhr auf November 2026. Datensätze
 dieser Uhr (Wartezeiten, Mengenzähler) können vom TTL-Dienst der Datenbank, der mit Echtzeit
 arbeitet, mitten im Test gelöscht werden. Die Tests aus 002 nutzen deshalb das Jahr 2030; für 001
 wird empfohlen, die Uhren ebenso in die Zukunft zu legen.
+
+## Nachträge aus dem Code-Review vom 2026-12-04
+
+Alle sieben Befunde sind behoben, jeweils mit Test zuerst:
+
+| Nr. | Befund | Behebung | Test |
+|-----|--------|----------|------|
+| R-1 | Abgelaufene erneute Anmeldung galt auf den Verwaltungsseiten und unter „Zugang verwalten“ (001) weiter; kein neues Formular | gültig nur bis zur Zeit in der Zukunft, Neuladen des Anmeldestands nach `REAUTHENTICATION_REQUIRED` | `AccountPage.test.tsx`, `AccountsPage.test.tsx`, `ApprovalsPage.test.tsx`, `InvitationsPage.test.tsx` |
+| R-2, R-3 | Ereignisse vor der bedingten Änderung (Rollen, Freigabe, Ablehnung, Abschluss, Widerruf); bei verlorenem Wettlauf Ereignis ohne Änderung | Ereignis innerhalb derselben Transaktion und nur nach wirksamer Änderung; scheitert es, rollt die Änderung zurück (ersetzt S-2) | `DecisionEventsIT`, `RoleManagementIT` |
+| R-4 | Ersteinrichtung ohne Wiederholung bei Schreibkonflikt | Wiederholung wie bei Rollenänderungen | `DecisionEventsIT.retriesFirstSetupOnConflict` |
+| R-5 | gültiger Code setzte die Wartezeit des Browsers zurück | Zurücksetzen erst nach abgeschlossener Kontoanlage | `InvitationThrottleIT.validCodeDoesNotResetCounter` |
+| R-6 | Konto ohne gespeicherte Rollen führte zu Fehler 500 | Rollendifferenz ohne `EnumSet.copyOf` | `RoleManagementIT.handlesAccountWithoutRoles` |
+| R-7 | `admin revoke` beim einzigen Administrator ohne andere Rolle unmöglich | Rolle Vertrauensperson ersetzt die Rolle Administrator | `AccountProvisioningIT.revokesOnlyRoleOfAdministrator` |
+

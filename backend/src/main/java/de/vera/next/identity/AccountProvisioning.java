@@ -54,7 +54,7 @@ public interface AccountProvisioning {
 
   /**
    * Takes a role from an active account; recorded as {@code ROLE_REVOKED} with actor {@code
-   * OPERATOR}.
+   * OPERATOR}. An administrator without other role keeps the role of a trusted person instead.
    *
    * @param username the user name
    * @param role the role

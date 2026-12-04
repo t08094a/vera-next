@@ -77,7 +77,7 @@ describe('ApprovalsPage', () => {
 
   it('schaltet nach Nachfrage mit Benutzerkennung frei', async () => {
     const requests = stubServer({
-      ...server('2030-01-01T09:05:00Z'),
+      ...server('2099-01-01T09:05:00Z'),
       [`POST /api/admin/pending-accounts/${PENDING.id}/approval`]: { status: 204 },
     });
 
@@ -111,5 +111,14 @@ describe('ApprovalsPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Konto ablehnen' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/bereits entschieden/);
+  });
+
+  it('behandelt eine abgelaufene erneute Anmeldung wie keine', async () => {
+    stubServer(server('2000-01-01T00:00:00Z'));
+
+    await renderPage(<ApprovalsPage />, 'Freigaben');
+
+    expect(await screen.findByRole('heading', { name: 'Erneut anmelden' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Freischalten' })).toBeDisabled();
   });
 });

@@ -47,6 +47,29 @@ class InvitationThrottleIT extends RegistrationIntegrationTest {
     assertThat(redeem(browser, valid).getResponse().getStatus()).isEqualTo(200);
   }
 
+  /**
+   * A valid code does not reset the counter of the browser before the account creation is complete,
+   * so a person with one valid code cannot guess others without waiting (code review of 2026-12-04,
+   * finding 5).
+   */
+  @Test
+  @DisplayName("gültiger Code setzt den Zähler nicht zurück")
+  void validCodeDoesNotResetCounter() throws Exception {
+    String valid = openCode(InvitationKind.INVITATION);
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.state();
+
+    redeem(browser, "AAAA-AAAA-AAAA");
+    assertThat(redeem(browser, valid).getResponse().getStatus()).isEqualTo(200);
+    browser.send(
+        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+            "/api/registration"));
+    redeem(browser, "AAAA-AAAA-AAAA");
+    redeem(browser, "AAAA-AAAA-AAAA");
+
+    assertThat(redeem(browser, valid).getResponse().getStatus()).isEqualTo(429);
+  }
+
   /** Browsers without cookie share one waiting time (FR-010). */
   @Test
   @DisplayName("Browser ohne Kennung teilen sich eine Wartezeit")

@@ -33,7 +33,7 @@ AccountProvisioning                      // nur Wartungswerkzeug und Tests (FR-0
   UserId provision(String username, char[] startPassword, Instant setupDeadline,
                    Set<AccountRole> roles)          // neu: roles
   void grantRole(String username, AccountRole role) // Notweg des Betreibers; nur ACTIVE; ROLE_GRANTED
-  void revokeRole(String username, AccountRole role)// mindestens eine Rolle und ein Administrator bleiben
+  void revokeRole(String username, AccountRole role)// ein Administrator bleibt; ohne andere Rolle → TRUSTED_PERSON
 SetupCodes                               // nur Wartungswerkzeug (FR-026)
   String create()                        // wirft IllegalStateException, wenn ein Administrator existiert
 AccountRole { TRUSTED_PERSON, ADMINISTRATOR }   // neu, öffentlich wegen AccountProvisioning

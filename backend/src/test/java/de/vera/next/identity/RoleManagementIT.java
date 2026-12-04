@@ -115,6 +115,24 @@ class RoleManagementIT extends RegistrationIntegrationTest {
     assertThat(last.getResponse().getStatus()).isIn(403, 409);
   }
 
+  /** An active account without stored roles gets a controlled answer (finding 6). */
+  @Test
+  @DisplayName("Konto ohne gespeicherte Rollen: geordnete Antwort statt Fehler 500")
+  void handlesAccountWithoutRoles() throws Exception {
+    Person person = person();
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("username", person.username()),
+            new Document("$set", new Document("roles", List.of())));
+    admin.reauthenticate();
+
+    assertThat(change(person.id(), "[\"TRUSTED_PERSON\"]").getResponse().getStatus())
+        .isEqualTo(204);
+    assertThat(account(person.username()).getList("roles", String.class))
+        .containsExactly("TRUSTED_PERSON");
+  }
+
   /** Two simultaneous demotions of the last two administrators: one administrator remains. */
   @Test
   @DisplayName("zwei gleichzeitige Entzüge: ein Administrator bleibt")
@@ -144,8 +162,18 @@ class RoleManagementIT extends RegistrationIntegrationTest {
                 "{\"roles\":[\"TRUSTED_PERSON\"]}")
             .getResponse()
             .getStatus());
+    long revokedBefore = events("ROLE_REVOKED");
+    long adminsBefore =
+        mongo
+            .getCollection("accounts")
+            .countDocuments(new Document("roles", "ADMINISTRATOR").append("status", "ACTIVE"));
     executor.invokeAll(demotions);
     executor.shutdown();
+    long adminsAfter =
+        mongo
+            .getCollection("accounts")
+            .countDocuments(new Document("roles", "ADMINISTRATOR").append("status", "ACTIVE"));
+    assertThat(events("ROLE_REVOKED") - revokedBefore).isEqualTo(adminsBefore - adminsAfter);
 
     assertThat(
             mongo

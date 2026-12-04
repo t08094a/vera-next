@@ -23,6 +23,8 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Invitation codes of administrators (002 US1; FR-001 to FR-007, FR-021).
@@ -47,6 +49,7 @@ public class InvitationService {
   private final UsageLimiter limiter;
   private final AccountRepository accounts;
   private final SecurityEvents events;
+  private final TransactionTemplate transactions;
   private final Clock clock;
 
   /**
@@ -57,6 +60,7 @@ public class InvitationService {
    * @param limiter daily limit per administrator
    * @param accounts the accounts, for user names of administrators
    * @param events security events
+   * @param transactionManager transactions of MongoDB
    * @param clock time source
    */
   InvitationService(
@@ -65,12 +69,14 @@ public class InvitationService {
       UsageLimiter limiter,
       AccountRepository accounts,
       SecurityEvents events,
+      PlatformTransactionManager transactionManager,
       Clock clock) {
     this.invitations = invitations;
     this.codes = codes;
     this.limiter = limiter;
     this.accounts = accounts;
     this.events = events;
+    this.transactions = new TransactionTemplate(transactionManager);
     this.clock = clock;
   }
 
@@ -144,14 +150,22 @@ public class InvitationService {
       throw new StateConflictException("NOT_OPEN");
     }
     UserId admin = CurrentUser.id();
-    events.require(
-        SecurityEventType.INVITATION_REVOKED,
-        admin,
-        List.of(id.toString()),
-        Map.of(),
-        null,
-        request);
-    if (!invitations.revoke(id, admin, now)) {
+    Boolean revoked =
+        transactions.execute(status -> {
+          if (!invitations.revoke(id, admin, now)) {
+            return false;
+          }
+          // Recorded only for a revocation that took effect; a failure rolls it back (FR-021).
+          events.require(
+              SecurityEventType.INVITATION_REVOKED,
+              admin,
+              List.of(id.toString()),
+              Map.of(),
+              null,
+              request);
+          return true;
+        });
+    if (!Boolean.TRUE.equals(revoked)) {
       throw new StateConflictException("NOT_OPEN");
     }
   }

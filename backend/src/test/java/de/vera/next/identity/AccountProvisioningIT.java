@@ -94,4 +94,22 @@ class AccountProvisioningIT extends IdentityIntegrationTest {
         .isInstanceOf(IllegalStateException.class);
     assertThat(account(admin).getList("roles", String.class)).isEqualTo(List.of("ADMINISTRATOR"));
   }
+
+  /**
+   * The operator takes the role from an administrator who has no other role: the account keeps the
+   * role of a trusted person (code review of 2026-12-04, finding 7).
+   */
+  @Test
+  @DisplayName("Rolle Administrator entziehen, wenn sie die einzige ist: Vertrauensperson bleibt")
+  void revokesOnlyRoleOfAdministrator() throws Exception {
+    String first = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    provisioning.grantRole(first, AccountRole.ADMINISTRATOR);
+    String second = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    provisioning.grantRole(second, AccountRole.ADMINISTRATOR);
+    provisioning.revokeRole(second, AccountRole.TRUSTED_PERSON);
+
+    provisioning.revokeRole(second, AccountRole.ADMINISTRATOR);
+
+    assertThat(account(second).getList("roles", String.class)).containsExactly("TRUSTED_PERSON");
+  }
 }

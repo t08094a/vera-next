@@ -11,7 +11,7 @@ import { AdminNav } from './AdminNav';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
-import { Renewal, type RenewalProgress } from '../auth/Renewal';
+import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import {
   approveAccount,
   listPendingAccounts,
@@ -38,8 +38,8 @@ export function ApprovalsPage(): React.JSX.Element {
   const [decision, setDecision] = useState<Decision | undefined>(undefined);
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
-  const until = state?.reauthenticatedUntil;
-  const renewed = renewal === 'complete' || (until !== undefined && until !== null);
+  const until = validRenewal(state?.reauthenticatedUntil);
+  const renewed = until !== undefined || renewal === 'complete';
 
   useEffect(() => {
     let active = true;
@@ -82,6 +82,7 @@ export function ApprovalsPage(): React.JSX.Element {
       }
       if (needsRenewal(error)) {
         setRenewal('none');
+        void refresh();
       }
       setMessage(adminProblemText(error));
     }
@@ -95,7 +96,7 @@ export function ApprovalsPage(): React.JSX.Element {
       {message !== undefined && <p role="status">{message}</p>}
       <Renewal
         renewal={renewal}
-        until={renewed ? (until ?? undefined) : undefined}
+        until={until}
         purpose="Vor dem Freischalten eines Kontos bitte erneut mit Passwort und Passkey anmelden."
         onPassword={() => {
           setRenewal('password');

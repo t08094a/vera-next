@@ -9,6 +9,7 @@ import de.vera.next.identity.internal.AccountStatus;
 import de.vera.next.identity.internal.IdentityProblems;
 import de.vera.next.identity.internal.Reauthentication;
 import de.vera.next.identity.internal.RoleChanges;
+import de.vera.next.identity.internal.RoleDiff;
 import de.vera.next.identity.internal.SecurityEvents;
 import de.vera.next.identity.internal.invitation.CurrentUser;
 import de.vera.next.shared.ResourceNotAccessibleException;
@@ -103,20 +104,26 @@ public class RoleManagementService {
     if (account.status() != AccountStatus.ACTIVE) {
       throw new StateConflictException("NOT_ACTIVE");
     }
-    Set<AccountRole> granted = EnumSet.copyOf(requested);
-    granted.removeAll(account.roles());
-    Set<AccountRole> taken = EnumSet.copyOf(account.roles());
-    taken.removeAll(requested);
-    if (taken.contains(AccountRole.ADMINISTRATOR) && roles.activeAdministrators() <= 1) {
+    if (account.roles().contains(AccountRole.ADMINISTRATOR)
+        && !requested.contains(AccountRole.ADMINISTRATOR)
+        && roles.activeAdministrators() <= 1) {
       throw new StateConflictException("LAST_ADMINISTRATOR");
     }
-    for (AccountRole role : granted) {
-      record(SecurityEventType.ROLE_GRANTED, admin, target, role, request);
-    }
-    for (AccountRole role : taken) {
-      record(SecurityEventType.ROLE_REVOKED, admin, target, role, request);
-    }
-    RoleChanges.Result result = roles.set(target, EnumSet.copyOf(requested));
+    Set<AccountRole> wanted = EnumSet.noneOf(AccountRole.class);
+    wanted.addAll(requested);
+    // Events are written inside the transaction and only for a change that took effect (FR-021).
+    RoleChanges.Result result =
+        roles.set(
+            target,
+            wanted,
+            (before, after) -> {
+              for (AccountRole role : RoleDiff.added(before, after)) {
+                record(SecurityEventType.ROLE_GRANTED, admin, target, role, request);
+              }
+              for (AccountRole role : RoleDiff.added(after, before)) {
+                record(SecurityEventType.ROLE_REVOKED, admin, target, role, request);
+              }
+            });
     return switch (result) {
       case CHANGED, UNCHANGED -> ResponseEntity.noContent().build();
       case LAST_ADMINISTRATOR -> throw new StateConflictException("LAST_ADMINISTRATOR");
