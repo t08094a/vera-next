@@ -25,6 +25,9 @@ import org.testcontainers.utility.MountableFile;
  * {@code deploy/mongodb/app-role.js} (research R9). Tests connect as the application user, so
  * missing privileges show up in tests as they would in production; only {@link #resetDatabase()}
  * uses the administrator, because the application may not remove change log entries.
+ *
+ * <p>The TTL monitor is switched off: test clocks differ from real time, and records must not
+ * disappear during a test.
  */
 public final class MongoTestSupport {
 
@@ -170,7 +173,20 @@ public final class MongoTestSupport {
             "/deploy/mongodb/maintenance-role.js")
         .withCreateContainerCmdModifier(
             command -> command.withEntrypoint("/bin/bash", "/deploy/mongodb/entrypoint.sh"))
-        .withCommand("mongod", "--replSet", "rs0", "--keyFile", "/data/keyfile", "--bind_ip_all")
+        // The TTL monitor works on real time, while tests set their own clock (often before the
+        // real
+        // date); it would remove counters and provisional records in the middle of a test. Tests
+        // only
+        // check that the TTL indexes exist; the deletion itself is MongoDB's (002 security review).
+        .withCommand(
+            "mongod",
+            "--replSet",
+            "rs0",
+            "--keyFile",
+            "/data/keyfile",
+            "--bind_ip_all",
+            "--setParameter",
+            "ttlMonitorEnabled=false")
         .waitingFor(Wait.forLogMessage(".*Waiting for connections.*", 2))
         .withStartupTimeout(SETUP_TIMEOUT);
   }
