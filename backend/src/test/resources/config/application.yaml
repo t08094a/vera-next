@@ -11,6 +11,8 @@ vera:
   identity:
     public-origin: http://localhost
     cookie-host-prefix: false
+    # Test value only (002 research R5).
+    invitation-key: q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=
 
 logging:
   structured:

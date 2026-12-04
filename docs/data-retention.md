@@ -119,3 +119,18 @@ Abgerufen am 2026-11-28.
 - [GDV-Verhaltensregeln, Stand 29.06.2018](https://www.gdv.de/resource/blob/90408/c391b1dd04b41448fdb99918ce6d03bf/download-code-of-conduct-data.pdf); ob eine neuere Fassung besteht, wurde nicht geprüft
 - Produktinformation des Vereins (vom Auftraggeber bereitgestellte PDF-Datei, nicht im Repository); sie enthält keine Angaben zu Datenschutz, Aufbewahrung oder Löschung
 - Versicherungsverein für Brandfälle Buchheim VVaG: [Satzung](https://versicherungsverein-buchheim.de/wp-content/uploads/2023/03/Satzung-inkl.aenderungen2023.pdf), [Impressum](https://versicherungsverein-buchheim.de/impressum/), [Datenschutzerklärung](https://versicherungsverein-buchheim.de/datenschutzerklaerung/)
+
+## Ergänzung Feature 002 (Kontofreigabe)
+
+Festlegungen des Geschäftsführers vom 2026-12-01, umgesetzt durch TTL-Indizes und den
+stündlichen `RegistrationExpiryJob`:
+
+| Daten | Frist | Grundlage |
+|-------|-------|-----------|
+| Vorläufige Angaben einer abgebrochenen oder abgelaufenen Kontoanlage | sofort bzw. spätestens wenige Minuten nach 15 Minuten Inaktivität oder 60 Minuten | 002 FR-012 |
+| Rest eines abgelehnten Kontos | 1 Monat (31 Tage), danach nur die gesperrte Benutzerkennung | 002 FR-017 |
+| Sicherheitsereignisse anonymer Versuche der Kontoanlage samt Quelladresse | 1 Monat (31 Tage) | 002 FR-024 |
+| Zähler der Code-Eingabe | 24 Stunden nach dem letzten Versuch | 002 FR-024 |
+| Beendete Einladungs- und Einrichtungscodes ohne Vermerk | 2 Jahre | 002 FR-005 |
+| Vermerk des Administrators | bis zur Entscheidung, zum Widerruf oder Ablauf | 002 FR-004 |
+

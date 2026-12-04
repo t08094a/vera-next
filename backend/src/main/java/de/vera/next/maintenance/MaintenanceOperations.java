@@ -3,7 +3,10 @@ package de.vera.next.maintenance;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.identity.AccountProvisioning;
+import de.vera.next.identity.AccountRole;
 import de.vera.next.identity.SessionTermination;
+import de.vera.next.identity.SetupCodes;
 import de.vera.next.mandate.MandateKeyMaintenance;
 import java.time.Clock;
 import java.util.List;
@@ -12,7 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * The maintenance procedures of the operator (FR-046, FR-055).
+ * The maintenance procedures of the operator (FR-046, FR-055; 002 FR-023, FR-026).
  *
  * <p>Each procedure is recorded as security event without user; the technical log names only
  * numbers. A failure to record makes the procedure fail visibly, so it is noticed.
@@ -24,6 +27,8 @@ public class MaintenanceOperations {
 
   private final SessionTermination sessions;
   private final MandateKeyMaintenance keys;
+  private final SetupCodes setupCodes;
+  private final AccountProvisioning provisioning;
   private final SecurityEventLog events;
   private final Clock clock;
 
@@ -32,16 +37,22 @@ public class MaintenanceOperations {
    *
    * @param sessions ending of sessions
    * @param keys re-encryption of mandates
+   * @param setupCodes setup codes for the first administrator (002)
+   * @param provisioning roles as emergency path (002)
    * @param events security events
    * @param clock time source
    */
   MaintenanceOperations(
       SessionTermination sessions,
       MandateKeyMaintenance keys,
+      SetupCodes setupCodes,
+      AccountProvisioning provisioning,
       SecurityEventLog events,
       Clock clock) {
     this.sessions = sessions;
     this.keys = keys;
+    this.setupCodes = setupCodes;
+    this.provisioning = provisioning;
     this.events = events;
     this.clock = clock;
   }
@@ -84,7 +95,33 @@ public class MaintenanceOperations {
             + " Protokolleinträge; übersprungen (bitte wiederholen): "
             + report.skipped();
       }
+      case SETUP_CODE -> {
+        // The value is only in the answer printed on the console of the tool, never logged.
+        String code = setupCodes.create();
+        LOG.info("maintenance_setup_code_created");
+        yield "Einrichtungscode (24 Stunden gültig, wird nur jetzt angezeigt): " + code;
+      }
+      case ADMIN_GRANT -> {
+        provisioning.grantRole(user(command), AccountRole.ADMINISTRATOR);
+        LOG.info("maintenance_role_granted role=ADMINISTRATOR");
+        yield "Rolle Administrator vergeben.";
+      }
+      case ADMIN_REVOKE -> {
+        provisioning.revokeRole(user(command), AccountRole.ADMINISTRATOR);
+        LOG.info("maintenance_role_revoked role=ADMINISTRATOR");
+        yield "Rolle Administrator entzogen.";
+      }
     };
+  }
+
+  /**
+   * Returns the user name of a command with {@code --user}.
+   *
+   * @param command the command
+   * @return the user name
+   */
+  private static String user(MaintenanceCommand command) {
+    return command.user() == null ? "" : command.user();
   }
 
   /**

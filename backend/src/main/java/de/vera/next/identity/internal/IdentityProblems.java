@@ -14,7 +14,7 @@ import org.springframework.http.ResponseEntity;
  * Problem answers of the login in the format of contracts/openapi.yaml: status, code and
  * correlation ID, never input values. Login failures always use the same code (FR-002).
  */
-final class IdentityProblems {
+public final class IdentityProblems {
 
   /** Not instantiable; static helpers only. */
   private IdentityProblems() {}
@@ -26,7 +26,7 @@ final class IdentityProblems {
    * @param code the problem code
    * @return the answer
    */
-  static ResponseEntity<Map<String, Object>> answer(HttpStatus status, String code) {
+  public static ResponseEntity<Map<String, Object>> answer(HttpStatus status, String code) {
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("status", status.value());
     body.put("code", code);

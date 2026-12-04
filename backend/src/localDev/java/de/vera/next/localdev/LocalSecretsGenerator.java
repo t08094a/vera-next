@@ -15,23 +15,29 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Writes the local {@code .env} file with fresh random secrets for development (research R17).
  *
  * <p>The file holds the database passwords for Docker Compose, a Tink keyset for the
- * application-side encryption and the start password of the local test accounts. It must never be
- * committed ({@code .gitignore}) and is only meant for invented test data (FR-030).
+ * application-side encryption, the key for invitation codes (feature 002, research R5) and the
+ * start password of the local test accounts. It must never be committed ({@code .gitignore}) and is
+ * only meant for invented test data (FR-030).
  *
  * <p>Security assumptions: the developer machine is trusted; the file is created with owner-only
  * permissions where the file system supports POSIX permissions. An existing file is kept unless
- * {@code --overwrite} is given, because replacing the keyset makes existing local data unreadable.
+ * {@code --overwrite} is given, because replacing the keyset makes existing local data unreadable;
+ * variables added by later features are appended to it.
  */
 public final class LocalSecretsGenerator {
 
   /** Random bytes per generated password; 24 bytes give 192 bits, above the 128 of FR-057. */
   private static final int PASSWORD_BYTES = 24;
+
+  /** Random bytes of the key for invitation codes: 256 bits (research R5). */
+  private static final int INVITATION_KEY_BYTES = 32;
 
   /** Origin of the local application; passkeys are bound to it. */
   private static final String LOCAL_ORIGIN = "http://localhost:8080";
@@ -55,8 +61,12 @@ public final class LocalSecretsGenerator {
     Path target = Path.of(args[0]);
     boolean overwrite = "--overwrite".equals(args[1]);
     if (Files.exists(target) && !overwrite) {
+      int appended = appendMissing(target, generate());
       System.out.println(
-          target + " exists and is kept. Use -Poverwrite to replace it (local data is lost).");
+          target
+              + " exists and is kept"
+              + (appended > 0 ? ", " + appended + " new variable(s) appended" : "")
+              + ". Use -Poverwrite to replace it (local data is lost).");
       return;
     }
     write(target, generate());
@@ -75,9 +85,53 @@ public final class LocalSecretsGenerator {
     values.put("MONGO_APP_PASSWORD", randomPassword());
     values.put("MONGO_MAINTENANCE_PASSWORD", randomPassword());
     values.put("VERA_ENCRYPTION_KEYSET", newKeyset());
+    values.put("VERA_INVITATION_KEY", randomKey(INVITATION_KEY_BYTES));
     values.put("VERA_SEED_START_PASSWORD", randomPassword());
     values.put("VERA_PUBLIC_ORIGIN", LOCAL_ORIGIN);
     return values;
+  }
+
+  /**
+   * Appends the variables the file does not contain yet, keeping all existing values.
+   *
+   * @param target the existing file
+   * @param values freshly generated values
+   * @return the number of appended variables
+   * @throws IOException if the file cannot be read or written
+   */
+  static int appendMissing(Path target, Map<String, String> values) throws IOException {
+    List<String> lines = Files.readAllLines(target, StandardCharsets.UTF_8);
+    StringBuilder addition = new StringBuilder();
+    int appended = 0;
+    for (Map.Entry<String, String> entry : values.entrySet()) {
+      String prefix = entry.getKey() + "=";
+      if (lines.stream().noneMatch(line -> line.startsWith(prefix))) {
+        addition.append(prefix).append(entry.getValue()).append('\n');
+        appended++;
+      }
+    }
+    if (appended > 0) {
+      String existing = Files.readString(target, StandardCharsets.UTF_8);
+      if (!existing.isEmpty() && !existing.endsWith("\n")) {
+        // A hand-edited file without final line break: the first new line must not join its last.
+        addition.insert(0, '\n');
+      }
+      Files.writeString(
+          target, addition.toString(), StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+    }
+    return appended;
+  }
+
+  /**
+   * Returns a random key in standard Base64.
+   *
+   * @param bytes the number of random bytes
+   * @return the key
+   */
+  private static String randomKey(int bytes) {
+    byte[] key = new byte[bytes];
+    RANDOM.nextBytes(key);
+    return Base64.getEncoder().encodeToString(key);
   }
 
   /**

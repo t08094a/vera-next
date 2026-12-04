@@ -40,6 +40,8 @@ class LoginIT extends IdentityIntegrationTest {
     JsonNode state = browser.state();
     assertThat(state.path("step").asString()).isEqualTo("AUTHENTICATED");
     assertThat(state.path("username").asString()).isEqualTo(username);
+    assertThat(state.path("roles").get(0).asString()).isEqualTo("TRUSTED_PERSON");
+    assertThat(state.path("roles").size()).isEqualTo(1);
     assertThat(state.path("previousLogin").path("at").isString()).isTrue();
     assertThat(state.path("previousLogin").path("failedAttemptsSince").asInt()).isEqualTo(1);
     assertThat(account(username).getInteger("failedSinceLastLogin")).isZero();

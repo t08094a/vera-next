@@ -26,9 +26,14 @@ export const OWN_PASSWORD = 'ein eigenes langes Passwort für die Tests';
  *
  * @param page the page
  * @param username the seeded account
+ * @param home heading of the start page after the login; administrators start at "Freigaben"
  * @returns the recovery codes of the setup and the virtual authenticator
  */
-export async function loggedInAs(page: Page, username: string): Promise<Setup> {
+export async function loggedInAs(
+  page: Page,
+  username: string,
+  home = 'Meine Mandate',
+): Promise<Setup> {
   expect(START_PASSWORD, 'E2E_START_PASSWORD must be set').not.toBe('');
   const passkey = await addVirtualPasskey(page);
   await page.goto('/anmelden');
@@ -44,7 +49,7 @@ export async function loggedInAs(page: Page, username: string): Promise<Setup> {
   );
   await page.getByLabel('Ich habe die Ersatzcodes sicher aufbewahrt.').check();
   await page.getByRole('button', { name: 'Weiter' }).click();
-  await expect(page.getByRole('heading', { name: 'Meine Mandate' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: home })).toBeVisible();
   return { codes, passkey };
 }
 
@@ -124,4 +129,17 @@ export async function createMandate(
     },
     [name, harvestValue] as const,
   );
+}
+
+/**
+ * Logs in again on the current page with password and passkey before a change that creates
+ * access (002 FR-001, FR-016, FR-023); the page shows the form "Erneut anmelden".
+ *
+ * @param page the page
+ */
+export async function renewOnPage(page: Page): Promise<void> {
+  await page.getByLabel('Passwort', { exact: true }).fill(OWN_PASSWORD);
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Mit Passkey bestätigen' }).click();
+  await expect(page.getByText(/Erneut angemeldet bis/)).toBeVisible();
 }

@@ -24,7 +24,14 @@ class FrontendRoutes {
     "/mandate/neu",
     "/mandate/{id}",
     "/mandate/{id}/bearbeiten",
-    "/konto"
+    "/konto",
+    "/konto-anlegen",
+    "/konto-anlegen/passwort",
+    "/konto-anlegen/passkey",
+    "/freigabe-ausstehend",
+    "/verwaltung/einladungen",
+    "/verwaltung/freigaben",
+    "/verwaltung/konten"
   })
   String route() {
     return "forward:/index.html";

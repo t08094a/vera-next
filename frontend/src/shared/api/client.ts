@@ -65,6 +65,9 @@ export class ApiProblem extends Error {
   /** Mandate a conflict refers to, for example with `ALREADY_CREATED`. */
   readonly mandateId: string | undefined;
 
+  /** Seconds to wait from header `Retry-After`, for example after too many codes (002 FR-010). */
+  retryAfterSeconds: number | undefined;
+
   /**
    * Creates the error.
    *
@@ -88,6 +91,7 @@ export class ApiProblem extends Error {
     this.correlationId = correlationId;
     this.fieldErrors = fieldErrors;
     this.mandateId = mandateId;
+    this.retryAfterSeconds = undefined;
   }
 }
 
@@ -105,6 +109,19 @@ export const navigation = {
   /** Leaves the application state completely and opens the login page. */
   toLogin(): void {
     window.location.assign('/anmelden');
+  },
+  /**
+   * Leaves the application state and opens the start of the account creation (002); a full
+   * navigation, so no page of the ended account creation redirects first.
+   *
+   * @param ended whether the account creation ended because of its deadline or code
+   */
+  toRegistration(ended: boolean): void {
+    window.location.assign(ended ? '/konto-anlegen?beendet=1' : '/konto-anlegen');
+  },
+  /** Opens the invitation codes after the first setup (002 US5), with a full navigation. */
+  toFirstSetupDone(): void {
+    window.location.assign('/verwaltung/einladungen?ersteinrichtung=1');
   },
 };
 
@@ -187,13 +204,16 @@ async function problemOf(response: Response): Promise<ApiProblem> {
     return new ApiProblem(response.status, 'UNEXPECTED_RESPONSE', undefined, []);
   }
   const body = (await response.json()) as ProblemBody;
-  return new ApiProblem(
+  const problem = new ApiProblem(
     response.status,
     typeof body.code === 'string' ? body.code : 'UNEXPECTED_RESPONSE',
     typeof body.correlationId === 'string' ? body.correlationId : undefined,
     fieldErrorsOf(body.errors),
     typeof body.mandateId === 'string' ? body.mandateId : undefined,
   );
+  const retryAfter = Number.parseInt(response.headers.get('Retry-After') ?? '', 10);
+  problem.retryAfterSeconds = Number.isFinite(retryAfter) ? retryAfter : undefined;
+  return problem;
 }
 
 /**

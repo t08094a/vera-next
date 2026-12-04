@@ -1,6 +1,6 @@
 package de.vera.next.identity.internal;
 
-import de.vera.next.shared.Authorities;
+import de.vera.next.identity.AccountRole;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -43,8 +43,14 @@ class AccountUserDetails implements UserDetailsService {
     }
     return User.withUsername(username)
         .password(NO_PASSWORD)
-        .authorities(Authorities.TRUSTED_PERSON_ROLE)
-        .disabled(account.status() != AccountStatus.ACTIVE)
+        .authorities(
+            account.effectiveRoles().stream()
+                .map(AccountRole::authority)
+                .toList()
+                .toArray(String[]::new))
+        .disabled(
+            account.status() != AccountStatus.ACTIVE
+                && account.status() != AccountStatus.PENDING_APPROVAL)
         .build();
   }
 }

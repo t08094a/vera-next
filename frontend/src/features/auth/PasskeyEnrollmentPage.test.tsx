@@ -5,6 +5,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { navigation } from '../../shared/api/client';
 import { renderPage, stubServer } from '../../test/session';
 import { NO_PASSKEY_SUPPORT } from './messages';
 import { groupRecoveryCode, PasskeyEnrollmentPage } from './PasskeyEnrollmentPage';
@@ -126,5 +127,36 @@ describe('PasskeyEnrollmentPage', () => {
 
   it('gruppiert Codes in Vierergruppen', () => {
     expect(groupRecoveryCode('ABCDEFGHIJ')).toBe('ABCD EFGH IJ');
+  });
+
+  it('leitet nur nach der Ersteinrichtung mit Code zu den Einladungscodes', async () => {
+    const toFirstSetupDone = vi
+      .spyOn(navigation, 'toFirstSetupDone')
+      .mockImplementation(() => undefined);
+    vi.spyOn(webauthn, 'supportsPasskeys').mockReturnValue(true);
+    vi.spyOn(webauthn, 'registerPasskey').mockResolvedValue(undefined);
+    stubServer({
+      'GET /api/auth/session': {
+        status: 200,
+        body: { step: 'PASSKEY_ENROLLMENT', username: 'admin.a', roles: [] },
+      },
+      'POST /api/auth/recovery-codes': { status: 200, body: { recoveryCodes: CODES } },
+      'POST /api/auth/recovery-codes/acknowledge': {
+        status: 200,
+        body: { step: 'AUTHENTICATED', username: 'admin.a', roles: ['ADMINISTRATOR'] },
+      },
+    });
+
+    await renderPage(<PasskeyEnrollmentPage />, 'Passkey registrieren');
+    await userEvent.click(screen.getByRole('button', { name: 'Passkey registrieren' }));
+    await userEvent.click(
+      await screen.findByLabelText('Ich habe die Ersatzcodes sicher aufbewahrt.'),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+    expect(toFirstSetupDone).not.toHaveBeenCalled();
   });
 });

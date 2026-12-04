@@ -19,8 +19,9 @@ import org.springframework.util.ClassUtils;
  *
  * <p>Without profile {@code local} (or {@code test} for the automated tests) the application only
  * starts if the database connection uses TLS, the database login does not use a password, an
- * encryption keyset is configured and no development code from source set {@code localDev} is on
- * the class path. All findings are reported together; the message never contains secrets.
+ * encryption keyset and a key for invitation codes are configured and no development code from
+ * source set {@code localDev} is on the class path. All findings are reported together; the message
+ * never contains secrets.
  *
  * <p>Security assumption: profiles {@code local} and {@code test} are never activated in
  * production; the image target {@code production} contains no configuration that sets them.
@@ -90,6 +91,7 @@ public class StartupSafetyChecks implements InitializingBean {
     List<String> findings = new ArrayList<>();
     checkDatabase(findings);
     checkKeyset(findings);
+    checkInvitationKey(findings);
     if (classPresent.test(DEVELOPMENT_MARKER)) {
       findings.add("classes of source set localDev are present; use the production artifact");
     }
@@ -135,6 +137,18 @@ public class StartupSafetyChecks implements InitializingBean {
     if (isBlank(environment.getProperty("vera.encryption.keyset"))
         && isBlank(environment.getProperty("vera.encryption.keyset-location"))) {
       findings.add("an encryption keyset must be configured (VERA_ENCRYPTION_KEYSET)");
+    }
+  }
+
+  /**
+   * Checks that a key for invitation codes is configured (002 research R5); its length is checked
+   * when the settings of the login are bound.
+   *
+   * @param findings collected findings
+   */
+  private void checkInvitationKey(List<String> findings) {
+    if (isBlank(environment.getProperty("vera.identity.invitation-key"))) {
+      findings.add("a key for invitation codes must be configured (VERA_INVITATION_KEY)");
     }
   }
 

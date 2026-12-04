@@ -15,6 +15,15 @@ public enum LoginStep {
   /** Password accepted; passkey or recovery code is missing. */
   SECOND_FACTOR,
 
-  /** Both factors; mandate functions are available. */
+  /** Account creation: code redeemed, the own password is missing (002 research R7). */
+  REGISTRATION_PASSWORD,
+
+  /** Account creation: password set, passkey and recovery codes are missing. */
+  REGISTRATION_PASSKEY,
+
+  /** Both factors, but the account waits for the approval of an administrator (002 FR-014). */
+  AWAITING_APPROVAL,
+
+  /** Both factors and an approved account; the roles decide about mandates and administration. */
   AUTHENTICATED
 }

@@ -15,6 +15,7 @@ import de.vera.next.shared.UserId;
 import de.vera.next.support.MongoTestSupport;
 import de.vera.next.support.TestClock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,11 +65,14 @@ class UsageLimiterIT {
     MongoTestSupport.registerApplicationConnection(registry);
   }
 
-  /** Starts each test on 29 November 2026, 10:00 in Berlin, with an empty database. */
+  /**
+   * Starts each test on 29 November 2030, 10:00 in Berlin (after the real time, so TTL does not
+   * remove counters), with an empty database.
+   */
   @BeforeEach
   void reset() {
     MongoTestSupport.resetDatabase();
-    clock.setBerlinTime(LocalDateTime.of(2026, 11, 29, 10, 0));
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 29, 10, 0));
   }
 
   /** Ten manual creations per calendar day; the eleventh is rejected and recorded. */
@@ -84,6 +88,24 @@ class UsageLimiterIT {
             argThat(event ->
                 event.type() == SecurityEventType.USAGE_LIMIT_EXCEEDED
                     && user.equals(event.userId())));
+  }
+
+  /**
+   * Ten invitation codes per administrator and calendar day in Berlin, revoked ones included (002
+   * FR-007); the next day counts anew. Runs after the real date, because the TTL monitor of the
+   * database removes counters by real time.
+   */
+  @Test
+  @DisplayName("10 Einladungscodes je Kalendertag, der 11. abgewiesen, am Folgetag wieder möglich")
+  void limitsInvitationCodesPerCalendarDay() {
+    clock.setBerlinTime(LocalDateTime.of(2030, 3, 4, 23, 30));
+    consumeCommitted(UsageKind.INVITATION_CREATE, 10);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.INVITATION_CREATE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+
+    clock.setBerlinTime(LocalDateTime.of(2030, 3, 5, 0, 1));
+    consumeCommitted(UsageKind.INVITATION_CREATE, 1);
   }
 
   /** Twenty changes per calendar day. */
@@ -114,10 +136,10 @@ class UsageLimiterIT {
   @Test
   @DisplayName("Kalendertag Europe/Berlin")
   void usesBerlinCalendarDay() {
-    clock.setBerlinTime(LocalDateTime.of(2026, 11, 29, 23, 59));
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 29, 23, 59));
     consumeCommitted(UsageKind.MANDATE_CREATE, 10);
 
-    clock.setBerlinTime(LocalDateTime.of(2026, 11, 30, 0, 1));
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 30, 0, 1));
     consumeCommitted(UsageKind.MANDATE_CREATE, 10);
 
     assertThatThrownBy(() -> consumeCommitted(UsageKind.MANDATE_CREATE, 1))
@@ -238,7 +260,37 @@ class UsageLimiterIT {
     @Bean
     @Primary
     TestClock testClock() {
-      return TestClock.atBerlinTime(LocalDateTime.of(2026, 11, 29, 10, 0));
+      return TestClock.atBerlinTime(LocalDateTime.of(2030, 11, 29, 10, 0));
     }
+  }
+
+  /** A use given back after midnight is taken from the day it was counted on (review of PR #3). */
+  @Test
+  @DisplayName("Rückgabe nach Mitternacht trifft den Tag der Zählung")
+  void releasesTheCountedDay() {
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 29, 23, 59, 59));
+    Instant counted = limiter.consume(user, UsageKind.INVITATION_CREATE);
+    clock.advance(Duration.ofSeconds(2));
+    limiter.consume(user, UsageKind.INVITATION_CREATE);
+
+    limiter.release(user, UsageKind.INVITATION_CREATE, counted);
+
+    assertThat(count("2030-11-29")).isZero();
+    assertThat(count("2030-11-30")).isEqualTo(1);
+  }
+
+  /**
+   * Reads a daily counter of the invitation codes.
+   *
+   * @param day the calendar day
+   * @return the count, 0 without counter
+   */
+  private int count(String day) {
+    Document counter =
+        mongo
+            .getCollection("usage_limits")
+            .find(new Document("_id", user + ":INVITATION_CREATE:" + day))
+            .first();
+    return counter == null ? 0 : counter.get("count", Number.class).intValue();
   }
 }

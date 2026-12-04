@@ -4,6 +4,7 @@
  * A real form, so password managers can fill it; pasting is allowed. The password is sent
  * exactly as entered. Every failure shows the same neutral message.
  */
+import { Link } from 'react-router';
 import { useState, type SyntheticEvent } from 'react';
 import { apiRequest } from '../../shared/api/client';
 import { useSession } from '../../app/SessionContext';
@@ -79,6 +80,9 @@ export function LoginPage(): React.JSX.Element {
       <p className="hint">
         Für die Anmeldung setzt diese Anwendung technisch notwendige Cookies, darunter ein Cookie,
         an dem sie dieses Gerät wiedererkennt.
+      </p>
+      <p>
+        Noch kein Konto? <Link to="/konto-anlegen">Konto mit Einladungscode anlegen</Link>
       </p>
     </form>
   );

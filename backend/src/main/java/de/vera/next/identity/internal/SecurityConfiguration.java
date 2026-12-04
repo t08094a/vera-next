@@ -6,6 +6,8 @@ import de.vera.next.identity.internal.webauthn.SessionPasskeyCeremonies;
 import de.vera.next.shared.Authorities;
 import jakarta.servlet.Filter;
 import java.time.Clock;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -51,7 +53,11 @@ import org.springframework.security.web.webauthn.management.Webauthn4JRelyingPar
     authorities = {Authorities.PASSWORD_FACTOR, Authorities.PASSKEY_FACTOR})
 class SecurityConfiguration {
 
-  /** Frontend routes of contracts/ui.md and the built assets. */
+  /** Steps of a complete login, approved or waiting for approval (002 FR-014). */
+  static final Set<LoginStep> LOGGED_IN =
+      EnumSet.of(LoginStep.AUTHENTICATED, LoginStep.AWAITING_APPROVAL);
+
+  /** Frontend routes of contracts/ui.md (001 and 002) and the built assets. */
   private static final String[] PAGES = {
     "/",
     "/index.html",
@@ -62,7 +68,12 @@ class SecurityConfiguration {
     "/erstanmeldung/**",
     "/mandate",
     "/mandate/**",
-    "/konto"
+    "/konto",
+    "/konto-anlegen",
+    "/konto-anlegen/**",
+    "/freigabe-ausstehend",
+    "/verwaltung",
+    "/verwaltung/**"
   };
 
   /**
@@ -151,13 +162,20 @@ class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout")
                 .permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/registration/invitation")
+                .access(steps(steps, LoginStep.ANONYMOUS))
+                .requestMatchers(HttpMethod.POST, "/api/registration/password")
+                .access(steps(steps, LoginStep.REGISTRATION_PASSWORD))
+                .requestMatchers(HttpMethod.DELETE, "/api/registration")
+                .access(
+                    steps(steps, LoginStep.REGISTRATION_PASSWORD, LoginStep.REGISTRATION_PASSKEY))
                 .requestMatchers(HttpMethod.POST, "/api/auth/initial-password")
-                .access(step(steps, LoginStep.PASSWORD_CHANGE))
+                .access(steps(steps, LoginStep.PASSWORD_CHANGE))
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/recovery-codes",
                     "/api/auth/recovery-codes/acknowledge")
-                .access(step(steps, LoginStep.PASSKEY_ENROLLMENT))
+                .access(steps(steps, LoginStep.PASSKEY_ENROLLMENT, LoginStep.REGISTRATION_PASSKEY))
                 .requestMatchers(
                     HttpMethod.POST, "/webauthn/register/options", "/webauthn/register")
                 .access(enrollmentOrReauthenticated(steps, clock))
@@ -167,8 +185,12 @@ class SecurityConfiguration {
                     "/webauthn/authenticate/options",
                     "/login/webauthn")
                 .access(secondFactorOrReauthentication(steps, clock))
+                .requestMatchers("/api/account/**")
+                .access(steps(steps, LoginStep.AUTHENTICATED, LoginStep.AWAITING_APPROVAL))
+                .requestMatchers("/api/admin/**")
+                .access(authenticatedWithRole(steps, Authorities.ADMINISTRATOR_ROLE))
                 .requestMatchers("/api/**")
-                .access(authenticatedTrustedPerson(steps))
+                .access(authenticatedWithRole(steps, Authorities.TRUSTED_PERSON_ROLE))
                 .requestMatchers(HttpMethod.GET, PAGES)
                 .permitAll()
                 .anyRequest()
@@ -209,15 +231,18 @@ class SecurityConfiguration {
   }
 
   /**
-   * Rule: the session is in the given login step.
+   * Rule: the session is in one of the given login steps; a running account creation counts as step
+   * (002 research R7).
    *
    * @param steps the login steps
-   * @param step the required step
+   * @param allowed the allowed steps
    * @return the rule
    */
-  private static AuthorizationManager<RequestAuthorizationContext> step(
-      LoginSteps steps, LoginStep step) {
-    return (authentication, context) -> decide(steps.step(authentication.get()) == step);
+  private static AuthorizationManager<RequestAuthorizationContext> steps(
+      LoginSteps steps, LoginStep... allowed) {
+    Set<LoginStep> set = EnumSet.copyOf(Arrays.asList(allowed));
+    return (authentication, context) ->
+        decide(set.contains(steps.step(current(authentication), context.getRequest())));
   }
 
   /**
@@ -233,7 +258,7 @@ class SecurityConfiguration {
       LoginStep step = steps.step(current(authentication));
       return decide(
           step == LoginStep.SECOND_FACTOR
-              || (step == LoginStep.AUTHENTICATED
+              || (LOGGED_IN.contains(step)
                   && Reauthentication.pending(context.getRequest(), clock.instant())));
     };
   }
@@ -252,24 +277,27 @@ class SecurityConfiguration {
       LoginStep step = steps.step(current(authentication));
       return decide(
           step == LoginStep.PASSKEY_ENROLLMENT
-              || (step == LoginStep.AUTHENTICATED
+              || step == LoginStep.REGISTRATION_PASSKEY
+              || (LOGGED_IN.contains(step)
                   && Reauthentication.valid(context.getRequest(), clock.instant())));
     };
   }
 
   /**
-   * Rule: role of a trusted person and both factors (contracts/modules.md).
+   * Rule: an approved account with both factors and the given role (contracts/modules.md; 002
+   * FR-020, FR-023). Roles come from the account at every request (SessionPolicyFilter).
    *
    * @param steps the login steps
+   * @param role the required role authority
    * @return the rule
    */
-  private static AuthorizationManager<RequestAuthorizationContext> authenticatedTrustedPerson(
-      LoginSteps steps) {
+  private static AuthorizationManager<RequestAuthorizationContext> authenticatedWithRole(
+      LoginSteps steps, String role) {
     return (authentication, context) -> {
       Authentication current = current(authentication);
       return decide(
           steps.step(current) == LoginStep.AUTHENTICATED
-              && LoginSteps.factors(current).contains(Authorities.TRUSTED_PERSON_ROLE));
+              && LoginSteps.factors(current).contains(role));
     };
   }
 

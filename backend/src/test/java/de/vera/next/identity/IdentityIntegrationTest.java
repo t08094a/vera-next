@@ -90,6 +90,45 @@ abstract class IdentityIntegrationTest {
   }
 
   /**
+   * Creates an active administrator and logs it in; it has only the role of an administrator.
+   *
+   * @param passkey the passkey to register
+   * @return the logged in administrator
+   * @throws Exception if a request fails
+   */
+  protected Administrator administrator(SoftwarePasskey passkey) throws Exception {
+    String username = activeAccount(passkey);
+    provisioning.grantRole(username, AccountRole.ADMINISTRATOR);
+    provisioning.revokeRole(username, AccountRole.TRUSTED_PERSON);
+    LoginBrowser browser = new LoginBrowser(mvc);
+    org.assertj.core.api.Assertions.assertThat(
+            browser.login(username, IdentityTestSupport.OWN_PASSWORD))
+        .isEqualTo(200);
+    org.assertj.core.api.Assertions.assertThat(browser.loginWithPasskey(passkey, true, false))
+        .isEqualTo(200);
+    return new Administrator(username, browser, passkey);
+  }
+
+  /**
+   * A logged in administrator.
+   *
+   * @param username the user name
+   * @param browser the logged in browser
+   * @param passkey the registered passkey
+   */
+  protected record Administrator(String username, LoginBrowser browser, SoftwarePasskey passkey) {
+
+    /**
+     * Renews the login with both factors.
+     *
+     * @throws Exception if a request fails
+     */
+    public void reauthenticate() throws Exception {
+      browser.reauthenticate(IdentityTestSupport.OWN_PASSWORD, passkey);
+    }
+  }
+
+  /**
    * Counts stored security events of a type.
    *
    * @param type the event type

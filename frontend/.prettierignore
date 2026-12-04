@@ -5,3 +5,6 @@ playwright-report/
 test-results/
 package-lock.json
 src/shared/api/schema.d.ts
+
+# Approved text, kept verbatim (002 FR-025, P-16)
+src/features/registration/privacyNotice.md

@@ -3,14 +3,19 @@ package de.vera.next.identity.internal;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import com.mongodb.client.result.UpdateResult;
+import de.vera.next.identity.AccountRole;
 import de.vera.next.shared.UserId;
 import java.time.Instant;
 import java.util.Date;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -45,17 +50,20 @@ public class AccountRepository {
    *
    * @param account the account
    */
-  void insert(Account account) {
+  public void insert(Account account) {
     Document document =
         new Document("_id", account.id().value())
             .append("username", account.username())
-            .append("role", Account.ROLE)
+            .append("roles", account.roles().stream().map(Enum::name).sorted().toList())
             .append("status", account.status().name())
             .append("passwordHash", account.passwordHash())
             .append("webAuthnUserHandle", new Binary(account.webAuthnUserHandle()))
             .append("failedSinceLastLogin", 0);
     if (account.setupDeadline() != null) {
       document.append("setupDeadline", Date.from(account.setupDeadline()));
+    }
+    if (account.registrationExpiresAt() != null) {
+      document.append("registrationExpiresAt", Date.from(account.registrationExpiresAt()));
     }
     mongo.insert(document, COLLECTION);
   }
@@ -112,16 +120,20 @@ public class AccountRepository {
   }
 
   /**
-   * Replaces the password of an active account (FR-049).
+   * Replaces the password of an active account or of one waiting for approval (FR-049; 002 FR-014).
    *
    * @param id the account
    * @param passwordHash the Argon2id hash of the new password
-   * @return true if changed, false if the account is not active
+   * @return true if changed, false if the account is neither active nor waiting for approval
    */
   boolean changePassword(UserId id, String passwordHash) {
     return changed(
         mongo.updateFirst(
-            Query.query(where("_id").is(id.value()).and("status").is(AccountStatus.ACTIVE.name())),
+            Query.query(
+                where("_id")
+                    .is(id.value())
+                    .and("status")
+                    .in(AccountStatus.ACTIVE.name(), AccountStatus.PENDING_APPROVAL.name())),
             new Update().set("passwordHash", passwordHash),
             COLLECTION));
   }
@@ -208,6 +220,255 @@ public class AccountRepository {
   }
 
   /**
+   * Moves the end of a running account creation and of its passkeys (002 FR-012).
+   *
+   * @param id the provisional record
+   * @param until the new end
+   */
+  public void extendRegistration(UserId id, Instant until) {
+    Account account = findById(id);
+    if (account == null || account.status() != AccountStatus.REGISTERING) {
+      return;
+    }
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value()).and("status").is(AccountStatus.REGISTERING.name())),
+        new Update().set("registrationExpiresAt", Date.from(until)),
+        COLLECTION);
+    mongo.updateMulti(
+        Query.query(
+            where("userHandle")
+                .is(new Binary(account.webAuthnUserHandle()))
+                .and("pendingUntil")
+                .exists(true)),
+        new Update().set("pendingUntil", Date.from(until)),
+        "passkeys");
+  }
+
+  /**
+   * Completes an account creation inside the running transaction: the provisional record becomes an
+   * account with the given status and roles, its passkeys stay (002 FR-012, FR-013, FR-027).
+   *
+   * @param id the provisional record
+   * @param invitationId the used code
+   * @param status {@code PENDING_APPROVAL}, or {@code ACTIVE} for the first administrator
+   * @param roles the roles of the account
+   * @param now the current time
+   * @return true if the record was still running
+   */
+  public boolean completeRegistration(
+      UserId id,
+      java.util.UUID invitationId,
+      AccountStatus status,
+      Set<AccountRole> roles,
+      Instant now) {
+    Account account = findById(id);
+    boolean changed =
+        changed(
+            mongo.updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(id.value())
+                        .and("status")
+                        .is(AccountStatus.REGISTERING.name())
+                        .and("registrationExpiresAt")
+                        .gt(Date.from(now))),
+                new Update()
+                    .set("status", status.name())
+                    .set("roles", roles.stream().map(Enum::name).sorted().toList())
+                    .set("registeredAt", Date.from(now))
+                    .set("invitationId", invitationId)
+                    .unset("registrationExpiresAt"),
+                COLLECTION));
+    if (changed && account != null) {
+      mongo.updateMulti(
+          Query.query(where("userHandle").is(new Binary(account.webAuthnUserHandle()))),
+          new Update().unset("pendingUntil"),
+          "passkeys");
+    }
+    return changed;
+  }
+
+  /**
+   * Ends a running account creation at once: removes password, recovery codes and passkeys and lets
+   * the database remove the rest by its TTL index (002 FR-012, research R4; the application never
+   * removes accounts).
+   *
+   * @param id the provisional record
+   * @param now the current time
+   */
+  public void abandonRegistration(UserId id, Instant now) {
+    Account account = findById(id);
+    if (account == null || account.status() != AccountStatus.REGISTERING) {
+      return;
+    }
+    mongo.remove(
+        Query.query(where("userHandle").is(new Binary(account.webAuthnUserHandle()))), "passkeys");
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value()).and("status").is(AccountStatus.REGISTERING.name())),
+        new Update()
+            .unset("passwordHash")
+            .unset("recoveryCodes")
+            .set("registrationExpiresAt", Date.from(now)),
+        COLLECTION);
+  }
+
+  /**
+   * An account waiting for approval (002 FR-015).
+   *
+   * @param id the account
+   * @param username its user name
+   * @param registeredAt end of its account creation
+   */
+  public record PendingEntry(UserId id, String username, Instant registeredAt) {}
+
+  /**
+   * Lists the accounts waiting for approval, oldest first.
+   *
+   * @return the accounts
+   */
+  public List<PendingEntry> listPending() {
+    return mongo
+        .find(
+            Query.query(where("status").is(AccountStatus.PENDING_APPROVAL.name()))
+                .with(Sort.by(Sort.Direction.ASC, "registeredAt")),
+            Document.class,
+            COLLECTION)
+        .stream()
+        .map(document ->
+            new PendingEntry(
+                UserId.of(document.get("_id", UUID.class)),
+                document.getString("username"),
+                document.getDate("registeredAt").toInstant()))
+        .toList();
+  }
+
+  /**
+   * Lists the approved accounts, by user name (002 FR-023).
+   *
+   * @return the accounts
+   */
+  public List<Account> listActive() {
+    return mongo
+        .find(
+            Query.query(where("status").is(AccountStatus.ACTIVE.name()))
+                .with(Sort.by(Sort.Direction.ASC, "username")),
+            Document.class,
+            COLLECTION)
+        .stream()
+        .map(AccountRepository::account)
+        .toList();
+  }
+
+  /**
+   * Lists the accounts that waited for approval at least until the given time (002 FR-018).
+   *
+   * @param registeredUntil latest end of the account creation
+   * @return the accounts
+   */
+  public List<PendingEntry> listPendingSince(Instant registeredUntil) {
+    return listPending().stream()
+        .filter(entry -> !entry.registeredAt().isAfter(registeredUntil))
+        .toList();
+  }
+
+  /**
+   * Approves a pending account (002 FR-016).
+   *
+   * @param id the account
+   * @param by the administrator
+   * @param now the current time
+   * @return true if the account was still pending
+   */
+  public boolean approve(UserId id, UserId by, Instant now) {
+    return changed(
+        mongo.updateFirst(
+            Query.query(
+                where("_id")
+                    .is(id.value())
+                    .and("status")
+                    .is(AccountStatus.PENDING_APPROVAL.name())),
+            new Update()
+                .set("status", AccountStatus.ACTIVE.name())
+                .set("approvedAt", Date.from(now))
+                .set("approvedBy", by.value()),
+            COLLECTION));
+  }
+
+  /**
+   * Rejects a pending account and removes its access data at once (002 FR-017).
+   *
+   * @param id the account
+   * @param by the administrator, or null for the automatic rejection
+   * @param now the current time
+   * @param purgeAt time from which only the blocked user name remains
+   * @return true if the account was still pending
+   */
+  public boolean reject(UserId id, @Nullable UserId by, Instant now, Instant purgeAt) {
+    Account account = findById(id);
+    boolean changed =
+        changed(
+            mongo.updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(id.value())
+                        .and("status")
+                        .is(AccountStatus.PENDING_APPROVAL.name())),
+                new Update()
+                    .set("status", AccountStatus.REJECTED.name())
+                    .set("rejectedAt", Date.from(now))
+                    .set("rejectedBy", by == null ? "SYSTEM" : by.value())
+                    .set("purgeAt", Date.from(purgeAt))
+                    .unset("passwordHash")
+                    .unset("recoveryCodes"),
+                COLLECTION));
+    if (changed && account != null) {
+      mongo.remove(
+          Query.query(where("userHandle").is(new Binary(account.webAuthnUserHandle()))),
+          "passkeys");
+    }
+    return changed;
+  }
+
+  /**
+   * Removes everything but the blocked user name of rejected accounts after one month (002 FR-017).
+   * The random WebAuthn handle stays, because the unique index needs it; it has no personal
+   * reference.
+   *
+   * @param now the current time
+   * @return the number of purged accounts
+   */
+  public long purgeRejected(Instant now) {
+    Update purge = new Update();
+    for (String field :
+        List.of(
+            "passwordHash",
+            "recoveryCodes",
+            "roles",
+            "registeredAt",
+            "invitationId",
+            "rejectedAt",
+            "rejectedBy",
+            "purgeAt",
+            "approvedAt",
+            "approvedBy",
+            "lastLoginAt",
+            "failedSinceLastLogin",
+            "setupDeadline")) {
+      purge.unset(field);
+    }
+    return mongo
+        .updateMulti(
+            Query.query(
+                where("status")
+                    .is(AccountStatus.REJECTED.name())
+                    .and("purgeAt")
+                    .lte(Date.from(now))),
+            purge,
+            COLLECTION)
+        .getModifiedCount();
+  }
+
+  /**
    * Records a complete login for the hint after the next login (FR-053).
    *
    * @param id the account ID
@@ -252,17 +513,41 @@ public class AccountRepository {
   private static Account account(Document document) {
     Date deadline = document.getDate("setupDeadline");
     Date lastLogin = document.getDate("lastLoginAt");
+    Date registrationEnd = document.getDate("registrationExpiresAt");
     Integer failed = document.getInteger("failedSinceLastLogin");
+    Binary handle = document.get("webAuthnUserHandle", Binary.class);
     return new Account(
         UserId.of(document.get("_id", UUID.class)),
         document.getString("username"),
         AccountStatus.valueOf(document.getString("status")),
-        document.getString("passwordHash"),
+        Objects.requireNonNullElse(document.getString("passwordHash"), ""),
         deadline == null ? null : deadline.toInstant(),
-        document.get("webAuthnUserHandle", Binary.class).getData(),
+        handle == null ? new byte[0] : handle.getData(),
         document.get("recoveryCodes") != null,
         lastLogin == null ? null : lastLogin.toInstant(),
-        failed == null ? 0 : failed);
+        failed == null ? 0 : failed,
+        roles(document),
+        registrationEnd == null ? null : registrationEnd.toInstant());
+  }
+
+  /**
+   * Reads the roles; documents from before feature 002 still carry the single field {@code role}
+   * until {@link IdentityIndexes} has migrated them.
+   *
+   * @param document the stored account
+   * @return the roles
+   */
+  private static Set<AccountRole> roles(Document document) {
+    List<String> names = document.getList("roles", String.class);
+    if (names == null) {
+      String single = document.getString("role");
+      names = single == null ? List.of() : List.of(single);
+    }
+    Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
+    for (String name : names) {
+      roles.add(AccountRole.valueOf(name));
+    }
+    return roles;
   }
 
   /**

@@ -71,6 +71,15 @@ describe('AccountPage', () => {
     expect(screen.getByRole('button', { name: 'Passkey hinzufügen' })).toBeDisabled();
   });
 
+  it('behandelt eine abgelaufene erneute Anmeldung wie keine (Review 2026-12-04)', async () => {
+    stubServer(server('2000-01-01T00:00:00Z'));
+
+    await renderPage(<AccountPage />, 'Zugang verwalten');
+
+    expect(screen.getByRole('heading', { name: 'Erneut anmelden' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Passwort ändern' })).toBeDisabled();
+  });
+
   it('führt die erneute Anmeldung mit Passwort und Passkey durch', async () => {
     vi.spyOn(webauthn, 'loginWithPasskey').mockResolvedValue(undefined);
     const requests = stubServer({
@@ -95,7 +104,7 @@ describe('AccountPage', () => {
   });
 
   it('bietet für den letzten Passkey kein Entfernen', async () => {
-    stubServer(server('2026-11-29T09:05:00Z'));
+    stubServer(server('2099-01-01T09:05:00Z'));
 
     await renderPage(<AccountPage />, 'Zugang verwalten');
 
@@ -106,7 +115,7 @@ describe('AccountPage', () => {
 
   it('bietet nach dem Passwortwechsel „Andere Sitzungen beenden“ an', async () => {
     const requests = stubServer({
-      ...server('2026-11-29T09:05:00Z', [
+      ...server('2099-01-01T09:05:00Z', [
         PASSKEY,
         { ...PASSKEY, credentialId: 'cred-2', label: 'Handy' },
       ]),
@@ -148,7 +157,7 @@ describe('AccountPage', () => {
 
   it('zeigt neue Ersatzcodes einmal an', async () => {
     stubServer({
-      ...server('2026-11-29T09:05:00Z'),
+      ...server('2099-01-01T09:05:00Z'),
       'POST /api/account/recovery-codes': {
         status: 200,
         body: {

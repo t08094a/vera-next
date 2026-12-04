@@ -31,6 +31,11 @@ const collections = {
   known_devices: full,
   usage_limits: full,
   sessions: full,
+  // Feature 002: codes and counters are never removed by the application; TTL indexes remove
+  // ended codes and counters (data-model.md 002).
+  invitations: noRemove,
+  invitation_counter: noRemove,
+  invitation_attempts: noRemove,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

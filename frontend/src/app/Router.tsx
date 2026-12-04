@@ -1,17 +1,24 @@
 /**
- * Routes of contracts/ui.md and the redirect to the page of the current login step.
+ * Routes of contracts/ui.md (001 and 002) and the redirect to the page of the current login step.
  *
- * Every route belongs to exactly one login step. If the session is in another step, the browser
- * is sent to the page of that step; the server enforces the same rules (contracts/modules.md).
- * The pages themselves follow with the user stories; until then each route shows its title.
+ * Every route belongs to one or more login steps and, after a complete login, may need a role. If
+ * the session does not fit, the browser is sent to the home page of its step and roles; the
+ * server enforces the same rules (contracts/modules.md, 002 research R7). Pages that follow with
+ * later user stories show their title until then.
  */
 import { Navigate, type RouteObject } from 'react-router';
 import type { ReactNode } from 'react';
+import { AccountsPage } from '../features/admin/AccountsPage';
+import { ApprovalsPage } from '../features/admin/ApprovalsPage';
+import { InvitationsPage } from '../features/admin/InvitationsPage';
 import { AccountPage } from '../features/auth/AccountPage';
 import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PasskeyEnrollmentPage } from '../features/auth/PasskeyEnrollmentPage';
 import { SecondFactorPage } from '../features/auth/SecondFactorPage';
+import { AwaitingApprovalPage } from '../features/registration/AwaitingApprovalPage';
+import { RegistrationCodePage } from '../features/registration/RegistrationCodePage';
+import { RegistrationPasswordPage } from '../features/registration/RegistrationPasswordPage';
 import { MandateCreatePage } from '../features/mandates/MandateCreatePage';
 import { MandateDetailPage } from '../features/mandates/MandateDetailPage';
 import { MandateEditPage } from '../features/mandates/MandateEditPage';
@@ -22,81 +29,162 @@ import { useSession, type AuthState } from './SessionContext';
 /** Login step of the session. */
 type Step = AuthState['step'];
 
-/** Start page of each login step. */
+/** Role of an account. */
+type Role = NonNullable<AuthState['roles']>[number];
+
+/** Start page of each login step; a complete login without role of a trusted person differs. */
 export const HOME_BY_STEP: Readonly<Record<Step, string>> = {
   ANONYMOUS: '/anmelden',
   PASSWORD_CHANGE: '/erstanmeldung/passwort',
   PASSKEY_ENROLLMENT: '/erstanmeldung/passkey',
   SECOND_FACTOR: '/anmelden/zweiter-faktor',
+  REGISTRATION_PASSWORD: '/konto-anlegen/passwort',
+  REGISTRATION_PASSKEY: '/konto-anlegen/passkey',
+  AWAITING_APPROVAL: '/freigabe-ausstehend',
   AUTHENTICATED: '/mandate',
 };
+
+/** Start page of administrators without the role of a trusted person (002 contracts/ui.md). */
+const ADMINISTRATION_HOME = '/verwaltung/freigaben';
+
+/**
+ * Tells whether the session has a role.
+ *
+ * @param state the session state
+ * @param role the role
+ * @returns true if the account has the role
+ */
+export function hasRole(state: AuthState, role: Role): boolean {
+  return state.roles?.includes(role) ?? false;
+}
+
+/**
+ * Returns the start page of a session.
+ *
+ * @param state the session state
+ * @returns the path of its start page
+ */
+export function homeOf(state: AuthState): string {
+  if (state.step === 'AUTHENTICATED' && !hasRole(state, 'TRUSTED_PERSON')) {
+    return ADMINISTRATION_HOME;
+  }
+  return HOME_BY_STEP[state.step];
+}
 
 /** A page of the route table. */
 interface PageRoute {
   /** Path pattern of React Router. */
   readonly path: string;
-  /** Login step in which the page may be shown. */
-  readonly step: Step;
+  /** Login steps in which the page may be shown. */
+  readonly steps: readonly Step[];
+  /** Role the account needs after a complete login, if any. */
+  readonly role?: Role;
   /** Title shown until the page of the user story exists. */
   readonly title: string;
   /** The page, once its user story is implemented. */
   readonly page?: () => React.JSX.Element;
 }
 
+/** Pages of a trusted person after a complete login. */
+const TRUSTED = { steps: ['AUTHENTICATED'], role: 'TRUSTED_PERSON' } as const;
+
+/** Pages of an administrator after a complete login. */
+const ADMIN = { steps: ['AUTHENTICATED'], role: 'ADMINISTRATOR' } as const;
+
 /** All pages of contracts/ui.md. */
 const PAGES: readonly PageRoute[] = [
-  { path: '/anmelden', step: 'ANONYMOUS', title: 'Anmelden', page: LoginPage },
+  { path: '/anmelden', steps: ['ANONYMOUS'], title: 'Anmelden', page: LoginPage },
   {
     path: '/erstanmeldung/passwort',
-    step: 'PASSWORD_CHANGE',
+    steps: ['PASSWORD_CHANGE'],
     title: 'Eigenes Passwort festlegen',
     page: InitialPasswordPage,
   },
   {
     path: '/erstanmeldung/passkey',
-    step: 'PASSKEY_ENROLLMENT',
+    steps: ['PASSKEY_ENROLLMENT'],
     title: 'Passkey registrieren',
     page: PasskeyEnrollmentPage,
   },
   {
     path: '/anmelden/zweiter-faktor',
-    step: 'SECOND_FACTOR',
+    steps: ['SECOND_FACTOR'],
     title: 'Zweiter Faktor',
     page: SecondFactorPage,
   },
-  { path: '/mandate', step: 'AUTHENTICATED', title: 'Meine Mandate', page: MandateListPage },
-  { path: '/mandate/neu', step: 'AUTHENTICATED', title: 'Neues Mandat', page: MandateCreatePage },
-  { path: '/mandate/:id', step: 'AUTHENTICATED', title: 'Mandat', page: MandateDetailPage },
+  {
+    path: '/konto-anlegen',
+    steps: ['ANONYMOUS'],
+    title: 'Konto mit Einladungscode anlegen',
+    page: RegistrationCodePage,
+  },
+  {
+    path: '/konto-anlegen/passwort',
+    steps: ['REGISTRATION_PASSWORD'],
+    title: 'Eigenes Passwort festlegen',
+    page: RegistrationPasswordPage,
+  },
+  {
+    path: '/konto-anlegen/passkey',
+    steps: ['REGISTRATION_PASSKEY'],
+    title: 'Passkey registrieren',
+    page: PasskeyEnrollmentPage,
+  },
+  {
+    path: '/freigabe-ausstehend',
+    steps: ['AWAITING_APPROVAL'],
+    title: 'Freigabe ausstehend',
+    page: AwaitingApprovalPage,
+  },
+  { path: '/mandate', ...TRUSTED, title: 'Meine Mandate', page: MandateListPage },
+  { path: '/mandate/neu', ...TRUSTED, title: 'Neues Mandat', page: MandateCreatePage },
+  { path: '/mandate/:id', ...TRUSTED, title: 'Mandat', page: MandateDetailPage },
   {
     path: '/mandate/:id/bearbeiten',
-    step: 'AUTHENTICATED',
+    ...TRUSTED,
     title: 'Mandat bearbeiten',
     page: MandateEditPage,
   },
-  { path: '/konto', step: 'AUTHENTICATED', title: 'Zugang verwalten', page: AccountPage },
+  {
+    path: '/konto',
+    steps: ['AUTHENTICATED', 'AWAITING_APPROVAL'],
+    title: 'Zugang verwalten',
+    page: AccountPage,
+  },
+  {
+    path: '/verwaltung/einladungen',
+    ...ADMIN,
+    title: 'Einladungscodes',
+    page: InvitationsPage,
+  },
+  { path: '/verwaltung/freigaben', ...ADMIN, title: 'Freigaben', page: ApprovalsPage },
+  { path: '/verwaltung/konten', ...ADMIN, title: 'Konten und Rollen', page: AccountsPage },
 ];
 
 /**
- * Shows the page if the session is in its step, otherwise redirects.
+ * Shows the page if the session is in one of its steps and has its role, otherwise redirects.
  *
  * @param props the properties
- * @param props.step login step of the page
+ * @param props.steps login steps of the page
+ * @param props.role role the page needs, if any
  * @param props.children the page
  * @returns the page, a redirect or nothing while the state is loading
  */
 function StepGuard({
-  step,
+  steps,
+  role,
   children,
 }: {
-  readonly step: Step;
+  readonly steps: readonly Step[];
+  readonly role: Role | undefined;
   readonly children: ReactNode;
 }): React.JSX.Element | null {
   const { state } = useSession();
   if (state === undefined) {
     return null;
   }
-  if (state.step !== step) {
-    return <Navigate to={HOME_BY_STEP[state.step]} replace />;
+  if (!steps.includes(state.step) || (role !== undefined && !hasRole(state, role))) {
+    return <Navigate to={homeOf(state)} replace />;
   }
   return <>{children}</>;
 }
@@ -108,7 +196,7 @@ function StepGuard({
  */
 function ToHome(): React.JSX.Element | null {
   const { state } = useSession();
-  return state === undefined ? null : <Navigate to={HOME_BY_STEP[state.step]} replace />;
+  return state === undefined ? null : <Navigate to={homeOf(state)} replace />;
 }
 
 /**
@@ -130,7 +218,7 @@ export const routes: RouteObject[] = [
       ...PAGES.map((page) => ({
         path: page.path,
         element: (
-          <StepGuard step={page.step}>
+          <StepGuard steps={page.steps} role={page.role}>
             {page.page === undefined ? <PageTitle title={page.title} /> : <page.page />}
           </StepGuard>
         ),
