@@ -22,6 +22,9 @@ function maintenancePassword(): string {
   return line.slice('MONGO_MAINTENANCE_PASSWORD='.length);
 }
 
+/** Docker client by absolute path (Ubuntu runners and local installs), not via the search path. */
+const DOCKER = '/usr/bin/docker';
+
 /** Directories searched for docker: system directories only. */
 const SAFE_PATH = '/usr/local/bin:/usr/bin:/bin';
 
@@ -36,7 +39,7 @@ const CODE = /[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}/;
  */
 export function maintenance(args: readonly string[] = ['setup-code']): string {
   return execFileSync(
-    'docker',
+    DOCKER,
     [
       'compose',
       'exec',
