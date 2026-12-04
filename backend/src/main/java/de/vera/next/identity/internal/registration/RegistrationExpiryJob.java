@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.IntSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -78,9 +79,31 @@ public class RegistrationExpiryJob {
     run();
   }
 
-  /** Runs all steps. */
+  /**
+   * Runs all steps. Each step runs on its own, so a failing step does not stop the others, and no
+   * failure leaves the job, which also runs at start (second code review of 2026-12-04, finding 5).
+   */
   public void run() {
     Instant now = clock.instant();
+    int expired = step("codesExpired", () -> expireCodes(now));
+    int rejected = step("accountsRejected", approvals::rejectOverdue);
+    int purged = step("accountsPurged", () -> (int) accounts.purgeRejected(now));
+    int summaries = step("summaries", attemptLimit::summarizeEndedWindows);
+    LOG.info(
+        "registration_expiry codesExpired={} accountsRejected={} accountsPurged={} summaries={}",
+        expired,
+        rejected,
+        purged,
+        summaries);
+  }
+
+  /**
+   * Marks overdue codes as expired and records each.
+   *
+   * @param now the current time
+   * @return the number of expired codes
+   */
+  private int expireCodes(Instant now) {
     List<UUID> expired = invitations.expireDue(now);
     for (UUID id : expired) {
       events.attempt(
@@ -91,14 +114,25 @@ public class RegistrationExpiryJob {
           null,
           null);
     }
-    int rejected = approvals.rejectOverdue();
-    long purged = accounts.purgeRejected(now);
-    int summaries = attemptLimit.summarizeEndedWindows();
-    LOG.info(
-        "registration_expiry codesExpired={} accountsRejected={} accountsPurged={} summaries={}",
-        expired.size(),
-        rejected,
-        purged,
-        summaries);
+    return expired.size();
+  }
+
+  /**
+   * Runs one step and logs its failure.
+   *
+   * @param name the name of the step in the log
+   * @param step the step; returns the number of handled records
+   * @return the number, or -1 if the step failed
+   */
+  private static int step(String name, IntSupplier step) {
+    try {
+      return step.getAsInt();
+    } catch (RuntimeException failure) {
+      LOG.error(
+          "registration_expiry_step_failed step={} cause={}",
+          name,
+          failure.getClass().getSimpleName());
+      return -1;
+    }
   }
 }

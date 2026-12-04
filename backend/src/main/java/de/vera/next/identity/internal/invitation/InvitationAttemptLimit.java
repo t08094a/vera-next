@@ -3,12 +3,13 @@ package de.vera.next.identity.internal.invitation;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.audit.SecurityEvent;
+import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.internal.SecurityEvents;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -34,11 +35,11 @@ import org.springframework.stereotype.Component;
  * invitation_attempts.rejectedTotal, invitation_attempts.attackReported,
  * invitation_attempts.expiresAt).
  *
- * <p>Counts only checked wrong codes; from the 100th failure in an hour of Europe/Berlin every
- * entry is refused unchecked until the hour ends. During that brake no single events are written;
- * the refusals are counted and summarized after the hour. From 10,000 refused entries of an hour
- * one event to be reported to the managing director is written. Counters are removed by TTL 24
- * hours after the last entry (FR-024). Logins of existing accounts are never affected.
+ * <p>Counts only checked wrong codes; from the 100th failure in an hour (UTC hours) every entry is
+ * refused unchecked until the hour ends. During that brake no single events are written; the
+ * refusals are counted and summarized after the hour. From 10,000 refused entries of an hour one
+ * event to be reported to the managing director is written. Counters are removed by TTL 24 hours
+ * after the last entry (FR-024). Logins of existing accounts are never affected.
  */
 @Component
 public class InvitationAttemptLimit implements SmartLifecycle {
@@ -51,8 +52,6 @@ public class InvitationAttemptLimit implements SmartLifecycle {
 
   /** Refused entries per hour from which a report is due (FR-022). */
   static final int REPORT = 10_000;
-
-  private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
   private static final DateTimeFormatter WINDOW = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH");
 
@@ -119,7 +118,10 @@ public class InvitationAttemptLimit implements SmartLifecycle {
   public Duration untilWindowEnd() {
     Instant now = clock.instant();
     Instant end =
-        ZonedDateTime.ofInstant(now, BERLIN).truncatedTo(ChronoUnit.HOURS).plusHours(1).toInstant();
+        ZonedDateTime.ofInstant(now, ZoneOffset.UTC)
+            .truncatedTo(ChronoUnit.HOURS)
+            .plusHours(1)
+            .toInstant();
     Duration rest = Duration.between(now, end);
     return rest.isNegative() || rest.isZero() ? Duration.ofSeconds(1) : rest;
   }
@@ -172,18 +174,27 @@ public class InvitationAttemptLimit implements SmartLifecycle {
               Document.class,
               COLLECTION);
       if (claimed != null) {
-        events.require(
-            SecurityEventType.INVITATION_INSTANCE_LIMIT_ENDED,
-            null,
-            List.of(),
-            Map.of(
-                SecurityEvent.DETAIL_ACTOR,
-                "SYSTEM",
-                SecurityEvent.DETAIL_COUNT,
-                Integer.toString(claimed.getInteger("rejectedDuringLimit", 0))),
-            null,
-            null);
-        written++;
+        try {
+          events.require(
+              SecurityEventType.INVITATION_INSTANCE_LIMIT_ENDED,
+              null,
+              List.of(),
+              Map.of(
+                  SecurityEvent.DETAIL_ACTOR,
+                  "SYSTEM",
+                  SecurityEvent.DETAIL_COUNT,
+                  Integer.toString(claimed.getInteger("rejectedDuringLimit", 0))),
+              null,
+              null);
+          written++;
+        } catch (SecurityEventNotRecordedException lost) {
+          // Released again, so a later run writes the summary (second code review of
+          // 2026-12-04, finding 5).
+          mongo.updateFirst(
+              Query.query(where("_id").is(window.get("_id"))),
+              new Update().unset("summaryReported"),
+              COLLECTION);
+        }
       }
     }
     return written;
@@ -243,7 +254,9 @@ public class InvitationAttemptLimit implements SmartLifecycle {
    * @param time the time
    * @return for example {@code 2026-12-01T14}
    */
-  private static String window(Instant time) {
-    return WINDOW.format(ZonedDateTime.ofInstant(time, BERLIN));
+  static String window(Instant time) {
+    // UTC, so the repeated hour when clocks go back is a window of its own (second code review of
+    // 2026-12-04, finding 6).
+    return WINDOW.format(ZonedDateTime.ofInstant(time, ZoneOffset.UTC));
   }
 }

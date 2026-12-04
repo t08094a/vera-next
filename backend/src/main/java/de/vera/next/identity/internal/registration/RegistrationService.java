@@ -39,6 +39,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -238,25 +239,72 @@ public class RegistrationService implements RegistrationCompletion {
     } catch (PasswordHashing.HashingBusyException e) {
       return IdentityProblems.answer(HttpStatus.SERVICE_UNAVAILABLE, "TRY_AGAIN_LATER");
     }
+    Account provisional =
+        insertProvisional(username, hash, now, deadline, invitation.get().id(), request);
+    logins.beginRegistration(provisional, request, response);
+    return ResponseEntity.ok(flow.state(request));
+  }
+
+  /**
+   * Inserts the provisional record. If the user name was taken meanwhile (another account creation
+   * drew the same name), a new name is drawn (second code review of 2026-12-04, finding 7).
+   *
+   * @param drawn the user name drawn when the code was redeemed
+   * @param hash the hash of the password
+   * @param now the current time
+   * @param deadline end of the account creation
+   * @param invitationId the redeemed code
+   * @param request the request
+   * @return the stored record
+   */
+  private Account insertProvisional(
+      String drawn,
+      String hash,
+      Instant now,
+      Instant deadline,
+      UUID invitationId,
+      HttpServletRequest request) {
+    String username = drawn;
+    for (int attempt = 1; ; attempt++) {
+      Account provisional = provisional(username, hash, now, deadline);
+      try {
+        accounts.insert(provisional);
+        return provisional;
+      } catch (DuplicateKeyException taken) {
+        if (attempt >= MAX_ATTEMPTS) {
+          throw taken;
+        }
+        username = usernames.next();
+        RegistrationSession.start(request.getSession(), invitationId, username, deadline);
+      }
+    }
+  }
+
+  /**
+   * Builds the provisional record of an account creation.
+   *
+   * @param username the user name
+   * @param hash the hash of the password
+   * @param now the current time
+   * @param deadline end of the account creation
+   * @return the record
+   */
+  private Account provisional(String username, String hash, Instant now, Instant deadline) {
     byte[] handle = new byte[HANDLE_BYTES];
     random.nextBytes(handle);
     Instant until = now.plus(INACTIVITY);
-    Account provisional =
-        new Account(
-            UserId.random(),
-            username,
-            AccountStatus.REGISTERING,
-            hash,
-            null,
-            handle,
-            false,
-            null,
-            0,
-            Set.of(AccountRole.TRUSTED_PERSON),
-            until.isBefore(deadline) ? until : deadline);
-    accounts.insert(provisional);
-    logins.beginRegistration(provisional, request, response);
-    return ResponseEntity.ok(flow.state(request));
+    return new Account(
+        UserId.random(),
+        username,
+        AccountStatus.REGISTERING,
+        hash,
+        null,
+        handle,
+        false,
+        null,
+        0,
+        Set.of(AccountRole.TRUSTED_PERSON),
+        until.isBefore(deadline) ? until : deadline);
   }
 
   /**
@@ -366,7 +414,7 @@ public class RegistrationService implements RegistrationCompletion {
           if (setup) {
             invitations.revokeOpenSetupCodes(now);
           }
-          events.require(
+          events.requireInTransaction(
               SecurityEventType.ACCOUNT_REGISTERED,
               account.id(),
               List.of(invitationId.toString()),
@@ -374,7 +422,7 @@ public class RegistrationService implements RegistrationCompletion {
               null,
               request);
           if (setup) {
-            events.require(
+            events.requireInTransaction(
                 SecurityEventType.ROLE_GRANTED,
                 account.id(),
                 List.of(account.id().value().toString()),

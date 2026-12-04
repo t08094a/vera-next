@@ -148,7 +148,7 @@ Verschlüsselung über `protection` (neue Modulabhängigkeit, Wert wäre wiederh
   verdoppelnd, höchstens 15 min, keine Verlängerung). Ohne Cookie zählt ein gemeinsamer
   Zählweg `NO_COOKIE`.
 - **Instanz**: Sammlung `invitation_attempts` mit einem Dokument je Stundenfenster
-  (Europe/Berlin), atomar per `$inc` gezählt. Gezählt werden nur geprüfte falsche Codes,
+  (UTC, damit die doppelte Stunde der Zeitumstellung ein eigenes Fenster ist), atomar per `$inc` gezählt. Gezählt werden nur geprüfte falsche Codes,
   nicht Abweisungen wegen Wartezeit oder Bremse (Spec-FR-022). Ab dem 101. Fehlversuch im
   Fenster wird jede Code-Eingabe bis zum Fensterende abgewiesen, ohne den Code zu prüfen; das
   erste Überschreiten erzeugt `INVITATION_INSTANCE_LIMIT_REACHED`. Weitere Abweisungen im

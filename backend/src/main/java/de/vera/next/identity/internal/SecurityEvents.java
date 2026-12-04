@@ -93,6 +93,37 @@ public class SecurityEvents {
   }
 
   /**
+   * Records an event inside the running transaction, so it is kept only with the change it
+   * describes (002 FR-021); a failure rolls the transaction back.
+   *
+   * @param type the type
+   * @param user the acting user, or null
+   * @param subjects IDs of affected objects
+   * @param details allowlisted details
+   * @param expiresAt end of the retention, or null for the default
+   * @param request the request, or null in a job
+   */
+  public void requireInTransaction(
+      SecurityEventType type,
+      @Nullable UserId user,
+      List<String> subjects,
+      Map<String, String> details,
+      @Nullable Instant expiresAt,
+      @Nullable HttpServletRequest request) {
+    log.recordInTransaction(
+        new SecurityEvent(
+            clock.instant(),
+            type,
+            user,
+            request == null ? null : request.getRemoteAddr(),
+            CorrelationIds.current(),
+            subjects,
+            null,
+            details,
+            expiresAt));
+  }
+
+  /**
    * Like {@link #require(SecurityEventType, UserId, List, Map, Instant, HttpServletRequest)}, but a
    * storage failure is only logged, because the rejection stands anyway.
    *

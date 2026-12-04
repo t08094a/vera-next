@@ -8,6 +8,7 @@ import de.vera.next.identity.internal.AccountRepository;
 import de.vera.next.identity.internal.AccountStatus;
 import de.vera.next.identity.internal.IdentityProblems;
 import de.vera.next.identity.internal.Reauthentication;
+import de.vera.next.identity.internal.RoleChanges;
 import de.vera.next.identity.internal.SecurityEvents;
 import de.vera.next.identity.internal.invitation.CurrentUser;
 import de.vera.next.identity.internal.invitation.Invitation;
@@ -23,7 +24,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -47,6 +52,12 @@ public class ApprovalService {
 
   /** Time after a rejection until only the blocked user name remains (FR-017). */
   static final Duration PURGE_AFTER = Duration.ofDays(31);
+
+  /** Attempts of a decision that conflicts with a concurrent one. */
+  private static final int MAX_ATTEMPTS = 5;
+
+  /** Logger for failures of the automatic rejection. */
+  private static final Logger LOG = LoggerFactory.getLogger(ApprovalService.class);
 
   private final AccountRepository accounts;
   private final InvitationRepository invitations;
@@ -117,13 +128,13 @@ public class ApprovalService {
     }
     UserId admin = CurrentUser.id();
     Account account = pending(id, admin);
-    Boolean approved =
-        transactions.execute(status -> {
+    boolean approved =
+        decide(() -> {
           if (!accounts.approve(account.id(), admin, now)) {
             return false;
           }
           // Recorded only for an approval that took effect; a failure rolls it back (FR-021).
-          events.require(
+          events.requireInTransaction(
               SecurityEventType.ACCOUNT_APPROVED,
               admin,
               List.of(account.id().value().toString()),
@@ -133,7 +144,7 @@ public class ApprovalService {
           invitations.clearNote(account.id());
           return true;
         });
-    if (!Boolean.TRUE.equals(approved)) {
+    if (!approved) {
       throw new StateConflictException("NOT_PENDING");
     }
     return ResponseEntity.noContent().build();
@@ -169,10 +180,36 @@ public class ApprovalService {
           rejected++;
         } catch (StateConflictException decidedMeanwhile) {
           // Approved or rejected by an administrator meanwhile; the first decision wins.
+        } catch (RuntimeException failure) {
+          // One failing account does not stop the others; the next run tries again.
+          LOG.error(
+              "automatic_rejection_failed account={} cause={}",
+              account.id().value(),
+              failure.getClass().getSimpleName());
         }
       }
     }
     return rejected;
+  }
+
+  /**
+   * Runs a decision in one transaction and retries it after a write conflict with a concurrent
+   * decision; the retry then finds the account decided and reports false (second code review of
+   * 2026-12-04, finding 2).
+   *
+   * @param work the decision; returns whether it took effect
+   * @return true if the decision took effect
+   */
+  private boolean decide(Supplier<Boolean> work) {
+    for (int attempt = 1; ; attempt++) {
+      try {
+        return Boolean.TRUE.equals(transactions.execute(status -> work.get()));
+      } catch (DataAccessException conflict) {
+        if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
+          throw conflict;
+        }
+      }
+    }
   }
 
   /**
@@ -185,13 +222,13 @@ public class ApprovalService {
   private void reject(
       Account account, @Nullable UserId admin, @Nullable HttpServletRequest request) {
     Instant now = clock.instant();
-    Boolean rejected =
-        transactions.execute(status -> {
+    boolean rejected =
+        decide(() -> {
           if (!accounts.reject(account.id(), admin, now, now.plus(PURGE_AFTER))) {
             return false;
           }
           // Recorded only for a rejection that took effect; a failure rolls it back (FR-021).
-          events.require(
+          events.requireInTransaction(
               SecurityEventType.ACCOUNT_REJECTED,
               admin,
               List.of(account.id().value().toString()),
@@ -201,7 +238,7 @@ public class ApprovalService {
           invitations.clearNote(account.id());
           return true;
         });
-    if (!Boolean.TRUE.equals(rejected)) {
+    if (!rejected) {
       throw new StateConflictException("NOT_PENDING");
     }
     sessions.terminateFor(account.username());

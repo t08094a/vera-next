@@ -70,6 +70,28 @@ class InvitationThrottleIT extends RegistrationIntegrationTest {
     assertThat(redeem(browser, valid).getResponse().getStatus()).isEqualTo(429);
   }
 
+  /**
+   * Completing an account creation without cookie does not reset the shared waiting time of all
+   * browsers without cookie (second code review of 2026-12-04, finding 8).
+   */
+  @Test
+  @DisplayName("Abschluss ohne Kennung setzt die gemeinsame Wartezeit nicht zurück")
+  void completionWithoutCookieKeepsSharedWait() throws Exception {
+    for (int i = 0; i < 3; i++) {
+      redeemWithoutCookie();
+    }
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.state();
+    redeem(browser, openCode(InvitationKind.INVITATION));
+    password(browser, PASSWORD);
+    browser.registerPasskey(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    browser.createRecoveryCodes();
+    browser.forgetRegistrationCookie();
+    assertThat(browser.acknowledgeRecoveryCodes()).isEqualTo(200);
+
+    assertThat(redeemWithoutCookie().getResponse().getStatus()).isEqualTo(429);
+  }
+
   /** Browsers without cookie share one waiting time (FR-010). */
   @Test
   @DisplayName("Browser ohne Kennung teilen sich eine Wartezeit")
@@ -129,9 +151,7 @@ class InvitationThrottleIT extends RegistrationIntegrationTest {
   void reportsAttackOnce() throws Exception {
     String window =
         java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH")
-            .format(
-                java.time.ZonedDateTime.ofInstant(
-                    clock.instant(), java.time.ZoneId.of("Europe/Berlin")));
+            .format(java.time.ZonedDateTime.ofInstant(clock.instant(), java.time.ZoneOffset.UTC));
     mongo
         .getCollection("invitation_attempts")
         .insertOne(

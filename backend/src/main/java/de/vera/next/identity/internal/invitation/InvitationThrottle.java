@@ -130,6 +130,11 @@ public class InvitationThrottle {
    * @param path the path of the browser
    */
   public void recordSuccess(String path) {
+    if (NO_COOKIE.equals(path)) {
+      // The shared path of all browsers without cookie is never reset by one of them (second
+      // code review of 2026-12-04, finding 8).
+      return;
+    }
     throttle.recordSuccess(KEY, path);
   }
 

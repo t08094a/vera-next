@@ -64,11 +64,14 @@ class UsageLimiterIT {
     MongoTestSupport.registerApplicationConnection(registry);
   }
 
-  /** Starts each test on 29 November 2026, 10:00 in Berlin, with an empty database. */
+  /**
+   * Starts each test on 29 November 2030, 10:00 in Berlin (after the real time, so TTL does not
+   * remove counters), with an empty database.
+   */
   @BeforeEach
   void reset() {
     MongoTestSupport.resetDatabase();
-    clock.setBerlinTime(LocalDateTime.of(2026, 11, 29, 10, 0));
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 29, 10, 0));
   }
 
   /** Ten manual creations per calendar day; the eleventh is rejected and recorded. */
@@ -132,10 +135,10 @@ class UsageLimiterIT {
   @Test
   @DisplayName("Kalendertag Europe/Berlin")
   void usesBerlinCalendarDay() {
-    clock.setBerlinTime(LocalDateTime.of(2026, 11, 29, 23, 59));
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 29, 23, 59));
     consumeCommitted(UsageKind.MANDATE_CREATE, 10);
 
-    clock.setBerlinTime(LocalDateTime.of(2026, 11, 30, 0, 1));
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 30, 0, 1));
     consumeCommitted(UsageKind.MANDATE_CREATE, 10);
 
     assertThatThrownBy(() -> consumeCommitted(UsageKind.MANDATE_CREATE, 1))
@@ -256,7 +259,7 @@ class UsageLimiterIT {
     @Bean
     @Primary
     TestClock testClock() {
-      return TestClock.atBerlinTime(LocalDateTime.of(2026, 11, 29, 10, 0));
+      return TestClock.atBerlinTime(LocalDateTime.of(2030, 11, 29, 10, 0));
     }
   }
 }
