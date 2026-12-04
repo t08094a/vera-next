@@ -38,6 +38,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -68,6 +69,9 @@ public class RegistrationService implements RegistrationCompletion {
 
   /** Retention of unassigned events of the code entry: one month (FR-024). */
   static final Duration UNASSIGNED_RETENTION = Duration.ofDays(31);
+
+  /** Attempts of a completion that conflicts with a concurrent change of administrators. */
+  private static final int MAX_ATTEMPTS = 5;
 
   /** Bytes of the WebAuthn user handle, as in the provisioning of 001. */
   private static final int HANDLE_BYTES = 16;
@@ -179,7 +183,8 @@ public class RegistrationService implements RegistrationCompletion {
             request);
         return IdentityProblems.answer(HttpStatus.BAD_REQUEST, "INVITATION_REJECTED");
       }
-      throttle.recordSuccess(path);
+      // The counter of the browser is reset only when the account creation is complete, so a
+      // valid code does not clear the failures before it (code review 2026-12-04, finding 5).
       RegistrationSession.start(
           LoginService.rotateSession(request),
           invitation.get().id(),
@@ -278,14 +283,67 @@ public class RegistrationService implements RegistrationCompletion {
     if (invitationId == null || invitation.isEmpty() || !invitation.get().validAt(now)) {
       return expired(account, request);
     }
-    boolean setup = invitation.get().kind() == InvitationKind.SETUP;
-    events.require(
-        SecurityEventType.ACCOUNT_REGISTERED,
-        account.id(),
-        List.of(invitationId.toString()),
-        Map.of(SecurityEvent.DETAIL_KIND, invitation.get().kind().name()),
-        null,
-        request);
+    InvitationKind kind = invitation.get().kind();
+    boolean completed = completeWithRetry(account, invitationId, kind, now, request);
+    if (!completed) {
+      return expired(account, request);
+    }
+    Account created = accounts.findById(account.id());
+    if (created == null) {
+      return expired(account, request);
+    }
+    RegistrationSession.clear(request.getSession());
+    throttle.recordSuccess(throttle.path(request, response));
+    logins.complete(created, passwordStep, SecurityFactor.PASSKEY, request, response);
+    return ResponseEntity.ok(flow.state(request));
+  }
+
+  /**
+   * Runs the completion transaction and retries it after a write conflict with a concurrent change
+   * of administrators (code review 2026-12-04, finding 4).
+   *
+   * @param account the provisional record
+   * @param invitationId the code
+   * @param kind invitation or setup code
+   * @param now the current time
+   * @param request the request
+   * @return true if the account was created
+   */
+  private boolean completeWithRetry(
+      Account account,
+      UUID invitationId,
+      InvitationKind kind,
+      Instant now,
+      HttpServletRequest request) {
+    for (int attempt = 1; ; attempt++) {
+      try {
+        return completeOnce(account, invitationId, kind, now, request);
+      } catch (DataAccessException conflict) {
+        if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
+          throw conflict;
+        }
+      }
+    }
+  }
+
+  /**
+   * One completion transaction: code used, account created and both recorded, or nothing. Events
+   * are written only for a completion that took effect; a failure to record rolls it back (FR-021).
+   *
+   * @param account the provisional record
+   * @param invitationId the code
+   * @param kind invitation or setup code
+   * @param now the current time
+   * @param request the request
+   * @return true if the account was created
+   */
+  private boolean completeOnce(
+      Account account,
+      UUID invitationId,
+      InvitationKind kind,
+      Instant now,
+      HttpServletRequest request) {
+    boolean setup = kind == InvitationKind.SETUP;
     Boolean completed =
         transactions.execute(status -> {
           if (setup) {
@@ -308,31 +366,29 @@ public class RegistrationService implements RegistrationCompletion {
           if (setup) {
             invitations.revokeOpenSetupCodes(now);
           }
+          events.require(
+              SecurityEventType.ACCOUNT_REGISTERED,
+              account.id(),
+              List.of(invitationId.toString()),
+              Map.of(SecurityEvent.DETAIL_KIND, kind.name()),
+              null,
+              request);
+          if (setup) {
+            events.require(
+                SecurityEventType.ROLE_GRANTED,
+                account.id(),
+                List.of(account.id().value().toString()),
+                Map.of(
+                    SecurityEvent.DETAIL_ACTOR,
+                    "SYSTEM",
+                    SecurityEvent.DETAIL_ROLE,
+                    AccountRole.ADMINISTRATOR.name()),
+                null,
+                request);
+          }
           return true;
         });
-    if (!Boolean.TRUE.equals(completed)) {
-      return expired(account, request);
-    }
-    if (setup) {
-      events.attempt(
-          SecurityEventType.ROLE_GRANTED,
-          account.id(),
-          List.of(account.id().value().toString()),
-          Map.of(
-              SecurityEvent.DETAIL_ACTOR,
-              "SYSTEM",
-              SecurityEvent.DETAIL_ROLE,
-              AccountRole.ADMINISTRATOR.name()),
-          null,
-          request);
-    }
-    Account created = accounts.findById(account.id());
-    if (created == null) {
-      return expired(account, request);
-    }
-    RegistrationSession.clear(request.getSession());
-    logins.complete(created, passwordStep, SecurityFactor.PASSKEY, request, response);
-    return ResponseEntity.ok(flow.state(request));
+    return Boolean.TRUE.equals(completed);
   }
 
   /**

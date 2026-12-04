@@ -75,9 +75,10 @@ class MongoAccountProvisioning implements AccountProvisioning {
   @Override
   public void grantRole(String username, AccountRole role) {
     Account account = active(username);
-    Set<AccountRole> roles = EnumSet.copyOf(account.roles());
+    Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
+    roles.addAll(account.roles());
     roles.add(role);
-    change(account, roles, SecurityEventType.ROLE_GRANTED, role);
+    change(account, roles);
   }
 
   /**
@@ -92,7 +93,12 @@ class MongoAccountProvisioning implements AccountProvisioning {
     Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
     roles.addAll(account.roles());
     roles.remove(role);
-    change(account, roles, SecurityEventType.ROLE_REVOKED, role);
+    if (roles.isEmpty() && role == AccountRole.ADMINISTRATOR) {
+      // An administrator without other role keeps the role of a trusted person (code review of
+      // 2026-12-04, finding 7); the change is recorded as two events.
+      roles.add(AccountRole.TRUSTED_PERSON);
+    }
+    change(account, roles);
   }
 
   /**
@@ -111,27 +117,47 @@ class MongoAccountProvisioning implements AccountProvisioning {
   }
 
   /**
-   * Records the change and sets the roles; the change is refused if it cannot be recorded.
+   * Sets the roles and records every granted and taken role in the same transaction; the change is
+   * refused if it cannot be recorded (002 FR-021).
    *
    * @param account the account
    * @param roles the new roles
-   * @param type the event type
-   * @param role the granted or taken role
    * @throws IllegalStateException if the invariants of the roles would break
    */
-  private void change(
-      Account account, Set<AccountRole> roles, SecurityEventType type, AccountRole role) {
+  private void change(Account account, Set<AccountRole> roles) {
     if (roles.isEmpty()) {
       throw new IllegalStateException("An account keeps at least one role");
-    }
-    if (roles.equals(account.roles())) {
-      return;
     }
     if (account.roles().contains(AccountRole.ADMINISTRATOR)
         && !roles.contains(AccountRole.ADMINISTRATOR)
         && roleChanges.activeAdministrators() <= 1) {
       throw new IllegalStateException("The last administrator keeps the role");
     }
+    RoleChanges.Result result =
+        roleChanges.set(
+            account.id(),
+            roles,
+            (before, after) -> {
+              for (AccountRole granted : RoleDiff.added(before, after)) {
+                record(account, SecurityEventType.ROLE_GRANTED, granted);
+              }
+              for (AccountRole taken : RoleDiff.added(after, before)) {
+                record(account, SecurityEventType.ROLE_REVOKED, taken);
+              }
+            });
+    if (result != RoleChanges.Result.CHANGED && result != RoleChanges.Result.UNCHANGED) {
+      throw new IllegalStateException("Roles not changed: " + result);
+    }
+  }
+
+  /**
+   * Records a role change of the operator.
+   *
+   * @param account the account
+   * @param type the event type
+   * @param role the granted or taken role
+   */
+  private void record(Account account, SecurityEventType type, AccountRole role) {
     events.record(
         new SecurityEvent(
             clock.instant(),
@@ -143,10 +169,6 @@ class MongoAccountProvisioning implements AccountProvisioning {
             null,
             Map.of(SecurityEvent.DETAIL_ACTOR, "OPERATOR", SecurityEvent.DETAIL_ROLE, role.name()),
             null));
-    RoleChanges.Result result = roleChanges.set(account.id(), roles);
-    if (result != RoleChanges.Result.CHANGED && result != RoleChanges.Result.UNCHANGED) {
-      throw new IllegalStateException("Roles not changed: " + result);
-    }
   }
 
   /**

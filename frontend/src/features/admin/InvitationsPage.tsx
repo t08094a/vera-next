@@ -13,7 +13,7 @@ import { AdminNav } from './AdminNav';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
-import { Renewal, type RenewalProgress } from '../auth/Renewal';
+import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import {
   createInvitation,
   listOpenInvitations,
@@ -43,8 +43,8 @@ export function InvitationsPage(): React.JSX.Element {
   const [revoking, setRevoking] = useState<InvitationSummary | undefined>(undefined);
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
-  const until = state?.reauthenticatedUntil;
-  const renewed = renewal === 'complete' || (until !== undefined && until !== null);
+  const until = validRenewal(state?.reauthenticatedUntil);
+  const renewed = until !== undefined || renewal === 'complete';
 
   useEffect(() => {
     let active = true;
@@ -76,6 +76,7 @@ export function InvitationsPage(): React.JSX.Element {
     }
     if (needsRenewal(error)) {
       setRenewal('none');
+      void refresh();
     }
     setMessage(adminProblemText(error));
     setReloads((count) => count + 1);
@@ -157,7 +158,7 @@ export function InvitationsPage(): React.JSX.Element {
       )}
       <Renewal
         renewal={renewal}
-        until={renewed ? (until ?? undefined) : undefined}
+        until={until}
         purpose="Vor dem Erzeugen eines Codes bitte erneut mit Passwort und Passkey anmelden."
         onPassword={() => {
           setRenewal('password');

@@ -24,7 +24,7 @@ import {
 import { registerPasskey, supportsPasskeys } from './webauthn';
 import { useSession } from '../../app/SessionContext';
 import { formatDateTime } from '../../shared/format/date';
-import { Renewal, type RenewalProgress } from './Renewal';
+import { Renewal, validRenewal, type RenewalProgress } from './Renewal';
 
 /** Messages of failed requests. */
 const PROBLEMS: Readonly<Record<string, string>> = {
@@ -76,8 +76,8 @@ export function AccountPage(): React.JSX.Element {
   const [offerEndOthers, setOfferEndOthers] = useState(false);
   const [codes, setCodes] = useState<readonly string[] | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
-  const until = state?.reauthenticatedUntil;
-  const renewed = renewal === 'complete' || (until !== undefined && until !== null);
+  const until = validRenewal(state?.reauthenticatedUntil);
+  const renewed = until !== undefined || renewal === 'complete';
 
   useEffect(() => {
     let active = true;
@@ -117,6 +117,7 @@ export function AccountPage(): React.JSX.Element {
     } catch (error: unknown) {
       if (error instanceof ApiProblem && error.code === 'REAUTHENTICATION_REQUIRED') {
         setRenewal('none');
+        void refresh();
       }
       setMessage(problemText(error));
     }
@@ -140,7 +141,7 @@ export function AccountPage(): React.JSX.Element {
       )}
       <Renewal
         renewal={renewal}
-        until={until ?? undefined}
+        until={until}
         onPassword={() => {
           setRenewal('password');
         }}

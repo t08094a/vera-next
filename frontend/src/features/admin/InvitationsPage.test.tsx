@@ -80,7 +80,7 @@ describe('InvitationsPage', () => {
 
   it('zeigt den erzeugten Code genau einmal und vergisst ihn danach', async () => {
     const requests = stubServer({
-      ...server('2030-01-01T09:05:00Z'),
+      ...server('2099-01-01T09:05:00Z'),
       'POST /api/admin/invitations': {
         status: 201,
         body: { ...OPEN, id: 'neu', note: 'Bezirk Süd', code: 'K7QM-4XHT-9WRP' },
@@ -106,7 +106,7 @@ describe('InvitationsPage', () => {
 
   it('nennt die Grenze offener Codes', async () => {
     stubServer({
-      ...server('2030-01-01T09:05:00Z'),
+      ...server('2099-01-01T09:05:00Z'),
       'POST /api/admin/invitations': {
         status: 409,
         body: { status: 409, code: 'TOO_MANY_OPEN_INVITATIONS' },
@@ -151,5 +151,14 @@ describe('InvitationsPage', () => {
     );
 
     expect(await screen.findByText(/zweiten Administrator/)).toBeVisible();
+  });
+
+  it('behandelt eine abgelaufene erneute Anmeldung wie keine', async () => {
+    stubServer(server('2000-01-01T00:00:00Z'));
+
+    await renderPage(<InvitationsPage />, 'Einladungscodes');
+
+    expect(await screen.findByRole('heading', { name: 'Erneut anmelden' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Neuen Code erzeugen' })).toBeDisabled();
   });
 });

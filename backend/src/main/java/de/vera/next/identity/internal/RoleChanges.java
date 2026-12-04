@@ -67,6 +67,19 @@ public class RoleChanges {
     LAST_ADMINISTRATOR
   }
 
+  /** Called inside the transaction after the roles were changed, to record the change. */
+  @FunctionalInterface
+  public interface Listener {
+
+    /**
+     * Records a change; an exception rolls the change back (002 FR-021).
+     *
+     * @param before the roles before
+     * @param after the roles after
+     */
+    void changed(Set<AccountRole> before, Set<AccountRole> after);
+  }
+
   /**
    * Sets the roles of an active account.
    *
@@ -75,12 +88,25 @@ public class RoleChanges {
    * @return the result; nothing is changed unless {@link Result#CHANGED}
    */
   public Result set(UserId account, Set<AccountRole> roles) {
+    return set(account, roles, (before, after) -> {});
+  }
+
+  /**
+   * Sets the roles of an active account and records the change in the same transaction, so a change
+   * without its record and a record without change are both impossible (002 FR-021).
+   *
+   * @param account the account
+   * @param roles the complete new set of roles
+   * @param listener records the change; only called if the roles changed
+   * @return the result; nothing is changed unless {@link Result#CHANGED}
+   */
+  public Result set(UserId account, Set<AccountRole> roles, Listener listener) {
     if (roles.isEmpty()) {
       return Result.NO_ROLE;
     }
     for (int attempt = 1; ; attempt++) {
       try {
-        return setOnce(account, roles);
+        return setOnce(account, roles, listener);
       } catch (DataAccessException conflict) {
         if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
           throw conflict;
@@ -106,13 +132,14 @@ public class RoleChanges {
   }
 
   /**
-   * One attempt of {@link #set(UserId, Set)}.
+   * One attempt of {@link #set(UserId, Set, Listener)}.
    *
    * @param account the account
    * @param roles the new roles
+   * @param listener records the change
    * @return the result
    */
-  private Result setOnce(UserId account, Set<AccountRole> roles) {
+  private Result setOnce(UserId account, Set<AccountRole> roles, Listener listener) {
     Result result =
         transactions.execute(status -> {
           lockAdministrators();
@@ -141,6 +168,7 @@ public class RoleChanges {
               Query.query(where("_id").is(account.value())),
               new Update().set("roles", roles.stream().map(Enum::name).sorted().toList()),
               AccountRepository.COLLECTION);
+          listener.changed(before, roles);
           return Result.CHANGED;
         });
     return result == null ? Result.NOT_ACTIVE : result;

@@ -42,7 +42,7 @@ describe('AccountsPage', () => {
   });
 
   it('listet Konten mit Rollen; das eigene Konto ist nicht änderbar', async () => {
-    stubServer(server('2030-01-01T09:05:00Z'));
+    stubServer(server('2099-01-01T09:05:00Z'));
 
     await renderPage(<AccountsPage />, 'Konten und Rollen');
 
@@ -65,7 +65,7 @@ describe('AccountsPage', () => {
 
   it('ändert die Rollen nach Nachfrage', async () => {
     const requests = stubServer({
-      ...server('2030-01-01T09:05:00Z'),
+      ...server('2099-01-01T09:05:00Z'),
       'PUT /api/admin/accounts/id-vp/roles': { status: 204 },
     });
 
@@ -85,12 +85,22 @@ describe('AccountsPage', () => {
   });
 
   it('erlaubt keine leere Rollenmenge', async () => {
-    stubServer(server('2030-01-01T09:05:00Z'));
+    stubServer(server('2099-01-01T09:05:00Z'));
 
     await renderPage(<AccountsPage />, 'Konten und Rollen');
     const other = (await screen.findByText('vp-abcdefgh')).closest('tr') as HTMLElement;
     await userEvent.click(within(other).getByRole('checkbox', { name: 'Vertrauensperson' }));
 
+    expect(within(other).getByRole('button', { name: 'Rollen ändern' })).toBeDisabled();
+  });
+
+  it('behandelt eine abgelaufene erneute Anmeldung wie keine', async () => {
+    stubServer(server('2000-01-01T00:00:00Z'));
+
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    expect(await screen.findByRole('heading', { name: 'Erneut anmelden' })).toBeVisible();
+    const other = (await screen.findByText('vp-abcdefgh')).closest('tr') as HTMLElement;
     expect(within(other).getByRole('button', { name: 'Rollen ändern' })).toBeDisabled();
   });
 });

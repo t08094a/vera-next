@@ -27,6 +27,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Decision of administrators about pending accounts (002 US3; FR-015 to FR-020; research R8).
@@ -50,6 +52,7 @@ public class ApprovalService {
   private final InvitationRepository invitations;
   private final SessionTermination sessions;
   private final SecurityEvents events;
+  private final TransactionTemplate transactions;
   private final Clock clock;
 
   /**
@@ -59,6 +62,7 @@ public class ApprovalService {
    * @param invitations the codes, for the note
    * @param sessions ending of sessions
    * @param events security events
+   * @param transactionManager transactions of MongoDB
    * @param clock time source
    */
   ApprovalService(
@@ -66,11 +70,13 @@ public class ApprovalService {
       InvitationRepository invitations,
       SessionTermination sessions,
       SecurityEvents events,
+      PlatformTransactionManager transactionManager,
       Clock clock) {
     this.accounts = accounts;
     this.invitations = invitations;
     this.sessions = sessions;
     this.events = events;
+    this.transactions = new TransactionTemplate(transactionManager);
     this.clock = clock;
   }
 
@@ -111,17 +117,25 @@ public class ApprovalService {
     }
     UserId admin = CurrentUser.id();
     Account account = pending(id, admin);
-    events.require(
-        SecurityEventType.ACCOUNT_APPROVED,
-        admin,
-        List.of(account.id().value().toString()),
-        Map.of(),
-        null,
-        request);
-    if (!accounts.approve(account.id(), admin, now)) {
+    Boolean approved =
+        transactions.execute(status -> {
+          if (!accounts.approve(account.id(), admin, now)) {
+            return false;
+          }
+          // Recorded only for an approval that took effect; a failure rolls it back (FR-021).
+          events.require(
+              SecurityEventType.ACCOUNT_APPROVED,
+              admin,
+              List.of(account.id().value().toString()),
+              Map.of(),
+              null,
+              request);
+          invitations.clearNote(account.id());
+          return true;
+        });
+    if (!Boolean.TRUE.equals(approved)) {
       throw new StateConflictException("NOT_PENDING");
     }
-    invitations.clearNote(account.id());
     return ResponseEntity.noContent().build();
   }
 
@@ -171,18 +185,26 @@ public class ApprovalService {
   private void reject(
       Account account, @Nullable UserId admin, @Nullable HttpServletRequest request) {
     Instant now = clock.instant();
-    events.require(
-        SecurityEventType.ACCOUNT_REJECTED,
-        admin,
-        List.of(account.id().value().toString()),
-        admin == null ? Map.of(SecurityEvent.DETAIL_ACTOR, "SYSTEM") : Map.of(),
-        null,
-        request);
-    if (!accounts.reject(account.id(), admin, now, now.plus(PURGE_AFTER))) {
+    Boolean rejected =
+        transactions.execute(status -> {
+          if (!accounts.reject(account.id(), admin, now, now.plus(PURGE_AFTER))) {
+            return false;
+          }
+          // Recorded only for a rejection that took effect; a failure rolls it back (FR-021).
+          events.require(
+              SecurityEventType.ACCOUNT_REJECTED,
+              admin,
+              List.of(account.id().value().toString()),
+              admin == null ? Map.of(SecurityEvent.DETAIL_ACTOR, "SYSTEM") : Map.of(),
+              null,
+              request);
+          invitations.clearNote(account.id());
+          return true;
+        });
+    if (!Boolean.TRUE.equals(rejected)) {
       throw new StateConflictException("NOT_PENDING");
     }
     sessions.terminateFor(account.username());
-    invitations.clearNote(account.id());
   }
 
   /**
