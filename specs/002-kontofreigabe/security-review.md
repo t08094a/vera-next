@@ -50,8 +50,9 @@ Nachweise sind unten aufgeführt.
 
 Mehrere Integrationstests aus 001 setzen ihre Uhr auf November 2026. Datensätze mit Ablauf nach
 dieser Uhr (Wartezeiten, Mengenzähler) können vom TTL-Dienst der Datenbank, der mit Echtzeit
-arbeitet, mitten im Test gelöscht werden. Die Tests aus 002 nutzen deshalb das Jahr 2030; für 001
-wird empfohlen, die Uhren ebenso in die Zukunft zu legen.
+arbeitet, mitten im Test gelöscht werden. **Erledigt 2026-12-04**: Der TTL-Dienst ist im
+Test-Container abgeschaltet (`MongoTestSupport`, `ttlMonitorEnabled=false`); die Tests prüfen nur,
+dass die TTL-Indizes bestehen. Die Uhren der Tests können damit beliebig liegen.
 
 ## Nachträge aus dem Code-Review vom 2026-12-04
 
