@@ -11,16 +11,21 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Security events in MongoDB collection {@code security_events} plus a structured log line (FR-037,
  * FR-061, research R17).
  *
- * <p>Runs outside any business transaction ({@link Propagation#NOT_SUPPORTED}), so the event stays
- * when the business change is rolled back. The log line carries type, user, correlation ID and the
- * number of affected mandates, never content.
+ * <p>{@link #record} runs outside any business transaction ({@link Propagation#NOT_SUPPORTED}), so
+ * the event stays when the business change is rolled back (for example refused actions). {@link
+ * #recordInTransaction} joins the running transaction, for events that describe a change which took
+ * effect (002 FR-021). The log line carries type, user, correlation ID and the number of affected
+ * mandates, never content.
  */
 @Component
 class MongoSecurityEventLog implements SecurityEventLog {
@@ -53,6 +58,39 @@ class MongoSecurityEventLog implements SecurityEventLog {
   @Override
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public void record(SecurityEvent event) {
+    store(event);
+    logLine(event);
+  }
+
+  /**
+   * Stores the event in the running transaction; the log line follows the commit.
+   *
+   * @param event the event
+   */
+  @Override
+  public void recordInTransaction(SecurityEvent event) {
+    // Checked here instead of @Transactional(MANDATORY), so test spies can stub the method; the
+    // insert joins the running transaction through the template.
+    if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+      throw new IllegalTransactionStateException("recordInTransaction needs a running transaction");
+    }
+    store(event);
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            logLine(event);
+          }
+        });
+  }
+
+  /**
+   * Inserts the document of the event.
+   *
+   * @param event the event
+   * @throws SecurityEventNotRecordedException if the database refuses it
+   */
+  private void store(SecurityEvent event) {
     try {
       mongo.insert(document(event), COLLECTION);
     } catch (DataAccessException e) {
@@ -63,6 +101,14 @@ class MongoSecurityEventLog implements SecurityEventLog {
           e.getClass().getSimpleName());
       throw new SecurityEventNotRecordedException(event.type(), e);
     }
+  }
+
+  /**
+   * Writes the structured log line of a stored event.
+   *
+   * @param event the event
+   */
+  private static void logLine(SecurityEvent event) {
     SECURITY_LOG
         .atInfo()
         .setMessage("security_event type={} userId={} correlationId={} subjects={}")
@@ -101,6 +147,12 @@ class MongoSecurityEventLog implements SecurityEventLog {
     }
     if (event.factor() != null) {
       document.append("factor", event.factor().name());
+    }
+    if (!event.details().isEmpty()) {
+      document.append("details", new Document(event.details()));
+    }
+    if (event.expiresAt() != null) {
+      document.append("expiresAt", Date.from(event.expiresAt()));
     }
     return document;
   }

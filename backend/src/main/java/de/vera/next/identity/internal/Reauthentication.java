@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * given at most 5 minutes ago; ending sessions needs at least the password given at most 5 minutes
  * ago.
  */
-final class Reauthentication {
+public final class Reauthentication {
 
   /** How long a renewed login counts. */
   static final Duration VALIDITY = Duration.ofMinutes(5);
@@ -65,7 +65,7 @@ final class Reauthentication {
    * @param now the current time
    * @return true if changes of password, passkeys and recovery codes are allowed
    */
-  static boolean valid(HttpServletRequest request, Instant now) {
+  public static boolean valid(HttpServletRequest request, Instant now) {
     return recent(request, COMPLETED_AT, now);
   }
 

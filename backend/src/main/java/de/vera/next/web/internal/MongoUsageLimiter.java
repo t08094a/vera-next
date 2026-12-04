@@ -61,6 +61,9 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Changes, terminations, exclusions, revocations, deletions and objections per day. */
   private static final int CHANGES_PER_DAY = 20;
 
+  /** Invitation codes per administrator and calendar day; revoked ones count (002 FR-007). */
+  private static final int INVITATIONS_PER_DAY = 10;
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -88,9 +91,10 @@ class MongoUsageLimiter implements UsageLimiter {
    *
    * @param user the trusted person
    * @param kind the kind of use
+   * @return the time the use was counted at
    */
   @Override
-  public void consume(UserId user, UsageKind kind) {
+  public Instant consume(UserId user, UsageKind kind) {
     Instant now = clock.instant();
     Window window = window(kind, now);
     Document counter =
@@ -108,6 +112,23 @@ class MongoUsageLimiter implements UsageLimiter {
       exceeded(user, now);
       throw new UsageLimitExceededException(kind);
     }
+    return now;
+  }
+
+  /**
+   * Gives back one use in the window it was counted in.
+   *
+   * @param user the trusted person
+   * @param kind the kind of use
+   * @param countedAt the time of the use
+   */
+  @Override
+  public void release(UserId user, UsageKind kind, Instant countedAt) {
+    Window window = window(kind, countedAt);
+    mongo.updateFirst(
+        Query.query(where("_id").is(user + ":" + kind + ":" + window.key()).and("count").gt(0)),
+        new Update().inc("count", -1),
+        COLLECTION);
   }
 
   /**
@@ -142,6 +163,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case MANDATE_CREATE -> CREATIONS_PER_DAY;
       case MANDATE_CHANGE -> CHANGES_PER_DAY;
       case MANDATE_READ -> READS_PER_WINDOW;
+      case INVITATION_CREATE -> INVITATIONS_PER_DAY;
     };
   }
 

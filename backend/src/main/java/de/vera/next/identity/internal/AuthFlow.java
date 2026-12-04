@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -34,6 +35,7 @@ public class AuthFlow {
   private final InitialSetupService setup;
   private final RecoveryCodes recoveryCodes;
   private final SecurityEvents events;
+  private final ObjectProvider<RegistrationCompletion> registrations;
   private final Clock clock;
 
   /**
@@ -45,6 +47,7 @@ public class AuthFlow {
    * @param setup the initial setup
    * @param recoveryCodes recovery codes
    * @param events security events
+   * @param registrations completion of an account creation, resolved on use (002)
    * @param clock time source
    */
   AuthFlow(
@@ -54,7 +57,9 @@ public class AuthFlow {
       InitialSetupService setup,
       RecoveryCodes recoveryCodes,
       SecurityEvents events,
+      ObjectProvider<RegistrationCompletion> registrations,
       Clock clock) {
+    this.registrations = registrations;
     this.clock = clock;
     this.steps = steps;
     this.accounts = accounts;
@@ -75,22 +80,36 @@ public class AuthFlow {
       token.getToken();
     }
     Authentication authentication = current();
-    LoginStep step = steps.step(authentication);
+    LoginStep step = steps.step(authentication, request);
+    boolean loggedIn = SecurityConfiguration.LOGGED_IN.contains(step);
     Map<String, Object> state = new LinkedHashMap<>();
     state.put("step", step.name());
     AccountPrincipal principal = LoginSteps.principal(authentication);
-    if (step != LoginStep.ANONYMOUS && principal != null) {
-      state.put("username", principal.getName());
+    Account account =
+        step == LoginStep.ANONYMOUS || principal == null ? null : accounts.findById(principal.id());
+    if (account != null) {
+      state.put("username", account.username());
+    } else if (step == LoginStep.REGISTRATION_PASSWORD) {
+      state.put("username", RegistrationSession.username(request));
+    }
+    state.put(
+        "roles",
+        loggedIn && account != null
+            ? account.roles().stream().map(Enum::name).sorted().toList()
+            : List.of());
+    if (step == LoginStep.REGISTRATION_PASSWORD || step == LoginStep.REGISTRATION_PASSKEY) {
+      Instant deadline = RegistrationSession.deadline(request);
+      state.put("registrationExpiresAt", deadline == null ? null : deadline.toString());
     }
     Integer failed = LoginSession.previousFailed(request);
-    if (step == LoginStep.AUTHENTICATED && failed != null) {
+    if (loggedIn && failed != null) {
       Map<String, Object> previous = new LinkedHashMap<>();
       Instant at = LoginSession.previousAt(request);
       previous.put("at", at == null ? null : at.toString());
       previous.put("failedAttemptsSince", failed);
       state.put("previousLogin", previous);
     }
-    if (step == LoginStep.AUTHENTICATED) {
+    if (loggedIn) {
       Instant until = Reauthentication.validUntil(request, clock.instant());
       state.put("reauthenticatedUntil", until == null ? null : until.toString());
     }
@@ -173,6 +192,12 @@ public class AuthFlow {
       HttpServletRequest request, HttpServletResponse response) {
     Account account = currentAccount();
     Authentication passwordStep = current();
+    if (account != null
+        && passwordStep != null
+        && account.status() == AccountStatus.REGISTERING
+        && account.hasRecoveryCodes()) {
+      return registrations.getObject().complete(account, passwordStep, request, response);
+    }
     if (account == null
         || passwordStep == null
         || !setup.complete(account, passwordStep, request, response)) {

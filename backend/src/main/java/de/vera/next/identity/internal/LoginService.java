@@ -2,6 +2,7 @@ package de.vera.next.identity.internal;
 
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.audit.SecurityFactor;
+import de.vera.next.identity.AccountRole;
 import de.vera.next.shared.Authorities;
 import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,7 +38,7 @@ import org.springframework.stereotype.Service;
  * a new session ID.
  */
 @Service
-class LoginService {
+public class LoginService {
 
   private final AccountRepository accounts;
   private final PasswordHashing hashing;
@@ -142,7 +143,9 @@ class LoginService {
     events.require(
         SecurityEventType.LOGIN_PASSWORD_ACCEPTED, account.id(), SecurityFactor.PASSWORD, request);
     List<GrantedAuthority> authorities = new ArrayList<>();
-    authorities.add(new SimpleGrantedAuthority(Authorities.TRUSTED_PERSON_ROLE));
+    for (AccountRole role : account.effectiveRoles()) {
+      authorities.add(new SimpleGrantedAuthority(role.authority()));
+    }
     authorities.add(factor(Authorities.PASSWORD_FACTOR, now));
     HttpSession session = newSessionId(request);
     LoginSession.passwordAccepted(session, now, key, path);
@@ -167,7 +170,7 @@ class LoginService {
    * @param request the request
    * @param response the response
    */
-  void complete(
+  public void complete(
       Account account,
       Authentication passwordStep,
       SecurityFactor factor,
@@ -276,6 +279,51 @@ class LoginService {
     HttpSession session = newSessionId(request);
     Reauthentication.completed(session, now);
     save(authentication, request, response);
+  }
+
+  /**
+   * Starts the session of a running account creation after its password (002 research R4): new
+   * session ID, the password factor and no role. The account is the provisional record.
+   *
+   * @param account the provisional record in status {@code REGISTERING}
+   * @param request the request
+   * @param response the response
+   */
+  public void beginRegistration(
+      Account account, HttpServletRequest request, HttpServletResponse response) {
+    Instant now = clock.instant();
+    HttpSession session = newSessionId(request);
+    LoginSession.passwordAccepted(
+        session, now, accountKey(account.username()), LoginThrottle.UNKNOWN_DEVICE);
+    LoginSession.client(session, request);
+    save(
+        UsernamePasswordAuthenticationToken.authenticated(
+            AccountPrincipal.of(account), null, List.of(factor(Authorities.PASSWORD_FACTOR, now))),
+        request,
+        response);
+  }
+
+  /**
+   * Gives the session a new ID before a step of the account creation (session fixation).
+   *
+   * @param request the request
+   * @return the session with its new ID
+   */
+  public static HttpSession rotateSession(HttpServletRequest request) {
+    return newSessionId(request);
+  }
+
+  /**
+   * Ends the session and forgets its authentication.
+   *
+   * @param request the request
+   */
+  public static void endSession(HttpServletRequest request) {
+    HttpSession session = request.getSession(false);
+    if (session != null) {
+      session.invalidate();
+    }
+    SecurityContextHolder.clearContext();
   }
 
   /**

@@ -1,5 +1,7 @@
 package de.vera.next.shared;
 
+import java.time.Instant;
+
 /**
  * Usage limits per trusted person (FR-056). Implemented in module {@code web}.
  *
@@ -14,10 +16,11 @@ public interface UsageLimiter {
    *
    * @param user the trusted person
    * @param kind the kind of use
+   * @return the time the use was counted at, for {@link #release}
    * @throws UsageLimitExceededException if the limit of the current time window is exhausted; then
    *     nothing is counted once the surrounding transaction rolls back
    */
-  void consume(UserId user, UsageKind kind);
+  Instant consume(UserId user, UsageKind kind);
 
   /**
    * Checks without counting that one more use is possible. Lets an operation stop before it spends
@@ -28,4 +31,14 @@ public interface UsageLimiter {
    * @throws UsageLimitExceededException if the limit of the current time window is reached
    */
   void requireAvailable(UserId user, UsageKind kind);
+
+  /**
+   * Gives back one use taken with {@link #consume} when the action was not carried out; taken from
+   * the time window it was counted in, also after the window ended.
+   *
+   * @param user the user
+   * @param kind the kind of action
+   * @param countedAt the time {@link #consume} returned
+   */
+  void release(UserId user, UsageKind kind, Instant countedAt);
 }

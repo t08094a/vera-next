@@ -21,6 +21,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.webauthn.api.Bytes;
 import org.springframework.security.web.webauthn.api.CredentialRecord;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Management of the own access (US6, FR-049 to FR-052, FR-062; contracts/openapi.yaml, tag
@@ -44,6 +46,7 @@ public class AccountService {
   private final SessionDirectory sessions;
   private final LoginService logins;
   private final SecurityEvents events;
+  private final TransactionTemplate transactions;
   private final Clock clock;
 
   /**
@@ -59,6 +62,7 @@ public class AccountService {
    * @param sessions the sessions
    * @param logins the login, for new session IDs
    * @param events security events
+   * @param transactionManager transactions of MongoDB
    * @param clock time source
    */
   @SuppressWarnings("TooManyParameters") // each dependency is one part of the access
@@ -73,6 +77,7 @@ public class AccountService {
       SessionDirectory sessions,
       LoginService logins,
       SecurityEvents events,
+      PlatformTransactionManager transactionManager,
       Clock clock) {
     this.accounts = accounts;
     this.hashing = hashing;
@@ -84,6 +89,7 @@ public class AccountService {
     this.sessions = sessions;
     this.logins = logins;
     this.events = events;
+    this.transactions = new TransactionTemplate(transactionManager);
     this.clock = clock;
   }
 
@@ -124,9 +130,22 @@ public class AccountService {
     } catch (PasswordCheckUnavailableException e) {
       return IdentityProblems.answer(HttpStatus.SERVICE_UNAVAILABLE, "PASSWORD_CHECK_UNAVAILABLE");
     }
-    events.require(
-        SecurityEventType.PASSWORD_CHANGED, account.id(), SecurityFactor.PASSWORD, request);
-    accounts.changePassword(account.id(), hashing.hash(newPassword));
+    String hash = hashing.hash(newPassword);
+    // Change and event in one transaction: an event only for a change that took effect, and no
+    // change without its event (002 FR-021; review of PR #3).
+    Boolean changed =
+        transactions.execute(status -> {
+          if (!accounts.changePassword(account.id(), hash)) {
+            return false;
+          }
+          events.requireInTransaction(
+              SecurityEventType.PASSWORD_CHANGED, account.id(), SecurityFactor.PASSWORD, request);
+          return true;
+        });
+    if (!Boolean.TRUE.equals(changed)) {
+      // The account was locked or rejected meanwhile; report it instead of a false success.
+      return IdentityProblems.answer(HttpStatus.CONFLICT, "NOT_ACTIVE");
+    }
     devices.forgetOthers(account.id(), request);
     logins.renewSessionId(request, response);
     return ResponseEntity.noContent().build();

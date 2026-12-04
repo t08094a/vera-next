@@ -2,6 +2,11 @@ package de.vera.next.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.vera.next.identity.internal.invitation.Invitation;
+import de.vera.next.identity.internal.invitation.InvitationCodes;
+import de.vera.next.identity.internal.invitation.InvitationKind;
+import de.vera.next.identity.internal.invitation.InvitationRepository;
+import de.vera.next.mandate.MandateIntegrationSupport.TrustedPerson;
 import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
 import de.vera.next.support.IdentityTestSupport;
@@ -9,8 +14,11 @@ import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.SoftwarePasskey;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +27,7 @@ import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -28,15 +37,20 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Login step × operation for all 28 operations of contracts/openapi.yaml, CSRF protection and
- * hostile input (tasks.md T106; FR-001, FR-010, FR-022, FR-042; threats T5, T8, T14 of plan.md;
- * Constitution VII).
+ * Login step and role × operation for all operations of contracts/openapi.yaml, CSRF protection and
+ * hostile input (001 tasks.md T106, 002 tasks.md T014; FR-001, FR-010, FR-022, FR-042; 002 FR-001,
+ * FR-014, FR-020, FR-023, research R7; threats T5, T8, T14 of 001 plan.md, T-A3 to T-A5 of 002
+ * plan.md; Constitution VII).
  *
- * <p>Each operation is allowed in exactly one login step; in every other step it is answered with
- * 401 or 403 without change. Partial login steps have no role of a trusted person, so these rows
- * also cover requests without the role.
+ * <p>Each operation is allowed in a fixed set of contexts (login step, and for complete logins the
+ * roles); in every other context it is answered with 401 or 403 without change. Partial login steps
+ * and pending accounts have no role, so these rows also cover requests without a role.
  */
 class AuthorizationMatrixIT extends MandateIntegrationTest {
+
+  @Autowired private InvitationRepository invitations;
+
+  @Autowired private InvitationCodes codes;
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -51,16 +65,52 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   /** An invented mandate ID. */
   private static final String MANDATE = "AAAAAAAAAAAAAAAAAAAAAA";
 
-  /** Login steps of contracts/openapi.yaml: AuthState. */
+  /**
+   * Contexts of a request: login steps of contracts/openapi.yaml: AuthState, a complete login split
+   * by roles.
+   */
   private enum Step {
-    ANONYMOUS,
-    PASSWORD_CHANGE,
-    PASSKEY_ENROLLMENT,
-    SECOND_FACTOR,
-    AUTHENTICATED
+    ANONYMOUS("ANONYMOUS"),
+    PASSWORD_CHANGE("PASSWORD_CHANGE"),
+    PASSKEY_ENROLLMENT("PASSKEY_ENROLLMENT"),
+    SECOND_FACTOR("SECOND_FACTOR"),
+    REGISTRATION_PASSWORD("REGISTRATION_PASSWORD"),
+    REGISTRATION_PASSKEY("REGISTRATION_PASSKEY"),
+    AWAITING_APPROVAL("AWAITING_APPROVAL"),
+    AUTHENTICATED("AUTHENTICATED"),
+    ADMINISTRATOR("AUTHENTICATED"),
+    BOTH_ROLES("AUTHENTICATED");
+
+    private final String loginStep;
+
+    /**
+     * Binds the context to the login step the server reports.
+     *
+     * @param loginStep the step of AuthState
+     */
+    Step(String loginStep) {
+      this.loginStep = loginStep;
+    }
   }
 
-  /** The 28 operations with a valid body and the step they belong to; null means every step. */
+  /** Complete logins of trusted persons, with or without the role of an administrator. */
+  private static final Set<Step> TRUSTED = EnumSet.of(Step.AUTHENTICATED, Step.BOTH_ROLES);
+
+  /** Complete logins of administrators. */
+  private static final Set<Step> ADMINS = EnumSet.of(Step.ADMINISTRATOR, Step.BOTH_ROLES);
+
+  /** Complete logins of any role and pending accounts: management of the own access. */
+  private static final Set<Step> OWN_ACCESS =
+      EnumSet.of(Step.AUTHENTICATED, Step.ADMINISTRATOR, Step.BOTH_ROLES, Step.AWAITING_APPROVAL);
+
+  /** Passkey and recovery codes of the initial setup and of the account creation. */
+  private static final Set<Step> ENROLLMENT =
+      EnumSet.of(Step.PASSKEY_ENROLLMENT, Step.REGISTRATION_PASSKEY);
+
+  /** An invented ID of an account or code. */
+  private static final String SOME_ID = "6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11";
+
+  /** The operations with a valid body and their contexts; null means every context. */
   private static final List<Operation> OPERATIONS =
       List.of(
           new Operation("getSession", HttpMethod.GET, "/api/auth/session", null, null),
@@ -75,127 +125,167 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/api/auth/initial-password",
               "{\"newPassword\":\"zu kurz\"}",
-              Step.PASSWORD_CHANGE),
+              EnumSet.of(Step.PASSWORD_CHANGE)),
           new Operation(
               "createInitialRecoveryCodes",
               HttpMethod.POST,
               "/api/auth/recovery-codes",
               null,
-              Step.PASSKEY_ENROLLMENT),
+              ENROLLMENT),
           new Operation(
               "acknowledgeRecoveryCodes",
               HttpMethod.POST,
               "/api/auth/recovery-codes/acknowledge",
               null,
-              Step.PASSKEY_ENROLLMENT),
+              ENROLLMENT),
           new Operation(
               "useRecoveryCode",
               HttpMethod.POST,
               "/api/auth/recovery-code",
               "{\"recoveryCode\":\"AAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
-              Step.SECOND_FACTOR),
+              EnumSet.of(Step.SECOND_FACTOR)),
           new Operation("logout", HttpMethod.POST, "/api/auth/logout", null, null),
           new Operation(
               "reauthenticate",
               HttpMethod.POST,
               "/api/account/reauthentication",
               "{\"password\":\"falsch\"}",
-              Step.AUTHENTICATED),
+              OWN_ACCESS),
           new Operation(
               "changePassword",
               HttpMethod.PUT,
               "/api/account/password",
               "{\"currentPassword\":\"a\",\"newPassword\":\"ein neues langes Passwort\"}",
-              Step.AUTHENTICATED),
-          new Operation(
-              "listPasskeys", HttpMethod.GET, "/api/account/passkeys", null, Step.AUTHENTICATED),
+              OWN_ACCESS),
+          new Operation("listPasskeys", HttpMethod.GET, "/api/account/passkeys", null, OWN_ACCESS),
           new Operation(
               "regenerateRecoveryCodes",
               HttpMethod.POST,
               "/api/account/recovery-codes",
               null,
-              Step.AUTHENTICATED),
-          new Operation(
-              "listSessions", HttpMethod.GET, "/api/account/sessions", null, Step.AUTHENTICATED),
+              OWN_ACCESS),
+          new Operation("listSessions", HttpMethod.GET, "/api/account/sessions", null, OWN_ACCESS),
           new Operation(
               "terminateSession",
               HttpMethod.DELETE,
               "/api/account/sessions/" + MANDATE,
               null,
-              Step.AUTHENTICATED),
+              OWN_ACCESS),
           new Operation(
               "terminateOtherSessions",
               HttpMethod.POST,
               "/api/account/sessions/terminate-others",
               null,
-              Step.AUTHENTICATED),
+              OWN_ACCESS),
           new Operation(
               "passkeyAssertionOptions",
               HttpMethod.POST,
               "/webauthn/authenticate/options",
               null,
-              Step.SECOND_FACTOR),
+              EnumSet.of(Step.SECOND_FACTOR)),
           new Operation(
-              "passkeyLogin", HttpMethod.POST, "/login/webauthn", "{}", Step.SECOND_FACTOR),
+              "passkeyLogin",
+              HttpMethod.POST,
+              "/login/webauthn",
+              "{}",
+              EnumSet.of(Step.SECOND_FACTOR)),
           new Operation(
               "passkeyCreationOptions",
               HttpMethod.POST,
               "/webauthn/register/options",
               null,
-              Step.PASSKEY_ENROLLMENT),
+              ENROLLMENT),
+          new Operation("registerPasskey", HttpMethod.POST, "/webauthn/register", "{}", ENROLLMENT),
           new Operation(
-              "registerPasskey",
-              HttpMethod.POST,
-              "/webauthn/register",
-              "{}",
-              Step.PASSKEY_ENROLLMENT),
+              "removePasskey", HttpMethod.DELETE, "/webauthn/register/AAAA", null, OWN_ACCESS),
+          new Operation("listMandates", HttpMethod.GET, "/api/mandates", null, TRUSTED),
+          new Operation("createMandate", HttpMethod.POST, "/api/mandates", creation(), TRUSTED),
+          new Operation("getMandate", HttpMethod.GET, "/api/mandates/" + MANDATE, null, TRUSTED),
           new Operation(
-              "removePasskey",
-              HttpMethod.DELETE,
-              "/webauthn/register/AAAA",
-              null,
-              Step.AUTHENTICATED),
-          new Operation("listMandates", HttpMethod.GET, "/api/mandates", null, Step.AUTHENTICATED),
-          new Operation(
-              "createMandate", HttpMethod.POST, "/api/mandates", creation(), Step.AUTHENTICATED),
-          new Operation(
-              "getMandate", HttpMethod.GET, "/api/mandates/" + MANDATE, null, Step.AUTHENTICATED),
-          new Operation(
-              "updateMandate",
-              HttpMethod.PUT,
-              "/api/mandates/" + MANDATE,
-              update(),
-              Step.AUTHENTICATED),
+              "updateMandate", HttpMethod.PUT, "/api/mandates/" + MANDATE, update(), TRUSTED),
           new Operation(
               "previewTermination",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/termination/preview",
               "{\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}",
-              Step.AUTHENTICATED),
+              TRUSTED),
           new Operation(
               "terminateMandate",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/termination",
               "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}",
-              Step.AUTHENTICATED),
+              TRUSTED),
           new Operation(
               "revokeTermination",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/termination/revocation",
               "{\"version\":0}",
-              Step.AUTHENTICATED),
+              TRUSTED),
           new Operation(
               "deleteErroneousMandate",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/deletion",
               "{\"version\":0,\"confirmed\":true}",
-              Step.AUTHENTICATED),
+              TRUSTED),
           new Operation(
               "recordObjection",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/objection",
               "{\"version\":0,\"confirmed\":true,\"receivedOn\":\"2026-11-25\"}",
-              Step.AUTHENTICATED));
+              TRUSTED),
+          new Operation(
+              "redeemInvitation",
+              HttpMethod.POST,
+              "/api/registration/invitation",
+              "{\"code\":\"AAAA-AAAA-AAAA\"}",
+              EnumSet.of(Step.ANONYMOUS)),
+          new Operation(
+              "setRegistrationPassword",
+              HttpMethod.POST,
+              "/api/registration/password",
+              "{\"newPassword\":\"zu kurz\"}",
+              EnumSet.of(Step.REGISTRATION_PASSWORD)),
+          new Operation(
+              "abortRegistration",
+              HttpMethod.DELETE,
+              "/api/registration",
+              null,
+              EnumSet.of(Step.REGISTRATION_PASSWORD, Step.REGISTRATION_PASSKEY)),
+          new Operation(
+              "listOpenInvitations", HttpMethod.GET, "/api/admin/invitations", null, ADMINS),
+          new Operation(
+              "createInvitation",
+              HttpMethod.POST,
+              "/api/admin/invitations",
+              "{\"note\":\"Bezirk Nord\"}",
+              ADMINS),
+          new Operation(
+              "revokeInvitation",
+              HttpMethod.POST,
+              "/api/admin/invitations/" + SOME_ID + "/revocation",
+              null,
+              ADMINS),
+          new Operation(
+              "listPendingAccounts", HttpMethod.GET, "/api/admin/pending-accounts", null, ADMINS),
+          new Operation(
+              "approveAccount",
+              HttpMethod.POST,
+              "/api/admin/pending-accounts/" + SOME_ID + "/approval",
+              null,
+              ADMINS),
+          new Operation(
+              "rejectAccount",
+              HttpMethod.POST,
+              "/api/admin/pending-accounts/" + SOME_ID + "/rejection",
+              null,
+              ADMINS),
+          new Operation("listAccounts", HttpMethod.GET, "/api/admin/accounts", null, ADMINS),
+          new Operation(
+              "changeRoles",
+              HttpMethod.PUT,
+              "/api/admin/accounts/" + SOME_ID + "/roles",
+              "{\"roles\":[\"TRUSTED_PERSON\"]}",
+              ADMINS));
 
   /**
    * A valid creation body.
@@ -229,9 +319,42 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     if (step == Step.AUTHENTICATED) {
       return loggedIn().browser();
     }
+    if (step == Step.ADMINISTRATOR || step == Step.BOTH_ROLES || step == Step.AWAITING_APPROVAL) {
+      TrustedPerson person = loggedIn();
+      Document change =
+          switch (step) {
+            case ADMINISTRATOR -> new Document("roles", List.of("ADMINISTRATOR"));
+            case BOTH_ROLES -> new Document("roles", List.of("ADMINISTRATOR", "TRUSTED_PERSON"));
+            default -> new Document("status", "PENDING_APPROVAL");
+          };
+      // Roles and status are read at every request, so the session reflects the change at once.
+      setAccount(person.username(), change);
+      assertThat(person.browser().step()).isEqualTo(step.loginStep);
+      return person.browser();
+    }
     LoginBrowser browser = new LoginBrowser(mvc);
     if (step == Step.ANONYMOUS) {
       browser.state();
+      return browser;
+    }
+    if (step == Step.REGISTRATION_PASSWORD) {
+      String code = codes.generate();
+      invitations.createIfFewerThan(
+          Invitation.open(
+              UUID.randomUUID(),
+              InvitationKind.INVITATION,
+              "Matrix",
+              null,
+              clock.instant(),
+              clock.instant().plus(Duration.ofDays(7))),
+          codes.hash(InvitationCodes.withoutSeparators(code)),
+          Integer.MAX_VALUE);
+      MvcResult redeemed =
+          browser.sendJson(
+              MockMvcRequestBuilders.post("/api/registration/invitation"),
+              "{\"code\":\"" + code + "\"}");
+      assertThat(redeemed.getResponse().getStatus()).isEqualTo(200);
+      assertThat(browser.step()).isEqualTo(step.loginStep);
       return browser;
     }
     String username = IdentityTestSupport.newUsername();
@@ -249,6 +372,14 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
       assertThat(browser.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
     } else {
       assertThat(browser.login(username, IdentityTestSupport.START_PASSWORD)).isEqualTo(200);
+      if (step == Step.REGISTRATION_PASSKEY) {
+        // A provisional record of an account creation with a password factor in the session.
+        // The deadline lies after the real date, because the TTL monitor works by real time.
+        setAccount(
+            username,
+            new Document("status", "REGISTERING")
+                .append("registrationExpiresAt", Date.from(Instant.parse("2099-01-01T00:00:00Z"))));
+      }
       if (step == Step.PASSKEY_ENROLLMENT) {
         assertThat(
                 browser
@@ -258,8 +389,20 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
             .isEqualTo(200);
       }
     }
-    assertThat(browser.step()).isEqualTo(step.name());
+    assertThat(browser.step()).isEqualTo(step.loginStep);
     return browser;
+  }
+
+  /**
+   * Changes stored fields of an account directly.
+   *
+   * @param username the user name
+   * @param set the fields to set
+   */
+  private void setAccount(String username, Document set) {
+    mongo
+        .getCollection("accounts")
+        .updateOne(new Document("username", username), new Document("$set", set));
   }
 
   /**
@@ -319,11 +462,11 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     List<String> failures = new ArrayList<>();
 
     for (Operation operation : OPERATIONS) {
-      if (operation.step() == null) {
+      if (operation.steps() == null) {
         continue;
       }
       for (Step step : Step.values()) {
-        if (step == operation.step()) {
+        if (operation.steps().contains(step)) {
           continue;
         }
         String result = answer(browsers.get(step).send(request(operation, operation.body())));
@@ -338,7 +481,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     assertThat(failures).isEmpty();
     assertThat(counts()).isEqualTo(before);
     for (Step step : Step.values()) {
-      assertThat(browsers.get(step).step()).as(step.name()).isEqualTo(step.name());
+      assertThat(browsers.get(step).step()).as(step.name()).isEqualTo(step.loginStep);
     }
   }
 
@@ -350,7 +493,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
 
     for (Operation operation : OPERATIONS) {
       List<Step> steps =
-          operation.step() == null ? List.of(Step.values()) : List.of(operation.step());
+          operation.steps() == null ? List.of(Step.values()) : List.copyOf(operation.steps());
       for (Step step : steps) {
         String result = answer(browserIn(step).send(request(operation, operation.body())));
         if (STEP_DENIALS.contains(result.substring(4))
@@ -405,6 +548,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
         Map.of(
             Step.AUTHENTICATED, authenticated,
             Step.PASSWORD_CHANGE, browserIn(Step.PASSWORD_CHANGE),
+            Step.REGISTRATION_PASSWORD, browserIn(Step.REGISTRATION_PASSWORD),
+            Step.ADMINISTRATOR, browserIn(Step.ADMINISTRATOR),
             Step.SECOND_FACTOR, browserIn(Step.SECOND_FACTOR));
     String ownMandate =
         tools.jackson.databind.json.JsonMapper.builder()
@@ -426,7 +571,13 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
         continue;
       }
       LoginBrowser browser =
-          operation.step() == null ? browserIn(Step.ANONYMOUS) : browsers.get(operation.step());
+          operation.steps() == null
+              ? browserIn(Step.ANONYMOUS)
+              : operation.steps().stream()
+                  .map(browsers::get)
+                  .filter(java.util.Objects::nonNull)
+                  .findFirst()
+                  .orElse(null);
       if (browser == null) {
         continue;
       }
@@ -439,7 +590,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
                         operation.method(),
                         "/api/mandates/" + ownMandate,
                         body,
-                        operation.step()),
+                        operation.steps()),
                     body)
                 : request(operation, body);
         String result = answer(browser.send(request));
@@ -520,8 +671,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
    * @param method the HTTP method
    * @param path the path with IDs filled in
    * @param body a valid body, or null
-   * @param step the step it belongs to, or null for every step
+   * @param steps the contexts it is allowed in, or null for every context
    */
   private record Operation(
-      String name, HttpMethod method, String path, @Nullable String body, @Nullable Step step) {}
+      String name,
+      HttpMethod method,
+      String path,
+      @Nullable String body,
+      @Nullable Set<Step> steps) {}
 }

@@ -22,6 +22,13 @@ mitzupflegen (Constitution V).
 | Bekannte Geräte (Hash des Gerätetokens) | `known_devices` | mittel | SHA-256 eines 256-Bit-Tokens | 180 Tage nach letzter Anmeldung (TTL), höchstens 10 je Konto |
 | Wartezeiten, Mengenzähler | `login_throttles`, `usage_limits` | niedrig | keine Inhalte | TTL (24 Stunden bzw. Zeitfenster plus 1 Tag) |
 | Schlüsselsatz der Organisation | Secret-Dienst (`VERA_ENCRYPTION_KEYSET`) | sehr hoch | getrennt von den Daten, getrennt gesichert | solange Daten mit seinen Schlüsseln existieren |
+| Einladungs- und Einrichtungscodes (002) | `invitations` | hoch (schafft Zugang) | nur HMAC-SHA-256 mit `VERA_INVITATION_KEY`, nie der Wert; einmalig, 7 Tage bzw. 24 Stunden | beendete Codes ohne Vermerk 2 Jahre (TTL `retainUntil`) |
+| Vermerk des Administrators (002) | `invitations.note` | mittel (oft ein Name) | nur für Administratoren sichtbar, nie in Ereignissen | bis zur Entscheidung, zum Widerruf oder Ablauf |
+| Vorläufige Konten der Kontoanlage (002) | `accounts` (`REGISTERING`), `passkeys.pendingUntil` | hoch | keine Anmeldung möglich | 15 Minuten Inaktivität, höchstens 60 Minuten (TTL) |
+| Reste abgelehnter Konten (002) | `accounts` (`REJECTED`) | niedrig | Zugangsdaten sofort entfernt | Angaben 1 Monat, danach nur gesperrte Benutzerkennung |
+| Zähler der Code-Eingabe (002) | `login_throttles` (Schlüssel `invitation`), `invitation_attempts` | niedrig | keine Inhalte | 24 Stunden nach dem letzten Versuch (TTL) |
+| Ereignisse anonymer Versuche der Kontoanlage (002) | `security_events` mit `expiresAt` | mittel (Quelladresse) | ohne Code, Passwort, Vermerk, Kennung | 1 Monat (TTL) |
+| Schlüssel der Einladungscodes (002) | Secret-Dienst (`VERA_INVITATION_KEY`) | hoch | getrennt von der Datenbank; ohne ihn kein Start | solange Codes offen sind; Verlust macht offene Codes unbrauchbar, nicht die Daten |
 
 ## 2. Schlüsselverwaltung und Kryptoinventar
 
@@ -40,6 +47,9 @@ mitzupflegen (Constitution V).
 | Passkeys | WebAuthn, Benutzerprüfung verlangt; Signaturverfahren des Authentifikators | öffentliche Schlüssel | `identity` (webauthn4j über Spring Security) |
 | Prüfung kompromittierter Passwörter | k-Anonymität: SHA-1-Präfix (5 Zeichen) an Pwned Passwords, mit Auffüllung | – | `identity` (Auslegung zu ASVS 11.4.1) |
 | Transport | TLS 1.2/1.3 vor der Anwendung; TLS zur Datenbank Pflicht | Zertifikate der Plattform | Betrieb, `StartupSafetyChecks` |
+| Einladungs- und Einrichtungscodes (002) | 12 Zeichen aus 31 (≈ 59 Bit), `SecureRandom`; gespeichert HMAC-SHA-256 | `VERA_INVITATION_KEY`, mindestens 256 Bit | `identity` (002 research R5) |
+| Browserkennung der Code-Eingabe (002) | 128 Bit Zufall, Cookie `__Host-VERA_REG` (HttpOnly, Secure, SameSite=Strict, 24 h); SHA-256 als Zählweg | – | `identity` (002 research R6) |
+| Benutzerkennung der Kontoanlage (002) | `vp-` und 8 Zeichen aus 32 (≈ 40 Bit), `SecureRandom` | – | `identity` (002 research R11) |
 | Zufall | `SecureRandom` | – | alle Module |
 
 ## 3. Protokollinventar

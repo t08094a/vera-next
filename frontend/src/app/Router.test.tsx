@@ -1,5 +1,6 @@
 /**
- * Tests of the app skeleton (tasks.md T035, contracts/ui.md: Routen, Sitzung und Datenschutz).
+ * Tests of the app skeleton (001 tasks.md T035, 002 tasks.md T021; contracts/ui.md: Routen,
+ * Sitzung und Datenschutz; 002 contracts/ui.md: Routen).
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,13 +14,17 @@ import { SessionProvider } from './SessionContext';
 /** Login step as used by the session endpoint. */
 type Step = keyof typeof HOME_BY_STEP;
 
+/** Role of an account as used by the session endpoint. */
+type Role = 'TRUSTED_PERSON' | 'ADMINISTRATOR';
+
 /**
  * Lets the session endpoint answer with the given step and records all requests.
  *
  * @param step the login step of the session
+ * @param roles the roles of the account
  * @returns the captured request paths and methods
  */
-function stubSession(step: Step): string[] {
+function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): string[] {
   const requests: string[] = [];
   vi.stubGlobal(
     'fetch',
@@ -27,6 +32,13 @@ function stubSession(step: Step): string[] {
       requests.push(`${init.method ?? 'GET'} ${url}`);
       if (url === '/api/auth/logout') {
         return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      // Lists of the account page; answering them with the session state made the page crash on
+      // slower machines (CI) before the assertion ran.
+      if (url.startsWith('/api/admin/') || url.startsWith('/api/account/')) {
+        return Promise.resolve(
+          new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+        );
       }
       if (url.startsWith('/api/mandates')) {
         return Promise.resolve(
@@ -37,7 +49,7 @@ function stubSession(step: Step): string[] {
         );
       }
       return Promise.resolve(
-        new Response(JSON.stringify({ step, username: 'vertrauensperson.a' }), {
+        new Response(JSON.stringify({ step, username: 'vertrauensperson.a', roles }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         }),
@@ -105,6 +117,63 @@ describe('Router', () => {
 
     await screen.findByRole('main');
     expect(router.state.location.pathname).toBe(path);
+  });
+
+  it.each([
+    ['REGISTRATION_PASSWORD', ['TRUSTED_PERSON'], '/anmelden', '/konto-anlegen/passwort'],
+    ['REGISTRATION_PASSKEY', ['TRUSTED_PERSON'], '/konto-anlegen', '/konto-anlegen/passkey'],
+    ['AWAITING_APPROVAL', ['TRUSTED_PERSON'], '/mandate', '/freigabe-ausstehend'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/mandate', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/anmelden', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/verwaltung/einladungen', '/mandate'],
+    ['AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON'], '/anmelden', '/mandate'],
+  ] as const)(
+    'leitet im Schritt %s mit Rollen %j von %s nach %s um',
+    async (step, roles, from, to) => {
+      stubSession(step, roles);
+
+      const router = renderAt(from);
+
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(to);
+      });
+    },
+  );
+
+  it.each([
+    ['ANONYMOUS', ['TRUSTED_PERSON'], '/konto-anlegen'],
+    ['AWAITING_APPROVAL', ['TRUSTED_PERSON'], '/konto'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/konto'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/verwaltung/einladungen'],
+    ['AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON'], '/verwaltung/konten'],
+    ['AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON'], '/mandate/neu'],
+  ] as const)('erlaubt im Schritt %s mit Rollen %j die Seite %s', async (step, roles, path) => {
+    stubSession(step, roles);
+
+    const router = renderAt(path);
+
+    await screen.findByRole('main');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(path);
+    });
+  });
+
+  it('zeigt Administratoren die Verwaltung, aber keine Mandate', async () => {
+    stubSession('AUTHENTICATED', ['ADMINISTRATOR']);
+
+    renderAt('/verwaltung/freigaben');
+
+    expect(await screen.findByRole('link', { name: 'Verwaltung' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Meine Mandate' })).toBeNull();
+  });
+
+  it('zeigt Konten mit beiden Rollen Mandate und Verwaltung', async () => {
+    stubSession('AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON']);
+
+    renderAt('/mandate');
+
+    expect(await screen.findByRole('link', { name: 'Meine Mandate' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Verwaltung' })).toBeVisible();
   });
 
   it('zeigt „Abmelden“ auf jeder Seite nach der Anmeldung', async () => {

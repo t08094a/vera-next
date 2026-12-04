@@ -6,8 +6,8 @@
  * is possible only after confirming that they are kept safe.
  */
 import { useState } from 'react';
-import { apiRequest } from '../../shared/api/client';
-import { useSession } from '../../app/SessionContext';
+import { ApiProblem, apiRequest, navigation } from '../../shared/api/client';
+import { useSession, type AuthState } from '../../app/SessionContext';
 import { NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
 import { PasskeyError, registerPasskey, supportsPasskeys } from './webauthn';
 
@@ -38,7 +38,7 @@ export function groupRecoveryCode(code: string): string {
  * @returns the page
  */
 export function PasskeyEnrollmentPage(): React.JSX.Element {
-  const { refresh } = useSession();
+  const { state, refresh } = useSession();
   const [label, setLabel] = useState('Mein Gerät');
   const [codes, setCodes] = useState<readonly string[] | undefined>(undefined);
   const [confirmed, setConfirmed] = useState(false);
@@ -86,10 +86,24 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
   async function complete(): Promise<void> {
     setSending(true);
     try {
-      await apiRequest('POST', '/api/auth/recovery-codes/acknowledge');
+      const next = await apiRequest<AuthState>('POST', '/api/auth/recovery-codes/acknowledge');
       setMessage(undefined);
+      if (
+        state?.step === 'REGISTRATION_PASSKEY' &&
+        next.step === 'AUTHENTICATED' &&
+        next.roles?.includes('ADMINISTRATOR') === true
+      ) {
+        // First setup with a setup code (002 US5): start with the invitation codes.
+        navigation.toFirstSetupDone();
+        return;
+      }
       await refresh();
-    } catch {
+    } catch (error: unknown) {
+      if (error instanceof ApiProblem && error.code === 'REGISTRATION_EXPIRED') {
+        // The account creation ended meanwhile (002 FR-009, FR-012); start again with the code.
+        navigation.toRegistration(true);
+        return;
+      }
       setMessage(COMPLETION_FAILED);
     } finally {
       setSending(false);

@@ -6,6 +6,7 @@ import de.vera.next.audit.SecurityEventType;
 import de.vera.next.audit.SecurityFactor;
 import de.vera.next.identity.internal.Account;
 import de.vera.next.identity.internal.AccountRepository;
+import de.vera.next.identity.internal.AccountStatus;
 import de.vera.next.identity.internal.SecurityEvents;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Date;
@@ -106,7 +107,18 @@ public class PasskeyStore implements UserCredentialRepository {
       events.require(
           SecurityEventType.PASSKEY_ADDED, account.id(), SecurityFactor.PASSKEY, request);
     }
-    mongo.save(document(id, record), COLLECTION);
+    Document document = document(id, record);
+    if (isNew) {
+      Account account = accounts.findByWebAuthnUserHandle(record.getUserEntityUserId().getBytes());
+      if (account != null
+          && account.status() == AccountStatus.REGISTERING
+          && account.registrationExpiresAt() != null) {
+        // A passkey of a running account creation ends with it (002 data-model.md:
+        // passkeys.pendingUntil).
+        document.append("pendingUntil", Date.from(account.registrationExpiresAt()));
+      }
+    }
+    mongo.save(document, COLLECTION);
   }
 
   /**

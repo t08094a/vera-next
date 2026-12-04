@@ -11,8 +11,13 @@ vera:
     # Local HTTP: cookies without __Host- prefix (contracts/openapi.yaml)
     cookie-host-prefix: false
   seed:
+    # VERA_SEED=none starts without test data, for the first setup with a setup code (002 US5).
+    mode: ${VERA_SEED:default}
     start-password: ${VERA_SEED_START_PASSWORD}
     extra-accounts: ${VERA_SEED_EXTRA_ACCOUNTS:}
+    # Only for end-to-end tests of 002: further administrators and fixed invitation codes.
+    extra-admins: ${VERA_SEED_EXTRA_ADMINS:}
+    invitation-codes: ${VERA_SEED_INVITATION_CODES:}
 
 logging:
   structured:
