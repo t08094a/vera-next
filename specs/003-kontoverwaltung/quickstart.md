@@ -48,7 +48,8 @@ Mandat; drei Browserfenster.
 
 Integrationstests decken ab: Ablauf eines Rücksetzcodes nach 24 Stunden (Konto bleibt
 „Zurücksetzen ausstehend“), Frist der Neueinrichtung von 60 Minuten, gemeinsame Obergrenze der
-Code-Eingaben je Stunde, Tagesgrenze von 10 Rücksetzcodes, gleichzeitiges gegenseitiges Sperren
+Code-Eingaben je Stunde, Tagesgrenzen von je 10 Rücksetzcodes und Sperren, Grenze von 20 offenen
+Rücksetzcodes (wieder frei nach Widerruf, Ersetzen, Ablauf und Abschluss), gleichzeitiges gegenseitiges Sperren
 bzw. Zurücksetzen zweier Administratoren (genau einer gelingt), doppeltes Einlösen desselben
 Codes (höchstens ein Abschluss).
 

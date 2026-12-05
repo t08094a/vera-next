@@ -15,7 +15,7 @@
 - [x] CHK002 Ist in der Spec selbst festgehalten, dass die Kontoübernahme über einen selbst erzeugten Rücksetzcode ein akzeptiertes Restrisiko ist, oder steht das nur im Plan? [Traceability, Gap, Plan research R16]
   - Nachweis: FR-019: Restrisiko in der Spec, schriftliche Akzeptanz durch den Verantwortlichen vor Produktivbetrieb; Plan T-K2 verweist auf FR-019.
 - [x] CHK003 Ist eine Grenze oder Erkennung für massenhaftes Sperren durch einen übernommenen Administratorzugang festgelegt (Tagesgrenze gibt es nur für Rücksetzcodes)? [Gap, Spec §FR-015, §FR-005]
-  - Nachweis: FR-015: höchstens 10 Sperren je Administrator und Kalendertag, Erreichen als Sicherheitsereignis; Betreiber ausgenommen.
+  - Nachweis: FR-015: höchstens 10 Sperren je Administrator und Kalendertag, jeder deswegen abgewiesene Versuch als Sicherheitsereignis; Betreiber ausgenommen.
 - [x] CHK004 Ist „Administrator, der sich anmelden kann“ in FR-008, US1 Szenario 5 und SC-005 gleich definiert (freigeschaltet, nicht gesperrt, nicht „Zurücksetzen ausstehend“)? [Consistency, Spec §FR-008, §SC-005]
   - Nachweis: FR-008 definiert „handlungsfähig“; US1 Szenario 5, Edge Case „gleichzeitig gegenseitig“ und SC-005 verweisen darauf.
 - [x] CHK005 Ist festgelegt, ob Rollenänderungen (002) für gesperrte oder auf ein Zurücksetzen wartende Konten erlaubt sind? [Gap, Spec §FR-002, §FR-018]
