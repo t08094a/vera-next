@@ -343,14 +343,17 @@ public class AccountRepository {
   }
 
   /**
-   * Lists the approved accounts, by user name (002 FR-023).
+   * Lists the accounts of the overview: approved and waiting for a reset, locked or not (003
+   * FR-004, research R11).
    *
-   * @return the accounts
+   * @return the accounts, by user name
    */
-  public List<Account> listActive() {
+  public List<Account> listManaged() {
     return mongo
         .find(
-            Query.query(where("status").is(AccountStatus.ACTIVE.name()))
+            Query.query(
+                    where("status")
+                        .in(AccountStatus.ACTIVE.name(), AccountStatus.RESET_PENDING.name()))
                 .with(Sort.by(Sort.Direction.ASC, "username")),
             Document.class,
             COLLECTION)

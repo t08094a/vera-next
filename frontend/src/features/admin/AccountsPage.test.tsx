@@ -1,6 +1,6 @@
 /**
  * Tests of the page of accounts and roles (002 tasks.md T064; US6; FR-023; contracts/ui.md:
- * Verwaltung).
+ * Verwaltung; 003 tasks.md T019, US4, FR-004, contracts/ui.md: Verwaltung: Kontenübersicht).
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,9 +10,73 @@ import { AccountsPage } from './AccountsPage';
 
 /** Accounts of the list. */
 const ACCOUNTS = [
-  { id: 'id-admin', username: 'admin.a', roles: ['ADMINISTRATOR'] },
-  { id: 'id-vp', username: 'vp-abcdefgh', roles: ['TRUSTED_PERSON'] },
+  {
+    id: 'id-admin',
+    username: 'admin.a',
+    roles: ['ADMINISTRATOR'],
+    status: 'ACTIVE',
+    locked: false,
+  },
+  {
+    id: 'id-vp',
+    username: 'vp-abcdefgh',
+    roles: ['TRUSTED_PERSON'],
+    status: 'ACTIVE',
+    locked: false,
+  },
+  {
+    id: 'id-locked',
+    username: 'vp-gesperrt',
+    roles: ['TRUSTED_PERSON'],
+    status: 'ACTIVE',
+    locked: true,
+    lockedAt: '2026-11-29T07:00:00Z',
+    lockedBy: 'admin.b',
+    lockNote: 'Verdacht auf Weitergabe',
+    resetCodeExpiresAt: null,
+  },
+  {
+    id: 'id-reset',
+    username: 'vp-zuruecksetzen',
+    roles: ['TRUSTED_PERSON'],
+    status: 'RESET_PENDING',
+    locked: false,
+    lockedAt: null,
+    lockedBy: null,
+    lockNote: null,
+    resetCodeExpiresAt: '2099-11-30T07:00:00Z',
+  },
+  {
+    id: 'id-expired',
+    username: 'vp-abgelaufen',
+    roles: ['TRUSTED_PERSON'],
+    status: 'RESET_PENDING',
+    locked: false,
+    resetCodeExpiresAt: '2000-01-01T00:00:00Z',
+  },
 ];
+
+/**
+ * Returns the row of an account.
+ *
+ * @param username the user name
+ * @returns the table row
+ */
+async function row(username: string): Promise<HTMLElement> {
+  return (await screen.findByText(username)).closest('tr') as HTMLElement;
+}
+
+/**
+ * Names of the action buttons of a row.
+ *
+ * @param element the row
+ * @returns the button labels
+ */
+function actions(element: HTMLElement): string[] {
+  return within(element)
+    .queryAllByRole('button')
+    .map((button) => button.textContent);
+}
 
 /**
  * Answers of the server.
@@ -52,6 +116,52 @@ describe('AccountsPage', () => {
     const other = screen.getByText('vp-abcdefgh').closest('tr') as HTMLElement;
     expect(within(other).getByRole('checkbox', { name: 'Vertrauensperson' })).toBeChecked();
     expect(within(other).getByRole('checkbox', { name: 'Administrator' })).not.toBeChecked();
+  });
+
+  it('zeigt den Zustand je Konto, bei gesperrten Konten den Vermerk', async () => {
+    stubServer(server('2099-01-01T09:05:00Z'));
+
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    expect(within(await row('vp-abcdefgh')).getByText('freigeschaltet')).toBeVisible();
+    const locked = await row('vp-gesperrt');
+    expect(within(locked).getByText('gesperrt seit 29.11.2026, 08:00 von admin.b')).toBeVisible();
+    expect(within(locked).getByText('Verdacht auf Weitergabe')).toBeVisible();
+    expect(
+      within(await row('vp-zuruecksetzen')).getByText(
+        'Zurücksetzen ausstehend, Code gültig bis 30.11.2099, 08:00',
+      ),
+    ).toBeVisible();
+    expect(
+      within(await row('vp-abgelaufen')).getByText('Zurücksetzen ausstehend, Code abgelaufen'),
+    ).toBeVisible();
+  });
+
+  it('bietet je Zustand nur die zulässigen Aktionen an, keine am eigenen Konto', async () => {
+    stubServer(server('2099-01-01T09:05:00Z'));
+
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    expect(actions(await row('admin.a'))).toEqual([]);
+    expect(actions(await row('vp-abcdefgh'))).toEqual(['Rollen ändern', 'Sperren', 'Zurücksetzen']);
+    expect(actions(await row('vp-gesperrt'))).toEqual(['Entsperren', 'Zurücksetzen']);
+    expect(actions(await row('vp-zuruecksetzen'))).toEqual([
+      'Sperren',
+      'Neuen Rücksetzcode erzeugen',
+      'Rücksetzcode widerrufen',
+    ]);
+  });
+
+  it('sperrt die Rollen gesperrter und zurückzusetzender Konten', async () => {
+    stubServer(server('2099-01-01T09:05:00Z'));
+
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    for (const username of ['vp-gesperrt', 'vp-zuruecksetzen']) {
+      const element = await row(username);
+      expect(within(element).getByRole('checkbox', { name: 'Vertrauensperson' })).toBeDisabled();
+      expect(within(element).queryByRole('button', { name: 'Rollen ändern' })).toBeNull();
+    }
   });
 
   it('verlangt die erneute Anmeldung vor Änderungen', async () => {
