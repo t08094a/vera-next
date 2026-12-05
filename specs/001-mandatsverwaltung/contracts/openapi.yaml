@@ -714,9 +714,9 @@ paths:
         "409":
           description: ALREADY_LOCKED, LAST_ADMINISTRATOR oder ACTOR_NOT_ACTIVE (gleichzeitiges gegenseitiges Sperren)
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
-        "422": { $ref: "#/components/responses/Invalid" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "429":
-          description: LIMIT_REACHED – 10 Sperren je Administrator und Kalendertag (FR-015)
+          description: USAGE_LIMIT_EXCEEDED – 10 Sperren je Administrator und Kalendertag (FR-015)
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
 
   /api/admin/accounts/{accountId}/unlock:
@@ -771,7 +771,7 @@ paths:
           description: LAST_ADMINISTRATOR, ACTOR_NOT_ACTIVE oder TOO_MANY_OPEN_RESET_CODES (20 je Instanz, FR-010)
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429":
-          description: LIMIT_REACHED – 10 Rücksetzcodes je Administrator und Kalendertag (FR-015)
+          description: USAGE_LIMIT_EXCEEDED – 10 Rücksetzcodes je Administrator und Kalendertag (FR-015)
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
 
   /api/admin/accounts/{accountId}/reset-code/revocation:

@@ -153,7 +153,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
    * bodies cannot be rejected before. Each phase removes its entries.
    */
   private static final Set<String> NOT_YET_IMPLEMENTED =
-      Set.of("redeemResetCode", "setResetPassword", "lockAccount");
+      Set.of("redeemResetCode", "setResetPassword");
 
   /** An invented ID of an account or code. */
   private static final String SOME_ID = "6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11";

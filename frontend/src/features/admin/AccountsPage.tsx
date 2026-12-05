@@ -4,17 +4,18 @@
  *
  * Changes need a renewed login and ask first. The own account is not changeable; an account
  * keeps at least one role. Roles of locked accounts and of accounts waiting for a reset stay
- * unchanged (003 FR-002). Lock, unlock and reset are offered only in the fitting state; they
- * follow with US1 to US3 and are shown disabled until then. The server checks the same.
+ * unchanged (003 FR-002). Lock, unlock and reset are offered only in the fitting state; locking
+ * asks for a reason and then for confirmation (003 US1). Unlock and reset follow with US2 and US3
+ * and are shown disabled until then. The server checks the same.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
 import { AdminNav } from './AdminNav';
 import { SessionEndedError } from '../../shared/api/client';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { formatDateTime } from '../../shared/format/date';
-import { changeRoles, listAccounts, type ManagedAccount } from './adminApi';
+import { changeRoles, listAccounts, lockAccount, type ManagedAccount } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
 
 /** A role of an account. */
@@ -71,6 +72,17 @@ function rolesChangeable(account: ManagedAccount): boolean {
   return account.status === 'ACTIVE' && !account.locked;
 }
 
+/** Longest reason of a lock (003 data-model.md: Validierungsregeln, accounts.lock.note). */
+const MAX_LOCK_NOTE = 200;
+
+/** Messages of a failed lock that replace the general ones. */
+const LOCK_PROBLEMS: Readonly<Record<string, string>> = {
+  VALIDATION_FAILED:
+    'Der Grund ist Pflicht und darf höchstens 200 Zeichen haben: Buchstaben, Ziffern, Leerzeichen und . , - / ( ).',
+  USAGE_LIMIT_EXCEEDED: 'Heute wurden bereits 10 Konten gesperrt. Morgen ist es wieder möglich.',
+  OWN_ACCOUNT: 'Das eigene Konto kann nicht gesperrt werden.',
+};
+
 /** Labels of the roles, in display order. */
 const ROLES: readonly (readonly [Role, string])[] = [
   ['TRUSTED_PERSON', 'Vertrauensperson'],
@@ -88,6 +100,10 @@ export function AccountsPage(): React.JSX.Element {
   const [accounts, setAccounts] = useState<readonly ManagedAccount[] | undefined>(undefined);
   const [drafts, setDrafts] = useState<Readonly<Record<string, readonly Role[]>>>({});
   const [confirming, setConfirming] = useState<ManagedAccount | undefined>(undefined);
+  const [locking, setLocking] = useState<ManagedAccount | undefined>(undefined);
+  const [lockNote, setLockNote] = useState('');
+  const [confirmingLock, setConfirmingLock] = useState(false);
+  const lockNoteId = useId();
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
@@ -151,6 +167,51 @@ export function AccountsPage(): React.JSX.Element {
     setReloads((count) => count + 1);
   }
 
+  /**
+   * Opens the confirmation of a lock after the reason was entered.
+   *
+   * @param event the submit event
+   */
+  function askLock(event: SyntheticEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (lockNote.trim() !== '') {
+      setConfirmingLock(true);
+    }
+  }
+
+  /** Ends the lock dialog without change. */
+  function cancelLock(): void {
+    setConfirmingLock(false);
+    setLocking(undefined);
+    setLockNote('');
+  }
+
+  /** Locks the confirmed account. */
+  async function lock(): Promise<void> {
+    const target = locking;
+    setConfirmingLock(false);
+    if (target === undefined) {
+      return;
+    }
+    setMessage(undefined);
+    try {
+      await lockAccount(target.id, lockNote);
+      setMessage(`Das Konto ${target.username} wurde gesperrt. Seine Sitzungen sind beendet.`);
+      setLocking(undefined);
+      setLockNote('');
+    } catch (error: unknown) {
+      if (error instanceof SessionEndedError) {
+        return;
+      }
+      if (needsRenewal(error)) {
+        setRenewal('none');
+        void refresh();
+      }
+      setMessage(adminProblemText(error, LOCK_PROBLEMS));
+    }
+    setReloads((count) => count + 1);
+  }
+
   return (
     <section>
       <AdminNav />
@@ -159,7 +220,7 @@ export function AccountsPage(): React.JSX.Element {
       <Renewal
         renewal={renewal}
         until={until}
-        purpose="Vor dem Ändern von Rollen bitte erneut mit Passwort und Passkey anmelden."
+        purpose="Vor dem Ändern von Rollen und dem Sperren bitte erneut mit Passwort und Passkey anmelden."
         onPassword={() => {
           setRenewal('password');
         }}
@@ -230,11 +291,26 @@ export function AccountsPage(): React.JSX.Element {
                             Rollen ändern
                           </button>
                         )}
-                        {stateActions(account).map((label) => (
-                          <button key={label} type="button" disabled>
-                            {label}
-                          </button>
-                        ))}
+                        {stateActions(account).map((label) =>
+                          label === 'Sperren' ? (
+                            <button
+                              key={label}
+                              type="button"
+                              disabled={!renewed}
+                              onClick={() => {
+                                setMessage(undefined);
+                                setLockNote('');
+                                setLocking(account);
+                              }}
+                            >
+                              {label}
+                            </button>
+                          ) : (
+                            <button key={label} type="button" disabled>
+                              {label}
+                            </button>
+                          ),
+                        )}
                       </>
                     )}
                   </td>
@@ -243,6 +319,48 @@ export function AccountsPage(): React.JSX.Element {
             })}
           </tbody>
         </table>
+      )}
+      {locking !== undefined && (
+        <form method="post" autoComplete="off" onSubmit={askLock}>
+          <h2>Konto {locking.username} sperren</h2>
+          <label htmlFor={lockNoteId}>Grund</label>
+          <input
+            id={lockNoteId}
+            name="note"
+            autoComplete="off"
+            required
+            maxLength={MAX_LOCK_NOTE}
+            aria-describedby={`${lockNoteId}-hint`}
+            value={lockNote}
+            onChange={(event) => {
+              setLockNote(event.target.value);
+            }}
+          />
+          <p id={`${lockNoteId}-hint`}>
+            Keine Angaben aus Mandaten, keine Gesundheits- oder vergleichbar sensiblen Angaben.
+          </p>
+          <button type="submit" disabled={!renewed}>
+            Weiter
+          </button>
+          <button type="button" onClick={cancelLock}>
+            Abbrechen
+          </button>
+        </form>
+      )}
+      {locking !== undefined && confirmingLock && (
+        <ConfirmDialog
+          title="Konto sperren"
+          subject={`Benutzerkennung ${locking.username}, Grund: ${lockNote}`}
+          consequences={[
+            'Alle Sitzungen des Kontos enden sofort; eine Anmeldung ist bis zum Entsperren nicht möglich.',
+            'Mandate, Passwort, Passkeys und Ersatzcodes des Kontos bleiben erhalten.',
+          ]}
+          confirmLabel="Konto sperren"
+          onConfirm={() => void lock()}
+          onCancel={() => {
+            setConfirmingLock(false);
+          }}
+        />
       )}
       {confirming !== undefined && (
         <ConfirmDialog

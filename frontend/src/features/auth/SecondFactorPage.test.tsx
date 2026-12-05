@@ -5,7 +5,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, stubServer } from '../../test/session';
-import { LOGIN_FAILED, NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
+import { ACCOUNT_LOCKED, LOGIN_FAILED, NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
+import { LoginPage } from './LoginPage';
 import { normalizeRecoveryCode, SecondFactorPage } from './SecondFactorPage';
 import * as webauthn from './webauthn';
 
@@ -82,6 +83,56 @@ describe('SecondFactorPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mit Ersatzcode anmelden' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(LOGIN_FAILED);
+  });
+
+  it('nennt den Administrator in der neutralen Meldung (003 FR-020)', () => {
+    expect(LOGIN_FAILED).toContain(
+      'Wenn die Anmeldung wiederholt scheitert, wenden Sie sich an Ihren Administrator.',
+    );
+  });
+
+  it('zeigt nach Passkey eines gesperrten Kontos den Grund auf der Anmeldeseite', async () => {
+    vi.spyOn(webauthn, 'supportsPasskeys').mockReturnValue(true);
+    vi.spyOn(webauthn, 'loginWithPasskey').mockRejectedValue(
+      new webauthn.PasskeyError('REJECTED', 'ACCOUNT_LOCKED'),
+    );
+    stubServer(SESSION);
+    await renderPage(
+      <>
+        <SecondFactorPage />
+        <LoginPage />
+      </>,
+      'Zweiter Faktor',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mit Passkey bestätigen' }));
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.map((alert) => alert.textContent)).toEqual([ACCOUNT_LOCKED]);
+  });
+
+  it('zeigt nach Ersatzcode eines gesperrten Kontos den Grund ohne Vermerk', async () => {
+    vi.spyOn(webauthn, 'supportsPasskeys').mockReturnValue(true);
+    stubServer({
+      ...SESSION,
+      'POST /api/auth/recovery-code': {
+        status: 403,
+        body: { status: 403, code: 'ACCOUNT_LOCKED' },
+      },
+    });
+    await renderPage(
+      <>
+        <SecondFactorPage />
+        <LoginPage />
+      </>,
+      'Zweiter Faktor',
+    );
+
+    await userEvent.type(screen.getByLabelText('Ersatzcode'), 'ABCD');
+    await userEvent.click(screen.getByRole('button', { name: 'Mit Ersatzcode anmelden' }));
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.map((alert) => alert.textContent)).toEqual([ACCOUNT_LOCKED]);
   });
 
   it('normalisiert Ersatzcodes', () => {

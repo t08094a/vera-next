@@ -1,5 +1,6 @@
 package de.vera.next.maintenance;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -14,18 +15,38 @@ import org.jspecify.annotations.Nullable;
  *   setup-code             setup code for the first administrator (002 FR-026)
  *   admin grant --user NAME   give the role of an administrator (002 FR-023, emergency path)
  *   admin revoke --user NAME  take the role of an administrator (002 FR-023, emergency path)
+ *   lock --user NAME --note TEXT [--confirm-last-administrator]
+ *                          lock an account (003 FR-014, research R12)
  * </pre>
  *
  * @param kind the command
  * @param user the user name, only for the commands with {@code --user}
+ * @param note the note, only for {@code lock}
+ * @param confirmLastAdministrator whether {@code lock} may lock the last capable administrator
  */
-public record MaintenanceCommand(Kind kind, @Nullable String user) {
+public record MaintenanceCommand(
+    Kind kind, @Nullable String user, @Nullable String note, boolean confirmLastAdministrator) {
 
   /** Property carrying the command into the application context. */
   static final String COMMAND = "vera.maintenance.command";
 
   /** Property carrying the user name into the application context. */
   static final String USER = "vera.maintenance.user";
+
+  /** Property carrying the note into the application context. */
+  static final String NOTE = "vera.maintenance.note";
+
+  /** Property carrying the confirmation for the last administrator into the application context. */
+  static final String CONFIRM = "vera.maintenance.confirm-last-administrator";
+
+  /** Flag confirming the lock of the last capable administrator. */
+  private static final String CONFIRM_FLAG = "--confirm-last-administrator";
+
+  /** Number of arguments of {@code lock --user NAME --note TEXT}. */
+  private static final int LOCK_ARGS = 5;
+
+  /** Position of the note in {@code lock --user NAME --note TEXT}. */
+  private static final int LOCK_NOTE = 4;
 
   /** Number of arguments of {@code sessions --user NAME}. */
   private static final int SESSIONS_OF_USER_ARGS = 3;
@@ -39,7 +60,8 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
   /** Usage text. */
   static final String USAGE =
       "Aufruf: sessions --user BENUTZERKENNUNG | sessions --all | reencrypt | setup-code"
-          + " | admin grant --user BENUTZERKENNUNG | admin revoke --user BENUTZERKENNUNG";
+          + " | admin grant --user BENUTZERKENNUNG | admin revoke --user BENUTZERKENNUNG"
+          + " | lock --user BENUTZERKENNUNG --note VERMERK [--confirm-last-administrator]";
 
   /** Kinds of commands. */
   public enum Kind {
@@ -54,7 +76,19 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
     /** Give the role of an administrator. */
     ADMIN_GRANT,
     /** Take the role of an administrator. */
-    ADMIN_REVOKE
+    ADMIN_REVOKE,
+    /** Lock an account. */
+    LOCK
+  }
+
+  /**
+   * Creates a command without note.
+   *
+   * @param kind the command
+   * @param user the user name, only for the commands with {@code --user}
+   */
+  public MaintenanceCommand(Kind kind, @Nullable String user) {
+    this(kind, user, null, false);
   }
 
   /**
@@ -82,6 +116,10 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
       return new MaintenanceCommand(
           args.get(1).equals("grant") ? Kind.ADMIN_GRANT : Kind.ADMIN_REVOKE, args.get(ADMIN_USER));
     }
+    if (isLock(args)) {
+      return new MaintenanceCommand(
+          Kind.LOCK, args.get(2), args.get(LOCK_NOTE), args.size() > LOCK_ARGS);
+    }
     if (args.size() == SESSIONS_OF_USER_ARGS
         && args.get(0).equals("sessions")
         && args.get(1).equals("--user")
@@ -97,6 +135,32 @@ public record MaintenanceCommand(Kind kind, @Nullable String user) {
    * @return property name to value
    */
   Map<String, Object> properties() {
-    return user == null ? Map.of(COMMAND, kind.name()) : Map.of(COMMAND, kind.name(), USER, user);
+    Map<String, Object> properties = new HashMap<>();
+    properties.put(COMMAND, kind.name());
+    if (user != null) {
+      properties.put(USER, user);
+    }
+    if (note != null) {
+      properties.put(NOTE, note);
+      properties.put(CONFIRM, Boolean.toString(confirmLastAdministrator));
+    }
+    return properties;
+  }
+
+  /**
+   * Tells whether the arguments are {@code lock --user NAME --note TEXT
+   * [--confirm-last-administrator]}.
+   *
+   * @param args the arguments
+   * @return true if so
+   */
+  private static boolean isLock(List<String> args) {
+    return (args.size() == LOCK_ARGS
+            || (args.size() == LOCK_ARGS + 1 && args.get(LOCK_ARGS).equals(CONFIRM_FLAG)))
+        && args.get(0).equals("lock")
+        && args.get(1).equals("--user")
+        && !args.get(2).isBlank()
+        && args.get(LOCK_NOTE - 1).equals("--note")
+        && !args.get(LOCK_NOTE).isBlank();
   }
 }

@@ -145,6 +145,15 @@ class KnownDevices {
     mongo.remove(Query.query(where("_id").is(ref)), COLLECTION);
   }
 
+  /**
+   * Forgets every known device of one account, when it is locked or reset (003 FR-006, FR-011).
+   *
+   * @param user the account
+   */
+  void forgetAllOf(UserId user) {
+    mongo.remove(Query.query(where("userId").is(user.value())), COLLECTION);
+  }
+
   /** Forgets every known device of every account, when the operator ends all sessions. */
   void forgetAll() {
     mongo.remove(new Query(), COLLECTION);
