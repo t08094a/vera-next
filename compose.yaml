@@ -40,6 +40,9 @@ services:
     build:
       context: .
       target: local
+      # Gradle dependencies of the CI (.github/scripts/gradle-seed.sh); locally an empty folder.
+      additional_contexts:
+        gradle-seed: ${VERA_GRADLE_SEED:-./deploy/gradle-seed}
     depends_on:
       mongodb:
         condition: service_healthy
