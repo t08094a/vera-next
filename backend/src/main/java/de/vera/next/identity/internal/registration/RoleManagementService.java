@@ -18,7 +18,6 @@ import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,23 +57,6 @@ public class RoleManagementService {
     this.roles = roles;
     this.events = events;
     this.clock = clock;
-  }
-
-  /**
-   * Lists the approved accounts with their roles (contracts/openapi.yaml: AccountRoles).
-   *
-   * @return the accounts, by user name
-   */
-  public List<Map<String, Object>> listAccounts() {
-    return accounts.listActive().stream()
-        .map(account -> {
-          Map<String, Object> body = new LinkedHashMap<>();
-          body.put("id", account.id().value().toString());
-          body.put("username", account.username());
-          body.put("roles", account.roles().stream().map(Enum::name).sorted().toList());
-          return body;
-        })
-        .toList();
   }
 
   /**

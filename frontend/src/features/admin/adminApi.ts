@@ -14,7 +14,8 @@ export type CreatedInvitation = InvitationSummary & { readonly code: string };
 export type PendingAccount = components['schemas']['PendingAccount'];
 
 /** An approved account with its roles. */
-export type AccountRoles = components['schemas']['AccountRoles'];
+/** An account of the overview (003 contracts/openapi.yaml: ManagedAccount). */
+export type ManagedAccount = components['schemas']['ManagedAccount'];
 
 /**
  * Lists the open invitation codes.
@@ -75,12 +76,12 @@ export function rejectAccount(id: string): Promise<undefined> {
 }
 
 /**
- * Lists the approved accounts with their roles.
+ * Lists the approved accounts and those waiting for a reset, locked or not (003 FR-004).
  *
  * @returns the accounts
  */
-export function listAccounts(): Promise<AccountRoles[]> {
-  return apiRequest<AccountRoles[]>('GET', '/api/admin/accounts');
+export function listAccounts(): Promise<ManagedAccount[]> {
+  return apiRequest<ManagedAccount[]>('GET', '/api/admin/accounts');
 }
 
 /**
@@ -90,6 +91,6 @@ export function listAccounts(): Promise<AccountRoles[]> {
  * @param roles the complete new set of roles
  * @returns nothing
  */
-export function changeRoles(id: string, roles: AccountRoles['roles']): Promise<undefined> {
+export function changeRoles(id: string, roles: ManagedAccount['roles']): Promise<undefined> {
   return apiRequest('PUT', `/api/admin/accounts/${encodeURIComponent(id)}/roles`, { roles });
 }

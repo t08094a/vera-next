@@ -100,14 +100,14 @@ Story beginnt vor Abschluss dieser Phase.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T018 [P] [US4] Integrationstest `…/test/identity/AccountOverviewIT.java`: `GET /api/admin/accounts` liefert nur Konten mit data-model.md: accounts.status `ACTIVE` oder `RESET_PENDING`, Felder nach contracts/openapi.yaml: ManagedAccount (Zustand, `lockedAt`, `lockedBy` als Benutzerkennung bzw. `Betreiber`, `lockNote`, `resetCodeExpiresAt`), keine Faktoren, keine Mandatsangaben, keine Zahl von Mandaten (Spec FR-003, FR-004); Vertrauensperson → `403` und `ACCESS_DENIED` (US4-2)
-- [ ] T019 [P] [US4] Frontend-Test `frontend/src/features/admin/AccountsPage.test.tsx` erweitern: Spalten und Zustandstexte nach contracts/ui.md (Verwaltung: Kontenübersicht), je Zustand nur die zulässigen Aktionen, keine Aktionen am eigenen Konto, „Rollen ändern“ nicht bei gesperrt oder „Zurücksetzen ausstehend“
-- [ ] T020 [P] [US4] E2E `frontend/e2e/us17-kontenuebersicht.spec.ts` (US4-Szenarien 1–2)
+- [X] T018 [P] [US4] Integrationstest `…/test/identity/AccountOverviewIT.java`: `GET /api/admin/accounts` liefert nur Konten mit data-model.md: accounts.status `ACTIVE` oder `RESET_PENDING`, Felder nach contracts/openapi.yaml: ManagedAccount (Zustand, `lockedAt`, `lockedBy` als Benutzerkennung bzw. `Betreiber`, `lockNote`, `resetCodeExpiresAt`), keine Faktoren, keine Mandatsangaben, keine Zahl von Mandaten (Spec FR-003, FR-004); Vertrauensperson → `403` und `ACCESS_DENIED` (US4-2)
+- [X] T019 [P] [US4] Frontend-Test `frontend/src/features/admin/AccountsPage.test.tsx` erweitern: Spalten und Zustandstexte nach contracts/ui.md (Verwaltung: Kontenübersicht), je Zustand nur die zulässigen Aktionen, keine Aktionen am eigenen Konto, „Rollen ändern“ nicht bei gesperrt oder „Zurücksetzen ausstehend“
+- [X] T020 [P] [US4] E2E `frontend/e2e/us17-kontenuebersicht.spec.ts` (US4-Szenarien 1–2)
 
 ### Implementation for User Story 4
 
-- [ ] T021 [US4] `ManagedAccountView` und Abfrage in `…/identity/internal/administration/AccountOverviewService.java` und `…/identity/internal/administration/ManagedAccountView.java`; `GET /api/admin/accounts` von `…/identity/internal/registration/RoleManagementController.java` nach `…/identity/internal/administration/AccountAdministrationController.java` verlegen (research R11); `PUT …/roles` bleibt in `RoleManagementController`
-- [ ] T022 [US4] `frontend/src/features/admin/adminApi.ts` und `frontend/src/features/admin/AccountsPage.tsx`: Zustand, Vermerk, Ablauf des Rücksetzcodes; Aktionen als Platzhalter je Zustand (Umsetzung in US1–US3)
+- [X] T021 [US4] `ManagedAccountView` und Abfrage in `…/identity/internal/administration/AccountOverviewService.java` und `…/identity/internal/administration/ManagedAccountView.java`; `GET /api/admin/accounts` von `…/identity/internal/registration/RoleManagementController.java` nach `…/identity/internal/administration/AccountAdministrationController.java` verlegen (research R11); `PUT …/roles` bleibt in `RoleManagementController`
+- [X] T022 [US4] `frontend/src/features/admin/adminApi.ts` und `frontend/src/features/admin/AccountsPage.tsx`: Zustand, Vermerk, Ablauf des Rücksetzcodes; Aktionen als Platzhalter je Zustand (Umsetzung in US1–US3)
 
 **Checkpoint**: Die Übersicht zeigt alle Zustände; Aktionen folgen.
 
