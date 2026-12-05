@@ -190,6 +190,69 @@ class MaintenanceIT extends MandateIntegrationSupport {
         .isInstanceOf(IllegalStateException.class);
   }
 
+  /**
+   * The operator locks with a note and without daily limit; the sessions end and the devices are
+   * forgotten; the last capable administrator only with confirmation (003 FR-014, research R12).
+   */
+  @Test
+  @DisplayName("Sperre durch den Betreiber, letzter Administrator nur mit Bestätigung")
+  void locksAccounts() throws Exception {
+    TrustedPerson person = loggedIn();
+    TrustedPerson admin = loggedIn();
+    operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_GRANT, admin.username()));
+    long limitsBefore = count("usage_limits", new Document());
+
+    String summary =
+        operations.run(
+            new MaintenanceCommand(
+                MaintenanceCommand.Kind.LOCK, person.username(), "Verdacht", false));
+
+    assertThat(summary).contains("gesperrt");
+    assertThat(get(person, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(count("known_devices", new Document("userId", person.id().value()))).isZero();
+    Document account =
+        mongo.getCollection("accounts").find(new Document("_id", person.id().value())).first();
+    assertThat(account).isNotNull();
+    assertThat(account.get("lock", Document.class))
+        .containsEntry("lockedBy", "OPERATOR")
+        .containsEntry("note", "Verdacht");
+    Document event =
+        mongo.getCollection("security_events").find(new Document("type", "ACCOUNT_LOCKED")).first();
+    assertThat(event).isNotNull();
+    assertThat(event.containsKey("userId")).isFalse();
+    assertThat(event.get("details", Document.class)).containsEntry("actor", "OPERATOR");
+    assertThat(event.toJson()).doesNotContain("Verdacht");
+    assertThat(count("usage_limits", new Document())).isEqualTo(limitsBefore);
+
+    assertThatThrownBy(() ->
+            operations.run(
+                new MaintenanceCommand(
+                    MaintenanceCommand.Kind.LOCK, person.username(), "Verdacht", false)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("bereits gesperrt");
+    assertThatThrownBy(() ->
+            operations.run(
+                new MaintenanceCommand(
+                    MaintenanceCommand.Kind.LOCK, admin.username(), "letzter", false)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("--confirm-last-administrator");
+    assertThatThrownBy(() ->
+            operations.run(
+                new MaintenanceCommand(
+                    MaintenanceCommand.Kind.LOCK, "unbekannt", "Verdacht", false)))
+        .isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() ->
+            operations.run(
+                new MaintenanceCommand(
+                    MaintenanceCommand.Kind.LOCK, admin.username(), "<script>", true)))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(count("accounts", new Document("lock", new Document("$exists", true)))).isEqualTo(1);
+
+    operations.run(
+        new MaintenanceCommand(MaintenanceCommand.Kind.LOCK, admin.username(), "letzter", true));
+    assertThat(count("accounts", new Document("lock", new Document("$exists", true)))).isEqualTo(2);
+  }
+
   /** The tool starts without web server, runs its command and exits with 0. */
   @Test
   @DisplayName("Werkzeug startet ohne Web-Server und endet mit 0")

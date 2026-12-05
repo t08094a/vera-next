@@ -21,6 +21,13 @@ export interface Session {
   readonly refresh: () => Promise<void>;
   /** Ends the session on the server and opens the login page. */
   readonly logout: () => Promise<void>;
+  /**
+   * Code of a refused login after both factors (003 research R8), shown on the login page; only
+   * in memory.
+   */
+  readonly refusal: string | undefined;
+  /** Remembers or clears the refusal of a login. */
+  readonly setRefusal: (code: string | undefined) => void;
 }
 
 /** The context; `undefined` outside of {@link SessionProvider}. */
@@ -35,6 +42,7 @@ const SessionContext = createContext<Session | undefined>(undefined);
  */
 export function SessionProvider({ children }: { readonly children: ReactNode }): React.JSX.Element {
   const [state, setState] = useState<AuthState | undefined>(undefined);
+  const [refusal, setRefusal] = useState<string | undefined>(undefined);
 
   const refresh = useCallback(async (): Promise<void> => {
     setState(await apiRequest<AuthState>('GET', '/api/auth/session'));
@@ -74,7 +82,10 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
   const step = state?.step;
   useEffect(() => (watchesInactivity(step) ? watchInactivity() : undefined), [step]);
 
-  const session = useMemo(() => ({ state, refresh, logout }), [state, refresh, logout]);
+  const session = useMemo(
+    () => ({ state, refresh, logout, refusal, setRefusal }),
+    [state, refresh, logout, refusal],
+  );
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
 

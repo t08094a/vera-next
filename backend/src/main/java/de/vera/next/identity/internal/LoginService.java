@@ -207,6 +207,35 @@ public class LoginService {
   }
 
   /**
+   * Tells whether a login with both factors right must be refused because of the state of the
+   * account (003 FR-007, research R8).
+   *
+   * @param account the account, read after the second factor
+   * @return the problem code for the answer 403, or null if the login may complete
+   */
+  public static @Nullable String refusal(Account account) {
+    return account.locked() ? "ACCOUNT_LOCKED" : null;
+  }
+
+  /**
+   * Refuses a login with both factors right: records the refusal and ends the session, so no
+   * session with access exists (003 FR-007, research R8). The session also ends if the refusal
+   * cannot be recorded.
+   *
+   * @param account the account
+   * @param factor how the second factor was given
+   * @param request the request
+   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the refusal cannot be recorded
+   */
+  public void refuse(Account account, SecurityFactor factor, HttpServletRequest request) {
+    try {
+      events.require(SecurityEventType.LOGIN_REFUSED_LOCKED, account.id(), factor, request);
+    } finally {
+      endSession(request);
+    }
+  }
+
+  /**
    * Checks the password of a renewed login inside a running session, with the waiting times of the
    * login (FR-003, FR-051).
    *

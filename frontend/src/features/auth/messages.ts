@@ -2,9 +2,32 @@
  * German texts for the answers of the login (contracts/ui.md). The server sends codes only.
  */
 
-/** Neutral message for every failed login step (FR-002), also during a waiting time. */
+/**
+ * Neutral message for every failed login step (FR-002), also during a waiting time; with the
+ * hint to the administrator of 003 FR-020.
+ */
 export const LOGIN_FAILED =
-  'Die Anmeldung war nicht möglich. Bitte die Angaben prüfen oder es später erneut versuchen.';
+  'Die Anmeldung war nicht möglich. Bitte die Angaben prüfen oder es später erneut versuchen. ' +
+  'Wenn die Anmeldung wiederholt scheitert, wenden Sie sich an Ihren Administrator.';
+
+/** Message after both factors of a locked account (003 FR-007, contracts/ui.md: Anmeldung). */
+export const ACCOUNT_LOCKED =
+  'Ihr Konto ist gesperrt. Bitte wenden Sie sich an Ihren Administrator.';
+
+/** Messages for the refusals after both factors (003 research R8). */
+const LOGIN_REFUSALS: Readonly<Record<string, string>> = {
+  ACCOUNT_LOCKED,
+};
+
+/**
+ * Returns the message of a refusal after both factors.
+ *
+ * @param code the code of the server
+ * @returns the German message, or `undefined` if the code is no such refusal
+ */
+export function loginRefusal(code: string): string | undefined {
+  return LOGIN_REFUSALS[code];
+}
 
 /** Messages for the rejection codes of `setInitialPassword`. */
 const PASSWORD_REJECTIONS: Readonly<Record<string, string>> = {

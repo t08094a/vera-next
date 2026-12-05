@@ -26,13 +26,17 @@ class MaintenanceRunner implements ApplicationRunner, ExitCodeGenerator {
    * @param operations the procedures
    * @param kind the command from the properties
    * @param user the user name from the properties, if any
+   * @param note the note from the properties, if any
+   * @param confirm whether the last capable administrator may be locked
    */
   MaintenanceRunner(
       MaintenanceOperations operations,
       @Value("${" + MaintenanceCommand.COMMAND + "}") MaintenanceCommand.Kind kind,
-      @Value("${" + MaintenanceCommand.USER + ":#{null}}") @Nullable String user) {
+      @Value("${" + MaintenanceCommand.USER + ":#{null}}") @Nullable String user,
+      @Value("${" + MaintenanceCommand.NOTE + ":#{null}}") @Nullable String note,
+      @Value("${" + MaintenanceCommand.CONFIRM + ":false}") boolean confirm) {
     this.operations = operations;
-    this.command = new MaintenanceCommand(kind, user);
+    this.command = new MaintenanceCommand(kind, user, note, confirm);
   }
 
   /**

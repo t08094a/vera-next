@@ -34,6 +34,31 @@ class MaintenanceCommandTest {
         .isEqualTo(new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_REVOKE, "vp-a"));
   }
 
+  /** The command lock of 003 with note and optional confirmation (003 FR-014, research R12). */
+  @Test
+  @DisplayName("versteht lock mit Vermerk und optionaler Bestätigung")
+  void parsesLock() {
+    assertThat(MaintenanceCommand.parse(List.of("lock", "--user", "vp-a", "--note", "Verdacht")))
+        .isEqualTo(new MaintenanceCommand(MaintenanceCommand.Kind.LOCK, "vp-a", "Verdacht", false));
+    assertThat(
+            MaintenanceCommand.parse(
+                List.of(
+                    "lock",
+                    "--user",
+                    "admin-a",
+                    "--note",
+                    "letzter Administrator",
+                    "--confirm-last-administrator")))
+        .isEqualTo(
+            new MaintenanceCommand(
+                MaintenanceCommand.Kind.LOCK, "admin-a", "letzter Administrator", true));
+    assertThat(
+            new MaintenanceCommand(MaintenanceCommand.Kind.LOCK, "vp-a", "Verdacht", true)
+                .properties())
+        .containsEntry(MaintenanceCommand.NOTE, "Verdacht")
+        .containsEntry(MaintenanceCommand.CONFIRM, "true");
+  }
+
   /** Anything else is refused with the usage text. */
   @Test
   @DisplayName("weist Unbekanntes mit Aufrufhinweis ab")
@@ -46,6 +71,10 @@ class MaintenanceCommandTest {
             List.of("admin", "grant"),
             List.of("admin", "create", "--user", "x"),
             List.of("setup-code", "x"),
+            List.of("lock", "--user", "vp-a"),
+            List.of("lock", "--user", "vp-a", "--note", " "),
+            List.of("lock", "--user", "vp-a", "--note", "x", "--force"),
+            List.of("lock", "--note", "x", "--user", "vp-a"),
             List.of("delete"))) {
       assertThatThrownBy(() -> MaintenanceCommand.parse(args))
           .isInstanceOf(IllegalArgumentException.class)

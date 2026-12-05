@@ -90,6 +90,36 @@ class ArchivingJobIT extends MandateIntegrationTest {
     assertThat(entry.getList("fields", String.class)).containsExactly("status");
   }
 
+  /**
+   * Mandates of a locked account stay unchanged by the lock and are archived by the run as before
+   * (003 tasks.md T023, US1-3, SC-004).
+   */
+  @Test
+  @DisplayName("Mandate gesperrter Konten bleiben erhalten und werden weiter archiviert")
+  void archivesMandatesOfLockedAccounts() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = terminated(a);
+    Document before = mongo.getCollection("mandates").find(new Document("_id", id)).first();
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("_id", a.id().value()),
+            new Document(
+                "$set",
+                new Document(
+                    "lock",
+                    new Document("lockedAt", java.util.Date.from(clock.instant()))
+                        .append("lockedBy", "OPERATOR")
+                        .append("note", "Verdacht"))));
+    assertThat(mongo.getCollection("mandates").find(new Document("_id", id)).first())
+        .isEqualTo(before);
+
+    clock.setBerlinTime(LocalDateTime.of(2027, 1, 1, 0, 30));
+
+    assertThat(job.run()).isEqualTo(1);
+    assertThat(storedStatus(id)).isEqualTo("ARCHIVED");
+  }
+
   /** The run is idempotent. */
   @Test
   @DisplayName("wiederholter Lauf ändert nichts mehr")

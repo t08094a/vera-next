@@ -3,6 +3,7 @@ package de.vera.next.maintenance;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.identity.AccountAdministration;
 import de.vera.next.identity.AccountProvisioning;
 import de.vera.next.identity.AccountRole;
 import de.vera.next.identity.SessionTermination;
@@ -15,7 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * The maintenance procedures of the operator (FR-046, FR-055; 002 FR-023, FR-026).
+ * The maintenance procedures of the operator (FR-046, FR-055; 002 FR-023, FR-026; 003 FR-014).
  *
  * <p>Each procedure is recorded as security event without user; the technical log names only
  * numbers. A failure to record makes the procedure fail visibly, so it is noticed.
@@ -29,6 +30,7 @@ public class MaintenanceOperations {
   private final MandateKeyMaintenance keys;
   private final SetupCodes setupCodes;
   private final AccountProvisioning provisioning;
+  private final AccountAdministration administration;
   private final SecurityEventLog events;
   private final Clock clock;
 
@@ -39,20 +41,24 @@ public class MaintenanceOperations {
    * @param keys re-encryption of mandates
    * @param setupCodes setup codes for the first administrator (002)
    * @param provisioning roles as emergency path (002)
+   * @param administration locks and resets of accounts (003)
    * @param events security events
    * @param clock time source
    */
+  @SuppressWarnings("TooManyParameters") // one collaborator per kind of procedure
   MaintenanceOperations(
       SessionTermination sessions,
       MandateKeyMaintenance keys,
       SetupCodes setupCodes,
       AccountProvisioning provisioning,
+      AccountAdministration administration,
       SecurityEventLog events,
       Clock clock) {
     this.sessions = sessions;
     this.keys = keys;
     this.setupCodes = setupCodes;
     this.provisioning = provisioning;
+    this.administration = administration;
     this.events = events;
     this.clock = clock;
   }
@@ -111,6 +117,30 @@ public class MaintenanceOperations {
         LOG.info("maintenance_role_revoked role=ADMINISTRATOR");
         yield "Rolle Administrator entzogen.";
       }
+      case LOCK -> lock(command);
+    };
+  }
+
+  /**
+   * Locks an account as the operator (003 FR-014, research R12).
+   *
+   * @param command the command with note and confirmation
+   * @return the summary
+   * @throws IllegalStateException with the reason if nothing was locked
+   */
+  private String lock(MaintenanceCommand command) {
+    String note = command.note() == null ? "" : command.note();
+    AccountAdministration.LockResult result =
+        administration.lock(user(command), note, command.confirmLastAdministrator());
+    LOG.info("maintenance_lock result={}", result);
+    return switch (result) {
+      case LOCKED -> "Konto gesperrt; Sitzungen beendet, bekannte Geräte vergessen.";
+      case NOT_FOUND ->
+          throw new IllegalStateException("Kein freigeschaltetes Konto mit dieser Kennung.");
+      case ALREADY_LOCKED -> throw new IllegalStateException("Das Konto ist bereits gesperrt.");
+      case LAST_ADMINISTRATOR ->
+          throw new IllegalStateException(
+              "Letzter handlungsfähiger Administrator: nur mit --confirm-last-administrator.");
     };
   }
 
