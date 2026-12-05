@@ -276,6 +276,29 @@ public class InvitationRepository implements SmartLifecycle {
   }
 
   /**
+   * Finds the current reset code of an account: the newest one that is open or expired; replaced,
+   * revoked and used codes do not count (003 FR-004, research R11).
+   *
+   * @param accountId the account
+   * @return the code, or empty
+   */
+  public Optional<Invitation> findCurrentReset(UserId accountId) {
+    return Optional.ofNullable(
+            mongo.findOne(
+                Query.query(
+                        where("accountId")
+                            .is(accountId.value())
+                            .and("kind")
+                            .is(InvitationKind.RESET.name())
+                            .and("status")
+                            .in(InvitationStatus.OPEN.name(), InvitationStatus.EXPIRED.name()))
+                    .with(Sort.by(Sort.Direction.DESC, "createdAt")),
+                Document.class,
+                COLLECTION))
+        .map(InvitationRepository::invitation);
+  }
+
+  /**
    * Finds a code by ID.
    *
    * @param id the ID
