@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import de.vera.next.identity.internal.RoleChanges;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.SoftwarePasskey;
@@ -16,16 +17,19 @@ import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 /**
  * Roles managed by administrators (002 tasks.md T062; US6; FR-023; data-model.md:
- * invitation_counter._id {@code admins}; contracts/openapi.yaml: AccountRoles).
+ * invitation_counter._id {@code admins}; contracts/openapi.yaml: AccountRoles; 003 tasks.md T015).
  */
 class RoleManagementIT extends RegistrationIntegrationTest {
 
   private Administrator admin;
+
+  @Autowired private RoleChanges roleChanges;
 
   /**
    * One logged in administrator.
@@ -113,6 +117,51 @@ class RoleManagementIT extends RegistrationIntegrationTest {
     assertThat(firstDemotion.getResponse().getStatus()).isEqualTo(204);
     MvcResult last = change(other.id(), "[\"TRUSTED_PERSON\"]");
     assertThat(last.getResponse().getStatus()).isIn(403, 409);
+  }
+
+  /**
+   * Roles of locked accounts and of accounts waiting for a reset cannot be changed; locked
+   * administrators do not count as capable (003 tasks.md T015, FR-002, FR-008, research R7).
+   */
+  @Test
+  @DisplayName(
+      "gesperrt oder Zurücksetzen ausstehend: Rollen unveränderlich, kein handlungsfähiger Administrator")
+  void lockedAndResetPendingAccounts() throws Exception {
+    admin.reauthenticate();
+    Person locked = person();
+    Person resetPending = person();
+    change(locked.id(), "[\"ADMINISTRATOR\",\"TRUSTED_PERSON\"]");
+    assertThat(roleChanges.activeAdministrators()).isEqualTo(2);
+
+    setAccount(
+        locked.username(),
+        new Document(
+            "lock",
+            new Document("lockedAt", java.util.Date.from(clock.instant()))
+                .append("lockedBy", "SYSTEM")
+                .append("note", "Verdacht")));
+    setAccount(resetPending.username(), new Document("status", "RESET_PENDING"));
+
+    assertThat(roleChanges.activeAdministrators()).isEqualTo(1);
+    for (Person person : List.of(locked, resetPending)) {
+      MvcResult refused = change(person.id(), "[\"TRUSTED_PERSON\"]");
+      assertThat(refused.getResponse().getStatus()).isEqualTo(409);
+      assertThat(json(refused).path("code").asString()).isEqualTo("NOT_ACTIVE");
+    }
+    assertThat(account(locked.username()).getList("roles", String.class))
+        .containsExactlyInAnyOrder("ADMINISTRATOR", "TRUSTED_PERSON");
+  }
+
+  /**
+   * Changes stored fields of an account directly.
+   *
+   * @param username the user name
+   * @param set the fields to set
+   */
+  private void setAccount(String username, Document set) {
+    mongo
+        .getCollection("accounts")
+        .updateOne(new Document("username", username), new Document("$set", set));
   }
 
   /** An active account without stored roles gets a controlled answer (finding 6). */

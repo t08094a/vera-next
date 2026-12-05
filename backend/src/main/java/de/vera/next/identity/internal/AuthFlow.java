@@ -4,6 +4,7 @@ import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.audit.SecurityFactor;
 import de.vera.next.shared.Authorities;
+import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -87,6 +89,10 @@ public class AuthFlow {
     AccountPrincipal principal = LoginSteps.principal(authentication);
     Account account =
         step == LoginStep.ANONYMOUS || principal == null ? null : accounts.findById(principal.id());
+    if (account == null && step == LoginStep.RESET_PASSWORD) {
+      UUID resetAccount = ResetSession.accountId(request);
+      account = resetAccount == null ? null : accounts.findById(UserId.of(resetAccount));
+    }
     if (account != null) {
       state.put("username", account.username());
     } else if (step == LoginStep.REGISTRATION_PASSWORD) {
@@ -101,6 +107,13 @@ public class AuthFlow {
       Instant deadline = RegistrationSession.deadline(request);
       state.put("registrationExpiresAt", deadline == null ? null : deadline.toString());
     }
+    if (step == LoginStep.RESET_PASSWORD || step == LoginStep.RESET_PASSKEY) {
+      Instant deadline = ResetSession.deadline(request);
+      state.put("resetExpiresAt", deadline == null ? null : deadline.toString());
+    }
+    if (step == LoginStep.AUTHENTICATED && account != null) {
+      putUnlockNotice(state, account);
+    }
     Integer failed = LoginSession.previousFailed(request);
     if (loggedIn && failed != null) {
       Map<String, Object> previous = new LinkedHashMap<>();
@@ -114,6 +127,24 @@ public class AuthFlow {
       state.put("reauthenticatedUntil", until == null ? null : until.toString());
     }
     return state;
+  }
+
+  /**
+   * Adds the notice of an unlock, until the account holder acknowledges it (003 FR-009).
+   *
+   * @param state the AuthState
+   * @param account the logged-in account
+   */
+  private static void putUnlockNotice(Map<String, Object> state, Account account) {
+    LockPeriod lastLock = account.lastLock();
+    if (!account.unlockNoticePending() || lastLock == null) {
+      return;
+    }
+    Map<String, Object> notice = new LinkedHashMap<>();
+    notice.put("kind", "UNLOCKED");
+    notice.put("lockedAt", lastLock.lockedAt().toString());
+    notice.put("unlockedAt", lastLock.unlockedAt().toString());
+    state.put("notice", notice);
   }
 
   /**

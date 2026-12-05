@@ -149,7 +149,9 @@ public class RoleChanges {
                       where("_id")
                           .is(account.value())
                           .and("status")
-                          .is(AccountStatus.ACTIVE.name())),
+                          .is(AccountStatus.ACTIVE.name())
+                          .and("lock")
+                          .exists(false)),
                   Document.class,
                   AccountRepository.COLLECTION);
           if (current == null) {
@@ -175,15 +177,18 @@ public class RoleChanges {
   }
 
   /**
-   * Counts the active administrators.
+   * Counts the capable administrators: approved, not locked and not waiting for a reset (003
+   * FR-008, research R7).
    *
-   * @return the number of active accounts with the role of an administrator
+   * @return the number of active, unlocked accounts with the role of an administrator
    */
   public long activeAdministrators() {
     return mongo.count(
         Query.query(
             where("status")
                 .is(AccountStatus.ACTIVE.name())
+                .and("lock")
+                .exists(false)
                 .and("roles")
                 .is(AccountRole.ADMINISTRATOR.name())),
         AccountRepository.COLLECTION);

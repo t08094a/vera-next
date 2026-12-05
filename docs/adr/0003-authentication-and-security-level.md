@@ -29,3 +29,11 @@ einfache Hosting erschwert.
 Kontoanlage mit Einladungscode, Freigabe durch Administratoren, Rollenmenge und Ersteinrichtung:
 [ADR 0008](0008-kontoanlage-mit-einladungscode-und-freigabe.md). Anmeldung, zweiter Faktor und
 Wartezeiten gelten unverändert für alle Konten.
+
+## Ergänzung (Feature 003)
+
+Sperren, Entsperren und Zurücksetzen von Konten: [ADR 0009](0009-sperren-und-zuruecksetzen-von-konten.md).
+Ein verlorener Zugang wird mit Benutzerkennung und Rücksetzcode neu eingerichtet; das
+Zurücksetzen mit Startpasswort entfällt. Die Bereitstellung mit Startpasswort und die Status
+`PENDING_PASSWORD` und `PENDING_MFA` bleiben nur für erfundene Testkonten der lokalen Entwicklung
+und für Tests.
