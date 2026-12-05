@@ -48,8 +48,9 @@ Entsperren gespeichert; alte Faktoren bis zum Abschluss unverändert (Klärung 1
 
 **Scale/Scope**: wenige Administratoren, je 10 Rücksetzcodes und Sperren je Administrator und
 Tag, höchstens 20 offene Rücksetzcodes je Instanz; 1 neuer
-API-Bereich (3 Operationen) und 4 neue Admin-Operationen, 1 Quittung; 3 neue Seiten, 1
-erweiterte Seite; 3 neue Wartungsbefehle
+API-Bereich (3 Operationen), 4 neue Admin-Operationen, 1 erweiterte Admin-Operation
+(Kontenübersicht), 1 Quittung, 1 Zugangsverlauf; 3 neue Seiten, 2 erweiterte Seiten
+(Kontenübersicht, Kontoseite); 3 neue Wartungsbefehle
 
 ## Threat Model
 
@@ -157,7 +158,7 @@ specs/003-kontoverwaltung/
 ```text
 backend/src/
 ├── main/java/de/vera/next/
-│   ├── shared/              # UsageKind.RESET_CODE_CREATE
+│   ├── shared/              # UsageKind.RESET_CODE_CREATE, UsageKind.ACCOUNT_LOCK
 │   ├── audit/               # neue SecurityEventType-Werte
 │   ├── identity/
 │   │   ├── AccountAdministration.java          # neu: Schnittstelle für das Wartungswerkzeug
@@ -171,7 +172,7 @@ backend/src/
 │   │       ├── registration/   # Abschluss und Ablaufjob für beide Abläufe
 │   │       └── webauthn/       # pendingUntil auch bei RESET_PENDING
 │   ├── maintenance/         # Befehle lock, unlock, reset-code
-│   └── web/                 # Grenze RESET_CODE_CREATE
+│   └── web/                 # Grenzen RESET_CODE_CREATE, ACCOUNT_LOCK
 ├── localDev/java/…/identity/localdev/   # feste Rücksetzcodes für E2E
 └── test/java/de/vera/next/
     ├── identity/            # AccountLockIT, ResetCodeIT, ResetIT, LockedLoginIT, MutualLockIT, LockMigrationIT
