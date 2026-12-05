@@ -72,10 +72,7 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
   }, []);
 
   const step = state?.step;
-  useEffect(
-    () => (step === undefined || step === 'ANONYMOUS' ? undefined : watchInactivity()),
-    [step],
-  );
+  useEffect(() => (watchesInactivity(step) ? watchInactivity() : undefined), [step]);
 
   const session = useMemo(() => ({ state, refresh, logout }), [state, refresh, logout]);
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
@@ -93,6 +90,17 @@ export function useSession(): Session {
     throw new Error('useSession must be used inside SessionProvider');
   }
   return session;
+}
+
+/**
+ * Tells whether the inactivity limit applies: in every step with a server session, also during an
+ * account creation or a reset of the own access (FR-004; 003 FR-013).
+ *
+ * @param step the login step, or `undefined` while it is being loaded
+ * @returns true unless the state is loading or anonymous
+ */
+export function watchesInactivity(step: AuthState['step'] | undefined): boolean {
+  return step !== undefined && step !== 'ANONYMOUS';
 }
 
 /** Inactivity limit of FR-004. */

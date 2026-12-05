@@ -108,6 +108,25 @@ class UsageLimiterIT {
     consumeCommitted(UsageKind.INVITATION_CREATE, 1);
   }
 
+  /** Ten reset codes and ten locks per administrator and calendar day (003 FR-015). */
+  @Test
+  @DisplayName(
+      "je 10 Rücksetzcodes und Sperren je Kalendertag, getrennt gezählt, am Folgetag wieder möglich")
+  void limitsResetCodesAndLocksPerCalendarDay() {
+    clock.setBerlinTime(LocalDateTime.of(2030, 3, 4, 23, 30));
+    consumeCommitted(UsageKind.RESET_CODE_CREATE, 10);
+    consumeCommitted(UsageKind.ACCOUNT_LOCK, 10);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.RESET_CODE_CREATE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.ACCOUNT_LOCK, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+
+    clock.setBerlinTime(LocalDateTime.of(2030, 3, 5, 0, 1));
+    consumeCommitted(UsageKind.RESET_CODE_CREATE, 1);
+    consumeCommitted(UsageKind.ACCOUNT_LOCK, 1);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

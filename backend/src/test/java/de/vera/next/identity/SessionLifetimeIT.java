@@ -4,13 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import de.vera.next.identity.internal.Account;
+import de.vera.next.identity.internal.AccountRepository;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.ResetSessionSupport;
 import de.vera.next.support.SoftwarePasskey;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.UUID;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,10 +24,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
-/** Session limits and logout (tasks.md T041, FR-004, FR-009, FR-038, FR-057, FR-062, SC-011). */
+/**
+ * Session limits and logout (tasks.md T041, FR-004, FR-009, FR-038, FR-057, FR-062, SC-011; 003
+ * tasks.md T014, FR-006, FR-011, FR-013).
+ */
 class SessionLifetimeIT extends IdentityIntegrationTest {
 
   @Autowired private MongoIndexedSessionRepository sessions;
+
+  @Autowired private AccountRepository accounts;
 
   /** After 15 minutes without activity the session has ended (FR-004). */
   @Test
@@ -91,23 +100,126 @@ class SessionLifetimeIT extends IdentityIntegrationTest {
     assertThat(thief.perform(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
   }
 
-  /** A disabled account loses all sessions with the next request (scenario 11, FR-038). */
+  /**
+   * A locked account loses all sessions with the next request (scenario 11, FR-038; 003 FR-006,
+   * tasks.md T014).
+   */
   @Test
   @DisplayName("gesperrtes Konto beendet alle Sitzungen mit der nächsten Anfrage")
-  void disabledAccountEndsSessions() throws Exception {
+  void lockedAccountEndsSessions() throws Exception {
     SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
     String username = activeAccount(passkey);
     LoginBrowser first = loggedIn(username, passkey);
     LoginBrowser second = loggedIn(username, passkey);
 
-    mongo
-        .getCollection("accounts")
-        .updateOne(
-            new Document("username", username),
-            new Document("$set", new Document("status", "DISABLED")));
+    setAccount(username, new Document("lock", lock()));
 
     assertThat(first.step()).isEqualTo("ANONYMOUS");
     assertThat(second.perform(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
+  }
+
+  /** An account waiting for a reset loses all sessions with the next request (003 FR-011). */
+  @Test
+  @DisplayName("Konto mit ausstehendem Zurücksetzen beendet alle Sitzungen")
+  void resetPendingEndsSessions() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    LoginBrowser browser = loggedIn(username, passkey);
+
+    setAccount(username, new Document("status", "RESET_PENDING"));
+
+    assertThat(browser.step()).isEqualTo("ANONYMOUS");
+    assertThat(browser.perform(get("/api/account/sessions")).getResponse().getStatus())
+        .isEqualTo(401);
+  }
+
+  /**
+   * A locked account passes the password step like an active one and keeps that session until the
+   * second factor, so the first answer reveals nothing (003 FR-007, research R8).
+   */
+  @Test
+  @DisplayName("gesperrtes Konto: Passwortschritt wie aktiv, Sitzung bis zum zweiten Faktor")
+  void lockedAccountReachesSecondFactor() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    setAccount(username, new Document("lock", lock()));
+    LoginBrowser browser = new LoginBrowser(mvc);
+
+    assertThat(browser.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+
+    assertThat(browser.step()).isEqualTo("SECOND_FACTOR");
+    assertThat(browser.step()).isEqualTo("SECOND_FACTOR");
+  }
+
+  /**
+   * A session of a running reset continues until the deadline of the reset and ends at once when
+   * the account is locked (003 FR-013, research R6).
+   */
+  @Test
+  @DisplayName("Neueinrichtung läuft bis zur Frist, Sperre beendet sie sofort")
+  void resetSessionEndsAtDeadlineOrLock() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String expiring = activeAccount(passkey);
+    String locking = activeAccount(passkey);
+    LoginBrowser first = inResetPasskey(expiring);
+    LoginBrowser second = inResetPasskey(locking);
+    assertThat(first.step()).isEqualTo("RESET_PASSKEY");
+
+    clock.advance(Duration.ofMinutes(59));
+    assertThat(first.step()).isEqualTo("RESET_PASSKEY");
+    setAccount(locking, new Document("lock", lock()));
+    assertThat(second.step()).isEqualTo("ANONYMOUS");
+
+    clock.advance(Duration.ofMinutes(1));
+    assertThat(first.step()).isEqualTo("ANONYMOUS");
+  }
+
+  /**
+   * Puts an account into a reset after its new password, with a deadline of 60 minutes.
+   *
+   * @param username the user name
+   * @return a browser in step RESET_PASSKEY
+   * @throws Exception if a request fails
+   */
+  private LoginBrowser inResetPasskey(String username) throws Exception {
+    Instant deadline = clock.instant().plus(Duration.ofMinutes(60));
+    setAccount(
+        username,
+        new Document("status", "RESET_PENDING")
+            .append(
+                "reset",
+                new Document("pendingPasswordHash", "x")
+                    .append("expiresAt", java.util.Date.from(deadline))));
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.state();
+    Account account = accounts.findByUsername(username);
+    assertThat(account).isNotNull();
+    ResetSessionSupport.resetPasskey(
+        sessions, browser, account, UUID.randomUUID(), deadline, clock.instant());
+    return browser;
+  }
+
+  /**
+   * A lock by an invented administrator (003 data-model.md: accounts.lock).
+   *
+   * @return the stored sub-document
+   */
+  private Document lock() {
+    return new Document("lockedAt", java.util.Date.from(clock.instant()))
+        .append("lockedBy", UUID.randomUUID().toString())
+        .append("note", "Verdacht");
+  }
+
+  /**
+   * Changes stored fields of an account directly.
+   *
+   * @param username the user name
+   * @param set the fields to set
+   */
+  private void setAccount(String username, Document set) {
+    mongo
+        .getCollection("accounts")
+        .updateOne(new Document("username", username), new Document("$set", set));
   }
 
   /** A rejected account ends all its sessions with the next request (002 FR-017, T017). */

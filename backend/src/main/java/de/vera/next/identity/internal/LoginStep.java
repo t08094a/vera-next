@@ -21,6 +21,15 @@ public enum LoginStep {
   /** Account creation: password set, passkey and recovery codes are missing. */
   REGISTRATION_PASSKEY,
 
+  /**
+   * Reset of the own access: user name and reset code accepted, the new password is missing (003
+   * FR-013, research R6).
+   */
+  RESET_PASSWORD,
+
+  /** Reset: new password set, passkey and recovery codes are missing (003 research R6). */
+  RESET_PASSKEY,
+
   /** Both factors, but the account waits for the approval of an administrator (002 FR-014). */
   AWAITING_APPROVAL,
 

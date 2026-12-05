@@ -1,7 +1,7 @@
 package de.vera.next.shared;
 
 /**
- * Names of the roles and of the login factors (FR-001, FR-010; 002 FR-023).
+ * Names of the roles and of the login factors (FR-001, FR-010; 002 FR-023; 003 research R6).
  *
  * <p>The factor names are those of Spring Security's multi-factor support, so that access rules can
  * require both factors (docs/adr/0004).
@@ -28,6 +28,13 @@ public final class Authorities {
    * factor, as it replaces the passkey (FR-001).
    */
   public static final String PASSKEY_FACTOR = "FACTOR_WEBAUTHN";
+
+  /**
+   * Granted authority of a redeemed reset code after the new password (003 research R6). It is no
+   * login factor: it only allows the steps of the reset, never mandates or administration, and no
+   * check for {@link #PASSWORD_FACTOR} is met by it.
+   */
+  public static final String RESET_CODE_FACTOR = "FACTOR_RESET_CODE";
 
   /** Not instantiable; holds constants only. */
   private Authorities() {}

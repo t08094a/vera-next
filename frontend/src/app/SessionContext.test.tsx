@@ -1,10 +1,10 @@
 /**
- * Tests of the inactivity limit (tasks.md T042, T057, FR-004, contracts/ui.md).
+ * Tests of the inactivity limit (tasks.md T042, T057, FR-004, contracts/ui.md; 003 tasks.md T017).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { navigation } from '../shared/api/client';
 import { stubServer } from '../test/session';
-import { watchInactivity } from './SessionContext';
+import { watchesInactivity, watchInactivity } from './SessionContext';
 
 describe('watchInactivity', () => {
   beforeEach(() => {
@@ -85,5 +85,18 @@ describe('watchInactivity', () => {
 
     expect(requests).toHaveLength(0);
     stop();
+  });
+});
+
+describe('watchesInactivity', () => {
+  it.each([
+    ['RESET_PASSWORD', true],
+    ['RESET_PASSKEY', true],
+    ['REGISTRATION_PASSKEY', true],
+    ['AUTHENTICATED', true],
+    ['ANONYMOUS', false],
+    [undefined, false],
+  ] as const)('überwacht die Inaktivität im Schritt %s: %s', (step, expected) => {
+    expect(watchesInactivity(step)).toBe(expected);
   });
 });

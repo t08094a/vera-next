@@ -115,6 +115,7 @@ final class LoginStepGuardFilter extends OncePerRequestFilter {
     if ((REGISTRATION_OPTIONS.matches(request) || REGISTRATION.matches(request))
         && step != LoginStep.PASSKEY_ENROLLMENT
         && step != LoginStep.REGISTRATION_PASSKEY
+        && step != LoginStep.RESET_PASSKEY
         && !(loggedIn && Reauthentication.valid(request, now))) {
       IdentityProblems.write(
           response,
