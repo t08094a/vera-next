@@ -13,8 +13,21 @@ import java.time.Instant;
  *     accounts.reset.pendingPasswordHash})
  * @param expiresAt end of the reset; afterwards it counts as absent ({@code
  *     accounts.reset.expiresAt})
+ * @param hasRecoveryCodes whether the new recovery codes are issued ({@code
+ *     accounts.reset.recoveryCodes}); they replace the old ones only when the reset is completed
  */
-public record PendingReset(String pendingPasswordHash, Instant expiresAt) {
+public record PendingReset(
+    String pendingPasswordHash, Instant expiresAt, boolean hasRecoveryCodes) {
+
+  /**
+   * Creates a reset without new recovery codes.
+   *
+   * @param pendingPasswordHash hash of the new password
+   * @param expiresAt end of the reset
+   */
+  public PendingReset(String pendingPasswordHash, Instant expiresAt) {
+    this(pendingPasswordHash, expiresAt, false);
+  }
 
   /**
    * Returns the reset without the password hash.

@@ -78,6 +78,7 @@ final class SessionPolicyFilter extends OncePerRequestFilter {
       } else {
         useCurrentRoles(principal, LoginSteps.factorAuthorities(authentication), account);
         extendRunningRegistration(account, request);
+        extendRunningReset(account, authentication, request);
       }
     }
     chain.doFilter(request, response);
@@ -118,6 +119,26 @@ final class SessionPolicyFilter extends OncePerRequestFilter {
     }
     Instant until = clock.instant().plus(REGISTRATION_INACTIVITY);
     accounts.extendRegistration(account.id(), until.isBefore(deadline) ? until : deadline);
+  }
+
+  /**
+   * Moves the end of a running reset: 15 minutes after this request, at most until its deadline of
+   * 60 minutes (003 data-model.md: accounts.reset, FR-013).
+   *
+   * @param account the current account
+   * @param authentication the authentication of the session
+   * @param request the request
+   */
+  private void extendRunningReset(
+      Account account, @Nullable Authentication authentication, HttpServletRequest request) {
+    Instant deadline = ResetSession.deadline(request);
+    if (deadline == null
+        || account.reset() == null
+        || !LoginSteps.factors(authentication).contains(Authorities.RESET_CODE_FACTOR)) {
+      return;
+    }
+    Instant until = clock.instant().plus(REGISTRATION_INACTIVITY);
+    accounts.extendReset(account.id(), until.isBefore(deadline) ? until : deadline);
   }
 
   /**
