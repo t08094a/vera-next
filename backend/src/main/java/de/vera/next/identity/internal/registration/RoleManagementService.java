@@ -101,7 +101,8 @@ public class RoleManagementService {
     if (account == null || account.status() == AccountStatus.REGISTERING) {
       throw new ResourceNotAccessibleException();
     }
-    if (account.status() != AccountStatus.ACTIVE) {
+    // Locked accounts and accounts waiting for a reset keep their roles unchanged (003 FR-002).
+    if (account.status() != AccountStatus.ACTIVE || account.locked()) {
       throw new StateConflictException("NOT_ACTIVE");
     }
     if (account.roles().contains(AccountRole.ADMINISTRATOR)

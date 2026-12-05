@@ -228,7 +228,7 @@ class SecurityEventLogIT {
     assertThat(output.getAll()).contains("security_event").contains("LOGIN_THROTTLED");
   }
 
-  /** The event type list is complete (data-model.md: security_events.type). */
+  /** The event type list is complete (data-model.md: security_events.type; 003 data-model.md). */
   @Test
   @DisplayName("alle Ereignistypen des Datenmodells")
   void hasAllTypesOfTheDataModel() {
@@ -272,7 +272,17 @@ class SecurityEventLogIT {
             "ACCOUNT_APPROVED",
             "ACCOUNT_REJECTED",
             "ROLE_GRANTED",
-            "ROLE_REVOKED");
+            "ROLE_REVOKED",
+            "ACCOUNT_LOCKED",
+            "ACCOUNT_UNLOCKED",
+            "RESET_CODE_CREATED",
+            "RESET_CODE_REVOKED",
+            "RESET_CODE_EXPIRED",
+            "RESET_CODE_REJECTED",
+            "RESET_CODE_THROTTLED",
+            "RESET_COMPLETED",
+            "LOGIN_REFUSED_LOCKED",
+            "LOGIN_REFUSED_RESET_PENDING");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");

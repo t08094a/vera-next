@@ -1,6 +1,9 @@
 package de.vera.next.identity.internal;
 
-/** Status of an account (data-model.md: accounts.status; 002 data-model.md: accounts.status). */
+/**
+ * Status of an account (data-model.md: accounts.status; 002 and 003 data-model.md:
+ * accounts.status).
+ */
 public enum AccountStatus {
 
   /** Provisioned with a start password; the own password is still missing. */
@@ -24,6 +27,9 @@ public enum AccountStatus {
   /** Rejected by an administrator or after 30 days without approval; final (002 FR-017). */
   REJECTED,
 
-  /** Locked outside this feature; no login, all sessions end (FR-038). */
-  DISABLED
+  /**
+   * A reset code was created: the old factors stay stored but lead to no session until the reset is
+   * completed or revoked (003 FR-011, research R3). A lock is a separate attribute (research R2).
+   */
+  RESET_PENDING
 }

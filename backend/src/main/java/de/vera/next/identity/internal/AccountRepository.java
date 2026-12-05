@@ -527,7 +527,64 @@ public class AccountRepository {
         lastLogin == null ? null : lastLogin.toInstant(),
         failed == null ? 0 : failed,
         roles(document),
-        registrationEnd == null ? null : registrationEnd.toInstant());
+        registrationEnd == null ? null : registrationEnd.toInstant(),
+        lock(document.get("lock", Document.class)),
+        reset(document.get("reset", Document.class)),
+        lockPeriod(document.get("lastLock", Document.class)),
+        Boolean.TRUE.equals(document.getBoolean("unlockNoticePending")),
+        instant(document.getDate("lastResetAt")));
+  }
+
+  /**
+   * Reads the lock of an account (003 data-model.md: accounts.lock).
+   *
+   * @param lock the stored sub-document, or null
+   * @return the lock, or null if the account is not locked
+   */
+  private static @Nullable AccountLock lock(@Nullable Document lock) {
+    if (lock == null) {
+      return null;
+    }
+    return new AccountLock(
+        lock.getDate("lockedAt").toInstant(), lock.getString("lockedBy"), lock.getString("note"));
+  }
+
+  /**
+   * Reads a running reset (003 data-model.md: accounts.reset).
+   *
+   * @param reset the stored sub-document, or null
+   * @return the reset, or null
+   */
+  private static @Nullable PendingReset reset(@Nullable Document reset) {
+    if (reset == null) {
+      return null;
+    }
+    return new PendingReset(
+        reset.getString("pendingPasswordHash"), reset.getDate("expiresAt").toInstant());
+  }
+
+  /**
+   * Reads the last ended lock (003 data-model.md: accounts.lastLock).
+   *
+   * @param period the stored sub-document, or null
+   * @return the period, or null
+   */
+  private static @Nullable LockPeriod lockPeriod(@Nullable Document period) {
+    if (period == null) {
+      return null;
+    }
+    return new LockPeriod(
+        period.getDate("lockedAt").toInstant(), period.getDate("unlockedAt").toInstant());
+  }
+
+  /**
+   * Converts a stored date.
+   *
+   * @param date the date, or null
+   * @return the instant, or null
+   */
+  private static @Nullable Instant instant(@Nullable Date date) {
+    return date == null ? null : date.toInstant();
   }
 
   /**

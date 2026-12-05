@@ -1,6 +1,9 @@
 package de.vera.next.shared;
 
-/** Kinds of use that are limited per user (FR-056, data-model.md: usage_limits; 002 FR-007). */
+/**
+ * Kinds of use that are limited per user (FR-056, data-model.md: usage_limits; 002 FR-007; 003
+ * FR-015).
+ */
 public enum UsageKind {
 
   /** Manual creation of a mandate. */
@@ -13,5 +16,11 @@ public enum UsageKind {
   MANDATE_READ,
 
   /** Creation of an invitation code by an administrator (002 FR-007). */
-  INVITATION_CREATE
+  INVITATION_CREATE,
+
+  /** Creation of a reset code by an administrator (003 FR-015). */
+  RESET_CODE_CREATE,
+
+  /** Lock of an account by an administrator (003 FR-015). */
+  ACCOUNT_LOCK
 }

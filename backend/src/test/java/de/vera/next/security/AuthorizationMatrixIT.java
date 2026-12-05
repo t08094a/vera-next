@@ -2,6 +2,8 @@ package de.vera.next.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.vera.next.identity.internal.Account;
+import de.vera.next.identity.internal.AccountRepository;
 import de.vera.next.identity.internal.invitation.Invitation;
 import de.vera.next.identity.internal.invitation.InvitationCodes;
 import de.vera.next.identity.internal.invitation.InvitationKind;
@@ -11,6 +13,7 @@ import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.ResetSessionSupport;
 import de.vera.next.support.SoftwarePasskey;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -27,6 +30,7 @@ import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mongodb.spring.session.MongoIndexedSessionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -40,17 +44,24 @@ import tools.jackson.databind.node.ObjectNode;
  * Login step and role × operation for all operations of contracts/openapi.yaml, CSRF protection and
  * hostile input (001 tasks.md T106, 002 tasks.md T014; FR-001, FR-010, FR-022, FR-042; 002 FR-001,
  * FR-014, FR-020, FR-023, research R7; threats T5, T8, T14 of 001 plan.md, T-A3 to T-A5 of 002
- * plan.md; Constitution VII).
+ * plan.md; 003 tasks.md T012, FR-001, FR-006, FR-008, FR-011, research R6, R8, threat T-K11;
+ * Constitution VII).
  *
  * <p>Each operation is allowed in a fixed set of contexts (login step, and for complete logins the
  * roles); in every other context it is answered with 401 or 403 without change. Partial login steps
- * and pending accounts have no role, so these rows also cover requests without a role.
+ * and pending accounts have no role, so these rows also cover requests without a role. Sessions of
+ * locked accounts and of accounts waiting for a reset end with their next request, so after a
+ * complete login they are anonymous (003 FR-006, FR-011).
  */
 class AuthorizationMatrixIT extends MandateIntegrationTest {
 
   @Autowired private InvitationRepository invitations;
 
   @Autowired private InvitationCodes codes;
+
+  @Autowired private MongoIndexedSessionRepository sessions;
+
+  @Autowired private AccountRepository accounts;
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -79,7 +90,14 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     AWAITING_APPROVAL("AWAITING_APPROVAL"),
     AUTHENTICATED("AUTHENTICATED"),
     ADMINISTRATOR("AUTHENTICATED"),
-    BOTH_ROLES("AUTHENTICATED");
+    BOTH_ROLES("AUTHENTICATED"),
+    RESET_PASSWORD("RESET_PASSWORD"),
+    RESET_PASSKEY("RESET_PASSKEY"),
+    LOCKED_SECOND_FACTOR("SECOND_FACTOR"),
+    LOCKED_TRUSTED("ANONYMOUS"),
+    LOCKED_ADMINISTRATOR("ANONYMOUS"),
+    LOCKED_BOTH_ROLES("ANONYMOUS"),
+    RESET_PENDING("ANONYMOUS");
 
     private final String loginStep;
 
@@ -93,6 +111,29 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     }
   }
 
+  /**
+   * Requests without a login: anonymous, and complete logins of locked accounts or accounts waiting
+   * for a reset, whose sessions end with the request (003 FR-006, FR-011).
+   */
+  private static final Set<Step> ANONYMOUS =
+      EnumSet.of(
+          Step.ANONYMOUS,
+          Step.LOCKED_TRUSTED,
+          Step.LOCKED_ADMINISTRATOR,
+          Step.LOCKED_BOTH_ROLES,
+          Step.RESET_PENDING);
+
+  /** Password accepted, second factor missing; also for locked accounts (003 research R8). */
+  private static final Set<Step> SECOND_FACTOR =
+      EnumSet.of(Step.SECOND_FACTOR, Step.LOCKED_SECOND_FACTOR);
+
+  /** Complete logins of any role, without pending accounts (003 contracts/openapi.yaml). */
+  private static final Set<Step> COMPLETE =
+      EnumSet.of(Step.AUTHENTICATED, Step.ADMINISTRATOR, Step.BOTH_ROLES);
+
+  /** Both steps of a reset of the own access (003 research R6). */
+  private static final Set<Step> RESET = EnumSet.of(Step.RESET_PASSWORD, Step.RESET_PASSKEY);
+
   /** Complete logins of trusted persons, with or without the role of an administrator. */
   private static final Set<Step> TRUSTED = EnumSet.of(Step.AUTHENTICATED, Step.BOTH_ROLES);
 
@@ -103,9 +144,16 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   private static final Set<Step> OWN_ACCESS =
       EnumSet.of(Step.AUTHENTICATED, Step.ADMINISTRATOR, Step.BOTH_ROLES, Step.AWAITING_APPROVAL);
 
-  /** Passkey and recovery codes of the initial setup and of the account creation. */
+  /** Passkey and recovery codes of the initial setup, the account creation and a reset. */
   private static final Set<Step> ENROLLMENT =
-      EnumSet.of(Step.PASSKEY_ENROLLMENT, Step.REGISTRATION_PASSKEY);
+      EnumSet.of(Step.PASSKEY_ENROLLMENT, Step.REGISTRATION_PASSKEY, Step.RESET_PASSKEY);
+
+  /**
+   * Operations of 003 whose controllers follow in later phases (tasks.md US1 to US4); their hostile
+   * bodies cannot be rejected before. Each phase removes its entries.
+   */
+  private static final Set<String> NOT_YET_IMPLEMENTED =
+      Set.of("redeemResetCode", "setResetPassword", "lockAccount");
 
   /** An invented ID of an account or code. */
   private static final String SOME_ID = "6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11";
@@ -143,7 +191,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/api/auth/recovery-code",
               "{\"recoveryCode\":\"AAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
-              EnumSet.of(Step.SECOND_FACTOR)),
+              SECOND_FACTOR),
           new Operation("logout", HttpMethod.POST, "/api/auth/logout", null, null),
           new Operation(
               "reauthenticate",
@@ -182,13 +230,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/webauthn/authenticate/options",
               null,
-              EnumSet.of(Step.SECOND_FACTOR)),
-          new Operation(
-              "passkeyLogin",
-              HttpMethod.POST,
-              "/login/webauthn",
-              "{}",
-              EnumSet.of(Step.SECOND_FACTOR)),
+              SECOND_FACTOR),
+          new Operation("passkeyLogin", HttpMethod.POST, "/login/webauthn", "{}", SECOND_FACTOR),
           new Operation(
               "passkeyCreationOptions",
               HttpMethod.POST,
@@ -238,7 +281,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/api/registration/invitation",
               "{\"code\":\"AAAA-AAAA-AAAA\"}",
-              EnumSet.of(Step.ANONYMOUS)),
+              ANONYMOUS),
           new Operation(
               "setRegistrationPassword",
               HttpMethod.POST,
@@ -285,6 +328,51 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.PUT,
               "/api/admin/accounts/" + SOME_ID + "/roles",
               "{\"roles\":[\"TRUSTED_PERSON\"]}",
+              ADMINS),
+          new Operation(
+              "redeemResetCode",
+              HttpMethod.POST,
+              "/api/reset/code",
+              "{\"username\":\"unbekannt\",\"code\":\"AAAA-AAAA-AAAA\"}",
+              ANONYMOUS),
+          new Operation(
+              "setResetPassword",
+              HttpMethod.POST,
+              "/api/reset/password",
+              "{\"newPassword\":\"zu kurz\"}",
+              EnumSet.of(Step.RESET_PASSWORD)),
+          new Operation("abortReset", HttpMethod.DELETE, "/api/reset", null, RESET),
+          new Operation(
+              "acknowledgeNotice",
+              HttpMethod.POST,
+              "/api/account/notice/acknowledgement",
+              null,
+              COMPLETE),
+          new Operation(
+              "getAccessHistory", HttpMethod.GET, "/api/account/access-history", null, OWN_ACCESS),
+          new Operation(
+              "lockAccount",
+              HttpMethod.POST,
+              "/api/admin/accounts/" + SOME_ID + "/lock",
+              "{\"note\":\"Verdacht\"}",
+              ADMINS),
+          new Operation(
+              "unlockAccount",
+              HttpMethod.POST,
+              "/api/admin/accounts/" + SOME_ID + "/unlock",
+              null,
+              ADMINS),
+          new Operation(
+              "createResetCode",
+              HttpMethod.POST,
+              "/api/admin/accounts/" + SOME_ID + "/reset-code",
+              null,
+              ADMINS),
+          new Operation(
+              "revokeResetCode",
+              HttpMethod.POST,
+              "/api/admin/accounts/" + SOME_ID + "/reset-code/revocation",
+              null,
               ADMINS));
 
   /**
@@ -318,6 +406,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   private LoginBrowser browserIn(Step step) throws Exception {
     if (step == Step.AUTHENTICATED) {
       return loggedIn().browser();
+    }
+    if (ANONYMOUS.contains(step) && step != Step.ANONYMOUS) {
+      return endedByAccountChange(step);
+    }
+    if (RESET.contains(step)) {
+      return inReset(step);
     }
     if (step == Step.ADMINISTRATOR || step == Step.BOTH_ROLES || step == Step.AWAITING_APPROVAL) {
       TrustedPerson person = loggedIn();
@@ -362,13 +456,16 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
         username,
         IdentityTestSupport.START_PASSWORD.toCharArray(),
         clock.instant().plus(Duration.ofDays(7)));
-    if (step == Step.SECOND_FACTOR) {
+    if (SECOND_FACTOR.contains(step)) {
       new LoginBrowser(mvc)
           .completeInitialSetup(
               username,
               IdentityTestSupport.START_PASSWORD,
               IdentityTestSupport.OWN_PASSWORD,
               new SoftwarePasskey(LoginBrowser.ORIGIN));
+      if (step == Step.LOCKED_SECOND_FACTOR) {
+        setAccount(username, new Document("lock", lock()));
+      }
       assertThat(browser.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
     } else {
       assertThat(browser.login(username, IdentityTestSupport.START_PASSWORD)).isEqualTo(200);
@@ -391,6 +488,75 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     }
     assertThat(browser.step()).isEqualTo(step.loginStep);
     return browser;
+  }
+
+  /**
+   * A complete login whose account is then locked or set to wait for a reset; its session ends with
+   * the next request (003 FR-006, FR-011).
+   *
+   * @param step one of the locked contexts or {@link Step#RESET_PENDING}
+   * @return the browser, anonymous after its next request
+   * @throws Exception if a request fails
+   */
+  private LoginBrowser endedByAccountChange(Step step) throws Exception {
+    TrustedPerson person = loggedIn();
+    Document change =
+        switch (step) {
+          case LOCKED_ADMINISTRATOR ->
+              new Document("roles", List.of("ADMINISTRATOR")).append("lock", lock());
+          case LOCKED_BOTH_ROLES ->
+              new Document("roles", List.of("ADMINISTRATOR", "TRUSTED_PERSON"))
+                  .append("lock", lock());
+          case RESET_PENDING -> new Document("status", "RESET_PENDING");
+          default -> new Document("lock", lock());
+        };
+    setAccount(person.username(), change);
+    assertThat(person.browser().step()).isEqualTo(step.loginStep);
+    return person.browser();
+  }
+
+  /**
+   * A browser in a step of a reset of the own access; the session is written directly, because the
+   * redemption of reset codes follows with US2 (003 research R6).
+   *
+   * @param step {@link Step#RESET_PASSWORD} or {@link Step#RESET_PASSKEY}
+   * @return the browser
+   * @throws Exception if a request fails
+   */
+  private LoginBrowser inReset(Step step) throws Exception {
+    LoginBrowser browser = new LoginBrowser(mvc);
+    browser.state();
+    Instant deadline = clock.instant().plus(Duration.ofMinutes(60));
+    if (step == Step.RESET_PASSWORD) {
+      ResetSessionSupport.resetPassword(
+          sessions, browser, UUID.randomUUID(), UUID.randomUUID(), deadline);
+    } else {
+      String username = loggedIn().username();
+      setAccount(
+          username,
+          new Document("status", "RESET_PENDING")
+              .append(
+                  "reset",
+                  new Document("pendingPasswordHash", "x")
+                      .append("expiresAt", Date.from(deadline))));
+      Account account = accounts.findByUsername(username);
+      assertThat(account).isNotNull();
+      ResetSessionSupport.resetPasskey(
+          sessions, browser, account, UUID.randomUUID(), deadline, clock.instant());
+    }
+    assertThat(browser.step()).isEqualTo(step.loginStep);
+    return browser;
+  }
+
+  /**
+   * A lock by an invented administrator (003 data-model.md: accounts.lock).
+   *
+   * @return the stored sub-document
+   */
+  private Document lock() {
+    return new Document("lockedAt", Date.from(clock.instant()))
+        .append("lockedBy", SOME_ID)
+        .append("note", "Verdacht");
   }
 
   /**
@@ -483,6 +649,34 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     for (Step step : Step.values()) {
       assertThat(browsers.get(step).step()).as(step.name()).isEqualTo(step.loginStep);
     }
+  }
+
+  /**
+   * A trusted person without the role of an administrator is denied every operation of the account
+   * administration; each attempt is recorded as {@code ACCESS_DENIED} (003 US4 scenario 2, FR-001,
+   * threat T-K11).
+   */
+  @Test
+  @DisplayName(
+      "Vertrauensperson: Kontoverwaltung verweigert, nichts geändert, Versuch protokolliert")
+  void trustedPersonDeniedAccountAdministration() throws Exception {
+    LoginBrowser trusted = browserIn(Step.AUTHENTICATED);
+    Map<String, Long> before = counts();
+    long deniedBefore = count("security_events", new Document("type", "ACCESS_DENIED"));
+    List<Operation> administration =
+        OPERATIONS.stream()
+            .filter(operation -> operation.path().startsWith("/api/admin/accounts"))
+            .toList();
+
+    for (Operation operation : administration) {
+      assertThat(answer(trusted.send(request(operation, operation.body()))))
+          .as(operation.name())
+          .isEqualTo("403 FORBIDDEN");
+    }
+
+    assertThat(counts()).isEqualTo(before);
+    assertThat(count("security_events", new Document("type", "ACCESS_DENIED")) - deniedBefore)
+        .isEqualTo(administration.size());
   }
 
   /** In its own step no operation is stopped by the login step check. */
@@ -578,7 +772,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
                   .filter(java.util.Objects::nonNull)
                   .findFirst()
                   .orElse(null);
-      if (browser == null) {
+      if (browser == null || NOT_YET_IMPLEMENTED.contains(operation.name())) {
         continue;
       }
       for (String body : hostile(operation.body())) {

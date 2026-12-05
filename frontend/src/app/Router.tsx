@@ -1,5 +1,5 @@
 /**
- * Routes of contracts/ui.md (001 and 002) and the redirect to the page of the current login step.
+ * Routes of contracts/ui.md (001, 002 and 003) and the redirect to the page of the current login step.
  *
  * Every route belongs to one or more login steps and, after a complete login, may need a role. If
  * the session does not fit, the browser is sent to the home page of its step and roles; the
@@ -40,6 +40,8 @@ export const HOME_BY_STEP: Readonly<Record<Step, string>> = {
   SECOND_FACTOR: '/anmelden/zweiter-faktor',
   REGISTRATION_PASSWORD: '/konto-anlegen/passwort',
   REGISTRATION_PASSKEY: '/konto-anlegen/passkey',
+  RESET_PASSWORD: '/zugang-zuruecksetzen/passwort',
+  RESET_PASSKEY: '/zugang-zuruecksetzen/passkey',
   AWAITING_APPROVAL: '/freigabe-ausstehend',
   AUTHENTICATED: '/mandate',
 };
@@ -129,6 +131,17 @@ const PAGES: readonly PageRoute[] = [
     steps: ['REGISTRATION_PASSKEY'],
     title: 'Passkey registrieren',
     page: PasskeyEnrollmentPage,
+  },
+  { path: '/zugang-zuruecksetzen', steps: ['ANONYMOUS'], title: 'Zugang zurücksetzen' },
+  {
+    path: '/zugang-zuruecksetzen/passwort',
+    steps: ['RESET_PASSWORD'],
+    title: 'Neues Passwort festlegen',
+  },
+  {
+    path: '/zugang-zuruecksetzen/passkey',
+    steps: ['RESET_PASSKEY'],
+    title: 'Passkey registrieren',
   },
   {
     path: '/freigabe-ausstehend',

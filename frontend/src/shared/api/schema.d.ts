@@ -332,6 +332,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/notice/acknowledgement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hinweis auf die Entsperrung quittieren (FR-009; Schritt AUTHENTICATED) */
+        post: operations["acknowledgeNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/access-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Letzte Neueinrichtung und letzter Sperrzeitraum des eigenen Kontos (FR-020; Schritt AUTHENTICATED oder AWAITING_APPROVAL) */
+        get: operations["getAccessHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/registration/invitation": {
         parameters: {
             query?: never;
@@ -382,6 +416,61 @@ export interface paths {
         post?: never;
         /** Kontoanlage abbrechen; vorläufige Angaben werden sofort entfernt, Code bleibt gültig */
         delete: operations["abortRegistration"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reset/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Benutzerkennung und Rücksetzcode prüfen, Neueinrichtung beginnen (Schritt ANONYMOUS)
+         * @description Der Code bleibt bis zum Abschluss gültig. Neue Sitzungs-ID; Frist 60 Minuten (FR-013).
+         *     Wartezeiten und Obergrenze gemeinsam mit der Code-Eingabe der Kontoanlage (FR-012).
+         */
+        post: operations["redeemResetCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reset/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Neues Passwort festlegen (Schritt RESET_PASSWORD) */
+        post: operations["setResetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Neueinrichtung abbrechen; Konto bleibt RESET_PENDING, Code bleibt gültig */
+        delete: operations["abortReset"];
         options?: never;
         head?: never;
         patch?: never;
@@ -486,7 +575,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Freigeschaltete Konten mit Rollen, ohne Zugangsdaten (FR-023) */
+        /** Freigeschaltete, gesperrte und auf ein Zurücksetzen wartende Konten mit Rollen und Zustand, ohne Zugangsdaten (002 FR-023, 003 FR-004) */
         get: operations["listAccounts"];
         put?: never;
         post?: never;
@@ -509,6 +598,86 @@ export interface paths {
         /** Rollen eines anderen freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min) */
         put: operations["changeRoles"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts/{accountId}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Konto sperren (erneute Anmeldung ≤ 5 min; FR-005 bis FR-008) */
+        post: operations["lockAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts/{accountId}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sperre aufheben (erneute Anmeldung ≤ 5 min; FR-009) */
+        post: operations["unlockAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts/{accountId}/reset-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rücksetzcode erzeugen (erneute Anmeldung ≤ 5 min; FR-010, FR-011)
+         * @description Setzt das Konto auf RESET_PENDING, beendet seine Sitzungen und ersetzt einen offenen
+         *     Rücksetzcode desselben Kontos. Der Code steht nur in dieser Antwort.
+         */
+        post: operations["createResetCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/accounts/{accountId}/reset-code/revocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offenen oder abgelaufenen Rücksetzcode widerrufen (erneute Anmeldung ≤ 5 min); Konto kehrt zu den bisherigen Faktoren zurück (FR-001, FR-010) */
+        post: operations["revokeResetCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -648,10 +817,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description Aktueller Anmeldeschritt, Rollen und Frist der Kontoanlage (001, 002) */
+        /** @description Aktueller Anmeldeschritt, Rollen, Fristen und Hinweis nach Entsperrung (001, 002, 003) */
         AuthState: {
             /** @enum {string} */
-            step: "ANONYMOUS" | "PASSWORD_CHANGE" | "PASSKEY_ENROLLMENT" | "SECOND_FACTOR" | "REGISTRATION_PASSWORD" | "REGISTRATION_PASSKEY" | "AWAITING_APPROVAL" | "AUTHENTICATED";
+            step: "ANONYMOUS" | "PASSWORD_CHANGE" | "PASSKEY_ENROLLMENT" | "SECOND_FACTOR" | "REGISTRATION_PASSWORD" | "REGISTRATION_PASSKEY" | "RESET_PASSWORD" | "RESET_PASSKEY" | "AWAITING_APPROVAL" | "AUTHENTICATED";
             /** @description Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer */
             roles?: ("TRUSTED_PERSON" | "ADMINISTRATOR")[];
             username?: string;
@@ -660,6 +829,20 @@ export interface components {
              * @description Nur in REGISTRATION_*
              */
             registrationExpiresAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Nur in RESET_* (003)
+             */
+            resetExpiresAt?: string | null;
+            /** @description Einmaliger Hinweis nach Entsperrung, nur in AUTHENTICATED (003 FR-009) */
+            notice?: {
+                /** @enum {string} */
+                kind: "UNLOCKED";
+                /** Format: date-time */
+                lockedAt: string;
+                /** Format: date-time */
+                unlockedAt: string;
+            } | null;
             /** Format: date-time */
             reauthenticatedUntil?: string | null;
             previousLogin?: {
@@ -684,6 +867,34 @@ export interface components {
             id: string;
             username: string;
             roles: ("TRUSTED_PERSON" | "ADMINISTRATOR")[];
+        };
+        /** @description Ohne Vermerk und ohne handelnden Administrator (FR-020) */
+        AccessHistory: {
+            /** Format: date-time */
+            lastResetAt?: string | null;
+            lastLock?: {
+                /** Format: date-time */
+                lockedAt: string;
+                /** Format: date-time */
+                unlockedAt: string;
+            } | null;
+        };
+        ManagedAccount: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR")[];
+            /** @enum {string} */
+            status: "ACTIVE" | "RESET_PENDING";
+            locked: boolean;
+            /** Format: date-time */
+            lockedAt?: string | null;
+            /** @description Benutzerkennung des Administrators oder 'Betreiber' */
+            lockedBy?: string | null;
+            /** @description Nur für Administratoren; nie für die betroffene Person */
+            lockNote?: string | null;
+            /** Format: date-time */
+            resetCodeExpiresAt?: string | null;
         };
         PendingAccount: {
             /** Format: uuid */
@@ -1081,7 +1292,19 @@ export interface operations {
             200: components["responses"]["AuthState"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /**
+             * @description Forbidden wie üblich; nach beiden richtigen Faktoren außerdem ACCOUNT_LOCKED (gesperrtes
+             *     Konto, 003 FR-007) oder RESET_PENDING (Zurücksetzen ausstehend, 003 FR-011), jeweils ohne
+             *     Sitzung. Ein verwendeter Ersatzcode bleibt verbraucht.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     logout: {
@@ -1321,7 +1544,19 @@ export interface operations {
         responses: {
             200: components["responses"]["WebAuthnMessage"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /**
+             * @description Forbidden wie üblich; nach beiden richtigen Faktoren außerdem ACCOUNT_LOCKED (gesperrtes
+             *     Konto, 003 FR-007) oder RESET_PENDING (Zurücksetzen ausstehend, 003 FR-011), jeweils ohne
+             *     Sitzung. Ein verwendeter Ersatzcode bleibt verbraucht.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     passkeyCreationOptions: {
@@ -1382,6 +1617,47 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    acknowledgeNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hinweis entfernt (auch wenn keiner vorlag) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAccessHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verlauf ohne Vermerk und ohne handelnden Administrator */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessHistory"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     redeemInvitation: {
@@ -1482,6 +1758,111 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Abgebrochen; Sitzung ist anonym */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    redeemResetCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    username: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AuthState"];
+            /**
+             * @description RESET_REJECTED – neutral für unbekannte Benutzerkennung, falschen, abgelaufenen,
+             *     widerrufenen, ersetzten oder benutzten Code, Code eines anderen Kontos und gesperrtes
+             *     Konto (FR-012); auch für Formfehler.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description TOO_MANY_ATTEMPTS – Wartezeit dieses Browsers oder Obergrenze der Instanz */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setResetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    newPassword: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AuthState"];
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            /** @description RESET_EXPIRED – Frist abgelaufen, Code inzwischen ungültig oder Konto gesperrt */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Passwortregel verletzt (Codes wie 001 initial-password) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PASSWORD_CHECK_UNAVAILABLE oder TRY_AGAIN_LATER */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    abortReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Abgebrochen */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1712,7 +2093,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountRoles"][];
+                    "application/json": components["schemas"]["ManagedAccount"][];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -1755,7 +2136,206 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            /** @description LAST_ADMINISTRATOR oder NOT_ACTIVE */
+            /** @description LAST_ADMINISTRATOR oder NOT_ACTIVE (auch gesperrt oder Zurücksetzen ausstehend, 003 FR-002) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    lockAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Gesperrt; Sitzungen beendet, bekannte Geräte vergessen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedAccount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description ALREADY_LOCKED, LAST_ADMINISTRATOR oder ACTOR_NOT_ACTIVE (gleichzeitiges gegenseitiges Sperren) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            /** @description LIMIT_REACHED – 10 Sperren je Administrator und Kalendertag (FR-015) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unlockAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entsperrt; Vermerk gelöscht, Hinweis für die nächste Anmeldung gesetzt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedAccount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description NOT_LOCKED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createResetCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Erzeugt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description 12 Zeichen in drei Viererblöcken */
+                        code: string;
+                        /** Format: date-time */
+                        expiresAt: string;
+                        account: components["schemas"]["ManagedAccount"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description LAST_ADMINISTRATOR, ACTOR_NOT_ACTIVE oder TOO_MANY_OPEN_RESET_CODES (20 je Instanz, FR-010) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description LIMIT_REACHED – 10 Rücksetzcodes je Administrator und Kalendertag (FR-015) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeResetCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Widerrufen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedAccount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description NOT_RESET_PENDING */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -41,7 +41,9 @@ Ablaufzeitpunkt; Akteur ist immer `OPERATOR`. Intern:
 ```text
 identity.internal.administration   // neu: AccountLockService, ResetCodeService,
                                    //      AccountAdministrationController, ManagedAccountView
-identity.internal.reset            // neu: ResetController, ResetService, ResetSession
+identity.internal.reset            // neu: ResetController, ResetService
+identity.internal                  // ResetSession neben RegistrationSession, weil LoginSteps
+                                   // sie liest (vermeidet einen Paketzyklus)
 identity.internal.invitation       // InvitationKind.RESET, InvitationStatus.REPLACED
 identity.internal.registration     // RegistrationCompletion unterscheidet Kontoanlage/Zurücksetzen;
                                    // Ablaufjob räumt abgelaufene Neueinrichtungen auf

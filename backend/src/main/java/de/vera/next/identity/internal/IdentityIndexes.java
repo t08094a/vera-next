@@ -9,14 +9,16 @@ import org.springframework.stereotype.Component;
 
 /**
  * Indexes of the identity collections (data-model.md): unique user names, handles and passkeys, TTL
- * of waiting times, known devices and provisional records of an account creation (002), and the
- * migration of the roles. Created at start, before requests are served.
+ * of waiting times, known devices and provisional records of an account creation (002), the
+ * overview of accounts (003), and the migrations of the roles and of the status {@code DISABLED}.
+ * Created at start, before requests are served.
  */
 @Component
 class IdentityIndexes implements SmartLifecycle {
 
   private final MongoTemplate mongo;
   private final RoleMigration roleMigration;
+  private final LockMigration lockMigration;
   private volatile boolean running;
 
   /**
@@ -24,16 +26,19 @@ class IdentityIndexes implements SmartLifecycle {
    *
    * @param mongo database access
    * @param roleMigration migration of the roles of 001
+   * @param lockMigration migration of the status {@code DISABLED} into a lock (003)
    */
-  IdentityIndexes(MongoTemplate mongo, RoleMigration roleMigration) {
+  IdentityIndexes(MongoTemplate mongo, RoleMigration roleMigration, LockMigration lockMigration) {
     this.mongo = mongo;
     this.roleMigration = roleMigration;
+    this.lockMigration = lockMigration;
   }
 
   /** Migrates the roles and creates the indexes; identical existing indexes stay unchanged. */
   @Override
   public void start() {
     roleMigration.migrate();
+    lockMigration.migrate();
     mongo
         .indexOps(AccountRepository.COLLECTION)
         .createIndex(new Index().on("username", Sort.Direction.ASC).unique());
@@ -73,6 +78,10 @@ class IdentityIndexes implements SmartLifecycle {
         .indexOps(AccountRepository.COLLECTION)
         .createIndex(
             new Index().on("status", Sort.Direction.ASC).on("registeredAt", Sort.Direction.ASC));
+    // Feature 003: overview of accounts and count of capable administrators (data-model.md 003).
+    mongo
+        .indexOps(AccountRepository.COLLECTION)
+        .createIndex(new Index().on("status", Sort.Direction.ASC).on("lock", Sort.Direction.ASC));
     running = true;
   }
 

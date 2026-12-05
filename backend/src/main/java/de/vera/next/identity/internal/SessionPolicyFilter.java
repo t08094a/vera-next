@@ -1,6 +1,7 @@
 package de.vera.next.identity.internal;
 
 import de.vera.next.identity.AccountRole;
+import de.vera.next.shared.Authorities;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +13,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -66,7 +69,7 @@ final class SessionPolicyFilter extends OncePerRequestFilter {
     AccountPrincipal principal = LoginSteps.principal(authentication);
     if (principal != null) {
       Account account = accounts.findById(principal.id());
-      if (account == null || !valid(account, request)) {
+      if (account == null || !valid(account, authentication, request)) {
         HttpSession session = request.getSession(false);
         if (session != null) {
           session.invalidate();
@@ -120,14 +123,27 @@ final class SessionPolicyFilter extends OncePerRequestFilter {
   /**
    * Tells whether the login of the session may continue.
    *
+   * <p>A running reset continues until its deadline (003 FR-013). A locked account or one waiting
+   * for a reset keeps only a session that still waits for its second factor, so it can learn the
+   * reason after it (003 FR-007, FR-011); a complete session of it ends (003 FR-006).
+   *
    * @param account the logged-in account
+   * @param authentication the authentication of the session
    * @param request the request
    * @return false if the account cannot keep a session or the login is too old
    */
-  private boolean valid(Account account, HttpServletRequest request) {
+  private boolean valid(
+      Account account, @Nullable Authentication authentication, HttpServletRequest request) {
     Instant now = clock.instant();
+    Set<String> factors = LoginSteps.factors(authentication);
+    if (factors.contains(Authorities.RESET_CODE_FACTOR)) {
+      return account.resetRunning(now);
+    }
+    boolean secondFactorPending =
+        !factors.contains(Authorities.PASSKEY_FACTOR)
+            && LoginSteps.awaitsSecondFactorOnly(account, now);
     Instant startedAt = LoginSession.startedAt(request);
-    return account.sessionValid(now)
+    return (account.sessionValid(now) || secondFactorPending)
         && startedAt != null
         && now.isBefore(startedAt.plus(MAX_DURATION));
   }
