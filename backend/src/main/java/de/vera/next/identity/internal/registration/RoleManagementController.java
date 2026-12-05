@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -36,16 +35,6 @@ class RoleManagementController {
    */
   RoleManagementController(RoleManagementService roles) {
     this.roles = roles;
-  }
-
-  /**
-   * Operation {@code listAccounts}.
-   *
-   * @return the approved accounts with their roles
-   */
-  @GetMapping
-  List<Map<String, Object>> list() {
-    return roles.listAccounts();
   }
 
   /**
