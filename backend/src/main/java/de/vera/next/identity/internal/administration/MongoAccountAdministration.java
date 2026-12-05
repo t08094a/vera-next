@@ -83,4 +83,19 @@ class MongoAccountAdministration implements AccountAdministration {
       case LAST_ADMINISTRATOR -> LockResult.LAST_ADMINISTRATOR;
     };
   }
+
+  @Override
+  public UnlockResult unlock(String username) {
+    Account account = accounts.findByUsername(username);
+    if (account == null) {
+      return UnlockResult.NOT_FOUND;
+    }
+    return switch (locking.unlock(account.id(), null, null)) {
+      case UNLOCKED -> UnlockResult.UNLOCKED;
+      case NOT_FOUND -> UnlockResult.NOT_FOUND;
+      case NOT_LOCKED -> UnlockResult.NOT_LOCKED;
+      // The operator is no account, so the check of the actor does not apply.
+      case ACTOR_NOT_ACTIVE -> throw new IllegalStateException("operator checked as account");
+    };
+  }
 }

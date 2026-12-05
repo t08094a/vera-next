@@ -175,4 +175,39 @@ describe('AccountPage', () => {
     expect(await screen.findByText('ABCD EFGH IJKL MNOP QRST UVWX Y0')).toBeVisible();
     expect(screen.getByText(/nur jetzt angezeigt/)).toBeVisible();
   });
+
+  it('zeigt den Verlauf des Zugangs ohne Vermerk und Administrator (003 FR-020)', async () => {
+    stubServer({
+      ...server(null),
+      'GET /api/account/access-history': {
+        status: 200,
+        body: {
+          lastResetAt: '2026-11-20T10:00:00Z',
+          lastLock: { lockedAt: '2026-11-25T08:00:00Z', unlockedAt: '2026-11-26T09:30:00Z' },
+        },
+      },
+    });
+    await renderPage(<AccountPage />, 'Zugang verwalten');
+
+    const history = await screen.findByRole('region', { name: 'Verlauf Ihres Zugangs' });
+    expect(history).toHaveTextContent('Letzte Neueinrichtung: 20.11.2026, 11:00');
+    expect(history).toHaveTextContent(
+      'Letzter Sperrzeitraum: 25.11.2026, 09:00 bis 26.11.2026, 10:30',
+    );
+  });
+
+  it('zeigt einen leeren Verlauf als „keine“', async () => {
+    stubServer({
+      ...server(null),
+      'GET /api/account/access-history': {
+        status: 200,
+        body: { lastResetAt: null, lastLock: null },
+      },
+    });
+    await renderPage(<AccountPage />, 'Zugang verwalten');
+
+    const history = await screen.findByRole('region', { name: 'Verlauf Ihres Zugangs' });
+    expect(history).toHaveTextContent('Letzte Neueinrichtung: keine');
+    expect(history).toHaveTextContent('Letzter Sperrzeitraum: keiner');
+  });
 });

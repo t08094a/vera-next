@@ -152,6 +152,42 @@ public class AccountService {
   }
 
   /**
+   * Operation {@code acknowledgeNotice}: removes the notice of an unlock (003 FR-009, research R9).
+   * Answers 204 also when there was none.
+   *
+   * @return 204
+   */
+  public ResponseEntity<Map<String, Object>> acknowledgeNotice() {
+    AccountPrincipal principal = principal();
+    if (principal != null) {
+      accounts.acknowledgeUnlockNotice(principal.id());
+    }
+    return ResponseEntity.noContent().build();
+  }
+
+  /**
+   * Operation {@code getAccessHistory}: the last reset and the last lock period of the own account,
+   * without note and actor (003 FR-020, contracts/openapi.yaml: AccessHistory).
+   *
+   * @return the history
+   */
+  public Map<String, @Nullable Object> accessHistory() {
+    Account own = account();
+    Map<String, @Nullable Object> history = new LinkedHashMap<>();
+    Instant lastResetAt = own == null ? null : own.lastResetAt();
+    LockPeriod lastLock = own == null ? null : own.lastLock();
+    history.put("lastResetAt", lastResetAt == null ? null : lastResetAt.toString());
+    history.put(
+        "lastLock",
+        lastLock == null
+            ? null
+            : Map.of(
+                "lockedAt", lastLock.lockedAt().toString(),
+                "unlockedAt", lastLock.unlockedAt().toString()));
+    return history;
+  }
+
+  /**
    * Operation {@code listPasskeys}.
    *
    * @return the own passkeys

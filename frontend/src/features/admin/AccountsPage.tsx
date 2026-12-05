@@ -23,6 +23,7 @@ import {
   listAccounts,
   lockAccount,
   revokeResetCode,
+  unlockAccount,
   type ManagedAccount,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
@@ -131,6 +132,7 @@ export function AccountsPage(): React.JSX.Element {
   const [confirmingLock, setConfirmingLock] = useState(false);
   const [resetting, setResetting] = useState<ManagedAccount | undefined>(undefined);
   const [revoking, setRevoking] = useState<ManagedAccount | undefined>(undefined);
+  const [unlocking, setUnlocking] = useState<ManagedAccount | undefined>(undefined);
   const [shownCode, setShownCode] = useState<ShownResetCode | undefined>(undefined);
   const lockNoteId = useId();
   const [message, setMessage] = useState<string | undefined>(undefined);
@@ -301,6 +303,23 @@ export function AccountsPage(): React.JSX.Element {
     setReloads((count) => count + 1);
   }
 
+  /** Ends the lock of the confirmed account. */
+  async function unlock(): Promise<void> {
+    const target = unlocking;
+    setUnlocking(undefined);
+    if (target === undefined) {
+      return;
+    }
+    setMessage(undefined);
+    try {
+      await unlockAccount(target.id);
+      setMessage(`Das Konto ${target.username} wurde entsperrt.`);
+    } catch (error: unknown) {
+      failed(error, {});
+    }
+    setReloads((count) => count + 1);
+  }
+
   /**
    * Opens the dialog of an action of a row.
    *
@@ -312,6 +331,8 @@ export function AccountsPage(): React.JSX.Element {
     if (label === 'Sperren') {
       setLockNote('');
       setLocking(account);
+    } else if (label === 'Entsperren') {
+      setUnlocking(account);
     } else if (label === 'Rücksetzcode widerrufen') {
       setRevoking(account);
     } else {
@@ -327,7 +348,7 @@ export function AccountsPage(): React.JSX.Element {
       <Renewal
         renewal={renewal}
         until={until}
-        purpose="Vor dem Ändern von Rollen, dem Sperren und dem Zurücksetzen bitte erneut mit Passwort und Passkey anmelden."
+        purpose="Vor dem Ändern von Rollen, dem Sperren, dem Entsperren und dem Zurücksetzen bitte erneut mit Passwort und Passkey anmelden."
         onPassword={() => {
           setRenewal('password');
         }}
@@ -402,8 +423,7 @@ export function AccountsPage(): React.JSX.Element {
                           <button
                             key={label}
                             type="button"
-                            // Unlocking follows with US3.
-                            disabled={!renewed || label === 'Entsperren'}
+                            disabled={!renewed}
                             onClick={() => {
                               act(label, account);
                             }}
@@ -466,6 +486,23 @@ export function AccountsPage(): React.JSX.Element {
           onConfirm={() => void reset()}
           onCancel={() => {
             setResetting(undefined);
+          }}
+        />
+      )}
+      {unlocking !== undefined && (
+        <ConfirmDialog
+          title="Konto entsperren"
+          subject={`Benutzerkennung ${unlocking.username}`}
+          consequences={[
+            unlocking.status === 'RESET_PENDING'
+              ? 'Das Konto kehrt in den Zustand vor der Sperre zurück: Zurücksetzen ausstehend; ein gültiger Rücksetzcode bleibt verwendbar.'
+              : 'Das Konto kehrt in den Zustand vor der Sperre zurück: Anmeldung mit den bisherigen Faktoren.',
+            'Der Grund der Sperre wird gelöscht. Die Person sieht bei der nächsten Anmeldung einmal den Sperrzeitraum.',
+          ]}
+          confirmLabel="Konto entsperren"
+          onConfirm={() => void unlock()}
+          onCancel={() => {
+            setUnlocking(undefined);
           }}
         />
       )}
