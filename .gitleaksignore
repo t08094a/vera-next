@@ -2,3 +2,6 @@
 # test configuration and of StartupSafetyTest. Format: commit:file:rule:line.
 9289168a6adbaea4c0eeea2359584cb3c0de260f:backend/src/test/java/de/vera/next/StartupSafetyTest.java:generic-api-key:21
 db278e7b958669965ca1c53e9eb3582903030c48:backend/src/test/resources/config/application.yaml:generic-api-key:15
+# Invented marker password of 003 ResetMarkerLeakIT: the test proves that it appears in no log,
+# event or answer (003 tasks.md T038); never a real password.
+2835a1910bdbda32e8bb468e960ce662a8fa562e:backend/src/test/java/de/vera/next/identity/ResetMarkerLeakIT.java:generic-api-key:27
