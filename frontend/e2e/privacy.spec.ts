@@ -5,7 +5,7 @@
  * Uses the fresh test account `e2e.47`.
  */
 import { expect, test } from '@playwright/test';
-import { createMandate, personPage } from './support/session';
+import { createMandate, goBackAfterLogout, personPage } from './support/session';
 
 test('keine Mandatsdaten nach Abmelden und „Zurück“, kein Browser-Speicher, Formulare ohne Vervollständigung', async ({
   browser,
@@ -37,7 +37,7 @@ test('keine Mandatsdaten nach Abmelden und „Zurück“, kein Browser-Speicher,
   await expect(page.getByText('Datenschutz Testhof').first()).toBeVisible();
   await page.getByRole('button', { name: 'Abmelden' }).click();
   await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
-  await page.goBack();
+  await goBackAfterLogout(page);
 
   await expect(page).toHaveURL(/\/anmelden$/);
   await expect(page.getByText('Datenschutz Testhof')).toHaveCount(0);

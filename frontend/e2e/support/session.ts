@@ -143,3 +143,22 @@ export async function renewOnPage(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Mit Passkey bestätigen' }).click();
   await expect(page.getByText(/Erneut angemeldet bis/)).toBeVisible();
 }
+
+/**
+ * Goes back in the history after the logout (001 US1 scenario 5, FR-032).
+ *
+ * Chromium may restore the previous page from the back-forward cache; the application then
+ * reloads it (pageCache.ts, contracts/ui.md), which aborts the history navigation with
+ * `net::ERR_ABORTED`. Only where the page ends matters, so the callers check that afterwards.
+ *
+ * @param page the page
+ */
+export async function goBackAfterLogout(page: Page): Promise<void> {
+  try {
+    await page.goBack();
+  } catch (error: unknown) {
+    if (!(error instanceof Error && error.message.includes('net::ERR_ABORTED'))) {
+      throw error;
+    }
+  }
+}
