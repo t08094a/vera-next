@@ -117,8 +117,42 @@ public class AccountLockService {
   }
 
   /**
-   * Records a refused lock of the own account or of the last capable administrator (data-model.md:
-   * security_events).
+   * Unlocks another account; it returns to its state before the lock (FR-009). There is no daily
+   * limit (FR-015 limits locks and reset codes only).
+   *
+   * @param id the account
+   * @param request the request
+   * @return 200 with the unlocked account, or 403 without renewed login or for the own account
+   * @throws ResourceNotAccessibleException if there is no such approved account
+   * @throws StateConflictException {@code NOT_LOCKED} or {@code ACTOR_NOT_ACTIVE}
+   */
+  public ResponseEntity<?> unlock(UUID id, HttpServletRequest request) {
+    if (!Reauthentication.valid(request, clock.instant())) {
+      return IdentityProblems.answer(HttpStatus.FORBIDDEN, "REAUTHENTICATION_REQUIRED");
+    }
+    UserId admin = CurrentUser.id();
+    UserId target = UserId.of(id);
+    if (target.equals(admin)) {
+      denied(admin, target, request);
+      return IdentityProblems.answer(HttpStatus.FORBIDDEN, "OWN_ACCOUNT");
+    }
+    return switch (locking.unlock(target, admin, request)) {
+      case UNLOCKED -> {
+        Account unlocked = accounts.findById(target);
+        if (unlocked == null) {
+          throw new ResourceNotAccessibleException();
+        }
+        yield ResponseEntity.ok(overview.view(unlocked));
+      }
+      case NOT_FOUND -> throw new ResourceNotAccessibleException();
+      case NOT_LOCKED -> throw new StateConflictException("NOT_LOCKED");
+      case ACTOR_NOT_ACTIVE -> throw new StateConflictException("ACTOR_NOT_ACTIVE");
+    };
+  }
+
+  /**
+   * Records a refused lock or unlock of the own account or of the last capable administrator
+   * (data-model.md: security_events).
    *
    * @param admin the administrator
    * @param target the account

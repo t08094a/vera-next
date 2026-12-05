@@ -385,4 +385,56 @@ describe('AccountsPage', () => {
     const other = (await screen.findByText('vp-abcdefgh')).closest('tr') as HTMLElement;
     expect(within(other).getByRole('button', { name: 'Rollen ändern' })).toBeDisabled();
   });
+
+  it('entsperrt nach Nachfrage', async () => {
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'POST /api/admin/accounts/id-locked/unlock': {
+        status: 200,
+        body: { ...ACCOUNTS[2], locked: false, lockedAt: null, lockedBy: null, lockNote: null },
+      },
+    });
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    await userEvent.click(
+      within(await row('vp-gesperrt')).getByRole('button', { name: 'Entsperren' }),
+    );
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('vp-gesperrt');
+    expect(within(dialog).getByText(/Zustand vor der Sperre/)).toBeVisible();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Konto entsperren' }));
+
+    await waitFor(() => {
+      expect(requests.map((r) => r.call)).toContain('POST /api/admin/accounts/id-locked/unlock');
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Das Konto vp-gesperrt wurde entsperrt.',
+    );
+  });
+
+  it('entsperrt nicht nach Abbruch und meldet ein inzwischen entsperrtes Konto', async () => {
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'POST /api/admin/accounts/id-locked/unlock': {
+        status: 409,
+        body: { status: 409, code: 'NOT_LOCKED' },
+      },
+    });
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+    const unlock = within(await row('vp-gesperrt')).getByRole('button', { name: 'Entsperren' });
+
+    await userEvent.click(unlock);
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Abbrechen' }),
+    );
+    expect(requests.map((r) => r.call)).not.toContain('POST /api/admin/accounts/id-locked/unlock');
+
+    await userEvent.click(unlock);
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Konto entsperren' }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Der Zustand des Kontos hat sich inzwischen geändert.',
+    );
+  });
 });

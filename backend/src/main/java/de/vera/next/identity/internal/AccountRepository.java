@@ -459,6 +459,18 @@ public class AccountRepository {
   }
 
   /**
+   * Removes the notice of an unlock after its acknowledgement (003 FR-009, research R9).
+   *
+   * @param id the account
+   */
+  public void acknowledgeUnlockNotice(UserId id) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value())),
+        new Update().unset("unlockNoticePending"),
+        COLLECTION);
+  }
+
+  /**
    * Ends the running resets whose end has passed (003 data-model.md: accounts.reset).
    *
    * @param now the current time

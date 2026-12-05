@@ -36,6 +36,26 @@ public interface AccountAdministration {
    */
   LockResult lock(String username, String note, boolean confirmLastAdministrator);
 
+  /** Outcome of {@link #unlock}; nothing is changed unless {@link #UNLOCKED}. */
+  enum UnlockResult {
+    /** The lock ended; the account is in its state before the lock. */
+    UNLOCKED,
+    /** No approved account with this user name. */
+    NOT_FOUND,
+    /** The account is not locked. */
+    NOT_LOCKED
+  }
+
+  /**
+   * Ends the lock of an account as the operator (003 FR-009, FR-014).
+   *
+   * @param username the user name
+   * @return the outcome
+   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the unlock cannot be recorded;
+   *     then nothing is changed
+   */
+  UnlockResult unlock(String username);
+
   /**
    * Result of {@link #createResetCode}.
    *

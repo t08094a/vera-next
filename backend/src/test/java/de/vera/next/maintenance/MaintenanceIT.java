@@ -254,6 +254,46 @@ class MaintenanceIT extends MandateIntegrationSupport {
   }
 
   /**
+   * The operator unlocks an account; it returns to its state before the lock, the event names the
+   * operator (003 FR-009, FR-014).
+   */
+  @Test
+  @DisplayName("unlock entsperrt als Betreiber")
+  void unlocksAccounts() throws Exception {
+    TrustedPerson person = loggedIn();
+    operations.run(
+        new MaintenanceCommand(MaintenanceCommand.Kind.LOCK, person.username(), "Verdacht", false));
+
+    String summary =
+        operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.UNLOCK, person.username()));
+
+    assertThat(summary).contains("entsperrt");
+    Document account =
+        mongo.getCollection("accounts").find(new Document("_id", person.id().value())).first();
+    assertThat(account).isNotNull();
+    assertThat(account.containsKey("lock")).isFalse();
+    assertThat(account.getString("status")).isEqualTo("ACTIVE");
+    assertThat(account.getBoolean("unlockNoticePending")).isTrue();
+    Document event =
+        mongo
+            .getCollection("security_events")
+            .find(new Document("type", "ACCOUNT_UNLOCKED"))
+            .first();
+    assertThat(event).isNotNull();
+    assertThat(event.containsKey("userId")).isFalse();
+    assertThat(event.get("details", Document.class)).containsEntry("actor", "OPERATOR");
+
+    assertThatThrownBy(() ->
+            operations.run(
+                new MaintenanceCommand(MaintenanceCommand.Kind.UNLOCK, person.username())))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("nicht gesperrt");
+    assertThatThrownBy(() ->
+            operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.UNLOCK, "unbekannt")))
+        .isInstanceOf(IllegalStateException.class);
+  }
+
+  /**
    * The operator creates reset codes, also for the only administrator and without a daily limit;
    * the value is only in the summary of the tool, never in the log or the events (003 FR-014,
    * research R12).

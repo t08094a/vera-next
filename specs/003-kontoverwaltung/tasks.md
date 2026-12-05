@@ -184,17 +184,17 @@ Story beginnt vor Abschluss dieser Phase.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T054 [P] [US3] Integrationstest `…/test/identity/AccountUnlockIT.java`: Entsperren mit erneuter Anmeldung, `409 NOT_LOCKED`, Rückkehr zu `ACTIVE` bzw. `RESET_PENDING` mit weiter verwendbarem Code (US3-3), data-model.md: accounts.lock entfernt (Vermerk und `lockedBy` gelöscht), data-model.md: accounts.lastLock ersetzt, data-model.md: accounts.unlockNoticePending gesetzt, `ACCOUNT_UNLOCKED`; Ereignis nicht speicherbar → keine Änderung; bekannte Geräte nicht wiederhergestellt; `notice` in `GET /api/auth/session` bis zur Quittung, danach nicht mehr; `GET /api/account/access-history` mit `lastResetAt` und `lastLock` ohne Vermerk und Administrator (Spec FR-009, FR-017, FR-020)
-- [ ] T055 [P] [US3] Frontend-Tests: Hinweis nach Entsperrung mit „Verstanden“ in `frontend/src/app/Layout.test.tsx`; Abschnitt „Verlauf Ihres Zugangs“ in `frontend/src/features/auth/AccountPage.test.tsx`; Entsperr-Dialog in `frontend/src/features/admin/AccountsPage.test.tsx`
-- [ ] T056 [P] [US3] Befehl `unlock` in `backend/src/test/java/de/vera/next/maintenance/MaintenanceCommandTest.java` und `MaintenanceIT.java` (Akteur `OPERATOR`, Spec FR-014)
-- [ ] T057 [P] [US3] E2E `frontend/e2e/us16-entsperren.spec.ts` (US3-Szenarien 1, 2, 4)
+- [X] T054 [P] [US3] Integrationstest `…/test/identity/AccountUnlockIT.java`: Entsperren mit erneuter Anmeldung, `409 NOT_LOCKED`, Rückkehr zu `ACTIVE` bzw. `RESET_PENDING` mit weiter verwendbarem Code (US3-3), data-model.md: accounts.lock entfernt (Vermerk und `lockedBy` gelöscht), data-model.md: accounts.lastLock ersetzt, data-model.md: accounts.unlockNoticePending gesetzt, `ACCOUNT_UNLOCKED`; Ereignis nicht speicherbar → keine Änderung; bekannte Geräte nicht wiederhergestellt; `notice` in `GET /api/auth/session` bis zur Quittung, danach nicht mehr; `GET /api/account/access-history` mit `lastResetAt` und `lastLock` ohne Vermerk und Administrator (Spec FR-009, FR-017, FR-020)
+- [X] T055 [P] [US3] Frontend-Tests: Hinweis nach Entsperrung mit „Verstanden“ in `frontend/src/app/Layout.test.tsx`; Abschnitt „Verlauf Ihres Zugangs“ in `frontend/src/features/auth/AccountPage.test.tsx`; Entsperr-Dialog in `frontend/src/features/admin/AccountsPage.test.tsx`
+- [X] T056 [P] [US3] Befehl `unlock` in `backend/src/test/java/de/vera/next/maintenance/MaintenanceCommandTest.java` und `MaintenanceIT.java` (Akteur `OPERATOR`, Spec FR-014)
+- [X] T057 [P] [US3] E2E `frontend/e2e/us16-entsperren.spec.ts` (US3-Szenarien 1, 2, 4) — **Umsetzung:** Konten `e2eadmin.11` und `e2e.69`; die CI sät dafür 12 statt 10 Administratoren (`.github/workflows/ci.yml`).
 
 ### Implementation for User Story 3
 
-- [ ] T058 [US3] `AccountLockService.unlock` in `…/identity/internal/administration/AccountLockService.java` (Transaktion, Ereignis mit `requireInTransaction`, research R9) und `POST /api/admin/accounts/{accountId}/unlock` (Pfad-IDs nach data-model.md: Validierungsregeln Pfad-IDs) in `AccountAdministrationController.java`
-- [ ] T059 [US3] `notice` im Schritt `AUTHENTICATED` in `…/identity/internal/AuthFlow.java`; `POST /api/account/notice/acknowledgement` und `GET /api/account/access-history` in `…/identity/internal/web/AccountController.java` (contracts/openapi.yaml: AccessHistory)
-- [ ] T060 [US3] `AccountAdministration.unlock` in `backend/src/main/java/de/vera/next/identity/AccountAdministration.java` und `MongoAccountAdministration.java`; Befehl `unlock` in `backend/src/main/java/de/vera/next/maintenance/MaintenanceCommand.java`, `MaintenanceOperations.java`; `docs/operations/maintenance.md` ergänzen (nach T050)
-- [ ] T061 [US3] Entsperr-Dialog in `frontend/src/features/admin/AccountsPage.tsx`; Hinweis in `frontend/src/app/Layout.tsx`; Abschnitt „Verlauf Ihres Zugangs“ in `frontend/src/features/auth/AccountPage.tsx` und `frontend/src/features/auth/accountApi.ts` (contracts/ui.md)
+- [X] T058 [US3] `AccountLockService.unlock` in `…/identity/internal/administration/AccountLockService.java` (Transaktion, Ereignis mit `requireInTransaction`, research R9) und `POST /api/admin/accounts/{accountId}/unlock` (Pfad-IDs nach data-model.md: Validierungsregeln Pfad-IDs) in `AccountAdministrationController.java`
+- [X] T059 [US3] `notice` im Schritt `AUTHENTICATED` in `…/identity/internal/AuthFlow.java`; `POST /api/account/notice/acknowledgement` und `GET /api/account/access-history` in `…/identity/internal/web/AccountController.java` (contracts/openapi.yaml: AccessHistory)
+- [X] T060 [US3] `AccountAdministration.unlock` in `backend/src/main/java/de/vera/next/identity/AccountAdministration.java` und `MongoAccountAdministration.java`; Befehl `unlock` in `backend/src/main/java/de/vera/next/maintenance/MaintenanceCommand.java`, `MaintenanceOperations.java`; `docs/operations/maintenance.md` ergänzen (nach T050)
+- [X] T061 [US3] Entsperr-Dialog in `frontend/src/features/admin/AccountsPage.tsx`; Hinweis in `frontend/src/app/Layout.tsx`; Abschnitt „Verlauf Ihres Zugangs“ in `frontend/src/features/auth/AccountPage.tsx` und `frontend/src/features/auth/accountApi.ts` (contracts/ui.md)
 
 **Checkpoint**: Alle User Stories umgesetzt.
 

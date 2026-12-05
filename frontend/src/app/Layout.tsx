@@ -1,8 +1,11 @@
 /**
- * Frame of every page: title, navigation by roles and, after login, "Abmelden" (contracts/ui.md:
- * Routen; 002 contracts/ui.md: Routen).
+ * Frame of every page: title, navigation by roles, after login "Abmelden" and the one-time notice
+ * after an unlock (contracts/ui.md: Routen; 002 contracts/ui.md: Routen; 003 FR-009).
  */
+import { useState } from 'react';
 import { Link, Outlet } from 'react-router';
+import { acknowledgeNotice } from '../features/auth/accountApi';
+import { formatDateTime } from '../shared/format/date';
 import { hasRole } from './Router';
 import { useSession } from './SessionContext';
 
@@ -12,8 +15,23 @@ import { useSession } from './SessionContext';
  * @returns the layout
  */
 export function Layout(): React.JSX.Element {
-  const { state, logout } = useSession();
+  const { state, logout, refresh } = useSession();
+  const [acknowledging, setAcknowledging] = useState(false);
+  const notice = state?.step === 'AUTHENTICATED' ? state.notice : undefined;
   const loggedIn = state !== undefined && state.step !== 'ANONYMOUS';
+
+  /** Acknowledges the notice of an unlock; it is not shown again (003 FR-009). */
+  async function acknowledge(): Promise<void> {
+    setAcknowledging(true);
+    try {
+      await acknowledgeNotice();
+      await refresh();
+    } catch {
+      // The notice stays and can be acknowledged again.
+    } finally {
+      setAcknowledging(false);
+    }
+  }
 
   /** Ends the session; errors are handled inside {@link logout}. */
   function handleLogout(): void {
@@ -47,6 +65,17 @@ export function Layout(): React.JSX.Element {
         )}
       </header>
       <main>
+        {notice !== undefined && notice !== null && (
+          <section aria-label="Hinweis zu Ihrem Konto" className="notice">
+            <p>
+              Ihr Konto war vom {formatDateTime(notice.lockedAt)} bis{' '}
+              {formatDateTime(notice.unlockedAt)} gesperrt.
+            </p>
+            <button type="button" disabled={acknowledging} onClick={() => void acknowledge()}>
+              Verstanden
+            </button>
+          </section>
+        )}
         <Outlet />
       </main>
     </>

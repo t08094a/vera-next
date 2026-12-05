@@ -70,6 +70,18 @@ class AccountAdministrationController {
   }
 
   /**
+   * {@code unlockAccount}: ends the lock of another account (FR-009).
+   *
+   * @param accountId the account
+   * @param request the request
+   * @return 200 with the account, or a problem
+   */
+  @PostMapping("/{accountId}/unlock")
+  ResponseEntity<?> unlock(@PathVariable UUID accountId, HttpServletRequest request) {
+    return locks.unlock(accountId, request);
+  }
+
+  /**
    * {@code createResetCode}: creates a reset code for another account (FR-010, FR-011).
    *
    * @param accountId the account

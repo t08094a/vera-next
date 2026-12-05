@@ -119,6 +119,7 @@ public class MaintenanceOperations {
       }
       case LOCK -> lock(command);
       case RESET_CODE -> resetCode(command);
+      case UNLOCK -> unlock(command);
     };
   }
 
@@ -141,6 +142,25 @@ public class MaintenanceOperations {
         + ", wird nur jetzt angezeigt; zusammen mit der Benutzerkennung persönlich oder"
         + " telefonisch übergeben): "
         + result.code();
+  }
+
+  /**
+   * Ends the lock of an account as the operator (003 FR-009, FR-014).
+   *
+   * @param command the command
+   * @return the summary
+   * @throws IllegalStateException with the reason if nothing was unlocked
+   */
+  private String unlock(MaintenanceCommand command) {
+    AccountAdministration.UnlockResult result = administration.unlock(user(command));
+    LOG.info("maintenance_unlock result={}", result);
+    return switch (result) {
+      case UNLOCKED ->
+          "Konto entsperrt; die Person sieht bei der nächsten Anmeldung einen Hinweis.";
+      case NOT_FOUND ->
+          throw new IllegalStateException("Kein freigeschaltetes Konto mit dieser Kennung.");
+      case NOT_LOCKED -> throw new IllegalStateException("Das Konto ist nicht gesperrt.");
+    };
   }
 
   /**

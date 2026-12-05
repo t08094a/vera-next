@@ -20,6 +20,7 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   ACTOR_NOT_ACTIVE:
     'Ihr eigenes Konto ist inzwischen nicht mehr handlungsfähig, zum Beispiel gesperrt.',
   OWN_ACCOUNT: 'Die Rollen des eigenen Kontos können hier nicht geändert werden.',
+  NOT_LOCKED: 'Der Zustand des Kontos hat sich inzwischen geändert. Die Liste wurde neu geladen.',
   NOT_RESET_PENDING:
     'Der Zustand des Kontos hat sich inzwischen geändert. Die Liste wurde neu geladen.',
   TOO_MANY_OPEN_RESET_CODES:

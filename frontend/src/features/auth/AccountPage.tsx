@@ -14,10 +14,12 @@ import {
   changePassword,
   endOtherSessions,
   endSession,
+  getAccessHistory,
   listPasskeys,
   listSessions,
   regenerateRecoveryCodes,
   removePasskey,
+  type AccessHistory,
   type Passkey,
   type SessionEntry,
 } from './accountApi';
@@ -76,6 +78,7 @@ export function AccountPage(): React.JSX.Element {
   const [offerEndOthers, setOfferEndOthers] = useState(false);
   const [codes, setCodes] = useState<readonly string[] | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
+  const [history, setHistory] = useState<AccessHistory | undefined>(undefined);
   const until = validRenewal(state?.reauthenticatedUntil);
   const renewed = until !== undefined || renewal === 'complete';
 
@@ -98,6 +101,22 @@ export function AccountPage(): React.JSX.Element {
       active = false;
     };
   }, [reloads]);
+
+  useEffect(() => {
+    let active = true;
+    // The history only informs; without it the page stays usable.
+    getAccessHistory().then(
+      (found) => {
+        if (active) {
+          setHistory(found);
+        }
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   /**
    * Runs an action, shows its outcome and reloads the lists.
@@ -247,6 +266,36 @@ export function AccountPage(): React.JSX.Element {
           </button>
         )}
       </section>
+      {history !== undefined && <AccessHistorySection history={history} />}
+    </section>
+  );
+}
+
+/**
+ * The section "Verlauf Ihres Zugangs": last reset and last lock period, without note and actor
+ * (003 FR-020, contracts/ui.md: Routen).
+ *
+ * @param props the properties
+ * @param props.history the history of the server
+ * @returns the section
+ */
+function AccessHistorySection({ history }: { readonly history: AccessHistory }): React.JSX.Element {
+  const lastResetAt = history.lastResetAt ?? null;
+  const lastLock = history.lastLock ?? null;
+  return (
+    <section aria-labelledby="history-title">
+      <h2 id="history-title">Verlauf Ihres Zugangs</h2>
+      <p>Letzte Neueinrichtung: {lastResetAt === null ? 'keine' : formatDateTime(lastResetAt)}</p>
+      <p>
+        Letzter Sperrzeitraum:{' '}
+        {lastLock === null
+          ? 'keiner'
+          : `${formatDateTime(lastLock.lockedAt)} bis ${formatDateTime(lastLock.unlockedAt)}`}
+      </p>
+      <p className="hint">
+        Wurde Ihr Zugang ohne Ihr Wissen neu eingerichtet oder gesperrt, wenden Sie sich bitte an
+        Ihren Administrator.
+      </p>
     </section>
   );
 }
