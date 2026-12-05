@@ -10,6 +10,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { addVirtualPasskey, type VirtualPasskey } from './support/passkey';
+import { goBackAfterLogout } from './support/session';
 
 /** Start password of the seeded accounts. */
 const START_PASSWORD = process.env.E2E_START_PASSWORD ?? '';
@@ -157,7 +158,7 @@ test('5: nach dem Abmelden führen Zurück und gespeicherte Links zur Anmeldung'
   await page.goto('/konto');
   await logOut(page);
 
-  await page.goBack();
+  await goBackAfterLogout(page);
   await expect(page).toHaveURL(/\/anmelden$/);
   await page.goto('/mandate');
   await expect(page).toHaveURL(/\/anmelden$/);
