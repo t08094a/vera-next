@@ -1,0 +1,63 @@
+# Quickstart: Kontoverwaltung prüfen
+
+Voraussetzungen, Einrichtung und Varianten A/B wie in
+[001 quickstart.md](../001-mandatsverwaltung/quickstart.md) und
+[002 quickstart.md](../002-kontofreigabe/quickstart.md). Ergänzungen:
+
+- Keine neuen Geheimnisse; Rücksetzcodes nutzen `VERA_INVITATION_KEY` aus 002.
+- Das Profil `local` legt für E2E-Tests feste Rücksetzcodes nur auf Anfrage der Tests an
+  (Quellsatz `localDev`, Testhilfe analog `VERA_SEED_INVITATION_CODES`); im Produktionscode gibt
+  es keinen festen Code.
+
+## Automatische Prüfungen
+
+```bash
+./gradlew -p backend check          # inkl. Matrixtest Schritt × Rolle × Endpunkt um RESET_* und Sperre erweitert
+npm --prefix frontend run check
+```
+
+E2E (Variante A) wie in 002 mit den zusätzlichen Spezifikationen `us14` bis `us17`
+(Sperren, Zurücksetzen, Entsperren, Kontenübersicht):
+
+```bash
+cd frontend && E2E_BASE_URL=http://localhost:18080 \
+  E2E_START_PASSWORD=$(grep '^VERA_SEED_START_PASSWORD=' ../.env | cut -d= -f2-) npm run e2e
+```
+
+Erwartet: alle Befehle enden ohne Fehler.
+
+## Manuelle Abnahme (Variante A, echter Passkey)
+
+Zwei Administratoren `admin.a`, `admin.b` und eine Vertrauensperson `vp` mit mindestens einem
+Mandat; drei Browserfenster.
+
+| # | Schritt | Erwartet | Spec |
+|---|---------|----------|------|
+| 1 | `vp` angemeldet; `admin.a` sperrt `vp` mit Vermerk „Test Sperre“ | erneute Anmeldung verlangt; Zustand „gesperrt“ mit Vermerk; in `vp`s Fenster führt die nächste Aktion zur Anmeldung; `ACCOUNT_LOCKED` | US1-1, FR-006 |
+| 2 | `vp` meldet sich mit falschem, dann mit richtigem Passwort und Passkey an | erst neutrale Meldung, dann „Ihr Konto ist gesperrt …“ ohne Vermerk; keine Sitzung; `LOGIN_REFUSED_LOCKED` | US1-2, FR-007 |
+| 3 | `admin.a` entsperrt `vp`; `vp` meldet sich an | Anmeldung gelingt, einmaliger Hinweis mit Zeitraum der Sperre; Mandat unverändert; nach „Verstanden“ und Neuladen kein Hinweis | US3-1, US3-2, SC-004 |
+| 4 | `admin.a` erzeugt einen Rücksetzcode für `vp` | Code einmal sichtbar mit Benutzerkennung; Zustand „Zurücksetzen ausstehend“; `vp`s Sitzung endet; Anmeldung mit alten Faktoren endet mit Hinweis auf den Rücksetzcode | US2-1, FR-011 |
+| 5 | `admin.a` widerruft den Rücksetzcode; `vp` meldet sich mit alten Faktoren an | Anmeldung gelingt | US2-7 |
+| 6 | Neuer Rücksetzcode; unter `/zugang-zuruecksetzen` falsche Benutzerkennung mit richtigem Code, dann richtige | erst neutrale Meldung, dann Passwortseite | US2-3, FR-012 |
+| 7 | Neues Passwort, neuer Passkey, Ersatzcodes bestätigen | angemeldet; Mandat unverändert; alter Passkey im Passwortmanager funktioniert nicht mehr; `RESET_COMPLETED` | US2-2, SC-001, SC-004 |
+| 8 | `admin.a` will das eigene Konto sperren bzw. zurücksetzen | Aktionen nicht angeboten; direkter API-Aufruf `403 OWN_ACCOUNT` | US1-4, US2-4 |
+| 9 | Als `vp` `GET /api/admin/accounts` aufrufen | `403`, `ACCESS_DENIED` | US4-2 |
+| 10 | Wartungswerkzeug: `reset-code --user admin.a`, dann `lock --user admin.b --note Test` ohne und mit `--confirm-last-administrator`, dann `unlock --user admin.b` | Code nur auf der Konsole; Sperre des letzten nicht gesperrten Administrators nur mit Bestätigung; Ereignisse mit Akteur `OPERATOR` | FR-014 |
+
+## Prüfung der Zeitabläufe und Gleichzeitigkeit (automatisiert, festgelegte Uhr)
+
+Integrationstests decken ab: Ablauf eines Rücksetzcodes nach 24 Stunden (Konto bleibt
+„Zurücksetzen ausstehend“), Frist der Neueinrichtung von 60 Minuten, gemeinsame Obergrenze der
+Code-Eingaben je Stunde, Tagesgrenze von 10 Rücksetzcodes, gleichzeitiges gegenseitiges Sperren
+bzw. Zurücksetzen zweier Administratoren (genau einer gelingt), doppeltes Einlösen desselben
+Codes (höchstens ein Abschluss).
+
+## Ereignisse prüfen
+
+```bash
+docker compose exec mongodb mongosh vera --quiet --eval \
+  'db.security_events.find({type: /^(ACCOUNT_(UN)?LOCKED|RESET_|LOGIN_REFUSED_)/}, {_id:0, type:1, userId:1, subjectIds:1, details:1}).sort({occurredAt:-1}).limit(20)'
+```
+
+Erwartet: jede Sperre, Entsperrung, Erzeugung, jeder Widerruf und Abschluss mit Akteur und
+Konto (SC-006); kein Codewert, kein Vermerk, kein Passwort in irgendeinem Eintrag.

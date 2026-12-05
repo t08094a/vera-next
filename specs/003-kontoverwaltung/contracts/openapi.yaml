@@ -1,0 +1,335 @@
+openapi: 3.1.0
+info:
+  title: VERA next – Kontoverwaltung (Ergänzung zu 001 und 002)
+  version: 1.3.0-draft
+  description: |
+    Ergänzt specs/001-mandatsverwaltung/contracts/openapi.yaml und
+    specs/002-kontofreigabe/contracts/openapi.yaml; bei der Umsetzung werden die Dateien zu
+    einem Vertrag zusammengeführt. Es gelten alle allgemeinen Regeln aus 001 (CSRF-Header, 400
+    bei unbekannten Feldern, 413 über 64 KB, "Cache-Control: no-store", keine Eingabewerte in
+    Fehlern, Zugriff standardmäßig verweigert).
+    Passkey-Registrierung, Ersatzcodes und Abschluss der Neueinrichtung nutzen dieselben
+    Endpunkte wie die Kontoanlage in 002 (Schritte RESET_PASSKEY statt REGISTRATION_PASSKEY).
+servers:
+  - url: /
+security:
+  - session: []
+
+tags:
+  - name: reset
+    description: Zugang mit Rücksetzcode neu einrichten (US2), ohne vorherige Anmeldung
+  - name: admin
+    description: Nur Rolle ADMINISTRATOR mit beiden Faktoren (US1, US3, US4)
+
+paths:
+  /api/reset/code:
+    post:
+      tags: [reset]
+      operationId: redeemResetCode
+      summary: Benutzerkennung und Rücksetzcode prüfen, Neueinrichtung beginnen (Schritt ANONYMOUS)
+      description: |
+        Der Code bleibt bis zum Abschluss gültig. Neue Sitzungs-ID; Frist 60 Minuten (FR-013).
+        Wartezeiten und Obergrenze gemeinsam mit der Code-Eingabe der Kontoanlage (FR-012).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, code]
+              properties:
+                username: { type: string, minLength: 1, maxLength: 64 }
+                code: { type: string, minLength: 1, maxLength: 32 }
+      responses:
+        "200": { $ref: "#/components/responses/AuthState" }
+        "400":
+          description: |
+            RESET_REJECTED – neutral für unbekannte Benutzerkennung, falschen, abgelaufenen,
+            widerrufenen, ersetzten oder benutzten Code, Code eines anderen Kontos und gesperrtes
+            Konto (FR-012); auch für Formfehler.
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429":
+          description: TOO_MANY_ATTEMPTS – Wartezeit dieses Browsers oder Obergrenze der Instanz
+          headers:
+            Retry-After: { schema: { type: integer, minimum: 1 } }
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/reset/password:
+    post:
+      tags: [reset]
+      operationId: setResetPassword
+      summary: Neues Passwort festlegen (Schritt RESET_PASSWORD)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [newPassword]
+              properties:
+                newPassword: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        "200": { $ref: "#/components/responses/AuthState" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "410":
+          description: RESET_EXPIRED – Frist abgelaufen, Code inzwischen ungültig oder Konto gesperrt
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: Passwortregel verletzt (Codes wie 001 initial-password)
+        "503":
+          description: PASSWORD_CHECK_UNAVAILABLE oder TRY_AGAIN_LATER
+
+  /api/reset:
+    delete:
+      tags: [reset]
+      operationId: abortReset
+      summary: Neueinrichtung abbrechen; Konto bleibt RESET_PENDING, Code bleibt gültig
+      responses:
+        "204": { description: Abgebrochen, Sitzung beendet, vorläufige Angaben entfernt }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/account/notice/acknowledgement:
+    post:
+      tags: [reset]
+      operationId: acknowledgeNotice
+      summary: Hinweis auf die Entsperrung quittieren (FR-009; Schritt AUTHENTICATED)
+      responses:
+        "204": { description: Hinweis entfernt (auch wenn keiner vorlag) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/account/access-history:
+    get:
+      tags: [reset]
+      operationId: getAccessHistory
+      summary: Letzte Neueinrichtung und letzter Sperrzeitraum des eigenen Kontos (FR-020; Schritt AUTHENTICATED oder AWAITING_APPROVAL)
+      responses:
+        "200":
+          description: Verlauf ohne Vermerk und ohne handelnden Administrator
+          content: { application/json: { schema: { $ref: "#/components/schemas/AccessHistory" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/admin/accounts:
+    get:
+      tags: [admin]
+      operationId: listAccounts
+      summary: Freigeschaltete, gesperrte und auf ein Zurücksetzen wartende Konten (FR-004)
+      description: Ersetzt die Antwort aus 002 (AccountRoles → ManagedAccount).
+      responses:
+        "200":
+          description: Nach Benutzerkennung sortiert
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ManagedAccount" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/accounts/{accountId}/lock:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin]
+      operationId: lockAccount
+      summary: Konto sperren (erneute Anmeldung ≤ 5 min; FR-005 bis FR-008)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [note]
+              properties:
+                note: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        "200":
+          description: Gesperrt; Sitzungen beendet, bekannte Geräte vergessen
+          content: { application/json: { schema: { $ref: "#/components/schemas/ManagedAccount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: ALREADY_LOCKED, LAST_ADMINISTRATOR oder ACTOR_NOT_ACTIVE (gleichzeitiges gegenseitiges Sperren)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429":
+          description: LIMIT_REACHED – 10 Sperren je Administrator und Kalendertag (FR-015)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/accounts/{accountId}/unlock:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin]
+      operationId: unlockAccount
+      summary: Sperre aufheben (erneute Anmeldung ≤ 5 min; FR-009)
+      responses:
+        "200":
+          description: Entsperrt; Vermerk gelöscht, Hinweis für die nächste Anmeldung gesetzt
+          content: { application/json: { schema: { $ref: "#/components/schemas/ManagedAccount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: NOT_LOCKED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/accounts/{accountId}/reset-code:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin]
+      operationId: createResetCode
+      summary: Rücksetzcode erzeugen (erneute Anmeldung ≤ 5 min; FR-010, FR-011)
+      description: |
+        Setzt das Konto auf RESET_PENDING, beendet seine Sitzungen und ersetzt einen offenen
+        Rücksetzcode desselben Kontos. Der Code steht nur in dieser Antwort.
+      responses:
+        "201":
+          description: Erzeugt
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, expiresAt, account]
+                properties:
+                  code: { type: string, description: "12 Zeichen in drei Viererblöcken" }
+                  expiresAt: { type: string, format: date-time }
+                  account: { $ref: "#/components/schemas/ManagedAccount" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: LAST_ADMINISTRATOR, ACTOR_NOT_ACTIVE oder TOO_MANY_OPEN_RESET_CODES (20 je Instanz, FR-010)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429":
+          description: LIMIT_REACHED – 10 Rücksetzcodes je Administrator und Kalendertag (FR-015)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/accounts/{accountId}/reset-code/revocation:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin]
+      operationId: revokeResetCode
+      summary: Offenen oder abgelaufenen Rücksetzcode widerrufen (erneute Anmeldung ≤ 5 min); Konto kehrt zu den bisherigen Faktoren zurück (FR-001, FR-010)
+      responses:
+        "200":
+          description: Widerrufen
+          content: { application/json: { schema: { $ref: "#/components/schemas/ManagedAccount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: NOT_RESET_PENDING
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+components:
+  securitySchemes:
+    session:
+      $ref: "../../001-mandatsverwaltung/contracts/openapi.yaml#/components/securitySchemes/session"
+
+  responses:
+    AuthState:
+      description: Aktueller Anmeldeschritt
+      content: { application/json: { schema: { $ref: "#/components/schemas/AuthState" } } }
+    BadRequest:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/BadRequest"
+    Unauthorized:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/Unauthorized"
+    Forbidden:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/Forbidden"
+    NotFound:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/NotFound"
+    Invalid:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/Invalid"
+
+  schemas:
+    AuthState:
+      description: |
+        Erweiterung von 002 AuthState um die Schritte RESET_PASSWORD und RESET_PASSKEY, das Feld
+        resetExpiresAt (nur in RESET_*) und notice (nur in AUTHENTICATED).
+      allOf:
+        - $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/schemas/AuthState"
+      properties:
+        step:
+          type: string
+          enum:
+            - ANONYMOUS
+            - PASSWORD_CHANGE
+            - PASSKEY_ENROLLMENT
+            - SECOND_FACTOR
+            - REGISTRATION_PASSWORD
+            - REGISTRATION_PASSKEY
+            - RESET_PASSWORD
+            - RESET_PASSKEY
+            - AWAITING_APPROVAL
+            - AUTHENTICATED
+        resetExpiresAt: { type: [string, "null"], format: date-time }
+        notice:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [kind, lockedAt, unlockedAt]
+          properties:
+            kind: { type: string, enum: [UNLOCKED] }
+            lockedAt: { type: string, format: date-time }
+            unlockedAt: { type: string, format: date-time }
+
+    LoginRefused:
+      description: |
+        Antwort des zweiten Anmeldeschritts (Passkey oder Ersatzcode, 001) mit 403, wenn beide
+        Faktoren stimmen, das Konto aber gesperrt ist (ACCOUNT_LOCKED, FR-007) oder auf ein
+        Zurücksetzen wartet (RESET_PENDING, FR-011). Es entsteht keine Sitzung.
+      $ref: "../../001-mandatsverwaltung/contracts/openapi.yaml#/components/schemas/Problem"
+
+    AccessHistory:
+      type: object
+      additionalProperties: false
+      description: Ohne Vermerk und ohne handelnden Administrator (FR-020)
+      properties:
+        lastResetAt: { type: [string, "null"], format: date-time }
+        lastLock:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [lockedAt, unlockedAt]
+          properties:
+            lockedAt: { type: string, format: date-time }
+            unlockedAt: { type: string, format: date-time }
+
+    ManagedAccount:
+      type: object
+      additionalProperties: false
+      required: [id, username, roles, status, locked]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR] }
+        status: { type: string, enum: [ACTIVE, RESET_PENDING] }
+        locked: { type: boolean }
+        lockedAt: { type: [string, "null"], format: date-time }
+        lockedBy: { type: [string, "null"], description: "Benutzerkennung des Administrators oder 'Betreiber'" }
+        lockNote: { type: [string, "null"], description: Nur für Administratoren; nie für die betroffene Person }
+        resetCodeExpiresAt: { type: [string, "null"], format: date-time }
+
+    Problem:
+      $ref: "../../001-mandatsverwaltung/contracts/openapi.yaml#/components/schemas/Problem"
