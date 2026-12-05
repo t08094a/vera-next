@@ -57,7 +57,7 @@ class SecurityConfiguration {
   static final Set<LoginStep> LOGGED_IN =
       EnumSet.of(LoginStep.AUTHENTICATED, LoginStep.AWAITING_APPROVAL);
 
-  /** Frontend routes of contracts/ui.md (001 and 002) and the built assets. */
+  /** Frontend routes of contracts/ui.md (001, 002 and 003) and the built assets. */
   private static final String[] PAGES = {
     "/",
     "/index.html",
@@ -73,7 +73,9 @@ class SecurityConfiguration {
     "/konto-anlegen/**",
     "/freigabe-ausstehend",
     "/verwaltung",
-    "/verwaltung/**"
+    "/verwaltung/**",
+    "/zugang-zuruecksetzen",
+    "/zugang-zuruecksetzen/**"
   };
 
   /**
@@ -169,13 +171,24 @@ class SecurityConfiguration {
                 .requestMatchers(HttpMethod.DELETE, "/api/registration")
                 .access(
                     steps(steps, LoginStep.REGISTRATION_PASSWORD, LoginStep.REGISTRATION_PASSKEY))
+                .requestMatchers(HttpMethod.POST, "/api/reset/code")
+                .access(steps(steps, LoginStep.ANONYMOUS))
+                .requestMatchers(HttpMethod.POST, "/api/reset/password")
+                .access(steps(steps, LoginStep.RESET_PASSWORD))
+                .requestMatchers(HttpMethod.DELETE, "/api/reset")
+                .access(steps(steps, LoginStep.RESET_PASSWORD, LoginStep.RESET_PASSKEY))
                 .requestMatchers(HttpMethod.POST, "/api/auth/initial-password")
                 .access(steps(steps, LoginStep.PASSWORD_CHANGE))
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/recovery-codes",
                     "/api/auth/recovery-codes/acknowledge")
-                .access(steps(steps, LoginStep.PASSKEY_ENROLLMENT, LoginStep.REGISTRATION_PASSKEY))
+                .access(
+                    steps(
+                        steps,
+                        LoginStep.PASSKEY_ENROLLMENT,
+                        LoginStep.REGISTRATION_PASSKEY,
+                        LoginStep.RESET_PASSKEY))
                 .requestMatchers(
                     HttpMethod.POST, "/webauthn/register/options", "/webauthn/register")
                 .access(enrollmentOrReauthenticated(steps, clock))
@@ -185,6 +198,8 @@ class SecurityConfiguration {
                     "/webauthn/authenticate/options",
                     "/login/webauthn")
                 .access(secondFactorOrReauthentication(steps, clock))
+                .requestMatchers(HttpMethod.POST, "/api/account/notice/acknowledgement")
+                .access(steps(steps, LoginStep.AUTHENTICATED))
                 .requestMatchers("/api/account/**")
                 .access(steps(steps, LoginStep.AUTHENTICATED, LoginStep.AWAITING_APPROVAL))
                 .requestMatchers("/api/admin/**")
@@ -264,8 +279,8 @@ class SecurityConfiguration {
   }
 
   /**
-   * Rule: passkey registration of the initial setup, or after a renewed login with both factors
-   * (FR-050, FR-051).
+   * Rule: passkey registration of the initial setup, the account creation or a reset, or after a
+   * renewed login with both factors (FR-050, FR-051; 003 research R6).
    *
    * @param steps the login steps
    * @param clock time source
@@ -278,6 +293,7 @@ class SecurityConfiguration {
       return decide(
           step == LoginStep.PASSKEY_ENROLLMENT
               || step == LoginStep.REGISTRATION_PASSKEY
+              || step == LoginStep.RESET_PASSKEY
               || (LOGGED_IN.contains(step)
                   && Reauthentication.valid(context.getRequest(), clock.instant())));
     };

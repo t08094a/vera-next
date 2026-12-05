@@ -1,6 +1,6 @@
 /**
- * Tests of the app skeleton (001 tasks.md T035, 002 tasks.md T021; contracts/ui.md: Routen,
- * Sitzung und Datenschutz; 002 contracts/ui.md: Routen).
+ * Tests of the app skeleton (001 tasks.md T035, 002 tasks.md T021, 003 tasks.md T017;
+ * contracts/ui.md: Routen, Sitzung und Datenschutz; 002 and 003 contracts/ui.md: Routen).
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -122,6 +122,12 @@ describe('Router', () => {
   it.each([
     ['REGISTRATION_PASSWORD', ['TRUSTED_PERSON'], '/anmelden', '/konto-anlegen/passwort'],
     ['REGISTRATION_PASSKEY', ['TRUSTED_PERSON'], '/konto-anlegen', '/konto-anlegen/passkey'],
+    ['RESET_PASSWORD', [], '/anmelden', '/zugang-zuruecksetzen/passwort'],
+    ['RESET_PASSWORD', [], '/zugang-zuruecksetzen', '/zugang-zuruecksetzen/passwort'],
+    ['RESET_PASSKEY', [], '/mandate', '/zugang-zuruecksetzen/passkey'],
+    ['RESET_PASSKEY', [], '/zugang-zuruecksetzen/passwort', '/zugang-zuruecksetzen/passkey'],
+    ['ANONYMOUS', [], '/zugang-zuruecksetzen/passkey', '/anmelden'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/zugang-zuruecksetzen', '/mandate'],
     ['AWAITING_APPROVAL', ['TRUSTED_PERSON'], '/mandate', '/freigabe-ausstehend'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/mandate', '/verwaltung/freigaben'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/anmelden', '/verwaltung/freigaben'],
@@ -142,6 +148,9 @@ describe('Router', () => {
 
   it.each([
     ['ANONYMOUS', ['TRUSTED_PERSON'], '/konto-anlegen'],
+    ['ANONYMOUS', [], '/zugang-zuruecksetzen'],
+    ['RESET_PASSWORD', [], '/zugang-zuruecksetzen/passwort'],
+    ['RESET_PASSKEY', [], '/zugang-zuruecksetzen/passkey'],
     ['AWAITING_APPROVAL', ['TRUSTED_PERSON'], '/konto'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/konto'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/verwaltung/einladungen'],

@@ -3,26 +3,33 @@ package de.vera.next.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import de.vera.next.identity.internal.AccountRepository;
 import de.vera.next.identity.internal.LoginThrottle;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.ResetSessionSupport;
 import de.vera.next.support.SoftwarePasskey;
 import java.time.Duration;
 import java.util.List;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mongodb.spring.session.MongoIndexedSessionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 
 /**
  * Login with password and passkey or recovery code (tasks.md T040, FR-001 to FR-003, FR-037,
  * FR-053, FR-062, data-model.md: accounts.lastLoginAt, accounts.failedSinceLastLogin,
- * known_devices).
+ * known_devices; 003 tasks.md T016: AuthState.resetExpiresAt, AuthState.notice).
  */
 class LoginIT extends IdentityIntegrationTest {
 
   @Autowired private LoginThrottle throttle;
+
+  @Autowired private AccountRepository accounts;
+
+  @Autowired private MongoIndexedSessionRepository sessions;
 
   /** Password and own passkey give access and show the previous login (scenario 1, FR-053). */
   @Test
@@ -427,6 +434,81 @@ class LoginIT extends IdentityIntegrationTest {
 
     assertThat(events("LOGIN_CONCURRENT_ATTEMPT")).isEqualTo(1);
     assertThat(events("LOGIN_THROTTLED")).isZero();
+  }
+
+  /**
+   * The notice of an unlock appears only after a complete login, with the times of the last lock
+   * (003 tasks.md T016, FR-009, contracts/openapi.yaml: AuthState.notice).
+   */
+  @Test
+  @DisplayName("Hinweis auf Entsperrung nur in AUTHENTICATED, mit Zeitraum der Sperre")
+  void unlockNoticeOnlyWhenAuthenticated() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    java.time.Instant lockedAt = clock.instant().minus(Duration.ofDays(2));
+    java.time.Instant unlockedAt = clock.instant().minus(Duration.ofDays(1));
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("username", username),
+            new Document(
+                "$set",
+                new Document("unlockNoticePending", true)
+                    .append(
+                        "lastLock",
+                        new Document("lockedAt", java.util.Date.from(lockedAt))
+                            .append("unlockedAt", java.util.Date.from(unlockedAt)))));
+    LoginBrowser browser = new LoginBrowser(mvc);
+
+    assertThat(browser.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(browser.state().has("notice")).isFalse();
+    assertThat(browser.loginWithPasskey(passkey, true, false)).isEqualTo(200);
+
+    JsonNode notice = browser.state().path("notice");
+    assertThat(notice.path("kind").asString()).isEqualTo("UNLOCKED");
+    assertThat(notice.path("lockedAt").asString()).isEqualTo(lockedAt.toString());
+    assertThat(notice.path("unlockedAt").asString()).isEqualTo(unlockedAt.toString());
+    assertThat(browser.state().has("resetExpiresAt")).isFalse();
+  }
+
+  /**
+   * The end of a reset and the user name appear in both steps of the reset, not in other steps (003
+   * tasks.md T016, FR-013, contracts/openapi.yaml: AuthState.resetExpiresAt).
+   */
+  @Test
+  @DisplayName("Frist der Neueinrichtung nur in RESET_*")
+  void resetDeadlineOnlyInReset() throws Exception {
+    String username = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    java.time.Instant deadline = clock.instant().plus(Duration.ofMinutes(60));
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("username", username),
+            new Document(
+                "$set",
+                new Document("status", "RESET_PENDING")
+                    .append(
+                        "reset",
+                        new Document("pendingPasswordHash", "x")
+                            .append("expiresAt", java.util.Date.from(deadline)))));
+    de.vera.next.identity.internal.Account account = accounts.findByUsername(username);
+    assertThat(account).isNotNull();
+    LoginBrowser password = new LoginBrowser(mvc);
+    LoginBrowser passkey = new LoginBrowser(mvc);
+    ResetSessionSupport.resetPassword(
+        sessions, password, java.util.UUID.randomUUID(), account.id().value(), deadline);
+    ResetSessionSupport.resetPasskey(
+        sessions, passkey, account, java.util.UUID.randomUUID(), deadline, clock.instant());
+
+    for (LoginBrowser browser : List.of(password, passkey)) {
+      JsonNode state = browser.state();
+      assertThat(state.path("step").asString()).startsWith("RESET_");
+      assertThat(state.path("resetExpiresAt").asString()).isEqualTo(deadline.toString());
+      assertThat(state.path("username").asString()).isEqualTo(username);
+      assertThat(state.path("roles").size()).isZero();
+      assertThat(state.has("notice")).isFalse();
+    }
+    assertThat(new LoginBrowser(mvc).state().has("resetExpiresAt")).isFalse();
   }
 
   /**

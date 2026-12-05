@@ -117,5 +117,41 @@ public enum SecurityEventType {
   ROLE_GRANTED,
 
   /** A role was taken from an account. */
-  ROLE_REVOKED
+  ROLE_REVOKED,
+
+  /** An administrator or the operator locked an account (003 FR-005); never with the note. */
+  ACCOUNT_LOCKED,
+
+  /** An administrator or the operator unlocked an account (003 FR-009). */
+  ACCOUNT_UNLOCKED,
+
+  /**
+   * An administrator or the operator created a reset code (003 FR-010, FR-011); names a replaced
+   * code among the subjects.
+   */
+  RESET_CODE_CREATED,
+
+  /** An administrator or the operator revoked a reset code (003 FR-010). */
+  RESET_CODE_REVOKED,
+
+  /** A reset code expired unused; the account stays waiting for the reset (003 FR-010). */
+  RESET_CODE_EXPIRED,
+
+  /**
+   * An entered combination of user name and reset code was refused; no account is known, removed
+   * after 1 month (003 FR-012, FR-017).
+   */
+  RESET_CODE_REJECTED,
+
+  /** A reset code entry was refused during the waiting time of a browser (003 FR-012). */
+  RESET_CODE_THROTTLED,
+
+  /** A trusted person completed the reset of the own access (003 FR-013). */
+  RESET_COMPLETED,
+
+  /** Both factors were correct, but the account is locked; no session (003 FR-007). */
+  LOGIN_REFUSED_LOCKED,
+
+  /** Both old factors were correct, but the account waits for a reset; no session (003 FR-011). */
+  LOGIN_REFUSED_RESET_PENDING
 }

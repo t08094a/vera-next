@@ -31,7 +31,10 @@ class FrontendRoutes {
     "/freigabe-ausstehend",
     "/verwaltung/einladungen",
     "/verwaltung/freigaben",
-    "/verwaltung/konten"
+    "/verwaltung/konten",
+    "/zugang-zuruecksetzen",
+    "/zugang-zuruecksetzen/passwort",
+    "/zugang-zuruecksetzen/passkey"
   })
   String route() {
     return "forward:/index.html";

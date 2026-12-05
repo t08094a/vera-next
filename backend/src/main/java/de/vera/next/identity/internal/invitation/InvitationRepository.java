@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.index.PartialIndexFilter;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
@@ -28,7 +29,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Codes in MongoDB collection {@code invitations} (002 data-model.md: invitations).
+ * Codes in MongoDB collection {@code invitations} (002 and 003 data-model.md: invitations).
+ *
+ * <p>Reset codes (003) share the collection and the unique hash, but are never found by the account
+ * creation, and an account has at most one open reset code (partial unique index).
  *
  * <p>Only the keyed hash of a code is stored ({@code codeHash}), never its value. Status changes
  * are conditional updates from {@code OPEN}, so a code is used, revoked or expired at most once.
@@ -77,6 +81,20 @@ public class InvitationRepository implements SmartLifecycle {
         .indexOps(COLLECTION)
         .createIndex(new Index().on("retainUntil", Sort.Direction.ASC).expire(0, TimeUnit.SECONDS));
     mongo.indexOps(COLLECTION).createIndex(new Index().on("accountId", Sort.Direction.ASC));
+    // Feature 003: at most one open reset code per account (data-model.md 003).
+    mongo
+        .indexOps(COLLECTION)
+        .createIndex(
+            new Index()
+                .on("accountId", Sort.Direction.ASC)
+                .unique()
+                .named("open_reset_per_account")
+                .partial(
+                    PartialIndexFilter.of(
+                        where("kind")
+                            .is(InvitationKind.RESET.name())
+                            .and("status")
+                            .is(InvitationStatus.OPEN.name()))));
     running = true;
   }
 
@@ -209,7 +227,8 @@ public class InvitationRepository implements SmartLifecycle {
   }
 
   /**
-   * Finds a code that is open and not expired.
+   * Finds an invitation or setup code that is open and not expired; reset codes are never found
+   * here, so the account creation cannot use them (003 FR-010).
    *
    * @param codeHash the keyed hash of the entered code
    * @param now the current time
@@ -221,6 +240,32 @@ public class InvitationRepository implements SmartLifecycle {
             Query.query(
                 where("codeHash")
                     .is(new Binary(codeHash))
+                    .and("kind")
+                    .ne(InvitationKind.RESET.name())
+                    .and("status")
+                    .is(InvitationStatus.OPEN.name())
+                    .and("expiresAt")
+                    .gt(Date.from(now))),
+            Document.class,
+            COLLECTION);
+    return Optional.ofNullable(document).map(InvitationRepository::invitation);
+  }
+
+  /**
+   * Finds a reset code that is open and not expired (003 FR-012); the caller checks its account.
+   *
+   * @param codeHash the keyed hash of the entered code
+   * @param now the current time
+   * @return the reset code, or empty
+   */
+  public Optional<Invitation> findValidReset(byte[] codeHash, Instant now) {
+    Document document =
+        mongo.findOne(
+            Query.query(
+                where("codeHash")
+                    .is(new Binary(codeHash))
+                    .and("kind")
+                    .is(InvitationKind.RESET.name())
                     .and("status")
                     .is(InvitationStatus.OPEN.name())
                     .and("expiresAt")
@@ -242,7 +287,7 @@ public class InvitationRepository implements SmartLifecycle {
   }
 
   /**
-   * Finds the code an account was created with.
+   * Finds the code an account was created with; reset codes of the account are not considered.
    *
    * @param accountId the account
    * @return the code, or empty
@@ -250,7 +295,13 @@ public class InvitationRepository implements SmartLifecycle {
   public Optional<Invitation> findByAccount(UserId accountId) {
     return Optional.ofNullable(
             mongo.findOne(
-                Query.query(where("accountId").is(accountId.value())), Document.class, COLLECTION))
+                Query.query(
+                    where("accountId")
+                        .is(accountId.value())
+                        .and("kind")
+                        .ne(InvitationKind.RESET.name())),
+                Document.class,
+                COLLECTION))
         .map(InvitationRepository::invitation);
   }
 
@@ -437,6 +488,9 @@ public class InvitationRepository implements SmartLifecycle {
     if (invitation.note() != null) {
       document.append("note", invitation.note());
     }
+    if (invitation.accountId() != null) {
+      document.append("accountId", invitation.accountId().value());
+    }
     return document;
   }
 
@@ -449,6 +503,7 @@ public class InvitationRepository implements SmartLifecycle {
   private static Invitation invitation(Document document) {
     Object createdBy = document.get("createdBy");
     Object accountId = document.get("accountId");
+    Date replacedAt = document.getDate("replacedAt");
     return new Invitation(
         document.get("_id", UUID.class),
         InvitationKind.valueOf(document.getString("kind")),
@@ -457,6 +512,7 @@ public class InvitationRepository implements SmartLifecycle {
         createdBy instanceof UUID uuid ? UserId.of(uuid) : null,
         document.getDate("createdAt").toInstant(),
         document.getDate("expiresAt").toInstant(),
-        accountId instanceof UUID uuid ? UserId.of(uuid) : null);
+        accountId instanceof UUID uuid ? UserId.of(uuid) : null,
+        replacedAt == null ? null : replacedAt.toInstant());
   }
 }
