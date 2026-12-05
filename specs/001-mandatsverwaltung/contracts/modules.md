@@ -126,3 +126,15 @@ Die Abhängigkeiten zwischen Modulen bleiben unverändert. Die Erweiterungen von
 `admin grant|revoke`. Die Zugriffsregel oben gilt jetzt je Rolle: `/api/admin/**` verlangt
 `ADMINISTRATOR`, übrige fachliche `/api/**` verlangen `TRUSTED_PERSON`.
 
+## Ergänzung Feature 003
+
+Die Abhängigkeiten zwischen Modulen bleiben unverändert; es entsteht kein neues Modul. Die
+Erweiterungen beschreibt [003 contracts/modules.md](../../003-kontoverwaltung/contracts/modules.md):
+`UsageKind.ACCOUNT_LOCK` und `RESET_CODE_CREATE` in `shared`, neue Ereignistypen in `audit`,
+`AccountAdministration` (`lock`, `unlock`, `createResetCode`) in `identity` für die
+Wartungsbefehle `lock`, `unlock` und `reset-code`. Zusätzliche Architekturregeln: die Pakete
+`identity.internal.administration` und `identity.internal.reset` nutzen keine Typen aus
+`mandate`; die Kontenübersicht enthält keine Faktoren und keine Mandatsangaben; `maintenance`
+nutzt nur veröffentlichte Schnittstellen von `identity`; Produktionscode legt keine Konten mit
+Startpasswort an (`ModuleStructureTest`).
+

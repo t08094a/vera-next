@@ -6,7 +6,7 @@
  * and `e2e.68`. The reset code is read from the one-time display of the administrator.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { loggedInAs, OWN_PASSWORD, renewOnPage } from './support/session';
+import { createMandate, loggedInAs, OWN_PASSWORD, renewOnPage } from './support/session';
 
 /** New password of the reset. */
 const NEW_PASSWORD = 'ein neues langes Passwort nach dem Zuruecksetzen';
@@ -50,6 +50,7 @@ test('US2: Zurücksetzen, ersetzter Code abgewiesen, Neueinrichtung mit neuen Fa
 }) => {
   const person = await (await browser.newContext()).newPage();
   await loggedInAs(person, 'e2e.67');
+  await createMandate(person, 'Ruth Ruecksetzhof');
   await loggedInAs(page, 'e2eadmin.09', 'Freigaben');
   await accountsRenewed(page);
 
@@ -91,6 +92,8 @@ test('US2: Zurücksetzen, ersetzter Code abgewiesen, Neueinrichtung mit neuen Fa
   await person.getByLabel('Ich habe die Ersatzcodes sicher aufbewahrt.').check();
   await person.getByRole('button', { name: 'Weiter' }).click();
   await expect(person.getByRole('heading', { name: 'Meine Mandate' })).toBeVisible();
+  // SC-004: the mandate is unchanged and readable after the reset.
+  await expect(person.getByRole('cell', { name: 'Ruth Ruecksetzhof' })).toBeVisible();
 
   await person.getByRole('button', { name: 'Abmelden' }).click();
   await person.getByLabel('Benutzerkennung').fill('e2e.67');

@@ -40,6 +40,32 @@ class ResetPendingLoginIT extends ResetIntegrationTest {
     assertThat(events("LOGIN_SUCCEEDED")).isEqualTo(succeededBefore);
   }
 
+  /**
+   * If the refusal cannot be recorded, there is still no session: the refusal holds, only the
+   * answer becomes 503 (FR-016, security-review.md).
+   */
+  @Test
+  @DisplayName("Abweisung ohne speicherbares Ereignis: trotzdem keine Sitzung")
+  void noSessionWithoutRefusalEvent() throws Exception {
+    Person person = person();
+    resetCode(person);
+    long succeededBefore = events("LOGIN_SUCCEEDED");
+    LoginBrowser browser = new LoginBrowser(mvc);
+    assertThat(browser.login(person.username(), IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+
+    int[] status = new int[1];
+    refusingEvents(
+        "LOGIN_REFUSED_RESET_PENDING",
+        () -> status[0] = browser.loginWithPasskey(person.passkey(), true, false));
+
+    assertThat(status[0]).isEqualTo(503);
+    assertThat(browser.step()).isEqualTo("ANONYMOUS");
+    assertThat(
+            browser.perform(MockMvcRequestBuilders.get("/api/mandates")).getResponse().getStatus())
+        .isEqualTo(401);
+    assertThat(events("LOGIN_SUCCEEDED")).isEqualTo(succeededBefore);
+  }
+
   /** Password and recovery code: 403 with the reason; the code stays used. */
   @Test
   @DisplayName("Passwort und Ersatzcode → 403 RESET_PENDING, Ersatzcode verbraucht")

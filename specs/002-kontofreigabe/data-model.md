@@ -45,7 +45,7 @@ Kontoanlage (002):
 
 Ersteinrichtung (002): (Einrichtungscode gültig) ── wie oben bis zum Abschluss ──▶ ACTIVE mit roles = [ADMINISTRATOR]
 
-Erstanmeldung mit Startpasswort (001, nur noch Zurücksetzen und Testdaten):
+Erstanmeldung mit Startpasswort (001, nur noch Testdaten; das Zurücksetzen mit Startpasswort entfällt mit 003, research R14):
   PENDING_PASSWORD ──▶ PENDING_MFA ──▶ ACTIVE
 DISABLED: weiterhin außerhalb dieses Features
 ```
