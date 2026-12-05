@@ -2,9 +2,9 @@
  * Second factor: passkey, or a recovery code instead (FR-001, FR-003, contracts/ui.md).
  */
 import { useState, type SyntheticEvent } from 'react';
-import { apiRequest } from '../../shared/api/client';
+import { ApiProblem, apiRequest } from '../../shared/api/client';
 import { useSession } from '../../app/SessionContext';
-import { LOGIN_FAILED, NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
+import { LOGIN_FAILED, loginRefusal, NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
 import { loginWithPasskey, PasskeyError, supportsPasskeys } from './webauthn';
 
 /**
@@ -23,7 +23,23 @@ export function normalizeRecoveryCode(input: string): string {
  * @returns the page
  */
 export function SecondFactorPage(): React.JSX.Element {
-  const { refresh } = useSession();
+  const { refresh, setRefusal } = useSession();
+
+  /**
+   * Handles a refusal after both factors: the session has ended, the login page shows the reason
+   * (003 research R8).
+   *
+   * @param code the problem code of the server, if any
+   * @returns true if it was such a refusal
+   */
+  async function refused(code: string | undefined): Promise<boolean> {
+    if (code === undefined || loginRefusal(code) === undefined) {
+      return false;
+    }
+    setRefusal(code);
+    await refresh();
+    return true;
+  }
   const [message, setMessage] = useState<string | undefined>(
     supportsPasskeys() ? undefined : NO_PASSKEY_SUPPORT,
   );
@@ -37,6 +53,9 @@ export function SecondFactorPage(): React.JSX.Element {
       await loginWithPasskey();
       await refresh();
     } catch (error: unknown) {
+      if (error instanceof PasskeyError && (await refused(error.code))) {
+        return;
+      }
       setMessage(
         error instanceof PasskeyError && error.reason === 'UNSUPPORTED'
           ? NO_PASSKEY_SUPPORT
@@ -60,9 +79,12 @@ export function SecondFactorPage(): React.JSX.Element {
         recoveryCode: normalizeRecoveryCode(code),
       });
       await refresh();
-    } catch {
-      setMessage(LOGIN_FAILED);
+    } catch (error: unknown) {
       setCode('');
+      if (error instanceof ApiProblem && (await refused(error.code))) {
+        return;
+      }
+      setMessage(LOGIN_FAILED);
     } finally {
       setSending(false);
     }

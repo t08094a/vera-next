@@ -63,6 +63,22 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Passwort')).toHaveValue('');
   });
 
+  it('verweist bei wiederholtem Scheitern auf den Administrator (003 FR-020)', async () => {
+    stubServer({
+      'GET /api/auth/session': { status: 200, body: { step: 'ANONYMOUS' } },
+      'POST /api/auth/login': { status: 401, body: { status: 401, code: 'LOGIN_FAILED' } },
+    });
+    await renderPage(<LoginPage />, 'Anmelden');
+
+    await userEvent.type(screen.getByLabelText('Benutzerkennung'), 'vp.x');
+    await userEvent.type(screen.getByLabelText('Passwort'), 'falsch');
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Wenn die Anmeldung wiederholt scheitert, wenden Sie sich an Ihren Administrator.',
+    );
+  });
+
   it('weist auf das technisch notwendige Geräte-Cookie hin', async () => {
     stubServer({ 'GET /api/auth/session': { status: 200, body: { step: 'ANONYMOUS' } } });
 

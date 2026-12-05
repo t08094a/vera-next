@@ -13,7 +13,12 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   NOT_OPEN: 'Der Code ist nicht mehr offen. Die Liste wurde neu geladen.',
   NOT_PENDING: 'Über dieses Konto wurde bereits entschieden. Die Liste wurde neu geladen.',
   NOT_ACTIVE: 'Das Konto ist nicht freigeschaltet. Die Liste wurde neu geladen.',
-  LAST_ADMINISTRATOR: 'Der letzte Administrator behält seine Rolle.',
+  LAST_ADMINISTRATOR:
+    'Es muss immer ein handlungsfähiger Administrator bleiben. Der letzte behält Rolle und Zugang.',
+  ALREADY_LOCKED:
+    'Der Zustand des Kontos hat sich inzwischen geändert. Die Liste wurde neu geladen.',
+  ACTOR_NOT_ACTIVE:
+    'Ihr eigenes Konto ist inzwischen nicht mehr handlungsfähig, zum Beispiel gesperrt.',
   OWN_ACCOUNT: 'Die Rollen des eigenen Kontos können hier nicht geändert werden.',
   VALIDATION_FAILED:
     'Der Vermerk darf höchstens 60 Zeichen haben: Buchstaben, Ziffern, Leerzeichen und . , - / ( ).',
@@ -25,11 +30,15 @@ const PROBLEMS: Readonly<Record<string, string>> = {
  * Describes a failed request.
  *
  * @param error the error
+ * @param overrides messages of the action that replace the general ones
  * @returns the German message
  */
-export function adminProblemText(error: unknown): string {
+export function adminProblemText(
+  error: unknown,
+  overrides: Readonly<Record<string, string>> = {},
+): string {
   if (error instanceof ApiProblem) {
-    const message = PROBLEMS[error.code];
+    const message = overrides[error.code] ?? PROBLEMS[error.code];
     if (message !== undefined) {
       return message;
     }

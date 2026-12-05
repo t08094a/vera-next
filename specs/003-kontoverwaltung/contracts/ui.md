@@ -68,6 +68,6 @@ nach einer Anmeldung bei `/mandate` bzw. `/verwaltung/freigaben`.
 - „Rollen ändern“ wird für gesperrte Konten und bei „Zurücksetzen ausstehend“ nicht angeboten.
 - Fehler `ALREADY_LOCKED`, `NOT_LOCKED`, `NOT_RESET_PENDING`, `ACTOR_NOT_ACTIVE`: Liste neu
   laden und Hinweis, dass sich der Zustand inzwischen geändert hat. `LAST_ADMINISTRATOR`:
-  Hinweis, dass immer ein handlungsfähiger Administrator bleiben muss. `LIMIT_REACHED`: Hinweis
+  Hinweis, dass immer ein handlungsfähiger Administrator bleiben muss. `USAGE_LIMIT_EXCEEDED`: Hinweis
   auf die Tagesgrenze. `TOO_MANY_OPEN_RESET_CODES`: Hinweis, zuerst offene Rücksetzcodes zu
   widerrufen oder ablaufen zu lassen.

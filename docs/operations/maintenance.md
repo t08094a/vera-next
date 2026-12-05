@@ -33,6 +33,7 @@ java -cp vera-next.jar \
 | `setup-code` | Einrichtungscode für den ersten Administrator (002 FR-026): nur solange kein Administrator existiert, 24 Stunden gültig, macht frühere ungültig; der Wert steht nur in der Ausgabe des Werkzeugs, nie im Log | `SETUP_CODE_CREATED` |
 | `admin grant --user BENUTZERKENNUNG` | Notweg: einem freigeschalteten Konto die Rolle Administrator geben (002 FR-023) | `ROLE_GRANTED` |
 | `admin revoke --user BENUTZERKENNUNG` | Notweg: die Rolle Administrator entziehen; ein Administrator bleibt. Hat das Konto keine andere Rolle, erhält es die Rolle Vertrauensperson | `ROLE_REVOKED` (und ggf. `ROLE_GRANTED`) |
+| `lock --user BENUTZERKENNUNG --note VERMERK [--confirm-last-administrator]` | sperrt ein freigeschaltetes Konto (003 FR-014): Sitzungen enden, bekannte Geräte werden vergessen, Faktoren, Rollen und Mandate bleiben. Vermerk 1 bis 200 Zeichen aus Buchstaben, Ziffern, Leerzeichen und `.,-/()`, ohne Angaben aus Mandaten; in Anführungszeichen übergeben. Ohne Tagesgrenze. Den letzten handlungsfähigen Administrator nur mit `--confirm-last-administrator`; sonst Abbruch mit Grund und Exit-Code 1 | `ACCOUNT_LOCKED` mit Akteur `OPERATOR`, ohne Vermerk |
 
 Exit-Code 0 nach Erfolg, 1 bei einem Fehler, 2 bei falschem Aufruf.
 
@@ -63,7 +64,7 @@ Exit-Code 0 nach Erfolg, 1 bei einem Fehler, 2 bei falschem Aufruf.
 ## Nachweise
 
 `MaintenanceIT` (Sitzungen eines und aller Konten, Neuverschlüsselung mit Gleichheitsprüfung,
-Start ohne Web-Server), `MaintenanceCommandTest`. Übung mit Testdaten vor dem Produktivbetrieb
+Start ohne Web-Server, Sperren durch den Betreiber), `MaintenanceCommandTest`. Übung mit Testdaten vor dem Produktivbetrieb
 (plan.md, T18).
 
 ## Ersteinrichtung einer neuen Instanz (002 US5)

@@ -1,6 +1,7 @@
 /**
  * Tests of the page of accounts and roles (002 tasks.md T064; US6; FR-023; contracts/ui.md:
- * Verwaltung; 003 tasks.md T019, US4, FR-004, contracts/ui.md: Verwaltung: Kontenübersicht).
+ * Verwaltung; 003 tasks.md T019, T026, US1, US4, FR-004, FR-005, contracts/ui.md: Verwaltung:
+ * Kontenübersicht).
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -202,6 +203,77 @@ describe('AccountsPage', () => {
     await userEvent.click(within(other).getByRole('checkbox', { name: 'Vertrauensperson' }));
 
     expect(within(other).getByRole('button', { name: 'Rollen ändern' })).toBeDisabled();
+  });
+
+  it('sperrt nach Grund und Nachfrage', async () => {
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'POST /api/admin/accounts/id-vp/lock': { status: 200, body: ACCOUNTS[1] },
+    });
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    await userEvent.click(
+      within(await row('vp-abcdefgh')).getByRole('button', { name: 'Sperren' }),
+    );
+    const field = screen.getByLabelText('Grund');
+    expect(field).toHaveAttribute('autocomplete', 'off');
+    expect(field).toHaveAttribute('maxlength', '200');
+    expect(field).toBeRequired();
+    expect(
+      screen.getByText(/keine Gesundheits- oder vergleichbar sensiblen Angaben/),
+    ).toBeVisible();
+    await userEvent.type(field, 'Verdacht auf Weitergabe');
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(/vp-abcdefgh/)).toBeVisible();
+    expect(within(dialog).getByText(/Sitzungen des Kontos enden sofort/)).toBeVisible();
+    expect(within(dialog).getByText(/Mandate/)).toBeVisible();
+    expect(requests.some((r) => r.call.endsWith('/lock'))).toBe(false);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Konto sperren' }));
+
+    await waitFor(() => {
+      expect(requests.find((r) => r.call === 'POST /api/admin/accounts/id-vp/lock')?.body).toEqual({
+        note: 'Verdacht auf Weitergabe',
+      });
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Das Konto vp-abcdefgh wurde gesperrt.',
+    );
+  });
+
+  it('sperrt nicht ohne erneute Anmeldung und nicht nach Abbruch', async () => {
+    stubServer(server(null));
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+    expect(
+      within(await row('vp-abcdefgh')).getByRole('button', { name: 'Sperren' }),
+    ).toBeDisabled();
+    expect(
+      within(await row('vp-gesperrt')).getByRole('button', { name: 'Entsperren' }),
+    ).toBeDisabled();
+  });
+
+  it('meldet Abweisungen beim Sperren verständlich', async () => {
+    stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'POST /api/admin/accounts/id-vp/lock': {
+        status: 409,
+        body: { status: 409, code: 'LAST_ADMINISTRATOR' },
+      },
+    });
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    await userEvent.click(
+      within(await row('vp-abcdefgh')).getByRole('button', { name: 'Sperren' }),
+    );
+    await userEvent.type(screen.getByLabelText('Grund'), 'Test');
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Konto sperren' }),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Es muss immer ein handlungsfähiger Administrator bleiben.',
+    );
   });
 
   it('behandelt eine abgelaufene erneute Anmeldung wie keine', async () => {

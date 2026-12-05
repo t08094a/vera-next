@@ -96,6 +96,18 @@ class PasskeyLoginHandlers {
       IdentityProblems.write(response, HttpStatus.UNAUTHORIZED, "LOGIN_FAILED");
       return;
     }
+    String refusal = LoginService.refusal(account);
+    if (refusal != null) {
+      try {
+        logins.refuse(account, SecurityFactor.PASSKEY, request);
+      } catch (SecurityEventNotRecordedException e) {
+        IdentityProblems.write(
+            response, HttpStatus.SERVICE_UNAVAILABLE, "SECURITY_EVENT_NOT_RECORDED");
+        return;
+      }
+      IdentityProblems.write(response, HttpStatus.FORBIDDEN, refusal);
+      return;
+    }
     try {
       if (LoginSteps.factors(previous).contains(Authorities.PASSKEY_FACTOR)) {
         logins.reauthenticated(account, previous, SecurityFactor.PASSKEY, request, response);

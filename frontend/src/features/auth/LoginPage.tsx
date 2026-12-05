@@ -8,7 +8,7 @@ import { Link } from 'react-router';
 import { useState, type SyntheticEvent } from 'react';
 import { apiRequest } from '../../shared/api/client';
 import { useSession } from '../../app/SessionContext';
-import { LOGIN_FAILED } from './messages';
+import { LOGIN_FAILED, loginRefusal } from './messages';
 
 /**
  * The login page.
@@ -16,7 +16,8 @@ import { LOGIN_FAILED } from './messages';
  * @returns the page
  */
 export function LoginPage(): React.JSX.Element {
-  const { refresh } = useSession();
+  const { refresh, refusal, setRefusal } = useSession();
+  const refusalText = refusal === undefined ? undefined : loginRefusal(refusal);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [failed, setFailed] = useState(false);
@@ -29,6 +30,7 @@ export function LoginPage(): React.JSX.Element {
    */
   async function submit(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    setRefusal(undefined);
     setSending(true);
     try {
       await apiRequest('POST', '/api/auth/login', { username, password });
@@ -44,6 +46,7 @@ export function LoginPage(): React.JSX.Element {
   return (
     <form method="post" onSubmit={(event) => void submit(event)}>
       <h1>Anmelden</h1>
+      {refusalText !== undefined && <p role="alert">{refusalText}</p>}
       {failed && <p role="alert">{LOGIN_FAILED}</p>}
       <label>
         Benutzerkennung

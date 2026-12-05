@@ -2173,6 +2173,7 @@ export interface operations {
                     "application/json": components["schemas"]["ManagedAccount"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             /** @description REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle */
             403: {
@@ -2193,8 +2194,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            422: components["responses"]["Invalid"];
-            /** @description LIMIT_REACHED – 10 Sperren je Administrator und Kalendertag (FR-015) */
+            /** @description USAGE_LIMIT_EXCEEDED – 10 Sperren je Administrator und Kalendertag (FR-015) */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2293,7 +2293,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description LIMIT_REACHED – 10 Rücksetzcodes je Administrator und Kalendertag (FR-015) */
+            /** @description USAGE_LIMIT_EXCEEDED – 10 Rücksetzcodes je Administrator und Kalendertag (FR-015) */
             429: {
                 headers: {
                     [name: string]: unknown;

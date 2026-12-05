@@ -298,6 +298,12 @@ public class AuthFlow {
     }
     // The use is recorded from here on: if the login fails now, the code stays used, so the log
     // never shows a use of a code that is still valid. Both record their event first.
+    // A locked account learns the reason only now; the code stays used (003 research R8).
+    String refusal = LoginService.refusal(account);
+    if (refusal != null) {
+      logins.refuse(account, SecurityFactor.RECOVERY_CODE, request);
+      return IdentityProblems.answer(HttpStatus.FORBIDDEN, refusal);
+    }
     if (LoginSteps.factors(passwordStep).contains(Authorities.PASSKEY_FACTOR)) {
       logins.reauthenticated(
           account, passwordStep, SecurityFactor.RECOVERY_CODE, request, response);

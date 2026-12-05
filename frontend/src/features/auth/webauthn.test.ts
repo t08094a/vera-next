@@ -194,6 +194,6 @@ describe('webauthn', () => {
       'POST /login/webauthn': { status: 401, body: { status: 401, code: 'LOGIN_FAILED' } },
     });
 
-    await expect(loginWithPasskey()).rejects.toEqual(new PasskeyError('REJECTED'));
+    await expect(loginWithPasskey()).rejects.toEqual(new PasskeyError('REJECTED', 'LOGIN_FAILED'));
   });
 });

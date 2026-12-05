@@ -13,7 +13,6 @@ export type CreatedInvitation = InvitationSummary & { readonly code: string };
 /** An account waiting for approval. */
 export type PendingAccount = components['schemas']['PendingAccount'];
 
-/** An approved account with its roles. */
 /** An account of the overview (003 contracts/openapi.yaml: ManagedAccount). */
 export type ManagedAccount = components['schemas']['ManagedAccount'];
 
@@ -93,4 +92,17 @@ export function listAccounts(): Promise<ManagedAccount[]> {
  */
 export function changeRoles(id: string, roles: ManagedAccount['roles']): Promise<undefined> {
   return apiRequest('PUT', `/api/admin/accounts/${encodeURIComponent(id)}/roles`, { roles });
+}
+
+/**
+ * Locks another account (003 FR-005, FR-006).
+ *
+ * @param id the account ID
+ * @param note the reason for administrators
+ * @returns the locked account
+ */
+export function lockAccount(id: string, note: string): Promise<ManagedAccount> {
+  return apiRequest<ManagedAccount>('POST', `/api/admin/accounts/${encodeURIComponent(id)}/lock`, {
+    note,
+  });
 }

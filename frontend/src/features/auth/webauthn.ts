@@ -5,7 +5,7 @@
  * and the browser interface `navigator.credentials`. Registration and login start only after an
  * explicit click of the user.
  */
-import { apiRequest } from '../../shared/api/client';
+import { ApiProblem, apiRequest } from '../../shared/api/client';
 
 /** Credential descriptor as sent by the server. */
 interface DescriptorJson {
@@ -40,15 +40,20 @@ export class PasskeyError extends Error {
   /** `UNSUPPORTED`, `CANCELLED` or `REJECTED` (by the server). */
   readonly reason: 'UNSUPPORTED' | 'CANCELLED' | 'REJECTED';
 
+  /** Problem code of the server for `REJECTED`, if it sent one. */
+  readonly code: string | undefined;
+
   /**
    * Creates the error.
    *
    * @param reason why the ceremony failed
+   * @param code the problem code of the server, if any
    */
-  constructor(reason: 'UNSUPPORTED' | 'CANCELLED' | 'REJECTED') {
+  constructor(reason: 'UNSUPPORTED' | 'CANCELLED' | 'REJECTED', code?: string) {
     super(`Passkey ${reason}`);
     this.name = 'PasskeyError';
     this.reason = reason;
+    this.code = code;
   }
 }
 
@@ -150,7 +155,8 @@ async function ask(ceremony: () => Promise<Credential | null>): Promise<PublicKe
 }
 
 /**
- * Posts the answer of a ceremony; any refusal of the server becomes `REJECTED`.
+ * Posts the answer of a ceremony; any refusal of the server becomes `REJECTED`, with its problem
+ * code if it sent one.
  *
  * @param path the endpoint
  * @param body the answer
@@ -158,8 +164,8 @@ async function ask(ceremony: () => Promise<Credential | null>): Promise<PublicKe
 async function send(path: string, body: unknown): Promise<void> {
   try {
     await apiRequest<unknown>('POST', path, body);
-  } catch {
-    throw new PasskeyError('REJECTED');
+  } catch (error: unknown) {
+    throw new PasskeyError('REJECTED', error instanceof ApiProblem ? error.code : undefined);
   }
 }
 
