@@ -19,6 +19,8 @@ import { SecondFactorPage } from '../features/auth/SecondFactorPage';
 import { AwaitingApprovalPage } from '../features/registration/AwaitingApprovalPage';
 import { RegistrationCodePage } from '../features/registration/RegistrationCodePage';
 import { RegistrationPasswordPage } from '../features/registration/RegistrationPasswordPage';
+import { ResetCodePage } from '../features/reset/ResetCodePage';
+import { ResetPasswordPage } from '../features/reset/ResetPasswordPage';
 import { MandateCreatePage } from '../features/mandates/MandateCreatePage';
 import { MandateDetailPage } from '../features/mandates/MandateDetailPage';
 import { MandateEditPage } from '../features/mandates/MandateEditPage';
@@ -132,16 +134,23 @@ const PAGES: readonly PageRoute[] = [
     title: 'Passkey registrieren',
     page: PasskeyEnrollmentPage,
   },
-  { path: '/zugang-zuruecksetzen', steps: ['ANONYMOUS'], title: 'Zugang zurücksetzen' },
+  {
+    path: '/zugang-zuruecksetzen',
+    steps: ['ANONYMOUS'],
+    title: 'Zugang zurücksetzen',
+    page: ResetCodePage,
+  },
   {
     path: '/zugang-zuruecksetzen/passwort',
     steps: ['RESET_PASSWORD'],
     title: 'Neues Passwort festlegen',
+    page: ResetPasswordPage,
   },
   {
     path: '/zugang-zuruecksetzen/passkey',
     steps: ['RESET_PASSKEY'],
     title: 'Passkey registrieren',
+    page: PasskeyEnrollmentPage,
   },
   {
     path: '/freigabe-ausstehend',

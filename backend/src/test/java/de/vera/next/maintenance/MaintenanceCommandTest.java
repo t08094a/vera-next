@@ -59,6 +59,14 @@ class MaintenanceCommandTest {
         .containsEntry(MaintenanceCommand.CONFIRM, "true");
   }
 
+  /** {@code reset-code --user NAME} creates a reset code as the operator (003 FR-014). */
+  @Test
+  @DisplayName("liest reset-code mit Benutzerkennung")
+  void parsesResetCode() {
+    assertThat(MaintenanceCommand.parse(List.of("reset-code", "--user", "vp-a")))
+        .isEqualTo(new MaintenanceCommand(MaintenanceCommand.Kind.RESET_CODE, "vp-a"));
+  }
+
   /** Anything else is refused with the usage text. */
   @Test
   @DisplayName("weist Unbekanntes mit Aufrufhinweis ab")
@@ -72,6 +80,9 @@ class MaintenanceCommandTest {
             List.of("admin", "create", "--user", "x"),
             List.of("setup-code", "x"),
             List.of("lock", "--user", "vp-a"),
+            List.of("reset-code"),
+            List.of("reset-code", "--user", " "),
+            List.of("reset-code", "--user", "vp-a", "--note", "x"),
             List.of("lock", "--user", "vp-a", "--note", " "),
             List.of("lock", "--user", "vp-a", "--note", "x", "--force"),
             List.of("lock", "--note", "x", "--user", "vp-a"),

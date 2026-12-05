@@ -154,12 +154,15 @@ function render(block: Block, index: number): React.JSX.Element {
 /**
  * The privacy notice as a section.
  *
+ * @param props the properties
+ * @param props.text an approved Markdown text in place of the notice of the account creation, for
+ *   example the supplement of the reset (003 FR-021)
  * @returns the section
  */
-export function PrivacyNotice(): React.JSX.Element {
+export function PrivacyNotice({ text = notice }: { readonly text?: string }): React.JSX.Element {
   return (
     <section className="privacy-notice">
-      {parseNotice(notice).map((block, index) => render(block, index))}
+      {parseNotice(text).map((block, index) => render(block, index))}
     </section>
   );
 }

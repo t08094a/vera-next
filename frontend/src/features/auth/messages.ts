@@ -14,9 +14,14 @@ export const LOGIN_FAILED =
 export const ACCOUNT_LOCKED =
   'Ihr Konto ist gesperrt. Bitte wenden Sie sich an Ihren Administrator.';
 
+/** Message after both old factors of an account waiting for its reset (003 FR-011). */
+export const RESET_PENDING =
+  'Ihr Zugang wird zurückgesetzt. Bitte richten Sie ihn mit dem Rücksetzcode Ihres Administrators neu ein.';
+
 /** Messages for the refusals after both factors (003 research R8). */
 const LOGIN_REFUSALS: Readonly<Record<string, string>> = {
   ACCOUNT_LOCKED,
+  RESET_PENDING,
 };
 
 /**

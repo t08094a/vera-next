@@ -253,6 +253,57 @@ class MaintenanceIT extends MandateIntegrationSupport {
     assertThat(count("accounts", new Document("lock", new Document("$exists", true)))).isEqualTo(2);
   }
 
+  /**
+   * The operator creates reset codes, also for the only administrator and without a daily limit;
+   * the value is only in the summary of the tool, never in the log or the events (003 FR-014,
+   * research R12).
+   *
+   * @param output captured console output
+   */
+  @Test
+  @DisplayName(
+      "Rücksetzcode durch den Betreiber, auch für den einzigen Administrator, Wert nur in der Ausgabe")
+  void createsResetCodes(CapturedOutput output) throws Exception {
+    TrustedPerson admin = loggedIn();
+    operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.ADMIN_GRANT, admin.username()));
+    long limitsBefore = count("usage_limits", new Document());
+
+    String summary =
+        operations.run(
+            new MaintenanceCommand(MaintenanceCommand.Kind.RESET_CODE, admin.username()));
+
+    String code =
+        summary.replaceAll(".*([A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}).*", "$1");
+    assertThat(code).matches("[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}");
+    assertThat(summary).contains("gültig bis");
+    assertThat(output.getAll()).doesNotContain(code).doesNotContain(code.replace("-", ""));
+    assertThat(get(admin, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    Document account =
+        mongo.getCollection("accounts").find(new Document("_id", admin.id().value())).first();
+    assertThat(account).isNotNull();
+    assertThat(account.getString("status")).isEqualTo("RESET_PENDING");
+    Document event =
+        mongo
+            .getCollection("security_events")
+            .find(new Document("type", "RESET_CODE_CREATED"))
+            .first();
+    assertThat(event).isNotNull();
+    assertThat(event.containsKey("userId")).isFalse();
+    assertThat(event.get("details", Document.class)).containsEntry("actor", "OPERATOR");
+    assertThat(event.toJson()).doesNotContain(code.replace("-", ""));
+
+    for (int i = 0; i < 11; i++) {
+      operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.RESET_CODE, admin.username()));
+    }
+    assertThat(count("usage_limits", new Document())).isEqualTo(limitsBefore);
+    assertThat(count("invitations", new Document("kind", "RESET").append("status", "OPEN")))
+        .isEqualTo(1);
+    assertThatThrownBy(() ->
+            operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.RESET_CODE, "unbekannt")))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("Kein freigeschaltetes Konto");
+  }
+
   /** The tool starts without web server, runs its command and exits with 0. */
   @Test
   @DisplayName("Werkzeug startet ohne Web-Server und endet mit 0")
