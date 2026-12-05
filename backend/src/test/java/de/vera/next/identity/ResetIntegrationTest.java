@@ -149,7 +149,7 @@ abstract class ResetIntegrationTest extends RegistrationIntegrationTest {
     resetUpToRecoveryCodes(browser, username, code, passkey);
     List<String> recoveryCodes = browser.createRecoveryCodes();
     assertThat(browser.acknowledgeRecoveryCodes()).isEqualTo(200);
-    return new Completed(browser, recoveryCodes);
+    return new Completed(browser, recoveryCodes, passkey);
   }
 
   /**
@@ -283,6 +283,8 @@ abstract class ResetIntegrationTest extends RegistrationIntegrationTest {
    *
    * @param browser the logged in browser
    * @param recoveryCodes the new recovery codes
+   * @param passkey the new passkey
    */
-  protected record Completed(LoginBrowser browser, List<String> recoveryCodes) {}
+  protected record Completed(
+      LoginBrowser browser, List<String> recoveryCodes, SoftwarePasskey passkey) {}
 }

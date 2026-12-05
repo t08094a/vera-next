@@ -15,6 +15,9 @@ export interface Passkey {
   readonly lastUsedAt?: string | null;
 }
 
+/** Last reset and last lock period of the own account (003 FR-020). */
+export type AccessHistory = components['schemas']['AccessHistory'];
+
 /** One active session. */
 export interface SessionEntry {
   readonly sessionRef: string;
@@ -114,4 +117,22 @@ export function endSession(sessionRef: string): Promise<undefined> {
  */
 export function endOtherSessions(): Promise<undefined> {
   return apiRequest('POST', '/api/account/sessions/terminate-others');
+}
+
+/**
+ * Reads the last reset and the last lock period of the own account (003 FR-020).
+ *
+ * @returns the history
+ */
+export function getAccessHistory(): Promise<AccessHistory> {
+  return apiRequest<AccessHistory>('GET', '/api/account/access-history');
+}
+
+/**
+ * Acknowledges the notice of an unlock (003 FR-009).
+ *
+ * @returns nothing
+ */
+export function acknowledgeNotice(): Promise<undefined> {
+  return apiRequest('POST', '/api/account/notice/acknowledgement');
 }

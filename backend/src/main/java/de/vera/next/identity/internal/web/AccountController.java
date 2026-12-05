@@ -95,6 +95,26 @@ class AccountController {
   }
 
   /**
+   * Operation {@code acknowledgeNotice} (003 FR-009).
+   *
+   * @return 204
+   */
+  @PostMapping("/notice/acknowledgement")
+  ResponseEntity<Map<String, Object>> acknowledgeNotice() {
+    return account.acknowledgeNotice();
+  }
+
+  /**
+   * Operation {@code getAccessHistory} (003 FR-020).
+   *
+   * @return the last reset and the last lock period
+   */
+  @GetMapping("/access-history")
+  Map<String, @Nullable Object> accessHistory() {
+    return account.accessHistory();
+  }
+
+  /**
    * Operation {@code listSessions}.
    *
    * @param request the request

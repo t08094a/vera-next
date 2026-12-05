@@ -67,6 +67,14 @@ class MaintenanceCommandTest {
         .isEqualTo(new MaintenanceCommand(MaintenanceCommand.Kind.RESET_CODE, "vp-a"));
   }
 
+  /** {@code unlock --user NAME} ends the lock of one account (003 FR-014). */
+  @Test
+  @DisplayName("liest unlock --user")
+  void parsesUnlock() {
+    assertThat(MaintenanceCommand.parse(List.of("unlock", "--user", "vp-a")))
+        .isEqualTo(new MaintenanceCommand(MaintenanceCommand.Kind.UNLOCK, "vp-a"));
+  }
+
   /** Anything else is refused with the usage text. */
   @Test
   @DisplayName("weist Unbekanntes mit Aufrufhinweis ab")
@@ -86,6 +94,9 @@ class MaintenanceCommandTest {
             List.of("lock", "--user", "vp-a", "--note", " "),
             List.of("lock", "--user", "vp-a", "--note", "x", "--force"),
             List.of("lock", "--note", "x", "--user", "vp-a"),
+            List.of("unlock"),
+            List.of("unlock", "--user", " "),
+            List.of("unlock", "--user", "vp-a", "--confirm-last-administrator"),
             List.of("delete"))) {
       assertThatThrownBy(() -> MaintenanceCommand.parse(args))
           .isInstanceOf(IllegalArgumentException.class)

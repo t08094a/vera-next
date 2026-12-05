@@ -60,6 +60,18 @@ public class AccountLocking {
     LAST_ADMINISTRATOR
   }
 
+  /** Outcome of an unlock; nothing is changed unless {@link #UNLOCKED}. */
+  public enum UnlockOutcome {
+    /** The lock ended; the account is in its state before the lock again. */
+    UNLOCKED,
+    /** No such account, or not approved. */
+    NOT_FOUND,
+    /** The account is not locked. */
+    NOT_LOCKED,
+    /** The acting administrator is no longer capable. */
+    ACTOR_NOT_ACTIVE
+  }
+
   /**
    * Creates the component.
    *
@@ -129,6 +141,90 @@ public class AccountLocking {
       devices.forgetAllOf(target);
     }
     return outcome;
+  }
+
+  /**
+   * Ends the lock of an account: note and actor are deleted, the lock period is kept as the last
+   * one and the notice for the next complete login is set; the status before the lock stays (003
+   * FR-009, FR-017, research R9). Known devices are not restored.
+   *
+   * @param target the account to unlock
+   * @param actor the acting administrator, or null for the operator
+   * @param request the request, or null in the maintenance tool
+   * @return the outcome
+   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the unlock cannot be recorded;
+   *     then nothing is changed
+   */
+  public UnlockOutcome unlock(
+      UserId target, @Nullable UserId actor, @Nullable HttpServletRequest request) {
+    for (int attempt = 1; ; attempt++) {
+      try {
+        return unlockOnce(target, actor, request);
+      } catch (DataAccessException conflict) {
+        if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
+          throw conflict;
+        }
+      }
+    }
+  }
+
+  /**
+   * One attempt of {@link #unlock}.
+   *
+   * @param target the account
+   * @param actor the administrator, or null for the operator
+   * @param request the request, or null
+   * @return the outcome
+   */
+  private UnlockOutcome unlockOnce(
+      UserId target, @Nullable UserId actor, @Nullable HttpServletRequest request) {
+    UnlockOutcome outcome =
+        transactions.execute(status -> {
+          roles.lockAdministrators();
+          if (actor != null) {
+            Account acting = accounts.findById(actor);
+            if (acting == null || !acting.capableAdministrator()) {
+              return UnlockOutcome.ACTOR_NOT_ACTIVE;
+            }
+          }
+          Account account = accounts.findById(target);
+          if (account == null
+              || (account.status() != AccountStatus.ACTIVE
+                  && account.status() != AccountStatus.RESET_PENDING)) {
+            return UnlockOutcome.NOT_FOUND;
+          }
+          AccountLock lock = account.lock();
+          if (lock == null) {
+            return UnlockOutcome.NOT_LOCKED;
+          }
+          Instant now = clock.instant();
+          boolean changed =
+              mongo
+                      .updateFirst(
+                          Query.query(where("_id").is(target.value()).and("lock").exists(true)),
+                          new Update()
+                              .unset("lock")
+                              .set(
+                                  "lastLock",
+                                  new Document("lockedAt", Date.from(lock.lockedAt()))
+                                      .append("unlockedAt", Date.from(now)))
+                              .set("unlockNoticePending", true),
+                          AccountRepository.COLLECTION)
+                      .getModifiedCount()
+                  == 1;
+          if (!changed) {
+            return UnlockOutcome.NOT_LOCKED;
+          }
+          events.requireInTransaction(
+              SecurityEventType.ACCOUNT_UNLOCKED,
+              actor,
+              List.of(target.value().toString()),
+              actor == null ? Map.of(SecurityEvent.DETAIL_ACTOR, AccountLock.OPERATOR) : Map.of(),
+              null,
+              request);
+          return UnlockOutcome.UNLOCKED;
+        });
+    return outcome == null ? UnlockOutcome.NOT_FOUND : outcome;
   }
 
   /**

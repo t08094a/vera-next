@@ -142,3 +142,13 @@ export function revokeResetCode(id: string): Promise<ManagedAccount> {
     `/api/admin/accounts/${encodeURIComponent(id)}/reset-code/revocation`,
   );
 }
+
+/**
+ * Ends the lock of another account (003 FR-009).
+ *
+ * @param id the account ID
+ * @returns the account
+ */
+export function unlockAccount(id: string): Promise<ManagedAccount> {
+  return apiRequest<ManagedAccount>('POST', `/api/admin/accounts/${encodeURIComponent(id)}/unlock`);
+}
