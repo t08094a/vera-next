@@ -51,3 +51,45 @@ Code erzeugen, Freischalten und Rollen ändern; letzter Administrator geschützt
 `InvitationThrottleIT`, `RegistrationMarkerLeakIT`, `FirstAdministratorSetupIT`, `ApprovalIT`,
 `RegistrationExpiryJobIT`, `AwaitingApprovalIT`, `RoleManagementIT`, `AccountProvisioningIT`,
 `RoleMigrationIT`, `InvitationCodesTest`, `InvitationRepositoryIT`, `AccountStateTest`.
+
+## Ergänzung Feature 003 (Kontoverwaltung)
+
+Sperren, Entsperren und Zurücksetzen von Konten durch Administratoren und den Betreiber,
+Neueinrichtung des Zugangs durch die Person mit Rücksetzcode, Kontenübersicht
+(specs/003-kontoverwaltung). Das Zurücksetzen mit Startpasswort entfällt; `AccountProvisioning`
+mit Startpasswort bleibt nur für Testdaten (`localDev`) und Tests (research R14).
+
+**Veröffentlicht zusätzlich**: `AccountAdministration` (`lock`, `unlock`, `createResetCode`) für
+das Wartungswerkzeug; Akteur ist immer `OPERATOR`, ohne Tagesgrenzen.
+
+**Daten zusätzlich**: Felder in `accounts`: `lock` (Zeitpunkt, Akteur, Vermerk), `reset`
+(vorläufiges Passwort, neue Ersatzcodes, Frist), `lastLock`, `unlockNoticePending`,
+`lastResetAt`; Codes der Art `RESET` in `invitations` (Status `REPLACED` zusätzlich), Zähler
+`open_resets`; `passkeys.pendingUntil` auch während einer Neueinrichtung.
+
+**Pakete**: `internal.administration` (Kontenübersicht, Sperren und Entsperren, Rücksetzcodes,
+Notweg des Betreibers), `internal.reset` (Einlösen des Codes, neues Passwort, Abbruch);
+`internal` (`AccountLocking`, `AccountResets`, `ResetSession`, `ResetCompletion`,
+Anmeldeschritte `RESET_PASSWORD` und `RESET_PASSKEY`, Faktor `FACTOR_RESET_CODE`).
+
+**Endpunkte zusätzlich**: `GET /api/admin/accounts` (Kontenübersicht),
+`POST /api/admin/accounts/{id}/lock`, `…/unlock`, `…/reset-code`, `…/reset-code/revocation`;
+`POST /api/reset/code`, `POST /api/reset/password`, `DELETE /api/reset`;
+`POST /api/account/notice/acknowledgement`, `GET /api/account/access-history`.
+
+**Regeln zusätzlich**: Sperren, Entsperren und Rücksetzcodes verlangen eine erneute Anmeldung,
+nie für das eigene Konto; je Administrator höchstens 10 Sperren und 10 Rücksetzcodes je
+Kalendertag, höchstens 20 offene Rücksetzcodes; immer ein handlungsfähiger Administrator.
+Gesperrte und auf ein Zurücksetzen wartende Konten werden erst nach dem zweiten Faktor
+abgewiesen (`ACCOUNT_LOCKED`, `RESET_PENDING`), sonst neutrale Antwort. Rücksetzcodes nur als
+HMAC, 24 Stunden gültig, ein neuer ersetzt den offenen; falsche Codes teilen Wartezeit und
+Obergrenze mit den Einladungscodes. Die neuen Faktoren ersetzen die alten erst beim Abschluss;
+Neueinrichtung höchstens 60 Minuten, 15 Minuten ohne Eingabe. Jede Änderung in einer
+Transaktion mit ihrem Sicherheitsereignis. Nach dem Entsperren einmaliger Hinweis mit dem
+Sperrzeitraum, ohne Vermerk und Administrator.
+
+**Tests zusätzlich**: `AccountOverviewIT`, `AccountLockIT`, `LockedLoginIT`, `MutualLockIT`,
+`LockMigrationIT`, `AccountUnlockIT`, `ResetCodeIT`, `ResetIT`, `ResetConcurrencyIT`,
+`ResetMarkerLeakIT`, `ResetPendingLoginIT`, `ResetPasskeySpikeIT`, `ResetThrottleIT`,
+`SessionLifetimeIT`, `MaintenanceIT`, `ModuleStructureTest`.
+

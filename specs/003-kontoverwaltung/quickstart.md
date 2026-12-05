@@ -5,9 +5,9 @@ Voraussetzungen, Einrichtung und Varianten A/B wie in
 [002 quickstart.md](../002-kontofreigabe/quickstart.md). Ergänzungen:
 
 - Keine neuen Geheimnisse; Rücksetzcodes nutzen `VERA_INVITATION_KEY` aus 002.
-- Das Profil `local` legt für E2E-Tests feste Rücksetzcodes nur auf Anfrage der Tests an
-  (Quellsatz `localDev`, Testhilfe analog `VERA_SEED_INVITATION_CODES`); im Produktionscode gibt
-  es keinen festen Code.
+- Es gibt keine festen Rücksetzcodes, auch nicht für Tests: Die E2E-Tests lesen den Code aus der
+  einmaligen Anzeige beim Administrator (tasks.md T052 entfallen).
+- Die CI sät 12 Administratoren `e2eadmin.01` bis `e2eadmin.12` (`.github/workflows/ci.yml`).
 
 ## Automatische Prüfungen
 
@@ -31,18 +31,20 @@ Erwartet: alle Befehle enden ohne Fehler.
 Zwei Administratoren `admin.a`, `admin.b` und eine Vertrauensperson `vp` mit mindestens einem
 Mandat; drei Browserfenster.
 
-| # | Schritt | Erwartet | Spec |
-|---|---------|----------|------|
-| 1 | `vp` angemeldet; `admin.a` sperrt `vp` mit Vermerk „Test Sperre“ | erneute Anmeldung verlangt; Zustand „gesperrt“ mit Vermerk; in `vp`s Fenster führt die nächste Aktion zur Anmeldung; `ACCOUNT_LOCKED` | US1-1, FR-006 |
-| 2 | `vp` meldet sich mit falschem, dann mit richtigem Passwort und Passkey an | erst neutrale Meldung, dann „Ihr Konto ist gesperrt …“ ohne Vermerk; keine Sitzung; `LOGIN_REFUSED_LOCKED` | US1-2, FR-007 |
-| 3 | `admin.a` entsperrt `vp`; `vp` meldet sich an | Anmeldung gelingt, einmaliger Hinweis mit Zeitraum der Sperre; Mandat unverändert; nach „Verstanden“ und Neuladen kein Hinweis | US3-1, US3-2, SC-004 |
-| 4 | `admin.a` erzeugt einen Rücksetzcode für `vp` | Code einmal sichtbar mit Benutzerkennung; Zustand „Zurücksetzen ausstehend“; `vp`s Sitzung endet; Anmeldung mit alten Faktoren endet mit Hinweis auf den Rücksetzcode | US2-1, FR-011 |
-| 5 | `admin.a` widerruft den Rücksetzcode; `vp` meldet sich mit alten Faktoren an | Anmeldung gelingt | US2-7 |
-| 6 | Neuer Rücksetzcode; unter `/zugang-zuruecksetzen` falsche Benutzerkennung mit richtigem Code, dann richtige | erst neutrale Meldung, dann Passwortseite | US2-3, FR-012 |
-| 7 | Neues Passwort, neuer Passkey, Ersatzcodes bestätigen | angemeldet; Mandat unverändert; alter Passkey im Passwortmanager funktioniert nicht mehr; `RESET_COMPLETED` | US2-2, SC-001, SC-004 |
-| 8 | `admin.a` will das eigene Konto sperren bzw. zurücksetzen | Aktionen nicht angeboten; direkter API-Aufruf `403 OWN_ACCOUNT` | US1-4, US2-4 |
-| 9 | Als `vp` `GET /api/admin/accounts` aufrufen | `403`, `ACCESS_DENIED` | US4-2 |
-| 10 | Wartungswerkzeug: `reset-code --user admin.a`, dann `lock --user admin.b --note Test` ohne und mit `--confirm-last-administrator`, dann `unlock --user admin.b` | Code nur auf der Konsole; Sperre des letzten nicht gesperrten Administrators nur mit Bestätigung; Ereignisse mit Akteur `OPERATOR` | FR-014 |
+| # | Schritt | Erwartet | Spec | Automatisch abgedeckt durch |
+|---|---------|----------|------|-----------------------------|
+| 1 | `vp` angemeldet; `admin.a` sperrt `vp` mit Vermerk „Test Sperre“ | erneute Anmeldung verlangt; Zustand „gesperrt“ mit Vermerk; in `vp`s Fenster führt die nächste Aktion zur Anmeldung; `ACCOUNT_LOCKED` | US1-1, FR-006 | E2E `us14-sperren`; `AccountLockIT.locksAfterRenewal`, `SessionLifetimeIT.lockedAccountEndsSessions` |
+| 2 | `vp` meldet sich mit falschem, dann mit richtigem Passwort und Passkey an | erst neutrale Meldung, dann „Ihr Konto ist gesperrt …“ ohne Vermerk; keine Sitzung; `LOGIN_REFUSED_LOCKED` | US1-2, FR-007 | E2E `us14-sperren`; `LockedLoginIT.passkeyRefusedWithReason`, `LockedLoginIT.wrongFactorsNeutral` |
+| 3 | `admin.a` entsperrt `vp`; `vp` meldet sich an | Anmeldung gelingt, einmaliger Hinweis mit Zeitraum der Sperre; Mandat unverändert; nach „Verstanden“ und Neuladen kein Hinweis | US3-1, US3-2, SC-004 | E2E `us16-entsperren` (mit Mandat, SC-004); `AccountUnlockIT.unlocksAfterRenewal`, `AccountUnlockIT.showsNoticeUntilAcknowledged` |
+| 4 | `admin.a` erzeugt einen Rücksetzcode für `vp` | Code einmal sichtbar mit Benutzerkennung; Zustand „Zurücksetzen ausstehend“; `vp`s Sitzung endet; Anmeldung mit alten Faktoren endet mit Hinweis auf den Rücksetzcode | US2-1, FR-011 | E2E `us15-zuruecksetzen`; `ResetCodeIT.createsAfterRenewal`, `ResetPendingLoginIT.passkeyRefusedWithReason` |
+| 5 | `admin.a` widerruft den Rücksetzcode; `vp` meldet sich mit alten Faktoren an | Anmeldung gelingt | US2-7 | E2E `us15-zuruecksetzen` (Test 2); `ResetCodeIT.revokesOpenCode` |
+| 6 | Neuer Rücksetzcode; unter `/zugang-zuruecksetzen` falsche Benutzerkennung mit richtigem Code, dann richtige | erst neutrale Meldung, dann Passwortseite | US2-3, FR-012 | E2E `us15-zuruecksetzen` (ersetzter Code); `ResetIT.rejectsInvalidCombinations` |
+| 7 | Neues Passwort, neuer Passkey, Ersatzcodes bestätigen | angemeldet; Mandat unverändert; alter Passkey im Passwortmanager funktioniert nicht mehr; `RESET_COMPLETED` | US2-2, SC-001, SC-004 | E2E `us15-zuruecksetzen` (mit Mandat, SC-004); `ResetIT.completesReset`, `ResetIT.oldFactorsRefused` |
+| 8 | `admin.a` will das eigene Konto sperren bzw. zurücksetzen | Aktionen nicht angeboten; direkter API-Aufruf `403 OWN_ACCOUNT` | US1-4, US2-4 | E2E `us14-sperren` (Szenario 4); `AccountLockIT.refusesOwnUnknownAndLocked`, `ResetCodeIT.refusesOwnAccount`, `AccountUnlockIT.refusesInvalidTargets` |
+| 9 | Als `vp` `GET /api/admin/accounts` aufrufen | `403`, `ACCESS_DENIED` | US4-2 | `AccountOverviewIT.trustedPersonRefused`, `AuthorizationMatrixIT` |
+| 10 | Wartungswerkzeug: `reset-code --user admin.a`, dann `lock --user admin.b --note Test` ohne und mit `--confirm-last-administrator`, dann `unlock --user admin.b` | Code nur auf der Konsole; Sperre des letzten nicht gesperrten Administrators nur mit Bestätigung; Ereignisse mit Akteur `OPERATOR` | FR-014 | `MaintenanceIT.locksAccounts`, `MaintenanceIT.unlocksAccounts`, `MaintenanceIT.createsResetCodes` |
+
+Die manuelle Abnahme mit echtem Passkey auf der Zielumgebung steht aus (wie 001 P-15).
 
 ## Prüfung der Zeitabläufe und Gleichzeitigkeit (automatisiert, festgelegte Uhr)
 
@@ -52,6 +54,20 @@ Code-Eingaben je Stunde, Tagesgrenzen von je 10 Rücksetzcodes und Sperren, Gren
 Rücksetzcodes (wieder frei nach Widerruf, Ersetzen, Ablauf und Abschluss), gleichzeitiges gegenseitiges Sperren
 bzw. Zurücksetzen zweier Administratoren (genau einer gelingt), doppeltes Einlösen desselben
 Codes (höchstens ein Abschluss).
+
+## Erfolgskriterien SC-002 und SC-006
+
+- **SC-002 (Zeiten)**: Die Systemzeit ist durch die E2E-Tests begrenzt: Jeder Test der Dateien
+  `us14` bis `us16` läuft samt zwei Ersteinrichtungen, erneuter Anmeldung und dem vollständigen
+  Ablauf innerhalb der Standardgrenze von Playwright (30 Sekunden je Test). Die Bedienzeit von
+  Menschen (unter 1 bzw. 10 Minuten) zeigt erst die manuelle Abnahme.
+- **SC-006 (Ereignisse)**: je Vorgang mit Akteur und Konto geprüft in
+  `AccountLockIT.locksAfterRenewal`, `AccountUnlockIT.unlocksAfterRenewal`,
+  `ResetCodeIT.createsAfterRenewal`, `ResetCodeIT.replacesOpenCode`, `ResetCodeIT.revokesOpenCode`,
+  `ResetCodeIT.expiresAndRevokesExpired` (Akteur `SYSTEM`), `ResetIT.completesReset`,
+  `MaintenanceIT` (Akteur `OPERATOR`); ohne Ereignis kein Vorgang: `*.no*WithoutEvent`,
+  `ResetCodeIT.expiryWaitsForEvent`; ohne Codewert, Passwort und Vermerk:
+  `ResetMarkerLeakIT.markersNowhere`.
 
 ## Ereignisse prüfen
 

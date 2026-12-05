@@ -1,11 +1,12 @@
 /**
- * End-to-end tests of 003 US3 "Konto entsperren", acceptance scenarios 1, 2 and 4 (003 tasks.md
- * T057). Scenario 3 (return to "Zurücksetzen ausstehend") is checked by `AccountUnlockIT`.
+ * End-to-end tests of 003 US3 "Konto entsperren", acceptance scenarios 1, 2 and 4, and SC-004
+ * (003 tasks.md T057). Scenario 3 (return to "Zurücksetzen ausstehend") is checked by
+ * `AccountUnlockIT`.
  *
  * Uses the seeded administrator `e2eadmin.11` and the trusted person `e2e.69`.
  */
 import { expect, test } from '@playwright/test';
-import { loggedInAs, OWN_PASSWORD, renewOnPage } from './support/session';
+import { createMandate, loggedInAs, OWN_PASSWORD, renewOnPage } from './support/session';
 
 test('US3: Entsperren, Anmeldung mit bisherigen Faktoren, Hinweis einmal, Verlauf', async ({
   browser,
@@ -13,6 +14,7 @@ test('US3: Entsperren, Anmeldung mit bisherigen Faktoren, Hinweis einmal, Verlau
 }) => {
   const person = await (await browser.newContext()).newPage();
   await loggedInAs(person, 'e2e.69');
+  await createMandate(person, 'Ulla Entsperrhof');
   await loggedInAs(page, 'e2eadmin.11', 'Freigaben');
   await page.getByRole('link', { name: 'Konten und Rollen' }).click();
   await expect(page.getByRole('heading', { name: 'Konten und Rollen', level: 1 })).toBeVisible();
@@ -45,6 +47,8 @@ test('US3: Entsperren, Anmeldung mit bisherigen Faktoren, Hinweis einmal, Verlau
   await person.getByRole('button', { name: 'Weiter' }).click();
   await person.getByRole('button', { name: 'Mit Passkey bestätigen' }).click();
   await expect(person.getByRole('heading', { name: 'Meine Mandate' })).toBeVisible();
+  // SC-004: the mandate is unchanged and readable after the unlock.
+  await expect(person.getByRole('cell', { name: 'Ulla Entsperrhof' })).toBeVisible();
   const notice = person.getByRole('region', { name: 'Hinweis zu Ihrem Konto' });
   await expect(notice).toHaveText(/Ihr Konto war vom .+ bis .+ gesperrt\./);
   await expect(notice).not.toContainText('Geraet verloren');

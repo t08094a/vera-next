@@ -119,6 +119,35 @@ class ResetIT extends ResetIntegrationTest {
   }
 
   /**
+   * Without a new passkey there are no new recovery codes and no completion; the old factors stay
+   * (FR-013, asvs-level2.md: V6 Wiederherstellung umgeht keine stärkeren Faktoren).
+   */
+  @Test
+  @DisplayName("ohne neuen Passkey weder Ersatzcodes noch Abschluss")
+  void noCompletionWithoutPasskey() throws Exception {
+    Person person = person();
+    String value = resetCode(person);
+    LoginBrowser browser = new LoginBrowser(mvc);
+    assertThat(redeemReset(browser, person.username(), value).getResponse().getStatus())
+        .isEqualTo(200);
+    assertThat(resetPassword(browser, NEW_PASSWORD).getResponse().getStatus()).isEqualTo(200);
+    assertThat(browser.step()).isEqualTo("RESET_PASSKEY");
+    Document before = account(person.username());
+
+    MvcResult codes = browser.send(post("/api/auth/recovery-codes"));
+    int acknowledged = browser.acknowledgeRecoveryCodes();
+
+    assertThat(codes.getResponse().getStatus()).isEqualTo(403);
+    assertThat(acknowledged).isEqualTo(410);
+    Document after = account(person.username());
+    assertThat(after.getString("status")).isEqualTo("RESET_PENDING");
+    assertThat(after.getString("passwordHash")).isEqualTo(before.getString("passwordHash"));
+    assertThat(after.get("recoveryCodes")).isEqualTo(before.get("recoveryCodes"));
+    assertThat(eventsOf("RESET_COMPLETED")).isEmpty();
+    assertThat(browser.step()).isNotEqualTo("AUTHENTICATED");
+  }
+
+  /**
    * The old passkeys are not excluded from the registration of the reset, so an authenticator that
    * still holds one can register the new passkey; new passkeys of the reset stay excluded (research
    * R6).

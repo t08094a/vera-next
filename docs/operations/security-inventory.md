@@ -16,7 +16,7 @@ mitzupflegen (Constitution V).
 | Werte des Änderungsprotokolls | `change_log.changes` | sehr hoch | wie Mandatsinhalt, mit dessen Datenschlüssel | solange das Mandat aufbewahrt wird (FR-035); unlesbar mit Entfernen des Datenschlüssels |
 | Metadaten des Änderungsprotokolls (Vorgang, Benutzer, Zeitpunkt, Feldnamen, Widerspruchsdaten) | `change_log` | mittel | Speicherverschlüsselung; nur Einfügen und Lesen (R9) | wie Mandat |
 | Sicherheitsereignisse | `security_events` | mittel | Speicherverschlüsselung; nur Einfügen und Lesen; ohne Passwörter, Codes, Feldinhalte | Frist legt das Feature Aufbewahrung und Löschung fest; bis dahin unbegrenzt |
-| Konten (Benutzerkennung, Passwort-Hash, Ersatzcode-Hashes, WebAuthn-Handle, letzte Anmeldung) | `accounts` | hoch | Argon2id bzw. SHA-256 mit Salz; Speicherverschlüsselung | bis zur Kontolöschung (Feature Kontoverwaltung) |
+| Konten (Benutzerkennung, Passwort-Hash, Ersatzcode-Hashes, WebAuthn-Handle, letzte Anmeldung) | `accounts` | hoch | Argon2id bzw. SHA-256 mit Salz; Speicherverschlüsselung | bis zur Kontolöschung (Feature Aufbewahrung und Löschung; 003 löscht keine Konten) |
 | Passkeys (öffentlicher Schlüssel, Zähler, Name) | `passkeys` | mittel | nur öffentliche Schlüssel | bis zum Entfernen durch die Vertrauensperson |
 | Sitzungen (Berechtigungen, Anmeldeschritt, Gerät, Browserkennung, Quelladresse) | `sessions` | hoch | 256-Bit-ID, Cookie `__Host-VERA_SESSION` (HttpOnly, Secure, SameSite=Strict), nur freigegebene Typen (ADR 0004) | 15 Minuten Inaktivität (TTL), höchstens 8 Stunden nach der Anmeldung (`SessionPolicyFilter`) |
 | Bekannte Geräte (Hash des Gerätetokens) | `known_devices` | mittel | SHA-256 eines 256-Bit-Tokens | 180 Tage nach letzter Anmeldung (TTL), höchstens 10 je Konto |
@@ -29,6 +29,11 @@ mitzupflegen (Constitution V).
 | Zähler der Code-Eingabe (002) | `login_throttles` (Schlüssel `invitation`), `invitation_attempts` | niedrig | keine Inhalte | 24 Stunden nach dem letzten Versuch (TTL) |
 | Ereignisse anonymer Versuche der Kontoanlage (002) | `security_events` mit `expiresAt` | mittel (Quelladresse) | ohne Code, Passwort, Vermerk, Kennung | 1 Monat (TTL) |
 | Schlüssel der Einladungscodes (002) | Secret-Dienst (`VERA_INVITATION_KEY`) | hoch | getrennt von der Datenbank; ohne ihn kein Start | solange Codes offen sind; Verlust macht offene Codes unbrauchbar, nicht die Daten |
+| Vermerk zur Sperre (003) | `accounts.lock.note` | mittel (Grund, ohne Mandats- oder Gesundheitsangaben) | Zeichenliste, höchstens 200 Zeichen; nur Administratoren in der Kontenübersicht; nie in Ereignissen, nie für die Person | bis zum Entsperren, dann gelöscht samt handelndem Administrator (FR-005) |
+| Letzter Sperrzeitraum, letzte Neueinrichtung, offener Hinweis (003) | `accounts.lastLock`, `accounts.lastResetAt`, `accounts.unlockNoticePending` | niedrig | ohne Vermerk und Administrator; nur für die Person selbst | jeweils bis zum nächsten Sperren/Entsperren bzw. Zurücksetzen; Hinweis bis zur Quittung (FR-017) |
+| Rücksetzcodes (003) | `invitations` (Art `RESET`), Zähler `open_resets` | hoch (schafft Zugang) | nur HMAC-SHA-256 mit `VERA_INVITATION_KEY`, nie der Wert; 24 Stunden; ein neuer ersetzt den offenen; höchstens 20 offen | beendete Codes ohne Wert 2 Jahre (TTL `retainUntil`, FR-017) |
+| Vorläufige Angaben der Neueinrichtung (003) | `accounts.reset` (Argon2id-Hash des neuen Passworts, Ersatzcode-Hashes, Frist), `passkeys.pendingUntil` | hoch | gelten nie für eine Anmeldung; ersetzen die alten Faktoren erst beim Abschluss | höchstens 60 Minuten, 15 Minuten ohne Eingabe; entfernt bei Abbruch, Sperre, Widerruf, neuem Code oder durch den Ablaufjob |
+| Ereignisse abgewiesener Rücksetzcodes (003) | `security_events` mit `expiresAt` | mittel (Quelladresse) | ohne Code, eingegebene Kennung | 1 Monat (TTL, FR-017) |
 
 ## 2. Schlüsselverwaltung und Kryptoinventar
 
@@ -50,6 +55,8 @@ mitzupflegen (Constitution V).
 | Einladungs- und Einrichtungscodes (002) | 12 Zeichen aus 31 (≈ 59 Bit), `SecureRandom`; gespeichert HMAC-SHA-256 | `VERA_INVITATION_KEY`, mindestens 256 Bit | `identity` (002 research R5) |
 | Browserkennung der Code-Eingabe (002) | 128 Bit Zufall, Cookie `__Host-VERA_REG` (HttpOnly, Secure, SameSite=Strict, 24 h); SHA-256 als Zählweg | – | `identity` (002 research R6) |
 | Benutzerkennung der Kontoanlage (002) | `vp-` und 8 Zeichen aus 32 (≈ 40 Bit), `SecureRandom` | – | `identity` (002 research R11) |
+| Rücksetzcodes (003) | wie Einladungscodes: 12 Zeichen aus 31 (≈ 59 Bit), `SecureRandom`; gespeichert HMAC-SHA-256; Eingabe ohne Groß-/Kleinschreibung und Bindestriche | `VERA_INVITATION_KEY` | `identity` (003 research R4) |
+| Vorläufiges Passwort der Neueinrichtung (003) | Argon2id wie `passwordHash` | – | `identity` |
 | Zufall | `SecureRandom` | – | alle Module |
 
 ## 3. Protokollinventar
@@ -70,7 +77,16 @@ mitzupflegen (Constitution V).
   (`ForeignMandateAccessIT`).
 - Änderungen an Passwort, Passkeys und Ersatzcodes verlangen eine erneute Anmeldung mit beiden
   Faktoren (5 Minuten), das Beenden von Sitzungen das erneute Passwort (5 Minuten).
-- Administratoren haben keine Oberfläche und keinen Zugriff auf Mandatsinhalte (FR-015).
+- Administratoren verwalten Codes, Freigaben, Rollen und Konten (002, 003), sehen aber weder
+  Mandatsinhalte noch Faktoren (FR-015; 002 FR-020; 003 FR-003; `AccountOverviewIT`,
+  `ModuleStructureTest`).
+- Sperren, Entsperren und Rücksetzcodes (003) verlangen die erneute Anmeldung (5 Minuten), nie
+  für das eigene Konto; immer bleibt ein handlungsfähiger Administrator (FR-001, FR-008).
+  Gesperrte und auf ein Zurücksetzen wartende Konten werden erst nach beiden Faktoren
+  abgewiesen; vorher gilt die neutrale Antwort (FR-007, FR-011).
+- Die Neueinrichtung mit Rücksetzcode erlaubt nur die Schritte `RESET_PASSWORD` und
+  `RESET_PASSKEY` (Faktor `FACTOR_RESET_CODE`), keine fachlichen Endpunkte
+  (`AuthorizationMatrixIT`).
 - Datenbankrollen: `veraApp` und `veraMaintenance` (ADR 0006, deploy/mongodb/README.md).
 
 ## 5. Kommunikationsbeziehungen
@@ -96,6 +112,8 @@ Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder 
 | Anlage, Änderungen | Transaktion | 10 Anlagen und 20 Änderungen je Tag (FR-056) |
 | Anfragegröße | – | höchstens 64 KB |
 | Neuverschlüsselung | alle Mandate | nur im Wartungsfenster durch den Betreiber |
+| Eingabe von Rücksetzcodes (003) | HMAC und Kontosuche je Versuch, immer gleich | Wartezeit je Browser und Obergrenze je Instanz gemeinsam mit den Einladungscodes (FR-012) |
+| Sperren, Rücksetzcodes (003) | Transaktion, Ende der Sitzungen | je Administrator 10 je Kalendertag, höchstens 20 offene Rücksetzcodes (FR-015) |
 
 ## 7. Fristen zur Behebung von Schwachstellen
 
