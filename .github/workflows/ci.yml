@@ -81,7 +81,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Local secrets (invented test data only)
-        run: ./gradlew -p backend generateLocalSecrets
+        # Maven Central sometimes refuses downloads with 429 Too Many Requests; try up to three
+        # times, waiting 30 and then 60 seconds.
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew -p backend generateLocalSecrets && exit 0
+            echo "::warning::generateLocalSecrets failed (attempt $attempt of 3)"
+            if [[ $attempt -lt 3 ]]; then sleep $((attempt * 30)); fi
+          done
+          exit 1
       - name: Start database and application
         run: |
           # Each E2E test runs the initial setup with its own account (quickstart.md).
