@@ -313,6 +313,251 @@ public class AccountRepository {
   }
 
   /**
+   * Puts an approved account into the status {@code RESET_PENDING} when a reset code is created, in
+   * the running transaction; a running reset of an earlier code ends (003 FR-011, research R3). Old
+   * factors stay stored but lead to no session.
+   *
+   * @param id the account
+   * @return true if the account is approved ({@code ACTIVE} or {@code RESET_PENDING})
+   */
+  public boolean startReset(UserId id) {
+    Account account = findById(id);
+    boolean changed =
+        mongo
+                .updateFirst(
+                    Query.query(
+                        where("_id")
+                            .is(id.value())
+                            .and("status")
+                            .in(AccountStatus.ACTIVE.name(), AccountStatus.RESET_PENDING.name())),
+                    new Update().set("status", AccountStatus.RESET_PENDING.name()).unset("reset"),
+                    COLLECTION)
+                .getMatchedCount()
+            == 1;
+    if (changed && account != null) {
+      removePendingPasskeys(account);
+    }
+    return changed;
+  }
+
+  /**
+   * Returns an account waiting for a reset to its old factors when its reset code is revoked, in
+   * the running transaction (003 FR-010, research R3).
+   *
+   * @param id the account
+   * @return true if the account was waiting for a reset
+   */
+  public boolean revokeReset(UserId id) {
+    Account account = findById(id);
+    boolean changed =
+        changed(
+            mongo.updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(id.value())
+                        .and("status")
+                        .is(AccountStatus.RESET_PENDING.name())),
+                new Update().set("status", AccountStatus.ACTIVE.name()).unset("reset"),
+                COLLECTION));
+    if (changed && account != null) {
+      removePendingPasskeys(account);
+    }
+    return changed;
+  }
+
+  /**
+   * Stores the new password of a running reset; its old password stays until the completion (003
+   * research R6). An earlier running reset of the account and its passkeys end.
+   *
+   * @param id the account
+   * @param passwordHash hash of the new password
+   * @param expiresAt end of the reset
+   * @return true if the account waits for a reset and is not locked
+   */
+  public boolean beginResetPassword(UserId id, String passwordHash, Instant expiresAt) {
+    Account account = findById(id);
+    if (account == null) {
+      return false;
+    }
+    removePendingPasskeys(account);
+    return changed(
+        mongo.updateFirst(
+            Query.query(
+                where("_id")
+                    .is(id.value())
+                    .and("status")
+                    .is(AccountStatus.RESET_PENDING.name())
+                    .and("lock")
+                    .exists(false)),
+            new Update()
+                .set(
+                    "reset",
+                    new Document("pendingPasswordHash", passwordHash)
+                        .append("expiresAt", Date.from(expiresAt))),
+            COLLECTION));
+  }
+
+  /**
+   * Stores the new recovery codes of a running reset; the old ones stay until the completion.
+   *
+   * @param id the account
+   * @param salt the salt
+   * @param hashes the hashes of the new codes
+   * @return true if a reset runs
+   */
+  public boolean setResetRecoveryCodes(UserId id, byte[] salt, List<byte[]> hashes) {
+    return changed(
+        mongo.updateFirst(
+            Query.query(where("_id").is(id.value()).and("reset").exists(true)),
+            new Update()
+                .set(
+                    "reset.recoveryCodes",
+                    new Document("salt", new Binary(salt))
+                        .append("hashes", hashes.stream().map(Binary::new).toList())),
+            COLLECTION));
+  }
+
+  /**
+   * Moves the end of a running reset and of its passkeys (003 data-model.md: accounts.reset).
+   *
+   * @param id the account
+   * @param until the new end
+   */
+  public void extendReset(UserId id, Instant until) {
+    Account account = findById(id);
+    if (account == null || account.reset() == null) {
+      return;
+    }
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value()).and("reset").exists(true)),
+        new Update().set("reset.expiresAt", Date.from(until)),
+        COLLECTION);
+    mongo.updateMulti(
+        Query.query(
+            where("userHandle")
+                .is(new Binary(account.webAuthnUserHandle()))
+                .and("pendingUntil")
+                .exists(true)),
+        new Update().set("pendingUntil", Date.from(until)),
+        "passkeys");
+  }
+
+  /**
+   * Ends a running reset without completion: the new password, recovery codes and passkeys are
+   * removed; the account stays {@code RESET_PENDING} and its code stays valid (003 research R6).
+   *
+   * @param id the account
+   */
+  public void clearReset(UserId id) {
+    Account account = findById(id);
+    if (account == null) {
+      return;
+    }
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value())), new Update().unset("reset"), COLLECTION);
+    removePendingPasskeys(account);
+  }
+
+  /**
+   * Ends the running resets whose end has passed (003 data-model.md: accounts.reset).
+   *
+   * @param now the current time
+   * @return the number of ended resets
+   */
+  public int clearExpiredResets(Instant now) {
+    List<Document> due =
+        mongo.find(
+            Query.query(where("reset.expiresAt").lte(Date.from(now))), Document.class, COLLECTION);
+    for (Document document : due) {
+      clearReset(account(document).id());
+    }
+    return due.size();
+  }
+
+  /**
+   * Completes a reset in the running transaction: the new password and recovery codes replace the
+   * old ones, the old passkeys are removed and the new ones kept, the account becomes {@code
+   * ACTIVE} (003 FR-013, research R3, R6).
+   *
+   * @param id the account
+   * @param now the current time
+   * @return true if the reset was running with password and recovery codes
+   */
+  public boolean completeReset(UserId id, Instant now) {
+    Document document =
+        mongo.findOne(Query.query(where("_id").is(id.value())), Document.class, COLLECTION);
+    Document reset = document == null ? null : document.get("reset", Document.class);
+    if (document == null || reset == null || !reset.containsKey("recoveryCodes")) {
+      return false;
+    }
+    Account account = account(document);
+    boolean changed =
+        changed(
+            mongo.updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(id.value())
+                        .and("status")
+                        .is(AccountStatus.RESET_PENDING.name())
+                        .and("lock")
+                        .exists(false)
+                        .and("reset.expiresAt")
+                        .gt(Date.from(now))),
+                new Update()
+                    .set("passwordHash", reset.getString("pendingPasswordHash"))
+                    .set("recoveryCodes", reset.get("recoveryCodes", Document.class))
+                    .set("status", AccountStatus.ACTIVE.name())
+                    .set("lastResetAt", Date.from(now))
+                    .unset("reset"),
+                COLLECTION));
+    if (changed) {
+      Binary handle = new Binary(account.webAuthnUserHandle());
+      mongo.remove(
+          Query.query(where("userHandle").is(handle).and("pendingUntil").exists(false)),
+          "passkeys");
+      mongo.updateMulti(
+          Query.query(where("userHandle").is(handle)),
+          new Update().unset("pendingUntil"),
+          "passkeys");
+    }
+    return changed;
+  }
+
+  /**
+   * Tells whether an account has a passkey of its running account creation or reset.
+   *
+   * @param account the account
+   * @return true if a passkey with {@code pendingUntil} exists
+   */
+  public boolean hasPendingPasskey(Account account) {
+    return mongo.exists(
+        Query.query(
+            where("userHandle")
+                .is(new Binary(account.webAuthnUserHandle()))
+                .and("pendingUntil")
+                .exists(true)),
+        "passkeys");
+  }
+
+  /**
+   * Removes the passkeys of a running reset of an account (003 data-model.md: passkeys).
+   *
+   * @param account the account
+   */
+  private void removePendingPasskeys(Account account) {
+    if (account.status() == AccountStatus.REGISTERING) {
+      return;
+    }
+    mongo.remove(
+        Query.query(
+            where("userHandle")
+                .is(new Binary(account.webAuthnUserHandle()))
+                .and("pendingUntil")
+                .exists(true)),
+        "passkeys");
+  }
+
+  /**
    * An account waiting for approval (002 FR-015).
    *
    * @param id the account
@@ -563,7 +808,9 @@ public class AccountRepository {
       return null;
     }
     return new PendingReset(
-        reset.getString("pendingPasswordHash"), reset.getDate("expiresAt").toInstant());
+        reset.getString("pendingPasswordHash"),
+        reset.getDate("expiresAt").toInstant(),
+        reset.containsKey("recoveryCodes"));
   }
 
   /**

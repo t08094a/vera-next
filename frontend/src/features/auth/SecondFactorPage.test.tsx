@@ -1,11 +1,17 @@
 /**
  * Tests of the second factor (tasks.md T042, FR-001, contracts/ui.md).
  */
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, stubServer } from '../../test/session';
-import { ACCOUNT_LOCKED, LOGIN_FAILED, NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
+import {
+  ACCOUNT_LOCKED,
+  LOGIN_FAILED,
+  NO_PASSKEY_SUPPORT,
+  PASSKEY_FAILED,
+  RESET_PENDING,
+} from './messages';
 import { LoginPage } from './LoginPage';
 import { normalizeRecoveryCode, SecondFactorPage } from './SecondFactorPage';
 import * as webauthn from './webauthn';
@@ -109,6 +115,29 @@ describe('SecondFactorPage', () => {
 
     const alerts = await screen.findAllByRole('alert');
     expect(alerts.map((alert) => alert.textContent)).toEqual([ACCOUNT_LOCKED]);
+  });
+
+  it('zeigt nach Passkey bei ausstehendem Zurücksetzen den Hinweis mit Link', async () => {
+    vi.spyOn(webauthn, 'supportsPasskeys').mockReturnValue(true);
+    vi.spyOn(webauthn, 'loginWithPasskey').mockRejectedValue(
+      new webauthn.PasskeyError('REJECTED', 'RESET_PENDING'),
+    );
+    stubServer(SESSION);
+    await renderPage(
+      <>
+        <SecondFactorPage />
+        <LoginPage />
+      </>,
+      'Zweiter Faktor',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mit Passkey bestätigen' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(RESET_PENDING);
+    expect(
+      within(alert).getByRole('link', { name: 'Zugang mit Rücksetzcode neu einrichten' }),
+    ).toHaveAttribute('href', '/zugang-zuruecksetzen');
   });
 
   it('zeigt nach Ersatzcode eines gesperrten Kontos den Grund ohne Vermerk', async () => {

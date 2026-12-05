@@ -4,6 +4,7 @@ import de.vera.next.identity.AccountAdministration;
 import de.vera.next.identity.internal.Account;
 import de.vera.next.identity.internal.AccountLocking;
 import de.vera.next.identity.internal.AccountRepository;
+import de.vera.next.identity.internal.AccountResets;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
@@ -16,16 +17,43 @@ class MongoAccountAdministration implements AccountAdministration {
 
   private final AccountRepository accounts;
   private final AccountLocking locking;
+  private final AccountResets resets;
 
   /**
    * Creates the administration.
    *
    * @param accounts the accounts
    * @param locking the lock in one transaction
+   * @param resets the reset codes in one transaction
    */
-  MongoAccountAdministration(AccountRepository accounts, AccountLocking locking) {
+  MongoAccountAdministration(
+      AccountRepository accounts, AccountLocking locking, AccountResets resets) {
     this.accounts = accounts;
     this.locking = locking;
+    this.resets = resets;
+  }
+
+  /**
+   * Creates a reset code as the operator.
+   *
+   * @param username the user name
+   * @return the result with the value of the code
+   */
+  @Override
+  public ResetCodeResult createResetCode(String username) {
+    Account account = accounts.findByUsername(username);
+    if (account == null) {
+      return new ResetCodeResult(false, null, null);
+    }
+    AccountResets.Created created = resets.create(account.id(), null, null);
+    return switch (created.outcome()) {
+      case CREATED -> new ResetCodeResult(true, created.code(), created.expiresAt());
+      case NOT_FOUND -> new ResetCodeResult(false, null, null);
+      case TOO_MANY_OPEN -> throw new IllegalStateException("20 reset codes are open");
+      // The operator is no account and may reset the last administrator (FR-014).
+      case ACTOR_NOT_ACTIVE, LAST_ADMINISTRATOR ->
+          throw new IllegalStateException("operator checked as account");
+    };
   }
 
   /**

@@ -119,6 +119,14 @@ export const navigation = {
   toRegistration(ended: boolean): void {
     window.location.assign(ended ? '/konto-anlegen?beendet=1' : '/konto-anlegen');
   },
+  /**
+   * Leaves the application state and opens the start of the reset (003 US2); a full navigation.
+   *
+   * @param ended whether the reset ended because of its deadline or a change of the code
+   */
+  toReset(ended: boolean): void {
+    window.location.assign(ended ? '/zugang-zuruecksetzen?beendet=1' : '/zugang-zuruecksetzen');
+  },
   /** Opens the invitation codes after the first setup (002 US5), with a full navigation. */
   toFirstSetupDone(): void {
     window.location.assign('/verwaltung/einladungen?ersteinrichtung=1');

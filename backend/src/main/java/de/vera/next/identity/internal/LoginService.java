@@ -208,13 +208,16 @@ public class LoginService {
 
   /**
    * Tells whether a login with both factors right must be refused because of the state of the
-   * account (003 FR-007, research R8).
+   * account: locked, or waiting for a reset (003 FR-007, FR-011, research R8).
    *
    * @param account the account, read after the second factor
    * @return the problem code for the answer 403, or null if the login may complete
    */
   public static @Nullable String refusal(Account account) {
-    return account.locked() ? "ACCOUNT_LOCKED" : null;
+    if (account.locked()) {
+      return "ACCOUNT_LOCKED";
+    }
+    return account.status() == AccountStatus.RESET_PENDING ? "RESET_PENDING" : null;
   }
 
   /**
@@ -229,7 +232,13 @@ public class LoginService {
    */
   public void refuse(Account account, SecurityFactor factor, HttpServletRequest request) {
     try {
-      events.require(SecurityEventType.LOGIN_REFUSED_LOCKED, account.id(), factor, request);
+      events.require(
+          account.locked()
+              ? SecurityEventType.LOGIN_REFUSED_LOCKED
+              : SecurityEventType.LOGIN_REFUSED_RESET_PENDING,
+          account.id(),
+          factor,
+          request);
     } finally {
       endSession(request);
     }
@@ -328,6 +337,54 @@ public class LoginService {
     save(
         UsernamePasswordAuthenticationToken.authenticated(
             AccountPrincipal.of(account), null, List.of(factor(Authorities.PASSWORD_FACTOR, now))),
+        request,
+        response);
+  }
+
+  /**
+   * Continues a reset after its new password (003 research R6): new session ID and only the factor
+   * {@code FACTOR_RESET_CODE}, no role, so no check that needs the password factor is met.
+   *
+   * @param account the account waiting for its reset
+   * @param request the request
+   * @param response the response
+   */
+  public void beginReset(
+      Account account, HttpServletRequest request, HttpServletResponse response) {
+    Instant now = clock.instant();
+    HttpSession session = newSessionId(request);
+    LoginSession.passwordAccepted(
+        session, now, accountKey(account.username()), LoginThrottle.UNKNOWN_DEVICE);
+    LoginSession.client(session, request);
+    save(
+        UsernamePasswordAuthenticationToken.authenticated(
+            AccountPrincipal.of(account),
+            null,
+            List.of(factor(Authorities.RESET_CODE_FACTOR, now))),
+        request,
+        response);
+  }
+
+  /**
+   * Logs the account in after a completed reset, with its new password and passkey (003 FR-013).
+   *
+   * @param account the account, active again
+   * @param request the request
+   * @param response the response
+   */
+  public void completeReset(
+      Account account, HttpServletRequest request, HttpServletResponse response) {
+    Instant now = clock.instant();
+    List<GrantedAuthority> authorities = new ArrayList<>();
+    for (AccountRole role : account.effectiveRoles()) {
+      authorities.add(new SimpleGrantedAuthority(role.authority()));
+    }
+    authorities.add(factor(Authorities.PASSWORD_FACTOR, now));
+    complete(
+        account,
+        UsernamePasswordAuthenticationToken.authenticated(
+            AccountPrincipal.of(account), null, authorities),
+        SecurityFactor.PASSKEY,
         request,
         response);
   }

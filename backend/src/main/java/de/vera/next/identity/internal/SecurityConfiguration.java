@@ -2,6 +2,7 @@ package de.vera.next.identity.internal;
 
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.internal.webauthn.PasskeyRemoval;
+import de.vera.next.identity.internal.webauthn.PasskeyStore;
 import de.vera.next.identity.internal.webauthn.SessionPasskeyCeremonies;
 import de.vera.next.shared.Authorities;
 import jakarta.servlet.Filter;
@@ -21,6 +22,7 @@ import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.authorization.EnableMultiFactorAuthentication;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
@@ -84,13 +86,17 @@ class SecurityConfiguration {
    * @param properties the origin of the instance
    * @param userEntities WebAuthn user entities
    * @param credentials registered passkeys
+   * @param passkeys the provisional passkeys of a reset
+   * @param accounts the accounts
    * @return the relying party operations
    */
   @Bean
   WebAuthnRelyingPartyOperations relyingParty(
       IdentityProperties properties,
       PublicKeyCredentialUserEntityRepository userEntities,
-      UserCredentialRepository credentials) {
+      UserCredentialRepository credentials,
+      PasskeyStore passkeys,
+      AccountRepository accounts) {
     Webauthn4JRelyingPartyOperations operations =
         new Webauthn4JRelyingPartyOperations(
             userEntities,
@@ -102,12 +108,21 @@ class SecurityConfiguration {
             Set.of(properties.origin()));
     operations.setCustomizeRequestOptions(
         options -> options.userVerification(UserVerificationRequirement.REQUIRED));
-    operations.setCustomizeCreationOptions(options ->
-        options.authenticatorSelection(
-            AuthenticatorSelectionCriteria.builder()
-                .residentKey(ResidentKeyRequirement.REQUIRED)
-                .userVerification(UserVerificationRequirement.REQUIRED)
-                .build()));
+    operations.setCustomizeCreationOptions(options -> {
+      options.authenticatorSelection(
+          AuthenticatorSelectionCriteria.builder()
+              .residentKey(ResidentKeyRequirement.REQUIRED)
+              .userVerification(UserVerificationRequirement.REQUIRED)
+              .build());
+      // During a reset the old passkeys are replaced: only the new ones are excluded, so an
+      // authenticator that still holds an old one can register (003 research R6).
+      AccountPrincipal principal =
+          LoginSteps.principal(SecurityContextHolder.getContext().getAuthentication());
+      Account account = principal == null ? null : accounts.findById(principal.id());
+      if (account != null && account.status() == AccountStatus.RESET_PENDING) {
+        options.excludeCredentials(passkeys.pendingDescriptors(account.webAuthnUserHandle()));
+      }
+    });
     return operations;
   }
 

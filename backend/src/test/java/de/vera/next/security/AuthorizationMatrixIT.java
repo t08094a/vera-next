@@ -148,13 +148,6 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   private static final Set<Step> ENROLLMENT =
       EnumSet.of(Step.PASSKEY_ENROLLMENT, Step.REGISTRATION_PASSKEY, Step.RESET_PASSKEY);
 
-  /**
-   * Operations of 003 whose controllers follow in later phases (tasks.md US1 to US4); their hostile
-   * bodies cannot be rejected before. Each phase removes its entries.
-   */
-  private static final Set<String> NOT_YET_IMPLEMENTED =
-      Set.of("redeemResetCode", "setResetPassword");
-
   /** An invented ID of an account or code. */
   private static final String SOME_ID = "6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11";
 
@@ -772,7 +765,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
                   .filter(java.util.Objects::nonNull)
                   .findFirst()
                   .orElse(null);
-      if (browser == null || NOT_YET_IMPLEMENTED.contains(operation.name())) {
+      if (browser == null) {
         continue;
       }
       for (String body : hostile(operation.body())) {

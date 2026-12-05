@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { ApiProblem, apiRequest, navigation } from '../../shared/api/client';
 import { useSession, type AuthState } from '../../app/SessionContext';
+import { ResetDeadline } from '../reset/ResetDeadline';
 import { NO_PASSKEY_SUPPORT, PASSKEY_FAILED } from './messages';
 import { PasskeyError, registerPasskey, supportsPasskeys } from './webauthn';
 
@@ -47,6 +48,7 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
   );
   const [sending, setSending] = useState(false);
   const [registered, setRegistered] = useState(false);
+  const resetting = state?.step === 'RESET_PASSKEY';
 
   /**
    * Registers the passkey, once, and fetches the recovery codes. If only the fetch fails, a new
@@ -104,6 +106,11 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
         navigation.toRegistration(true);
         return;
       }
+      if (error instanceof ApiProblem && error.code === 'RESET_EXPIRED') {
+        // The reset ended meanwhile (003 FR-013); start again with the code.
+        navigation.toReset(true);
+        return;
+      }
       setMessage(COMPLETION_FAILED);
     } finally {
       setSending(false);
@@ -125,6 +132,15 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
           Ein Passkey ist Ihr zweiter Faktor. Sie bestätigen ihn mit PIN, Fingerabdruck oder
           Gesichtserkennung. Ein zweiter Passkey auf einem anderen Gerät wird empfohlen.
         </p>
+        {resetting && (
+          <>
+            <p>
+              Ihre alten Passkeys und Ersatzcodes werden mit dem Abschluss entfernt; bis dahin
+              gelten weder alte noch neue Faktoren.
+            </p>
+            <ResetDeadline deadline={state.resetExpiresAt} />
+          </>
+        )}
         {message !== undefined && <p role="alert">{message}</p>}
         <label>
           Name des Passkeys

@@ -23,6 +23,7 @@ import org.springframework.security.web.webauthn.api.Bytes;
 import org.springframework.security.web.webauthn.api.CredentialRecord;
 import org.springframework.security.web.webauthn.api.ImmutableCredentialRecord;
 import org.springframework.security.web.webauthn.api.ImmutablePublicKeyCose;
+import org.springframework.security.web.webauthn.api.PublicKeyCredentialDescriptor;
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialType;
 import org.springframework.security.web.webauthn.management.UserCredentialRepository;
 import org.springframework.stereotype.Component;
@@ -116,6 +117,12 @@ public class PasskeyStore implements UserCredentialRepository {
         // A passkey of a running account creation ends with it (002 data-model.md:
         // passkeys.pendingUntil).
         document.append("pendingUntil", Date.from(account.registrationExpiresAt()));
+      } else if (account != null
+          && account.status() == AccountStatus.RESET_PENDING
+          && account.reset() != null) {
+        // A passkey of a running reset counts only after its completion and ends with the reset
+        // (003 data-model.md: passkeys.pendingUntil, research R6).
+        document.append("pendingUntil", Date.from(account.reset().expiresAt()));
       }
     }
     mongo.save(document, COLLECTION);
@@ -131,7 +138,9 @@ public class PasskeyStore implements UserCredentialRepository {
   public @Nullable CredentialRecord findByCredentialId(Bytes credentialId) {
     Document document =
         mongo.findById(credentialId.toBase64UrlString(), Document.class, COLLECTION);
-    return document == null ? null : record(document);
+    // A passkey of a running account creation or reset is never valid for a login (003
+    // data-model.md: passkeys).
+    return document == null || document.containsKey("pendingUntil") ? null : record(document);
   }
 
   /**
@@ -149,6 +158,31 @@ public class PasskeyStore implements UserCredentialRepository {
             COLLECTION)
         .stream()
         .map(PasskeyStore::record)
+        .toList();
+  }
+
+  /**
+   * Lists the passkeys of a running account creation or reset as excluded credentials (003 research
+   * R6): during a reset the old passkeys are replaced, so an authenticator that still holds one
+   * must not be refused.
+   *
+   * @param userHandle the WebAuthn user handle
+   * @return the descriptors of the provisional passkeys
+   */
+  public List<PublicKeyCredentialDescriptor> pendingDescriptors(byte[] userHandle) {
+    return mongo
+        .find(
+            Query.query(
+                where("userHandle").is(new Binary(userHandle)).and("pendingUntil").exists(true)),
+            Document.class,
+            COLLECTION)
+        .stream()
+        .map(PasskeyStore::record)
+        .map(record ->
+            PublicKeyCredentialDescriptor.builder()
+                .id(record.getCredentialId())
+                .transports(record.getTransports())
+                .build())
         .toList();
   }
 

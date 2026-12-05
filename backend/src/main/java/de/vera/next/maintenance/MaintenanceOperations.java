@@ -118,7 +118,29 @@ public class MaintenanceOperations {
         yield "Rolle Administrator entzogen.";
       }
       case LOCK -> lock(command);
+      case RESET_CODE -> resetCode(command);
     };
+  }
+
+  /**
+   * Creates a reset code as the operator (003 FR-014, research R12). The value is only in the
+   * answer printed on the console of the tool, never logged.
+   *
+   * @param command the command
+   * @return the summary with the code
+   * @throws IllegalStateException if no approved account has the user name
+   */
+  private String resetCode(MaintenanceCommand command) {
+    AccountAdministration.ResetCodeResult result = administration.createResetCode(user(command));
+    LOG.info("maintenance_reset_code created={}", result.created());
+    if (!result.created()) {
+      throw new IllegalStateException("Kein freigeschaltetes Konto mit dieser Kennung.");
+    }
+    return "Rücksetzcode (gültig bis "
+        + result.expiresAt()
+        + ", wird nur jetzt angezeigt; zusammen mit der Benutzerkennung persönlich oder"
+        + " telefonisch übergeben): "
+        + result.code();
   }
 
   /**

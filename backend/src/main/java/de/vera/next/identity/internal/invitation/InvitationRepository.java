@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.bson.Document;
 import org.bson.types.Binary;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Sort;
@@ -47,6 +48,9 @@ public class InvitationRepository implements SmartLifecycle {
 
   /** Counter document of the open invitation codes (002 data-model.md: invitation_counter). */
   static final String OPEN_COUNTER = "open";
+
+  /** ID of the counter document of open reset codes (003 data-model.md: invitation_counter). */
+  static final String OPEN_RESETS_COUNTER = "open_resets";
 
   /** Attempts of a transaction that conflicts with a concurrent one. */
   private static final int MAX_ATTEMPTS = 5;
@@ -449,6 +453,8 @@ public class InvitationRepository implements SmartLifecycle {
               Query.query(
                   where("status")
                       .is(InvitationStatus.OPEN.name())
+                      .and("kind")
+                      .ne(InvitationKind.RESET.name())
                       .and("expiresAt")
                       .lte(Date.from(now))),
               ended(InvitationStatus.EXPIRED, now),
@@ -460,6 +466,127 @@ public class InvitationRepository implements SmartLifecycle {
       }
       expired.add(document.get("_id", UUID.class));
     }
+  }
+
+  /**
+   * Increases the counter document {@code open_resets} inside the running transaction, so
+   * concurrent changes of open reset codes conflict (003 data-model.md: invitation_counter).
+   */
+  public void lockOpenResets() {
+    lock(OPEN_RESETS_COUNTER);
+  }
+
+  /**
+   * Counts the open, not expired reset codes of the instance (003 FR-010).
+   *
+   * @param now the current time
+   * @return the number
+   */
+  public long countOpenResets(Instant now) {
+    return mongo.count(
+        Query.query(
+            where("kind")
+                .is(InvitationKind.RESET.name())
+                .and("status")
+                .is(InvitationStatus.OPEN.name())
+                .and("expiresAt")
+                .gt(Date.from(now))),
+        COLLECTION);
+  }
+
+  /**
+   * Stores a new reset code inside the running transaction.
+   *
+   * @param invitation the reset code
+   * @param codeHash the keyed hash of its value
+   */
+  public void insertReset(Invitation invitation, byte[] codeHash) {
+    mongo.insert(document(invitation, codeHash), COLLECTION);
+  }
+
+  /**
+   * Replaces the open reset code of an account inside the running transaction: status {@code
+   * REPLACED} with time and retention (003 FR-010, data-model.md: invitations).
+   *
+   * @param accountId the account
+   * @param now the current time
+   * @return the replaced code, or empty if none was open
+   */
+  public Optional<Invitation> replaceOpenReset(UserId accountId, Instant now) {
+    Document document =
+        mongo.findAndModify(
+            openResetOf(accountId),
+            ended(InvitationStatus.REPLACED, now).set("replacedAt", Date.from(now)),
+            FindAndModifyOptions.options().returnNew(true),
+            Document.class,
+            COLLECTION);
+    return Optional.ofNullable(document).map(InvitationRepository::invitation);
+  }
+
+  /**
+   * Revokes the current reset code of an account inside the running transaction: an open code
+   * becomes {@code REVOKED}; an expired one stays as it is (003 FR-010, data-model.md:
+   * invitations).
+   *
+   * @param accountId the account
+   * @param by the administrator, or null for the operator
+   * @param now the current time
+   * @return the revoked or expired code, or empty if there is none
+   */
+  public Optional<Invitation> revokeCurrentReset(
+      UserId accountId, @Nullable UserId by, Instant now) {
+    Update update = ended(InvitationStatus.REVOKED, now).set("revokedAt", Date.from(now));
+    if (by != null) {
+      update.set("revokedBy", by.value());
+    }
+    Document revoked =
+        mongo.findAndModify(
+            openResetOf(accountId),
+            update,
+            FindAndModifyOptions.options().returnNew(true),
+            Document.class,
+            COLLECTION);
+    return revoked == null ? findCurrentReset(accountId) : Optional.of(invitation(revoked));
+  }
+
+  /**
+   * Marks one open reset code whose validity has ended as expired, inside the running transaction
+   * (003 research R4).
+   *
+   * @param now the current time
+   * @return the expired code, or empty if none is due
+   */
+  public Optional<Invitation> expireOneReset(Instant now) {
+    Document document =
+        mongo.findAndModify(
+            Query.query(
+                where("kind")
+                    .is(InvitationKind.RESET.name())
+                    .and("status")
+                    .is(InvitationStatus.OPEN.name())
+                    .and("expiresAt")
+                    .lte(Date.from(now))),
+            ended(InvitationStatus.EXPIRED, now),
+            FindAndModifyOptions.options().returnNew(true),
+            Document.class,
+            COLLECTION);
+    return Optional.ofNullable(document).map(InvitationRepository::invitation);
+  }
+
+  /**
+   * The filter of the open reset code of an account, expired or not.
+   *
+   * @param accountId the account
+   * @return the query
+   */
+  private static Query openResetOf(UserId accountId) {
+    return Query.query(
+        where("accountId")
+            .is(accountId.value())
+            .and("kind")
+            .is(InvitationKind.RESET.name())
+            .and("status")
+            .is(InvitationStatus.OPEN.name()));
   }
 
   /**

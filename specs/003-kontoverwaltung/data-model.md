@@ -27,6 +27,7 @@ Ergänzt [001 data-model.md](../001-mandatsverwaltung/data-model.md) und
 | `reset` | Unterdokument? | nur bei `RESET_PENDING` und laufender Neueinrichtung (research R6) |
 | `reset.pendingPasswordHash` | Text | Argon2id wie `passwordHash`; ersetzt ihn erst beim Abschluss |
 | `reset.expiresAt` | Instant | Einlösen + 60 min (FR-013), bei jeder Anfrage der Neueinrichtung höchstens bis letzte Anfrage + 15 min (002-FR-012); abgelaufen gilt wie nicht vorhanden, der Ablaufjob entfernt es samt vorläufigen Passkeys |
+| `reset.recoveryCodes` | Objekt `{salt, hashes}` wie `recoveryCodes` | neue Ersatzcodes der Neueinrichtung nach dem neuen Passkey; ersetzen die bisherigen erst beim Abschluss, entfallen mit `reset` |
 | `lastLock` | Unterdokument? | `lockedAt`, `unlockedAt` des letzten beendeten Sperrzeitraums; ersetzt beim nächsten Entsperren (FR-017, FR-020) |
 | `unlockNoticePending` | bool? | gesetzt beim Entsperren, entfernt nach Quittung (FR-009, research R9) |
 | `lastResetAt` | Instant? | Abschluss des letzten Zurücksetzens (FR-020) |
@@ -116,7 +117,9 @@ Browser wie Einladungscodes (FR-012, research R5).
 Neueinrichtung gesetzt (= `reset.expiresAt`). Beim Abschluss: Passkeys des Kontos ohne
 `pendingUntil` gelöscht, bei den neuen `pendingUntil` entfernt. Beim Widerruf, Abbruch oder
 Fristablauf: Passkeys mit `pendingUntil` gelöscht (bzw. TTL). Passkeys mit `pendingUntil` sind
-für die Anmeldung nie gültig.
+für die Anmeldung nie gültig. Während einer Neueinrichtung schließen die Registrierungsoptionen
+nur diese vorläufigen Passkeys aus (`excludeCredentials`), nicht die bisherigen, damit ein
+Authenticator, der noch einen alten Passkey hält, den neuen registrieren kann.
 
 ## Sammlung `usage_limits` (Ergänzung, Modul `web`)
 

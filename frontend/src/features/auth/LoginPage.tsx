@@ -46,7 +46,17 @@ export function LoginPage(): React.JSX.Element {
   return (
     <form method="post" onSubmit={(event) => void submit(event)}>
       <h1>Anmelden</h1>
-      {refusalText !== undefined && <p role="alert">{refusalText}</p>}
+      {refusalText !== undefined && (
+        <p role="alert">
+          {refusalText}
+          {refusal === 'RESET_PENDING' && (
+            <>
+              {' '}
+              <Link to="/zugang-zuruecksetzen">Zugang mit Rücksetzcode neu einrichten</Link>
+            </>
+          )}
+        </p>
+      )}
       {failed && <p role="alert">{LOGIN_FAILED}</p>}
       <label>
         Benutzerkennung
@@ -86,6 +96,9 @@ export function LoginPage(): React.JSX.Element {
       </p>
       <p>
         Noch kein Konto? <Link to="/konto-anlegen">Konto mit Einladungscode anlegen</Link>
+      </p>
+      <p>
+        <Link to="/zugang-zuruecksetzen">Zugang verloren? Mit Rücksetzcode neu einrichten</Link>
       </p>
     </form>
   );

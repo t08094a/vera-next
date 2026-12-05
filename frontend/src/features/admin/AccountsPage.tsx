@@ -5,8 +5,10 @@
  * Changes need a renewed login and ask first. The own account is not changeable; an account
  * keeps at least one role. Roles of locked accounts and of accounts waiting for a reset stay
  * unchanged (003 FR-002). Lock, unlock and reset are offered only in the fitting state; locking
- * asks for a reason and then for confirmation (003 US1). Unlock and reset follow with US2 and US3
- * and are shown disabled until then. The server checks the same.
+ * asks for a reason and then for confirmation (003 US1). A reset asks first and then shows the
+ * code exactly once, only in the state of this page, never in storage or the URL; a reset code can
+ * be revoked (003 US2). Unlock follows with US3 and is shown disabled until then. The server
+ * checks the same.
  */
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
@@ -15,7 +17,14 @@ import { SessionEndedError } from '../../shared/api/client';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { formatDateTime } from '../../shared/format/date';
-import { changeRoles, listAccounts, lockAccount, type ManagedAccount } from './adminApi';
+import {
+  changeRoles,
+  createResetCode,
+  listAccounts,
+  lockAccount,
+  revokeResetCode,
+  type ManagedAccount,
+} from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
 
 /** A role of an account. */
@@ -83,6 +92,23 @@ const LOCK_PROBLEMS: Readonly<Record<string, string>> = {
   OWN_ACCOUNT: 'Das eigene Konto kann nicht gesperrt werden.',
 };
 
+/** Messages of a failed reset that replace the general ones. */
+const RESET_PROBLEMS: Readonly<Record<string, string>> = {
+  USAGE_LIMIT_EXCEEDED:
+    'Heute wurden bereits 10 Rücksetzcodes erzeugt. Morgen ist es wieder möglich.',
+  OWN_ACCOUNT: 'Das eigene Konto kann hier nicht zurückgesetzt werden.',
+};
+
+/** A reset code shown once after its creation. */
+interface ShownResetCode {
+  /** User name of the account. */
+  readonly username: string;
+  /** The value of the code. */
+  readonly code: string;
+  /** End of its validity. */
+  readonly expiresAt: string;
+}
+
 /** Labels of the roles, in display order. */
 const ROLES: readonly (readonly [Role, string])[] = [
   ['TRUSTED_PERSON', 'Vertrauensperson'],
@@ -103,6 +129,9 @@ export function AccountsPage(): React.JSX.Element {
   const [locking, setLocking] = useState<ManagedAccount | undefined>(undefined);
   const [lockNote, setLockNote] = useState('');
   const [confirmingLock, setConfirmingLock] = useState(false);
+  const [resetting, setResetting] = useState<ManagedAccount | undefined>(undefined);
+  const [revoking, setRevoking] = useState<ManagedAccount | undefined>(undefined);
+  const [shownCode, setShownCode] = useState<ShownResetCode | undefined>(undefined);
   const lockNoteId = useId();
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
@@ -212,6 +241,84 @@ export function AccountsPage(): React.JSX.Element {
     setReloads((count) => count + 1);
   }
 
+  /**
+   * Handles a failed change of an account.
+   *
+   * @param error the error
+   * @param overrides messages of the action
+   */
+  function failed(error: unknown, overrides: Readonly<Record<string, string>>): void {
+    if (error instanceof SessionEndedError) {
+      return;
+    }
+    if (needsRenewal(error)) {
+      setRenewal('none');
+      void refresh();
+    }
+    setMessage(adminProblemText(error, overrides));
+  }
+
+  /** Creates a reset code for the confirmed account and shows it once. */
+  async function reset(): Promise<void> {
+    const target = resetting;
+    setResetting(undefined);
+    if (target === undefined) {
+      return;
+    }
+    setMessage(undefined);
+    try {
+      const created = await createResetCode(target.id);
+      setShownCode({
+        username: target.username,
+        code: created.code,
+        expiresAt: created.expiresAt,
+      });
+      setMessage(
+        `Für das Konto ${target.username} wurde ein Rücksetzcode erzeugt. Seine Sitzungen sind beendet.`,
+      );
+    } catch (error: unknown) {
+      failed(error, RESET_PROBLEMS);
+    }
+    setReloads((count) => count + 1);
+  }
+
+  /** Revokes the reset code of the confirmed account. */
+  async function revoke(): Promise<void> {
+    const target = revoking;
+    setRevoking(undefined);
+    if (target === undefined) {
+      return;
+    }
+    setMessage(undefined);
+    try {
+      await revokeResetCode(target.id);
+      setMessage(
+        `Der Rücksetzcode von ${target.username} wurde widerrufen. Die bisherigen Faktoren gelten wieder.`,
+      );
+    } catch (error: unknown) {
+      failed(error, {});
+    }
+    setReloads((count) => count + 1);
+  }
+
+  /**
+   * Opens the dialog of an action of a row.
+   *
+   * @param label the label of the action
+   * @param account the account
+   */
+  function act(label: string, account: ManagedAccount): void {
+    setMessage(undefined);
+    if (label === 'Sperren') {
+      setLockNote('');
+      setLocking(account);
+    } else if (label === 'Rücksetzcode widerrufen') {
+      setRevoking(account);
+    } else {
+      setResetting(account);
+    }
+  }
+
   return (
     <section>
       <AdminNav />
@@ -220,7 +327,7 @@ export function AccountsPage(): React.JSX.Element {
       <Renewal
         renewal={renewal}
         until={until}
-        purpose="Vor dem Ändern von Rollen und dem Sperren bitte erneut mit Passwort und Passkey anmelden."
+        purpose="Vor dem Ändern von Rollen, dem Sperren und dem Zurücksetzen bitte erneut mit Passwort und Passkey anmelden."
         onPassword={() => {
           setRenewal('password');
         }}
@@ -291,26 +398,19 @@ export function AccountsPage(): React.JSX.Element {
                             Rollen ändern
                           </button>
                         )}
-                        {stateActions(account).map((label) =>
-                          label === 'Sperren' ? (
-                            <button
-                              key={label}
-                              type="button"
-                              disabled={!renewed}
-                              onClick={() => {
-                                setMessage(undefined);
-                                setLockNote('');
-                                setLocking(account);
-                              }}
-                            >
-                              {label}
-                            </button>
-                          ) : (
-                            <button key={label} type="button" disabled>
-                              {label}
-                            </button>
-                          ),
-                        )}
+                        {stateActions(account).map((label) => (
+                          <button
+                            key={label}
+                            type="button"
+                            // Unlocking follows with US3.
+                            disabled={!renewed || label === 'Entsperren'}
+                            onClick={() => {
+                              act(label, account);
+                            }}
+                          >
+                            {label}
+                          </button>
+                        ))}
                       </>
                     )}
                   </td>
@@ -319,6 +419,70 @@ export function AccountsPage(): React.JSX.Element {
             })}
           </tbody>
         </table>
+      )}
+      {shownCode !== undefined && (
+        <section aria-labelledby="reset-code-title" className="created-code">
+          <h2 id="reset-code-title">Rücksetzcode für {shownCode.username}</h2>
+          <p>
+            <output className="code-display">{shownCode.code}</output>{' '}
+            <button
+              type="button"
+              onClick={() =>
+                void navigator.clipboard.writeText(shownCode.code).catch(() => undefined)
+              }
+            >
+              Kopieren
+            </button>
+          </p>
+          <p>
+            Gültig bis {formatDateTime(shownCode.expiresAt)}. Bitte zusammen mit der Benutzerkennung{' '}
+            {shownCode.username} persönlich oder telefonisch übergeben, nicht per E-Mail. Der Code
+            wird nur jetzt angezeigt.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setShownCode(undefined);
+            }}
+          >
+            Code übergeben, schließen
+          </button>
+        </section>
+      )}
+      {resetting !== undefined && (
+        <ConfirmDialog
+          title={
+            resetting.status === 'RESET_PENDING' ? 'Neuen Rücksetzcode erzeugen' : 'Zurücksetzen'
+          }
+          subject={`Benutzerkennung ${resetting.username}`}
+          consequences={[
+            'Eine Anmeldung mit den bisherigen Faktoren ist sofort nicht mehr möglich; alle Sitzungen des Kontos enden.',
+            'Der Code gilt 24 Stunden. Mit ihm richtet die Person Passwort, Passkey und Ersatzcodes neu ein; Mandate und Rollen bleiben.',
+            ...(resetting.status === 'RESET_PENDING'
+              ? ['Der bisherige Rücksetzcode wird ersetzt und gilt nicht mehr.']
+              : []),
+          ]}
+          confirmLabel="Rücksetzcode erzeugen"
+          onConfirm={() => void reset()}
+          onCancel={() => {
+            setResetting(undefined);
+          }}
+        />
+      )}
+      {revoking !== undefined && (
+        <ConfirmDialog
+          title="Rücksetzcode widerrufen"
+          subject={`Benutzerkennung ${revoking.username}`}
+          consequences={[
+            'Der Rücksetzcode gilt nicht mehr; eine laufende Neueinrichtung endet.',
+            'Danach gelten die bisherigen Faktoren des Kontos wieder.',
+          ]}
+          confirmLabel="Rücksetzcode widerrufen"
+          onConfirm={() => void revoke()}
+          onCancel={() => {
+            setRevoking(undefined);
+          }}
+        />
       )}
       {locking !== undefined && (
         <form method="post" autoComplete="off" onSubmit={askLock}>

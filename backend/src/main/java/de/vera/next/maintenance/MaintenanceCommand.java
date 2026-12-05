@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
  *   admin revoke --user NAME  take the role of an administrator (002 FR-023, emergency path)
  *   lock --user NAME --note TEXT [--confirm-last-administrator]
  *                          lock an account (003 FR-014, research R12)
+ *   reset-code --user NAME reset code for an account (003 FR-014, research R12)
  * </pre>
  *
  * @param kind the command
@@ -61,7 +62,8 @@ public record MaintenanceCommand(
   static final String USAGE =
       "Aufruf: sessions --user BENUTZERKENNUNG | sessions --all | reencrypt | setup-code"
           + " | admin grant --user BENUTZERKENNUNG | admin revoke --user BENUTZERKENNUNG"
-          + " | lock --user BENUTZERKENNUNG --note VERMERK [--confirm-last-administrator]";
+          + " | lock --user BENUTZERKENNUNG --note VERMERK [--confirm-last-administrator]"
+          + " | reset-code --user BENUTZERKENNUNG";
 
   /** Kinds of commands. */
   public enum Kind {
@@ -78,7 +80,9 @@ public record MaintenanceCommand(
     /** Take the role of an administrator. */
     ADMIN_REVOKE,
     /** Lock an account. */
-    LOCK
+    LOCK,
+    /** Create a reset code for an account. */
+    RESET_CODE
   }
 
   /**
@@ -119,6 +123,12 @@ public record MaintenanceCommand(
     if (isLock(args)) {
       return new MaintenanceCommand(
           Kind.LOCK, args.get(2), args.get(LOCK_NOTE), args.size() > LOCK_ARGS);
+    }
+    if (args.size() == SESSIONS_OF_USER_ARGS
+        && args.get(0).equals("reset-code")
+        && args.get(1).equals("--user")
+        && !args.get(2).isBlank()) {
+      return new MaintenanceCommand(Kind.RESET_CODE, args.get(2));
     }
     if (args.size() == SESSIONS_OF_USER_ARGS
         && args.get(0).equals("sessions")

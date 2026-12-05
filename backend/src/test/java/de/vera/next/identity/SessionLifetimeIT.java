@@ -165,7 +165,12 @@ class SessionLifetimeIT extends IdentityIntegrationTest {
     LoginBrowser second = inResetPasskey(locking);
     assertThat(first.step()).isEqualTo("RESET_PASSKEY");
 
-    clock.advance(Duration.ofMinutes(59));
+    // Each request extends the reset by at most 15 minutes, never past the deadline.
+    for (int i = 0; i < 4; i++) {
+      clock.advance(Duration.ofMinutes(14));
+      assertThat(first.step()).isEqualTo("RESET_PASSKEY");
+    }
+    clock.advance(Duration.ofMinutes(3));
     assertThat(first.step()).isEqualTo("RESET_PASSKEY");
     setAccount(locking, new Document("lock", lock()));
     assertThat(second.step()).isEqualTo("ANONYMOUS");

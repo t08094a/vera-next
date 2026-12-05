@@ -1,5 +1,8 @@
 package de.vera.next.identity;
 
+import java.time.Instant;
+import org.jspecify.annotations.Nullable;
+
 /**
  * Administration of accounts by the operator, for the maintenance tool (003 FR-014, research R12,
  * contracts/modules.md). The actor of every event is {@code OPERATOR}; the daily limits of
@@ -32,4 +35,37 @@ public interface AccountAdministration {
    *     then nothing is locked
    */
   LockResult lock(String username, String note, boolean confirmLastAdministrator);
+
+  /**
+   * Result of {@link #createResetCode}.
+   *
+   * @param created whether the code was created; otherwise no approved account has this user name
+   *     or 20 reset codes are open
+   * @param code the value of the code, only if created; never logged
+   * @param expiresAt end of its validity, only if created
+   */
+  record ResetCodeResult(boolean created, @Nullable String code, @Nullable Instant expiresAt) {
+
+    /**
+     * Returns the result without the value of the code.
+     *
+     * @return a description for logs
+     */
+    @Override
+    public String toString() {
+      return "ResetCodeResult[created=" + created + ", expiresAt=" + expiresAt + "]";
+    }
+  }
+
+  /**
+   * Creates a reset code for an account, also for the only administrator (003 FR-014); an open code
+   * of the account is replaced, its sessions end.
+   *
+   * @param username the user name
+   * @return the result with the value of the code
+   * @throws IllegalStateException if 20 reset codes are open
+   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the creation cannot be
+   *     recorded; then nothing is changed
+   */
+  ResetCodeResult createResetCode(String username);
 }

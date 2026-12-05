@@ -38,6 +38,7 @@ public class AuthFlow {
   private final RecoveryCodes recoveryCodes;
   private final SecurityEvents events;
   private final ObjectProvider<RegistrationCompletion> registrations;
+  private final ObjectProvider<ResetCompletion> resets;
   private final Clock clock;
 
   /**
@@ -50,8 +51,10 @@ public class AuthFlow {
    * @param recoveryCodes recovery codes
    * @param events security events
    * @param registrations completion of an account creation, resolved on use (002)
+   * @param resets steps of a running reset, resolved on use (003)
    * @param clock time source
    */
+  @SuppressWarnings("TooManyParameters") // the parts of the login flow
   AuthFlow(
       LoginSteps steps,
       AccountRepository accounts,
@@ -60,8 +63,10 @@ public class AuthFlow {
       RecoveryCodes recoveryCodes,
       SecurityEvents events,
       ObjectProvider<RegistrationCompletion> registrations,
+      ObjectProvider<ResetCompletion> resets,
       Clock clock) {
     this.registrations = registrations;
+    this.resets = resets;
     this.clock = clock;
     this.steps = steps;
     this.accounts = accounts;
@@ -204,8 +209,17 @@ public class AuthFlow {
    */
   public ResponseEntity<Map<String, Object>> issueRecoveryCodes() {
     Account account = currentAccount();
-    Optional<List<String>> codes =
-        account == null ? Optional.empty() : setup.issueRecoveryCodes(account);
+    Optional<List<String>> codes;
+    if (account == null) {
+      codes = Optional.empty();
+    } else if (resetRunning(account)) {
+      // The old codes stay until the reset is completed (003 research R3).
+      codes = resets.getObject().issueRecoveryCodes(account);
+    } else if (account.status() == AccountStatus.RESET_PENDING) {
+      codes = Optional.empty();
+    } else {
+      codes = setup.issueRecoveryCodes(account);
+    }
     if (codes.isEmpty()) {
       return IdentityProblems.answer(HttpStatus.FORBIDDEN, "PASSKEY_MISSING");
     }
@@ -223,6 +237,9 @@ public class AuthFlow {
       HttpServletRequest request, HttpServletResponse response) {
     Account account = currentAccount();
     Authentication passwordStep = current();
+    if (account != null && resetRunning(account)) {
+      return resets.getObject().complete(account, request, response);
+    }
     if (account != null
         && passwordStep != null
         && account.status() == AccountStatus.REGISTERING
@@ -377,6 +394,17 @@ public class AuthFlow {
    */
   private static @Nullable Authentication current() {
     return SecurityContextHolder.getContext().getAuthentication();
+  }
+
+  /**
+   * Tells whether the session runs the reset of the account (003 research R6).
+   *
+   * @param account the account of the session
+   * @return true for an account waiting for its reset in a session with the factor of the reset
+   */
+  private boolean resetRunning(Account account) {
+    return account.status() == AccountStatus.RESET_PENDING
+        && LoginSteps.factors(current()).contains(Authorities.RESET_CODE_FACTOR);
   }
 
   /**

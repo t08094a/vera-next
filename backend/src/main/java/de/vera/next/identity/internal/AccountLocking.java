@@ -187,6 +187,8 @@ public class AccountLocking {
           if (!changed) {
             return Outcome.ALREADY_LOCKED;
           }
+          // A running reset ends with its provisional data (003 FR-013).
+          accounts.clearReset(target);
           // Without the event no lock (FR-016); the note is never part of it.
           events.requireInTransaction(
               SecurityEventType.ACCOUNT_LOCKED,

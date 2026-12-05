@@ -86,4 +86,14 @@ describe('LoginPage', () => {
 
     expect(screen.getByText(/technisch notwendige Cookies/)).toBeVisible();
   });
+
+  it('verweist auf das Zurücksetzen mit Rücksetzcode (003 US2)', async () => {
+    stubServer({ 'GET /api/auth/session': { status: 200, body: { step: 'ANONYMOUS' } } });
+
+    await renderPage(<LoginPage />, 'Anmelden');
+
+    expect(
+      screen.getByRole('link', { name: 'Zugang verloren? Mit Rücksetzcode neu einrichten' }),
+    ).toHaveAttribute('href', '/zugang-zuruecksetzen');
+  });
 });

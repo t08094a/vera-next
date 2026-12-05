@@ -20,23 +20,33 @@ export const CODE_REJECTED =
   'Der Code ist nicht gültig. Bitte prüfen Sie die Eingabe oder wenden Sie sich an Ihren Administrator.';
 
 /**
+ * Describes a waiting time of the code entry, shared with the reset codes (003 FR-012).
+ *
+ * @param error the error
+ * @returns the German message, or `undefined` if the error is no waiting time
+ */
+export function tooManyAttempts(error: unknown): string | undefined {
+  if (!(error instanceof ApiProblem) || error.code !== 'TOO_MANY_ATTEMPTS') {
+    return undefined;
+  }
+  const seconds = error.retryAfterSeconds;
+  const wait =
+    seconds === undefined
+      ? 'einen Moment'
+      : seconds < 120
+        ? `${String(seconds)} Sekunden`
+        : `${String(Math.ceil(seconds / 60))} Minuten`;
+  return `Zu viele Versuche. Bitte warten Sie ${wait} und versuchen Sie es dann erneut.`;
+}
+
+/**
  * Describes a refused entry.
  *
  * @param error the error
  * @returns the German message
  */
 function refusal(error: unknown): string {
-  if (error instanceof ApiProblem && error.code === 'TOO_MANY_ATTEMPTS') {
-    const seconds = error.retryAfterSeconds;
-    const wait =
-      seconds === undefined
-        ? 'einen Moment'
-        : seconds < 120
-          ? `${String(seconds)} Sekunden`
-          : `${String(Math.ceil(seconds / 60))} Minuten`;
-    return `Zu viele Versuche. Bitte warten Sie ${wait} und versuchen Sie es dann erneut.`;
-  }
-  return CODE_REJECTED;
+  return tooManyAttempts(error) ?? CODE_REJECTED;
 }
 
 /**

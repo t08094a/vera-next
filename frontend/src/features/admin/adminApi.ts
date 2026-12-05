@@ -106,3 +106,39 @@ export function lockAccount(id: string, note: string): Promise<ManagedAccount> {
     note,
   });
 }
+
+/** A created reset code; the value is only in this answer (003 FR-010). */
+export interface CreatedResetCode {
+  /** The value of the code. */
+  readonly code: string;
+  /** End of its validity. */
+  readonly expiresAt: string;
+  /** The account, now waiting for its reset. */
+  readonly account: ManagedAccount;
+}
+
+/**
+ * Creates a reset code for another account; an open one is replaced (003 FR-010, FR-011).
+ *
+ * @param id the account ID
+ * @returns the code, its end of validity and the account
+ */
+export function createResetCode(id: string): Promise<CreatedResetCode> {
+  return apiRequest<CreatedResetCode>(
+    'POST',
+    `/api/admin/accounts/${encodeURIComponent(id)}/reset-code`,
+  );
+}
+
+/**
+ * Revokes the reset code of another account; its old factors apply again (003 FR-010).
+ *
+ * @param id the account ID
+ * @returns the account
+ */
+export function revokeResetCode(id: string): Promise<ManagedAccount> {
+  return apiRequest<ManagedAccount>(
+    'POST',
+    `/api/admin/accounts/${encodeURIComponent(id)}/reset-code/revocation`,
+  );
+}

@@ -27,16 +27,20 @@ class AccountAdministrationController {
 
   private final AccountOverviewService overview;
   private final AccountLockService locks;
+  private final ResetCodeService resetCodes;
 
   /**
    * Creates the controller.
    *
    * @param overview the overview of accounts
    * @param locks the locking of accounts
+   * @param resetCodes the reset codes
    */
-  AccountAdministrationController(AccountOverviewService overview, AccountLockService locks) {
+  AccountAdministrationController(
+      AccountOverviewService overview, AccountLockService locks, ResetCodeService resetCodes) {
     this.overview = overview;
     this.locks = locks;
+    this.resetCodes = resetCodes;
   }
 
   /**
@@ -63,6 +67,30 @@ class AccountAdministrationController {
       @Valid @RequestBody LockRequest body,
       HttpServletRequest request) {
     return locks.lock(accountId, body.note(), request);
+  }
+
+  /**
+   * {@code createResetCode}: creates a reset code for another account (FR-010, FR-011).
+   *
+   * @param accountId the account
+   * @param request the request
+   * @return 201 with the code, or a problem
+   */
+  @PostMapping("/{accountId}/reset-code")
+  ResponseEntity<?> createResetCode(@PathVariable UUID accountId, HttpServletRequest request) {
+    return resetCodes.create(accountId, request);
+  }
+
+  /**
+   * {@code revokeResetCode}: revokes the open or expired reset code of another account (FR-010).
+   *
+   * @param accountId the account
+   * @param request the request
+   * @return 200 with the account, or a problem
+   */
+  @PostMapping("/{accountId}/reset-code/revocation")
+  ResponseEntity<?> revokeResetCode(@PathVariable UUID accountId, HttpServletRequest request) {
+    return resetCodes.revoke(accountId, request);
   }
 
   /**

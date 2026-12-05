@@ -276,6 +276,106 @@ describe('AccountsPage', () => {
     );
   });
 
+  it('setzt nach Nachfrage zurück und zeigt den Code genau einmal', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'POST /api/admin/accounts/id-vp/reset-code': {
+        status: 201,
+        body: { code: 'K7QM-4XHT-9WRP', expiresAt: '2099-01-02T09:00:00Z', account: ACCOUNTS[1] },
+      },
+    });
+    const urlBefore = window.location.href;
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    await userEvent.click(
+      within(await row('vp-abcdefgh')).getByRole('button', { name: 'Zurücksetzen' }),
+    );
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(/vp-abcdefgh/)).toBeVisible();
+    expect(
+      within(dialog).getByText(/bisherigen Faktoren ist sofort nicht mehr möglich/),
+    ).toBeVisible();
+    expect(within(dialog).getByText(/24 Stunden/)).toBeVisible();
+    expect(requests.some((r) => r.call.endsWith('/reset-code'))).toBe(false);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rücksetzcode erzeugen' }));
+
+    const shown = await screen.findByRole('region', { name: 'Rücksetzcode für vp-abcdefgh' });
+    expect(within(shown).getByText('K7QM-4XHT-9WRP', { selector: 'output' })).toBeVisible();
+    expect(within(shown).getByText(/persönlich oder telefonisch/)).toBeVisible();
+    expect(within(shown).getByText(/Benutzerkennung vp-abcdefgh/)).toBeVisible();
+    await userEvent.click(within(shown).getByRole('button', { name: 'Kopieren' }));
+    expect(writeText).toHaveBeenCalledWith('K7QM-4XHT-9WRP');
+    expect(JSON.stringify(Object.entries(localStorage))).not.toContain('K7QM');
+    expect(JSON.stringify(Object.entries(sessionStorage))).not.toContain('K7QM');
+    expect(window.location.href).toBe(urlBefore);
+    expect(window.location.href).not.toContain('K7QM');
+
+    await userEvent.click(within(shown).getByRole('button', { name: 'Code übergeben, schließen' }));
+    expect(screen.queryByText('K7QM-4XHT-9WRP')).toBeNull();
+  });
+
+  it('erzeugt bei ausstehendem Zurücksetzen einen neuen Code, der den alten ersetzt', async () => {
+    stubServer(server('2099-01-01T09:05:00Z'));
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    await userEvent.click(
+      within(await row('vp-zuruecksetzen')).getByRole('button', {
+        name: 'Neuen Rücksetzcode erzeugen',
+      }),
+    );
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(/bisherige Rücksetzcode wird ersetzt/)).toBeVisible();
+  });
+
+  it('widerruft nach Nachfrage; danach gelten die bisherigen Faktoren', async () => {
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'POST /api/admin/accounts/id-reset/reset-code/revocation': { status: 200, body: ACCOUNTS[3] },
+    });
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    await userEvent.click(
+      within(await row('vp-zuruecksetzen')).getByRole('button', {
+        name: 'Rücksetzcode widerrufen',
+      }),
+    );
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(/bisherigen Faktoren des Kontos wieder/)).toBeVisible();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rücksetzcode widerrufen' }));
+
+    await waitFor(() => {
+      expect(requests.map((r) => r.call)).toContain(
+        'POST /api/admin/accounts/id-reset/reset-code/revocation',
+      );
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('wurde widerrufen');
+  });
+
+  it('meldet zu viele offene Rücksetzcodes verständlich', async () => {
+    stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'POST /api/admin/accounts/id-vp/reset-code': {
+        status: 409,
+        body: { status: 409, code: 'TOO_MANY_OPEN_RESET_CODES' },
+      },
+    });
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    await userEvent.click(
+      within(await row('vp-abcdefgh')).getByRole('button', { name: 'Zurücksetzen' }),
+    );
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Rücksetzcode erzeugen',
+      }),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent('20 offene Rücksetzcodes');
+  });
+
   it('behandelt eine abgelaufene erneute Anmeldung wie keine', async () => {
     stubServer(server('2000-01-01T00:00:00Z'));
 
