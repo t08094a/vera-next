@@ -246,7 +246,7 @@ Vor dem Produktivbetrieb (P-06) müssen „Betrieb“ nachgewiesen, „Auslegung
 | 11.4.2 | 2 | erfüllt | Argon2id, 19 MiB, 2 Durchläufe (`PasswordHashing`, research R4) |
 | 11.4.3 | 2 | erfüllt | SHA-256; Signaturen der Passkeys durch webauthn4j |
 | 11.4.4 | 2 | n. z. | keine Schlüssel aus Passwörtern |
-| 11.5.1 | 2 | erfüllt | `SecureRandom`, mindestens 128 Bit (`SessionLifetimeIT.randomValuesHaveEnoughBits`) |
+| 11.5.1 | 2 | erfüllt | `SecureRandom`, mindestens 128 Bit (`SessionLifetimeIT.randomValuesHaveEnoughBits`); Einladungs-, Einrichtungs- und Rücksetzcodes aus 002 und 003 haben etwa 59 Bit, Auslegung offen in 003 asvs-level2.md Abschnitt D |
 | 11.6.1 | 2 | erfüllt | Schlüsselerzeugung durch Tink; Signaturprüfung der Passkeys mit den Verfahren von WebAuthn |
 | 12.1.1 | 1 | Betrieb | TLS 1.2/1.3 am Load Balancer (P-09) |
 | 12.1.2 | 2 | Betrieb | empfohlene Cipher Suites am Load Balancer (P-09) |
