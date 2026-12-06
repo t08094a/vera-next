@@ -15,6 +15,7 @@ import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
+import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;
 import de.vera.next.shared.UserId;
@@ -57,9 +58,10 @@ public class MandateService {
 
   /**
    * Attempts of a creation. Concurrent creations of the same person conflict on the usage counter
-   * or the unique index; MongoDB then aborts one transaction, which is repeated.
+   * or the unique index; MongoDB then aborts one transaction, which is repeated after a short
+   * random pause ({@link TransactionRetries}).
    */
-  private static final int MAX_ATTEMPTS = 3;
+  private static final int MAX_ATTEMPTS = 5;
 
   /** Format of a mandate ID: 128 bits in Base64url without padding. */
   private static final Pattern MANDATE_ID = Pattern.compile("[A-Za-z0-9_-]{22}");
@@ -189,6 +191,7 @@ public class MandateService {
         if (attempt == MAX_ATTEMPTS) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
     recordRead(owner, created.id());
@@ -304,6 +307,7 @@ public class MandateService {
         if (attempt == MAX_ATTEMPTS) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
     recordRead(owner, id);
@@ -580,6 +584,7 @@ public class MandateService {
         if (attempt == MAX_ATTEMPTS) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
   }
@@ -750,6 +755,7 @@ public class MandateService {
         if (attempt == MAX_ATTEMPTS) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
     return updated;

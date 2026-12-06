@@ -5,6 +5,7 @@ import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.internal.invitation.Invitation;
 import de.vera.next.identity.internal.invitation.InvitationCodes;
 import de.vera.next.identity.internal.invitation.InvitationRepository;
+import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -338,6 +339,7 @@ public class AccountResets {
         if (tried >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(tried);
       }
     }
   }
