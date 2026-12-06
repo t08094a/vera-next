@@ -19,7 +19,7 @@ zuerst ausgeführt und erst danach bewertet.
 | # | Bedrohung | Umsetzung (geprüft im Code) | Nachweis | Bewertung |
 |---|-----------|-----------------------------|----------|-----------|
 | T-K1 | Gesperrtes Konto arbeitet weiter | `SessionPolicyFilter` liest Status und Sperre je Anfrage; `AccountLocking` beendet Sitzungen und vergisst Geräte | `SessionLifetimeIT.lockedAccountEndsSessions`, `AccountLockIT.locksAfterRenewal` | erfüllt |
-| T-K2 | Kontoübernahme durch Administrator | erneute Anmeldung, 10 Codes je Tag, Ereignisse mit Akteur, Verlauf für die Person | `ResetCodeIT`, `AccountUnlockIT.showsAccessHistory` | Restrisiko R-16, **Akzeptanz offen** |
+| T-K2 | Kontoübernahme durch Administrator | erneute Anmeldung, 10 Codes je Tag, Ereignisse mit Akteur, Verlauf für die Person | `ResetCodeIT`, `AccountUnlockIT.showsAccessHistory` | Restrisiko R-16, akzeptiert (entschieden 2026-12-06) |
 | T-K3 | Abgefangener Rücksetzcode | Benutzerkennung nötig, 24 h, einmalig, Widerruf, Ersetzen; gesperrte Konten lösen nicht ein | `ResetIT.rejectsInvalidCombinations` (einschließlich gesperrtem Konto), `ResetCodeIT.replacesOpenCode`, `ResetCodeIT.revokesOpenCode` | erfüllt |
 | T-K4 | Raten von Rücksetzcodes | 59 Bit; Wartezeit je Browser und Obergrenze gemeinsam mit Einladungscodes | `ResetThrottleIT.sharesWaitingTime`, `ResetThrottleIT.sharesInstanceLimit`; Rechnung SC-003: 876.000 × 40 / 31¹² ≈ 4,5 · 10⁻¹¹ | erfüllt |
 | T-K5 | Aufzählen von Konten | eine Antwort `RESET_REJECTED`; HMAC und Kontosuche in jedem Fall; Grund der Abweisung erst nach beiden Faktoren | `ResetIT.alwaysHashesAndLooksUp`, `LockedLoginIT.wrongFactorsNeutral`, `ResetPendingLoginIT.wrongFactorNeutral` | erfüllt; Zeitverhalten nur strukturell geprüft (gleiche Aufrufe), nicht gemessen |
@@ -66,10 +66,9 @@ Vermerk in der Oberfläche).
 
 | Punkt | Wo | Wer |
 |-------|----|-----|
-| Akzeptanz des Restrisikos R-16 (Kontoübernahme durch Administrator) | docs/risk-acceptance.md | Geschäftsführer |
+| Unterschrift zu R-16 (entschieden 2026-12-06: akzeptiert) | docs/risk-acceptance.md | Geschäftsführer |
 | Freigegebener Text der Datenschutzhinweise zum Zurücksetzen | P-16, `frontend/src/features/reset/privacyNoticeReset.md` | Verantwortlicher |
 | Abgleich der ASVS-Nummern gegen ASVS 5.0.0 bestätigen (am 2026-12-06 vorbereitet) | asvs-level2.md Abschnitt C | Prüfer |
-| Auslegung zu ASVS 11.5.1 mittragen oder Codes verlängern (Rücksetz-, Einladungs- und Einrichtungscodes mit etwa 59 statt 128 Bit) | asvs-level2.md Abschnitt D | Geschäftsführer |
 
 ## Bewertung
 

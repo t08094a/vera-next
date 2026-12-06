@@ -52,6 +52,9 @@ Inhaltlich bestätigt am 2026-11-28.
 - 6.4.1 verlangt eine „kurze“ Gültigkeit des Startpassworts; festgelegt sind 7 Tage.
 - 11.4.1: SHA-1 wird nur verwendet, weil der Passwortprüfdienst es vorgibt.
 - 7.1.2: Die Zahl gleichzeitiger Sitzungen ist unbegrenzt (dokumentiert, sichtbar, beendbar).
+- 11.5.1 (ergänzt 2026-12-06, Features 002 und 003): Einladungs-, Einrichtungs- und
+  Rücksetzcodes haben etwa 59 statt 128 Bit, damit sie sich vorlesen lassen; ausgeglichen durch
+  Wartezeiten, Obergrenze, kurze Gültigkeit und HMAC (003 asvs-level2.md Abschnitt D).
 
 ## Entscheidungen zu den früheren Punkten F1–F7
 
@@ -246,7 +249,7 @@ Vor dem Produktivbetrieb (P-06) müssen „Betrieb“ nachgewiesen, „Auslegung
 | 11.4.2 | 2 | erfüllt | Argon2id, 19 MiB, 2 Durchläufe (`PasswordHashing`, research R4) |
 | 11.4.3 | 2 | erfüllt | SHA-256; Signaturen der Passkeys durch webauthn4j |
 | 11.4.4 | 2 | n. z. | keine Schlüssel aus Passwörtern |
-| 11.5.1 | 2 | erfüllt | `SecureRandom`, mindestens 128 Bit (`SessionLifetimeIT.randomValuesHaveEnoughBits`); Einladungs-, Einrichtungs- und Rücksetzcodes aus 002 und 003 haben etwa 59 Bit, Auslegung offen in 003 asvs-level2.md Abschnitt D |
+| 11.5.1 | 2 | erfüllt | `SecureRandom`, mindestens 128 Bit (`SessionLifetimeIT.randomValuesHaveEnoughBits`); Einladungs-, Einrichtungs- und Rücksetzcodes aus 002 und 003 haben etwa 59 Bit (Auslegung D) |
 | 11.6.1 | 2 | erfüllt | Schlüsselerzeugung durch Tink; Signaturprüfung der Passkeys mit den Verfahren von WebAuthn |
 | 12.1.1 | 1 | Betrieb | TLS 1.2/1.3 am Load Balancer (P-09) |
 | 12.1.2 | 2 | Betrieb | empfohlene Cipher Suites am Load Balancer (P-09) |
