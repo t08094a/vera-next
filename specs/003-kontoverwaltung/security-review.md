@@ -5,7 +5,7 @@
 `FACTOR_RESET_CODE`, neue Anmeldeschritte `RESET_PASSWORD` und `RESET_PASSKEY`) · **Grundlage**:
 [plan.md §Threat Model](plan.md), [checklists/security.md](checklists/security.md),
 [asvs-level2.md](asvs-level2.md) · **Durchgeführt**: vom Assistenten bei der Umsetzung (tasks.md
-T065); die Bestätigung durch einen menschlichen Prüfer steht aus.
+T065); von einem menschlichen Prüfer bestätigt am 2026-12-06.
 
 ## Vorgehen
 
@@ -69,8 +69,6 @@ Vermerk in der Oberfläche).
 | Akzeptanz des Restrisikos R-16 (Kontoübernahme durch Administrator) | docs/risk-acceptance.md | Geschäftsführer |
 | Freigegebener Text der Datenschutzhinweise zum Zurücksetzen | P-16, `frontend/src/features/reset/privacyNoticeReset.md` | Verantwortlicher |
 | ASVS-Nummern gegen ASVS 5.0.0 bestätigen | asvs-level2.md | Prüfer |
-| E2E-Tests `us15` und `us16` in der CI grün | CI | – |
-| Bestätigung dieser Prüfung durch einen menschlichen Prüfer | diese Datei | Prüfer |
 
 ## Bewertung
 
