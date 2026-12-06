@@ -6,7 +6,7 @@
 **Umfang**: Nur die Kapitel, die 003 berührt. Alles, was 003 unverändert aus 001 und 002
 übernimmt, bleibt mit den dortigen Nachweisen abgedeckt (FR-018). Die Nummern sind am 2026-12-06
 gegen ASVS 5.0.0 abgeglichen (Abschnitt C); den Nachweis liefern Tests und Dokumente. Eine
-Auslegung braucht noch eine Entscheidung (Abschnitt D).
+Auslegung ist entschieden (Abschnitt D).
 
 ## A. Beim Abgleich gefundene Lücken des Entwurfs (eingearbeitet)
 
@@ -88,7 +88,7 @@ Auslegung beziehen. Klassen ohne Paket wie in Abschnitt B.
 | 8.3.1 | 1 | erfüllt | Prüfung nur im Backend (`security/AuthorizationMatrixIT`) |
 | 8.3.2 | 3 | erfüllt, über Stufe 2 hinaus | Status und Sperre je Anfrage gelesen (`SessionLifetimeIT.lockedAccountEndsSessions`) |
 | 11.4.1 | 1 | erfüllt | HMAC-SHA-256 wie 002 (`InvitationCodesTest`) |
-| 11.5.1 | 2 | **Auslegung, Entscheidung offen** | Rücksetzcode mit `SecureRandom`, aber nur etwa 59 Bit (Abschnitt D) |
+| 11.5.1 | 2 | Auslegung | Rücksetzcode mit `SecureRandom`, aber nur etwa 59 Bit (Abschnitt D, mitgetragen 2026-12-06) |
 | 14.1.1 | 2 | erfüllt | neue Felder und Codeart im Sicherheitsinventar (docs/operations/security-inventory.md) |
 | 14.2.4 | 2 | erfüllt | Vermerk beim Entsperren gelöscht, Fristen für Codes und Ereignisse (`AccountUnlockIT.unlocksAfterRenewal`, `ResetCodeIT.expiresAndRevokesExpired`) |
 | 14.2.6 | 3 | erfüllt, über Stufe 2 hinaus | Übersicht ohne Faktoren und Mandate (`AccountOverviewIT.containsNoFactorsOrMandates`) |
@@ -97,7 +97,9 @@ Auslegung beziehen. Klassen ohne Paket wie in Abschnitt B.
 | 16.3.2 | 2 | erfüllt | abgewiesene Verwaltungsvorgänge als `ACCESS_DENIED` (`AccountLockIT.refusesOwnUnknownAndLocked`) |
 | 16.3.3 | 2 | erfüllt | jeder Vorgang nur mit Ereignis (`AccountLockIT.noLockWithoutEvent`, `AccountUnlockIT.noUnlockWithoutEvent`, `ResetCodeIT.noCodeWithoutEvent`); Betreiber als Akteur `OPERATOR` (`maintenance/MaintenanceIT.unlocksAccounts`) |
 
-## D. Auslegung, Entscheidung offen
+## D. Auslegung (entschieden 2026-12-06)
+
+Die Auslegung wird mitgetragen; die Codes bleiben bei zwölf Zeichen.
 
 **11.5.1 (Stufe 2)** verlangt für alle nicht erratbaren Zufallswerte mindestens 128 Bit. Der
 Rücksetzcode hat wie der Einladungscode aus 002 zwölf Zeichen aus 31 (etwa 59 Bit, 002 research
@@ -109,12 +111,13 @@ Einmalcodes mindestens 20 Bit).
 
 Dieselbe Frage betrifft die Einladungs- und Einrichtungscodes aus 002: Dort ist 11.5.1 nicht
 abgeglichen, und 001 asvs-level2.md Abschnitt F führt 11.5.1 als erfüllt, weil 002 damals noch
-nicht bestand. Zu entscheiden ist, ob diese Auslegung wie die Auslegungen in 001 Abschnitt D
-mitgetragen wird oder ob die Codes länger werden (mindestens 26 Zeichen aus 31 für 128 Bit).
+nicht bestand. Die Auslegung gilt deshalb für alle drei Codearten; sie steht auch in 001
+Abschnitt D. Verworfen wurde die Alternative, die Codes zu verlängern (mindestens 26 Zeichen aus
+31 für 128 Bit), weil sie sich dann schlechter vorlesen und abtippen ließen.
 
 ## E. Restrisiko
 
 Kontoübernahme durch einen Administrator über einen selbst erzeugten Rücksetzcode (research
 R16, plan.md T-K2): ASVS verlangt das Vier-Augen-Prinzip erst in Stufe 3 (2.3.5); die Abweichung vom
 Schutzziel der ursprünglichen Beschreibung („Administrator ohne Zugriff auf Mandatsinhalte“)
-braucht die Akzeptanz des Geschäftsführers (R-16).
+ist als R-16 akzeptiert (entschieden 2026-12-06, docs/risk-acceptance.md).
