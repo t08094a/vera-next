@@ -1,6 +1,9 @@
 package de.vera.next.web.internal;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.mongodb.MongoBulkWriteException;
+import com.mongodb.MongoException;
+import com.mongodb.bulk.BulkWriteError;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventNotRecordedException;
@@ -14,8 +17,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.StringJoiner;
+import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -254,7 +262,8 @@ class ProblemResponses {
   }
 
   /**
-   * Any other failure: logged with class and correlation ID only, answered without details.
+   * Any other failure: logged with class, cause chain and correlation ID, answered without details.
+   * Messages are never logged, because they may contain stored values (R11).
    *
    * @param failure the failure
    * @return 500
@@ -262,10 +271,50 @@ class ProblemResponses {
   @ExceptionHandler(Exception.class)
   ResponseEntity<Problem> unexpected(Exception failure) {
     LOG.error(
-        "unexpected_error correlationId={} exception={}",
+        "unexpected_error correlationId={} exception={} causes={}",
         CorrelationIds.current(),
-        failure.getClass().getName());
+        failure.getClass().getName(),
+        causes(failure));
     return answer(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", null);
+  }
+
+  /**
+   * Describes the chain of a failure without messages: class names, and for database errors the
+   * error code and labels, so a failure can be diagnosed from the log (for example a write conflict
+   * that was not retried).
+   *
+   * @param failure the failure
+   * @return the chain, outermost first, separated by {@code " < "}
+   */
+  static String causes(Throwable failure) {
+    StringJoiner chain = new StringJoiner(" < ");
+    Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+    for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause()) {
+      chain.add(describe(cause));
+    }
+    return chain.toString();
+  }
+
+  /**
+   * Describes one link of the chain.
+   *
+   * @param cause the link
+   * @return class name, for database errors with code, write error codes and labels
+   */
+  private static String describe(Throwable cause) {
+    if (!(cause instanceof MongoException mongo)) {
+      return cause.getClass().getName();
+    }
+    StringBuilder text =
+        new StringBuilder(cause.getClass().getName()).append("[code=").append(mongo.getCode());
+    if (mongo instanceof MongoBulkWriteException bulk) {
+      text.append(", writeErrors=")
+          .append(bulk.getWriteErrors().stream().map(BulkWriteError::getCode).toList());
+    }
+    return text.append(", labels=")
+        .append(new TreeSet<>(mongo.getErrorLabels()))
+        .append(']')
+        .toString();
   }
 
   /**

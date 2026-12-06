@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.mongodb.MongoException;
 import de.vera.next.ApplicationConfiguration;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
@@ -34,6 +35,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -256,6 +258,27 @@ class WebHardeningIT {
         .doesNotContain("SECRET-MARKER");
   }
 
+  /**
+   * Unexpected database errors are logged with cause chain, code and labels, still without
+   * messages, so a failure in the CI can be diagnosed (003 ResetConcurrencyIT).
+   *
+   * @param output captured console output
+   * @throws Exception if the request fails
+   */
+  @Test
+  @DisplayName("interner Datenbankfehler: Log mit Ursachenkette, Code und Labels, ohne Meldung")
+  void logsCauseChainOfDatabaseErrors(CapturedOutput output) throws Exception {
+    mvc.perform(get("/api/test/database"))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+
+    assertThat(output.getAll())
+        .contains(
+            "causes=org.springframework.dao.DataIntegrityViolationException"
+                + " < com.mongodb.MongoException[code=112, labels=[TransientTransactionError]]")
+        .doesNotContain("SECRET-MARKER");
+  }
+
   /** API answers are never cached, never rendered as page and carry strict headers. */
   @Test
   @DisplayName("Header der API: HSTS, CSP mit sandbox, no-store")
@@ -441,6 +464,18 @@ class WebHardeningIT {
     @GetMapping("/api/test/boom")
     String boom() {
       throw new IllegalStateException("SECRET-MARKER internal details");
+    }
+
+    /**
+     * Raises a translated database error with code and label whose messages must not leak.
+     *
+     * @return never
+     */
+    @GetMapping("/api/test/database")
+    String database() {
+      MongoException conflict = new MongoException(112, "SECRET-MARKER WriteConflict");
+      conflict.addLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL);
+      throw new DataIntegrityViolationException("SECRET-MARKER translated", conflict);
     }
 
     /**
