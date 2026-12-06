@@ -15,6 +15,7 @@ import de.vera.next.identity.internal.invitation.Invitation;
 import de.vera.next.identity.internal.invitation.InvitationRepository;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
+import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -208,6 +209,7 @@ public class ApprovalService {
         if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
   }

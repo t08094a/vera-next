@@ -4,6 +4,7 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import com.mongodb.MongoException;
 import de.vera.next.identity.internal.RoleChanges;
+import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UserId;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -152,6 +153,7 @@ public class InvitationRepository implements SmartLifecycle {
         if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
   }
