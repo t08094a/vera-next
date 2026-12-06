@@ -24,6 +24,7 @@ import de.vera.next.identity.internal.invitation.InvitationCodes;
 import de.vera.next.identity.internal.invitation.InvitationKind;
 import de.vera.next.identity.internal.invitation.InvitationRepository;
 import de.vera.next.identity.internal.invitation.InvitationThrottle;
+import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -345,6 +346,7 @@ public class ResetService implements ResetCompletion {
         if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
   }

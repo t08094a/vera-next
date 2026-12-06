@@ -4,6 +4,7 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UserId;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -131,6 +132,7 @@ public class AccountLocking {
         if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
     if (outcome == Outcome.LOCKED) {
@@ -164,6 +166,7 @@ public class AccountLocking {
         if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
           throw conflict;
         }
+        TransactionRetries.pauseAfter(attempt);
       }
     }
   }
