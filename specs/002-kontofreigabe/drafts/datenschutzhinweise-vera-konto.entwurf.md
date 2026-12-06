@@ -51,6 +51,11 @@ Sicherheitsprotokolle, Quelladressen und Schutz vor Missbrauch.
   Quelladresse – nie mit Passwörtern oder Codes.
 - **Kontostatus**: Rollen (Vertrauensperson, Administrator), Zeitpunkte von Anlage, Freigabe
   oder Ablehnung und der freigebende Administrator.
+- **Sperre** (Ergänzung 003): Sperrt ein Administrator Ihr Konto, speichern wir den Zeitpunkt,
+  den handelnden Administrator und einen kurzen Vermerk zum Grund, der nur Administratoren
+  angezeigt wird und keine Angaben aus Mandaten enthält. Nach dem Entsperren bleiben nur der
+  letzte Sperrzeitraum und der Zeitpunkt der letzten Neueinrichtung Ihres Zugangs; beides sehen
+  Sie selbst auf der Seite „Zugang verwalten“.
 
 ## Cookies
 
@@ -78,6 +83,8 @@ Auftragsverarbeitungsvertrag].
 | Zähler für Wartezeiten nach Fehlversuchen | höchstens 24 Stunden nach dem letzten Versuch |
 | Bekannte Geräte | 180 Tage nach der letzten erfolgreichen Anmeldung |
 | Verwendete, widerrufene oder abgelaufene Einladungscodes (ohne Code und Vermerk) | 2 Jahre |
+| Vermerk und handelnder Administrator einer Sperre (Ergänzung 003) | bis zum Entsperren |
+| Letzter Sperrzeitraum und Zeitpunkt der letzten Neueinrichtung (Ergänzung 003) | bis zum nächsten Entsperren bzw. zur nächsten Neueinrichtung |
 | Freigeschaltetes Konto | für die Dauer Ihrer Tätigkeit [ZU KLÄREN: Löschung nach Ende der Tätigkeit; Regelung in einem eigenen Feature] |
 
 ## Pflicht zur Bereitstellung
