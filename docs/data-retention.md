@@ -134,3 +134,22 @@ stündlichen `RegistrationExpiryJob`:
 | Beendete Einladungs- und Einrichtungscodes ohne Vermerk | 2 Jahre | 002 FR-005 |
 | Vermerk des Administrators | bis zur Entscheidung, zum Widerruf oder Ablauf | 002 FR-004 |
 
+
+## Ergänzung Feature 003 (Kontoverwaltung)
+
+Festlegungen der Spezifikation 003 (FR-005, FR-010, FR-013, FR-017, FR-020), umgesetzt durch
+TTL-Indizes, den stündlichen `RegistrationExpiryJob` (Schritte `resetCodesExpired` und
+`resetsEnded`) und das Entsperren:
+
+| Daten | Frist | Grundlage |
+|-------|-------|-----------|
+| Offener Rücksetzcode | 24 Stunden, danach abgelaufen | 003 FR-010 |
+| Vorläufige Angaben einer nicht abgeschlossenen Neueinrichtung (Passwort, Passkey) | höchstens 60 Minuten nach dem Einlösen bzw. 15 Minuten nach der letzten Anfrage | 003 FR-013 |
+| Beendete Rücksetzcodes (verwendet, widerrufen, ersetzt, abgelaufen) ohne Wert | 2 Jahre | 003 FR-017 |
+| Sicherheitsereignisse abgewiesener Rücksetzcodes und Wartezeiten ohne Konto, samt Quelladresse | 1 Monat | 003 FR-017 |
+| Sicherheitsereignisse mit bekanntem Konto (Sperren, Entsperren, Zurücksetzen) | 2 Jahre | 003 FR-017, 001 |
+| Vermerk und handelnder Administrator einer Sperre | bis zum Entsperren | 003 FR-005, FR-017 |
+| Letzter Sperrzeitraum und Zeitpunkt der letzten Neueinrichtung am Konto | bis zum nächsten Entsperren bzw. zur nächsten Neueinrichtung, längstens solange das Konto besteht | 003 FR-020 |
+
+Die Löschung freigeschalteter Konten nach Ende der Tätigkeit regelt ein späteres Feature
+(production-readiness.md P-13).

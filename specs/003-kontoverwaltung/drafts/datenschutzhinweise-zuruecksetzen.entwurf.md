@@ -80,7 +80,7 @@ durch Datenschutzbeauftragten, wie bei der Kontoanlage].
 
 <!--
   Hinweis für die Freigabe: Sperre und Entsperren (Vermerk des Administrators, gelöscht beim
-  Entsperren; letzter Sperrzeitraum am Konto) sind nicht Teil des Zurücksetzens. Sie gehören in
-  die Hinweise zum Benutzerkonto (002-Entwurf, Abschnitt „Welche Daten wir verarbeiten“ und
-  „Speicherdauer“). [ZU KLÄREN: dort ergänzen.]
+  Entsperren; letzter Sperrzeitraum am Konto) sind nicht Teil des Zurücksetzens. Sie stehen im
+  Entwurf der Hinweise zum Benutzerkonto
+  (specs/002-kontofreigabe/drafts/datenschutzhinweise-vera-konto.entwurf.md, „Sperre“).
 -->
