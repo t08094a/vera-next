@@ -68,7 +68,8 @@ Vermerk in der Oberfläche).
 |-------|----|-----|
 | Akzeptanz des Restrisikos R-16 (Kontoübernahme durch Administrator) | docs/risk-acceptance.md | Geschäftsführer |
 | Freigegebener Text der Datenschutzhinweise zum Zurücksetzen | P-16, `frontend/src/features/reset/privacyNoticeReset.md` | Verantwortlicher |
-| ASVS-Nummern gegen ASVS 5.0.0 bestätigen | asvs-level2.md | Prüfer |
+| Abgleich der ASVS-Nummern gegen ASVS 5.0.0 bestätigen (am 2026-12-06 vorbereitet) | asvs-level2.md Abschnitt C | Prüfer |
+| Auslegung zu ASVS 11.5.1 mittragen oder Codes verlängern (Rücksetz-, Einladungs- und Einrichtungscodes mit etwa 59 statt 128 Bit) | asvs-level2.md Abschnitt D | Geschäftsführer |
 
 ## Bewertung
 
