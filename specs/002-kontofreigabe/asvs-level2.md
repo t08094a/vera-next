@@ -66,6 +66,7 @@ V7):
 | Nummer | Stufe | Bestätigt | Anmerkung |
 |--------|-------|-----------|-----------|
 | 6.4.1 | 1 | ja: vom System erzeugte Erstpasswörter oder Aktivierungscodes zufällig, kurzlebig, nach erster Verwendung ungültig | Einladungs- und Einrichtungscodes erfüllen das (7 Tage bzw. 24 Stunden, einmalig) |
+| 11.5.1 | 2 | nachgetragen 2026-12-06: mindestens 128 Bit für nicht erratbare Zufallswerte | Einladungs- und Einrichtungscodes haben etwa 59 Bit (research R5); Auslegung offen, gemeinsam mit den Rücksetzcodes in 003 asvs-level2.md Abschnitt D |
 | 7.5.1 | 2 | ja: erneute Anmeldung vor Änderung von Merkmalen, die die Anmeldung betreffen | VERA verlangt sie darüber hinaus vor Code erzeugen, Freischalten und Rollen ändern (eigene, strengere Festlegung) |
 | 2.4.1 | 2 | ja: Schutz vor Automatisierung gegen übermäßige Aufrufe | Wartezeit je Browser und Obergrenze je Instanz |
 
