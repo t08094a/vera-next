@@ -15,6 +15,11 @@
 - Q: Gestaffelte Löschung (nicht pflichtige Angaben ab X+4, Rest ab X+11) oder alles zusammen ab X+11? → A: Gestaffelt: nicht pflichtige Angaben ab 1.1. X+4 aus Mandat und Protokollwerten, der Rest ab 1.1. X+11 (US3, FR-002, FR-003).
 - Q: Wer setzt und hebt Löschsperren auf? → A: Nur ein Administrator über die Oberfläche (Mandatsnummer bzw. ganze Instanz, ohne Mandatsinhalte); kein Befehl im Wartungswerkzeug. Der Administrator bestätigt auch nach einer Wiederherstellung, dass die Löschsperren aktuell sind (FR-011a, FR-016).
 - Q: Gehört die Löschung von Konten ausgeschiedener Vertrauenspersonen zu diesem Feature? → A: Nein, sie wird ein eigenes Feature (FR-018).
+- Q: Was antwortet VERA, wenn ein Administrator eine Löschsperre für eine nicht vorhandene oder gelöschte Mandatsnummer setzt? → A: VERA nimmt jede formal gültige Nummer ohne Existenzprüfung an und antwortet immer gleich; kein Rückschluss auf den Bestand (US2 Szenario 5, FR-011a).
+- Q: Wie wird das Aufheben einer Löschsperre abgesichert? → A: Erneute Anmeldung (höchstens 5 Minuten) und Wartezeit von 7 Tagen, in der jeder Administrator die Aufhebung zurücknehmen kann (FR-011, FR-011a, US2 Szenarien 8 und 9).
+- Q: Darf die Löschung beim ersten Einschalten sofort alle schon fälligen Mandate löschen? → A: Nein. Der erste Lauf und jeder Lauf mit mehr als 100 fälligen Mandaten meldet nur die Zahl; gelöscht wird erst nach Freigabe durch einen Administrator mit erneuter Anmeldung (FR-005a, US1 Szenarien 6 und 7).
+- Q: Wie kommt der Verein an ein eingeschränktes Mandat, solange es den Export nicht gibt? → A: Einschränkungen werden erst ausgeführt, wenn der Export in Betrieb ist; bis dahin bleiben archivierte Mandate für die Vertrauensperson einsehbar. Die Löschungen ab X+4 und X+11 laufen unabhängig davon (FR-010a).
+- Q: Wie lange bleiben Löschnachweise erhalten? → A: Bis zum Ende des dritten vollen Jahres nach der Löschung, Löschung ab 1.1. des vierten Folgejahres; die Mandatsnummer bleibt ohne weitere Angaben dauerhaft reserviert (FR-008, FR-007).
 - Q (Annahme, aus der Beschreibung entschieden): Ab wann gilt die Einschränkung? → A: Ab 1.1. X+4; davor bleibt das archivierte Mandat für die Vertrauensperson einsehbar.
 - Q (Annahme, aus der Beschreibung entschieden): Wie lange werden Sicherungen aufbewahrt? → A: Höchstens 35 Tage (FR-015).
 
@@ -44,7 +49,8 @@ Inhalte besteht und ihre Mandatsnummern nicht neu vergeben werden.
 3. **Given** ein Mandat, das am 15.06.2030 durch Ausschluss wegen Nichtzahlung endete, **When** der 1.1.2041 erreicht ist, **Then** wird es wie ein zum 31.12.2030 gekündigtes Mandat gelöscht.
 4. **Given** ein aktives oder gekündigtes, noch nicht archiviertes Mandat, **When** die tägliche Prüfung läuft, **Then** wird es nie gelöscht, gleich wie alt es ist.
 5. **Given** ein gelöschtes Mandat, **When** die Vertrauensperson, ein Administrator oder sonst jemand es öffnen, in der Liste finden oder ändern will, **Then** verhält es sich wie ein nie vorhandenes Mandat (001 FR-013), und seine Mandatsnummer wird bei keiner späteren Anlage vergeben.
-6. **Given** viele zum selben Tag fällige Mandate (alle Kündigungen eines Jahres enden am 31.12.), **When** die Löschung läuft, **Then** sind alle spätestens 24 Stunden nach Fälligkeit gelöscht, und die Arbeit der Vertrauenspersonen wird dabei nicht spürbar beeinträchtigt.
+6. **Given** viele zum selben Tag fällige Mandate (alle Kündigungen eines Jahres enden am 31.12.), **When** die Löschung läuft, **Then** löscht VERA zunächst nichts, sondern wartet auf die Freigabe nach FR-005a (mehr als 100 Mandate); nach der Freigabe sind alle spätestens 24 Stunden danach gelöscht, und die Arbeit der Vertrauenspersonen wird dabei nicht spürbar beeinträchtigt.
+7. **Given** der erste Lauf nach dem Einschalten der Löschung oder ein Lauf mit mehr als 100 Mandaten, deren Löschung oder Einschränkung fällig ist, **When** die Prüfung läuft, **Then** wird kein Mandat gelöscht oder eingeschränkt; Administratoren sehen in der Oberfläche die Zahl der fälligen Mandate je Art (ohne Mandatsnummern und Inhalte) und können nach erneuter Anmeldung freigeben; erst danach führt der nächste Lauf diese Löschungen aus. Freigabe und ausstehende Freigabe sind protokolliert.
 
 ---
 
@@ -64,18 +70,21 @@ US1 DARF deshalb nicht ohne US2 in Betrieb gehen.
 
 **Independent Test**: Für ein fälliges Mandat und für die ganze Instanz eine Löschsperre setzen,
 die tägliche Prüfung laufen lassen und prüfen, dass nichts gelöscht wird; die Sperre aufheben
-und prüfen, dass die fällige Löschung beim nächsten Lauf erfolgt. Setzen und Aufheben sind
+und prüfen, dass vor Ablauf der Wartezeit von 7 Tagen nichts und danach die fällige Löschung
+beim nächsten Lauf erfolgt. Setzen und Aufheben sind
 protokolliert.
 
 **Acceptance Scenarios**:
 
 1. **Given** ein archiviertes Mandat mit Löschsperre, **When** seine Frist abläuft, **Then** wird weder ganz noch teilweise gelöscht, und der Löschnachweis-Bestand bleibt unverändert.
 2. **Given** eine Löschsperre für die ganze Instanz, **When** die tägliche Prüfung läuft, **Then** wird kein Mandat und kein Protokolleintrag zu Mandaten gelöscht; die Fristen der Konto- und Sicherheitsdaten aus 002 und 003 laufen unverändert weiter.
-3. **Given** eine aufgehobene Löschsperre, **When** die nächste tägliche Prüfung läuft, **Then** werden alle inzwischen fälligen Löschungen des Mandats bzw. der Instanz nachgeholt.
+3. **Given** eine Löschsperre, deren Aufhebung wirksam geworden ist (7 Tage nach dem Aufheben), **When** die nächste tägliche Prüfung läuft, **Then** werden alle inzwischen fälligen Löschungen des Mandats bzw. der Instanz nachgeholt.
 4. **Given** ein Administrator, **When** er eine Löschsperre setzt oder aufhebt, **Then** ist der Vorgang mit Akteur, Zeitpunkt, Umfang (Mandatsnummer oder Instanz) und Art des Grundes protokolliert, ohne Mandatsinhalte.
-5. **Given** eine Mandatsnummer, die nicht existiert oder bereits gelöscht ist, **When** dafür eine Löschsperre gesetzt werden soll, **Then** wird das abgewiesen, ohne Mandatsinhalte preiszugeben.
+5. **Given** eine formal gültige Mandatsnummer (fünfstellig, 001 FR-020), die nicht existiert, noch nicht vergeben oder bereits gelöscht ist, **When** ein Administrator dafür eine Löschsperre setzt, **Then** nimmt VERA sie mit derselben Antwort an wie für ein vorhandenes Mandat; aus Antwort, Antwortzeit und Liste der Sperren ist nicht erkennbar, ob es ein Mandat mit dieser Nummer gibt. Eine formal ungültige Nummer wird abgewiesen.
 6. **Given** ein Benutzer ohne die Rolle Administrator oder der Betreiber über das Wartungswerkzeug, **When** er eine Löschsperre setzen oder aufheben will, **Then** gibt es dafür keinen Weg; Versuche über die Schnittstelle werden abgewiesen und protokolliert.
-7. **Given** ein Administrator, **When** er die Verwaltung der Löschsperren öffnet, **Then** sieht er alle bestehenden Löschsperren mit Umfang, Art des Grundes, Vermerk, Zeitpunkt und setzendem Administrator, ohne Mandatsinhalte.
+7. **Given** ein Administrator, **When** er die Verwaltung der Löschsperren öffnet, **Then** sieht er alle bestehenden Löschsperren mit Umfang, Art des Grundes, Vermerk, Zeitpunkt und setzendem Administrator, bei angesetzter Aufhebung zusätzlich deren Wirksamkeitszeitpunkt und den aufhebenden Administrator, ohne Mandatsinhalte.
+8. **Given** ein Administrator hebt eine Löschsperre auf, **When** die Aufhebung noch keine 7 Tage zurückliegt, **Then** wirkt die Sperre unverändert weiter, und jeder Administrator kann die Aufhebung zurücknehmen; danach besteht die Sperre ohne angesetzte Aufhebung fort.
+9. **Given** ein Administrator ohne erneute Anmeldung in den letzten 5 Minuten, **When** er eine Löschsperre setzt, aufhebt, eine Aufhebung zurücknimmt oder die Löschsperren nach einer Wiederherstellung bestätigt, **Then** wird nichts geändert und eine erneute Anmeldung verlangt (wie 003).
 
 ---
 
@@ -94,7 +103,8 @@ Jahren geendet haben.
 **Independent Test**: Ein archiviertes Mandat mit Vertragsende im Jahr X anlegen, die Uhr auf den
 1.1. X+4 stellen und prüfen, dass die nicht pflichtigen Angaben aus dem Mandat und aus seinen
 Protokolleinträgen entfernt sind, die pflichtigen erhalten sind und die Vertrauensperson das
-Mandat weder in der Liste sieht noch öffnen kann.
+Mandat bei in Betrieb genommenem Export weder in der Liste sieht noch öffnen kann, ohne Export
+aber weiterhin einsehen kann.
 
 **Acceptance Scenarios**:
 
@@ -103,6 +113,7 @@ Mandat weder in der Liste sieht noch öffnen kann.
 3. **Given** ein archiviertes Mandat vor dem 1.1. X+4, **When** die Vertrauensperson es öffnet, **Then** ist es wie bisher vollständig einsehbar und unveränderbar (001 FR-028).
 4. **Given** die Einschränkung, **When** sie wirksam wird, **Then** ist sie mit Mandatsnummer, Zeitpunkt und Regel protokolliert, ohne Inhalte.
 5. **Given** ein Mandat mit Löschsperre am 1.1. X+4, **When** die Prüfung läuft, **Then** wird es eingeschränkt, die nicht pflichtigen Angaben bleiben aber bis zur Aufhebung der Sperre erhalten und werden danach beim nächsten Lauf gelöscht.
+6. **Given** der Export an die Finanzbehörde ist noch nicht in Betrieb, **When** der 1.1. X+4 erreicht ist, **Then** werden die nicht pflichtigen Angaben gelöscht, das Mandat bleibt aber für die zuständige Vertrauensperson einsehbar, und die Einschränkung steht aus, bis der Export in Betrieb ist (FR-010a).
 
 ---
 
@@ -161,7 +172,7 @@ fälligen Daten vor der ersten Ausgabe an Benutzer gelöscht sind.
 - **Löschsperre auf ein eingeschränktes Mandat**: zulässig; sie verhindert die weitere Löschung, macht das Mandat für die Vertrauensperson aber nicht wieder sichtbar.
 - **Fehlanlage und Widerspruch (001 FR-066 bis FR-068)**: Für die dort erhaltenen Protokolleinträge ohne Werte gilt eine eigene Frist (FR-012).
 - **Schlüsselverlust**: Solange Mandate oder Protokollwerte aufbewahrt werden, muss der Schlüssel verfügbar bleiben (R-10); die Löschung ändert daran nichts.
-- **Kein Export vorhanden**: Bis das Export-Feature umgesetzt ist, sind eingeschränkte Mandate in der Anwendung für niemanden zugänglich; eine Außenprüfung muss bis dahin über ein dokumentiertes Übergangsverfahren bedient werden.
+- **Kein Export vorhanden**: Solange der Export an die Finanzbehörde nicht in Betrieb ist, wird kein Mandat eingeschränkt (FR-010a); archivierte Mandate bleiben für die zuständige Vertrauensperson einsehbar, sodass Unterlagen für eine Außenprüfung vorgelegt werden können. Die Löschung nicht pflichtiger Angaben ab X+4 und die vollständige Löschung ab X+11 laufen trotzdem.
 
 ## Requirements *(mandatory)*
 
@@ -176,20 +187,22 @@ fälligen Daten vor der ersten Ausgabe an Benutzer gelöscht sind.
 
 #### Automatische Löschung
 
-- **FR-005**: Das System MUSS fällige Löschungen und Einschränkungen ohne manuellen Anstoß mindestens täglich ermitteln und ausführen. Fällige Daten MÜSSEN spätestens 24 Stunden nach Fälligkeit gelöscht sein, sofern keine Löschsperre besteht. Ausgefallene Läufe MUSS der nächste Lauf vollständig nachholen.
+- **FR-005**: Das System MUSS fällige Löschungen und Einschränkungen ohne manuellen Anstoß mindestens täglich ermitteln und ausführen. Fällige Daten MÜSSEN spätestens 24 Stunden nach Fälligkeit gelöscht sein, sofern keine Löschsperre besteht und keine Freigabe nach FR-005a aussteht; in diesem Fall spätestens 24 Stunden nach der Freigabe. Ausgefallene Läufe MUSS der nächste Lauf vollständig nachholen.
+- **FR-005a**: Der erste Lauf nach dem Einschalten der Löschung und jeder Lauf, in dem für mehr als 100 Mandate eine Löschung oder Einschränkung fällig ist, DARF Mandate weder löschen noch einschränken, bis ein Administrator nach erneuter Anmeldung (höchstens 5 Minuten) in der Oberfläche freigegeben hat. Vor der Freigabe sieht er nur die Zahl der fälligen Mandate je Art (Einschränkung, vollständige Löschung, Protokolleinträge nach FR-012), keine Mandatsnummern und keine Inhalte. Die Freigabe gilt für die bei ihr angezeigten fälligen Mandate; kommen bis zur Ausführung weitere hinzu und wird die Schwelle dadurch erneut überschritten, ist eine neue Freigabe nötig. Ausstehende Freigabe und Freigabe MÜSSEN als Sicherheitsereignis protokolliert werden; eine länger als 7 Tage ausstehende Freigabe MUSS in der Übersicht des Betreibers (FR-009) erscheinen. Die Löschung von Sicherheitsereignissen und Lesezugriffen (FR-013) braucht keine Freigabe.
 - **FR-006**: Die Löschung eines Mandats ab X+11 MUSS seine Inhalte und alle Einträge seines Änderungsprotokolls unwiderruflich entfernen, sodass sie mit den Mitteln der Anwendung und mit dem Schlüssel der Organisation nicht mehr lesbar sind. Für jedes Mandat MUSS die Löschung vollständig oder gar nicht erfolgen. Danach MUSS es sich für jeden Benutzer wie ein nie vorhandenes Mandat verhalten (001 FR-013).
 - **FR-007**: Die Mandatsnummer eines gelöschten Mandats DARF nie erneut vergeben werden (001 FR-020); dafür bleibt sie ohne weitere Angaben dauerhaft vermerkt.
-- **FR-008**: Jede Löschung und jede Einschränkung MUSS einen Löschnachweis erzeugen mit Mandatsnummer, Art (Einschränkung mit Löschung nicht pflichtiger Angaben, vollständige Löschung, Löschung von Protokolleinträgen), Zeitpunkt und angewandter Regel, ohne gelöschte Inhalte und ohne Bezug auf die zuständige Vertrauensperson. Löschnachweise DÜRFEN über die Anwendung weder geändert noch gelöscht werden.
+- **FR-008**: Jede Löschung und jede Einschränkung MUSS einen Löschnachweis erzeugen mit Mandatsnummer, Art (Einschränkung mit Löschung nicht pflichtiger Angaben, vollständige Löschung, Löschung von Protokolleinträgen), Zeitpunkt und angewandter Regel, ohne gelöschte Inhalte und ohne Bezug auf die zuständige Vertrauensperson. Löschnachweise DÜRFEN über die Anwendung weder geändert noch gelöscht werden. Sie MÜSSEN bis zum Ende des dritten vollen Kalenderjahres nach ihrer Entstehung erhalten bleiben und ab dem 1.1. des vierten Folgejahres automatisch gelöscht werden (wie FR-012); eine Löschsperre gilt auch für die Löschnachweise ihres Umfangs. Die Reservierung der Mandatsnummer nach FR-007 bleibt davon unberührt.
 - **FR-009**: Der Betreiber MUSS über das Wartungswerkzeug ohne Zugriff auf Mandatsinhalte eine Übersicht abrufen können: Zahl der im letzten Lauf gelöschten und eingeschränkten Mandate, Zahl der wegen einer Löschsperre zurückgestellten, Zeitpunkt des letzten erfolgreichen Laufs, Fehler. Ein fehlgeschlagener oder ausgebliebener Lauf MUSS als Sicherheitsereignis protokolliert und im Produktivbetrieb an das getrennte Protokollsystem gemeldet werden (001 FR-061).
 
 #### Einschränkung der Verarbeitung
 
 - **FR-010**: Ab dem 1.1. X+4 MUSS ein archiviertes Mandat eingeschränkt sein: Es DARF der Vertrauensperson weder in der Liste angezeigt noch geöffnet werden und verhält sich für sie wie ein nicht vorhandenes Mandat. Zugänglich bleibt es ausschließlich für den Export an die Finanzbehörde (eigenes Feature) und für seine Löschung. Bis dahin bleibt ein archiviertes Mandat für die zuständige Vertrauensperson vollständig einsehbar und unveränderbar (001 FR-028).
+- **FR-010a**: Einschränkungen nach FR-010 DÜRFEN erst ausgeführt werden, wenn der Export an die Finanzbehörde in Betrieb ist. Bis dahin bleiben fällige Einschränkungen ausstehend, die Mandate bleiben für die zuständige Vertrauensperson einsehbar und unveränderbar, und die Übersicht des Betreibers (FR-009) zeigt die Zahl der ausstehenden Einschränkungen. Die Löschung nicht pflichtiger Angaben ab X+4 (FR-003) und die vollständige Löschung ab X+11 (FR-006) hängen davon nicht ab. Mit Inbetriebnahme des Exports holt der nächste Lauf alle ausstehenden Einschränkungen nach (mit Freigabe nach FR-005a).
 
 #### Löschsperre
 
-- **FR-011**: Eine Löschsperre MUSS für einzelne Mandate (über ihre Mandatsnummer) oder für die ganze Instanz gesetzt und aufgehoben werden können. Sie MUSS die Art des Grundes (Außenprüfung, Anspruch, sonstiger gesetzlicher Grund) und einen kurzen Vermerk ohne Mandatsinhalte (höchstens 200 Zeichen, Allowlist wie 003 FR-005) enthalten. Solange sie besteht, DÜRFEN die betroffenen Mandate und ihre Protokolleinträge weder ganz noch teilweise gelöscht werden; die Einschränkung nach FR-010 gilt trotzdem. Setzen und Aufheben MÜSSEN mit Akteur, Zeitpunkt, Umfang und Art des Grundes, ohne Vermerk, als Sicherheitsereignis protokolliert werden. Nach dem Aufheben MÜSSEN fällige Löschungen beim nächsten Lauf nachgeholt werden. Löschsperren laufen nicht von selbst ab.
-- **FR-011a**: Löschsperren DÜRFEN ausschließlich Benutzer mit der Rolle Administrator über die Oberfläche setzen und aufheben; das Wartungswerkzeug des Betreibers bietet dafür keinen Befehl. Der Administrator gibt dabei nur Mandatsnummer bzw. „ganze Instanz“, Art des Grundes und Vermerk an und erhält zu Mandaten keine Inhalte, nur die Bestätigung bzw. die Abweisung nach US2 Szenario 5. Administratoren MÜSSEN die Liste aller bestehenden Löschsperren (Umfang, Art des Grundes, Vermerk, Zeitpunkt, setzender Administrator) einsehen können. Ist kein Administrator handlungsfähig, gilt der bestehende Notweg `admin grant` aus 002 FR-023.
+- **FR-011**: Eine Löschsperre MUSS für einzelne Mandate (über ihre Mandatsnummer) oder für die ganze Instanz gesetzt und aufgehoben werden können. Sie MUSS die Art des Grundes (Außenprüfung, Anspruch, sonstiger gesetzlicher Grund) und einen kurzen Vermerk ohne Mandatsinhalte (höchstens 200 Zeichen, Allowlist wie 003 FR-005) enthalten. Solange sie besteht, DÜRFEN die betroffenen Mandate und ihre Protokolleinträge weder ganz noch teilweise gelöscht werden; die Einschränkung nach FR-010 gilt trotzdem. Eine Aufhebung wird erst 7 Tage nach dem Aufheben wirksam; bis dahin wirkt die Sperre weiter, und jeder Administrator kann die Aufhebung zurücknehmen. Nach Wirksamwerden der Aufhebung MÜSSEN fällige Löschungen beim nächsten Lauf nachgeholt werden. Löschsperren laufen nicht von selbst ab. Setzen, Aufheben, Zurücknehmen einer Aufhebung und ihr Wirksamwerden MÜSSEN als Sicherheitsereignis protokolliert werden (Akteur bzw. System, Zeitpunkt, Umfang, Art des Grundes, ohne Vermerk).
+- **FR-011a**: Löschsperren DÜRFEN ausschließlich Benutzer mit der Rolle Administrator über die Oberfläche setzen und aufheben; das Wartungswerkzeug des Betreibers bietet dafür keinen Befehl. Der Administrator gibt dabei nur Mandatsnummer bzw. „ganze Instanz“, Art des Grundes und Vermerk an und erhält zu Mandaten keine Inhalte. VERA MUSS jede formal gültige Mandatsnummer ohne Prüfung auf Existenz annehmen und gleich beantworten (US2 Szenario 5), damit Administratoren weder Bestand noch Zahl der Mandate ermitteln können (003 FR-003); eine Sperre auf eine Nummer ohne Mandat bleibt wirkungslos, bis sie aufgehoben wird. Je Mandatsnummer DARF höchstens eine Löschsperre bestehen. Administratoren MÜSSEN die Liste aller bestehenden Löschsperren (Umfang, Art des Grundes, Vermerk, Zeitpunkt, setzender Administrator) einsehen können. Setzen, Aufheben, Zurücknehmen einer Aufhebung und die Bestätigung nach FR-016 verlangen eine erneute Anmeldung, die höchstens 5 Minuten zurückliegt (wie 003). Ist kein Administrator handlungsfähig, gilt der bestehende Notweg `admin grant` aus 002 FR-023.
 
 #### Protokolle
 
@@ -214,9 +227,9 @@ fälligen Daten vor der ersten Ausgabe an Benutzer gelöscht sind.
 ### Key Entities *(include if feature involves data)*
 
 - **Fristbeginn eines Mandats**: Ende des Jahres X des Vertragsendes; aus Vertragsende und Art der Beendigung abgeleitet, nie von Hand gesetzt.
-- **Löschnachweis**: Mandatsnummer, Art, Zeitpunkt, angewandte Regel; ohne Inhalte und ohne zuständige Vertrauensperson; unveränderlich.
+- **Löschnachweis**: Mandatsnummer, Art, Zeitpunkt, angewandte Regel; ohne Inhalte und ohne zuständige Vertrauensperson; unveränderlich; gelöscht ab 1.1. des vierten Jahres nach seiner Entstehung.
 - **Vergebene Mandatsnummer**: bleibt nach der Löschung ohne weitere Angaben dauerhaft reserviert.
-- **Löschsperre**: Umfang (Mandatsnummer oder Instanz), Art des Grundes, Vermerk ohne Mandatsinhalte, gesetzt von, gesetzt am; bis zur Aufhebung wirksam.
+- **Löschsperre**: Umfang (Mandatsnummer oder Instanz), Art des Grundes, Vermerk ohne Mandatsinhalte, gesetzt von, gesetzt am, ggf. aufgehoben von und Aufhebung wirksam ab (aufgehoben am + 7 Tage); bis zum Wirksamwerden der Aufhebung wirksam.
 - **Lauf der Löschprüfung**: Zeitpunkt, Ergebnis, Zahl der Löschungen, Einschränkungen und zurückgestellten Mandate, Fehler; ohne Inhalte.
 
 ## Success Criteria *(mandatory)*
@@ -227,7 +240,7 @@ fälligen Daten vor der ersten Ausgabe an Benutzer gelöscht sind.
 - **SC-002**: Kein Mandat und kein Protokolleintrag wird vor Fälligkeit oder trotz Löschsperre gelöscht (0 Fälle in den Tests der Grenztage, der Löschsperren und gleichzeitiger Vorgänge).
 - **SC-003**: Nach einer Löschung ist kein Inhalt des Mandats und keiner seiner Protokollwerte mehr lesbar, auch nicht mit dem Schlüssel der Organisation; die Mandatsnummer wird in 100 % der Fälle nicht neu vergeben.
 - **SC-004**: Kein Löschnachweis, kein Ereignis zu Löschsperren und keine Übersicht des Betreibers enthält Mandatsinhalte oder Vermerke.
-- **SC-005**: 10.000 am selben Tag fällige Mandate sind innerhalb von 24 Stunden gelöscht, ohne dass sich die Antwortzeiten für Vertrauenspersonen während des Laufs spürbar verschlechtern (gemessen am Leistungstest aus 001 SC-004).
+- **SC-005**: 10.000 am selben Tag fällige Mandate sind innerhalb von 24 Stunden nach der Freigabe (FR-005a) gelöscht, ohne dass sich die Antwortzeiten für Vertrauenspersonen während des Laufs spürbar verschlechtern (gemessen am Leistungstest aus 001 SC-004).
 - **SC-006**: Nach einer Wiederherstellung gibt die Anwendung in 100 % der Proben keine fälligen Daten an Benutzer aus.
 
 ## Assumptions
@@ -238,8 +251,9 @@ fälligen Daten vor der ersten Ausgabe an Benutzer gelöscht sind.
 - Die Einschränkung beginnt mit dem 1.1. X+4, weil bis dahin offene Ansprüche (regelmäßige Verjährung 3 Jahre ab Jahresende) ein weiterer Zweck neben der Aufbewahrung sind; zwischen Archivierung und X+4 bleibt das archivierte Mandat für die Vertrauensperson einsehbar.
 - Sicherheitsereignisse und Lesezugriffe sind keine aufbewahrungspflichtigen Unterlagen nach HGB oder AO; eine Löschsperre wegen einer Außenprüfung hält sie deshalb nicht zurück. Die Frist von 2 Jahren ist vom Datenschutz zu bestätigen (001, data-retention D5).
 - Die Aufbewahrung der Sicherungen von höchstens 35 Tagen entspricht der bisherigen Mindestdauer aus docs/operations/backup-restore.md; damit gelten dort Mindest- und Höchstdauer gleichermaßen.
+- Weil alle Kündigungen eines Jahres zum 31.12. enden, ist am 1.1. regelmäßig für viele Mandate gleichzeitig eine Löschung fällig; die Freigabe nach FR-005a fällt dann einmal im Jahr an und dient zugleich als Teil der jährlichen Prüfung des Löschbedarfs (FR-017). Die Zahl fälliger Mandate je Art sehen Administratoren abweichend von 003 FR-003 nur zu diesem Zweck, ohne Mandatsnummern.
 - Löschsperren sind selten (Außenprüfung, Rechtsstreit). Ein Hinderungsgrund wird außerhalb der Anwendung festgestellt; VERA prüft ihn nicht, sondern setzt nur die Sperre um. Der Administrator handelt dabei auf Anweisung des Verantwortlichen; die Mandatsnummern erhält er von ihm oder von der zuständigen Vertrauensperson.
 - Bis zum eigenen Feature für die Löschung von Konten bleiben gesperrte Konten ausgeschiedener Vertrauenspersonen bestehen; sie haben keinen Zugriff auf Mandate (003 FR-006, FR-007).
-- Der Export an die Finanzbehörde ist ein eigenes Feature. Bis zu seiner Umsetzung bedient der Verantwortliche eine Außenprüfung über ein dokumentiertes Übergangsverfahren; dieses Feature ändert daran nichts.
+- Der Export an die Finanzbehörde ist ein eigenes Feature. Bis zu seiner Inbetriebnahme schränkt VERA keine Mandate ein (FR-010a); eine Außenprüfung wird bis dahin über die Einsicht der zuständigen Vertrauensperson in das archivierte Mandat bedient. Ohne Übernahme eines Altbestands wird die erste Einschränkung frühestens am 1.1. des vierten Jahres nach dem ersten Vertragsende in VERA fällig.
 - Die Anwendung versendet keine Nachrichten; die Vertrauensperson wird über Einschränkung und Löschung nicht eigens benachrichtigt. Die Datenschutzhinweise nennen die Fristen (002 FR-025).
 - Nicht Teil dieses Features: der Export selbst, Löschverlangen einzelner Betroffener vor Fristablauf (Art. 17 DSGVO auf Antrag; bleiben ein Verfahren des Verantwortlichen außerhalb der Anwendung), eine Oberfläche zur Einsicht in Protokolle und Löschnachweise, die Löschung von Konten, Änderungen an den Fristen der Konto- und Sicherheitsdaten aus 002 und 003.
