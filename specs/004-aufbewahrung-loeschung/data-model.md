@@ -24,10 +24,11 @@ Jahr. Rechte je Rolle stehen in research R2.
 |------|-----|-------|
 | `retention.reducedAt` | Instant? | gesetzt durch `REDUCE`; danach fehlen die nicht pflichtigen Felder (R4) im Inhalt und `documentsHandedOverOn` |
 | `retention.restrictedAt` | Instant? | nur mit `vera.retention.restriction-enabled` (R14); Mandat gilt für Vertrauenspersonen als nicht vorhanden |
-| `erasedAt` | Instant? | gesetzt durch `ERASE` bzw. `ERASE_RESIDUE`; Grabstein |
+| `erased` | bool? | `true` nach `ERASE` bzw. `ERASE_RESIDUE`; Grabstein, ohne Zeitpunkt (FR-007) |
 
-**Grabstein** (`status = DELETED`, `erasedAt` gesetzt): nur `_id`, `mandateNumber`, `status`,
-`deletedAt`, `erasedAt`, `version`. Der eindeutige Index auf `mandateNumber` und der Zähler
+**Grabstein** (`status = DELETED`, `erased = true`): nur `_id`, `mandateNumber`, `status`,
+`erased`, `version`. Zeitpunkte bleiben nicht erhalten; den Zeitpunkt belegt allein der
+Löschnachweis, solange er besteht (FR-007, FR-008). Der eindeutige Index auf `mandateNumber` und der Zähler
 `sequences` halten die Nummer dauerhaft belegt (FR-007).
 
 **Neue Indizes**: (`status`, `deletedAt`) für `ERASE_RESIDUE`; (`retention.reducedAt`) als
@@ -39,9 +40,9 @@ dünner Index.
 ACTIVE ──Archivierung (001)──▶ ARCHIVED
 ARCHIVED ──1.1. X+4, REDUCE──▶ ARCHIVED + reducedAt
 ARCHIVED(+reducedAt) ──1.1. X+4, RESTRICT (nur mit Export)──▶ ARCHIVED + restrictedAt
-ARCHIVED(…) ──1.1. X+11, ERASE──▶ DELETED + erasedAt (Grabstein, Protokoll entfernt)
+ARCHIVED(…) ──1.1. X+11, ERASE──▶ DELETED + erased (Grabstein, Protokoll entfernt)
 ACTIVE ──Fehlanlage/Widerspruch (001)──▶ DELETED (Inhalt, Schlüssel entfernt; Protokoll ohne Werte)
-DELETED ──1.1. des 4. Jahres nach deletedAt, ERASE_RESIDUE──▶ DELETED + erasedAt
+DELETED ──1.1. des 4. Jahres nach deletedAt, ERASE_RESIDUE──▶ DELETED + erased (deletedAt entfernt)
 ```
 
 Jeder Übergang des Löschlaufs: eine Transaktion, bedingt auf `version`, keine wirksame Sperre
@@ -84,7 +85,8 @@ Nie mit Vermerk, Mandatsinhalt oder IDs einer Freigabeliste.
 | `DELETION_HOLD_LIFT_REQUESTED` | Administrator | `scope`, `mandateNumber`? | FR-011 |
 | `DELETION_HOLD_LIFT_REVOKED` | Administrator | `scope`, `mandateNumber`? | FR-011 |
 | `DELETION_HOLD_LIFTED` | `SYSTEM` | `scope`, `mandateNumber`? | Wirksamwerden, Löschlauf |
-| `DELETION_HOLD_REJECTED` | Administrator | `reason` (`HOLD_EXISTS`, `INVALID_INPUT`, `REAUTHENTICATION_REQUIRED`) | abgewiesene Vorgänge |
+| `RETENTION_ACTION_REJECTED` | Benutzer | `action` (`HOLD_SET`, `HOLD_LIFT`, `HOLD_LIFT_REVOKE`, `APPROVE`, `CONFIRM_HOLDS`), `reason` (`HOLD_EXISTS`, `INVALID_INPUT`, `REAUTHENTICATION_REQUIRED`, `FORBIDDEN`, `APPROVAL_NOT_PENDING`) | abgewiesene Vorgänge (FR-011a) |
+| `RETENTION_RESTRICTION_ENABLED` | `SYSTEM` | – | erster Lauf mit eingeschalteter Einschränkung (FR-010a) |
 | `RETENTION_APPROVAL_REQUESTED` | `SYSTEM` | `count` | FR-005a |
 | `RETENTION_APPROVED` | Administrator | `count` | FR-005a |
 | `RETENTION_RUN_FAILED` | `SYSTEM` | `reason` | FR-009 |
@@ -118,7 +120,7 @@ AUFHEBUNG ANGESETZT ──Löschlauf: liftEffectiveAt ≤ jetzt und selbst ≥ 7
 | `_id` | Felder | Regel |
 |-------|--------|-------|
 | `guard` | `seq` (long) | Wächter: jede ändernde Transaktion von Löschlauf, Sperren, Freigabe und Bestätigung erhöht ihn (R5a) |
-| `state` | `firstApprovalAt`?, `liftObservations` {Sperren-ID → erstmals gesehen}, `restore`? {`startedAt`, `holdsConfirmedAt`?, `holdsConfirmedBy`?}, `lastMissedReportOn`? | `liftObservations` und `restore.startedAt` schreibt nur der Löschlauf bzw. `restored`; `holdsConfirmed*` schreibt die Webanwendung |
+| `state` | `firstApprovalAt`?, `restrictionEnabledAt`?, `liftObservations` {Sperren-ID → erstmals gesehen}, `restore`? {`startedAt`, `holdsConfirmedAt`?, `holdsConfirmedBy`?}, `lastMissedReportOn`? | `liftObservations` und `restore.startedAt` schreibt nur der Löschlauf bzw. `restored`; `holdsConfirmed*` schreibt die Webanwendung |
 
 ## Sammlung `retention_approvals` (neu, Modul `retention`)
 
@@ -127,13 +129,14 @@ AUFHEBUNG ANGESETZT ──Löschlauf: liftEffectiveAt ≤ jetzt und selbst ≥ 7
 | `_id` | UUID | |
 | `status` | `PENDING \| APPROVED \| EXECUTED \| SUPERSEDED` | höchstens eine `PENDING` oder `APPROVED` |
 | `createdAt` | Instant | |
-| `counts` | {`reduce`, `erase`, `eraseResidue`} | wird dem Administrator angezeigt |
+| `counts` | {`mandates`, `reduce`, `restrict`, `erase`, `eraseResidue`} | wird dem Administrator angezeigt; `mandates` zählt jedes Mandat einmal und ist maßgeblich für die Schwelle |
 | `mandateIds` | Liste | nie ausgegeben; Umfang der Freigabe |
 | `firstRun` | bool | Anlass „erster Lauf“ |
 | `approvedBy`, `approvedAt` | UUID?, Instant? | |
 
 ```text
-PENDING ──Administrator gibt frei──▶ APPROVED ──nächster Lauf──▶ EXECUTED
+PENDING ──Administrator gibt frei──▶ APPROVED ──erfolgreicher Lauf──▶ EXECUTED
+APPROVED ──Lauf bricht ab──▶ APPROVED (nächster Lauf setzt fort)
 PENDING ──neuer Lauf mit anderer Menge──▶ SUPERSEDED (neue PENDING)
 ```
 
@@ -149,6 +152,7 @@ Entfernt durch den Löschlauf 400 Tage nach `createdAt`.
 | `counts` | {`reduced`, `restricted`, `erased`, `residuesErased`, `recordsExpired`, `holdsLifted`} |
 | `deferredByHold` | int |
 | `pendingRestrictions` | int (R14) |
+| `restrictionEnabled` | bool (FR-010a) |
 | `errorCode` | Text? (Klassenname, ohne Inhalte) |
 
 Entfernt durch den Löschlauf 400 Tage nach `startedAt`.
