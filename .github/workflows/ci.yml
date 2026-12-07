@@ -31,18 +31,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           # The restored cache lacked the dependencies of the plugins (diagnostic, PR #14), so every
-          # build fetched them from Maven Central and risked 429. Presumably cleanup removes them,
-          # because Gradle reads instrumented copies instead; to be confirmed by the diagnostic.
+          # build fetched them from Maven Central and risked 429. Without cleanup none are missing
+          # (nightly run 47811328818); presumably cleanup removed them because Gradle reads
+          # instrumented copies instead.
           cache-cleanup: never
-      # TEMPORARY DIAGNOSTIC, remove once a pull request run shows "unresolved: 0" after a main run
-      # saved the cache with cache-cleanup: never: which dependencies are missing from the restored
-      # Gradle cache? --offline makes Gradle name them instead of downloading them.
-      - name: Gradle cache completeness (diagnostic)
-        continue-on-error: true
-        run: |
-          ./gradlew -p backend --offline buildEnvironment dependencies > offline.txt 2>&1 || true
-          echo "unresolved: $(grep -c 'FAILED' offline.txt || true)"
-          grep -E 'FAILED|No cached version|Could not resolve' offline.txt | sort | uniq -c | sort -rn | head -60 || true
       # Repeated only after 429 Too Many Requests from Maven Central, never after failing tests.
       - name: Format, analysis, Javadoc, module boundaries, tests, coverage
         run: .github/scripts/gradle-retry.sh -p backend check
@@ -92,8 +84,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           # The restored cache lacked the dependencies of the plugins (diagnostic, PR #14), so every
-          # build fetched them from Maven Central and risked 429. Presumably cleanup removes them,
-          # because Gradle reads instrumented copies instead; to be confirmed by the diagnostic.
+          # build fetched them from Maven Central and risked 429. Without cleanup none are missing
+          # (nightly run 47811328818); presumably cleanup removed them because Gradle reads
+          # instrumented copies instead.
           cache-cleanup: never
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -168,8 +161,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           # The restored cache lacked the dependencies of the plugins (diagnostic, PR #14), so every
-          # build fetched them from Maven Central and risked 429. Presumably cleanup removes them,
-          # because Gradle reads instrumented copies instead; to be confirmed by the diagnostic.
+          # build fetched them from Maven Central and risked 429. Without cleanup none are missing
+          # (nightly run 47811328818); presumably cleanup removed them because Gradle reads
+          # instrumented copies instead.
           cache-cleanup: never
       - name: Gradle dependencies of the image
         # As in the E2E job: the image build must not download them again from Maven Central.
@@ -210,8 +204,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           # The restored cache lacked the dependencies of the plugins (diagnostic, PR #14), so every
-          # build fetched them from Maven Central and risked 429. Presumably cleanup removes them,
-          # because Gradle reads instrumented copies instead; to be confirmed by the diagnostic.
+          # build fetched them from Maven Central and risked 429. Without cleanup none are missing
+          # (nightly run 47811328818); presumably cleanup removed them because Gradle reads
+          # instrumented copies instead.
           cache-cleanup: never
       # Runs once the performance test source set exists (tasks.md); a failure blocks the release.
       - name: Performance test
