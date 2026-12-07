@@ -1,0 +1,181 @@
+# Datenmodell: Aufbewahrung und Löschung
+
+Ergänzt [001 data-model.md](../001-mandatsverwaltung/data-model.md),
+[002](../002-kontofreigabe/data-model.md) und [003](../003-kontoverwaltung/data-model.md).
+Zeitpunkte sind in UTC gespeichert, Kalendergrenzen gelten in Europe/Berlin. J ist das laufende
+Jahr. Rechte je Rolle stehen in research R2.
+
+## Begriffe (Oberfläche → Code)
+
+| Oberfläche | Code |
+|------------|------|
+| Löschlauf | `RetentionRun`, Prozess `RetentionApplication run` |
+| Löschsperre | `DeletionHold`, Sammlung `deletion_holds` |
+| Aufhebung (angesetzt, wirksam ab) | `liftRequestedAt`, `liftEffectiveAt` |
+| Freigabe | `RetentionApproval`, Sammlung `retention_approvals` |
+| Löschnachweis | `DeletionRecord`, Sammlung `deletion_records` |
+| Löschung nicht pflichtiger Angaben | Regel `REDUCE`, `retention.reducedAt` |
+| Einschränkung | Regel `RESTRICT`, `retention.restrictedAt` |
+| vollständige Löschung | Regel `ERASE`, Grabstein |
+
+## Sammlung `mandates` (Änderungen, Modul `mandate`)
+
+| Feld | Typ | Regel |
+|------|-----|-------|
+| `retention.reducedAt` | Instant? | gesetzt durch `REDUCE`; danach fehlen die nicht pflichtigen Felder (R4) im Inhalt und `documentsHandedOverOn` |
+| `retention.restrictedAt` | Instant? | nur mit `vera.retention.restriction-enabled` (R14); Mandat gilt für Vertrauenspersonen als nicht vorhanden |
+| `erasedAt` | Instant? | gesetzt durch `ERASE` bzw. `ERASE_RESIDUE`; Grabstein |
+
+**Grabstein** (`status = DELETED`, `erasedAt` gesetzt): nur `_id`, `mandateNumber`, `status`,
+`deletedAt`, `erasedAt`, `version`. Der eindeutige Index auf `mandateNumber` und der Zähler
+`sequences` halten die Nummer dauerhaft belegt (FR-007).
+
+**Neue Indizes**: (`status`, `deletedAt`) für `ERASE_RESIDUE`; (`retention.reducedAt`) als
+dünner Index.
+
+### Zustände
+
+```text
+ACTIVE ──Archivierung (001)──▶ ARCHIVED
+ARCHIVED ──1.1. X+4, REDUCE──▶ ARCHIVED + reducedAt
+ARCHIVED(+reducedAt) ──1.1. X+4, RESTRICT (nur mit Export)──▶ ARCHIVED + restrictedAt
+ARCHIVED(…) ──1.1. X+11, ERASE──▶ DELETED + erasedAt (Grabstein, Protokoll entfernt)
+ACTIVE ──Fehlanlage/Widerspruch (001)──▶ DELETED (Inhalt, Schlüssel entfernt; Protokoll ohne Werte)
+DELETED ──1.1. des 4. Jahres nach deletedAt, ERASE_RESIDUE──▶ DELETED + erasedAt
+```
+
+Jeder Übergang des Löschlaufs: eine Transaktion, bedingt auf `version`, keine wirksame Sperre
+(Instanz oder `M-<Nummer>`), Wächter erhöht (R5a), Löschnachweis geschrieben. `REDUCE` vor
+`ERASE` ist nicht nötig. Ein Mandat, das bei der ersten Prüfung schon X+11 erreicht hat, wird
+gleich vollständig gelöscht.
+
+### Feldklassen (`RetentionFields`, research R4)
+
+| Klasse | Felder (Pfade wie `MandateContent.values()` bzw. Dokument) |
+|--------|-------------------------------------------------------------|
+| pflichtig | `policyholder.name`, `address.street`, `address.houseNumber`, `address.postalCode`, `address.city`, `directDebit`, `bankAccount.accountHolder`, `bankAccount.iban`, `validFrom`, `insuredSums.*`, `mandateNumber`, `termination.*`, `status` |
+| nicht pflichtig | `policyholder.contact.phone`, `policyholder.contact.mobile`, `policyholder.contact.email`, `memberSince`, `publicNote`, `internalNote`, `vatDeductible`, `documentsHandedOverOn` |
+
+Jedes Feld von `MandateContent.values()` und jedes Dokumentfeld gehört genau einer Klasse an.
+Das prüft der Test `RetentionFieldsTest`.
+
+## Sammlung `change_log` (Änderungen, Modul `audit`)
+
+- `REDUCE`: In jedem Eintrag des Mandats werden aus den entschlüsselten `changes` die
+  Änderungen nicht pflichtiger Felder entfernt; der Rest wird neu verschlüsselt. Bleibt nichts,
+  entfällt `changes`. `fields` (Feldnamen) bleibt.
+- `ERASE` und `ERASE_RESIDUE`: Alle Einträge mit `subjectId = Mandats-ID` werden entfernt.
+- Sonst unverändert; die Webanwendung darf weiterhin nur lesen und ergänzen.
+
+## Sammlung `security_events` (Änderungen, Modul `audit`)
+
+| Index | Regel |
+|-------|-------|
+| `occurredAt`, TTL 731 Tage (neu) | FR-013, gilt für alle Ereignisse einschließlich Lesezugriffen |
+| `expiresAt`, TTL 0 (besteht) | kürzere Fristen aus 002/003 |
+
+### Neue Typen
+
+Nie mit Vermerk, Mandatsinhalt oder IDs einer Freigabeliste.
+
+| Typ | Benutzer | Details | Anlass |
+|-----|----------|---------|--------|
+| `DELETION_HOLD_SET` | Administrator | `scope`, `mandateNumber`?, `kind` | FR-011 |
+| `DELETION_HOLD_LIFT_REQUESTED` | Administrator | `scope`, `mandateNumber`? | FR-011 |
+| `DELETION_HOLD_LIFT_REVOKED` | Administrator | `scope`, `mandateNumber`? | FR-011 |
+| `DELETION_HOLD_LIFTED` | `SYSTEM` | `scope`, `mandateNumber`? | Wirksamwerden, Löschlauf |
+| `DELETION_HOLD_REJECTED` | Administrator | `reason` (`HOLD_EXISTS`, `INVALID_INPUT`, `REAUTHENTICATION_REQUIRED`) | abgewiesene Vorgänge |
+| `RETENTION_APPROVAL_REQUESTED` | `SYSTEM` | `count` | FR-005a |
+| `RETENTION_APPROVED` | Administrator | `count` | FR-005a |
+| `RETENTION_RUN_FAILED` | `SYSTEM` | `reason` | FR-009 |
+| `RETENTION_RUN_MISSED` | `SYSTEM` | – | FR-009, höchstens 1 je Tag |
+| `RETENTION_RESTORE_STARTED` | `OPERATOR` | – | FR-016 |
+| `RETENTION_HOLDS_CONFIRMED` | Administrator | – | FR-016 |
+| `RETENTION_RESTORE_COMPLETED` | `SYSTEM` | – | FR-016 |
+
+## Sammlung `deletion_holds` (neu, Modul `retention`)
+
+| Feld | Typ | Regel |
+|------|-----|-------|
+| `_id` | Text | `INSTANCE` oder `M-` + Mandatsnummer (`M-10000` … `M-99999`); damit höchstens eine Sperre je Umfang |
+| `scope` | `INSTANCE \| MANDATE` | |
+| `mandateNumber` | int? | nur bei `MANDATE`; 10000–99999; **ohne** Prüfung, ob es das Mandat gibt (Klärung 1) |
+| `reasonKind` | `TAX_AUDIT \| CLAIM \| OTHER_LEGAL` | Außenprüfung, Anspruch, sonstiger gesetzlicher Grund |
+| `note` | Text | 1–200 Zeichen, `[\p{L}0-9 .,\-/()]`, keine Steuerzeichen; nie in Ereignissen, Logs, Status |
+| `setBy`, `setAt` | UUID, Instant | |
+| `liftRequestedBy`, `liftRequestedAt` | UUID?, Instant? | angesetzte Aufhebung |
+| `liftEffectiveAt` | Instant? | `liftRequestedAt + 7 Tage` |
+
+```text
+(keine) ──setzen──▶ AKTIV
+AKTIV ──aufheben──▶ AUFHEBUNG ANGESETZT (wirkt weiter)
+AUFHEBUNG ANGESETZT ──zurücknehmen──▶ AKTIV
+AUFHEBUNG ANGESETZT ──Löschlauf: liftEffectiveAt ≤ jetzt und selbst ≥ 7 Tage beobachtet──▶ (entfernt)
+```
+
+## Sammlung `retention_state` (neu, Modul `retention`)
+
+| `_id` | Felder | Regel |
+|-------|--------|-------|
+| `guard` | `seq` (long) | Wächter: jede ändernde Transaktion von Löschlauf, Sperren, Freigabe und Bestätigung erhöht ihn (R5a) |
+| `state` | `firstApprovalAt`?, `liftObservations` {Sperren-ID → erstmals gesehen}, `restore`? {`startedAt`, `holdsConfirmedAt`?, `holdsConfirmedBy`?}, `lastMissedReportOn`? | `liftObservations` und `restore.startedAt` schreibt nur der Löschlauf bzw. `restored`; `holdsConfirmed*` schreibt die Webanwendung |
+
+## Sammlung `retention_approvals` (neu, Modul `retention`)
+
+| Feld | Typ | Regel |
+|------|-----|-------|
+| `_id` | UUID | |
+| `status` | `PENDING \| APPROVED \| EXECUTED \| SUPERSEDED` | höchstens eine `PENDING` oder `APPROVED` |
+| `createdAt` | Instant | |
+| `counts` | {`reduce`, `erase`, `eraseResidue`} | wird dem Administrator angezeigt |
+| `mandateIds` | Liste | nie ausgegeben; Umfang der Freigabe |
+| `firstRun` | bool | Anlass „erster Lauf“ |
+| `approvedBy`, `approvedAt` | UUID?, Instant? | |
+
+```text
+PENDING ──Administrator gibt frei──▶ APPROVED ──nächster Lauf──▶ EXECUTED
+PENDING ──neuer Lauf mit anderer Menge──▶ SUPERSEDED (neue PENDING)
+```
+
+Entfernt durch den Löschlauf 400 Tage nach `createdAt`.
+
+## Sammlung `retention_runs` (neu, Modul `retention`)
+
+| Feld | Typ |
+|------|-----|
+| `_id` | UUID |
+| `startedAt`, `finishedAt` | Instant |
+| `outcome` | `SUCCEEDED \| FAILED \| WAITING_FOR_APPROVAL \| WAITING_FOR_HOLD_CONFIRMATION` |
+| `counts` | {`reduced`, `restricted`, `erased`, `residuesErased`, `recordsExpired`, `holdsLifted`} |
+| `deferredByHold` | int |
+| `pendingRestrictions` | int (R14) |
+| `errorCode` | Text? (Klassenname, ohne Inhalte) |
+
+Entfernt durch den Löschlauf 400 Tage nach `startedAt`.
+
+## Sammlung `deletion_records` (neu, Modul `retention`)
+
+| Feld | Typ | Regel |
+|------|-----|-------|
+| `_id` | UUID | |
+| `mandateNumber` | int | |
+| `kind` | `REDUCED \| RESTRICTED \| ERASED \| RESIDUE_ERASED` | |
+| `rule` | `X_PLUS_4 \| X_PLUS_11 \| RESIDUE_PLUS_4` | |
+| `occurredAt` | Instant | |
+| `deleteFrom` | LocalDate | 1.1. des 4. Jahres nach `occurredAt` (FR-008) |
+
+Ohne Vertrauensperson und Inhalte. Es gibt keine Schnittstelle für die Webanwendung. Der Lauf
+entfernt die Nachweise ab `deleteFrom`, außer bei einer Sperre für die Instanz oder für
+`M-<mandateNumber>`. Index (`deleteFrom`).
+
+## Validierungsregeln (Modulgrenze)
+
+| Eingabe | Regel |
+|---------|-------|
+| `scope` | `INSTANCE` oder `MANDATE` |
+| `mandateNumber` | bei `MANDATE` Pflicht, ganze Zahl 10000–99999; bei `INSTANCE` verboten |
+| `reasonKind` | Aufzählung oben |
+| `note` | wie `deletion_holds.note`; Pflicht |
+| Pfad `holdId` | `INSTANCE` oder `M-[0-9]{5}`, sonst `404` |
+| Pfad `approvalId` | UUID, sonst `404`; nicht `PENDING` → `409 APPROVAL_NOT_PENDING` |
+| unbekannte Felder | `400` (wie 001-T6) |
