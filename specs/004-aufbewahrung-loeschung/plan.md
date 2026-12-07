@@ -125,12 +125,13 @@ Umfang:
 | T-L13 | FR-002, FR-003 |
 
 **Restrisiken**:
-- Eine übernommene Webanwendung kann eine Freigabe vortäuschen und so die Löschung **fälliger**
-  Daten beschleunigen. Löschen kann sie dadurch nur Daten, deren Frist abgelaufen ist und die
+- Eine übernommene Webanwendung kann eine Freigabe oder die Bestätigung nach einer
+  Wiederherstellung vortäuschen und so die Löschung **fälliger** Daten beschleunigen (FR-020). Löschen kann sie dadurch nur Daten, deren Frist abgelaufen ist und die
   keine Sperre haben. Eine Sperre aufheben kann sie wegen T-L4 nicht schneller als in 7 Tagen.
   Das Risiko ist als R-17 in `docs/risk-acceptance.md` vorzulegen.
-- Fehlanlagen und Widersprüche, die nach dem Sicherungszeitpunkt erfasst wurden, gehen bei einer
-  Wiederherstellung verloren wie jede andere Änderung. Das wird in `backup-restore.md`
+- Fehlanlagen, Widersprüche und neue Mandate, die nach dem Sicherungszeitpunkt erfasst wurden,
+  gehen bei einer Wiederherstellung verloren wie jede andere Änderung; Nummern neuer Mandate
+  können erneut vergeben werden (Spec, Annahmen). Das wird in `backup-restore.md`
   dokumentiert.
 
 ## Constitution Check

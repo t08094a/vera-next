@@ -10,7 +10,7 @@ Fehlermeldungen und Barrierefreiheit gelten unverändert.
 | `/verwaltung/aufbewahrung` | Löschsperren, offene Freigabe, Bestätigung nach Wiederherstellung | `AUTHENTICATED` | `ADMINISTRATOR` |
 
 `AdminNav` erhält den Eintrag „Aufbewahrung“. Steht eine Freigabe oder eine Bestätigung nach
-Wiederherstellung aus, zeigt der Eintrag einen Hinweispunkt mit Text für Screenreader
+Wiederherstellung aus oder ist die Aufhebung einer Löschsperre angesetzt, zeigt der Eintrag einen Hinweispunkt mit Text für Screenreader
 („Aktion erforderlich“).
 
 ## Seite „Aufbewahrung“
@@ -25,20 +25,22 @@ der Sperren erscheint immer.
    (erneute Anmeldung). Nach der Bestätigung: „Bestätigt am … von …. Der nächste Löschlauf führt
    die fälligen Löschungen aus.“
 2. **Freigabe** (nur bei `approval`):
+   - {Summe} ist `counts.mandates` (jedes Mandat einmal).
    - Ohne `firstRun`: „Für {Summe} Mandate ist eine Löschung fällig. Weil es mehr als 100 sind,
      wartet VERA auf Ihre Freigabe.“
    - Mit `firstRun`: „Der erste Löschlauf hat {Summe} fällige Mandate gefunden. Vor der ersten
      Löschung ist eine Freigabe nötig.“
    - Darunter die Zahlen: „Kontaktdaten, Bemerkungen und weitere nicht pflichtige Angaben
-     löschen: {reduce}“, „Mandate vollständig löschen: {erase}“, „Reste gelöschter Fehlanlagen
+     löschen: {reduce}“, nur bei `restrict` > 0 „Für Vertrauenspersonen ausblenden (Einschränkung): {restrict}“, „Mandate vollständig löschen: {erase}“, „Reste gelöschter Fehlanlagen
      und Widersprüche entfernen: {eraseResidue}“. Keine Mandatsnummern.
    - Hinweis: „Gelöschte Daten lassen sich nicht wiederherstellen. Bestehen Hinderungsgründe
      (z. B. Außenprüfung), setzen Sie zuerst eine Löschsperre.“
    - Schaltfläche „Löschung freigeben“ (erneute Anmeldung, Rückfrage „{Summe} Mandate werden
      beim nächsten Löschlauf endgültig gelöscht. Freigeben?“). Danach: „Freigegeben am … von ….“
 3. **Löschsperren**: Tabelle mit Umfang („Ganze Instanz“ bzw. „Mandat 12345“), Grund,
-   Vermerk, „gesetzt am … von …“, Zustand („wirkt“ oder „Aufhebung angesetzt, frühestens
-   wirksam am …“). Aktionen je Zeile: „Aufheben“ (Rückfrage: „Die Sperre wirkt noch 7 Tage
+   Vermerk, „gesetzt am … von …“, Zustand („wirkt“ oder „Aufhebung angesetzt von …, frühestens
+   wirksam am …“). Ist eine Aufhebung angesetzt, steht über der Tabelle: „Für {n} Löschsperren
+   ist eine Aufhebung angesetzt. Prüfen Sie, ob sie mit dem Verantwortlichen abgestimmt ist.“ Aktionen je Zeile: „Aufheben“ (Rückfrage: „Die Sperre wirkt noch 7 Tage
    weiter. Danach werden fällige Löschungen ausgeführt. Aufheben?“), bei angesetzter Aufhebung
    „Aufhebung zurücknehmen“. Leere Liste: „Es bestehen keine Löschsperren.“
 4. **Löschsperre setzen** (Formular): Auswahl „Ganze Instanz“ / „Einzelnes Mandat“, Feld

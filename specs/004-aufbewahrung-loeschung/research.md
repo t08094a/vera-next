@@ -85,7 +85,7 @@ sind:
 | `REDUCE` (nicht pflichtige Angaben, FR-003) | 1.1. X+4 | `status = ARCHIVED`, `endsOn < 1.1.(J−3)`, `retention.reducedAt` fehlt |
 | `RESTRICT` (FR-010, nur mit Export, R14) | 1.1. X+4 | `status = ARCHIVED`, `endsOn < 1.1.(J−3)`, `retention.restrictedAt` fehlt |
 | `ERASE` (vollständige Löschung, FR-002/FR-006) | 1.1. X+11 | `status = ARCHIVED`, `endsOn < 1.1.(J−10)` |
-| `ERASE_RESIDUE` (Fehlanlage/Widerspruch, FR-012) | 1.1. des 4. Jahres nach der Löschung | `status = DELETED`, `deletedAt < 1.1.(J−3)`, `erasedAt` fehlt |
+| `ERASE_RESIDUE` (Fehlanlage/Widerspruch, FR-012) | 1.1. des 4. Jahres nach der Löschung | `status = DELETED`, `deletedAt < 1.1.(J−3)`, `erased` fehlt |
 | `RECORD_EXPIRY` (Löschnachweis, FR-008) | 1.1. des 4. Jahres nach Entstehung | `deleteFrom ≤ heute` |
 
 J ist das laufende Jahr in Europe/Berlin. Gespeichert wird keine Frist, sie wird jedes Mal aus den
@@ -157,7 +157,8 @@ SC-002). Der Löschlauf arbeitet nacheinander, daher entsteht kein Engpass; Sper
 **Decision**: Eine Transaktion je Mandat (`MandateRetention.erase`):
 
 - Das Mandat wird zum Grabstein: Es bleiben `_id`, `mandateNumber`, `status = DELETED`,
-  `deletedAt`, `erasedAt`, `version`. Alles andere wird entfernt, auch `ownerId`, `termination`,
+  `erased = true`, `version`. Alles andere wird entfernt, auch Zeitpunkte wie `deletedAt`
+  (FR-007: nur das Kennzeichen „gelöscht“), `ownerId`, `termination`,
   `creationRequestId`, `content`, `dataKey` und `retention`.
 - Alle Einträge in `change_log` mit `subjectId` des Mandats werden entfernt
   (`ChangeLogRetention.removeAll`).
@@ -241,14 +242,17 @@ die Oberfläche sagt deshalb „frühestens am …“.
 
 ## R11 Freigabe großer Läufe (FR-005a)
 
-**Decision**: Der Löschlauf ermittelt zuerst alle fälligen Mandate nach `REDUCE`, `ERASE` und
-`ERASE_RESIDUE`, ohne gesperrte. Ist es der erste Lauf (`retention_state.firstApprovalAt`
-fehlt) oder sind es mehr als 100 Mandate, führt er für Mandate nichts aus. Stattdessen legt er
+**Decision**: Der Löschlauf ermittelt zuerst alle fälligen Mandate nach `REDUCE`, `RESTRICT` (nur mit
+eingeschalteter Einschränkung, R14), `ERASE` und `ERASE_RESIDUE`, ohne gesperrte. Jedes Mandat
+zählt einmal (`counts.mandates`), auch wenn mehrere Regeln fällig sind. Ist es der erste Lauf
+(`retention_state.firstApprovalAt` fehlt) oder sind es mehr als 100 Mandate, führt er für Mandate nichts aus. Stattdessen legt er
 `retention_approvals` mit Status `PENDING`, den Zahlen je Art und der Liste der Mandats-IDs an.
 Die IDs liefert die Schnittstelle nie aus. Besteht schon eine offene Freigabe, wird sie durch die
 neue ersetzt (`SUPERSEDED`). Ein Administrator gibt nach erneuter Anmeldung frei (`APPROVED`).
 Der nächste Lauf führt dann genau die freigegebenen IDs aus, die noch fällig und nicht gesperrt
-sind. Neu fällige Mandate zählen für die Schwelle erneut.
+sind. Erst wenn er erfolgreich endet, wird die Freigabe `EXECUTED`; bricht er ab, bleibt sie
+`APPROVED`, und der nächste Lauf setzt fort (FR-005). Weder `RetentionApplication` noch das
+Wartungswerkzeug haben einen Befehl, der eine Freigabe erteilt oder übergeht. Neu fällige Mandate zählen für die Schwelle erneut.
 
 `RECORD_EXPIRY` braucht keine Freigabe. Gleiches gilt für Sicherheitsereignisse (TTL) und das
 Wirksamwerden von Aufhebungen. Eine Freigabe, die länger als 7 Tage offen ist, erscheint im
@@ -275,6 +279,15 @@ Freigabe am 1.1. ist zugleich Teil der jährlichen Prüfung (FR-017).
    mehr als 100 nach Freigabe (R11). Erst wenn nach dem Lauf keine fällige, nicht gesperrte
    Mandatslöschung mehr aussteht, entfernt er `restore`; danach antwortet die Webanwendung wieder.
 
+Ausgesetzt sind bis zur Bestätigung alle Regeln, für die Löschsperren gelten (`REDUCE`,
+`ERASE`, `ERASE_RESIDUE`, `RECORD_EXPIRY`), und das Wirksamwerden von Aufhebungen; `RESTRICT`
+läuft weiter (FR-016). Freigaben nach dem Sicherungszeitpunkt sind verloren; R11 gilt neu.
+Erneut ausgeführte Löschungen schreiben neue Löschnachweise. Die Verwaltung zeigt den Abschnitt
+„Wiederherstellung“ und den Hinweispunkt; eine Höchstdauer gibt es nicht. `backup-restore.md`
+bekommt eine Prüfliste mit dem Schritt `restored`, dem Abgleich der Löschsperren mit der Liste des
+Verantwortlichen und dem Hinweis an die Vertrauenspersonen, dass nach dem Sicherungszeitpunkt
+angelegte Mandate neu zu erfassen sind und ihre Nummern neu vergeben werden können.
+
 Sicherheitsereignisse verschwinden unabhängig davon per TTL. Die Fälligkeiten ergeben sich aus
 den Daten (R3), also werden alle Löschungen, die nach dem Sicherungszeitpunkt schon einmal
 liefen, wieder fällig. Was nicht nachgeholt wird: Fehlanlagen und Widersprüche, die
@@ -298,7 +311,9 @@ Lauf selbst.
 Die Webanwendung prüft stündlich: Liegt der letzte erfolgreiche oder wartende Lauf länger als
 36 Stunden zurück, protokolliert sie höchstens einmal je Kalendertag `RETENTION_RUN_MISSED` und
 loggt ERROR. Der Betreiber ruft `RetentionApplication status` auf: letzter Lauf, Zahlen, offene
-Freigabe mit Alter, Zahl der Sperren, ausstehende Einschränkungen, Wiederherstellungszustand,
+Freigabe mit Alter, Sperren (Instanzsperre ja/nein, Zahl der Einzelsperren je Art des Grundes,
+Alter der ältesten, Zahl angesetzter Aufhebungen), ausstehende Einschränkungen,
+Wiederherstellungszustand,
 alles ohne Mandatsnummern und Vermerke (FR-009, FR-017).
 
 ## R14 Einschränkung (FR-010, FR-010a)
@@ -311,7 +326,9 @@ vorhanden (`EffectiveStatus`). Ist er aus, zählt der Lauf die fälligen Einschr
 
 **Rationale**: FR-010a verbietet die Einschränkung ohne Export, FR-010 legt ihr Verhalten fest.
 Der Schalter hält beides testbar, ohne den Export vorwegzunehmen. Er wirkt nur in eine Richtung;
-der Export-Feature dokumentiert das Einschalten.
+der Export-Feature dokumentiert das Einschalten. Der erste Lauf mit eingeschaltetem Schalter
+setzt `retention_state.restrictionEnabledAt` und protokolliert `RETENTION_RESTRICTION_ENABLED`;
+jeder Lauf hält in `retention_runs` fest, ob er eingeschaltet war (FR-010a).
 
 **Alternatives considered**: Die Einschränkung erst mit dem Export-Feature bauen. Verworfen,
 weil dann FR-010 hier ohne Umsetzung bliebe und das Export-Feature Regeln ändern müsste, die
@@ -356,8 +373,9 @@ der Mandate (X+4, X+11), der Löschnachweise und der Lesezugriffe. Das geschieht
 ## R19 Sicherheitsereignisse: neue Typen
 
 `DELETION_HOLD_SET`, `DELETION_HOLD_LIFT_REQUESTED`, `DELETION_HOLD_LIFT_REVOKED`,
-`DELETION_HOLD_LIFTED`, `DELETION_HOLD_REJECTED` (ungültige Eingabe oder fehlende erneute
-Anmeldung, wie `INPUT_REJECTED`), `RETENTION_APPROVAL_REQUESTED`, `RETENTION_APPROVED`,
-`RETENTION_RUN_FAILED`, `RETENTION_RUN_MISSED`, `RETENTION_RESTORE_STARTED`,
+`DELETION_HOLD_LIFTED`, `RETENTION_ACTION_REJECTED` (mit `action` und `reason`, für Sperren,
+Freigabe und Bestätigung: fehlende Rolle, ungültige Eingabe, bestehende Sperre oder fehlende
+erneute Anmeldung, wie `INPUT_REJECTED`), `RETENTION_APPROVAL_REQUESTED`, `RETENTION_APPROVED`,
+`RETENTION_RUN_FAILED`, `RETENTION_RUN_MISSED`, `RETENTION_RESTRICTION_ENABLED`, `RETENTION_RESTORE_STARTED`,
 `RETENTION_HOLDS_CONFIRMED`, `RETENTION_RESTORE_COMPLETED`. Details nur nach dem bestehenden
 Muster (`[A-Z_]` oder Ziffern): `scope`, `mandateNumber`, `kind`, `count`. Nie mit Vermerk.
