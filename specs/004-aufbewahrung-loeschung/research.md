@@ -374,8 +374,8 @@ der Mandate (X+4, X+11), der Löschnachweise und der Lesezugriffe. Das geschieht
 
 `DELETION_HOLD_SET`, `DELETION_HOLD_LIFT_REQUESTED`, `DELETION_HOLD_LIFT_REVOKED`,
 `DELETION_HOLD_LIFTED`, `RETENTION_ACTION_REJECTED` (mit `action` und `reason`, für Sperren,
-Freigabe und Bestätigung: fehlende Rolle, ungültige Eingabe, bestehende Sperre oder fehlende
-erneute Anmeldung, wie `INPUT_REJECTED`), `RETENTION_APPROVAL_REQUESTED`, `RETENTION_APPROVED`,
+Freigabe und Bestätigung: ungültige Eingabe, bestehende Sperre oder fehlende erneute Anmeldung,
+wie `INPUT_REJECTED`; fehlende Rolle protokolliert die Filterkette als `ACCESS_DENIED`), `RETENTION_APPROVAL_REQUESTED`, `RETENTION_APPROVED`,
 `RETENTION_RUN_FAILED`, `RETENTION_RUN_MISSED`, `RETENTION_RESTRICTION_ENABLED`, `RETENTION_RESTORE_STARTED`,
 `RETENTION_HOLDS_CONFIRMED`, `RETENTION_RESTORE_COMPLETED`. Details nur nach dem bestehenden
 Muster (`[A-Z_]` oder Ziffern): `scope`, `mandateNumber`, `kind`, `count`. Nie mit Vermerk.
