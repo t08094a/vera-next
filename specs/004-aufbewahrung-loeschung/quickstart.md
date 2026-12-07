@@ -12,14 +12,16 @@ lokale Umgebung aus 001 (`compose.yaml`, Replica Set, Testdaten aus `localDev`).
 - `VERA_RETENTION_MONGODB_URI` zeigt auf `vera_retention`, und der Schlüsselsatz ist wie für die
   Anwendung gesetzt.
 - Testdaten mit archivierten Mandaten und Vertragsende in verschiedenen Jahren. Der Quellsatz
-  `localDev` legt dafür Mandate mit Vertragsende 2014, 2021 und 2025 an, ebenso eine Fehlanlage
-  von 2021.
+  `localDev` legt dafür Mandate mit Vertragsende J−12, J−5 und J−1 an (J = laufendes Jahr), ebenso
+  eine Fehlanlage von J−5. Den Lauf startet `npm --prefix frontend run retention:run`.
 
 ## Automatische Tests
 
 ```bash
-./gradlew -p backend test --tests '*Retention*' --tests '*DeletionHold*' --tests 'DatabaseRoleIT'
-cd frontend && npm test -- retention && npx playwright test e2e/us18* e2e/us19*
+./gradlew -p backend test --tests 'de.vera.next.retention.*' --tests 'de.vera.next.mandate.*' \
+  --tests '*SecurityEventTtlIT' --tests '*ChangeLogRetentionIT' --tests 'DatabaseRoleIT' \
+  --tests 'AuthorizationMatrixIT' --tests 'MarkerValueLeakIT'
+cd frontend && npm test -- retention && npx playwright test e2e/us18* e2e/us19* e2e/us20*
 ```
 
 Erwartet: alle grün. Die Uhr der Integrationstests steht auf dem 31.12.2025 bzw. dem 1.1.2026
@@ -31,19 +33,19 @@ Erwartet: alle grün. Die Uhr der Integrationstests steht auf dem 31.12.2025 bzw
    `java -cp backend/build/libs/vera-next.jar … RetentionApplication run` meldet
    `WAITING_FOR_APPROVAL`. Als Administrator unter `/verwaltung/aufbewahrung` stehen die Zahlen
    ohne Mandatsnummern.
-2. **Sperre vor Freigabe**: Für die Nummer des Mandats mit Vertragsende 2014 eine Löschsperre
+2. **Sperre vor Freigabe**: Für die Nummer des Mandats mit Vertragsende J−12 eine Löschsperre
    setzen (Grund „Außenprüfung“). Dasselbe mit einer nicht vergebenen Nummer, z. B. 99998: Die
    Antwort ist dieselbe (Klärung 1).
 3. **Freigeben** nach erneuter Anmeldung, dann den Lauf erneut starten. Erwartet:
-   - Das Mandat von 2014 ist gesperrt und bleibt unverändert.
-   - Beim Mandat von 2021 fehlen Kontaktdaten und Bemerkungen; die Vertrauensperson sieht den
+   - Das Mandat von J−12 ist gesperrt und bleibt unverändert.
+   - Beim Mandat von J−5 fehlen Kontaktdaten und Bemerkungen; die Vertrauensperson sieht den
      Hinweis aus `contracts/ui.md`.
-   - Die Fehlanlage von 2021 ist ohne Protokollreste.
+   - Die Fehlanlage von J−5 ist ohne Protokollreste.
    - `RetentionApplication status` zeigt die Zahlen und eine ausstehende Einschränkung
      (Export nicht in Betrieb).
 4. **Aufheben**: Die Sperre aufheben. Die Liste zeigt „frühestens wirksam am …“. Ein Lauf am
    selben Tag löscht nichts. Mit der Testuhr 8 Tage später entfernt der Lauf die Sperre und
-   löscht das Mandat von 2014 vollständig. Seine Nummer bleibt belegt, und eine neue Anlage
+   löscht das Mandat von J−12 vollständig. Seine Nummer bleibt belegt, und eine neue Anlage
    erhält eine andere Nummer.
 5. **Wiederherstellung** (US5): Den Datenbestand vor Schritt 3 einspielen und
    `RetentionApplication restored` ausführen. `/api/mandates` antwortet mit 503. Der

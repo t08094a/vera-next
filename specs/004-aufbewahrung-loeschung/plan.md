@@ -57,7 +57,7 @@ Anwendung, Wartungswerkzeug, Löschlauf)
 
 **Performance Goals**: 10.000 fällige Mandate in einem Lauf unter 24 Stunden, geschätzt unter
 15 Minuten. Die Antwortzeiten für Vertrauenspersonen bleiben nach 001 SC-004 unverändert
-(SC-005, R16). Jede Verwaltungsaktion braucht unter 1 s Serverzeit.
+(SC-005, R16). Ziel: jede Verwaltungsaktion unter 1 s Serverzeit (Schätzung, ohne eigenen Test).
 
 **Constraints**: Fristen werden aus den Daten berechnet, nie gespeichert (R3). Jede Löschung je
 Mandat erfolgt in genau einer Transaktion. Der Webteil liest beim Setzen von Sperren keine
@@ -202,11 +202,11 @@ backend/src/
 │       ├── RetentionApplication.java          # Einstieg run | status | restored
 │       ├── README.md, package-info.java
 │       └── internal/
-│           ├── run/        # RetentionRun, HoldGuard, Approvals, RunRecorder, DeletionRecords
+│           ├── run/        # RetentionRun, HoldGuard, RetentionApprovals, RunRecorder, DeletionRecords
 │           ├── web/        # RetentionController, DeletionHolds, RestoreFilter, Eingabeprüfung
 │           ├── monitor/    # RunMonitor (Webanwendung, stündlich)
 │           └── RetentionIndexes, RetentionState, RetentionCommand
-├── localDev/java/…/        # Testdaten: archivierte Mandate 2014, 2021, 2025; Fehlanlage 2021
+├── localDev/java/…/        # Testdaten: archivierte Mandate mit Vertragsende J−12, J−5, J−1; Fehlanlage J−5
 └── test/java/de/vera/next/
     ├── retention/          # RetentionRunIT, ReduceIT, EraseIT, ResidueIT, DeletionHoldIT, HoldLiftIT,
     │                       # HoldRaceIT, RetentionApprovalIT, RestoreIT, RunMonitorIT, DeletionRecordIT,
