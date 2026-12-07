@@ -226,9 +226,11 @@ components:
         status: { type: string, enum: [PENDING, APPROVED] }
         counts:
           type: object
-          required: [reduce, erase, eraseResidue]
+          required: [mandates, reduce, restrict, erase, eraseResidue]
           properties:
+            mandates: { type: integer, description: "Zahl der Mandate (jedes einmal), maßgeblich für die Schwelle von 100" }
             reduce: { type: integer, description: "Löschung nicht pflichtiger Angaben (X+4)" }
+            restrict: { type: integer, description: "Einschränkung (X+4), nur mit Export, sonst 0" }
             erase: { type: integer, description: "vollständige Löschung (X+11)" }
             eraseResidue: { type: integer, description: "Reste von Fehlanlagen und Widersprüchen" }
         approvedBy: { type: string }
