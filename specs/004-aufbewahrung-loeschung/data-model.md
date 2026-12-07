@@ -85,7 +85,7 @@ Nie mit Vermerk, Mandatsinhalt oder IDs einer Freigabeliste.
 | `DELETION_HOLD_LIFT_REQUESTED` | Administrator | `scope`, `mandateNumber`? | FR-011 |
 | `DELETION_HOLD_LIFT_REVOKED` | Administrator | `scope`, `mandateNumber`? | FR-011 |
 | `DELETION_HOLD_LIFTED` | `SYSTEM` | `scope`, `mandateNumber`? | Wirksamwerden, Löschlauf |
-| `RETENTION_ACTION_REJECTED` | Benutzer | `action` (`HOLD_SET`, `HOLD_LIFT`, `HOLD_LIFT_REVOKE`, `APPROVE`, `CONFIRM_HOLDS`), `reason` (`HOLD_EXISTS`, `INVALID_INPUT`, `REAUTHENTICATION_REQUIRED`, `FORBIDDEN`, `APPROVAL_NOT_PENDING`) | abgewiesene Vorgänge (FR-011a) |
+| `RETENTION_ACTION_REJECTED` | Benutzer | `action` (`HOLD_SET`, `HOLD_LIFT`, `HOLD_LIFT_REVOKE`, `APPROVE`, `CONFIRM_HOLDS`), `reason` (`HOLD_EXISTS`, `INVALID_INPUT`, `REAUTHENTICATION_REQUIRED`, `APPROVAL_NOT_PENDING`) | abgewiesene Vorgänge im Controller (FR-011a); fehlende Rolle: `ACCESS_DENIED` der Filterkette |
 | `RETENTION_RESTRICTION_ENABLED` | `SYSTEM` | – | erster Lauf mit eingeschalteter Einschränkung (FR-010a) |
 | `RETENTION_APPROVAL_REQUESTED` | `SYSTEM` | `count` | FR-005a |
 | `RETENTION_APPROVED` | Administrator | `count` | FR-005a |
