@@ -44,8 +44,10 @@ export function maintenance(args: readonly string[] = ['setup-code']): string {
       'compose',
       'exec',
       '-T',
+      // Name only: docker takes the value from the environment below, so the password never
+      // appears in the command line or in the message of a failed call.
       '-e',
-      `VERA_MAINTENANCE_MONGODB_URI=mongodb://vera_maintenance:${maintenancePassword()}@mongodb:27017/vera?authSource=vera&directConnection=true`,
+      'VERA_MAINTENANCE_MONGODB_URI',
       'app',
       'java',
       '-cp',
@@ -55,7 +57,15 @@ export function maintenance(args: readonly string[] = ['setup-code']): string {
       ...args,
     ],
     // Fixed search path, so no writable directory of the environment decides which docker runs.
-    { encoding: 'utf8', cwd: '..', env: { ...process.env, PATH: SAFE_PATH } },
+    {
+      encoding: 'utf8',
+      cwd: '..',
+      env: {
+        ...process.env,
+        PATH: SAFE_PATH,
+        VERA_MAINTENANCE_MONGODB_URI: `mongodb://vera_maintenance:${maintenancePassword()}@mongodb:27017/vera?authSource=vera&directConnection=true`,
+      },
+    },
   );
 }
 

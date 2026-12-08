@@ -9,6 +9,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 
 /**
  * Entry point of the retention process, without web server (spec 004; ADR 0010; research R1).
@@ -55,9 +56,16 @@ public final class RetentionApplication {
     System.exit(SpringApplication.exit(start(properties)));
   }
 
+  /** Name of the property source of the process. */
+  static final String PROPERTY_SOURCE = "retentionProcess";
+
   /**
    * Starts the context of the retention process: no web server, no scheduled jobs of the web
    * application and no start-up work on collections the role may not use.
+   *
+   * <p>The properties take precedence over every other source. Otherwise a connection of the web
+   * application in the same environment (profile {@code local}, {@code SPRING_MONGODB_URI}) would
+   * replace the role {@code veraRetention}.
    *
    * @param properties command and connection
    * @return the context after the command ran
@@ -70,7 +78,11 @@ public final class RetentionApplication {
     all.put(RetentionCommand.PROCESS, "true");
     return new SpringApplicationBuilder(VeraApplication.class)
         .web(WebApplicationType.NONE)
-        .properties(all)
+        .initializers(context ->
+            context
+                .getEnvironment()
+                .getPropertySources()
+                .addFirst(new MapPropertySource(PROPERTY_SOURCE, all)))
         .run();
   }
 }

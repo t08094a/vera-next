@@ -24,6 +24,7 @@ lokale Umgebung aus 001 (`compose.yaml`, Replica Set, Testdaten aus `localDev`).
   --tests '*SecurityEventTtlIT' --tests '*ChangeLogRetentionIT' --tests 'DatabaseRoleIT' \
   --tests 'AuthorizationMatrixIT' --tests 'MarkerValueLeakIT'
 cd frontend && npm test -- retention && npx playwright test e2e/us18* e2e/us19* e2e/us20*
+./gradlew -p backend performanceTest --tests '*RetentionPerformanceTest'   # SC-005, einige Minuten
 ```
 
 Erwartet: alle grün. Die Uhr der Integrationstests steht auf dem 31.12.2025 bzw. dem 1.1.2026
@@ -34,10 +35,12 @@ Erwartet: alle grün. Die Uhr der Integrationstests steht auf dem 31.12.2025 bzw
 1. **Erster Lauf wartet auf Freigabe** (FR-005a):
    `java -cp backend/build/libs/vera-next.jar … RetentionApplication run` meldet
    `WAITING_FOR_APPROVAL`. Als Administrator unter `/verwaltung/aufbewahrung` stehen die Zahlen
-   ohne Mandatsnummern.
+   ohne Mandatsnummern. *Abgedeckt*: `RetentionRunIT` (erster Lauf), `RetentionAdministrationIT`,
+   E2E `us19-freigabe`.
 2. **Sperre vor Freigabe**: Für die Nummer des Mandats mit Vertragsende J−12 eine Löschsperre
    setzen (Grund „Außenprüfung“). Dasselbe mit einer nicht vergebenen Nummer, z. B. 99998: Die
-   Antwort ist dieselbe (Klärung 1).
+   Antwort ist dieselbe (Klärung 1). *Abgedeckt*: `DeletionHoldIT.sameAnswerForUnknownNumber`, E2E
+   `us18-loeschsperre`.
 3. **Freigeben** nach erneuter Anmeldung, dann den Lauf erneut starten. Erwartet:
    - Das Mandat von J−12 ist gesperrt und bleibt unverändert.
    - Beim Mandat von J−5 fehlen Kontaktdaten und Bemerkungen; die Vertrauensperson sieht den
@@ -45,18 +48,27 @@ Erwartet: alle grün. Die Uhr der Integrationstests steht auf dem 31.12.2025 bzw
    - Die Fehlanlage von J−5 ist ohne Protokollreste.
    - `RetentionApplication status` zeigt die Zahlen und eine ausstehende Einschränkung
      (Export nicht in Betrieb).
+   *Abgedeckt*: `RetentionRunIT`, `ReduceIT`, `EraseIT`, `HoldGuardIT`, E2E `us19-freigabe`,
+   `us20-reduzierte-angaben`.
 4. **Aufheben**: Die Sperre aufheben. Die Liste zeigt „frühestens wirksam am …“. Ein Lauf am
    selben Tag löscht nichts. Mit der Testuhr 8 Tage später entfernt der Lauf die Sperre und
    löscht das Mandat von J−12 vollständig. Seine Nummer bleibt belegt, und eine neue Anlage
-   erhält eine andere Nummer.
+   erhält eine andere Nummer. *Abgedeckt*: `HoldLiftIT`, `HoldLiftRunIT`, `EraseIT` (Nummer
+   bleibt belegt).
 5. **Wiederherstellung** (US5): Den Datenbestand vor Schritt 3 einspielen und
    `RetentionApplication restored` ausführen. `/api/mandates` antwortet mit 503. Der
    Administrator bestätigt die Sperren, dann läuft der Löschlauf. Danach ist der Bestand wie
-   nach Schritt 4, und `/api/mandates` antwortet wieder.
+   nach Schritt 4, und `/api/mandates` antwortet wieder. *Abgedeckt*: `RestoreIT`,
+   `RestoreRunIT`, Frontend `RetentionPage.test.tsx`.
 6. **Ausgefallener Lauf**: 36 Stunden ohne Lauf (Testuhr) führen zu `RETENTION_RUN_MISSED` in
-   `security_events` und zu einer ERROR-Zeile im Log.
+   `security_events` und zu einer ERROR-Zeile im Log. *Abgedeckt*:
+   `RetentionAdministrationIT.missedRun`.
 7. **Sicherheitsereignisse**: Ein Ereignis mit `occurredAt` vor 732 Tagen ist innerhalb von
-   etwa einer Minute verschwunden (TTL).
+   etwa einer Minute verschwunden (TTL). *Abgedeckt*: `SecurityEventTtlIT`.
+
+Die Erfolgskriterien SC-001 bis SC-006 decken ab: SC-001/SC-002 `RetentionRunIT`, `HoldRaceIT`;
+SC-003 `EraseIT.failureRollsBack`; SC-004 `HoldNoteLeakIT`, `RetentionMarkerLeakIT`; SC-005
+`RetentionPerformanceTest`; SC-006 `RestoreIT`, `RestoreRunIT`.
 
 ## Sicherheitsprüfungen
 
@@ -64,5 +76,7 @@ Erwartet: alle grün. Die Uhr der Integrationstests steht auf dem 31.12.2025 bzw
   `deletion_holds` und `deletion_records` wird abgewiesen.
 - `AuthorizationMatrixIT`: `/api/admin/retention/**` ist ohne Rolle `ADMINISTRATOR` gesperrt
   (403), und ohne erneute Anmeldung gibt es `403 REAUTHENTICATION_REQUIRED`.
-- `MarkerValueLeakIT`: Ein Vermerk mit Markerwert erscheint nie in Ereignissen, Logs,
-  `status` oder Löschnachweisen.
+- `HoldNoteLeakIT` und `RetentionMarkerLeakIT`: Ein Vermerk mit Markerwert und Mandatsinhalte
+  erscheinen nie in Ereignissen, Logs, `status` oder Löschnachweisen.
+- `RetentionApplicationStartIT`: Der Löschprozess verbindet sich auch dann als
+  `vera_retention`, wenn die Umgebung eine andere Verbindung setzt.
