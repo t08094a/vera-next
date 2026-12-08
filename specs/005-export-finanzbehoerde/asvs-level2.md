@@ -28,6 +28,6 @@
 | V7.5 | FR-001, FR-018 | `ExportRequestIT.needsRenewedLogin`, `RoleManagementIT` |
 | V11 | FR-012 | `EncryptedArchiveTest` (Verfahren je Eintrag, ohne Passwort nicht lesbar), `ExportPasswordsTest` |
 | V14.2 | FR-003 bis FR-006, FR-013, FR-021, FR-022 | `MandateExportIT`, `ExportContentIT`, `ExportCleanupIT` |
-| V2.4 | FR-015 | `ExportConcurrencyIT`, `ExportRequestIT.usageLimit` |
+| V2.4 | FR-015 | `ExportRequestIT` (laufender Export, Tagesgrenze) |
 | V16 | FR-011 | `ExportMarkerLeakIT`, `ExportEventsIT` |
 | V5.3 | FR-013 | `ExportAccessIT.pathOnlyFromId` |

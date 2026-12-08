@@ -16,10 +16,11 @@ Ziel ist, Feature 005 lokal von Anfang bis Ende nachzuvollziehen. Regeln:
 ## Automatische Tests
 
 ```bash
-./gradlew -p backend test --tests 'de.vera.next.export.*' --tests '*ExportIT' \
-  --tests 'AuthorizationMatrixIT' --tests '*RoleManagement*' --tests 'ModuleStructureTest'
+./gradlew -p backend test --tests 'de.vera.next.export.*' --tests '*MandateExportIT' \
+  --tests '*ChangeLogExportIT' --tests '*AccountDirectoryIT' --tests 'AuthorizationMatrixIT' \
+  --tests '*RoleManagementIT' --tests 'ModuleStructureTest' --tests '*RestoreIT'
 npm --prefix frontend test -- export
-npm --prefix frontend run e2e -- e2e/us21* e2e/us22*
+npm --prefix frontend run e2e -- e2e/us21* e2e/us22* e2e/us23*
 ./gradlew -p backend performanceTest --tests '*ExportPerformanceTest'   # SC-001
 ```
 

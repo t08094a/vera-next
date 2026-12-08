@@ -295,7 +295,7 @@ bereits gelöschte Angaben fehlen und die Datei wie der Export für die Finanzbe
 - **SC-001**: Ein Export von 10.000 Mandaten mit je etwa 20 Verlaufseinträgen ist innerhalb von 10 Minuten abrufbar; die Grenze aus 001 SC-004 (95 % der Aufrufe innerhalb von 2 Sekunden) wird währenddessen eingehalten.
 - **SC-002**: In 100 % der Testexporte stimmen Zahl der Datensätze und Summe der Versicherungssummen mit dem Bestand des Umfangs überein.
 - **SC-003**: Kein Testexport enthält eine nicht pflichtige Angabe oder ein Mandat außerhalb des Umfangs; kein Protokoll und kein Ereignis enthält einen Mandatsinhalt (Markerwert-Test).
-- **SC-004**: Jeder Testexport entspricht in 100 % der Fälle seiner mitgelieferten Beschreibung und lässt sich mit einem allgemein verfügbaren Werkzeug ohne manuelle Nacharbeit in eine Tabelle überführen.
+- **SC-004**: Jeder Testexport entspricht in 100 % der Fälle seiner mitgelieferten Beschreibung, und seine Mandatsliste lässt sich ohne manuelle Nacharbeit in eine Tabelle mit einer Zeile je Mandat und festen Spalten nach der Beschreibung überführen.
 - **SC-005**: 100 % der Exporte, der abgewiesenen Versuche und der Änderungen der Rolle „Export“ sind als Sicherheitsereignis mit Person, Zeitpunkt und Umfang bzw. Rolle nachvollziehbar.
 - **SC-006**: Ein Vollexport von Testdaten enthält in 100 % der Fälle jedes noch vorhandene Mandat mit allen gespeicherten Angaben und keine nach 004 gelöschte Angabe.
 
