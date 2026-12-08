@@ -38,11 +38,11 @@ import org.springframework.stereotype.Component;
  * Creates archived mandates and an erroneous mandate deleted long ago for the end-to-end tests of
  * the retention run (004 tasks.md T039, quickstart.md: Voraussetzungen).
  *
- * <p>For the trusted person of {@code VERA_SEED_RETENTION_OWNER} it creates, relative to the
+ * <p>For each trusted person of {@code VERA_SEED_RETENTION_OWNERS} it creates, relative to the
  * current year J in Berlin: a mandate ended in J−12 (due for erasure), one ended in J−5 (due for
  * reduction), one ended in J−1 (not due) and an erroneous mandate deleted in J−5 (residue due for
  * removal). The content is invented and encrypted by the normal creation; only the unencrypted
- * status, termination and times are dated back afterwards. Nothing is created if the account
+ * status, termination and times are dated back afterwards. Nothing is created for an account that
  * already has mandates. Only in profile {@code local} and only in the web application, never in the
  * maintenance tool or the retention process, and never in the production artifact (001 FR-059).
  */
@@ -106,7 +106,7 @@ class LocalRetentionSeeder implements ApplicationRunner {
   private final MongoTemplate mongo;
   private final Clock clock;
   private final String mode;
-  private final String owner;
+  private final List<String> owners;
 
   /**
    * Creates the seeder.
@@ -115,19 +115,19 @@ class LocalRetentionSeeder implements ApplicationRunner {
    * @param mongo the database, for the unencrypted dates and the owner lookup
    * @param clock time source
    * @param mode {@code VERA_SEED}
-   * @param owner user name of {@code VERA_SEED_RETENTION_OWNER}, empty for no data
+   * @param owners user names of {@code VERA_SEED_RETENTION_OWNERS}, empty for no data
    */
   LocalRetentionSeeder(
       MandateService mandates,
       MongoTemplate mongo,
       Clock clock,
       @Value("${vera.seed.mode:default}") String mode,
-      @Value("${vera.seed.retention-owner:}") String owner) {
+      @Value("${vera.seed.retention-owners:}") List<String> owners) {
     this.mandates = mandates;
     this.mongo = mongo;
     this.clock = clock;
     this.mode = mode;
-    this.owner = owner;
+    this.owners = owners.stream().filter(owner -> !owner.isBlank()).toList();
   }
 
   /**
@@ -137,19 +137,32 @@ class LocalRetentionSeeder implements ApplicationRunner {
    */
   @Override
   public void run(ApplicationArguments args) {
-    if (NONE.equals(mode) || owner.isBlank()) {
+    if (NONE.equals(mode) || owners.isEmpty()) {
       return;
     }
+    int year = LocalDate.now(clock.withZone(BERLIN)).getYear();
+    for (String owner : owners) {
+      seed(owner, year);
+    }
+    LOG.info("local_retention_test_data_created");
+  }
+
+  /**
+   * Creates the mandates of one trusted person unless it has some.
+   *
+   * @param owner the user name
+   * @param year the current year
+   */
+  private void seed(String owner, int year) {
     Document account =
         mongo.findOne(Query.query(where("username").is(owner)), Document.class, "accounts");
     if (account == null) {
-      throw new IllegalStateException("VERA_SEED_RETENTION_OWNER names no seeded account");
+      throw new IllegalStateException("VERA_SEED_RETENTION_OWNERS names no seeded account");
     }
     UserId ownerId = new UserId(account.get("_id", UUID.class));
     if (mongo.exists(Query.query(where("ownerId").is(ownerId.value())), MANDATES)) {
       return;
     }
-    int year = LocalDate.now(clock.withZone(BERLIN)).getYear();
     AuthenticatedUser principal = () -> ownerId;
     SecurityContextHolder.getContext()
         .setAuthentication(
@@ -166,7 +179,6 @@ class LocalRetentionSeeder implements ApplicationRunner {
     } finally {
       SecurityContextHolder.clearContext();
     }
-    LOG.info("local_retention_test_data_created");
   }
 
   /**

@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import org.bson.Document;
+import org.bson.types.Binary;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -49,16 +50,20 @@ class MandateRetentionService implements MandateRetention {
 
   private final MongoTemplate mongo;
   private final ChangeLogRetention changeLog;
+  private final ContentProtection protection;
 
   /**
    * Creates the service.
    *
    * @param mongo database access
-   * @param changeLog removal of change log entries
+   * @param changeLog retention of change log entries
+   * @param protection encryption of the content
    */
-  MandateRetentionService(MongoTemplate mongo, ChangeLogRetention changeLog) {
+  MandateRetentionService(
+      MongoTemplate mongo, ChangeLogRetention changeLog, ContentProtection protection) {
     this.mongo = mongo;
     this.changeLog = changeLog;
+    this.protection = protection;
   }
 
   @Override
@@ -103,16 +108,53 @@ class MandateRetentionService implements MandateRetention {
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
+  public boolean reduce(String mandateId, long version, Instant now) {
+    Query selection =
+        archived(mandateId, version).addCriteria(where(RetentionMarks.REDUCED_AT).exists(false));
+    Document found = mongo.findOne(selection, Document.class, MandateRepository.COLLECTION);
+    if (found == null) {
+      return false;
+    }
+    MandateDocument mandate = MandateDocument.fromBson(found);
+    StoredContent stored = protection.decrypt(mandate);
+    StoredContent reduced =
+        new StoredContent(withoutNotMandatory(stored.content()), stored.totals());
+    byte[] ciphertext = protection.encrypt(reduced, mandate.dataKey(), mandateId);
+    if (!reduced.equals(protection.decrypt(withContent(mandate, ciphertext)))) {
+      throw new IllegalStateException("Mandate content differs after re-encryption");
+    }
+    Update update =
+        new Update()
+            .set("content", new Binary(ciphertext))
+            .unset("documentsHandedOverOn")
+            .set(RetentionMarks.REDUCED_AT, Date.from(now))
+            .inc(VERSION, 1L);
+    if (mongo.updateFirst(selection, update, MandateRepository.COLLECTION).getModifiedCount()
+        != 1) {
+      return false;
+    }
+    changeLog.stripValues(mandateId, RetentionFields.notMandatory(), mandate.dataKey());
+    return true;
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean restrict(String mandateId, long version, Instant now) {
+    Query selection =
+        archived(mandateId, version).addCriteria(where(RetentionMarks.RESTRICTED_AT).exists(false));
+    return mongo
+            .updateFirst(
+                selection,
+                new Update().set(RetentionMarks.RESTRICTED_AT, Date.from(now)).inc(VERSION, 1L),
+                MandateRepository.COLLECTION)
+            .getModifiedCount()
+        == 1;
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
   public boolean erase(String mandateId, long version, Instant now) {
-    return toTombstone(
-        Query.query(
-            where("_id")
-                .is(mandateId)
-                .and(VERSION)
-                .is(version)
-                .and(STATUS)
-                .is(MandateStatus.ARCHIVED.name())),
-        mandateId);
+    return toTombstone(archived(mandateId, version), mandateId);
   }
 
   @Override
@@ -129,6 +171,67 @@ class MandateRetentionService implements MandateRetention {
                 .and("erased")
                 .exists(false)),
         mandateId);
+  }
+
+  /**
+   * Selects an archived mandate with the expected version.
+   *
+   * @param mandateId the mandate
+   * @param version the expected version
+   * @return the query
+   */
+  private static Query archived(String mandateId, long version) {
+    return Query.query(
+        where("_id")
+            .is(mandateId)
+            .and(VERSION)
+            .is(version)
+            .and(STATUS)
+            .is(MandateStatus.ARCHIVED.name()));
+  }
+
+  /**
+   * The content without the values without retention duty (data-model.md: Feldklassen).
+   *
+   * @param content the content
+   * @return the reduced content
+   */
+  static MandateContent withoutNotMandatory(MandateContent content) {
+    return new MandateContent(
+        new MandateContent.Policyholder(content.policyholder().name(), null),
+        content.address(),
+        content.directDebit(),
+        content.bankAccount(),
+        content.validFrom(),
+        null,
+        null,
+        null,
+        null,
+        content.insuredSums());
+  }
+
+  /**
+   * The mandate with another ciphertext, to check the re-encryption.
+   *
+   * @param mandate the mandate
+   * @param ciphertext the new ciphertext
+   * @return the copy
+   */
+  private static MandateDocument withContent(MandateDocument mandate, byte[] ciphertext) {
+    return new MandateDocument(
+        mandate.id(),
+        mandate.mandateNumber(),
+        mandate.ownerId(),
+        mandate.status(),
+        mandate.documentsHandedOverOn(),
+        mandate.termination(),
+        mandate.dataKey(),
+        mandate.version(),
+        mandate.creationRequestId(),
+        mandate.createdAt(),
+        mandate.updatedAt(),
+        ciphertext,
+        mandate.retention());
   }
 
   /**

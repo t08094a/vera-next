@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Binary;
@@ -26,6 +27,7 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -140,6 +142,51 @@ class MongoChangeLog implements ChangeLog, ChangeLogMaintenance, ChangeLogRetent
           Query.query(where("_id").is(entryId)),
           new Update().set("changes", new Binary(ciphertext)),
           COLLECTION);
+      count++;
+    }
+    return count;
+  }
+
+  /**
+   * Removes the changes of fields without retention duty from the values (spec 004 FR-003).
+   *
+   * @param subjectId the mandate ID
+   * @param fields the field paths to remove
+   * @param key the data key of the mandate
+   * @return the number of changed entries
+   */
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public int stripValues(String subjectId, Set<String> fields, WrappedDataKey key) {
+    int count = 0;
+    for (Document entry :
+        mongo.find(
+            Query.query(where("subjectId").is(subjectId).and("changes").exists(true)),
+            Document.class,
+            COLLECTION)) {
+      UUID entryId = Objects.requireNonNull(entry.get("_id", UUID.class), "_id");
+      ProtectionContext context = new ProtectionContext(COLLECTION, entryId.toString());
+      List<Map<String, Object>> changes =
+          JSON.readValue(
+              protector.decrypt(entry.get("changes", Binary.class).getData(), key, context),
+              new TypeReference<List<Map<String, Object>>>() {});
+      List<Map<String, Object>> kept =
+          changes.stream().filter(change -> !fields.contains(change.get("field"))).toList();
+      if (kept.size() == changes.size()) {
+        continue;
+      }
+      Update update;
+      if (kept.isEmpty()) {
+        update = new Update().unset("changes");
+      } else {
+        byte[] plaintext = JSON.writeValueAsBytes(kept);
+        byte[] ciphertext = protector.encrypt(plaintext, key, context);
+        if (!Arrays.equals(protector.decrypt(ciphertext, key, context), plaintext)) {
+          throw new IllegalStateException("Change log values differ after re-encryption");
+        }
+        update = new Update().set("changes", new Binary(ciphertext));
+      }
+      mongo.updateFirst(Query.query(where("_id").is(entryId)), update, COLLECTION);
       count++;
     }
     return count;
