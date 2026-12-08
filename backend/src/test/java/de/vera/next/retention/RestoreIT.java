@@ -1,0 +1,206 @@
+package de.vera.next.retention;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.mongodb.client.MongoClient;
+import de.vera.next.support.IdentityTestSupport;
+import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.MongoTestSupport;
+import de.vera.next.support.SoftwarePasskey;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import org.bson.Document;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * The web application after a restore (tasks.md T060; spec 004 FR-016, US5 scenarios 1 and 2,
+ * SC-006; research R12; plan T-L8): the mandates are blocked until the run has caught up, login and
+ * administration stay reachable, and an administrator confirms the holds. The run itself is checked
+ * by {@code RestoreRunIT}.
+ */
+class RestoreIT extends RetentionWebTest {
+
+  /** Longest time the web application may keep the state of the restore. */
+  private static final Duration CACHE = Duration.ofSeconds(10);
+
+  private static final String CONFIRMATION = "/api/admin/retention/restore/confirmation";
+
+  private @Nullable LoginBrowser person;
+
+  /**
+   * Leaves no restore behind for other tests: removes it and lets the web application read the
+   * state again.
+   *
+   * @throws Exception if a request fails
+   */
+  @AfterEach
+  void noRestoreLeft() throws Exception {
+    unsetRestore();
+    clock.advance(CACHE);
+    if (person != null) {
+      person.send(get("/api/mandates"));
+    }
+  }
+
+  /**
+   * While the restore lasts, the mandates answer 503 to trusted persons and nothing about the state
+   * to anonymous users; login and administration work. The confirmation needs a renewed login,
+   * works once, and alone does not open the mandates; they are available again when the run has
+   * removed the state.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Mandate gesperrt bis zum Abschluss, Bestätigung mit erneuter Anmeldung")
+  void mandatesBlockedUntilCompleted() throws Exception {
+    LoginBrowser trusted = trustedPerson();
+    assertThat(status(trusted, "/api/mandates")).isEqualTo(200);
+
+    restored();
+    clock.advance(CACHE);
+
+    assertThat(status(trustedPerson(), "/api/mandates")).as("Anmeldung erreichbar").isEqualTo(503);
+    MvcResult blocked = trusted.send(get("/api/mandates"));
+    assertThat(blocked.getResponse().getStatus()).isEqualTo(503);
+    assertThat(blocked.getResponse().getContentType()).startsWith("application/problem+json");
+    assertThat(json(blocked).path("code").asString()).isEqualTo("RESTORE_IN_PROGRESS");
+    assertThat(status(trusted, "/api/mandates/0b3c3e1e-0000-4000-8000-000000000001"))
+        .isEqualTo(503);
+    assertThat(status(new LoginBrowser(mvc), "/api/mandates")).isEqualTo(401);
+
+    JsonNode overview = overview();
+    assertThat(overview.path("restore").path("startedAt").asString()).isNotEmpty();
+    assertThat(overview.path("restore").has("holdsConfirmedAt")).isFalse();
+
+    MvcResult withoutRenewal = confirm();
+    assertThat(withoutRenewal.getResponse().getStatus()).isEqualTo(403);
+    assertThat(json(withoutRenewal).path("code").asString()).isEqualTo("REAUTHENTICATION_REQUIRED");
+    assertThat(rejections("CONFIRM_HOLDS", "REAUTHENTICATION_REQUIRED")).isEqualTo(1);
+    assertThat(restore()).doesNotContainKey("holdsConfirmedAt");
+
+    long guardBefore = guard();
+    admin.reauthenticate();
+    MvcResult confirmed = confirm();
+    assertThat(confirmed.getResponse().getStatus()).isEqualTo(200);
+    assertThat(json(confirmed).path("holdsConfirmedBy").asString()).isEqualTo(admin.username());
+    assertThat(json(confirmed).path("holdsConfirmedAt").asString()).isNotEmpty();
+    assertThat(restore())
+        .containsKeys("holdsConfirmedAt", "holdsConfirmedBy")
+        .containsEntry("holdsConfirmedByName", admin.username());
+    assertThat(events("RETENTION_HOLDS_CONFIRMED")).isEqualTo(1);
+    assertThat(guard()).isGreaterThan(guardBefore);
+    assertThat(overview().path("restore").path("holdsConfirmedBy").asString())
+        .isEqualTo(admin.username());
+
+    MvcResult again = confirm();
+    assertThat(again.getResponse().getStatus()).isEqualTo(409);
+    assertThat(json(again).path("code").asString()).isEqualTo("ALREADY_CONFIRMED");
+    assertThat(rejections("CONFIRM_HOLDS", "ALREADY_CONFIRMED")).isEqualTo(1);
+    assertThat(events("RETENTION_HOLDS_CONFIRMED")).isEqualTo(1);
+    assertThat(status(trusted, "/api/mandates")).as("erst nach dem Lauf").isEqualTo(503);
+
+    unsetRestore();
+    clock.advance(CACHE);
+    assertThat(status(trusted, "/api/mandates")).isEqualTo(200);
+  }
+
+  /**
+   * Without a restore there is nothing to confirm.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("ohne Wiederherstellung: 409 NO_RESTORE_IN_PROGRESS")
+  void nothingToConfirm() throws Exception {
+    admin.reauthenticate();
+
+    MvcResult result = confirm();
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(409);
+    assertThat(json(result).path("code").asString()).isEqualTo("NO_RESTORE_IN_PROGRESS");
+    assertThat(rejections("CONFIRM_HOLDS", "NO_RESTORE_IN_PROGRESS")).isEqualTo(1);
+    assertThat(events("RETENTION_HOLDS_CONFIRMED")).isZero();
+  }
+
+  /**
+   * Logs in a new trusted person.
+   *
+   * @return the browser
+   * @throws Exception if a request fails
+   */
+  private LoginBrowser trustedPerson() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    LoginBrowser browser = new LoginBrowser(mvc);
+    assertThat(browser.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(browser.loginWithPasskey(passkey, true, false)).isEqualTo(200);
+    person = browser;
+    return browser;
+  }
+
+  /**
+   * Sends a GET request.
+   *
+   * @param browser the browser
+   * @param path the path
+   * @return the status
+   * @throws Exception if the request fails
+   */
+  private static int status(LoginBrowser browser, String path) throws Exception {
+    return browser.send(get(path)).getResponse().getStatus();
+  }
+
+  /**
+   * Confirms the holds as the administrator.
+   *
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  private MvcResult confirm() throws Exception {
+    return admin.browser().send(post(CONFIRMATION));
+  }
+
+  /** Stores the state as the command {@code restored} does. */
+  private static void restored() {
+    try (MongoClient client = MongoTestSupport.openAdministratorClient()) {
+      client
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("retention_state")
+          .insertOne(
+              new Document("_id", "state")
+                  .append(
+                      "restore",
+                      new Document("startedAt", Date.from(Instant.parse("2026-11-29T08:00:00Z")))));
+    }
+  }
+
+  /** Removes the state as the run does after catching up. */
+  private static void unsetRestore() {
+    try (MongoClient client = MongoTestSupport.openAdministratorClient()) {
+      client
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("retention_state")
+          .updateOne(
+              new Document("_id", "state"), new Document("$unset", new Document("restore", "")));
+    }
+  }
+
+  /**
+   * The stored state of the restore.
+   *
+   * @return the subdocument
+   */
+  private static Document restore() {
+    Document state = find("retention_state", "state");
+    assertThat(state).isNotNull();
+    return state.get("restore", Document.class);
+  }
+}

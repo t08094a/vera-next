@@ -19,6 +19,7 @@ import { ExclusionDialog } from './ExclusionDialog';
 import { ObjectionDialog } from './ObjectionDialog';
 import { revokeTermination, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
+import { RESTORE_PROBLEMS } from './restoreProblem';
 
 /** Open dialog of the page. */
 type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
@@ -32,6 +33,7 @@ interface Loaded {
 
 /** Messages of failed loads. */
 const LOAD_PROBLEMS: Readonly<Record<string, string>> = {
+  ...RESTORE_PROBLEMS,
   NOT_FOUND: 'Dieses Mandat gibt es nicht oder es gehört nicht zu Ihren Mandaten.',
   USAGE_LIMIT_EXCEEDED:
     'Zu viele Abrufe in kurzer Zeit. Bitte in einigen Minuten erneut versuchen.',

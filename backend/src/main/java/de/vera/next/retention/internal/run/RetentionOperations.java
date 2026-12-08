@@ -1,7 +1,10 @@
 package de.vera.next.retention.internal.run;
 
+import de.vera.next.audit.SecurityEventType;
+import de.vera.next.retention.internal.RestoreState;
 import de.vera.next.retention.internal.RetentionCollections;
 import de.vera.next.retention.internal.RetentionCommand;
+import de.vera.next.retention.internal.RetentionEvents;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -9,6 +12,7 @@ import java.util.Date;
 import java.util.Map;
 import java.util.TreeMap;
 import org.bson.Document;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -19,8 +23,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>The overview for the operator contains numbers, times and constants only: no mandate numbers,
  * no notes of holds and no contents (spec 004 FR-009, FR-017, SC-004). There is no command that
- * sets a hold or approves a run (FR-005a, FR-011a). {@code restored} follows with user story 5
- * (tasks.md T062).
+ * sets a hold or approves a run (FR-005a, FR-011a). {@code restored} marks the database as restored
+ * from a backup before the web application starts (FR-016, research R12).
  */
 @Component
 @ConditionalOnProperty(name = RetentionCommand.PROCESS, havingValue = "true")
@@ -32,6 +36,8 @@ class RetentionOperations {
   private final RetentionRun run;
   private final RunRecorder recorder;
   private final RetentionApprovals approvals;
+  private final RestoreState restoreState;
+  private final RetentionEvents events;
   private final MongoTemplate mongo;
   private final Clock clock;
 
@@ -41,6 +47,8 @@ class RetentionOperations {
    * @param run the retention run
    * @param recorder the records of the runs
    * @param approvals the approvals
+   * @param restoreState the state after a restore
+   * @param events the security events
    * @param mongo database access
    * @param clock time source
    */
@@ -48,11 +56,15 @@ class RetentionOperations {
       RetentionRun run,
       RunRecorder recorder,
       RetentionApprovals approvals,
+      RestoreState restoreState,
+      RetentionEvents events,
       MongoTemplate mongo,
       Clock clock) {
     this.run = run;
     this.recorder = recorder;
     this.approvals = approvals;
+    this.restoreState = restoreState;
+    this.events = events;
     this.mongo = mongo;
     this.clock = clock;
   }
@@ -70,8 +82,24 @@ class RetentionOperations {
         yield new Outcome(result.outcome() != RunResult.Outcome.FAILED, summary(result));
       }
       case STATUS -> new Outcome(true, status());
-      case RESTORED -> new Outcome(false, "Befehl noch nicht verfügbar: restored");
+      case RESTORED -> new Outcome(true, restored());
     };
+  }
+
+  /**
+   * Marks the database as restored: until the holds are confirmed and the due deletions are done,
+   * the web application gives out no mandates (FR-016).
+   *
+   * @return the text for the operator
+   */
+  private String restored() {
+    Instant now = clock.instant();
+    restoreState.start(now);
+    events.operator(SecurityEventType.RETENTION_RESTORE_STARTED);
+    return "Wiederherstellung seit "
+        + now
+        + " vermerkt. Mandate sind gesperrt, bis ein Administrator die Löschsperren bestätigt"
+        + " und ein Löschlauf die fälligen Löschungen ausgeführt hat.";
   }
 
   /**
@@ -150,12 +178,24 @@ class RetentionOperations {
             open != null && open.toDays() > APPROVAL_REMINDER_DAYS ? " (länger als 7 Tage)" : "")
         .append('\n');
     appendHolds(text, now);
-    Document state = mongo.findById("state", Document.class, RetentionCollections.STATE);
-    Document restore = state == null ? null : state.get("restore", Document.class);
-    text.append("Wiederherstellung: ")
-        .append(
-            restore == null ? "keine" : "läuft seit " + restore.getDate("startedAt").toInstant());
+    text.append("Wiederherstellung: ").append(restore(restoreState.current()));
     return text.toString();
+  }
+
+  /**
+   * The state of a restore for the overview.
+   *
+   * @param restore the restore, or null
+   * @return the text
+   */
+  private static String restore(RestoreState.@Nullable Restore restore) {
+    if (restore == null) {
+      return "keine";
+    }
+    return "läuft seit "
+        + restore.startedAt()
+        + ", Löschsperren bestätigt: "
+        + (restore.confirmed() ? "ja" : "nein");
   }
 
   /**
