@@ -14,3 +14,14 @@ Die Datenbankrolle der Anwendung erlaubt nur Einfügen und Lesen (R9).
 und Feldinhalte; Lesezugriffe werden vor der Ausgabe protokolliert.
 
 **Tests**: `ChangeLogIT`, `SecurityEventLogIT`, `DatabaseRoleIT`, `AuditModuleTest`.
+
+## Ergänzung Feature 004
+
+**Veröffentlicht zusätzlich**: `ChangeLogRetention` (`stripValues` mit Gleichheitsprüfung,
+`removeAll`), nur für das Modul `mandate` im Auftrag des Löschlaufs; neue Ereignistypen der
+Aufbewahrung (004 data-model.md).
+
+**Daten zusätzlich**: TTL-Index auf `security_events.occurredAt` (731 Tage) für alle Ereignisse
+einschließlich Lesezugriffen. Entfernen darf nur die Rolle `veraRetention`.
+
+**Tests zusätzlich**: `ChangeLogRetentionIT`, `SecurityEventTtlIT`.

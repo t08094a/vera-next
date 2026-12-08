@@ -1,6 +1,6 @@
 # Sicherheitsinventar nach FR-060
 
-**Stand**: 2026-11-30 · **Feature**: 001-mandatsverwaltung · **Verantwortlich**: Geschäftsführer
+**Stand**: 2026-12-08 · **Feature**: 001-mandatsverwaltung, ergänzt um 002 bis 004 · **Verantwortlich**: Geschäftsführer
 (Freigabe), Betrieb (Pflege)
 
 Dieses Dokument erfüllt die Dokumentationspflichten aus FR-060 für den Stand dieses Features.
@@ -11,11 +11,11 @@ mitzupflegen (Constitution V).
 
 | Daten | Ort | Schutzbedarf | Schutz | Aufbewahrung |
 |-------|-----|--------------|--------|--------------|
-| Mandatsinhalt (Versicherungsnehmer, Kontakt, Adresse, Bankverbindung, Bemerkungen, Summen) | `mandates.content` | sehr hoch (personenbezogen, Bankdaten) | anwendungsseitig AES-256-GCM mit Schlüssel je Mandat (ADR 0005), Zugriff nur für Zuständige (FR-010 bis FR-015) | bis zur Löschung nach dem Feature Aufbewahrung und Löschung (docs/data-retention.md); Fehlanlage und Widerspruch: sofort unlesbar (FR-067) |
-| Verwaltungsdaten der Mandate (Nummer, Zuständige, Status, Kündigung, Aushändigung, Zeitpunkte) | `mandates` | mittel | Speicherverschlüsselung, Zugriffsprüfung | wie Mandat; nach Löschung bleiben Nummer, Zuständige und Anlagevorgang |
-| Werte des Änderungsprotokolls | `change_log.changes` | sehr hoch | wie Mandatsinhalt, mit dessen Datenschlüssel | solange das Mandat aufbewahrt wird (FR-035); unlesbar mit Entfernen des Datenschlüssels |
+| Mandatsinhalt (Versicherungsnehmer, Kontakt, Adresse, Bankverbindung, Bemerkungen, Summen) | `mandates.content` | sehr hoch (personenbezogen, Bankdaten) | anwendungsseitig AES-256-GCM mit Schlüssel je Mandat (ADR 0005), Zugriff nur für Zuständige (FR-010 bis FR-015) | nicht pflichtige Angaben bis 1.1. X+4, übrige bis 1.1. X+11, dann durch den Löschlauf entfernt (004 FR-003, FR-006; docs/data-retention.md); Fehlanlage und Widerspruch: sofort unlesbar (FR-067) |
+| Verwaltungsdaten der Mandate (Nummer, Zuständige, Status, Kündigung, Aushändigung, Zeitpunkte) | `mandates` | mittel | Speicherverschlüsselung, Zugriffsprüfung | wie Mandat; nach Fehlanlage oder Widerspruch bis 1.1. des 4. Jahres nach der Löschung, danach nur Grabstein mit Nummer (004 FR-007, FR-012) |
+| Werte des Änderungsprotokolls | `change_log.changes` | sehr hoch | wie Mandatsinhalt, mit dessen Datenschlüssel | solange das Mandat aufbewahrt wird (FR-035); Werte nicht pflichtiger Felder ab 1.1. X+4 entfernt, alle Einträge ab 1.1. X+11 (004 FR-004, FR-006) |
 | Metadaten des Änderungsprotokolls (Vorgang, Benutzer, Zeitpunkt, Feldnamen, Widerspruchsdaten) | `change_log` | mittel | Speicherverschlüsselung; nur Einfügen und Lesen (R9) | wie Mandat |
-| Sicherheitsereignisse | `security_events` | mittel | Speicherverschlüsselung; nur Einfügen und Lesen; ohne Passwörter, Codes, Feldinhalte | Frist legt das Feature Aufbewahrung und Löschung fest; bis dahin unbegrenzt |
+| Sicherheitsereignisse | `security_events` | mittel | Speicherverschlüsselung; nur Einfügen und Lesen; ohne Passwörter, Codes, Feldinhalte | 731 Tage (TTL auf `occurredAt`, 004 FR-013); kürzere Fristen über `expiresAt` |
 | Konten (Benutzerkennung, Passwort-Hash, Ersatzcode-Hashes, WebAuthn-Handle, letzte Anmeldung) | `accounts` | hoch | Argon2id bzw. SHA-256 mit Salz; Speicherverschlüsselung | bis zur Kontolöschung (Feature Aufbewahrung und Löschung; 003 löscht keine Konten) |
 | Passkeys (öffentlicher Schlüssel, Zähler, Name) | `passkeys` | mittel | nur öffentliche Schlüssel | bis zum Entfernen durch die Vertrauensperson |
 | Sitzungen (Berechtigungen, Anmeldeschritt, Gerät, Browserkennung, Quelladresse) | `sessions` | hoch | 256-Bit-ID, Cookie `__Host-VERA_SESSION` (HttpOnly, Secure, SameSite=Strict), nur freigegebene Typen (ADR 0004) | 15 Minuten Inaktivität (TTL), höchstens 8 Stunden nach der Anmeldung (`SessionPolicyFilter`) |
@@ -34,6 +34,12 @@ mitzupflegen (Constitution V).
 | Rücksetzcodes (003) | `invitations` (Art `RESET`), Zähler `open_resets` | hoch (schafft Zugang) | nur HMAC-SHA-256 mit `VERA_INVITATION_KEY`, nie der Wert; 24 Stunden; ein neuer ersetzt den offenen; höchstens 20 offen | beendete Codes ohne Wert 2 Jahre (TTL `retainUntil`, FR-017) |
 | Vorläufige Angaben der Neueinrichtung (003) | `accounts.reset` (Argon2id-Hash des neuen Passworts, Ersatzcode-Hashes, Frist), `passkeys.pendingUntil` | hoch | gelten nie für eine Anmeldung; ersetzen die alten Faktoren erst beim Abschluss | höchstens 60 Minuten, 15 Minuten ohne Eingabe; entfernt bei Abbruch, Sperre, Widerruf, neuem Code oder durch den Ablaufjob |
 | Ereignisse abgewiesener Rücksetzcodes (003) | `security_events` mit `expiresAt` | mittel (Quelladresse) | ohne Code, eingegebene Kennung | 1 Monat (TTL, FR-017) |
+| Löschsperren (004) | `deletion_holds` (Umfang, Mandatsnummer, Art des Grundes, Vermerk, Administratoren, Zeitpunkte) | mittel (Vermerk) | Vermerk mit Zeichenliste, höchstens 200 Zeichen, nur in der Liste der Administratoren; nie in Ereignissen, Logs, `status` (SC-004, `HoldNoteLeakIT`) | bis die Aufhebung wirksam ist (7 Tage nach dem Antrag und eigener Beobachtung des Laufs) |
+| Freigaben von Löschläufen (004) | `retention_approvals` (Zahlen, Mandats-IDs, Administrator) | mittel | Mandats-IDs nie ausgegeben, nur Zahlen | 400 Tage |
+| Laufberichte, Beobachtungen, Zustand (004) | `retention_runs`, `retention_observations`, `retention_state` | niedrig | nur Zahlen, Zeitpunkte, Konstanten; `retention_observations` nur für den Löschlauf | Laufberichte 400 Tage; übrige solange nötig |
+| Löschnachweise (004) | `deletion_records` (Mandatsnummer, Art, Regel, Zeitpunkt) | niedrig | ohne Vertrauensperson und Inhalte; keine Schnittstelle in der Webanwendung | bis 1.1. des 4. Jahres nach der Löschung, außer bei Löschsperre (FR-008) |
+| Grabstein gelöschter Mandate (004) | `mandates` mit `erased` | niedrig | nur ID, Nummer, Status, Version, zufällige Anlage-ID | dauerhaft (hält die Nummer belegt, FR-007) |
+| Sicherungen der Datenbank (004) | Sicherungsdienst | sehr hoch | wie Datenbank; Mandatsinhalte anwendungsseitig verschlüsselt | mindestens und höchstens 35 Tage (FR-015, backup-restore.md) |
 
 ## 2. Schlüsselverwaltung und Kryptoinventar
 
@@ -87,7 +93,17 @@ mitzupflegen (Constitution V).
 - Die Neueinrichtung mit Rücksetzcode erlaubt nur die Schritte `RESET_PASSWORD` und
   `RESET_PASSKEY` (Faktor `FACTOR_RESET_CODE`), keine fachlichen Endpunkte
   (`AuthorizationMatrixIT`).
-- Datenbankrollen: `veraApp` und `veraMaintenance` (ADR 0006, deploy/mongodb/README.md).
+- Aufbewahrung (004): Löschsperren setzen, aufheben und zurücknehmen, Löschläufe freigeben und
+  die Löschsperren nach einer Wiederherstellung bestätigen dürfen nur Administratoren mit
+  erneuter Anmeldung (5 Minuten); jede gültige Mandatsnummer wird ohne Lesen der Mandate gleich
+  beantwortet (FR-011a; `DeletionHoldIT`, `RetentionAdministrationIT`, `RestoreIT`,
+  `AuthorizationMatrixIT`). Eingeschränkte Mandate gelten für Vertrauenspersonen als nicht
+  vorhanden (`RestrictedMandateIT`). Nach einer Wiederherstellung antworten alle
+  `/api/mandates/**` mit 503, bis der Lauf nachgeholt hat (`RestoreFilter`, FR-016).
+- Datenbankrollen: `veraApp`, `veraMaintenance` und `veraRetention` (ADR 0006,
+  deploy/mongodb/README.md). Nur `veraRetention` darf Mandate, Änderungsprotokolle und
+  Löschnachweise entfernen; die Webanwendung kennt ihre Zugangsdaten nicht (004 research R1, R2;
+  `DatabaseRoleIT`, `RetentionProcessIT`).
 
 ## 5. Kommunikationsbeziehungen
 
@@ -99,6 +115,7 @@ mitzupflegen (Constitution V).
 | Anwendung | Secret-Dienst | Schlüsselsatz beim Start | Plattform |
 | Wartungswerkzeug | MongoDB | Wartung | eigene Rolle und eigenes Zertifikat |
 | Anwendung | Log-System | Protokolle | Plattform (FR-061) |
+| Löschlauf (`RetentionApplication`, 004) | MongoDB | Löschung, Einschränkung, Löschnachweise | eigene Rolle `veraRetention`, eigenes Zertifikat; täglicher Zeitplaner (maintenance.md) |
 
 Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder Analysedienste.
 
@@ -112,6 +129,7 @@ Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder 
 | Anlage, Änderungen | Transaktion | 10 Anlagen und 20 Änderungen je Tag (FR-056) |
 | Anfragegröße | – | höchstens 64 KB |
 | Neuverschlüsselung | alle Mandate | nur im Wartungsfenster durch den Betreiber |
+| Löschlauf (004) | Entschlüsselung und Neuverschlüsselung je reduziertem Mandat und Protokolleintrag, Transaktion je Mandat | täglich einmal, Pause nach je 100 Mandaten, Freigabe ab 101 Mandaten; 10.000 Mandate unter 15 Minuten (SC-005, `RetentionPerformanceTest`) |
 | Eingabe von Rücksetzcodes (003) | HMAC und Kontosuche je Versuch, immer gleich | Wartezeit je Browser und Obergrenze je Instanz gemeinsam mit den Einladungscodes (FR-012) |
 | Sperren, Rücksetzcodes (003) | Transaktion, Ende der Sitzungen | je Administrator 10 je Kalendertag, höchstens 20 offene Rücksetzcodes (FR-015) |
 

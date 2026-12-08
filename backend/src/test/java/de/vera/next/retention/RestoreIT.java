@@ -75,6 +75,13 @@ class RestoreIT extends RetentionWebTest {
     assertThat(status(trusted, "/api/mandates/0b3c3e1e-0000-4000-8000-000000000001"))
         .isEqualTo(503);
     assertThat(status(new LoginBrowser(mvc), "/api/mandates")).isEqualTo(401);
+    for (String variant :
+        java.util.List.of(
+            "/api/%6Dandates", "/api/mandates/", "/api/mandates;x=1", "/api/./mandates")) {
+      assertThat(trusted.send(get(java.net.URI.create(variant))).getResponse().getStatus())
+          .as(variant)
+          .isNotEqualTo(200);
+    }
 
     JsonNode overview = overview();
     assertThat(overview.path("restore").path("startedAt").asString()).isNotEmpty();

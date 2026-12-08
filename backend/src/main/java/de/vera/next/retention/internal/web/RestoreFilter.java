@@ -18,12 +18,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Blocks the mandate endpoints while a restore is not completed (spec 004 FR-016, SC-006; research
  * R12): {@code 503 RESTORE_IN_PROGRESS} for {@code /api/mandates/**}. Login and administration stay
  * reachable.
+ *
+ * <p>The path is compared decoded and without path parameters, as the dispatcher matches it;
+ * otherwise {@code /api/%6Dandates} would pass the filter and still reach the mandates.
  *
  * <p>Registered by the module {@code retention}, so {@code mandate} does not depend on it. It runs
  * after the filter chain of Spring Security: anonymous requests get 401 as before and learn nothing
@@ -67,7 +71,7 @@ class RestoreFilter extends OncePerRequestFilter {
    */
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    String path = request.getRequestURI().substring(request.getContextPath().length());
+    String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
     return !(path.equals(MANDATES) || path.startsWith(MANDATES + "/"));
   }
 
