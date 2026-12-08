@@ -1,0 +1,84 @@
+# Aufbau der Exportdatei
+
+Verbindlich für `export.json` und `schema.json` im verschlüsselten ZIP-Archiv (FR-009, FR-010,
+FR-012; research R3, R4). Das JSON Schema im Archiv wird aus dieser Beschreibung erzeugt; ein
+Vertragstest prüft jeden Testexport dagegen (SC-004).
+
+## Archiv
+
+| Datei | Inhalt |
+|-------|--------|
+| `export.json` | Kopf, Mandate, Verlauf; UTF-8 ohne BOM |
+| `schema.json` | JSON Schema (Draft 2020-12) von `export.json` mit `description` je Feld |
+| `LIESMICH.txt` | Öffnen mit 7-Zip o. ä. (AES-256), Aufbau, Prüfung der Kontrollsummen |
+
+Verschlüsselung: AES-256 nach WinZip-AES für jeden Eintrag, Kompression Deflate. Dateiname des
+Archivs: `vera-export-<JJJJ-MM-TT>-finanzbehoerde.zip` bzw. `…-vollexport.zip`.
+
+## `export.json`
+
+```text
+{
+  "format": "vera-export",
+  "version": 1,
+  "art": "FINANZBEHOERDE" | "VOLLEXPORT",
+  "erzeugtAm": "2027-03-01T09:15:00Z",
+  "umfang": { "typ": "ALLE" | "VERTRAUENSPERSON" | "ZEITRAUM",
+              "vertrauensperson"?: "vp-ab12cd34", "von"?: "2021-01-01", "bis"?: "2025-12-31" },
+  "kontrollsummen": { "mandate": 1234, "verlauf": 5678, "summeVersicherungssummen": "123456789.00" },
+  "mandate": [ Mandat, … ],
+  "verlauf": [ Verlaufseintrag, … ]
+}
+```
+
+### Mandat (beide Arten)
+
+| Feld | Typ | Pflicht | Bedeutung |
+|------|-----|---------|-----------|
+| `mandatsnummer` | Ganzzahl | ja | Versicherungsscheinnummer, 10000–99999 |
+| `status` | Text | ja | `AKTIV`, `GEKUENDIGT` (aktiv mit Beendigung), `ARCHIVIERT` (wirksamer Status, 001) |
+| `eingeschraenkt` | Wahrheitswert | ja | nach 004 FR-010 eingeschränkt |
+| `nichtPflichtigeAngabenGeloescht` | Wahrheitswert | ja | nach 004 FR-003 reduziert |
+| `versicherungsnehmer.name` | Text | ja | |
+| `anschrift.strasse`, `.hausnummer`, `.postleitzahl`, `.ort` | Text | ja | |
+| `gueltigAb` | Datum | ja | |
+| `lastschrift` | Wahrheitswert | ja | |
+| `bankverbindung.kontoinhaber`, `.iban` | Text | bei Lastschrift | |
+| `versicherungssummen.<art>` | Betrag (Text) | ja | je Art der neun Summen aus 001 (z. B. `erntewert`, `hausrat`); die vollständige Liste nennt `schema.json` |
+| `versicherungssummen.gesamt` | Betrag (Text) | ja | |
+| `beendigung.art` | Text | bei Beendigung | `KUENDIGUNG` (`ORDINARY`), `KUENDIGUNG_TOD` (`DEATH`), `AUSSCHLUSS` (`NON_PAYMENT`) |
+| `beendigung.eingangAm` | Datum | bei Kündigung | Eingang der Kündigung |
+| `beendigung.endetAm` | Datum | bei Beendigung | Vertragsende bzw. Tag des Ausschlusses |
+
+### Zusätzlich nur im Vollexport (`VOLLEXPORT`)
+
+| Feld | Typ | Bedeutung |
+|------|-----|-----------|
+| `zustaendig` | Text | Benutzerkennung der zuständigen Vertrauensperson |
+| `versicherungsnehmer.telefon`, `.mobil`, `.email` | Text? | |
+| `mitgliedSeit` | Datum? | |
+| `bemerkungOeffentlich`, `bemerkungIntern` | Text? | |
+| `optierend` | Wahrheitswert? | |
+| `unterlagenAusgehaendigtAm` | Datum? | |
+
+Fehlt eine Angabe, weil sie nach 004 gelöscht ist, wird das Feld weggelassen, nicht mit `null`
+gefüllt (FR-022).
+
+### Verlaufseintrag
+
+| Feld | Typ | Bedeutung |
+|------|-----|-----------|
+| `mandatsnummer` | Ganzzahl | |
+| `zeitpunkt` | Zeitpunkt | ISO 8601, UTC |
+| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, … wie im Änderungsprotokoll |
+| `feld` | Text | Feldname wie in `mandate` (Punktschreibweise) |
+| `alterWert`, `neuerWert` | Text? | Werte als Text; Beträge mit zwei Nachkommastellen |
+
+Bei `FINANZBEHOERDE` nur Einträge zu Feldern der Tabelle „Mandat (beide Arten)“.
+
+## Regeln
+
+- Beträge: Text `^[0-9]+\.[0-9]{2}$`, keine Rundung; Datum: `JJJJ-MM-TT`; Zeitpunkt: ISO 8601 mit `Z`.
+- Reihenfolge: Mandate nach Mandatsnummer, Verlauf nach Mandatsnummer und Zeitpunkt.
+- Kontrollsummen: Zahl der Einträge in `mandate` und `verlauf`; Summe von
+  `versicherungssummen.gesamt` über alle Mandate.

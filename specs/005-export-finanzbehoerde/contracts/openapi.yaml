@@ -1,0 +1,235 @@
+openapi: 3.1.0
+info:
+  title: VERA next – Export an die Finanzbehörde (Ergänzung zu 001 bis 004)
+  version: 1.5.0-draft
+  description: |
+    Ergänzt die Verträge aus 001 bis 004; bei der Umsetzung werden die Dateien zu einem Vertrag
+    zusammengeführt. Es gelten alle allgemeinen Regeln aus 001 (CSRF-Header, 400 bei unbekannten
+    Feldern, 413 über 64 KB, "Cache-Control: no-store", keine Eingabewerte in Fehlern, Zugriff
+    standardmäßig verweigert). Alle Endpunkte unter /api/exports/** verlangen die Rolle EXPORT und
+    beide Faktoren; die Rolle ADMINISTRATOR allein genügt nicht. Während einer Wiederherstellung
+    antworten sie mit 503 RESTORE_IN_PROGRESS (004 FR-016). Fremde, unbekannte und abgelaufene
+    Exporte antworten gleich mit 404 (research R11).
+servers:
+  - url: /
+security:
+  - session: []
+
+tags:
+  - name: export
+    description: Export für die Finanzbehörde und Vollexport (US1 bis US4, US6)
+  - name: admin
+    description: Änderung der Rollenverwaltung aus 002 (US5)
+
+paths:
+  /api/exports:
+    get:
+      tags: [export]
+      summary: Eigene Exporte der letzten 24 Stunden mit Status
+      responses:
+        "200":
+          description: eigene Exporte, neueste zuerst; nie Passwort oder Inhalte
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Export" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [export]
+      summary: Export anfordern (FR-001, FR-007, FR-021, FR-024)
+      description: |
+        Verlangt eine erneute Anmeldung (höchstens 5 Minuten). Antwortet sofort; die Datei entsteht
+        im Hintergrund. Das Passwort steht nur in dieser Antwort und wird nie wieder ausgegeben.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ExportRequest" } } }
+      responses:
+        "202":
+          description: angenommen
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExportAccepted" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: EXPORT_RUNNING (ein Export läuft bereits)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: VALIDATION_FAILED, PURPOSE_NOT_CONFIRMED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429":
+          description: USAGE_LIMIT_EXCEEDED (10 je Tag)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "503":
+          description: RESTORE_IN_PROGRESS
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/exports/{exportId}:
+    parameters: [{ $ref: "#/components/parameters/ExportId" }]
+    get:
+      tags: [export]
+      summary: Status eines eigenen Exports
+      responses:
+        "200":
+          description: Status, Kontrollsummen und Prüfwert
+          content: { application/json: { schema: { $ref: "#/components/schemas/Export" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/exports/{exportId}/file:
+    parameters: [{ $ref: "#/components/parameters/ExportId" }]
+    get:
+      tags: [export]
+      summary: Verschlüsselte Exportdatei herunterladen (FR-012, FR-013)
+      description: Beliebig oft bis expiresAt; jeder Download erzeugt EXPORT_DOWNLOADED.
+      responses:
+        "200":
+          description: ZIP-Archiv, AES-256 (WinZip-AES)
+          headers:
+            Content-Disposition:
+              description: 'attachment; filename="vera-export-<JJJJ-MM-TT>-<finanzbehoerde|vollexport>.zip"'
+              schema: { type: string }
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/exports/trusted-persons:
+    get:
+      tags: [export]
+      summary: Auswahl für den Umfang „Mandate einer Vertrauensperson“ (FR-007)
+      responses:
+        "200":
+          description: Konten mit der Rolle Vertrauensperson, nach Benutzerkennung sortiert
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [accountId, username]
+                  properties:
+                    accountId: { type: string, format: uuid }
+                    username: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/accounts/{accountId}/roles:
+    put:
+      tags: [admin]
+      summary: Rollen ändern (002 changeRoles, erweitert um EXPORT; FR-018)
+      description: |
+        Wie 002: vollständige neue Rollenmenge, erneute Anmeldung, ROLE_GRANTED/ROLE_REVOKED.
+        Neu: bis zu drei Rollen; am eigenen Konto ist nur das Hinzufügen oder Entfernen von
+        EXPORT erlaubt, jede andere Änderung bleibt 403 OWN_ACCOUNT.
+      parameters:
+        - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roles]
+              properties:
+                roles:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  uniqueItems: true
+                  items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
+      responses:
+        "204": { description: geändert }
+        "403":
+          description: REAUTHENTICATION_REQUIRED, OWN_ACCOUNT oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: LAST_ADMINISTRATOR (wie 002)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+components:
+  securitySchemes:
+    session:
+      $ref: "../../001-mandatsverwaltung/contracts/openapi.yaml#/components/securitySchemes/session"
+
+  parameters:
+    ExportId:
+      name: exportId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/BadRequest"
+    Unauthorized:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/Unauthorized"
+    Forbidden:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/Forbidden"
+    NotFound:
+      $ref: "../../002-kontofreigabe/contracts/openapi.yaml#/components/responses/NotFound"
+
+  schemas:
+    Problem:
+      $ref: "../../001-mandatsverwaltung/contracts/openapi.yaml#/components/schemas/Problem"
+
+    ExportRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, scope]
+      properties:
+        kind: { type: string, enum: [TAX_AUDIT, FULL] }
+        scope: { $ref: "#/components/schemas/ExportScope" }
+        purposeConfirmed:
+          type: boolean
+          description: Pflicht und true bei FULL, verboten bei TAX_AUDIT (FR-024)
+
+    ExportScope:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type: { type: string, enum: [ALL, TRUSTED_PERSON, PERIOD] }
+        accountId: { type: string, format: uuid, description: nur bei TRUSTED_PERSON }
+        from: { type: string, format: date, description: nur bei PERIOD }
+        to: { type: string, format: date, description: nur bei PERIOD }
+
+    ExportAccepted:
+      type: object
+      required: [export, password]
+      properties:
+        export: { $ref: "#/components/schemas/Export" }
+        password:
+          type: string
+          pattern: "^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{24}$"
+          description: einmalig; nie gespeichert, nie protokolliert (FR-012)
+
+    Export:
+      type: object
+      required: [id, kind, scope, status, requestedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [TAX_AUDIT, FULL] }
+        scope:
+          allOf: [{ $ref: "#/components/schemas/ExportScope" }]
+          properties:
+            username: { type: string, description: Benutzerkennung bei TRUSTED_PERSON }
+        status: { type: string, enum: [RUNNING, READY, FAILED, EXPIRED] }
+        requestedAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        counts:
+          type: object
+          properties:
+            mandates: { type: integer }
+            history: { type: integer }
+            insuredSumTotal: { type: string, pattern: "^[0-9]+\\.[0-9]{2}$" }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
