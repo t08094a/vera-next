@@ -22,11 +22,15 @@ nachzuprüfen. Den Nachweis liefern die genannten Tests.
 
 ## B. Zuordnung
 
-| Kapitel | Anforderungen 004 | Nachweis (Test, geplant) |
-|---------|-------------------|--------------------------|
-| V14.2 | FR-002, FR-003, FR-006, FR-008, FR-012, FR-013 | `RetentionRunIT`, `ReduceIT`, `EraseIT`, `ResidueIT`, `DeletionRecordIT`, `SecurityEventTtlIT` |
-| V8.1/8.2 | FR-011a, FR-014 | `DatabaseRoleIT`, `AuthorizationMatrixIT`, `RetentionModuleTest` (Architektur) |
-| V8.2.2 | FR-011a | `DeletionHoldIT.sameAnswerForUnknownNumber`, Architekturtest Webteil |
-| V7.5 | FR-011a, FR-005a, FR-016 | `DeletionHoldIT`, `RetentionApprovalIT`, `RestoreIT` |
-| V2.3 | FR-011, FR-005a, SC-002 | `HoldLiftIT`, `HoldRaceIT`, `RetentionApprovalIT` |
-| V16 | FR-009, FR-011 | `RunMonitorIT`, `MarkerValueLeakIT` |
+Nachweise nach der Umsetzung (2026-12-08). Abweichend vom Plan sind einige Tests anders
+geschnitten; die Spalte nennt die tatsächlichen.
+
+| Kapitel | Anforderungen 004 | Nachweis (Test) |
+|---------|-------------------|-----------------|
+| V14.2 | FR-002, FR-003, FR-006, FR-008, FR-012, FR-013 | `RetentionFieldsTest`, `MandateRetentionFindDueIT`, `RetentionRunIT` (Fristen, Löschnachweise), `ReduceIT`, `ChangeLogRetentionIT`, `EraseIT` (vollständige Löschung, Reste), `RestrictIT`, `RestrictedMandateIT`, `SecurityEventTtlIT` |
+| V14.2 (Sicherungen) | FR-015, FR-016 | `RestoreIT`, `RestoreRunIT`; Aufbewahrungsdauer organisatorisch (backup-restore.md, P-19/P-20) |
+| V8.1/8.2 | FR-011a, FR-014 | `DatabaseRoleIT`, `RetentionProcessIT`, `AuthorizationMatrixIT`, `RetentionCsrfIT`, `RetentionModuleTest` (Architektur) |
+| V8.2.2 | FR-011a | `DeletionHoldIT.sameAnswerForUnknownNumber`, `RetentionModuleTest` (Webteil ohne `MandateRetention`) |
+| V7.5 | FR-011a, FR-005a, FR-016 | `DeletionHoldIT.needsRenewedLogin`, `HoldLiftIT`, `RetentionAdministrationIT.approval`, `RestoreIT` |
+| V2.3 | FR-011, FR-005a, SC-002 | `HoldLiftIT`, `HoldLiftRunIT`, `HoldGuardIT`, `HoldRaceIT`, `RetentionRunIT` (Freigabe erster Lauf und über 100) |
+| V16 | FR-009, FR-011, SC-004 | `RetentionAdministrationIT.missedRun`, `RetentionRunIT` (Laufprotokoll und Übersicht), `DeletionHoldIT.listAndEvent`, `HoldNoteLeakIT`, `RetentionMarkerLeakIT` |

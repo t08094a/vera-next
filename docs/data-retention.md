@@ -153,3 +153,71 @@ TTL-Indizes, den stündlichen `RegistrationExpiryJob` (Schritte `resetCodesExpir
 
 Die Löschung freigeschalteter Konten nach Ende der Tätigkeit regelt ein späteres Feature
 (production-readiness.md P-13).
+
+## Ergänzung Feature 004 (Aufbewahrung und Löschung)
+
+Umgesetzt durch den täglichen Löschlauf `RetentionApplication run` (docs/operations/maintenance.md)
+und einen TTL-Index; Einzelheiten in `specs/004-aufbewahrung-loeschung` (spec.md, data-model.md,
+research.md). Die Vorabprüfung der Fristen durch Datenschutz oder Kanzlei steht noch aus
+(production-readiness.md P-12). Die in „Offen bis zum eigenen Feature“ genannten Punkte sind
+damit geregelt; Sicherungen werden mindestens und höchstens 35 Tage aufbewahrt
+(docs/operations/backup-restore.md).
+
+### Fristen der Mandate
+
+**X** ist das Jahr des Vertragsendes. Kalendergrenzen gelten in Europe/Berlin.
+
+| Ab | Regel | Wirkung | Grundlage |
+|----|-------|---------|-----------|
+| 1.1. X+4 | Löschung nicht pflichtiger Angaben (`REDUCE`) | Die Felder der Klasse „nicht pflichtig“ (unten) werden aus dem Inhalt und aus den Werten des Änderungsprotokolls entfernt; der Rest wird mit demselben Schlüssel neu verschlüsselt. Das Mandat zeigt einen Hinweis | 004 FR-003, FR-004 |
+| 1.1. X+4 | Einschränkung (`RESTRICT`), nur mit Schalter und nur, wenn der Export in Betrieb ist | Vertrauenspersonen sehen das Mandat nicht mehr; es bleibt für den Export | 004 FR-010, FR-010a |
+| 1.1. X+11 | vollständige Löschung (`ERASE`) | Inhalt, Schlüssel und alle Einträge des Änderungsprotokolls werden entfernt; es bleibt ein Grabstein | 004 FR-006, FR-007 |
+| 1.1. des 4. Jahres nach der Löschung | Reste von Fehlanlagen und Widersprüchen (`ERASE_RESIDUE`) | Protokolleinträge ohne Werte und der Löschzeitpunkt werden entfernt; es bleibt ein Grabstein | 004 FR-012 |
+
+Eine Löschsperre (ganze Instanz oder einzelne Mandatsnummer, gesetzt durch einen Administrator)
+hält alle Löschungen zurück, nicht aber die Einschränkung. Ihre Aufhebung wird frühestens 7 Tage
+nach dem Antrag wirksam (004 FR-011). Der erste Lauf und jeder Lauf mit mehr als 100 fälligen
+Mandaten wartet auf die Freigabe eines Administrators (004 FR-005a).
+
+### Feldklassen
+
+Jedes Feld eines Mandats gehört genau einer Klasse an (`RetentionFields`, geprüft durch
+`RetentionFieldsTest`).
+
+| Klasse | Felder |
+|--------|--------|
+| pflichtig (bis X+11) | Name des Versicherungsnehmers, Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, Mandatsnummer, Angaben zur Beendigung, Status |
+| nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, optierend, Aushändigung der Unterlagen |
+
+Die Zuordnung von „gültig ab“, Lastschrift und Angaben zur Beendigung zur Klasse „pflichtig“
+ist Teil der ausstehenden Vorabprüfung (P-12).
+
+### Grabstein
+
+Nach `ERASE` und `ERASE_RESIDUE` bleiben nur `_id`, Mandatsnummer, Status `DELETED`, die
+Markierung `erased`, die Version und eine zufällige technische Anlage-ID ohne Personenbezug. Ein
+Zeitpunkt bleibt nicht erhalten. Der Grabstein hält die Mandatsnummer dauerhaft belegt, damit sie
+nicht erneut vergeben wird (004 FR-007).
+
+### Löschnachweise
+
+Jede Löschung des Laufs schreibt einen Löschnachweis (`deletion_records`) mit Mandatsnummer, Art
+(`REDUCED`, `RESTRICTED`, `ERASED`, `RESIDUE_ERASED`), angewandter Regel und Zeitpunkt, ohne
+Vertrauensperson und ohne Inhalte. Der Lauf entfernt ihn ab dem 1.1. des 4. Jahres nach seiner
+Entstehung, außer bei einer Löschsperre für die Instanz oder die Mandatsnummer (004 FR-008). Die
+Oberfläche zeigt keine Löschnachweise; der Betreiber sieht nur Zahlen.
+
+### Sicherheitsereignisse und Lesezugriffe
+
+Alle Sicherheitsereignisse, einschließlich der protokollierten Lesezugriffe, werden nach
+**731 Tagen** durch einen TTL-Index auf `occurredAt` gelöscht (004 FR-013). 731 Tage decken die
+Frist von 2 Jahren auch über ein Schaltjahr ab; MongoDB entfernt abgelaufene Einträge etwa
+minütlich. Kürzere Fristen aus 002 und 003 (`expiresAt`) bleiben bestehen.
+
+### Weitere Daten des Löschlaufs
+
+| Daten | Frist | Grundlage |
+|-------|-------|-----------|
+| Freigaben (`retention_approvals`) und Laufberichte (`retention_runs`) | 400 Tage | 004 data-model.md |
+| Vermerk einer Löschsperre | bis die Aufhebung wirksam ist | 004 FR-011 |
+| Zustand einer Wiederherstellung | bis der Lauf die fälligen Löschungen nachgeholt hat | 004 FR-016 |
