@@ -16,7 +16,8 @@ Anmeldung: `/mandate` bei Vertrauensperson, sonst `/verwaltung/…` bei Administ
 ## Seite „Export“
 
 1. **Art**: Auswahl „Export für die Finanzbehörde“ (Standard) oder „Vollexport für einen
-   Systemwechsel“.
+   Systemwechsel“. Die zweite Möglichkeit erscheint nur, wenn der Betreiber den Vollexport
+   freigegeben hat (`GET /api/exports/options`, FR-025).
 2. **Umfang** (nur beim Export für die Finanzbehörde): „Alle Mandate“ (Standard), „Mandate einer
    Vertrauensperson“ mit Auswahlliste der Benutzerkennungen, „Zeitraum“ mit Feldern „von“ und
    „bis“ (Datum). Hinweis zum Zeitraum: „Enthalten sind alle Mandate, die an mindestens einem Tag
@@ -44,6 +45,7 @@ Meldungen:
 - `USAGE_LIMIT_EXCEEDED`: „Heute wurden bereits 10 Exporte erzeugt. Weitere sind ab morgen
   möglich.“
 - `PURPOSE_NOT_CONFIRMED`: „Bitte bestätigen Sie den Zweck des Vollexports.“
+- `FULL_EXPORT_DISABLED`: „Der Vollexport ist nicht freigegeben.“
 - `RESTORE_IN_PROGRESS`: „Exporte sind wegen Wartungsarbeiten vorübergehend nicht möglich.“
 - Status `FAILED`: „Der Export ist fehlgeschlagen. Bitte erzeugen Sie ihn neu.“
 - `NOT_FOUND` beim Download: „Dieser Export ist nicht mehr verfügbar. Bitte erzeugen Sie ihn

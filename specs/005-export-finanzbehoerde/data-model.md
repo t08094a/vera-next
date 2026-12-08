@@ -47,6 +47,7 @@ Nie gespeichert: Passwort, Inhalte, Dateiname mit Inhalten. Rechte: `veraApp` `f
 ```text
 (neu) ──Auftrag angenommen──▶ RUNNING ──Datei fertig──▶ READY ──24 h──▶ EXPIRED ──24 h (TTL)──▶ (entfernt)
 RUNNING ──Fehler oder Neustart──▶ FAILED ──24 h──▶ (entfernt)
+READY ──Neustart der Anwendung──▶ EXPIRED
 ```
 
 ## Exportverzeichnis (Dateisystem, nicht gesichert)
@@ -55,8 +56,8 @@ RUNNING ──Fehler oder Neustart──▶ FAILED ──24 h──▶ (entfernt
 |--------|-------|
 | `<exportId>.zip` | verschlüsseltes Archiv (AES-256, WinZip-AES); entsteht als `<exportId>.part` und wird erst nach Abschluss umbenannt (kein Abruf einer Teildatei) |
 
-Gelöscht beim Übergang nach `EXPIRED` oder `FAILED`, beim Start der Anwendung für alle Dateien
-ohne `READY`-Dokument (research R2).
+Gelöscht beim Übergang nach `EXPIRED` oder `FAILED` und beim Start der Anwendung vollständig;
+dabei werden `RUNNING` zu `FAILED` und `READY` zu `EXPIRED` (FR-015, research R9).
 
 ## Sammlung `security_events` (Änderung, Modul `audit`)
 
@@ -68,7 +69,7 @@ Inhalte, nie das Passwort.
 | `EXPORT_CREATED` | auslösende Person | `exportId`, `kind`, `scopeType`, `scopeUsername`?, `from`?, `to`?, `count`, `historyCount`, `sha256` |
 | `EXPORT_DOWNLOADED` | auslösende Person | `exportId` |
 | `EXPORT_FAILED` | `SYSTEM` | `exportId`, `reason` |
-| `EXPORT_REJECTED` | anfragende Person | `action` (`CREATE`, `DOWNLOAD`), `reason` (`REAUTHENTICATION_REQUIRED`, `EXPORT_RUNNING`, `PURPOSE_NOT_CONFIRMED`, `INVALID_INPUT`, `NOT_FOUND`, `USAGE_LIMIT_EXCEEDED`) |
+| `EXPORT_REJECTED` | anfragende Person | `action` (`CREATE`, `DOWNLOAD`), `reason` (`REAUTHENTICATION_REQUIRED`, `EXPORT_RUNNING`, `PURPOSE_NOT_CONFIRMED`, `FULL_EXPORT_DISABLED`, `INVALID_INPUT`, `NOT_FOUND`, `USAGE_LIMIT_EXCEEDED`) |
 
 Fehlende Rolle: `ACCESS_DENIED` der Filterkette (wie 002/003). Rollenänderungen:
 bestehende Typen `ROLE_GRANTED`/`ROLE_REVOKED` mit `role = EXPORT`. Aufbewahrung 731 Tage
@@ -100,5 +101,6 @@ bestehende Typen `ROLE_GRANTED`/`ROLE_REVOKED` mit `role = EXPORT`. Aufbewahrung
 | `scope.accountId` | Pflicht bei `TRUSTED_PERSON`, UUID eines Kontos mit Rolle Vertrauensperson, sonst verboten |
 | `scope.from`, `scope.to` | Pflicht bei `PERIOD`, `JJJJ-MM-TT`, `from ≤ to`, Spanne höchstens 30 Jahre, `to` nicht nach heute + 1 Jahr; sonst verboten |
 | `purposeConfirmed` | bei `FULL` Pflicht und `true`; bei `TAX_AUDIT` verboten |
+| `kind = FULL` | nur mit `vera.export.full-enabled = true` (FR-025), sonst 403 `FULL_EXPORT_DISABLED` |
 | `exportId` (Pfad) | UUID; fremde, unbekannte und abgelaufene Exporte antworten gleich mit 404 |
 | unbekannte Felder | 400 (001) |
