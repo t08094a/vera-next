@@ -45,6 +45,16 @@ public class RetentionEvents {
   }
 
   /**
+   * Records an event of the system as part of the running transaction: no change without event.
+   *
+   * @param type the event type
+   * @param details further constants or numbers
+   */
+  public void systemInTransaction(SecurityEventType type, Map<String, String> details) {
+    log.recordInTransaction(event(type, null, withActor("SYSTEM", details)));
+  }
+
+  /**
    * Records an event of the operator (command {@code restored}).
    *
    * @param type the event type

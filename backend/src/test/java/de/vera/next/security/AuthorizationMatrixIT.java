@@ -366,6 +366,33 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/api/admin/accounts/" + SOME_ID + "/reset-code/revocation",
               null,
+              ADMINS),
+          new Operation(
+              "getRetentionOverview", HttpMethod.GET, "/api/admin/retention", null, ADMINS),
+          new Operation(
+              "setDeletionHold",
+              HttpMethod.POST,
+              "/api/admin/retention/holds",
+              "{\"scope\":\"MANDATE\",\"mandateNumber\":12345,"
+                  + "\"reasonKind\":\"TAX_AUDIT\",\"note\":\"Matrix\"}",
+              ADMINS),
+          new Operation(
+              "requestHoldLift",
+              HttpMethod.POST,
+              "/api/admin/retention/holds/M-12345/lift",
+              null,
+              ADMINS),
+          new Operation(
+              "revokeHoldLift",
+              HttpMethod.DELETE,
+              "/api/admin/retention/holds/M-12345/lift",
+              null,
+              ADMINS),
+          new Operation(
+              "approveRetentionRun",
+              HttpMethod.POST,
+              "/api/admin/retention/approvals/" + SOME_ID,
+              null,
               ADMINS));
 
   /**
@@ -603,7 +630,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
    */
   private Map<String, Long> counts() {
     Map<String, Long> counts = new java.util.TreeMap<>();
-    for (String collection : List.of("mandates", "change_log", "accounts", "passkeys")) {
+    for (String collection :
+        List.of("mandates", "change_log", "accounts", "passkeys", "deletion_holds")) {
       counts.put(collection, count(collection, new Document()));
     }
     return counts;

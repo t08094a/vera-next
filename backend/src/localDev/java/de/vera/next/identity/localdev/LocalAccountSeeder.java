@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +35,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Profile("local")
+@Order(1) // before the retention test data, which needs the accounts
 class LocalAccountSeeder implements ApplicationRunner {
 
   private static final Logger LOG = LoggerFactory.getLogger(LocalAccountSeeder.class);

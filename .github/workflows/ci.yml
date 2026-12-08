@@ -102,11 +102,12 @@ jobs:
           # Each E2E test runs the initial setup with its own account (quickstart.md).
           # Feature 002 adds administrators and fixed invitation codes (frontend/e2e/support/codes.ts).
           VERA_SEED_EXTRA_ACCOUNTS="$(seq -f 'e2e.%02g' 1 80 | paste -sd,)" \
-          VERA_SEED_EXTRA_ADMINS="$(seq -f 'e2eadmin.%02g' 1 12 | paste -sd,)" \
+          VERA_SEED_EXTRA_ADMINS="$(seq -f 'e2eadmin.%02g' 1 14 | paste -sd,)" \
           VERA_SEED_INVITATION_CODES="$(node frontend/e2e/support/codes.mjs)" \
+          VERA_SEED_RETENTION_OWNER=e2e.80 \
             docker compose --profile app up --build --detach --wait
-          # The accounts are created after "healthy"; wait for the last one.
-          timeout 120 sh -c 'until docker compose logs app | grep -q "local_test_account_created username=e2eadmin.12"; do sleep 2; done'
+          # The accounts and then the archived mandates of 004 are created after "healthy".
+          timeout 120 sh -c 'until docker compose logs app | grep -q "local_retention_test_data_created"; do sleep 2; done'
       - working-directory: frontend
         run: |
           npm ci --ignore-scripts
