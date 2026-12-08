@@ -20,6 +20,8 @@
 - Q: Sollen die übrigen Administratoren in der Verwaltung sehen, dass ein Export erzeugt wurde? → A: Nein; Exporte stehen nur in den Sicherheitsereignissen. Die Kontrolle erfolgt über die Rolle in der Kontenübersicht und die Auswertung der Protokolle (FR-011).
 - Q: Welche Mandate gehören beim Umfang „Zeitraum“ in den Export? → A: Mandate, die an mindestens einem Tag des Zeitraums gültig waren, ab „gültig ab“ bis zum Vertragsende bzw. ohne Ende (FR-007).
 - Q: Umfasst das Feature auch einen Export für den Verein selbst? → A: Ja, zusätzlich ein Vollexport aller noch vorhandenen Angaben einschließlich Kontaktdaten für einen Systemwechsel (User Story 6, FR-021 bis FR-024).
+- Q: Soll der Vollexport sofort nutzbar sein, obwohl seine Rechtsgrundlage noch zu prüfen ist? → A: Nein; ein Schalter des Betreibers gibt ihn frei, standardmäßig aus (FR-025).
+- Q: Braucht der Vollexport eine eigene Rolle? → A: Nein, dieselbe Rolle „Export“ (FR-021).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -198,6 +200,9 @@ bereits gelöschte Angaben fehlen und die Datei wie der Export für die Finanzbe
    Gelöschtes wieder her.
 3. **Given** ein Vollexport, **When** der Verantwortliche die Sicherheitsereignisse prüft,
    **Then** ist er als Vollexport von einem Export für die Finanzbehörde unterscheidbar.
+4. **Given** der Vollexport ist vom Betreiber nicht freigegeben, **When** eine Person mit der
+   Rolle „Export“ ihn anfordern will, **Then** bietet die Oberfläche ihn nicht an, und eine
+   Anfrage über die Schnittstelle wird abgewiesen und protokolliert.
 
 ---
 
@@ -239,8 +244,8 @@ bereits gelöschte Angaben fehlen und die Datei wie der Export für die Finanzbe
 - **FR-003**: Der Export für die Finanzbehörde MUSS je Mandat des Umfangs genau einen Datensatz mit den aufbewahrungspflichtigen Angaben nach 004 FR-002 enthalten: Mandatsnummer, Name und Anschrift des Versicherungsnehmers, Versicherungssummen je Art und Gesamtsumme, „gültig ab“, Lastschrift ja/nein, Kontoinhaber und IBAN, Status sowie Art und Datum der Beendigung.
 - **FR-004**: Der Export für die Finanzbehörde DARF keine nicht pflichtigen Angaben nach 004 FR-003 enthalten (Kontaktdaten, Bemerkungen, „Mitglied seit“, „optierend“, Aushändigung) und keine Angaben zur zuständigen Vertrauensperson.
 - **FR-005**: Der Export MUSS archivierte, reduzierte, eingeschränkte und gesperrte Mandate einschließen, aber keine vollständig gelöschten Mandate (Grabsteine) und keine Fehlanlagen oder widersprochenen Mandate.
-- **FR-006**: Der Export für die Finanzbehörde MUSS den Verlauf der aufbewahrungspflichtigen Angaben aus dem Änderungsprotokoll enthalten: je Änderung Mandatsnummer, Zeitpunkt, Vorgang, Feld, alter und neuer Wert. Änderungen nicht pflichtiger Angaben DÜRFEN nicht enthalten sein.
-- **FR-007**: Der Umfang eines Exports MUSS wählbar sein als (a) alle Mandate, (b) alle Mandate einer Vertrauensperson oder (c) alle Mandate eines Zeitraums, das heißt Mandate, die an mindestens einem Tag zwischen Anfangs- und Enddatum gültig waren (ab „gültig ab“ bis zum Vertragsende bzw. ohne Ende). Der gewählte Umfang MUSS im Export und im Sicherheitsereignis angegeben werden; bei (b) mit der Benutzerkennung der Vertrauensperson. Der Verlauf nach FR-006 umfasst bei (c) die Änderungen bis zum Ende des Zeitraums.
+- **FR-006**: Der Export für die Finanzbehörde MUSS den Verlauf der aufbewahrungspflichtigen Angaben aus dem Änderungsprotokoll enthalten: je Änderung Mandatsnummer, Zeitpunkt, Vorgang, Feld, alter und neuer Wert. Änderungen nicht pflichtiger Angaben DÜRFEN nicht enthalten sein. Der Verlauf enthält auch frühere Anschriften und Bankverbindungen, weil Änderungen an Aufzeichnungen nachvollziehbar bleiben müssen (§ 146 Abs. 4 AO).
+- **FR-007**: Der Umfang eines Exports MUSS wählbar sein als (a) alle Mandate, (b) alle Mandate einer Vertrauensperson oder (c) alle Mandate eines Zeitraums, das heißt Mandate, die an mindestens einem Tag zwischen Anfangs- und Enddatum gültig waren (ab „gültig ab“ bis zum Vertragsende bzw. ohne Ende). Der gewählte Umfang MUSS im Export und im Sicherheitsereignis angegeben werden; bei (b) mit der Benutzerkennung der Vertrauensperson. Für (b) sieht die Person mit der Rolle „Export“ die Benutzerkennungen aller Konten mit der Rolle Vertrauensperson, ohne weitere Kontodaten. Der Verlauf nach FR-006 umfasst bei (c) die Änderungen bis zum Ende des Zeitraums.
 - **FR-008**: Jeder Export MUSS Kontrollsummen enthalten: Zahl der Datensätze, Zahl der Verlaufseinträge, Summe der Versicherungssummen.
 
 #### Format
@@ -250,22 +255,23 @@ bereits gelöschte Angaben fehlen und die Datei wie der Export für die Finanzbe
 
 #### Schutz und Protokollierung
 
-- **FR-011**: Jeder Export und jeder abgewiesene Versuch MUSS als Sicherheitsereignis protokolliert werden: auslösende Person, Zeitpunkt, Umfang, Zahl der Datensätze und ein Prüfwert der Datei, ohne Mandatsinhalte. Eine eigene Liste der Exporte in der Verwaltung gibt es nicht; die Kontrolle erfolgt über die Rolle „Export“ in der Kontenübersicht (FR-019) und die Auswertung der Sicherheitsereignisse.
+- **FR-011**: Jeder Export und jeder abgewiesene Versuch MUSS als Sicherheitsereignis protokolliert werden: auslösende Person, Zeitpunkt, Umfang, Zahl der Datensätze und ein Prüfwert der Datei, ohne Mandatsinhalte. Eine eigene Liste der Exporte in der Verwaltung gibt es nicht; die Kontrolle erfolgt über die Rolle „Export“ in der Kontenübersicht (FR-019) und die Auswertung der Sicherheitsereignisse im Verfahren zur Protokollauswertung (production-readiness P-17), in das die Ereignisse zu Exporten und zur Rolle „Export“ aufzunehmen sind.
 - **FR-012**: Die Exportdatei MUSS ein mit AES-256 nach dem WinZip-AES-Verfahren verschlüsseltes ZIP-Archiv sein, das JSON, Feldbeschreibung und eine kurze Anleitung zum Öffnen enthält und sich ohne VERA mit verbreiteten frei verfügbaren Programmen (z. B. 7-Zip) öffnen lässt. Das schwache ZIP-Verfahren „ZipCrypto“ DARF nicht verwendet werden. Das Passwort MUSS VERA zufällig mit mindestens 20 Zeichen erzeugen und der auslösenden Person genau einmal, getrennt vom Download der Datei, anzeigen; es DARF nicht gespeichert, protokolliert oder erneut angezeigt werden.
 - **FR-013**: Ein Export MUSS nach seiner Erzeugung höchstens 24 Stunden abrufbar sein und danach aus VERA entfernt werden; Sicherungen enthalten ihn nicht. Innerhalb dieser Frist DARF die auslösende Person ihn beliebig oft herunterladen; jeder Download MUSS als Sicherheitsereignis mit Person, Zeitpunkt und Export protokolliert werden, ohne Inhalte. Andere Personen, auch mit der Rolle „Export“, DÜRFEN ihn nicht abrufen.
 - **FR-014**: Mandatsinhalte DÜRFEN weder in technischen Protokollen noch in Sicherheitsereignissen, Fehlermeldungen oder Dateinamen erscheinen.
-- **FR-015**: Höchstens ein Export DARF gleichzeitig erzeugt werden; während einer Wiederherstellung (004 FR-016) ist kein Export möglich.
+- **FR-015**: Höchstens ein Export DARF in der ganzen Instanz gleichzeitig erzeugt werden, und je Person höchstens 10 je Kalendertag. Während einer Wiederherstellung (004 FR-016) sind weder Erzeugen noch Herunterladen möglich. Ein Neustart der Anwendung beendet alle Exporte: laufende werden als fehlgeschlagen, bereitliegende als abgelaufen behandelt und ihre Dateien gelöscht; das gilt damit auch für Exporte von vor einer Wiederherstellung.
 
 #### Vollexport für einen Systemwechsel
 
 - **FR-021**: Personen mit der Rolle „Export“ MÜSSEN statt eines Exports für die Finanzbehörde einen Vollexport erzeugen können. Er umfasst immer alle Mandate, die nicht vollständig gelöscht, keine Fehlanlagen und nicht widersprochen sind, mit allen noch gespeicherten Angaben einschließlich der nicht pflichtigen und der Benutzerkennung der zuständigen Vertrauensperson, sowie das Änderungsprotokoll dieser Mandate mit allen noch vorhandenen Werten.
-- **FR-022**: Der Vollexport DARF keine Angaben enthalten, die nach 004 bereits gelöscht sind, und keine Zugangsdaten oder sonstigen Kontodaten außer der Benutzerkennung.
+- **FR-022**: Der Vollexport DARF keine Angaben enthalten, die nach 004 bereits gelöscht sind, und keine Zugangsdaten, Rollen oder sonstigen Kontodaten außer der Benutzerkennung. Verlaufseinträge, deren Werte nach 004 entfernt sind, entfallen.
 - **FR-023**: Für den Vollexport gelten Format, Beschreibung, Verschlüsselung, Passwort, Abholfrist, Protokollierung und Ausschlüsse wie beim Export für die Finanzbehörde (FR-008 bis FR-015); das Sicherheitsereignis MUSS die Art „Vollexport“ nennen.
 - **FR-024**: Vor dem Erzeugen eines Vollexports MUSS VERA den Zweck „Systemwechsel“ anzeigen und eine Bestätigung verlangen, dass der Export nur dafür verwendet wird.
+- **FR-025**: Der Vollexport MUSS standardmäßig ausgeschaltet sein und DARF erst angeboten werden, wenn der Betreiber ihn auf Anweisung des Verantwortlichen einschaltet, nachdem dieser die Rechtsgrundlage geprüft hat. Ausgeschaltet wird eine Anfrage abgewiesen und als Sicherheitsereignis protokolliert.
 
 #### Rolle „Export“
 
-- **FR-018**: Ausschließlich Administratoren DÜRFEN die Rolle „Export“ an freigeschaltete Konten vergeben und entziehen, auch an das eigene Konto; jede Änderung verlangt eine erneute Anmeldung (höchstens 5 Minuten) und MUSS als Sicherheitsereignis mit handelndem Administrator, Konto und Rolle protokolliert werden. Ein Konto KANN die Rolle „Export“ zusätzlich zu anderen Rollen haben.
+- **FR-018**: Ausschließlich Administratoren DÜRFEN die Rolle „Export“ an freigeschaltete Konten vergeben und entziehen, auch an das eigene Konto; am eigenen Konto bleibt jede andere Rollenänderung verboten (002). Jede Änderung verlangt eine erneute Anmeldung (höchstens 5 Minuten) und MUSS als Sicherheitsereignis mit handelndem Administrator, Konto und Rolle protokolliert werden; abgewiesene Versuche (fehlende Rolle, fehlende erneute Anmeldung, unzulässige Änderung am eigenen Konto) ebenso. Ein Konto KANN die Rolle „Export“ zusätzlich zu anderen Rollen haben oder als einzige Rolle; ein Konto nur mit „Export“ sieht nur die Seite für Exporte und sein Konto.
 - **FR-019**: Die Kontenübersicht der Verwaltung (003 FR-004) MUSS für jedes Konto alle Rollen einschließlich „Export“ zeigen, damit Administratoren jederzeit sehen, wer exportieren darf.
 - **FR-020**: Wird die Rolle entzogen oder das Konto gesperrt, DARF die Person keinen Export mehr auslösen oder abrufen; das gilt ab der nächsten Anfrage.
 
@@ -304,6 +310,8 @@ bereits gelöschte Angaben fehlen und die Datei wie der Export für die Finanzbe
   Vereins.
 - Übergabe als Datei zum einmaligen Herunterladen; die auslösende Person bringt sie auf den
   Datenträger, den die Behörde verlangt. Ob ein anderer Weg nötig ist, klärt `/speckit-clarify`.
+- Die Sicherheitsereignisse zu Exporten bleiben wie alle anderen 2 Jahre erhalten (004 FR-013); das genügt für die Rechenschaft über Exporte, weil Missbrauch im Verfahren zur Protokollauswertung (P-17) zeitnah auffallen soll.
+- Was nach einem Systemwechsel mit den Daten in VERA geschieht, regelt ein eigenes Verfahren zur Stilllegung; bis dahin gelten die Lösch- und Aufbewahrungsregeln aus 004 unverändert.
 - Ein eigener Export des Vereins für laufende Zwecke wie die Beitragsabrechnung gehört nicht zu
   diesem Feature; der Vollexport dient nur dem Systemwechsel. Seine Rechtsgrundlage und den
   Eintrag im Verzeichnis der Verarbeitungstätigkeiten klärt der Verantwortliche mit dem
