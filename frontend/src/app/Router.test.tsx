@@ -15,7 +15,7 @@ import { SessionProvider } from './SessionContext';
 type Step = keyof typeof HOME_BY_STEP;
 
 /** Role of an account as used by the session endpoint. */
-type Role = 'TRUSTED_PERSON' | 'ADMINISTRATOR';
+type Role = 'TRUSTED_PERSON' | 'ADMINISTRATOR' | 'EXPORT';
 
 /**
  * Lets the session endpoint answer with the given step and records all requests.
@@ -43,7 +43,19 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
           }),
         );
       }
-      if (url.startsWith('/api/admin/') || url.startsWith('/api/account/')) {
+      if (url === '/api/exports/options') {
+        return Promise.resolve(
+          new Response('{"fullExportEnabled":false}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (
+        url.startsWith('/api/admin/') ||
+        url.startsWith('/api/account/') ||
+        url.startsWith('/api/exports')
+      ) {
         return Promise.resolve(
           new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }),
         );
@@ -141,6 +153,12 @@ describe('Router', () => {
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/anmelden', '/verwaltung/freigaben'],
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/verwaltung/einladungen', '/mandate'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON'], '/anmelden', '/mandate'],
+    ['AUTHENTICATED', ['EXPORT'], '/anmelden', '/export'],
+    ['AUTHENTICATED', ['EXPORT'], '/mandate', '/export'],
+    ['AUTHENTICATED', ['EXPORT'], '/verwaltung/freigaben', '/export'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/export', '/mandate'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/export', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['ADMINISTRATOR', 'EXPORT'], '/anmelden', '/verwaltung/freigaben'],
   ] as const)(
     'leitet im Schritt %s mit Rollen %j von %s nach %s um',
     async (step, roles, from, to) => {
@@ -165,6 +183,9 @@ describe('Router', () => {
     ['AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON'], '/verwaltung/konten'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/verwaltung/aufbewahrung'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON'], '/mandate/neu'],
+    ['AUTHENTICATED', ['EXPORT'], '/export'],
+    ['AUTHENTICATED', ['EXPORT'], '/konto'],
+    ['AUTHENTICATED', ['ADMINISTRATOR', 'EXPORT'], '/export'],
   ] as const)('erlaubt im Schritt %s mit Rollen %j die Seite %s', async (step, roles, path) => {
     stubSession(step, roles);
 
@@ -183,6 +204,17 @@ describe('Router', () => {
 
     expect(await screen.findByRole('link', { name: 'Verwaltung' })).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Meine Mandate' })).toBeNull();
+  });
+
+  it('zeigt Konten mit der Rolle Export nur „Export“ und das Konto', async () => {
+    stubSession('AUTHENTICATED', ['EXPORT']);
+
+    renderAt('/export');
+
+    expect(await screen.findByRole('link', { name: 'Export' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Zugang verwalten' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Meine Mandate' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Verwaltung' })).toBeNull();
   });
 
   it('zeigt Konten mit beiden Rollen Mandate und Verwaltung', async () => {

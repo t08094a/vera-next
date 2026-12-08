@@ -47,10 +47,10 @@ Export DARF nicht ohne Verschlüsselung, Ablauf und Protokollierung in Betrieb g
 
 **Purpose**: Vertrag, Abhängigkeiten, Entscheidungsdokument, Restrisiko und Betriebspunkte
 
-- [ ] T001 [P] Vertrag zusammenführen: Pfade `/api/exports`, `/api/exports/{exportId}`, `/api/exports/{exportId}/file`, `/api/exports/options`, `/api/exports/trusted-persons`, Schemas (`ExportRequest`, `ExportScope`, `ExportAccepted`, `Export`), Problemcodes und die Erweiterung von `changeRoles` (Rolle `EXPORT`, bis zu drei Rollen) aus `specs/005-export-finanzbehoerde/contracts/openapi.yaml` in `specs/001-mandatsverwaltung/contracts/openapi.yaml` übernehmen (Version 1.5.0); Typen mit `npm --prefix frontend run generate:api` nach `frontend/src/shared/api/schema.d.ts` erzeugen; `check:api` muss grün sein
-- [ ] T002 [P] Abhängigkeiten in `backend/gradle/libs.versions.toml` und `backend/build.gradle.kts`: `net.lingala.zip4j:zip4j` (Implementierung) und ein JSON-Schema-Validator (nur `testImplementation`); vorher aktuelle Version, Lizenz, Pflege und bekannte Schwachstellen prüfen und das Ergebnis in ADR 0011 festhalten (plan.md, Neue Abhängigkeiten; research R4)
-- [ ] T003 [P] ADR `docs/adr/0011-export-an-die-finanzbehoerde.md` anlegen (Entscheidungen research R1 bis R14; Status „angenommen“; Begründung zip4j; Ablage außerhalb der Datenbank; Neustart beendet alle Exporte)
-- [ ] T004 [P] Restrisiko R-18 (plan.md, Restrisiken: Übernahme eines Kontos mit Rolle „Export“, Selbstvergabe durch Administratoren, kein Vier-Augen-Prinzip) als Entwurf in `docs/risk-acceptance.md` eintragen; in `docs/operations/production-readiness.md` P-05 auf R-01 bis R-18 erweitern, P-21 (gemeinsames, nicht gesichertes Exportverzeichnis oder eine Instanz, research R2) anlegen, P-12 um die Annahme „Behörde nimmt JSON an“ und die Rechtsgrundlage des Vollexports (Spec, Annahmen) ergänzen, P-17 um die Ereignisse zu Exporten und zur Rolle „Export“ (Spec FR-011) ergänzen
+- [X] T001 [P] Vertrag zusammenführen: Pfade `/api/exports`, `/api/exports/{exportId}`, `/api/exports/{exportId}/file`, `/api/exports/options`, `/api/exports/trusted-persons`, Schemas (`ExportRequest`, `ExportScope`, `ExportAccepted`, `Export`), Problemcodes und die Erweiterung von `changeRoles` (Rolle `EXPORT`, bis zu drei Rollen) aus `specs/005-export-finanzbehoerde/contracts/openapi.yaml` in `specs/001-mandatsverwaltung/contracts/openapi.yaml` übernehmen (Version 1.5.0); Typen mit `npm --prefix frontend run generate:api` nach `frontend/src/shared/api/schema.d.ts` erzeugen; `check:api` muss grün sein
+- [X] T002 [P] Abhängigkeiten in `backend/gradle/libs.versions.toml` und `backend/build.gradle.kts`: `net.lingala.zip4j:zip4j` (Implementierung) und ein JSON-Schema-Validator (nur `testImplementation`); vorher aktuelle Version, Lizenz, Pflege und bekannte Schwachstellen prüfen und das Ergebnis in ADR 0011 festhalten (plan.md, Neue Abhängigkeiten; research R4)
+- [X] T003 [P] ADR `docs/adr/0011-export-an-die-finanzbehoerde.md` anlegen (Entscheidungen research R1 bis R14; Status „angenommen“; Begründung zip4j; Ablage außerhalb der Datenbank; Neustart beendet alle Exporte)
+- [X] T004 [P] Restrisiko R-18 (plan.md, Restrisiken: Übernahme eines Kontos mit Rolle „Export“, Selbstvergabe durch Administratoren, kein Vier-Augen-Prinzip) als Entwurf in `docs/risk-acceptance.md` eintragen; in `docs/operations/production-readiness.md` P-05 auf R-01 bis R-18 erweitern, P-21 (gemeinsames, nicht gesichertes Exportverzeichnis oder eine Instanz, research R2) anlegen, P-12 um die Annahme „Behörde nimmt JSON an“ und die Rechtsgrundlage des Vollexports (Spec, Annahmen) ergänzen, P-17 um die Ereignisse zu Exporten und zur Rolle „Export“ (Spec FR-011) ergänzen
 
 ---
 
@@ -61,35 +61,42 @@ Indizes, Route. Keine Story beginnt vor Abschluss dieser Phase.
 
 ### Risikotest zuerst (plan.md, Umsetzungsreihenfolge Schritt 1)
 
-- [ ] T005 Test `…/test/export/EncryptedArchiveTest.java`: ein Archiv aus drei Einträgen wird als Datenstrom mit AES-256 (WinZip-AES) und Passwort geschrieben; Rücklesen mit zip4j liefert jeden Eintrag unverändert, jeder Eintrag meldet AES mit Schlüssellänge 256, ohne bzw. mit falschem Passwort ist kein Eintrag lesbar, ZipCrypto kommt nicht vor (Spec FR-012, research R4). Zusätzlich einmal von Hand mit 7-Zip öffnen und das Ergebnis in research R4 vermerken
-- [ ] T006 `…/export/internal/EncryptedArchive.java` nach T005: schreibt Einträge als Datenstrom in eine Datei; einzige Klasse mit Bezug auf zip4j (contracts/modules.md, Architekturregeln)
+- [X] T005 Test `…/test/export/EncryptedArchiveTest.java`: ein Archiv aus drei Einträgen wird als Datenstrom mit AES-256 (WinZip-AES) und Passwort geschrieben; Rücklesen mit zip4j liefert jeden Eintrag unverändert, jeder Eintrag meldet AES mit Schlüssellänge 256, ohne bzw. mit falschem Passwort ist kein Eintrag lesbar, ZipCrypto kommt nicht vor (Spec FR-012, research R4). Zusätzlich einmal von Hand mit 7-Zip öffnen und das Ergebnis in research R4 vermerken
+  - **Umsetzung:** Test liegt in `…/test/export/internal/EncryptedArchiveTest.java` (Paketzugriff). 7-Zip 26.00 öffnet das Archiv mit Passwort (`AES-256 Deflate`) und lehnt ein falsches ab (research R4).
+- [X] T006 `…/export/internal/EncryptedArchive.java` nach T005: schreibt Einträge als Datenstrom in eine Datei; einzige Klasse mit Bezug auf zip4j (contracts/modules.md, Architekturregeln)
 
 ### Modul und Architektur
 
-- [ ] T007 [P] Architekturtests zuerst: `…/test/export/ExportModuleTest.java` (Modul nutzt nur `shared`, `audit`, `identity`, `mandate`; niemand nutzt `export`) und in `backend/src/test/java/de/vera/next/architecture/ModuleStructureTest.java` die Regeln aus contracts/modules.md (nur `export` nutzt `MandateExport` und `AccountDirectory`, nur `mandate` nutzt `ChangeLogExport`, `export` hängt nicht von `protection` ab, zip4j nur in `export`)
-- [ ] T008 Modulgerüst nach T007: `…/export/package-info.java` (erlaubte Abhängigkeiten), `…/export/README.md` (Zweck, Sammlung, Endpunkte, Regeln)
+- [X] T007 [P] Architekturtests zuerst: `…/test/export/ExportModuleTest.java` (Modul nutzt nur `shared`, `audit`, `identity`, `mandate`; niemand nutzt `export`) und in `backend/src/test/java/de/vera/next/architecture/ModuleStructureTest.java` die Regeln aus contracts/modules.md (nur `export` nutzt `MandateExport` und `AccountDirectory`, nur `mandate` nutzt `ChangeLogExport`, `export` hängt nicht von `protection` ab, zip4j nur in `export`)
+- [X] T008 Modulgerüst nach T007: `…/export/package-info.java` (erlaubte Abhängigkeiten), `…/export/README.md` (Zweck, Sammlung, Endpunkte, Regeln)
 
 ### Rolle, Ereignisse, Mengen
 
-- [ ] T009 [P] `AccountRole.EXPORT` mit Authority `ROLE_EXPORT` in `…/identity/AccountRole.java` und `backend/src/main/java/de/vera/next/shared/Authorities.java` (data-model.md: accounts.roles)
-- [ ] T010 [P] Neue Werte in `…/audit/SecurityEventType.java` nach data-model.md: security_events (Tabelle neue Typen: `EXPORT_CREATED`, `EXPORT_DOWNLOADED`, `EXPORT_FAILED`, `EXPORT_REJECTED`) und Detailschlüssel in `…/audit/SecurityEvent.java`; `UsageKind.EXPORT` mit Grenze nach data-model.md: usage_limits in `backend/src/main/java/de/vera/next/shared/UsageKind.java` und der Konfiguration des `UsageLimiter`
+- [X] T009 [P] `AccountRole.EXPORT` mit Authority `ROLE_EXPORT` in `…/identity/AccountRole.java` und `backend/src/main/java/de/vera/next/shared/Authorities.java` (data-model.md: accounts.roles)
+- [X] T010 [P] Neue Werte in `…/audit/SecurityEventType.java` nach data-model.md: security_events (Tabelle neue Typen: `EXPORT_CREATED`, `EXPORT_DOWNLOADED`, `EXPORT_FAILED`, `EXPORT_REJECTED`) und Detailschlüssel in `…/audit/SecurityEvent.java`; `UsageKind.EXPORT` mit Grenze nach data-model.md: usage_limits in `backend/src/main/java/de/vera/next/shared/UsageKind.java` und der Konfiguration des `UsageLimiter`
+  - **Umsetzung:** Export-ID und ggf. Konto der Vertrauensperson stehen in `subjectIds`; neue Detailschlüssel `historyCount`, `from`, `to` (Ziffern `JJJJMMTT`) und `sha256` (nur 64 Hex-Zeichen); keine Benutzerkennung im Ereignis (data-model.md angepasst).
 
 ### Schnittstellen zwischen Modulen
 
-- [ ] T011 [P] `…/mandate/MandateExport.java`, `ExportScope.java`, `ExportKind.java`, `ExportedMandate.java`, `ExportedChange.java` mit den Signaturen aus contracts/modules.md (`mandate`); Umsetzung als Gerüst in `…/mandate/internal/MandateExportService.java`
-- [ ] T012 [P] `…/audit/ChangeLogExport.java`, `ChangeLogEntryValues.java` nach contracts/modules.md (`audit`); Gerüst in `…/audit/internal/MongoChangeLog.java`
-- [ ] T013 [P] `…/identity/AccountDirectory.java`, `DirectoryAccount.java` nach contracts/modules.md (`identity`); Gerüst in `…/identity/internal/MongoAccountDirectory.java`
+- [X] T011 [P] `…/mandate/MandateExport.java`, `ExportScope.java`, `ExportKind.java`, `ExportedMandate.java`, `ExportedChange.java` mit den Signaturen aus contracts/modules.md (`mandate`); Umsetzung als Gerüst in `…/mandate/internal/MandateExportService.java`
+  - **Umsetzung:** Nur die veröffentlichten Typen; die Umsetzung folgt mit Tests in T039, T052, T062.
+- [X] T012 [P] `…/audit/ChangeLogExport.java`, `ChangeLogEntryValues.java` nach contracts/modules.md (`audit`); Gerüst in `…/audit/internal/MongoChangeLog.java`
+  - **Umsetzung:** Nur die Schnittstelle; Umsetzung mit Test in T051.
+- [X] T013 [P] `…/identity/AccountDirectory.java`, `DirectoryAccount.java` nach contracts/modules.md (`identity`); Gerüst in `…/identity/internal/MongoAccountDirectory.java`
+  - **Umsetzung:** Nur die Schnittstelle; Umsetzung mit Test in T040.
 
 ### Datenbank und Zugriff
 
-- [ ] T014 Rollentest zuerst: `backend/src/test/java/de/vera/next/audit/DatabaseRoleIT.java` um `exports` erweitern: `vera_app` darf `find`, `insert`, `update`, aber nicht `remove` (research R13)
-- [ ] T015 `deploy/mongodb/app-role.js` nach T014 um `exports` (`find`, `insert`, `update`); `deploy/mongodb/README.md` ergänzen
-- [ ] T016 [P] `…/export/internal/ExportIndexes.java`: eindeutiger Teilindex auf data-model.md: exports.status (`RUNNING`) und TTL-Index auf data-model.md: exports.removeAt; Test `…/test/export/ExportIndexesIT.java` zuerst (zweiter `RUNNING`-Auftrag scheitert am Index)
-- [ ] T017 Zugriffsregel zuerst im Test: `backend/src/test/java/de/vera/next/security/AuthorizationMatrixIT.java` um die fünf Export-Operationen (nur `EXPORT` mit beiden Faktoren; `ADMINISTRATOR` und `TRUSTED_PERSON` allein 403 mit `ACCESS_DENIED`); dann `…/identity/internal/SecurityConfiguration.java`: `/api/exports/**` mit `ROLE_EXPORT` vor der allgemeinen Regel für `/api/**` (research R5; Spec FR-001, FR-002)
+- [X] T014 Rollentest zuerst: `backend/src/test/java/de/vera/next/audit/DatabaseRoleIT.java` um `exports` erweitern: `vera_app` darf `find`, `insert`, `update`, aber nicht `remove` (research R13)
+- [X] T015 `deploy/mongodb/app-role.js` nach T014 um `exports` (`find`, `insert`, `update`); `deploy/mongodb/README.md` ergänzen
+- [X] T016 [P] `…/export/internal/ExportIndexes.java`: eindeutiger Teilindex auf data-model.md: exports.status (`RUNNING`) und TTL-Index auf data-model.md: exports.removeAt; Test `…/test/export/ExportIndexesIT.java` zuerst (zweiter `RUNNING`-Auftrag scheitert am Index)
+  - **Umsetzung:** Alle Bausteine des Moduls `export` sind `@ConditionalOnWebApplication`: Löschprozess und Wartungswerkzeug starten sie nicht (ihr Start würde sonst bereitliegende Exporte beenden).
+- [X] T017 Zugriffsregel zuerst im Test: `backend/src/test/java/de/vera/next/security/AuthorizationMatrixIT.java` um die fünf Export-Operationen (nur `EXPORT` mit beiden Faktoren; `ADMINISTRATOR` und `TRUSTED_PERSON` allein 403 mit `ACCESS_DENIED`); dann `…/identity/internal/SecurityConfiguration.java`: `/api/exports/**` mit `ROLE_EXPORT` vor der allgemeinen Regel für `/api/**` (research R5; Spec FR-001, FR-002)
+  - **Umsetzung:** sechs Operationen (zusätzlich `getExportOptions`), Kontext „nur Rolle Export“ (`EXPORTER`).
 
 ### Oberfläche
 
-- [ ] T018 [P] Route `/export` nur für `EXPORT`, Navigation „Export“ und Startseite für Konten nur mit `EXPORT` (contracts/ui.md, Routen) in `frontend/src/app/Router.tsx` und `frontend/src/app/Layout.tsx`; Tests in `frontend/src/app/Router.test.tsx` und `frontend/src/app/Layout.test.tsx`; Seite zunächst leer
+- [X] T018 [P] Route `/export` nur für `EXPORT`, Navigation „Export“ und Startseite für Konten nur mit `EXPORT` (contracts/ui.md, Routen) in `frontend/src/app/Router.tsx` und `frontend/src/app/Layout.tsx`; Tests in `frontend/src/app/Router.test.tsx` und `frontend/src/app/Layout.test.tsx`; Seite zunächst leer
 
 **Checkpoint**: Verschlüsselung trägt, Modul, Rolle, Ereignisse, Schnittstellen, Rechte und Zugriffsregel stehen.
 
@@ -105,15 +112,18 @@ Export abgewiesen (spec.md US5).
 
 ### Tests for User Story 5
 
-- [ ] T019 [P] [US5] Integrationstest `…/test/identity/RoleManagementIT.java` erweitern: `EXPORT` vergeben und entziehen mit erneuter Anmeldung und `ROLE_GRANTED`/`ROLE_REVOKED` (`role = EXPORT`); bis zu drei Rollen; Konto nur mit `EXPORT` zulässig; am eigenen Konto nur `EXPORT` änderbar, jede andere Änderung `403 OWN_ACCOUNT`; abgewiesene Versuche (fehlende erneute Anmeldung, `OWN_ACCOUNT`) als Sicherheitsereignis; Kontenübersicht zeigt `EXPORT` (Spec FR-018, FR-019; data-model.md: accounts.roles)
-- [ ] T020 [P] [US5] Integrationstest `…/test/export/ExportRoleRevocationIT.java`: nach Entzug der Rolle bzw. Sperre des Kontos antwortet die nächste Anfrage an `/api/exports` mit 403 (Spec FR-020)
-- [ ] T021 [P] [US5] Frontend-Tests in `frontend/src/features/admin/AccountsPage.test.tsx`: dritte Rolle „Export“ in Anzeige und Auswahl, Rückfrage beim Vergeben, am eigenen Konto nur „Export“ änderbar mit Hinweis (contracts/ui.md, Seite „Konten und Rollen“)
-- [ ] T022 [P] [US5] E2E `frontend/e2e/us22-rolle-export.spec.ts`: Administrator gibt einer Vertrauensperson und sich selbst die Rolle „Export“, sieht sie in der Übersicht; die Person erreicht `/export`; nach Entzug nicht mehr (quickstart.md, Schritt 1 und 2)
+- [X] T019 [P] [US5] Integrationstest `…/test/identity/RoleManagementIT.java` erweitern: `EXPORT` vergeben und entziehen mit erneuter Anmeldung und `ROLE_GRANTED`/`ROLE_REVOKED` (`role = EXPORT`); bis zu drei Rollen; Konto nur mit `EXPORT` zulässig; am eigenen Konto nur `EXPORT` änderbar, jede andere Änderung `403 OWN_ACCOUNT`; abgewiesene Versuche (fehlende erneute Anmeldung, `OWN_ACCOUNT`) als Sicherheitsereignis; Kontenübersicht zeigt `EXPORT` (Spec FR-018, FR-019; data-model.md: accounts.roles)
+  - **Umsetzung:** neuer Ereignistyp `ROLE_CHANGE_REJECTED` mit Grund (`REAUTHENTICATION_REQUIRED`, `OWN_ACCOUNT`); data-model.md ergänzt.
+- [X] T020 [P] [US5] Integrationstest `…/test/export/ExportRoleRevocationIT.java`: nach Entzug der Rolle bzw. Sperre des Kontos antwortet die nächste Anfrage an `/api/exports` mit 403 (Spec FR-020)
+- [X] T021 [P] [US5] Frontend-Tests in `frontend/src/features/admin/AccountsPage.test.tsx`: dritte Rolle „Export“ in Anzeige und Auswahl, Rückfrage beim Vergeben, am eigenen Konto nur „Export“ änderbar mit Hinweis (contracts/ui.md, Seite „Konten und Rollen“)
+- [X] T022 [P] [US5] E2E `frontend/e2e/us22-rolle-export.spec.ts`: Administrator gibt einer Vertrauensperson und sich selbst die Rolle „Export“, sieht sie in der Übersicht; die Person erreicht `/export`; nach Entzug nicht mehr (quickstart.md, Schritt 1 und 2)
+  - **Umsetzung:** Testkonten `e2eadmin.15` und `e2e.81`; CI legt sie an (`ci.yml`). Ausgeführt mit T070.
 
 ### Implementation for User Story 5
 
-- [ ] T023 [US5] `…/identity/internal/registration/RoleManagementService.java` und `RoleManagementController.java`: bis zu drei Rollen, Ausnahme von `OWN_ACCOUNT` nur für das Hinzufügen oder Entfernen von `EXPORT` (data-model.md: accounts.roles), Ereignisse für abgewiesene Versuche
-- [ ] T024 [US5] `frontend/src/features/admin/AccountsPage.tsx`: Rolle „Export“, Rückfrage, Regel am eigenen Konto (contracts/ui.md)
+- [X] T023 [US5] `…/identity/internal/registration/RoleManagementService.java` und `RoleManagementController.java`: bis zu drei Rollen, Ausnahme von `OWN_ACCOUNT` nur für das Hinzufügen oder Entfernen von `EXPORT` (data-model.md: accounts.roles), Ereignisse für abgewiesene Versuche
+- [X] T024 [US5] `frontend/src/features/admin/AccountsPage.tsx`: Rolle „Export“, Rückfrage, Regel am eigenen Konto (contracts/ui.md)
+  - **Umsetzung:** Am eigenen Konto ist nur „Export“ schaltbar, mit Hinweis und Schaltfläche „Rollen ändern“; bestehende Tests an das neue Verhalten angepasst.
 
 **Checkpoint**: Die Rolle lässt sich vergeben und entziehen; ohne Rolle kein Zugriff auf `/api/exports/**`.
 

@@ -55,6 +55,11 @@ export function Layout(): React.JSX.Element {
                   <Link to="/verwaltung/freigaben">Verwaltung</Link>{' '}
                 </>
               )}
+              {state.step === 'AUTHENTICATED' && hasRole(state, 'EXPORT') && (
+                <>
+                  <Link to="/export">Export</Link>{' '}
+                </>
+              )}
               <Link to="/konto">Zugang verwalten</Link>
             </nav>
           )}

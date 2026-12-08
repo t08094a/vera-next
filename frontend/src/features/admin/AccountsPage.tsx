@@ -114,7 +114,25 @@ interface ShownResetCode {
 const ROLES: readonly (readonly [Role, string])[] = [
   ['TRUSTED_PERSON', 'Vertrauensperson'],
   ['ADMINISTRATOR', 'Administrator'],
+  ['EXPORT', 'Export'],
 ];
+
+/** Messages of a failed change of roles that replace the general ones (005 FR-018). */
+const ROLE_PROBLEMS: Readonly<Record<string, string>> = {
+  OWN_ACCOUNT: 'Eigene Rollen außer Export kann nur ein anderer Administrator ändern.',
+};
+
+/**
+ * Tells whether a role can be switched in a row: at the own account only „Export“ (005 FR-018).
+ *
+ * @param account the account
+ * @param role the role
+ * @param own whether it is the own account
+ * @returns true if the checkbox is enabled
+ */
+function roleSwitchable(account: ManagedAccount, role: Role, own: boolean): boolean {
+  return rolesChangeable(account) && (!own || role === 'EXPORT');
+}
 
 /**
  * The page of accounts and roles.
@@ -193,7 +211,7 @@ export function AccountsPage(): React.JSX.Element {
         setRenewal('none');
         void refresh();
       }
-      setMessage(adminProblemText(error));
+      setMessage(adminProblemText(error, ROLE_PROBLEMS));
     }
     setReloads((count) => count + 1);
   }
@@ -374,7 +392,7 @@ export function AccountsPage(): React.JSX.Element {
           <tbody>
             {accounts.map((account) => {
               const own = account.username === state?.username;
-              const changeable = !own && rolesChangeable(account);
+              const changeable = rolesChangeable(account);
               const draft = drafts[account.id] ?? account.roles;
               const changed =
                 draft.length !== account.roles.length ||
@@ -388,7 +406,7 @@ export function AccountsPage(): React.JSX.Element {
                         <input
                           type="checkbox"
                           checked={draft.includes(role)}
-                          disabled={!changeable}
+                          disabled={!roleSwitchable(account, role, own)}
                           onChange={() => {
                             toggle(account, role);
                           }}
@@ -405,7 +423,23 @@ export function AccountsPage(): React.JSX.Element {
                   <td>{account.locked ? account.lockNote : null}</td>
                   <td>
                     {own ? (
-                      <span>eigenes Konto</span>
+                      <>
+                        <span>eigenes Konto</span>{' '}
+                        <span className="hint">
+                          Eigene Rollen außer Export kann nur ein anderer Administrator ändern.
+                        </span>{' '}
+                        {changeable && (
+                          <button
+                            type="button"
+                            disabled={!renewed || !changed || draft.length === 0}
+                            onClick={() => {
+                              setConfirming(account);
+                            }}
+                          >
+                            Rollen ändern
+                          </button>
+                        )}
+                      </>
                     ) : (
                       <>
                         {changeable && (
@@ -572,6 +606,12 @@ export function AccountsPage(): React.JSX.Element {
           consequences={[
             'Die Änderung wirkt mit der nächsten Anfrage des Kontos.',
             'Die Rolle Administrator erlaubt Codes, Freigaben und Rollen, aber keinen Zugriff auf fremde Mandate.',
+            ...((drafts[confirming.id] ?? []).includes('EXPORT') &&
+            !confirming.roles.includes('EXPORT')
+              ? [
+                  `Mit der Rolle Export kann ${confirming.username} alle Mandatsdaten exportieren. Vergeben?`,
+                ]
+              : []),
           ]}
           confirmLabel="Rollen speichern"
           onConfirm={() => void save()}

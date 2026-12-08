@@ -289,6 +289,7 @@ class SecurityEventLogIT {
             "ACCOUNT_REJECTED",
             "ROLE_GRANTED",
             "ROLE_REVOKED",
+            "ROLE_CHANGE_REJECTED",
             "ACCOUNT_LOCKED",
             "ACCOUNT_UNLOCKED",
             "RESET_CODE_CREATED",
@@ -311,7 +312,11 @@ class SecurityEventLogIT {
             "RETENTION_RESTRICTION_ENABLED",
             "RETENTION_RESTORE_STARTED",
             "RETENTION_HOLDS_CONFIRMED",
-            "RETENTION_RESTORE_COMPLETED");
+            "RETENTION_RESTORE_COMPLETED",
+            "EXPORT_CREATED",
+            "EXPORT_DOWNLOADED",
+            "EXPORT_FAILED",
+            "EXPORT_REJECTED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");

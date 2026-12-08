@@ -14,9 +14,10 @@ import org.jspecify.annotations.Nullable;
  * <p>Never contains passwords, codes, field contents or entered user names: there is no field for
  * them, and {@link #details()} only takes the keys {@value #DETAIL_ACTOR}, {@value #DETAIL_ROLE},
  * {@value #DETAIL_KIND}, {@value #DETAIL_COUNT}, {@value #DETAIL_SCOPE}, {@value
- * #DETAIL_MANDATE_NUMBER}, {@value #DETAIL_ACTION} and {@value #DETAIL_REASON} with upper-case
- * constants or numbers. The note of a deletion hold has no key and can never be stored (004
- * FR-011). The user is only set if known.
+ * #DETAIL_MANDATE_NUMBER}, {@value #DETAIL_ACTION}, {@value #DETAIL_REASON}, {@value
+ * #DETAIL_HISTORY_COUNT}, {@value #DETAIL_FROM} and {@value #DETAIL_TO} with upper-case constants
+ * or numbers, and {@value #DETAIL_CHECKSUM} with a SHA-256 value in hexadecimal (005). The note of
+ * a deletion hold has no key and can never be stored (004 FR-011). The user is only set if known.
  *
  * @param occurredAt time of the event, stored in UTC
  * @param type kind of event
@@ -64,6 +65,18 @@ public record SecurityEvent(
   /** Detail key: the reason of a refusal or failure as constant (004). */
   public static final String DETAIL_REASON = "reason";
 
+  /** Detail key: number of history entries of an export (005). */
+  public static final String DETAIL_HISTORY_COUNT = "historyCount";
+
+  /** Detail key: first day of the period of an export as {@code YYYYMMDD} (005). */
+  public static final String DETAIL_FROM = "from";
+
+  /** Detail key: last day of the period of an export as {@code YYYYMMDD} (005). */
+  public static final String DETAIL_TO = "to";
+
+  /** Detail key: SHA-256 of an export file, 64 lower-case hexadecimal digits (005 FR-011). */
+  public static final String DETAIL_CHECKSUM = "sha256";
+
   private static final Set<String> DETAIL_KEYS =
       Set.of(
           DETAIL_ACTOR,
@@ -73,10 +86,17 @@ public record SecurityEvent(
           DETAIL_SCOPE,
           DETAIL_MANDATE_NUMBER,
           DETAIL_ACTION,
-          DETAIL_REASON);
+          DETAIL_REASON,
+          DETAIL_HISTORY_COUNT,
+          DETAIL_FROM,
+          DETAIL_TO,
+          DETAIL_CHECKSUM);
 
   /** Plain values only: constants or numbers, never free text. */
   private static final Pattern DETAIL_VALUE = Pattern.compile("[A-Z][A-Z_]{0,39}|[0-9]{1,12}");
+
+  /** A checksum only: SHA-256 in hexadecimal. */
+  private static final Pattern CHECKSUM_VALUE = Pattern.compile("[0-9a-f]{64}");
 
   /**
    * Copies the lists and checks the details.
@@ -97,8 +117,8 @@ public record SecurityEvent(
     subjectIds = List.copyOf(subjectIds);
     details = Map.copyOf(details);
     for (Map.Entry<String, String> detail : details.entrySet()) {
-      if (!DETAIL_KEYS.contains(detail.getKey())
-          || !DETAIL_VALUE.matcher(detail.getValue()).matches()) {
+      Pattern allowed = DETAIL_CHECKSUM.equals(detail.getKey()) ? CHECKSUM_VALUE : DETAIL_VALUE;
+      if (!DETAIL_KEYS.contains(detail.getKey()) || !allowed.matcher(detail.getValue()).matches()) {
         throw new IllegalArgumentException("Detail not allowed in a security event");
       }
     }

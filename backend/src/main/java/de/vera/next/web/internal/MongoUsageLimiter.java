@@ -72,6 +72,9 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Locks per administrator and calendar day (003 FR-015). */
   private static final int LOCKS_PER_DAY = 10;
 
+  /** Exports per person and calendar day (005 FR-015). */
+  private static final int EXPORTS_PER_DAY = 10;
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -174,6 +177,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case INVITATION_CREATE -> INVITATIONS_PER_DAY;
       case RESET_CODE_CREATE -> RESET_CODES_PER_DAY;
       case ACCOUNT_LOCK -> LOCKS_PER_DAY;
+      case EXPORT -> EXPORTS_PER_DAY;
     };
   }
 
