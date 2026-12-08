@@ -106,17 +106,25 @@ describe('AccountsPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('listet Konten mit Rollen; das eigene Konto ist nicht änderbar', async () => {
+  it('listet Konten mit Rollen; am eigenen Konto ist nur „Export“ änderbar', async () => {
     stubServer(server('2099-01-01T09:05:00Z'));
 
     await renderPage(<AccountsPage />, 'Konten und Rollen');
 
     const own = (await screen.findByText('admin.a')).closest('tr') as HTMLElement;
     expect(within(own).getByText('eigenes Konto')).toBeVisible();
-    expect(within(own).queryByRole('button', { name: 'Rollen ändern' })).toBeNull();
+    expect(within(own).getByRole('checkbox', { name: 'Administrator' })).toBeDisabled();
+    expect(within(own).getByRole('checkbox', { name: 'Vertrauensperson' })).toBeDisabled();
+    expect(within(own).getByRole('checkbox', { name: 'Export' })).toBeEnabled();
+    expect(
+      within(own).getByText(
+        'Eigene Rollen außer Export kann nur ein anderer Administrator ändern.',
+      ),
+    ).toBeVisible();
     const other = screen.getByText('vp-abcdefgh').closest('tr') as HTMLElement;
     expect(within(other).getByRole('checkbox', { name: 'Vertrauensperson' })).toBeChecked();
     expect(within(other).getByRole('checkbox', { name: 'Administrator' })).not.toBeChecked();
+    expect(within(other).getByRole('checkbox', { name: 'Export' })).not.toBeChecked();
   });
 
   it('zeigt den Zustand je Konto, bei gesperrten Konten den Vermerk', async () => {
@@ -143,7 +151,7 @@ describe('AccountsPage', () => {
 
     await renderPage(<AccountsPage />, 'Konten und Rollen');
 
-    expect(actions(await row('admin.a'))).toEqual([]);
+    expect(actions(await row('admin.a'))).toEqual(['Rollen ändern']);
     expect(actions(await row('vp-abcdefgh'))).toEqual(['Rollen ändern', 'Sperren', 'Zurücksetzen']);
     expect(actions(await row('vp-gesperrt'))).toEqual(['Entsperren', 'Zurücksetzen']);
     expect(actions(await row('vp-zuruecksetzen'))).toEqual([
@@ -436,5 +444,52 @@ describe('AccountsPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Der Zustand des Kontos hat sich inzwischen geändert.',
     );
+  });
+
+  it('fragt beim Vergeben von „Export“ nach und speichert die drei Rollen', async () => {
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'PUT /api/admin/accounts/id-vp/roles': { status: 204 },
+    });
+
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+    const other = await row('vp-abcdefgh');
+    await userEvent.click(within(other).getByRole('checkbox', { name: 'Administrator' }));
+    await userEvent.click(within(other).getByRole('checkbox', { name: 'Export' }));
+    await userEvent.click(within(other).getByRole('button', { name: 'Rollen ändern' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(
+      within(dialog).getByText(
+        'Mit der Rolle Export kann vp-abcdefgh alle Mandatsdaten exportieren. Vergeben?',
+      ),
+    ).toBeVisible();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rollen speichern' }));
+
+    await waitFor(() => {
+      expect(requests.find((r) => r.call === 'PUT /api/admin/accounts/id-vp/roles')?.body).toEqual({
+        roles: ['TRUSTED_PERSON', 'ADMINISTRATOR', 'EXPORT'],
+      });
+    });
+  });
+
+  it('gibt dem eigenen Konto die Rolle „Export“', async () => {
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'PUT /api/admin/accounts/id-admin/roles': { status: 204 },
+    });
+
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+    const own = await row('admin.a');
+    await userEvent.click(within(own).getByRole('checkbox', { name: 'Export' }));
+    await userEvent.click(within(own).getByRole('button', { name: 'Rollen ändern' }));
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Rollen speichern' }),
+    );
+
+    await waitFor(() => {
+      expect(
+        requests.find((r) => r.call === 'PUT /api/admin/accounts/id-admin/roles')?.body,
+      ).toEqual({ roles: ['ADMINISTRATOR', 'EXPORT'] });
+    });
   });
 });

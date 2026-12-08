@@ -119,6 +119,12 @@ public enum SecurityEventType {
   /** A role was taken from an account. */
   ROLE_REVOKED,
 
+  /**
+   * A change of roles was refused: renewed login missing or a change of the own account other than
+   * the role „Export“ (005 FR-018); reason as constant.
+   */
+  ROLE_CHANGE_REJECTED,
+
   /** An administrator or the operator locked an account (003 FR-005); never with the note. */
   ACCOUNT_LOCKED,
 
@@ -198,5 +204,20 @@ public enum SecurityEventType {
   RETENTION_HOLDS_CONFIRMED,
 
   /** All due deletions after a restore are done; mandates are available again (004 FR-016). */
-  RETENTION_RESTORE_COMPLETED
+  RETENTION_RESTORE_COMPLETED,
+
+  /**
+   * An export file was created (005 FR-011): export and, for one trusted person, her account among
+   * the subjects; kind, scope, counts, period and checksum as details; never contents or password.
+   */
+  EXPORT_CREATED,
+
+  /** An export file was downloaded by the person who requested it (005 FR-013). */
+  EXPORT_DOWNLOADED,
+
+  /** The creation of an export failed; reason as constant, without content (005 FR-011). */
+  EXPORT_FAILED,
+
+  /** A request for or download of an export was refused; action and reason (005 FR-011). */
+  EXPORT_REJECTED
 }

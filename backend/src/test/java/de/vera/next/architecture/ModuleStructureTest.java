@@ -16,6 +16,7 @@ import de.vera.next.identity.AccountProvisioning;
 import de.vera.next.identity.internal.administration.ManagedAccountView;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -44,7 +45,8 @@ class ModuleStructureTest {
           "mandate", Set.of("shared", "protection", "audit"),
           "web", Set.of("shared", "audit"),
           "maintenance", Set.of("shared", "identity", "mandate", "audit"),
-          "retention", Set.of("shared", "audit", "identity", "mandate"));
+          "retention", Set.of("shared", "audit", "identity", "mandate"),
+          "export", Set.of("shared", "audit", "identity", "mandate"));
 
   /**
    * Published interface of {@code mandate} for the retention run only (004 contracts/modules.md).
@@ -53,6 +55,15 @@ class ModuleStructureTest {
 
   /** Published interface of {@code audit} for {@code mandate} only (004 contracts/modules.md). */
   private static final String CHANGE_LOG_RETENTION = "de.vera.next.audit.ChangeLogRetention";
+
+  /** Published interface of {@code mandate} for {@code export} only (005 contracts/modules.md). */
+  private static final String MANDATE_EXPORT = "de.vera.next.mandate.MandateExport";
+
+  /** Published interface of {@code identity} for {@code export} only (005 contracts/modules.md). */
+  private static final String ACCOUNT_DIRECTORY = "de.vera.next.identity.AccountDirectory";
+
+  /** Published interface of {@code audit} for {@code mandate} only (005 contracts/modules.md). */
+  private static final String CHANGE_LOG_EXPORT = "de.vera.next.audit.ChangeLogExport";
 
   /**
    * Only test data creates accounts with a start password ({@code localDev} is not on the class
@@ -322,5 +333,50 @@ class ModuleStructureTest {
               .collect(Collectors.toSet());
       assertThat(declared).as(name).isEqualTo(ALLOWED.get(name));
     }
+  }
+
+  /**
+   * The export interfaces have one user each; the export module never decrypts itself and is the
+   * only user of zip4j (005 contracts/modules.md, Architekturregeln).
+   */
+  @Test
+  @DisplayName("005: Exportschnittstellen nur für den vorgesehenen Nutzer, zip4j nur im Export")
+  void exportInterfacesHaveOneUser() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("de.vera.next");
+
+    for (String published : List.of(MANDATE_EXPORT, ACCOUNT_DIRECTORY)) {
+      ArchRuleDefinition.noClasses()
+          .that()
+          .resideOutsideOfPackages(
+              "de.vera.next.export..", published.substring(0, published.lastIndexOf('.')) + "..")
+          .should()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName(published)
+          .check(classes);
+    }
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackages("de.vera.next.mandate..", "de.vera.next.audit..")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName(CHANGE_LOG_EXPORT)
+        .check(classes);
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideInAPackage("de.vera.next.export..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("de.vera.next.protection..")
+        .check(classes);
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackage("de.vera.next.export..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("net.lingala.zip4j..")
+        .check(classes);
   }
 }

@@ -76,6 +76,10 @@ schreibt keine verschlüsselten Archive.
 (keine gepflegte Java-Bibliothek zum Schreiben mit AES); vom Benutzer gewähltes Passwort
 (Klärung: VERA erzeugt es).
 
+**Durchstich (2026-12-08)**: `EncryptedArchiveTest` grün; ein mit zip4j 2.11.6 geschriebenes
+Archiv öffnet 7-Zip 26.00 mit dem Passwort (`Method = AES-256 Deflate`) und lehnt ein falsches
+Passwort ab.
+
 **Neue Abhängigkeit**: `net.lingala.zip4j:zip4j` (Apache-2.0, reine Java-Bibliothek ohne weitere
 Abhängigkeiten). Aktuelle Version und offene Schwachstellen werden bei der Aufnahme geprüft
 (OWASP Dependency-Check, Dependabot); Begründung in ADR 0011.

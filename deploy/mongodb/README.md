@@ -1,13 +1,13 @@
 # MongoDB für VERA next
 
-**Grundlage**: research R8, R9, R14; ADR 0006, ADR 0010 (Feature 004) · **Version**: MongoDB 8.0 als Replica Set
+**Grundlage**: research R8, R9, R14; ADR 0006, ADR 0010 (Feature 004), ADR 0011 (Feature 005) · **Version**: MongoDB 8.0 als Replica Set
 (Transaktionen)
 
 ## Rollen
 
 | Rolle | Benutzer | Rechte | Zweck |
 |-------|----------|--------|-------|
-| `veraApp` | `vera_app` | `mandates`, `accounts`, `sequences`, `deletion_holds`, `retention_state`: find, insert, update · `change_log`, `security_events`: find, insert · `retention_approvals`: find, update · `retention_runs`: find · `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`: find, insert, update, remove · weitere Sammlungen aus 002 wie in `app-role.js` · überall createCollection, createIndex, listIndexes; listCollections | Anwendung |
+| `veraApp` | `vera_app` | `mandates`, `accounts`, `sequences`, `deletion_holds`, `retention_state`: find, insert, update · `change_log`, `security_events`: find, insert · `retention_approvals`: find, update · `retention_runs`: find · `exports` (005): find, insert, update · `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`: find, insert, update, remove · weitere Sammlungen aus 002 wie in `app-role.js` · überall createCollection, createIndex, listIndexes; listCollections | Anwendung |
 | `veraMaintenance` | `vera_maintenance` | erbt `veraApp`, dazu `change_log`: find, update | Wartungswerkzeug (docs/operations/maintenance.md) |
 | `veraRetention` | `vera_retention` | `mandates`: find, update · `change_log`: find, update, remove · `security_events`: find, insert · `sequences`: find · `deletion_holds`: find, update, remove · `retention_state`: find, insert, update · `retention_approvals`, `retention_observations`, `retention_runs`: find, insert, update, remove · `deletion_records`: find, insert, remove · überall createCollection, createIndex, listIndexes (für die Sammlungen von Konten und Sitzungen nur diese, ohne Lesen oder Ändern); listCollections | Löschlauf `RetentionApplication` (ADR 0010) |
 

@@ -15,7 +15,10 @@ public enum AccountRole {
   TRUSTED_PERSON(Authorities.TRUSTED_PERSON_ROLE),
 
   /** Administrator: invitation codes, approval, roles. */
-  ADMINISTRATOR(Authorities.ADMINISTRATOR_ROLE);
+  ADMINISTRATOR(Authorities.ADMINISTRATOR_ROLE),
+
+  /** Export of mandate data for a tax audit or a change of system; nothing else (005 FR-001). */
+  EXPORT(Authorities.EXPORT_ROLE);
 
   private final String authority;
 

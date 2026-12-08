@@ -22,5 +22,8 @@ public enum UsageKind {
   RESET_CODE_CREATE,
 
   /** Lock of an account by an administrator (003 FR-015). */
-  ACCOUNT_LOCK
+  ACCOUNT_LOCK,
+
+  /** Creation of an export (005 FR-015). */
+  EXPORT
 }

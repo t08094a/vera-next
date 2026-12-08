@@ -52,6 +52,9 @@ export const HOME_BY_STEP: Readonly<Record<Step, string>> = {
 /** Start page of administrators without the role of a trusted person (002 contracts/ui.md). */
 const ADMINISTRATION_HOME = '/verwaltung/freigaben';
 
+/** Start page of an account with the role „Export“ only (005 contracts/ui.md). */
+const EXPORT_HOME = '/export';
+
 /**
  * Tells whether the session has a role.
  *
@@ -71,7 +74,9 @@ export function hasRole(state: AuthState, role: Role): boolean {
  */
 export function homeOf(state: AuthState): string {
   if (state.step === 'AUTHENTICATED' && !hasRole(state, 'TRUSTED_PERSON')) {
-    return ADMINISTRATION_HOME;
+    return hasRole(state, 'ADMINISTRATOR') || !hasRole(state, 'EXPORT')
+      ? ADMINISTRATION_HOME
+      : EXPORT_HOME;
   }
   return HOME_BY_STEP[state.step];
 }
@@ -95,6 +100,9 @@ const TRUSTED = { steps: ['AUTHENTICATED'], role: 'TRUSTED_PERSON' } as const;
 
 /** Pages of an administrator after a complete login. */
 const ADMIN = { steps: ['AUTHENTICATED'], role: 'ADMINISTRATOR' } as const;
+
+/** Pages of an account with the role „Export“ after a complete login (005). */
+const EXPORTER = { steps: ['AUTHENTICATED'], role: 'EXPORT' } as const;
 
 /** All pages of contracts/ui.md. */
 const PAGES: readonly PageRoute[] = [
@@ -183,6 +191,7 @@ const PAGES: readonly PageRoute[] = [
   { path: '/verwaltung/freigaben', ...ADMIN, title: 'Freigaben', page: ApprovalsPage },
   { path: '/verwaltung/konten', ...ADMIN, title: 'Konten und Rollen', page: AccountsPage },
   { path: '/verwaltung/aufbewahrung', ...ADMIN, title: 'Aufbewahrung', page: RetentionPage },
+  { path: EXPORT_HOME, ...EXPORTER, title: 'Export' },
 ];
 
 /**

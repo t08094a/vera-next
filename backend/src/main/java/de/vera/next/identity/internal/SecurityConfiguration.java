@@ -219,6 +219,9 @@ class SecurityConfiguration {
                 .access(steps(steps, LoginStep.AUTHENTICATED, LoginStep.AWAITING_APPROVAL))
                 .requestMatchers("/api/admin/**")
                 .access(authenticatedWithRole(steps, Authorities.ADMINISTRATOR_ROLE))
+                // 005 FR-001: exports only with the role EXPORT, never through another role.
+                .requestMatchers("/api/exports", "/api/exports/**")
+                .access(authenticatedWithRole(steps, Authorities.EXPORT_ROLE))
                 .requestMatchers("/api/**")
                 .access(authenticatedWithRole(steps, Authorities.TRUSTED_PERSON_ROLE))
                 .requestMatchers(HttpMethod.GET, PAGES)

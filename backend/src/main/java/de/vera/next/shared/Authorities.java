@@ -20,6 +20,12 @@ public final class Authorities {
   /** Granted authority of the role of an administrator. */
   public static final String ADMINISTRATOR_ROLE = "ROLE_" + ADMINISTRATOR;
 
+  /** Role name of a person who may export mandate data, without prefix (005 FR-001). */
+  public static final String EXPORT = "EXPORT";
+
+  /** Granted authority of the role „Export“. */
+  public static final String EXPORT_ROLE = "ROLE_" + EXPORT;
+
   /** Granted authority of an accepted password (first factor). */
   public static final String PASSWORD_FACTOR = "FACTOR_PASSWORD";
 

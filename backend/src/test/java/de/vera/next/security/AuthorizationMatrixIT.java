@@ -91,6 +91,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     AUTHENTICATED("AUTHENTICATED"),
     ADMINISTRATOR("AUTHENTICATED"),
     BOTH_ROLES("AUTHENTICATED"),
+    EXPORTER("AUTHENTICATED"),
     RESET_PASSWORD("RESET_PASSWORD"),
     RESET_PASSKEY("RESET_PASSKEY"),
     LOCKED_SECOND_FACTOR("SECOND_FACTOR"),
@@ -129,7 +130,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
 
   /** Complete logins of any role, without pending accounts (003 contracts/openapi.yaml). */
   private static final Set<Step> COMPLETE =
-      EnumSet.of(Step.AUTHENTICATED, Step.ADMINISTRATOR, Step.BOTH_ROLES);
+      EnumSet.of(Step.AUTHENTICATED, Step.ADMINISTRATOR, Step.BOTH_ROLES, Step.EXPORTER);
 
   /** Both steps of a reset of the own access (003 research R6). */
   private static final Set<Step> RESET = EnumSet.of(Step.RESET_PASSWORD, Step.RESET_PASSKEY);
@@ -140,9 +141,17 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   /** Complete logins of administrators. */
   private static final Set<Step> ADMINS = EnumSet.of(Step.ADMINISTRATOR, Step.BOTH_ROLES);
 
+  /** Complete logins with the role „Export“ (005 FR-001); administrators alone are not enough. */
+  private static final Set<Step> EXPORTERS = EnumSet.of(Step.EXPORTER);
+
   /** Complete logins of any role and pending accounts: management of the own access. */
   private static final Set<Step> OWN_ACCESS =
-      EnumSet.of(Step.AUTHENTICATED, Step.ADMINISTRATOR, Step.BOTH_ROLES, Step.AWAITING_APPROVAL);
+      EnumSet.of(
+          Step.AUTHENTICATED,
+          Step.ADMINISTRATOR,
+          Step.BOTH_ROLES,
+          Step.EXPORTER,
+          Step.AWAITING_APPROVAL);
 
   /** Passkey and recovery codes of the initial setup, the account creation and a reset. */
   private static final Set<Step> ENROLLMENT =
@@ -399,7 +408,29 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/api/admin/retention/restore/confirmation",
               null,
-              ADMINS));
+              ADMINS),
+          new Operation("listExports", HttpMethod.GET, "/api/exports", null, EXPORTERS),
+          new Operation(
+              "requestExport",
+              HttpMethod.POST,
+              "/api/exports",
+              "{\"kind\":\"TAX_AUDIT\",\"scope\":{\"type\":\"ALL\"}}",
+              EXPORTERS),
+          new Operation(
+              "getExportOptions", HttpMethod.GET, "/api/exports/options", null, EXPORTERS),
+          new Operation(
+              "listExportTrustedPersons",
+              HttpMethod.GET,
+              "/api/exports/trusted-persons",
+              null,
+              EXPORTERS),
+          new Operation("getExport", HttpMethod.GET, "/api/exports/" + SOME_ID, null, EXPORTERS),
+          new Operation(
+              "downloadExport",
+              HttpMethod.GET,
+              "/api/exports/" + SOME_ID + "/file",
+              null,
+              EXPORTERS));
 
   /**
    * A valid creation body.
@@ -439,12 +470,16 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     if (RESET.contains(step)) {
       return inReset(step);
     }
-    if (step == Step.ADMINISTRATOR || step == Step.BOTH_ROLES || step == Step.AWAITING_APPROVAL) {
+    if (step == Step.ADMINISTRATOR
+        || step == Step.BOTH_ROLES
+        || step == Step.EXPORTER
+        || step == Step.AWAITING_APPROVAL) {
       TrustedPerson person = loggedIn();
       Document change =
           switch (step) {
             case ADMINISTRATOR -> new Document("roles", List.of("ADMINISTRATOR"));
             case BOTH_ROLES -> new Document("roles", List.of("ADMINISTRATOR", "TRUSTED_PERSON"));
+            case EXPORTER -> new Document("roles", List.of("EXPORT"));
             default -> new Document("status", "PENDING_APPROVAL");
           };
       // Roles and status are read at every request, so the session reflects the change at once.
