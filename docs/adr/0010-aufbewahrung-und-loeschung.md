@@ -47,8 +47,8 @@ diese Zusicherung soll bleiben.
 - Die Plattform braucht einen täglichen Zeitplaner (production-readiness P-19) und eine
   Backup-Policy von höchstens 35 Tagen (P-20).
 - Beim ersten Anlegen des TTL-Index entfernt die Datenbank einmalig alle Sicherheitsereignisse
-  und Lesezugriffe, die älter als 731 Tage sind. Das ist gewollt und in den Release-Hinweisen zu
-  nennen.
+  und Lesezugriffe, die älter als 731 Tage sind. Das ist gewollt und in den Release-Hinweisen
+  genannt (docs/release-notes.md).
 - Eine übernommene Webanwendung kann eine Freigabe oder die Bestätigung nach einer
   Wiederherstellung vortäuschen und so fällige, nicht gesperrte Daten früher löschen lassen
   (Risikoakzeptanz R-17, Spec FR-020).
