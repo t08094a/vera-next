@@ -10,6 +10,8 @@ bouncycastle = "1.87"
 testcontainers = "2.0.5"
 webauthn4j = "0.31.11.RELEASE"
 jspecify = "1.0.1"
+zip4j = "2.11.6"
+json-schema-validator = "3.0.9"
 errorprone = "2.53.0"
 nullaway = "0.14.4"
 checkstyle = "14.4.0"
@@ -35,6 +37,8 @@ mongodb-spring-session = { module = "org.mongodb:mongodb-spring-session", versio
 tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }

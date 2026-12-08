@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.4.0
+  version: 1.5.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -15,7 +15,11 @@ info:
     128 Bit, 24 h); es beeinflusst nur die Wartezeit nach falschen Codes. Das Zurücksetzen (003)
     nutzt dasselbe Cookie und dieselben Wartezeiten.
     Nach einer Wiederherstellung antworten alle Endpunkte unter /api/mandates mit 503
-    RESTORE_IN_PROGRESS, bis die fälligen Löschungen nachgeholt sind (004 FR-016).
+    RESTORE_IN_PROGRESS, bis die fälligen Löschungen nachgeholt sind (004 FR-016); das gilt auch
+    für /api/exports (005 FR-015).
+    Alle Endpunkte unter /api/exports verlangen die Rolle EXPORT und beide Faktoren; die Rolle
+    ADMINISTRATOR allein genügt nicht. Fremde, unbekannte und abgelaufene Exporte antworten gleich
+    mit 404 (005).
 servers:
   - url: /
 security:
@@ -33,6 +37,8 @@ tags:
   - name: admin
     description: Nur Rolle ADMINISTRATOR mit beiden Faktoren (002, 003, 004)
   - name: mandates
+  - name: export
+    description: Export für die Finanzbehörde und Vollexport (005), nur Rolle EXPORT mit beiden Faktoren
 
 paths:
   /api/auth/session:
@@ -660,7 +666,7 @@ paths:
     put:
       tags: [admin]
       operationId: changeRoles
-      summary: Rollen eines anderen freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min)
+      summary: Rollen eines freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min); am eigenen Konto nur EXPORT (005 FR-018)
       requestBody:
         required: true
         content:
@@ -673,8 +679,9 @@ paths:
                 roles:
                   type: array
                   minItems: 1
+                  maxItems: 3
                   uniqueItems: true
-                  items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR] }
+                  items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
       responses:
         "204": { description: Geändert; wirkt mit der nächsten Anfrage des Kontos }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1152,6 +1159,106 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
+  /api/exports:
+    get:
+      tags: [export]
+      operationId: listExports
+      summary: Eigene Exporte der letzten 24 Stunden mit Status (005)
+      responses:
+        "200":
+          description: eigene Exporte, neueste zuerst; nie Passwort oder Inhalte
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Export" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+    post:
+      tags: [export]
+      operationId: requestExport
+      summary: Export anfordern (erneute Anmeldung ≤ 5 min; 005 FR-001, FR-007, FR-021, FR-024)
+      description: |
+        Antwortet sofort; die Datei entsteht im Hintergrund. Das Passwort steht nur in dieser Antwort
+        und wird nie wieder ausgegeben.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ExportRequest" } } }
+      responses:
+        "202":
+          description: angenommen
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExportAccepted" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED, FULL_EXPORT_DISABLED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: EXPORT_RUNNING (ein Export läuft bereits in der Instanz)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: VALIDATION_FAILED, PURPOSE_NOT_CONFIRMED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/exports/options:
+    get:
+      tags: [export]
+      operationId: getExportOptions
+      summary: Angebotene Arten des Exports (005 FR-025)
+      responses:
+        "200":
+          description: ob der Vollexport vom Betreiber freigegeben ist
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExportOptions" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/exports/trusted-persons:
+    get:
+      tags: [export]
+      operationId: listExportTrustedPersons
+      summary: Auswahl für den Umfang „Mandate einer Vertrauensperson“ (005 FR-007)
+      responses:
+        "200":
+          description: Konten mit der Rolle Vertrauensperson, nach Benutzerkennung sortiert
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ExportTrustedPerson" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/exports/{exportId}:
+    parameters: [{ $ref: "#/components/parameters/ExportId" }]
+    get:
+      tags: [export]
+      operationId: getExport
+      summary: Status eines eigenen Exports
+      responses:
+        "200":
+          description: Status, Kontrollsummen und Prüfwert
+          content: { application/json: { schema: { $ref: "#/components/schemas/Export" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/exports/{exportId}/file:
+    parameters: [{ $ref: "#/components/parameters/ExportId" }]
+    get:
+      tags: [export]
+      operationId: downloadExport
+      summary: Verschlüsselte Exportdatei herunterladen (005 FR-012, FR-013)
+      description: Beliebig oft bis expiresAt; jeder Download erzeugt EXPORT_DOWNLOADED.
+      responses:
+        "200":
+          description: ZIP-Archiv, AES-256 (WinZip-AES)
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
 components:
   securitySchemes:
     session:
@@ -1165,6 +1272,11 @@ components:
       content: { application/json: { schema: { type: object } } }
 
   parameters:
+    ExportId:
+      name: exportId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     HoldId:
       name: holdId
       in: path
@@ -1250,7 +1362,7 @@ components:
         roles:
           type: array
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
           description: Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer
         username: { type: string }
         registrationExpiresAt:
@@ -1301,7 +1413,7 @@ components:
           type: array
           minItems: 1
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
 
     AccessHistory:
       type: object
@@ -1328,7 +1440,7 @@ components:
           type: array
           minItems: 1
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
         status: { type: string, enum: [ACTIVE, RESET_PENDING] }
         locked: { type: boolean }
         lockedAt: { type: [string, "null"], format: date-time }
@@ -1612,3 +1724,78 @@ components:
           items: { $ref: "#/components/schemas/Hold" }
         approval: { $ref: "#/components/schemas/Approval" }
         restore: { $ref: "#/components/schemas/RestoreState" }
+
+    ExportRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, scope]
+      properties:
+        kind: { type: string, enum: [TAX_AUDIT, FULL] }
+        scope: { $ref: "#/components/schemas/ExportScope" }
+        purposeConfirmed:
+          type: boolean
+          description: Pflicht und true bei FULL, verboten bei TAX_AUDIT (005 FR-024)
+
+    ExportScope:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type: { type: string, enum: [ALL, TRUSTED_PERSON, PERIOD] }
+        accountId: { type: string, format: uuid, description: nur bei TRUSTED_PERSON }
+        from: { type: string, format: date, description: nur bei PERIOD }
+        to: { type: string, format: date, description: nur bei PERIOD }
+
+    ExportScopeView:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [ALL, TRUSTED_PERSON, PERIOD] }
+        username: { type: string, description: Benutzerkennung bei TRUSTED_PERSON }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+
+    ExportAccepted:
+      type: object
+      required: [export, password]
+      properties:
+        export: { $ref: "#/components/schemas/Export" }
+        password:
+          type: string
+          pattern: "^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{24}$"
+          description: einmalig; nie gespeichert, nie protokolliert (005 FR-012)
+
+    Export:
+      type: object
+      required: [id, kind, scope, status, requestedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [TAX_AUDIT, FULL] }
+        scope: { $ref: "#/components/schemas/ExportScopeView" }
+        status: { type: string, enum: [RUNNING, READY, FAILED, EXPIRED] }
+        requestedAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        counts: { $ref: "#/components/schemas/ExportCounts" }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+
+    ExportCounts:
+      type: object
+      required: [mandates, history, insuredSumTotal]
+      properties:
+        mandates: { type: integer }
+        history: { type: integer }
+        insuredSumTotal: { type: string, pattern: "^[0-9]+\\.[0-9]{2}$" }
+
+    ExportOptions:
+      type: object
+      required: [fullExportEnabled]
+      properties:
+        fullExportEnabled: { type: boolean }
+
+    ExportTrustedPerson:
+      type: object
+      required: [accountId, username]
+      properties:
+        accountId: { type: string, format: uuid }
+        username: { type: string }
