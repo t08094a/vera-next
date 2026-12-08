@@ -44,8 +44,10 @@ export function retention(args = ['run']) {
       'compose',
       'exec',
       '-T',
+      // Name only: docker takes the value from the environment below, so the password never
+      // appears in the command line or in the message of a failed call.
       '-e',
-      `VERA_RETENTION_MONGODB_URI=mongodb://vera_retention:${retentionPassword()}@mongodb:27017/vera?authSource=vera&directConnection=true`,
+      'VERA_RETENTION_MONGODB_URI',
       '-e',
       'VERA_SEED=none',
       'app',
@@ -60,7 +62,11 @@ export function retention(args = ['run']) {
     {
       encoding: 'utf8',
       cwd: new URL('../../..', import.meta.url),
-      env: { ...process.env, PATH: SAFE_PATH },
+      env: {
+        ...process.env,
+        PATH: SAFE_PATH,
+        VERA_RETENTION_MONGODB_URI: `mongodb://vera_retention:${retentionPassword()}@mongodb:27017/vera?authSource=vera&directConnection=true`,
+      },
     },
   );
 }

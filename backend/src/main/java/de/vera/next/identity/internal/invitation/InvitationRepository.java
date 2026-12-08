@@ -28,6 +28,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -217,6 +218,30 @@ public class InvitationRepository implements SmartLifecycle {
    *     an exception rolls everything back
    */
   public void replaceSetupCode(Invitation invitation, byte[] codeHash, Runnable inTransaction) {
+    // Right after the start of a new instance the web application creates collections and indexes;
+    // the first transaction can lose against it with a transient write conflict, also at commit.
+    for (int attempt = 1; ; attempt++) {
+      try {
+        replaceSetupCodeOnce(invitation, codeHash, inTransaction);
+        return;
+      } catch (DataAccessException | TransactionException conflict) {
+        if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
+          throw conflict;
+        }
+        TransactionRetries.pauseAfter(attempt);
+      }
+    }
+  }
+
+  /**
+   * One attempt of {@link #replaceSetupCode(Invitation, byte[], Runnable)}.
+   *
+   * @param invitation the new setup code
+   * @param codeHash the keyed hash of its value
+   * @param inTransaction the check and the security event
+   */
+  private void replaceSetupCodeOnce(
+      Invitation invitation, byte[] codeHash, Runnable inTransaction) {
     transactions.executeWithoutResult(status -> {
       inTransaction.run();
       Instant now = invitation.createdAt();
