@@ -281,6 +281,7 @@ ausführen; Mandate erst nach Bestätigung und Lauf wieder verfügbar, fällige 
 - [X] T073 Ausdrückliche Sicherheitsprüfung (Constitution I: neue Datenbankrolle, neue Prozessart mit Entfernrechten, Zugriffsregeln für `/api/mandates/**`) gegen `specs/004-aufbewahrung-loeschung/checklists/security.md` und plan.md §Threat Model; Ergebnis in `specs/004-aufbewahrung-loeschung/security-review.md`
   - **Umsetzung:** Dabei gefunden und behoben: `RestoreFilter` ließ sich mit kodiertem Pfad (`/api/%6Dandates`) umgehen; er vergleicht jetzt den dekodierten Pfad. Bestätigung durch einen menschlichen Prüfer offen.
 - [ ] T074 `./gradlew -p backend check`, `npm --prefix frontend run check`, `npm --prefix frontend run e2e` und die manuelle Abnahme aus `specs/004-aufbewahrung-loeschung/quickstart.md` durchlaufen; je Schritt den abdeckenden Test in quickstart.md eintragen; dabei SC-001 bis SC-006 prüfen
+  - **Stand 2026-12-08:** Backend- und Frontend-Prüfung grün; E2E 55 bestanden, `e2e:setup` auf leerer Instanz bestanden (lokal auf Port 18080). Dabei gefunden und behoben: Verbindung des Löschprozesses (`RetentionApplicationStartIT`), Passwort in Fehlermeldungen der E2E-Hilfen, Schreibkonflikt von `setup-code` direkt nach dem Start (`SetupCodeRetryTest`). Abgedeckte Tests je Schritt in quickstart.md. Offen: manuelle Abnahme nach quickstart.md durch den Verantwortlichen.
 
 ---
 

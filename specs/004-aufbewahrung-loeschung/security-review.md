@@ -19,7 +19,7 @@ danach.
 
 | # | Bedrohung | Umsetzung (geprüft im Code) | Nachweis | Bewertung |
 |---|-----------|-----------------------------|----------|-----------|
-| T-L1 | Programmfehler oder übernommene Webanwendung entfernt Mandate oder Protokolle | `app-role.js` ohne `remove` auf `mandates`, `change_log`, `security_events`, `deletion_records`; Entfernen nur in `RetentionApplication` mit `veraRetention`; `internal.run` nur mit `vera.retention.process=true` geladen | `DatabaseRoleIT` (004-Fälle für Anwendung und Löschlauf), `RetentionProcessIT`, `StartupSafetyTest` | erfüllt |
+| T-L1 | Programmfehler oder übernommene Webanwendung entfernt Mandate oder Protokolle | `app-role.js` ohne `remove` auf `mandates`, `change_log`, `security_events`, `deletion_records`; Entfernen nur in `RetentionApplication` mit `veraRetention`, dessen Verbindung Vorrang vor der Umgebung hat; `internal.run` nur mit `vera.retention.process=true` geladen | `DatabaseRoleIT` (004-Fälle für Anwendung und Löschlauf), `RetentionProcessIT`, `RetentionApplicationStartIT` (neu), `StartupSafetyTest` | erfüllt nach Behebung (siehe unten) |
 | T-L2 | Löschung trotz Löschsperre, auch bei gleichzeitigem Setzen | `RetentionRun.executeOne` erhöht den Wächter und prüft `HoldGuard.held` in derselben Transaktion; `DeletionHolds.set` erhöht den Wächter ebenfalls; Konflikt → Wiederholung | `HoldRaceIT`, `HoldGuardIT`, `RetentionRunIT` (Sperre für Nummer und Instanz) | erfüllt |
 | T-L3 | Übernommenes Administratorkonto hebt Sperren auf und löst Massenlöschung aus | erneute Anmeldung; `liftEffectiveAt` = Antrag + 7 Tage; Rücknahme durch jeden Administrator; Hinweis „Aufhebung angesetzt“ und Hinweispunkt; Ereignisse | `HoldLiftIT`, `HoldLiftRunIT`, Frontend `RetentionPage.test.tsx` | erfüllt |
 | T-L4 | Übernommene Webanwendung fälscht den Zeitpunkt der Aufhebung | der Lauf zählt die 7 Tage ab seiner eigenen ersten Beobachtung in `retention_observations` (kein Zugriff für `veraApp`); ein neuer Antrag beginnt von vorn | `HoldLiftRunIT.forgedEffectiveDateIgnored`, `DatabaseRoleIT` | erfüllt |
@@ -42,7 +42,22 @@ danach.
    zuordnet (`UrlPathHelper`, dekodiert und ohne Pfadparameter). `RestoreIT` prüft
    `/api/%6Dandates`, `/api/mandates/`, `/api/mandates;x=1` und `/api/./mandates`; der Test schlug
    vor der Änderung fehl.
-2. **Markerwerttest deckte den Löschlauf nicht ab.** Ergänzt um `HoldNoteLeakIT`
+2. **Löschprozess verband sich mit der Rolle der Webanwendung** (gefunden mit den E2E-Tests,
+   T074). `RetentionApplication` übergab die Verbindung als Standardwert mit dem niedrigsten
+   Vorrang. Im Container setzt das Profil `local` `spring.mongodb.uri` auf `vera_app`; dieser
+   Wert gewann, und der Prozess scheiterte an fehlenden Rechten. Im Produktivbetrieb hätte eine
+   gesetzte `SPRING_MONGODB_URI` dasselbe bewirkt, also den Löschlauf als `veraApp` (T-L1). Die
+   Werte des Prozesses haben jetzt Vorrang vor allen anderen Quellen;
+   `RetentionApplicationStartIT` setzt eine fremde Verbindung und schlug vor der Änderung fehl.
+3. **Passwort der Datenbank in Fehlermeldungen der E2E-Hilfen.** `retention.mjs` und
+   `maintenance.ts` gaben die Verbindung samt Passwort im Aufruf an `docker compose exec`
+   weiter; bei einem Fehler stand es im Log (auch in der CI). Sie reichen den Wert jetzt über
+   die Umgebung weiter. Betroffen waren nur erzeugte lokale Testpasswörter.
+4. **Ersteinrichtung direkt nach dem Start einer Instanz** (002, gefunden mit `e2e:setup`).
+   `setup-code` scheiterte an einem vorübergehenden Schreibkonflikt mit dem Anlegen von
+   Sammlungen und Indizes durch die gleichzeitig startende Webanwendung. `replaceSetupCode`
+   wiederholt jetzt vorübergehende Konflikte, auch beim Commit (`SetupCodeRetryTest`).
+5. **Markerwerttest deckte den Löschlauf nicht ab.** Ergänzt um `HoldNoteLeakIT`
    (Webanwendung: Vermerk in Ereignissen, Log, Fehlerantworten, Headern) und
    `RetentionMarkerLeakIT` (Löschprozess: Inhalte und Vermerk in Ereignissen, Log, Ausgabe von
    `run` und `status`, Laufberichten, Nachweisen, Beobachtungen, Freigaben, Zustand). Beide
