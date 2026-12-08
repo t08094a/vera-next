@@ -80,6 +80,8 @@ dependencies {
     implementation(libs.tink)
     implementation(libs.bouncycastle)
     implementation(libs.jspecify)
+    // Feature 005: AES-256-verschlüsseltes ZIP (WinZip-AES), research R4, ADR 0011
+    implementation(libs.zip4j)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.webmvc.test)
@@ -90,6 +92,8 @@ dependencies {
     testImplementation(libs.testcontainers.mongodb)
     testImplementation(libs.testcontainers.junit.jupiter)
     testImplementation(libs.webauthn4j.test)
+    // Feature 005: Vertragstest des Exportformats gegen schema.json
+    testImplementation(libs.json.schema.validator)
     testRuntimeOnly(libs.junit.platform.launcher)
 
     errorprone(libs.errorprone.core)

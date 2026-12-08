@@ -595,7 +595,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Rollen eines anderen freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min) */
+        /** Rollen eines freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min); am eigenen Konto nur EXPORT (005 FR-018) */
         put: operations["changeRoles"];
         post?: never;
         delete?: never;
@@ -908,6 +908,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eigene Exporte der letzten 24 Stunden mit Status (005) */
+        get: operations["listExports"];
+        put?: never;
+        /**
+         * Export anfordern (erneute Anmeldung ≤ 5 min; 005 FR-001, FR-007, FR-021, FR-024)
+         * @description Antwortet sofort; die Datei entsteht im Hintergrund. Das Passwort steht nur in dieser Antwort
+         *     und wird nie wieder ausgegeben.
+         */
+        post: operations["requestExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Angebotene Arten des Exports (005 FR-025) */
+        get: operations["getExportOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/trusted-persons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Auswahl für den Umfang „Mandate einer Vertrauensperson“ (005 FR-007) */
+        get: operations["listExportTrustedPersons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{exportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["parameters"]["ExportId"];
+            };
+            cookie?: never;
+        };
+        /** Status eines eigenen Exports */
+        get: operations["getExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{exportId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["parameters"]["ExportId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Verschlüsselte Exportdatei herunterladen (005 FR-012, FR-013)
+         * @description Beliebig oft bis expiresAt; jeder Download erzeugt EXPORT_DOWNLOADED.
+         */
+        get: operations["downloadExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -917,7 +1014,7 @@ export interface components {
             /** @enum {string} */
             step: "ANONYMOUS" | "PASSWORD_CHANGE" | "PASSKEY_ENROLLMENT" | "SECOND_FACTOR" | "REGISTRATION_PASSWORD" | "REGISTRATION_PASSKEY" | "RESET_PASSWORD" | "RESET_PASSKEY" | "AWAITING_APPROVAL" | "AUTHENTICATED";
             /** @description Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer */
-            roles?: ("TRUSTED_PERSON" | "ADMINISTRATOR")[];
+            roles?: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT")[];
             username?: string;
             /**
              * Format: date-time
@@ -961,7 +1058,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             username: string;
-            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR")[];
+            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT")[];
         };
         /** @description Ohne Vermerk und ohne handelnden Administrator (FR-020) */
         AccessHistory: {
@@ -978,7 +1075,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             username: string;
-            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR")[];
+            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT")[];
             /** @enum {string} */
             status: "ACTIVE" | "RESET_PENDING";
             locked: boolean;
@@ -1202,6 +1299,77 @@ export interface components {
             approval?: components["schemas"]["Approval"];
             restore?: components["schemas"]["RestoreState"];
         };
+        ExportRequest: {
+            /** @enum {string} */
+            kind: "TAX_AUDIT" | "FULL";
+            scope: components["schemas"]["ExportScope"];
+            /** @description Pflicht und true bei FULL, verboten bei TAX_AUDIT (005 FR-024) */
+            purposeConfirmed?: boolean;
+        };
+        ExportScope: {
+            /** @enum {string} */
+            type: "ALL" | "TRUSTED_PERSON" | "PERIOD";
+            /**
+             * Format: uuid
+             * @description nur bei TRUSTED_PERSON
+             */
+            accountId?: string;
+            /**
+             * Format: date
+             * @description nur bei PERIOD
+             */
+            from?: string;
+            /**
+             * Format: date
+             * @description nur bei PERIOD
+             */
+            to?: string;
+        };
+        ExportScopeView: {
+            /** @enum {string} */
+            type: "ALL" | "TRUSTED_PERSON" | "PERIOD";
+            /** @description Benutzerkennung bei TRUSTED_PERSON */
+            username?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+        };
+        ExportAccepted: {
+            export: components["schemas"]["Export"];
+            /** @description einmalig; nie gespeichert, nie protokolliert (005 FR-012) */
+            password: string;
+        };
+        Export: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "TAX_AUDIT" | "FULL";
+            scope: components["schemas"]["ExportScopeView"];
+            /** @enum {string} */
+            status: "RUNNING" | "READY" | "FAILED" | "EXPIRED";
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            counts?: components["schemas"]["ExportCounts"];
+            sha256?: string;
+        };
+        ExportCounts: {
+            mandates: number;
+            history: number;
+            insuredSumTotal: string;
+        };
+        ExportOptions: {
+            fullExportEnabled: boolean;
+        };
+        ExportTrustedPerson: {
+            /** Format: uuid */
+            accountId: string;
+            username: string;
+        };
     };
     responses: {
         /** @description Nachricht nach WebAuthn */
@@ -1316,6 +1484,7 @@ export interface components {
         };
     };
     parameters: {
+        ExportId: string;
         /** @description INSTANCE oder M-<Mandatsnummer> */
         HoldId: string;
         MandateId: components["schemas"]["RandomId"];
@@ -2287,7 +2456,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    roles: ("TRUSTED_PERSON" | "ADMINISTRATOR")[];
+                    roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT")[];
                 };
             };
         };
@@ -3112,6 +3281,179 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    listExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description eigene Exporte, neueste zuerst; nie Passwort oder Inhalte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    requestExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
+        responses: {
+            /** @description angenommen */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportAccepted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED, FULL_EXPORT_DISABLED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description EXPORT_RUNNING (ein Export läuft bereits in der Instanz) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description VALIDATION_FAILED, PURPOSE_NOT_CONFIRMED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getExportOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ob der Vollexport vom Betreiber freigegeben ist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOptions"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listExportTrustedPersons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Konten mit der Rolle Vertrauensperson, nach Benutzerkennung sortiert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportTrustedPerson"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["parameters"]["ExportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status, Kontrollsummen und Prüfwert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    downloadExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["parameters"]["ExportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ZIP-Archiv, AES-256 (WinZip-AES) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             503: components["responses"]["RestoreInProgress"];
         };
     };
