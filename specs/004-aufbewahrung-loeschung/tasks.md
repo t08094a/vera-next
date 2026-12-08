@@ -373,3 +373,10 @@ Feldklassen (P-12), Zeitplaner (P-19) und Backup-Policy (P-20).
 - Nach jeder Aufgabe oder logischen Gruppe committen
 - Datenbankrollen, Löschung und Autorisierung brauchen eine ausdrückliche Sicherheitsprüfung
   (Constitution I, T073)
+
+---
+
+## Phase 9: Convergence
+
+- [X] T075 Release-Hinweise für Feature 004 anlegen (z. B. `docs/release-notes.md`): einmaliges Entfernen aller Sicherheitsereignisse und Lesezugriffe älter als 731 Tage beim ersten Anlegen des TTL-Index, neue Rolle `veraRetention` mit eigenem Zertifikat und `VERA_RETENTION_MONGODB_URI`, täglicher Zeitplaner für `RetentionApplication run` (P-19), Sicherungen höchstens 35 Tage (P-20), Schalter `vera.retention.restriction-enabled` standardmäßig aus, erster Lauf wartet auf Freigabe; Verweis aus `docs/adr/0010-aufbewahrung-und-loeschung.md` per plan: Risiken (TTL-Index „in den Release-Hinweisen nennen“) (missing)
+- [X] T076 Zustandsdiagramm von data-model.md: retention_approvals um den Übergang `APPROVED ──kein Paar mehr mit derselben Regel fällig──▶ SUPERSEDED (neue PENDING)` ergänzen, passend zur Regel in data-model.md: retention_approvals.items, per FR-005a (partial)
