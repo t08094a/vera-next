@@ -153,5 +153,50 @@ public enum SecurityEventType {
   LOGIN_REFUSED_LOCKED,
 
   /** Both old factors were correct, but the account waits for a reset; no session (003 FR-011). */
-  LOGIN_REFUSED_RESET_PENDING
+  LOGIN_REFUSED_RESET_PENDING,
+
+  /** An administrator set a deletion hold; details scope, mandate number, kind (004 FR-011). */
+  DELETION_HOLD_SET,
+
+  /** An administrator requested to lift a deletion hold, effective after 7 days (004 FR-011). */
+  DELETION_HOLD_LIFT_REQUESTED,
+
+  /** An administrator revoked a requested lifting; the hold stays (004 FR-011). */
+  DELETION_HOLD_LIFT_REVOKED,
+
+  /** The retention run removed a deletion hold whose lifting became effective (004 FR-011). */
+  DELETION_HOLD_LIFTED,
+
+  /**
+   * An action of the retention administration was refused in the controller: invalid input, an
+   * existing hold, a missing reauthentication or an approval that is not pending (004 FR-011a); a
+   * missing role is {@link #ACCESS_DENIED}.
+   */
+  RETENTION_ACTION_REJECTED,
+
+  /** A retention run waits for the approval of an administrator; count only (004 FR-005a). */
+  RETENTION_APPROVAL_REQUESTED,
+
+  /** An administrator approved a retention run; count only (004 FR-005a). */
+  RETENTION_APPROVED,
+
+  /** A retention run failed; reason as constant, without content (004 FR-009). */
+  RETENTION_RUN_FAILED,
+
+  /** No successful or waiting retention run for more than 36 hours (004 FR-009). */
+  RETENTION_RUN_MISSED,
+
+  /** The first retention run with restriction switched on (004 FR-010a). */
+  RETENTION_RESTRICTION_ENABLED,
+
+  /** The operator marked the database as restored from a backup (004 FR-016). */
+  RETENTION_RESTORE_STARTED,
+
+  /**
+   * An administrator confirmed that the deletion holds are current after a restore (004 FR-016).
+   */
+  RETENTION_HOLDS_CONFIRMED,
+
+  /** All due deletions after a restore are done; mandates are available again (004 FR-016). */
+  RETENTION_RESTORE_COMPLETED
 }

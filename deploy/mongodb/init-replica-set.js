@@ -1,7 +1,7 @@
 // Health check and one-time setup of the local single-node replica set (research R8, R14).
 //
 // Transactions in MongoDB need a replica set. This script initiates it on first use, waits
-// until the node is primary and then applies the application role (app-role.js). It exits with
+// until the node is primary and then applies the roles (app-role.js, maintenance-role.js, retention-role.js). It exits with
 // code 1 while the node is not ready, so Docker Compose and the tests can poll it.
 
 const REPLICA_SET = 'rs0';
@@ -23,3 +23,4 @@ if (!db.hello().isWritablePrimary) {
 
 load('/deploy/mongodb/app-role.js');
 load('/deploy/mongodb/maintenance-role.js');
+load('/deploy/mongodb/retention-role.js');

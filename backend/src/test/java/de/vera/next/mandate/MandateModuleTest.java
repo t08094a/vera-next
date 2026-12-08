@@ -69,6 +69,7 @@ class MandateModuleTest {
 
   @MockitoBean private ChangeLog changeLog;
   @MockitoBean private de.vera.next.audit.ChangeLogMaintenance changeLogMaintenance;
+  @MockitoBean private de.vera.next.audit.ChangeLogRetention changeLogRetention;
   @MockitoBean private SecurityEventLog events;
   @MockitoBean private DataProtector protector;
   @MockitoBean private UsageLimiter limiter;

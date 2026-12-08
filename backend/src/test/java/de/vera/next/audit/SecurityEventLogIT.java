@@ -201,7 +201,23 @@ class SecurityEventLogIT {
     assertThatThrownBy(() -> detailEvent(Map.of("note", "Max Mustermann")))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> detailEvent(Map.of(SecurityEvent.DETAIL_ROLE, "Max Mustermann")))
+        .isInstanceOf(
+            IllegalArgumentException
+                .class); // Feature 004: a note of a deletion hold has no key, the new keys take
+    // constants and numbers.
+    assertThatThrownBy(() -> detailEvent(Map.of("note", "Außenprüfung")))
         .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> detailEvent(Map.of(SecurityEvent.DETAIL_REASON, "freier Text")))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(
+            detailEvent(
+                    Map.of(
+                        SecurityEvent.DETAIL_SCOPE, "MANDATE",
+                        SecurityEvent.DETAIL_MANDATE_NUMBER, "12345",
+                        SecurityEvent.DETAIL_ACTION, "HOLD_SET",
+                        SecurityEvent.DETAIL_REASON, "HOLD_EXISTS"))
+                .details())
+        .hasSize(4);
   }
 
   /**
@@ -282,7 +298,20 @@ class SecurityEventLogIT {
             "RESET_CODE_THROTTLED",
             "RESET_COMPLETED",
             "LOGIN_REFUSED_LOCKED",
-            "LOGIN_REFUSED_RESET_PENDING");
+            "LOGIN_REFUSED_RESET_PENDING",
+            "DELETION_HOLD_SET",
+            "DELETION_HOLD_LIFT_REQUESTED",
+            "DELETION_HOLD_LIFT_REVOKED",
+            "DELETION_HOLD_LIFTED",
+            "RETENTION_ACTION_REJECTED",
+            "RETENTION_APPROVAL_REQUESTED",
+            "RETENTION_APPROVED",
+            "RETENTION_RUN_FAILED",
+            "RETENTION_RUN_MISSED",
+            "RETENTION_RESTRICTION_ENABLED",
+            "RETENTION_RESTORE_STARTED",
+            "RETENTION_HOLDS_CONFIRMED",
+            "RETENTION_RESTORE_COMPLETED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");

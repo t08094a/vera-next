@@ -44,6 +44,11 @@ class MandateIndexes implements SmartLifecycle {
             .on("mandateNumber", Sort.Direction.ASC));
     indexes.createIndex(
         new Index().on("status", Sort.Direction.ASC).on("termination.endsOn", Sort.Direction.ASC));
+    // Feature 004 (data-model.md: mandates, Neue Indizes): residues of erroneous and objected
+    // mandates by deletion time, and the sparse mark of the deleted data without retention duty.
+    indexes.createIndex(
+        new Index().on("status", Sort.Direction.ASC).on("deletedAt", Sort.Direction.ASC));
+    indexes.createIndex(new Index().on(RetentionMarks.REDUCED_AT, Sort.Direction.ASC).sparse());
     if (!mongo.collectionExists(MandateNumberAllocator.COLLECTION)) {
       mongo.createCollection(MandateNumberAllocator.COLLECTION);
     }

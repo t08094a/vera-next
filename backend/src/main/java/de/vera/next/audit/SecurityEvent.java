@@ -13,8 +13,10 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Never contains passwords, codes, field contents or entered user names: there is no field for
  * them, and {@link #details()} only takes the keys {@value #DETAIL_ACTOR}, {@value #DETAIL_ROLE},
- * {@value #DETAIL_KIND} and {@value #DETAIL_COUNT} with upper-case constants or numbers. The user
- * is only set if known.
+ * {@value #DETAIL_KIND}, {@value #DETAIL_COUNT}, {@value #DETAIL_SCOPE}, {@value
+ * #DETAIL_MANDATE_NUMBER}, {@value #DETAIL_ACTION} and {@value #DETAIL_REASON} with upper-case
+ * constants or numbers. The note of a deletion hold has no key and can never be stored (004
+ * FR-011). The user is only set if known.
  *
  * @param occurredAt time of the event, stored in UTC
  * @param type kind of event
@@ -50,8 +52,28 @@ public record SecurityEvent(
   /** Detail key: a number, for example of refused entries. */
   public static final String DETAIL_COUNT = "count";
 
+  /** Detail key: scope of a deletion hold, {@code INSTANCE} or {@code MANDATE} (004). */
+  public static final String DETAIL_SCOPE = "scope";
+
+  /** Detail key: the mandate number of a deletion hold (004). */
+  public static final String DETAIL_MANDATE_NUMBER = "mandateNumber";
+
+  /** Detail key: the refused action of the retention administration (004). */
+  public static final String DETAIL_ACTION = "action";
+
+  /** Detail key: the reason of a refusal or failure as constant (004). */
+  public static final String DETAIL_REASON = "reason";
+
   private static final Set<String> DETAIL_KEYS =
-      Set.of(DETAIL_ACTOR, DETAIL_ROLE, DETAIL_KIND, DETAIL_COUNT);
+      Set.of(
+          DETAIL_ACTOR,
+          DETAIL_ROLE,
+          DETAIL_KIND,
+          DETAIL_COUNT,
+          DETAIL_SCOPE,
+          DETAIL_MANDATE_NUMBER,
+          DETAIL_ACTION,
+          DETAIL_REASON);
 
   /** Plain values only: constants or numbers, never free text. */
   private static final Pattern DETAIL_VALUE = Pattern.compile("[A-Z][A-Z_]{0,39}|[0-9]{1,12}");

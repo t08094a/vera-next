@@ -684,6 +684,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Übersicht für Administratoren */
+        get: operations["getRetentionOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/retention/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Löschsperre setzen (004 FR-011, FR-011a)
+         * @description Nimmt jede formal gültige Mandatsnummer an, ohne zu prüfen, ob es das Mandat gibt; die
+         *     Antwort hängt nicht vom Mandatsbestand ab (US2 Szenario 5).
+         */
+        post: operations["setDeletionHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/retention/holds/{holdId}/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description INSTANCE oder M-<Mandatsnummer> */
+                holdId: components["parameters"]["HoldId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aufhebung ansetzen (wirksam frühestens nach 7 Tagen) */
+        post: operations["requestHoldLift"];
+        /** Angesetzte Aufhebung zurücknehmen */
+        delete: operations["revokeHoldLift"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/retention/approvals/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Löschlauf freigeben (004 FR-005a) */
+        post: operations["approveRetentionRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/retention/restore/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Löschsperren nach Wiederherstellung als aktuell bestätigen (004 FR-016) */
+        post: operations["confirmHoldsAfterRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates": {
         parameters: {
             query?: never;
@@ -1015,6 +1110,8 @@ export interface components {
             objectionPossibleUntil?: string | null;
             /** @description Aushändigung darf noch erfasst werden */
             documentsHandoverEditable?: boolean;
+            /** @description true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann */
+            retentionReduced?: boolean;
             version: number;
             content: components["schemas"]["MandateInput"];
             totalSumNew: components["schemas"]["TotalAmount"];
@@ -1037,6 +1134,73 @@ export interface components {
             page: number;
             size: number;
             totalItems: number;
+        };
+        HoldInput: {
+            /** @enum {string} */
+            scope: "INSTANCE" | "MANDATE";
+            /** @description Pflicht bei MANDATE, verboten bei INSTANCE */
+            mandateNumber?: number;
+            /** @enum {string} */
+            reasonKind: "TAX_AUDIT" | "CLAIM" | "OTHER_LEGAL";
+            note: string;
+        };
+        Hold: {
+            /** @description INSTANCE oder M-<Mandatsnummer> */
+            id: string;
+            /** @enum {string} */
+            scope: "INSTANCE" | "MANDATE";
+            mandateNumber?: number;
+            /** @enum {string} */
+            reasonKind: "TAX_AUDIT" | "CLAIM" | "OTHER_LEGAL";
+            note: string;
+            /** @description Benutzerkennung des setzenden Administrators */
+            setBy: string;
+            /** Format: date-time */
+            setAt: string;
+            liftRequestedBy?: string;
+            /** Format: date-time */
+            liftRequestedAt?: string;
+            /**
+             * Format: date-time
+             * @description frühestens wirksam ab (research R10)
+             */
+            liftEffectiveAt?: string;
+        };
+        Approval: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            firstRun: boolean;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED";
+            counts: {
+                /** @description Zahl der Mandate (jedes einmal), maßgeblich für die Schwelle von 100 */
+                mandates: number;
+                /** @description Löschung nicht pflichtiger Angaben (X+4) */
+                reduce: number;
+                /** @description Einschränkung (X+4), nur mit Export, sonst 0 */
+                restrict: number;
+                /** @description vollständige Löschung (X+11) */
+                erase: number;
+                /** @description Reste von Fehlanlagen und Widersprüchen */
+                eraseResidue: number;
+            };
+            approvedBy?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+        };
+        RestoreState: {
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            holdsConfirmedAt?: string;
+            holdsConfirmedBy?: string;
+        };
+        RetentionOverview: {
+            holds: components["schemas"]["Hold"][];
+            approval?: components["schemas"]["Approval"];
+            restore?: components["schemas"]["RestoreState"];
         };
     };
     responses: {
@@ -1069,8 +1233,17 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Lesezugriff konnte nicht protokolliert werden; keine Mandatsdaten */
+        /** @description Lesezugriff konnte nicht protokolliert werden oder eine Wiederherstellung läuft (Code RESTORE_IN_PROGRESS, 004 FR-016); keine Mandatsdaten */
         ReadNotLogged: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Code: RESTORE_IN_PROGRESS – nach einer Wiederherstellung stehen fällige Löschungen aus (004 FR-016) */
+        RestoreInProgress: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1143,6 +1316,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description INSTANCE oder M-<Mandatsnummer> */
+        HoldId: string;
         MandateId: components["schemas"]["RandomId"];
     };
     requestBodies: {
@@ -2346,6 +2521,240 @@ export interface operations {
             };
         };
     };
+    getRetentionOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sperren, offene Freigabe, Zustand nach Wiederherstellung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setDeletionHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldInput"];
+            };
+        };
+        responses: {
+            /** @description gesetzt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hold"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description HOLD_EXISTS (für diesen Umfang besteht bereits eine Sperre) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    requestHoldLift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description INSTANCE oder M-<Mandatsnummer> */
+                holdId: components["parameters"]["HoldId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aufhebung angesetzt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hold"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description LIFT_ALREADY_REQUESTED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeHoldLift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description INSTANCE oder M-<Mandatsnummer> */
+                holdId: components["parameters"]["HoldId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sperre wirkt ohne angesetzte Aufhebung weiter */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hold"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description NO_LIFT_REQUESTED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approveRetentionRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description freigegeben; der nächste Lauf führt die angezeigten Löschungen aus */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description APPROVAL_NOT_PENDING (bereits freigegeben, ersetzt oder ausgeführt) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirmHoldsAfterRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description bestätigt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description NO_RESTORE_IN_PROGRESS oder ALREADY_CONFIRMED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listMandates: {
         parameters: {
             query?: {
@@ -2425,6 +2834,7 @@ export interface operations {
             };
             422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
         };
     };
     getMandate: {
@@ -2488,6 +2898,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
         };
     };
     previewTermination: {
@@ -2532,6 +2943,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            503: components["responses"]["RestoreInProgress"];
         };
     };
     terminateMandate: {
@@ -2583,6 +2995,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
         };
     };
     revokeTermination: {
@@ -2617,6 +3030,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
         };
     };
     deleteErroneousMandate: {
@@ -2654,6 +3068,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
         };
     };
     recordObjection: {
@@ -2697,6 +3112,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
         };
     };
 }

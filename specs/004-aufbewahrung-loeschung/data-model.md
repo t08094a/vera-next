@@ -27,7 +27,8 @@ Jahr. Rechte je Rolle stehen in research R2.
 | `erased` | bool? | `true` nach `ERASE` bzw. `ERASE_RESIDUE`; Grabstein, ohne Zeitpunkt (FR-007) |
 
 **Grabstein** (`status = DELETED`, `erased = true`): nur `_id`, `mandateNumber`, `status`,
-`erased`, `version`. Zeitpunkte bleiben nicht erhalten; den Zeitpunkt belegt allein der
+`erased`, `version` und die zufällige, technische `creationRequestId` (ohne Personenbezug; nötig
+für den eindeutigen Index mit `ownerId`, der sonst nur einen Grabstein zuließe). Zeitpunkte bleiben nicht erhalten; den Zeitpunkt belegt allein der
 Löschnachweis, solange er besteht (FR-007, FR-008). Der eindeutige Index auf `mandateNumber` und der Zähler
 `sequences` halten die Nummer dauerhaft belegt (FR-007).
 
@@ -104,15 +105,15 @@ Nie mit Vermerk, Mandatsinhalt oder IDs einer Freigabeliste.
 | `mandateNumber` | int? | nur bei `MANDATE`; 10000–99999; **ohne** Prüfung, ob es das Mandat gibt (Klärung 1) |
 | `reasonKind` | `TAX_AUDIT \| CLAIM \| OTHER_LEGAL` | Außenprüfung, Anspruch, sonstiger gesetzlicher Grund |
 | `note` | Text | 1–200 Zeichen, `[\p{L}0-9 .,\-/()]`, keine Steuerzeichen; nie in Ereignissen, Logs, Status |
-| `setBy`, `setAt` | UUID, Instant | |
-| `liftRequestedBy`, `liftRequestedAt` | UUID?, Instant? | angesetzte Aufhebung |
+| `setBy`, `setByName`, `setAt` | UUID, Text, Instant | `setByName` ist die Benutzerkennung für die Liste der Administratoren |
+| `liftRequestedBy`, `liftRequestedByName`, `liftRequestedAt` | UUID?, Text?, Instant? | angesetzte Aufhebung |
 | `liftEffectiveAt` | Instant? | `liftRequestedAt + 7 Tage` |
 
 ```text
 (keine) ──setzen──▶ AKTIV
 AKTIV ──aufheben──▶ AUFHEBUNG ANGESETZT (wirkt weiter)
 AUFHEBUNG ANGESETZT ──zurücknehmen──▶ AKTIV
-AUFHEBUNG ANGESETZT ──Löschlauf: liftEffectiveAt ≤ jetzt und selbst ≥ 7 Tage beobachtet──▶ (entfernt)
+AUFHEBUNG ANGESETZT ──Löschlauf: liftEffectiveAt ≤ jetzt und selbst ≥ 7 Tage beobachtet (retention_observations)──▶ (entfernt)
 ```
 
 ## Sammlung `retention_state` (neu, Modul `retention`)
@@ -120,7 +121,16 @@ AUFHEBUNG ANGESETZT ──Löschlauf: liftEffectiveAt ≤ jetzt und selbst ≥ 7
 | `_id` | Felder | Regel |
 |-------|--------|-------|
 | `guard` | `seq` (long) | Wächter: jede ändernde Transaktion von Löschlauf, Sperren, Freigabe und Bestätigung erhöht ihn (R5a) |
-| `state` | `firstApprovalAt`?, `restrictionEnabledAt`?, `liftObservations` {Sperren-ID → erstmals gesehen}, `restore`? {`startedAt`, `holdsConfirmedAt`?, `holdsConfirmedBy`?}, `lastMissedReportOn`? | `liftObservations` und `restore.startedAt` schreibt nur der Löschlauf bzw. `restored`; `holdsConfirmed*` schreibt die Webanwendung |
+| `state` | `restore`? {`startedAt`, `holdsConfirmedAt`?, `holdsConfirmedBy`?, `holdsConfirmedByName`?}, `monitorSince`, `lastMissedReportOn`? | `restore.startedAt` setzt `restored`, `holdsConfirmed*` die Webanwendung, `lastMissedReportOn` die Überwachung der Webanwendung |
+
+## Sammlung `retention_observations` (neu, Modul `retention`)
+
+Nur der Löschlauf liest und schreibt sie; die Webanwendung hat keinen Zugriff (research R2,
+weil MongoDB Rechte nicht je Feld vergibt).
+
+| `_id` | Felder | Regel |
+|-------|--------|-------|
+| `run` | `firstApprovalAt`?, `restrictionEnabledAt`?, `liftObservations` {Sperren-ID → erstmals gesehen} | `liftObservations`: Eintrag beim ersten Lauf, der eine angesetzte Aufhebung sieht; entfernt, wenn die Aufhebung zurückgenommen oder wirksam ist |
 
 ## Sammlung `retention_approvals` (neu, Modul `retention`)
 
@@ -132,7 +142,7 @@ AUFHEBUNG ANGESETZT ──Löschlauf: liftEffectiveAt ≤ jetzt und selbst ≥ 7
 | `counts` | {`mandates`, `reduce`, `restrict`, `erase`, `eraseResidue`} | wird dem Administrator angezeigt; `mandates` zählt jedes Mandat einmal und ist maßgeblich für die Schwelle |
 | `mandateIds` | Liste | nie ausgegeben; Umfang der Freigabe |
 | `firstRun` | bool | Anlass „erster Lauf“ |
-| `approvedBy`, `approvedAt` | UUID?, Instant? | |
+| `approvedBy`, `approvedByName`, `approvedAt` | UUID?, Text?, Instant? | |
 
 ```text
 PENDING ──Administrator gibt frei──▶ APPROVED ──erfolgreicher Lauf──▶ EXECUTED

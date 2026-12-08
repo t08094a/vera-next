@@ -1,0 +1,186 @@
+package de.vera.next.mandate.internal;
+
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+
+import de.vera.next.audit.ChangeLogRetention;
+import de.vera.next.mandate.DueMandate;
+import de.vera.next.mandate.DueRule;
+import de.vera.next.mandate.MandateRetention;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import org.bson.Document;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Implementation of {@link MandateRetention} (spec 004; research R3 to R7).
+ *
+ * <p>Due dates are computed from the stored end of the contract and the deletion time ({@link
+ * DueDates}); only archived mandates and residues of deleted ones are candidates (FR-004).
+ */
+@Component
+class MandateRetentionService implements MandateRetention {
+
+  private static final String STATUS = "status";
+  private static final String ENDS_ON = "termination.endsOn";
+  private static final String VERSION = "version";
+  private static final String NUMBER = "mandateNumber";
+
+  /** Fields a tombstone loses: everything except number, status, mark, version and request ID. */
+  private static final List<String> TOMBSTONE_REMOVES =
+      List.of(
+          "ownerId",
+          "content",
+          "dataKey",
+          "termination",
+          "documentsHandedOverOn",
+          RetentionMarks.FIELD,
+          "createdAt",
+          "updatedAt",
+          "deletedAt");
+
+  private final MongoTemplate mongo;
+  private final ChangeLogRetention changeLog;
+
+  /**
+   * Creates the service.
+   *
+   * @param mongo database access
+   * @param changeLog removal of change log entries
+   */
+  MandateRetentionService(MongoTemplate mongo, ChangeLogRetention changeLog) {
+    this.mongo = mongo;
+    this.changeLog = changeLog;
+  }
+
+  @Override
+  public List<DueMandate> findDue(LocalDate today, boolean restrictionEnabled) {
+    List<DueMandate> due = new ArrayList<>();
+    String eraseCutoff = DueDates.eraseCutoff(today).toString();
+    String reduceCutoff = DueDates.reduceCutoff(today).toString();
+    for (Document mandate :
+        find(
+            where(STATUS).is(MandateStatus.ARCHIVED.name()).and(ENDS_ON).lt(reduceCutoff),
+            ENDS_ON,
+            RetentionMarks.FIELD)) {
+      String endsOn = mandate.get("termination", Document.class).getString("endsOn");
+      if (endsOn.compareTo(eraseCutoff) < 0) {
+        due.add(dueMandate(mandate, DueRule.ERASE));
+        continue;
+      }
+      Document marks = mandate.get(RetentionMarks.FIELD, Document.class);
+      if (marks == null || !marks.containsKey("reducedAt")) {
+        due.add(dueMandate(mandate, DueRule.REDUCE));
+      }
+      if (restrictionEnabled && (marks == null || !marks.containsKey("restrictedAt"))) {
+        due.add(dueMandate(mandate, DueRule.RESTRICT));
+      }
+    }
+    Instant residueCutoff = DueDates.residueCutoff(today);
+    for (Document mandate :
+        find(
+            where(STATUS)
+                .is(MandateStatus.DELETED.name())
+                .and("deletedAt")
+                .lt(Date.from(residueCutoff))
+                .and("erased")
+                .exists(false))) {
+      due.add(dueMandate(mandate, DueRule.ERASE_RESIDUE));
+    }
+    due.sort(
+        java.util.Comparator.comparingInt(DueMandate::mandateNumber)
+            .thenComparing(DueMandate::rule));
+    return due;
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean erase(String mandateId, long version, Instant now) {
+    return toTombstone(
+        Query.query(
+            where("_id")
+                .is(mandateId)
+                .and(VERSION)
+                .is(version)
+                .and(STATUS)
+                .is(MandateStatus.ARCHIVED.name())),
+        mandateId);
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean eraseResidue(String mandateId, long version, Instant now) {
+    return toTombstone(
+        Query.query(
+            where("_id")
+                .is(mandateId)
+                .and(VERSION)
+                .is(version)
+                .and(STATUS)
+                .is(MandateStatus.DELETED.name())
+                .and("erased")
+                .exists(false)),
+        mandateId);
+  }
+
+  /**
+   * Turns the selected mandate into a tombstone and removes its change log, in the running
+   * transaction. The random creation request ID stays: it refers to no person, and the unique index
+   * with the responsible person would otherwise admit only one tombstone.
+   *
+   * @param selection the mandate with the expected version and state
+   * @param mandateId the mandate
+   * @return whether the mandate was changed
+   */
+  private boolean toTombstone(Query selection, String mandateId) {
+    Update update =
+        new Update().set(STATUS, MandateStatus.DELETED.name()).set("erased", true).inc(VERSION, 1L);
+    TOMBSTONE_REMOVES.forEach(update::unset);
+    if (mongo.updateFirst(selection, update, MandateRepository.COLLECTION).getModifiedCount()
+        != 1) {
+      return false;
+    }
+    changeLog.removeAll(mandateId);
+    return true;
+  }
+
+  /**
+   * Reads the identifying fields of the matching mandates, never their content.
+   *
+   * @param criteria the selection
+   * @param extraFields further fields without content
+   * @return the documents
+   */
+  private List<Document> find(
+      org.springframework.data.mongodb.core.query.Criteria criteria, String... extraFields) {
+    Query query = Query.query(criteria).with(Sort.by(NUMBER));
+    query.fields().include("_id", NUMBER, VERSION);
+    for (String field : extraFields) {
+      query.fields().include(field);
+    }
+    return mongo.find(query, Document.class, MandateRepository.COLLECTION);
+  }
+
+  /**
+   * Builds the due entry.
+   *
+   * @param mandate the identifying fields
+   * @param rule the rule
+   * @return the entry
+   */
+  private static DueMandate dueMandate(Document mandate, DueRule rule) {
+    return new DueMandate(
+        mandate.getString("_id"),
+        mandate.getInteger(NUMBER),
+        mandate.get(VERSION, Number.class).longValue(),
+        rule);
+  }
+}
