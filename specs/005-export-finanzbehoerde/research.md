@@ -26,8 +26,8 @@ Stands).
 
 **Decision**: Die verschlüsselte ZIP-Datei liegt in einem Verzeichnis des Dateisystems
 (`vera.export.directory`, Standard `${java.io.tmpdir}/vera-exports`), das nicht gesichert wird
-(z. B. `emptyDir`/`tmpfs`). Dateiname ist nur die Export-ID. Ein Auftrag alle 15 Minuten und der
-Start der Anwendung löschen abgelaufene und verwaiste Dateien. Bei mehreren Instanzen muss das
+(z. B. `emptyDir`/`tmpfs`). Dateiname ist nur die Export-ID. Ein Auftrag alle 15 Minuten löscht abgelaufene
+Dateien; beim Start der Anwendung werden alle Dateien gelöscht (R9). Bei mehreren Instanzen muss das
 Verzeichnis gemeinsam sein oder der Export an eine Instanz gebunden werden (neuer Punkt P-21 in
 production-readiness).
 
@@ -145,7 +145,7 @@ Transaktionen auf 60 s, bei 10.000 Mandaten zu knapp).
 Auftrag erhält `409 EXPORT_RUNNING` (FR-015). Zusätzlich höchstens 10 Exporte je Person und
 Kalendertag über den bestehenden `UsageLimiter` (`UsageKind.EXPORT`), Schutz vor Missbrauch und
 Last. Der `RestoreFilter` aus 004 sperrt auch `/api/exports/**` mit `503 RESTORE_IN_PROGRESS`.
-Ein Auftrag, der beim Neustart noch `RUNNING` ist, wird `FAILED`, seine Teildatei gelöscht.
+Beim Start der Anwendung werden alle Exporte beendet: `RUNNING` → `FAILED`, `READY` → `EXPIRED`, alle Dateien im Exportverzeichnis gelöscht (FR-015). Das deckt die Wiederherstellung ab, für die die Anwendung angehalten wird; ein normaler Neustart verwirft ebenfalls bereitliegende Exporte, die dann neu zu erzeugen sind.
 
 ## R10 Leistung
 
@@ -169,7 +169,7 @@ Standard 50 ms). Speicherbedarf unabhängig von der Zahl der Mandate. Ziel: 10.0
 
 ## R12 Zweck des Vollexports
 
-**Decision**: `POST /api/exports` mit `kind = FULL` verlangt `purposeConfirmed = true`; die
+**Decision**: Der Vollexport ist nur möglich, wenn `vera.export.full-enabled` (`VERA_EXPORT_FULL_ENABLED`, Standard `false`) gesetzt ist (FR-025); sonst `403 FULL_EXPORT_DISABLED` und `EXPORT_REJECTED`. `GET /api/exports/options` meldet der Oberfläche, ob er angeboten wird. `POST /api/exports` mit `kind = FULL` verlangt außerdem `purposeConfirmed = true`; die
 Oberfläche zeigt dazu den Text „Der Vollexport enthält alle Angaben aller Mandate einschließlich
 Kontaktdaten und Bemerkungen. Er darf nur für den Wechsel in ein anderes System verwendet
 werden.“ (FR-024). Ohne Bestätigung `422`.

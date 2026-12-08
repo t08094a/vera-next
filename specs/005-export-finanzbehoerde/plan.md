@@ -10,7 +10,8 @@ Personen mit der neuen Rolle „Export“ erzeugen in der Oberfläche einen Expo
 - **Export für die Finanzbehörde**: aufbewahrungspflichtige Angaben und ihr Verlauf; Umfang alle
   Mandate, die einer Vertrauensperson oder ein Zeitraum.
 - **Vollexport** für einen Systemwechsel: alle noch vorhandenen Angaben aller Mandate mit
-  Zuständigkeit und Änderungsprotokoll, nach Bestätigung des Zwecks.
+  Zuständigkeit und Änderungsprotokoll, nach Bestätigung des Zwecks; standardmäßig
+  ausgeschaltet, bis der Betreiber ihn freigibt (`vera.export.full-enabled`).
 
 Der Export entsteht als Hintergrundauftrag in der Webanwendung, im neuen Modul `export`. Die Daten
 liefert `mandate` über eine veröffentlichte Schnittstelle, bereits nach Feldklassen gefiltert.
@@ -58,7 +59,7 @@ in Logs, Ereignissen, Fehlern oder Dateinamen.
 
 **Scale/Scope**: wenige Exporte im Jahr, wenige Personen mit der Rolle. Umfang:
 - 1 neues Modul, 3 neue veröffentlichte Schnittstellen
-- 4 Export-Endpunkte, 1 geänderter Rollen-Endpunkt
+- 5 Export-Endpunkte, 1 geänderter Rollen-Endpunkt, 1 Schalter für den Vollexport
 - 1 neue Seite, 1 geänderte Seite (Konten und Rollen)
 - 1 neue Abhängigkeit
 

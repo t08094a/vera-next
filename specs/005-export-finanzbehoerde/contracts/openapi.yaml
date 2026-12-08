@@ -52,10 +52,10 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          description: REAUTHENTICATION_REQUIRED, FULL_EXPORT_DISABLED (FR-025) oder fehlende Rolle
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "409":
-          description: EXPORT_RUNNING (ein Export läuft bereits)
+          description: EXPORT_RUNNING (ein Export läuft bereits in der Instanz)
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422":
           description: VALIDATION_FAILED, PURPOSE_NOT_CONFIRMED
@@ -100,6 +100,23 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/exports/options:
+    get:
+      tags: [export]
+      summary: Angebotene Arten des Exports (FR-025)
+      responses:
+        "200":
+          description: ob der Vollexport vom Betreiber freigegeben ist
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fullExportEnabled]
+                properties:
+                  fullExportEnabled: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /api/exports/trusted-persons:
     get:
