@@ -31,9 +31,10 @@ import org.springframework.stereotype.Service;
  *
  * <p>Security assumptions: the filter chain lets only approved administrators with both factors
  * call these operations (research R7). A change needs a renewed login of at most 5 minutes, never
- * concerns the own account and never leaves the instance without an active administrator; the last
- * check runs in a transaction with the counter document {@code admins} (RoleChanges). Each granted
- * or taken role is recorded before the change.
+ * concerns the own account except for the role „Export“ (005 FR-018), and never leaves the instance
+ * without an active administrator; refused attempts are recorded; the last check runs in a
+ * transaction with the counter document {@code admins} (RoleChanges). Each granted or taken role is
+ * recorded before the change.
  */
 @Service
 public class RoleManagementService {
@@ -71,15 +72,16 @@ public class RoleManagementService {
    */
   public ResponseEntity<Map<String, Object>> changeRoles(
       UUID id, Set<AccountRole> requested, HttpServletRequest request) {
-    if (!Reauthentication.valid(request, clock.instant())) {
-      return IdentityProblems.answer(HttpStatus.FORBIDDEN, "REAUTHENTICATION_REQUIRED");
-    }
     UserId admin = CurrentUser.id();
     UserId target = UserId.of(id);
-    if (target.equals(admin)) {
-      return IdentityProblems.answer(HttpStatus.FORBIDDEN, "OWN_ACCOUNT");
+    if (!Reauthentication.valid(request, clock.instant())) {
+      return rejected(admin, target, "REAUTHENTICATION_REQUIRED", request);
     }
     Account account = accounts.findById(target);
+    if (target.equals(admin)
+        && (account == null || !onlyExportChanges(account.roles(), requested))) {
+      return rejected(admin, target, "OWN_ACCOUNT", request);
+    }
     if (account == null || account.status() == AccountStatus.REGISTERING) {
       throw new ResourceNotAccessibleException();
     }
@@ -112,6 +114,44 @@ public class RoleManagementService {
       case LAST_ADMINISTRATOR -> throw new StateConflictException("LAST_ADMINISTRATOR");
       case NOT_ACTIVE, NO_ROLE -> throw new StateConflictException("NOT_ACTIVE");
     };
+  }
+
+  /**
+   * Tells whether a change of the own account only adds or removes the role „Export“ (005 FR-018).
+   *
+   * @param current the roles of the account
+   * @param requested the new roles
+   * @return whether every other role stays as it is
+   */
+  private static boolean onlyExportChanges(Set<AccountRole> current, Set<AccountRole> requested) {
+    Set<AccountRole> before = EnumSet.noneOf(AccountRole.class);
+    before.addAll(current);
+    before.remove(AccountRole.EXPORT);
+    Set<AccountRole> after = EnumSet.noneOf(AccountRole.class);
+    after.addAll(requested);
+    after.remove(AccountRole.EXPORT);
+    return before.equals(after);
+  }
+
+  /**
+   * Records and answers a refused change (005 FR-018).
+   *
+   * @param admin the administrator
+   * @param target the account
+   * @param reason the problem code
+   * @param request the request
+   * @return 403 with the code
+   */
+  private ResponseEntity<Map<String, Object>> rejected(
+      UserId admin, UserId target, String reason, HttpServletRequest request) {
+    events.attempt(
+        SecurityEventType.ROLE_CHANGE_REJECTED,
+        admin,
+        List.of(target.value().toString()),
+        Map.of(SecurityEvent.DETAIL_REASON, reason),
+        null,
+        request);
+    return IdentityProblems.answer(HttpStatus.FORBIDDEN, reason);
   }
 
   /**

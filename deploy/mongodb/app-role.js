@@ -44,6 +44,9 @@ const collections = {
   retention_state: noRemove,
   retention_approvals: ['find', 'update'],
   retention_runs: ['find'],
+  // Feature 005 (research R13): export jobs are created and updated, never removed; a TTL index
+  // removes them.
+  exports: noRemove,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

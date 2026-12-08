@@ -66,13 +66,15 @@ Inhalte, nie das Passwort.
 
 | Typ | Benutzer | Details |
 |-----|----------|---------|
-| `EXPORT_CREATED` | auslösende Person | `exportId`, `kind`, `scopeType`, `scopeUsername`?, `from`?, `to`?, `count`, `historyCount`, `sha256` |
-| `EXPORT_DOWNLOADED` | auslösende Person | `exportId` |
-| `EXPORT_FAILED` | `SYSTEM` | `exportId`, `reason` |
+| `EXPORT_CREATED` | auslösende Person | `subjectIds`: Export-ID und bei Umfang Vertrauensperson deren Konto-ID; Details `kind`, `scope`, `from`?/`to`? (`JJJJMMTT`), `count`, `historyCount`, `sha256` |
+| `EXPORT_DOWNLOADED` | auslösende Person | `subjectIds`: Export-ID |
+| `EXPORT_FAILED` | `SYSTEM` | `subjectIds`: Export-ID; Detail `reason` |
 | `EXPORT_REJECTED` | anfragende Person | `action` (`CREATE`, `DOWNLOAD`), `reason` (`REAUTHENTICATION_REQUIRED`, `EXPORT_RUNNING`, `PURPOSE_NOT_CONFIRMED`, `FULL_EXPORT_DISABLED`, `INVALID_INPUT`, `NOT_FOUND`, `USAGE_LIMIT_EXCEEDED`) |
 
 Fehlende Rolle: `ACCESS_DENIED` der Filterkette (wie 002/003). Rollenänderungen:
-bestehende Typen `ROLE_GRANTED`/`ROLE_REVOKED` mit `role = EXPORT`. Aufbewahrung 731 Tage
+bestehende Typen `ROLE_GRANTED`/`ROLE_REVOKED` mit `role = EXPORT`; abgewiesene Rollenänderungen
+neu als `ROLE_CHANGE_REJECTED` (Administrator, Konto in `subjectIds`, `reason` =
+`REAUTHENTICATION_REQUIRED` oder `OWN_ACCOUNT`; FR-018). Aufbewahrung 731 Tage
 (004 FR-013).
 
 ## Zähler `usage_limits` (Änderung, Modul `shared`)

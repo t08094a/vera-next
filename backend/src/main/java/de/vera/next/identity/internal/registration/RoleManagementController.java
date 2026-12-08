@@ -58,5 +58,5 @@ class RoleManagementController {
    *
    * @param roles the complete new set of roles
    */
-  record RolesRequest(@NotNull @Size(min = 1, max = 2) List<@NotNull AccountRole> roles) {}
+  record RolesRequest(@NotNull @Size(min = 1, max = 3) List<@NotNull AccountRole> roles) {}
 }

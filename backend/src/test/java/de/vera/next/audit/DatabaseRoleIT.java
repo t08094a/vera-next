@@ -148,6 +148,18 @@ class DatabaseRoleIT {
         database.getCollection("retention_observations").insertOne(new Document("_id", "run")));
   }
 
+  /** 005: Anwendung legt Exporte an und ändert sie, entfernt aber keine (TTL entfernt sie). */
+  @Test
+  @DisplayName("005: Anwendung legt Exporte an und ändert sie, entfernt aber keine")
+  void applicationOnExports() {
+    MongoCollection<Document> exports = database.getCollection("exports");
+    exports.insertOne(new Document("_id", "x-1").append("status", "RUNNING"));
+    exports.updateOne(
+        new Document("_id", "x-1"), new Document("$set", new Document("status", "READY")));
+    assertThat(exports.find(new Document("_id", "x-1")).first()).containsEntry("status", "READY");
+    assertUnauthorized(() -> exports.deleteOne(new Document("_id", "x-1")));
+  }
+
   /** 004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten. */
   @Test
   @DisplayName("004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten")

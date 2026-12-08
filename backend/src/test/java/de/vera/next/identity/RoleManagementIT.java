@@ -120,6 +120,99 @@ class RoleManagementIT extends RegistrationIntegrationTest {
   }
 
   /**
+   * The role „Export“: given and taken with renewed login and events, up to three roles, also as
+   * the only role; shown in the overview; it opens {@code /api/exports} at the next request (005
+   * tasks.md T019, US5, FR-018 to FR-020).
+   */
+  @Test
+  @DisplayName("005: Rolle Export vergeben und entziehen, auch als einzige oder dritte Rolle")
+  void exportRole() throws Exception {
+    Person person = person();
+    admin.reauthenticate();
+    assertThat(person.browser().send(get("/api/exports")).getResponse().getStatus()).isEqualTo(403);
+
+    assertThat(change(person.id(), "[\"TRUSTED_PERSON\",\"EXPORT\"]").getResponse().getStatus())
+        .isEqualTo(204);
+    assertThat(roleEvents("ROLE_GRANTED", "EXPORT")).isEqualTo(1);
+    assertThat(person.browser().send(get("/api/exports")).getResponse().getStatus())
+        .isNotIn(401, 403);
+    assertThat(json(admin.browser().send(get("/api/admin/accounts"))).toString())
+        .contains("EXPORT");
+
+    assertThat(
+            change(person.id(), "[\"TRUSTED_PERSON\",\"ADMINISTRATOR\",\"EXPORT\"]")
+                .getResponse()
+                .getStatus())
+        .isEqualTo(204);
+    assertThat(change(person.id(), "[\"EXPORT\"]").getResponse().getStatus()).isEqualTo(204);
+    assertThat(person.browser().send(get("/api/mandates")).getResponse().getStatus())
+        .isEqualTo(403);
+    assertThat(person.browser().send(get("/api/exports")).getResponse().getStatus())
+        .isNotIn(401, 403);
+
+    assertThat(change(person.id(), "[\"TRUSTED_PERSON\"]").getResponse().getStatus())
+        .isEqualTo(204);
+    assertThat(roleEvents("ROLE_REVOKED", "EXPORT")).isEqualTo(1);
+    assertThat(person.browser().send(get("/api/exports")).getResponse().getStatus()).isEqualTo(403);
+  }
+
+  /**
+   * At the own account an administrator may only add or remove „Export“; refused attempts are
+   * recorded with their reason (005 FR-018).
+   */
+  @Test
+  @DisplayName("005: am eigenen Konto nur Export änderbar; Abweisungen protokolliert")
+  void ownAccountOnlyExport() throws Exception {
+    String adminId = account(admin.username()).get("_id").toString();
+    MvcResult withoutRenewal = change(adminId, "[\"ADMINISTRATOR\",\"EXPORT\"]");
+    assertThat(withoutRenewal.getResponse().getStatus()).isEqualTo(403);
+    assertThat(rejections("REAUTHENTICATION_REQUIRED")).isEqualTo(1);
+
+    admin.reauthenticate();
+    assertThat(change(adminId, "[\"ADMINISTRATOR\",\"EXPORT\"]").getResponse().getStatus())
+        .isEqualTo(204);
+    assertThat(roleEvents("ROLE_GRANTED", "EXPORT")).isEqualTo(1);
+    assertThat(admin.browser().send(get("/api/exports")).getResponse().getStatus())
+        .isNotIn(401, 403);
+
+    MvcResult other = change(adminId, "[\"ADMINISTRATOR\",\"EXPORT\",\"TRUSTED_PERSON\"]");
+    assertThat(other.getResponse().getStatus()).isEqualTo(403);
+    assertThat(json(other).path("code").asString()).isEqualTo("OWN_ACCOUNT");
+    MvcResult swap = change(adminId, "[\"EXPORT\"]");
+    assertThat(swap.getResponse().getStatus()).isEqualTo(403);
+    assertThat(rejections("OWN_ACCOUNT")).isEqualTo(2);
+
+    assertThat(change(adminId, "[\"ADMINISTRATOR\"]").getResponse().getStatus()).isEqualTo(204);
+    assertThat(roleEvents("ROLE_REVOKED", "EXPORT")).isEqualTo(1);
+  }
+
+  /**
+   * Counts granted or taken roles of one kind.
+   *
+   * @param type {@code ROLE_GRANTED} or {@code ROLE_REVOKED}
+   * @param role the role
+   * @return the number of events
+   */
+  private long roleEvents(String type, String role) {
+    return mongo
+        .getCollection("security_events")
+        .countDocuments(new Document("type", type).append("details.role", role));
+  }
+
+  /**
+   * Counts refused role changes with a reason.
+   *
+   * @param reason the reason
+   * @return the number of events
+   */
+  private long rejections(String reason) {
+    return mongo
+        .getCollection("security_events")
+        .countDocuments(
+            new Document("type", "ROLE_CHANGE_REJECTED").append("details.reason", reason));
+  }
+
+  /**
    * Roles of locked accounts and of accounts waiting for a reset cannot be changed; locked
    * administrators do not count as capable (003 tasks.md T015, FR-002, FR-008, research R7).
    */
