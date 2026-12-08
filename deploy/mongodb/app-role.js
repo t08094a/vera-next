@@ -36,6 +36,14 @@ const collections = {
   invitations: noRemove,
   invitation_counter: noRemove,
   invitation_attempts: noRemove,
+  // Feature 004 (research R2): the application sets deletion holds and requests their lifting,
+  // approves retention runs and confirms holds after a restore, but never removes holds, creates
+  // approvals, writes runs, observations or deletion records. Those belong to the separate
+  // retention run (retention-role.js).
+  deletion_holds: noRemove,
+  retention_state: noRemove,
+  retention_approvals: ['find', 'update'],
+  retention_runs: ['find'],
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

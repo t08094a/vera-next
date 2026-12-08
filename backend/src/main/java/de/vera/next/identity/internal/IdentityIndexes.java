@@ -1,6 +1,7 @@
 package de.vera.next.identity.internal;
 
 import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -19,6 +20,7 @@ class IdentityIndexes implements SmartLifecycle {
   private final MongoTemplate mongo;
   private final RoleMigration roleMigration;
   private final LockMigration lockMigration;
+  private final boolean migrationsEnabled;
   private volatile boolean running;
 
   /**
@@ -27,18 +29,27 @@ class IdentityIndexes implements SmartLifecycle {
    * @param mongo database access
    * @param roleMigration migration of the roles of 001
    * @param lockMigration migration of the status {@code DISABLED} into a lock (003)
+   * @param migrationsEnabled whether the migrations of accounts run at start; off in the retention
+   *     process, whose database role may not read or change accounts (004 research R2)
    */
-  IdentityIndexes(MongoTemplate mongo, RoleMigration roleMigration, LockMigration lockMigration) {
+  IdentityIndexes(
+      MongoTemplate mongo,
+      RoleMigration roleMigration,
+      LockMigration lockMigration,
+      @Value("${vera.identity.migrations.enabled:true}") boolean migrationsEnabled) {
     this.mongo = mongo;
     this.roleMigration = roleMigration;
     this.lockMigration = lockMigration;
+    this.migrationsEnabled = migrationsEnabled;
   }
 
   /** Migrates the roles and creates the indexes; identical existing indexes stay unchanged. */
   @Override
   public void start() {
-    roleMigration.migrate();
-    lockMigration.migrate();
+    if (migrationsEnabled) {
+      roleMigration.migrate();
+      lockMigration.migrate();
+    }
     mongo
         .indexOps(AccountRepository.COLLECTION)
         .createIndex(new Index().on("username", Sort.Direction.ASC).unique());

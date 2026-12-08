@@ -54,6 +54,9 @@ public final class MongoTestSupport {
   /** Password of the maintenance user of this run. */
   private static final String MAINTENANCE_PASSWORD = randomPassword();
 
+  /** Password of the retention user of this run (feature 004). */
+  private static final String RETENTION_PASSWORD = randomPassword();
+
   private static final GenericContainer<?> CONTAINER = createContainer();
 
   /** Not instantiable; all members are static. */
@@ -91,6 +94,27 @@ public final class MongoTestSupport {
   }
 
   /**
+   * Connects an application context as the retention run, with role {@code veraRetention} of {@code
+   * deploy/mongodb/retention-role.js} (feature 004, research R2).
+   *
+   * @param registry the properties of the test context
+   */
+  public static void registerRetentionConnection(DynamicPropertyRegistry registry) {
+    start();
+    registry.add("spring.mongodb.uri", MongoTestSupport::retentionConnectionString);
+  }
+
+  /**
+   * Returns the connection string of the retention user.
+   *
+   * @return connection string to database {@value #DATABASE}
+   */
+  public static String retentionConnectionString() {
+    start();
+    return connectionString("vera_retention", RETENTION_PASSWORD, DATABASE);
+  }
+
+  /**
    * Returns the connection string of the application user with the restricted role.
    *
    * @return connection string to database {@value #DATABASE}
@@ -108,6 +132,22 @@ public final class MongoTestSupport {
   public static MongoClient openAdministratorClient() {
     start();
     return MongoClients.create(connectionString("root", ROOT_PASSWORD, "admin"));
+  }
+
+  /**
+   * Opens a client with administrator rights that writes UUIDs like the application (standard
+   * representation), for test data of other modules (feature 004).
+   *
+   * @return a new client; the caller closes it
+   */
+  public static MongoClient openAdministratorClientWithUuids() {
+    start();
+    return MongoClients.create(
+        com.mongodb.MongoClientSettings.builder()
+            .applyConnectionString(
+                new com.mongodb.ConnectionString(connectionString("root", ROOT_PASSWORD, "admin")))
+            .uuidRepresentation(org.bson.UuidRepresentation.STANDARD)
+            .build());
   }
 
   /**
@@ -159,6 +199,7 @@ public final class MongoTestSupport {
         .withEnv("MONGO_INITDB_ROOT_PASSWORD", ROOT_PASSWORD)
         .withEnv("MONGO_APP_PASSWORD", APP_PASSWORD)
         .withEnv("MONGO_MAINTENANCE_PASSWORD", MAINTENANCE_PASSWORD)
+        .withEnv("MONGO_RETENTION_PASSWORD", RETENTION_PASSWORD)
         .withCopyFileToContainer(
             MountableFile.forHostPath(SCRIPTS.resolve("entrypoint.sh"), 0755),
             "/deploy/mongodb/entrypoint.sh")
@@ -171,6 +212,9 @@ public final class MongoTestSupport {
         .withCopyFileToContainer(
             MountableFile.forHostPath(SCRIPTS.resolve("maintenance-role.js")),
             "/deploy/mongodb/maintenance-role.js")
+        .withCopyFileToContainer(
+            MountableFile.forHostPath(SCRIPTS.resolve("retention-role.js")),
+            "/deploy/mongodb/retention-role.js")
         .withCreateContainerCmdModifier(
             command -> command.withEntrypoint("/bin/bash", "/deploy/mongodb/entrypoint.sh"))
         // The TTL monitor works on real time, while tests set their own clock (often before the

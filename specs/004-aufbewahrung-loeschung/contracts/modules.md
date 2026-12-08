@@ -9,7 +9,7 @@ Ergänzt [001 modules.md](../../001-mandatsverwaltung/contracts/modules.md),
 
 | Modul | darf nutzen | Änderung | eigene Daten (neu) |
 |-------|-------------|----------|--------------------|
-| `retention` (neu) | `shared`, `audit`, `identity`, `mandate` | Löschlauf, Löschsperren, Freigabe, Wiederherstellung, Überwachung, Einstieg `RetentionApplication` | `deletion_holds`, `retention_approvals`, `retention_state`, `retention_runs`, `deletion_records` |
+| `retention` (neu) | `shared`, `audit`, `identity`, `mandate` | Löschlauf, Löschsperren, Freigabe, Wiederherstellung, Überwachung, Einstieg `RetentionApplication` | `deletion_holds`, `retention_approvals`, `retention_state`, `retention_observations`, `retention_runs`, `deletion_records` |
 | `mandate` | `shared`, `protection`, `audit` | veröffentlicht `MandateRetention`; Einschränkung im Lesepfad; `retentionReduced` | Felder `retention.*`, `erased` |
 | `audit` | `shared`, `protection` | veröffentlicht `ChangeLogRetention`; TTL auf `security_events.occurredAt`; neue Ereignistypen | – |
 | `identity` | `shared`, `audit` | veröffentlicht `RecentReauthentication` | – |

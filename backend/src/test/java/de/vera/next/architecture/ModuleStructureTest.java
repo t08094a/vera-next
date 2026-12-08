@@ -43,7 +43,16 @@ class ModuleStructureTest {
           "identity", Set.of("shared", "audit"),
           "mandate", Set.of("shared", "protection", "audit"),
           "web", Set.of("shared", "audit"),
-          "maintenance", Set.of("shared", "identity", "mandate", "audit"));
+          "maintenance", Set.of("shared", "identity", "mandate", "audit"),
+          "retention", Set.of("shared", "audit", "identity", "mandate"));
+
+  /**
+   * Published interface of {@code mandate} for the retention run only (004 contracts/modules.md).
+   */
+  private static final String MANDATE_RETENTION = "de.vera.next.mandate.MandateRetention";
+
+  /** Published interface of {@code audit} for {@code mandate} only (004 contracts/modules.md). */
+  private static final String CHANGE_LOG_RETENTION = "de.vera.next.audit.ChangeLogRetention";
 
   /**
    * Only test data creates accounts with a start password ({@code localDev} is not on the class
@@ -196,6 +205,109 @@ class ModuleStructureTest {
     assertThatThrownBy(() -> PROVISION_ONLY_IN_TEST_DATA.check(withTests))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("AccountProvisioning.provision");
+  }
+
+  /**
+   * Only the retention module uses {@code MandateRetention}, and only {@code mandate} uses {@code
+   * ChangeLogRetention} (004 contracts/modules.md: Architekturregeln).
+   */
+  @Test
+  @DisplayName("004: Löschschnittstellen nur für den vorgesehenen Nutzer")
+  void retentionInterfacesHaveOneUser() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("de.vera.next");
+
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackages("de.vera.next.retention..", "de.vera.next.mandate..")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName(MANDATE_RETENTION)
+        .check(classes);
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackages("de.vera.next.mandate..", "de.vera.next.audit..")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName(CHANGE_LOG_RETENTION)
+        .check(classes);
+  }
+
+  /**
+   * The web part of the retention module never asks for mandates, so neither the answer nor the
+   * response time of setting a hold reveals whether a mandate exists (004 FR-011a, plan T-L6).
+   */
+  @Test
+  @DisplayName("004: Webteil des Löschmoduls greift nicht auf Mandate zu")
+  void retentionWebPartKnowsNoMandates() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("de.vera.next.retention.internal.web");
+
+    ArchRuleDefinition.noClasses()
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("de.vera.next.mandate..")
+        .allowEmptyShould(true)
+        .check(classes);
+  }
+
+  /**
+   * {@code mandate} and {@code audit} know nothing of the retention module (004
+   * contracts/modules.md).
+   */
+  @Test
+  @DisplayName("004: mandate und audit kennen das Löschmodul nicht")
+  void mandateAndAuditDoNotKnowRetention() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("de.vera.next.mandate", "de.vera.next.audit");
+
+    ArchRuleDefinition.noClasses()
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("de.vera.next.retention..")
+        .check(classes);
+  }
+
+  /**
+   * The beans of the retention run exist only in the retention process, never in the web
+   * application, which has no credentials for it (004 contracts/modules.md, research R1).
+   */
+  @Test
+  @DisplayName("004: Bausteine des Löschlaufs nur im Löschprozess")
+  void retentionRunBeansOnlyInRetentionProcess() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("de.vera.next.retention.internal.run");
+
+    ArchRuleDefinition.classes()
+        .that()
+        .areAnnotatedWith(org.springframework.stereotype.Component.class)
+        .should()
+        .beAnnotatedWith(
+            DescribedPredicate.describe(
+                "@ConditionalOnProperty(vera.retention.process)",
+                annotation ->
+                    annotation
+                            .getRawType()
+                            .isEquivalentTo(
+                                org.springframework.boot.autoconfigure.condition
+                                    .ConditionalOnProperty.class)
+                        && Arrays.asList(
+                                annotation
+                                    .as(
+                                        org.springframework.boot.autoconfigure.condition
+                                            .ConditionalOnProperty.class)
+                                    .name())
+                            .contains("vera.retention.process")))
+        .allowEmptyShould(true)
+        .check(classes);
   }
 
   /** The declared dependencies of each module match the contract. */

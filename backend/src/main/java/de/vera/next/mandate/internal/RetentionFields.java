@@ -1,0 +1,118 @@
+package de.vera.next.mandate.internal;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Classes of the fields of a mandate for retention (spec 004 FR-002, FR-003; data-model.md:
+ * Feldklassen; research R4).
+ *
+ * <p>Every field path of the content ({@link MandateContent#values()}), of the change log and every
+ * field of the stored document belongs to exactly one class; {@code RetentionFieldsTest} checks
+ * that, so a new field cannot stay unclassified (plan T-L13). The interpretation of {@code
+ * directDebit}, {@code validFrom} and the end of the contract as fields with retention duty is to
+ * be confirmed with production-readiness P-12.
+ */
+public final class RetentionFields {
+
+  /** The class of a field. */
+  public enum Kind {
+    /** Retained until 31.12. X+10, deleted from 1.1. X+11 (FR-002). */
+    MANDATORY,
+    /** Deleted from 1.1. X+4, also from the values of the change log (FR-003). */
+    NOT_MANDATORY,
+    /** Technical field of the stored document without content of the policyholder. */
+    TECHNICAL
+  }
+
+  /** Field paths of the content and of the change log with retention duty. */
+  private static final Set<String> MANDATORY =
+      Set.of(
+          "mandateNumber",
+          "policyholder.name",
+          "address.street",
+          "address.houseNumber",
+          "address.postalCode",
+          "address.city",
+          "directDebit",
+          "bankAccount.accountHolder",
+          "bankAccount.iban",
+          "validFrom",
+          "insuredSums.harvestValue",
+          "insuredSums.deadStock",
+          "insuredSums.deadStockCommercial",
+          "insuredSums.deadStockSingleItems",
+          "insuredSums.livestock",
+          "insuredSums.householdContents",
+          "insuredSums.precautionaryCover",
+          "insuredSums.fireBrigadeCosts",
+          "insuredSums.clearanceAndSalvageCosts",
+          "totalSumNew",
+          "totalSumPrevious",
+          "status",
+          "termination",
+          "termination.kind",
+          "termination.endsOn",
+          "termination.receivedOn",
+          "receivedOn");
+
+  /** Field paths of the content, of the document and of the change log without retention duty. */
+  private static final Set<String> NOT_MANDATORY =
+      Set.of(
+          "policyholder.contact.phone",
+          "policyholder.contact.mobile",
+          "policyholder.contact.email",
+          "memberSince",
+          "publicNote",
+          "internalNote",
+          "vatDeductible",
+          "documentsHandedOverOn");
+
+  /** Technical fields of the stored document. */
+  private static final Set<String> TECHNICAL =
+      Set.of(
+          "id",
+          "ownerId",
+          "dataKey",
+          "version",
+          "creationRequestId",
+          "createdAt",
+          "updatedAt",
+          "content",
+          "deletedAt",
+          "retention",
+          "erased");
+
+  private static final Map<String, Kind> BY_FIELD =
+      Stream.of(
+              MANDATORY.stream().map(field -> Map.entry(field, Kind.MANDATORY)),
+              NOT_MANDATORY.stream().map(field -> Map.entry(field, Kind.NOT_MANDATORY)),
+              TECHNICAL.stream().map(field -> Map.entry(field, Kind.TECHNICAL)))
+          .flatMap(entries -> entries)
+          .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+
+  /** Not instantiable. */
+  private RetentionFields() {}
+
+  /**
+   * Returns the class of a field path.
+   *
+   * @param field the field path, for example {@code policyholder.contact.email}
+   * @return the class, or empty for an unknown field
+   */
+  public static Optional<Kind> of(String field) {
+    return Optional.ofNullable(BY_FIELD.get(field));
+  }
+
+  /**
+   * Returns the field paths without retention duty, as used in content and change log.
+   *
+   * @return the field paths deleted from 1.1. X+4
+   */
+  public static Set<String> notMandatory() {
+    return NOT_MANDATORY;
+  }
+}
