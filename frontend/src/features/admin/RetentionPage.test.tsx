@@ -40,6 +40,9 @@ const LIFTING = {
   liftEffectiveAt: '2041-02-08T09:00:00Z',
 };
 
+/** A restore without confirmation. */
+const RESTORE = { startedAt: '2041-03-01T07:00:00Z' };
+
 /**
  * Answers of the server.
  *
@@ -288,5 +291,70 @@ describe('RetentionPage', () => {
     expect(requests.map((r) => r.call)).toContain(
       'DELETE /api/admin/retention/holds/INSTANCE/lift',
     );
+  });
+
+  it('zeigt die Wiederherstellung und bestätigt die Löschsperren nach erneuter Anmeldung', async () => {
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z', { holds: [], restore: RESTORE }),
+      'POST /api/admin/retention/restore/confirmation': {
+        status: 200,
+        body: { ...RESTORE, holdsConfirmedAt: '2041-03-02T08:00:00Z', holdsConfirmedBy: 'admin.a' },
+      },
+    });
+
+    await renderPage(<RetentionPage />, 'Aufbewahrung');
+
+    expect(
+      await screen.findByText(/Die Datenbank wurde aus einer Sicherung wiederhergestellt/),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: /Aufbewahrung.*Aktion erforderlich/ })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Löschsperren sind aktuell' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /Bestätigt am .* von admin\.a\. Der nächste Löschlauf führt die fälligen Löschungen aus\./,
+    );
+    expect(requests.map((r) => r.call)).toContain('POST /api/admin/retention/restore/confirmation');
+  });
+
+  it('verlangt vor der Bestätigung die erneute Anmeldung', async () => {
+    stubServer(server(null, { holds: [], restore: RESTORE }));
+
+    await renderPage(<RetentionPage />, 'Aufbewahrung');
+
+    expect(await screen.findByRole('button', { name: 'Löschsperren sind aktuell' })).toBeDisabled();
+  });
+
+  it('zeigt eine erteilte Bestätigung ohne Schaltfläche', async () => {
+    stubServer(
+      server(null, {
+        holds: [],
+        restore: {
+          ...RESTORE,
+          holdsConfirmedAt: '2041-03-02T08:00:00Z',
+          holdsConfirmedBy: 'admin.b',
+        },
+      }),
+    );
+
+    await renderPage(<RetentionPage />, 'Aufbewahrung');
+
+    expect(await screen.findByText(/Bestätigt am .* von admin\.b\./)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Löschsperren sind aktuell' })).toBeNull();
+    expect(screen.queryByText(/Aktion erforderlich/)).toBeNull();
+  });
+
+  it('meldet eine schon erteilte Bestätigung', async () => {
+    stubServer({
+      ...server('2099-01-01T09:05:00Z', { holds: [], restore: RESTORE }),
+      'POST /api/admin/retention/restore/confirmation': {
+        status: 409,
+        body: { status: 409, code: 'ALREADY_CONFIRMED' },
+      },
+    });
+
+    await renderPage(<RetentionPage />, 'Aufbewahrung');
+    await userEvent.click(await screen.findByRole('button', { name: 'Löschsperren sind aktuell' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/bereits bestätigt/);
   });
 });

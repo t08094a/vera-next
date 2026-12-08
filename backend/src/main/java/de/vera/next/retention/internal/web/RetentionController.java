@@ -56,6 +56,17 @@ class RetentionController {
   }
 
   /**
+   * {@code confirmRestoreHolds}: confirms after a restore that the holds are current (FR-016).
+   *
+   * @param request the request
+   * @return 200 with the state, or a problem
+   */
+  @PostMapping("/restore/confirmation")
+  ResponseEntity<?> confirmHolds(HttpServletRequest request) {
+    return administration.confirmHolds(request);
+  }
+
+  /**
    * {@code setDeletionHold}: sets a hold for the instance or a mandate number (FR-011, FR-011a).
    *
    * @param input the body

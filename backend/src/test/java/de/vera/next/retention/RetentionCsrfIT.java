@@ -42,7 +42,8 @@ class RetentionCsrfIT extends RetentionWebTest {
                 .content(JSON.writeValueAsString(mandateHold(12345))),
             post(HOLDS + "/M-12345/lift"),
             delete(HOLDS + "/INSTANCE/lift"),
-            post("/api/admin/retention/approvals/" + UUID.randomUUID()))) {
+            post("/api/admin/retention/approvals/" + UUID.randomUUID()),
+            post("/api/admin/retention/restore/confirmation"))) {
       int without = admin.browser().perform(request).getResponse().getStatus();
       int wrong =
           admin

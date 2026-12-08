@@ -393,6 +393,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/api/admin/retention/approvals/" + SOME_ID,
               null,
+              ADMINS),
+          new Operation(
+              "confirmRestoreHolds",
+              HttpMethod.POST,
+              "/api/admin/retention/restore/confirmation",
+              null,
               ADMINS));
 
   /**

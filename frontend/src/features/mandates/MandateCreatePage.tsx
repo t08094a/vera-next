@@ -9,9 +9,11 @@ import { Link, useNavigate } from 'react-router';
 import { ApiProblem, apiRequest, type FieldError } from '../../shared/api/client';
 import { MandateForm } from './MandateForm';
 import type { Mandate, MandateInput } from './mandateFormValues';
+import { RESTORE_PROBLEMS } from './restoreProblem';
 
 /** Messages of the conflicts and limits of `createMandate`. */
 const PROBLEMS: Readonly<Record<string, string>> = {
+  ...RESTORE_PROBLEMS,
   USAGE_LIMIT_EXCEEDED:
     'Heute wurden bereits 10 Mandate angelegt. Weitere Anlagen sind ab morgen möglich.',
   MANDATE_NUMBERS_EXHAUSTED:

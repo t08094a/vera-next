@@ -12,6 +12,7 @@ import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/clie
 import type { components } from '../../shared/api/schema';
 import { formatDate } from '../../shared/format/date';
 import { statusText, type MandateStatus } from './mandateStatus';
+import { RESTORE_PROBLEMS } from './restoreProblem';
 
 /** A page of the list as the API returns it. */
 type MandatePage = components['schemas']['MandatePage'];
@@ -28,6 +29,7 @@ const PAGE_SIZE = 50;
 
 /** Messages of failed loads. */
 const LOAD_PROBLEMS: Readonly<Record<string, string>> = {
+  ...RESTORE_PROBLEMS,
   USAGE_LIMIT_EXCEEDED:
     'Zu viele Abrufe in kurzer Zeit. Bitte in einigen Minuten erneut versuchen.',
 };

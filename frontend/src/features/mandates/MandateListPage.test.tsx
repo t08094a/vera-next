@@ -190,4 +190,20 @@ describe('MandateListPage', () => {
     });
     expect(screen.queryByRole('table')).toBeNull();
   });
+
+  it('meldet gesperrte Mandate während einer Wiederherstellung', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      [ACTIVE]: { status: 503, body: { status: 503, code: 'RESTORE_IN_PROGRESS' } },
+    });
+
+    await renderPage(<MandateListPage />, 'Meine Mandate');
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Die Mandate sind wegen Wartungsarbeiten vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.',
+      );
+    });
+    expect(screen.queryByRole('table')).toBeNull();
+  });
 });

@@ -16,6 +16,7 @@ import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { adminProblemText, needsRenewal } from './problems';
 import {
   approveRetentionRun,
+  confirmRestoreHolds,
   getRetentionOverview,
   requestHoldLift,
   revokeHoldLift,
@@ -23,11 +24,15 @@ import {
   type Approval,
   type Hold,
   type HoldInput,
+  type RestoreState,
   type RetentionOverview,
 } from './retentionApi';
 
 /** Messages of this page that replace the general ones. */
 const PROBLEMS: Readonly<Record<string, string>> = {
+  ALREADY_CONFIRMED: 'Die Löschsperren wurden bereits bestätigt. Die Seite wurde neu geladen.',
+  NO_RESTORE_IN_PROGRESS:
+    'Es läuft keine Wiederherstellung mehr; die fälligen Löschungen sind ausgeführt. Die Seite wurde neu geladen.',
   APPROVAL_NOT_PENDING:
     'Diese Freigabe ist nicht mehr offen, zum Beispiel weil ein neuer Löschlauf andere Zahlen ermittelt hat. Die Seite wurde neu geladen.',
   HOLD_EXISTS: 'Für diesen Umfang besteht bereits eine Löschsperre.',
@@ -148,6 +153,20 @@ export function RetentionPage(): React.JSX.Element {
     setReloads((count) => count + 1);
   }
 
+  /** Confirms after a restore that the holds are current. */
+  async function confirmHolds(): Promise<void> {
+    setMessage(undefined);
+    try {
+      const confirmed = await confirmRestoreHolds();
+      setMessage(
+        `${confirmedText(confirmed)} Der nächste Löschlauf führt die fälligen Löschungen aus.`,
+      );
+    } catch (error: unknown) {
+      failed(error);
+    }
+    setReloads((count) => count + 1);
+  }
+
   /** Carries out the confirmed lifting or revocation. */
   async function changeHold(): Promise<void> {
     const target = holdAction;
@@ -198,6 +217,7 @@ export function RetentionPage(): React.JSX.Element {
   }
 
   const approval = overview?.approval;
+  const restore = overview?.restore;
 
   return (
     <section>
@@ -207,7 +227,7 @@ export function RetentionPage(): React.JSX.Element {
       <Renewal
         renewal={renewal}
         until={until}
-        purpose="Vor der Freigabe einer Löschung und vor dem Setzen oder Aufheben einer Löschsperre bitte erneut mit Passwort und Passkey anmelden."
+        purpose="Vor der Freigabe einer Löschung, vor dem Setzen oder Aufheben einer Löschsperre und vor der Bestätigung nach einer Wiederherstellung bitte erneut mit Passwort und Passkey anmelden."
         onPassword={() => {
           setRenewal('password');
         }}
@@ -216,6 +236,9 @@ export function RetentionPage(): React.JSX.Element {
           await refresh();
         }}
       />
+      {restore !== undefined && (
+        <RestoreSection restore={restore} renewed={renewed} onConfirm={() => void confirmHolds()} />
+      )}
       {approval !== undefined && (
         <ApprovalSection
           approval={approval}
@@ -273,6 +296,56 @@ export function RetentionPage(): React.JSX.Element {
             setHoldAction(undefined);
           }}
         />
+      )}
+    </section>
+  );
+}
+
+/**
+ * The text of a given confirmation.
+ *
+ * @param restore the state with the confirmation
+ * @returns „Bestätigt am … von ….“
+ */
+function confirmedText(restore: RestoreState): string {
+  return `Bestätigt am ${formatDateTime(restore.holdsConfirmedAt ?? new Date().toISOString())} von ${
+    restore.holdsConfirmedBy ?? ''
+  }.`;
+}
+
+/**
+ * The section „Wiederherstellung“ (004 contracts/ui.md; FR-016): until the holds are confirmed
+ * and the due deletions are done, trusted persons cannot open mandates.
+ *
+ * @param props the properties
+ * @param props.restore the state after the restore
+ * @param props.renewed whether the renewed login is valid
+ * @param props.onConfirm called to confirm the holds
+ * @returns the section
+ */
+function RestoreSection({
+  restore,
+  renewed,
+  onConfirm,
+}: {
+  readonly restore: RestoreState;
+  readonly renewed: boolean;
+  readonly onConfirm: () => void;
+}): React.JSX.Element {
+  return (
+    <section aria-labelledby="wiederherstellung">
+      <h2 id="wiederherstellung">Wiederherstellung</h2>
+      <p>
+        Die Datenbank wurde aus einer Sicherung wiederhergestellt. Bis die fälligen Löschungen
+        ausgeführt sind, können Vertrauenspersonen keine Mandate öffnen. Prüfen Sie die Löschsperren
+        unten und setzen Sie fehlende neu, die nach dem Sicherungszeitpunkt gesetzt worden waren.
+      </p>
+      {restore.holdsConfirmedAt === undefined ? (
+        <button type="button" disabled={!renewed} onClick={onConfirm}>
+          Löschsperren sind aktuell
+        </button>
+      ) : (
+        <p>{confirmedText(restore)} Der nächste Löschlauf führt die fälligen Löschungen aus.</p>
       )}
     </section>
   );

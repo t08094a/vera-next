@@ -13,6 +13,9 @@ export type Hold = components['schemas']['Hold'];
 /** An approval of a retention run, with counts only (Approval). */
 export type Approval = components['schemas']['Approval'];
 
+/** The state after a restore of the database (RestoreState). */
+export type RestoreState = components['schemas']['RestoreState'];
+
 /** Body of a new deletion hold (HoldInput). */
 export type HoldInput = components['schemas']['HoldInput'];
 
@@ -33,6 +36,15 @@ export function getRetentionOverview(): Promise<RetentionOverview> {
  */
 export function approveRetentionRun(id: string): Promise<Approval> {
   return apiRequest<Approval>('POST', `/api/admin/retention/approvals/${encodeURIComponent(id)}`);
+}
+
+/**
+ * Confirms after a restore that the deletion holds are current (FR-016); needs a renewed login.
+ *
+ * @returns the state with the confirmation
+ */
+export function confirmRestoreHolds(): Promise<RestoreState> {
+  return apiRequest<RestoreState>('POST', '/api/admin/retention/restore/confirmation');
 }
 
 /**

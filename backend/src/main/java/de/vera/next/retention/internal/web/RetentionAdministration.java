@@ -6,6 +6,7 @@ import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.RecentReauthentication;
 import de.vera.next.retention.internal.HoldGuard;
+import de.vera.next.retention.internal.RestoreState;
 import de.vera.next.retention.internal.RetentionCollections;
 import de.vera.next.retention.internal.RetentionEvents;
 import de.vera.next.shared.ResourceNotAccessibleException;
@@ -45,6 +46,7 @@ class RetentionAdministration {
 
   private final MongoTemplate mongo;
   private final HoldGuard guard;
+  private final RestoreState restoreState;
   private final RetentionEvents events;
   private final RecentReauthentication reauthentication;
   private final TransactionTemplate transactions;
@@ -55,6 +57,7 @@ class RetentionAdministration {
    *
    * @param mongo database access
    * @param guard the guard
+   * @param restoreState the state after a restore
    * @param events the security events
    * @param reauthentication the check of the renewed login
    * @param transactionManager the MongoDB transaction manager
@@ -63,12 +66,14 @@ class RetentionAdministration {
   RetentionAdministration(
       MongoTemplate mongo,
       HoldGuard guard,
+      RestoreState restoreState,
       RetentionEvents events,
       RecentReauthentication reauthentication,
       PlatformTransactionManager transactionManager,
       Clock clock) {
     this.mongo = mongo;
     this.guard = guard;
+    this.restoreState = restoreState;
     this.events = events;
     this.reauthentication = reauthentication;
     this.transactions = new TransactionTemplate(transactionManager);
@@ -158,6 +163,40 @@ class RetentionAdministration {
       throw new StateConflictException("APPROVAL_NOT_PENDING");
     }
     return ResponseEntity.ok(Views.approval(approved));
+  }
+
+  /**
+   * Confirms after a restore that the holds are current (FR-016): renewed login, once per restore,
+   * in one transaction with the guard and the event. Writes only the fields of the confirmation.
+   *
+   * @param request the request
+   * @return 200 with the state, or a problem
+   */
+  ResponseEntity<?> confirmHolds(HttpServletRequest request) {
+    Administrator admin = Administrator.current();
+    if (!reauthentication.bothFactorsWithin5Minutes(request)) {
+      rejected(admin, "CONFIRM_HOLDS", "REAUTHENTICATION_REQUIRED");
+      return RetentionProblems.answer(HttpStatus.FORBIDDEN, "REAUTHENTICATION_REQUIRED");
+    }
+    Instant now = clock.instant();
+    Document confirmed =
+        transactions.execute(status -> {
+          Document changed = restoreState.confirm(admin.id(), admin.name(), now);
+          if (changed == null) {
+            return null;
+          }
+          guard.touch();
+          events.userInTransaction(
+              SecurityEventType.RETENTION_HOLDS_CONFIRMED, admin.id(), Map.of());
+          return changed;
+        });
+    if (confirmed == null) {
+      String reason =
+          restoreState.current() == null ? "NO_RESTORE_IN_PROGRESS" : "ALREADY_CONFIRMED";
+      rejected(admin, "CONFIRM_HOLDS", reason);
+      throw new StateConflictException(reason);
+    }
+    return ResponseEntity.ok(Views.restore(confirmed));
   }
 
   /**

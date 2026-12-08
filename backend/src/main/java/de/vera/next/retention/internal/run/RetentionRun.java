@@ -6,6 +6,7 @@ import de.vera.next.mandate.DueMandate;
 import de.vera.next.mandate.DueRule;
 import de.vera.next.mandate.MandateRetention;
 import de.vera.next.retention.internal.HoldGuard;
+import de.vera.next.retention.internal.RestoreState;
 import de.vera.next.retention.internal.RetentionCommand;
 import de.vera.next.retention.internal.RetentionEvents;
 import de.vera.next.shared.TransactionRetries;
@@ -37,6 +38,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  * for the first run and for more than 100 mandates, and executes each due rule in its own
  * transaction together with the guard, a fresh check of the holds and the deletion record. A
  * failure leaves the work done so far; the next run continues.
+ *
+ * <p>After a restore and until an administrator has confirmed the holds, the run executes only
+ * restrictions: no deletion, no lifting of a hold and no expiry of deletion records (FR-016,
+ * research R12). After the confirmation it catches up and ends the restore as soon as no due
+ * deletion without hold is left.
  */
 @Component
 @ConditionalOnProperty(name = RetentionCommand.PROCESS, havingValue = "true")
@@ -64,6 +70,7 @@ class RetentionRun {
   private final RetentionApprovals approvals;
   private final Observations observations;
   private final HoldLifts lifts;
+  private final RestoreState restoreState;
   private final RunRecorder recorder;
   private final RetentionEvents events;
   private final TransactionTemplate transactions;
@@ -80,6 +87,7 @@ class RetentionRun {
    * @param approvals the approvals
    * @param observations what only the run knows
    * @param lifts the liftings of holds
+   * @param restoreState the state after a restore
    * @param recorder the records of the runs
    * @param events the security events
    * @param transactionManager the MongoDB transaction manager
@@ -95,6 +103,7 @@ class RetentionRun {
       RetentionApprovals approvals,
       Observations observations,
       HoldLifts lifts,
+      RestoreState restoreState,
       RunRecorder recorder,
       RetentionEvents events,
       PlatformTransactionManager transactionManager,
@@ -107,6 +116,7 @@ class RetentionRun {
     this.approvals = approvals;
     this.observations = observations;
     this.lifts = lifts;
+    this.restoreState = restoreState;
     this.recorder = recorder;
     this.events = events;
     this.transactions = new TransactionTemplate(transactionManager);
@@ -131,14 +141,27 @@ class RetentionRun {
         observations.restrictionEnabled(started);
         events.system(SecurityEventType.RETENTION_RESTRICTION_ENABLED, Map.of());
       }
-      tally.holdsLifted = lifts.apply(started);
-      outcome = processMandates(today, started, tally);
-      tally.recordsExpired =
-          Objects.requireNonNull(
-              inTransaction(() -> {
-                guard.touch();
-                return records.expire(today, guard.heldScope());
-              }));
+      RestoreState.Restore restore = restoreState.current();
+      boolean suspended = restore != null && !restore.confirmed();
+      if (!suspended) {
+        tally.holdsLifted = lifts.apply(started);
+      }
+      outcome = processMandates(today, started, tally, suspended);
+      if (suspended) {
+        if (outcome == RunResult.Outcome.SUCCEEDED) {
+          outcome = RunResult.Outcome.WAITING_FOR_HOLD_CONFIRMATION;
+        }
+      } else {
+        tally.recordsExpired =
+            Objects.requireNonNull(
+                inTransaction(() -> {
+                  guard.touch();
+                  return records.expire(today, guard.heldScope());
+                }));
+        if (restore != null && outcome == RunResult.Outcome.SUCCEEDED && caughtUp(today)) {
+          completeRestore(restore);
+        }
+      }
       approvals.removeOld(started);
     } catch (RuntimeException failure) {
       outcome = RunResult.Outcome.FAILED;
@@ -160,10 +183,15 @@ class RetentionRun {
    * @param today today in Europe/Berlin
    * @param now the start of the run
    * @param tally the counts
+   * @param suspended whether deletions wait for the confirmation of the holds after a restore
    * @return the outcome
    */
-  private RunResult.Outcome processMandates(LocalDate today, Instant now, Tally tally) {
+  private RunResult.Outcome processMandates(
+      LocalDate today, Instant now, Tally tally, boolean suspended) {
     List<DueMandate> due = mandates.findDue(today, restrictionEnabled);
+    if (suspended) {
+      due = due.stream().filter(m -> m.rule() == DueRule.RESTRICT).toList();
+    }
     if (!restrictionEnabled) {
       tally.pendingRestrictions =
           (int)
@@ -205,6 +233,34 @@ class RetentionRun {
     }
     executeAll(unheld, tally);
     return RunResult.Outcome.SUCCEEDED;
+  }
+
+  /**
+   * Tells whether no due rule is left that the run could execute: everything left is a deletion
+   * under a hold (research R12).
+   *
+   * @param today today in Europe/Berlin
+   * @return whether the run has caught up
+   */
+  private boolean caughtUp(LocalDate today) {
+    HoldGuard.HeldScope held = Objects.requireNonNull(inTransaction(guard::heldScope));
+    return mandates.findDue(today, restrictionEnabled).stream()
+        .allMatch(m -> m.rule() != DueRule.RESTRICT && held.holds(m.mandateNumber()));
+  }
+
+  /**
+   * Ends the restore with its event in one transaction, unless a new restore began meanwhile.
+   *
+   * @param restore the restore the run has caught up with
+   */
+  private void completeRestore(RestoreState.Restore restore) {
+    inTransaction(() -> {
+      guard.touch();
+      if (restoreState.complete(restore.startedAt())) {
+        events.systemInTransaction(SecurityEventType.RETENTION_RESTORE_COMPLETED, Map.of());
+      }
+      return Boolean.TRUE;
+    });
   }
 
   /**
