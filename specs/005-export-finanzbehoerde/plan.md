@@ -87,7 +87,7 @@ in Logs, Ereignissen, Fehlern oder Dateinamen.
 | T-E6 | Passwort in Log, Ereignis, Cache oder Browser-Speicher | nur in der Antwort von `POST`, `no-store`, nur im Zustand der Seite | `ExportMarkerLeakIT`, Frontend-Test |
 | T-E7 | Andere Person lädt einen fremden Export | Prüfung der auslösenden Person; fremd, unbekannt, abgelaufen gleich 404 | `ExportAccessIT` |
 | T-E8 | Export enthält zu viel (nicht pflichtige Angaben, Zuständigkeit, gelöschte Daten) | Feldwahl in `mandate` nach `RetentionFields`; Grabsteine ausgeschlossen (R6) | `MandateExportIT`, `ExportContentIT` |
-| T-E9 | Last oder Missbrauch durch viele Exporte | ein laufender Export, 10 je Tag, Pausen (R9, R10) | `ExportConcurrencyIT`, Leistungstest |
+| T-E9 | Last oder Missbrauch durch viele Exporte | ein laufender Export, 10 je Tag, Pausen (R9, R10) | `ExportRequestIT`, Leistungstest |
 | T-E10 | Pfadmanipulation beim Download | Pfad nur aus UUID; Prüfung des Formats | `ExportAccessIT.pathOnlyFromId` |
 | T-E11 | CSRF auf Export oder Rollenänderung | CSRF-Token, `SameSite=Strict` wie 001 | `ExportCsrfIT` |
 | T-E12 | Export während einer Wiederherstellung enthält fällige Daten | `RestoreFilter` sperrt `/api/exports/**` (R9) | `RestoreIT` erweitert |
