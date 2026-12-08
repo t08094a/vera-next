@@ -13,6 +13,9 @@ export type Hold = components['schemas']['Hold'];
 /** An approval of a retention run, with counts only (Approval). */
 export type Approval = components['schemas']['Approval'];
 
+/** Body of a new deletion hold (HoldInput). */
+export type HoldInput = components['schemas']['HoldInput'];
+
 /**
  * Loads the overview of the retention administration.
  *
@@ -30,6 +33,37 @@ export function getRetentionOverview(): Promise<RetentionOverview> {
  */
 export function approveRetentionRun(id: string): Promise<Approval> {
   return apiRequest<Approval>('POST', `/api/admin/retention/approvals/${encodeURIComponent(id)}`);
+}
+
+/**
+ * Sets a deletion hold (FR-011); needs a renewed login. The answer is the same whether or not a
+ * mandate with the number exists (FR-011a).
+ *
+ * @param input scope, number, reason and note
+ * @returns the hold
+ */
+export function setDeletionHold(input: HoldInput): Promise<Hold> {
+  return apiRequest<Hold>('POST', '/api/admin/retention/holds', input);
+}
+
+/**
+ * Requests the lifting of a hold; it takes effect at the earliest after 7 days.
+ *
+ * @param id `INSTANCE` or `M-<number>`
+ * @returns the hold
+ */
+export function requestHoldLift(id: string): Promise<Hold> {
+  return apiRequest<Hold>('POST', `/api/admin/retention/holds/${encodeURIComponent(id)}/lift`);
+}
+
+/**
+ * Revokes a requested lifting; the hold stays.
+ *
+ * @param id `INSTANCE` or `M-<number>`
+ * @returns the hold
+ */
+export function revokeHoldLift(id: string): Promise<Hold> {
+  return apiRequest<Hold>('DELETE', `/api/admin/retention/holds/${encodeURIComponent(id)}/lift`);
 }
 
 /**
