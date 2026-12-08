@@ -138,6 +138,40 @@ class RetentionRunIT extends RetentionProcessTest {
     assertThat(find("retention_observations", "run")).containsKey("firstApprovalAt");
   }
 
+  /**
+   * An approval covers a mandate only with the rule it showed: if the mandate is due for a further
+   * rule when the run comes, the approval does not erase it (code review of feature 004).
+   */
+  @Test
+  @DisplayName("Freigabe gilt nur für die angezeigte Regel; neue Fälligkeit braucht neue Freigabe")
+  void approvalCoversShownRuleOnly() {
+    archived("m-1", 10001, "2029-06-30");
+    at(LocalDateTime.of(2039, 12, 31, 2, 30));
+    assertThat(run.execute().outcome()).isEqualTo(RunResult.Outcome.WAITING_FOR_APPROVAL);
+    Document approval = approvals().getFirst();
+    assertThat(approval.get("counts", Document.class))
+        .containsEntry("reduce", 1)
+        .containsEntry("erase", 0);
+    approve(approval.getString("_id"));
+
+    at(LocalDateTime.of(2040, 1, 2, 2, 30));
+    RunResult result = run.execute();
+
+    assertThat(result.outcome()).isEqualTo(RunResult.Outcome.WAITING_FOR_APPROVAL);
+    assertThat(result.erased()).isZero();
+    assertThat(find("mandates", "m-1")).containsKey("content").doesNotContainKey("erased");
+    assertThat(find("retention_approvals", approval.getString("_id")))
+        .containsEntry("status", "SUPERSEDED");
+    assertThat(approvals())
+        .filteredOn(a -> "PENDING".equals(a.getString("status")))
+        .singleElement()
+        .satisfies(a ->
+            assertThat(a.get("counts", Document.class))
+                .containsEntry("erase", 1)
+                .containsEntry("reduce", 0));
+    assertThat(find("retention_observations", "run")).isNull();
+  }
+
   /** FR-005a: more than 100 due mandates wait again for an approval. */
   @Test
   @DisplayName("mehr als 100 fällige Mandate warten auf Freigabe, 100 nicht")

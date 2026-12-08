@@ -10,17 +10,28 @@ import { getRetentionOverview, needsAttention } from './retentionApi';
  * Links to the pages of the administration. „Aufbewahrung“ carries a mark with text for screen
  * readers when an approval, a confirmation after a restore or a requested lifting waits.
  *
+ * @param props the properties
+ * @param props.attention the state from the page „Aufbewahrung“, which knows it after each of its
+ *     actions; without it the navigation loads the overview itself
  * @returns the navigation
  */
-export function AdminNav(): React.JSX.Element {
-  const [attention, setAttention] = useState(false);
+export function AdminNav({
+  attention: known,
+}: {
+  readonly attention?: boolean | undefined;
+}): React.JSX.Element {
+  const [loaded, setLoaded] = useState(false);
+  const attention = known ?? loaded;
 
   useEffect(() => {
+    if (known !== undefined) {
+      return undefined;
+    }
     let active = true;
     getRetentionOverview().then(
       (overview) => {
         if (active) {
-          setAttention(needsAttention(overview));
+          setLoaded(needsAttention(overview));
         }
       },
       () => {
@@ -30,7 +41,7 @@ export function AdminNav(): React.JSX.Element {
     return () => {
       active = false;
     };
-  }, []);
+  }, [known]);
 
   return (
     <nav aria-label="Verwaltung" className="admin-nav">

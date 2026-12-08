@@ -18,6 +18,7 @@ import {
   approveRetentionRun,
   confirmRestoreHolds,
   getRetentionOverview,
+  needsAttention,
   requestHoldLift,
   revokeHoldLift,
   setDeletionHold,
@@ -221,7 +222,7 @@ export function RetentionPage(): React.JSX.Element {
 
   return (
     <section>
-      <AdminNav />
+      <AdminNav attention={overview === undefined ? undefined : needsAttention(overview)} />
       <h1>Aufbewahrung</h1>
       {message !== undefined && <p role="status">{message}</p>}
       <Renewal

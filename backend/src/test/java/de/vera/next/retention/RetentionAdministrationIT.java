@@ -63,7 +63,7 @@ class RetentionAdministrationIT extends IdentityIntegrationTest {
     assertThat(approval.path("id").asString()).isEqualTo(id);
     assertThat(approval.path("firstRun").asBoolean()).isTrue();
     assertThat(approval.path("counts").path("mandates").asInt()).isEqualTo(2);
-    assertThat(approval.has("mandateIds")).isFalse();
+    assertThat(approval.has("items")).isFalse();
     assertThat(overview.toString()).doesNotContain("m-secret");
 
     MvcResult withoutRenewal = approve(id);
@@ -133,6 +133,79 @@ class RetentionAdministrationIT extends IdentityIntegrationTest {
   }
 
   /**
+   * Several instances of the web application check at the same minute; the missed run is still
+   * reported once (code review of feature 004).
+   *
+   * @throws Exception if a check fails
+   */
+  @Test
+  @DisplayName("ausgebliebener Lauf: gleichzeitige Prüfungen melden nur einmal")
+  void missedRunReportedOnceByConcurrentChecks() throws Exception {
+    try (var client = MongoTestSupport.openAdministratorClient()) {
+      client
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("retention_runs")
+          .insertOne(run(clock.instant().minus(Duration.ofHours(40))));
+    }
+    monitor.check();
+    try (var client = MongoTestSupport.openAdministratorClient()) {
+      client
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("retention_state")
+          .updateOne(
+              new Document("_id", "state"),
+              new Document("$unset", new Document("lastMissedReportOn", "")));
+      client
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("security_events")
+          .deleteMany(new Document("type", "RETENTION_RUN_MISSED"));
+    }
+    int instances = 8;
+    java.util.concurrent.CyclicBarrier start = new java.util.concurrent.CyclicBarrier(instances);
+    java.util.concurrent.ExecutorService pool =
+        java.util.concurrent.Executors.newFixedThreadPool(instances);
+    try {
+      List<java.util.concurrent.Future<Boolean>> results = new java.util.ArrayList<>();
+      for (int i = 0; i < instances; i++) {
+        results.add(
+            pool.submit(() -> {
+              start.await();
+              return monitor.check();
+            }));
+      }
+      long reported = 0;
+      for (java.util.concurrent.Future<Boolean> result : results) {
+        reported += result.get() ? 1 : 0;
+      }
+      assertThat(reported).isEqualTo(1);
+    } finally {
+      pool.shutdownNow();
+    }
+    assertThat(events("RETENTION_RUN_MISSED")).isEqualTo(1);
+  }
+
+  /**
+   * After {@code restored} on a database without monitoring state, the check still works and starts
+   * its watch then.
+   */
+  @Test
+  @DisplayName("Überwachung startet auch nach restored ohne bisherigen Zustand")
+  void monitorAfterRestoredWithoutState() {
+    try (var client = MongoTestSupport.openAdministratorClient()) {
+      client
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("retention_state")
+          .insertOne(
+              new Document("_id", "state")
+                  .append("restore", new Document("startedAt", Date.from(clock.instant()))));
+    }
+
+    assertThat(monitor.check()).isFalse();
+    clock.advance(Duration.ofHours(37));
+    assertThat(monitor.check()).isTrue();
+  }
+
+  /**
    * Stores an open approval as the run does.
    *
    * @param id the approval
@@ -153,7 +226,7 @@ class RetentionAdministrationIT extends IdentityIntegrationTest {
                           .append("restrict", 0)
                           .append("erase", 1)
                           .append("eraseResidue", 1))
-                  .append("mandateIds", List.of("m-secret-1", "m-secret-2"))
+                  .append("items", List.of("ERASE:m-secret-1", "ERASE_RESIDUE:m-secret-2"))
                   .append("firstRun", true));
     }
   }
