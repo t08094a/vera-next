@@ -6,6 +6,7 @@ import { ApiProblem, apiRequest } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
 import type { Mandate } from './mandateFormValues';
 import type { TerminationKind } from './mandateStatus';
+import { RESTORE_PROBLEMS } from './restoreProblem';
 
 /** Answer of the preview. */
 export type TerminationPreview = components['schemas']['TerminationPreview'];
@@ -18,6 +19,7 @@ export interface TerminationDates {
 
 /** Messages of field errors and conflicts. */
 const MESSAGES: Readonly<Record<string, string>> = {
+  ...RESTORE_PROBLEMS,
   'receivedOn:DATE_RANGE':
     'Das Eingangsdatum darf nicht in der Zukunft und nicht vor dem 1.1. des Vorjahres liegen.',
   'receivedOn:REQUIRED': 'Bitte das Eingangsdatum angeben.',

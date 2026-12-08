@@ -16,9 +16,11 @@ import {
 } from '../../shared/api/client';
 import { MandateForm } from './MandateForm';
 import { fromInput, type Mandate, type MandateInput } from './mandateFormValues';
+import { RESTORE_PROBLEMS } from './restoreProblem';
 
 /** Messages of failed loads and saves. */
 const PROBLEMS: Readonly<Record<string, string>> = {
+  ...RESTORE_PROBLEMS,
   NOT_FOUND: 'Dieses Mandat gibt es nicht oder es gehört nicht zu Ihren Mandaten.',
   ARCHIVED: 'Dieses Mandat ist archiviert und kann nicht mehr geändert werden.',
   USAGE_LIMIT_EXCEEDED:
