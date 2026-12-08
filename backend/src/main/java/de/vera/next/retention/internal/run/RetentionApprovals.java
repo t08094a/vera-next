@@ -27,7 +27,8 @@ import org.springframework.stereotype.Component;
 /**
  * Approvals of retention runs, the side of the run (spec 004 FR-005a; data-model.md:
  * retention_approvals; research R11): requests an approval with counts only, executes exactly the
- * approved mandates and marks the approval executed after a successful run.
+ * approved mandates with the rule shown in the approval and marks the approval executed after a
+ * successful run. A mandate due for another rule by then needs a new approval.
  */
 @Component
 @ConditionalOnProperty(name = RetentionCommand.PROCESS, havingValue = "true")
@@ -61,8 +62,7 @@ class RetentionApprovals {
     if (approval == null) {
       return null;
     }
-    return new Approved(
-        approval.getString("_id"), Set.copyOf(approval.getList("mandateIds", String.class)));
+    return new Approved(approval.getString("_id"), items(approval));
   }
 
   /**
@@ -78,6 +78,19 @@ class RetentionApprovals {
   }
 
   /**
+   * Marks an approval as superseded because none of its mandates is due with the approved rule any
+   * more; the run asks for a new one.
+   *
+   * @param id the approval
+   */
+  void superseded(String id) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(id).and("status").is("APPROVED")),
+        new Update().set("status", "SUPERSEDED"),
+        RetentionCollections.APPROVALS);
+  }
+
+  /**
    * Requests an approval for the due mandates. An open approval for exactly the same mandates
    * stays; any other open one is superseded.
    *
@@ -87,15 +100,15 @@ class RetentionApprovals {
    * @return the counts, and whether a new approval was created
    */
   Request request(List<DueMandate> due, boolean firstRun, Instant now) {
-    Set<String> ids =
-        due.stream().map(DueMandate::mandateId).collect(Collectors.toCollection(TreeSet::new));
+    Set<String> items =
+        due.stream().map(Approved::item).collect(Collectors.toCollection(TreeSet::new));
     Counts counts = Counts.of(due);
     Document open =
         mongo.findOne(
             Query.query(where("status").is("PENDING")),
             Document.class,
             RetentionCollections.APPROVALS);
-    if (open != null && Set.copyOf(open.getList("mandateIds", String.class)).equals(ids)) {
+    if (open != null && items(open).equals(items)) {
       return new Request(counts, false);
     }
     mongo.updateMulti(
@@ -107,7 +120,7 @@ class RetentionApprovals {
             .append("status", "PENDING")
             .append("createdAt", Date.from(now))
             .append("counts", counts.toBson())
-            .append("mandateIds", List.copyOf(ids))
+            .append("items", List.copyOf(items))
             .append("firstRun", firstRun),
         RetentionCollections.APPROVALS);
     return new Request(counts, true);
@@ -144,12 +157,44 @@ class RetentionApprovals {
   }
 
   /**
+   * The approved items of a stored approval.
+   *
+   * @param approval the stored approval
+   * @return rule and mandate of each approved item
+   */
+  private static Set<String> items(Document approval) {
+    List<String> items = approval.getList("items", String.class);
+    return items == null ? Set.of() : Set.copyOf(items);
+  }
+
+  /**
    * An approval ready for execution.
    *
    * @param id the approval
-   * @param mandateIds the approved mandates; never given out
+   * @param items rule and mandate of each approved item; never given out
    */
-  record Approved(String id, Set<String> mandateIds) {}
+  record Approved(String id, Set<String> items) {
+
+    /**
+     * The stored form of an item: rule and mandate ID.
+     *
+     * @param mandate the due mandate
+     * @return {@code RULE:mandateId}
+     */
+    static String item(DueMandate mandate) {
+      return mandate.rule().name() + ":" + mandate.mandateId();
+    }
+
+    /**
+     * Tells whether the approval covers a due mandate with exactly its rule.
+     *
+     * @param mandate the due mandate
+     * @return whether approved
+     */
+    boolean covers(DueMandate mandate) {
+      return items.contains(item(mandate));
+    }
+  }
 
   /**
    * A requested approval.

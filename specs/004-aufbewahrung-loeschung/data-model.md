@@ -140,7 +140,7 @@ weil MongoDB Rechte nicht je Feld vergibt).
 | `status` | `PENDING \| APPROVED \| EXECUTED \| SUPERSEDED` | höchstens eine `PENDING` oder `APPROVED` |
 | `createdAt` | Instant | |
 | `counts` | {`mandates`, `reduce`, `restrict`, `erase`, `eraseResidue`} | wird dem Administrator angezeigt; `mandates` zählt jedes Mandat einmal und ist maßgeblich für die Schwelle |
-| `mandateIds` | Liste | nie ausgegeben; Umfang der Freigabe |
+| `items` | Liste von `REGEL:Mandats-ID` | nie ausgegeben; Umfang der Freigabe. Der Lauf führt nur die Paare aus, die noch mit derselben Regel fällig sind; ist keines mehr fällig, wird die Freigabe `SUPERSEDED` und eine neue angefordert |
 | `firstRun` | bool | Anlass „erster Lauf“ |
 | `approvedBy`, `approvedByName`, `approvedAt` | UUID?, Text?, Instant? | |
 

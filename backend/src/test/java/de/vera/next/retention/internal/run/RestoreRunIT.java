@@ -150,6 +150,40 @@ class RestoreRunIT extends RetentionProcessTest {
   }
 
   /**
+   * An approval given before the confirmation is not used up by a suspended run: the first approval
+   * stays open, and the approved deletions run only after the confirmation (FR-005a; code review of
+   * feature 004).
+   */
+  @Test
+  @DisplayName("ausgesetzter Lauf verbraucht keine Freigabe")
+  void suspendedRunKeepsApproval() {
+    archived("m-1", 10001, "2030-12-31");
+    at(LocalDateTime.of(2042, 1, 2, 2, 30));
+    assertThat(run.execute().outcome()).isEqualTo(RunResult.Outcome.WAITING_FOR_APPROVAL);
+    restored("2042-01-02T12:00:00Z");
+    asAdministrator(db ->
+        db.getCollection("retention_approvals")
+            .updateOne(
+                new Document("status", "PENDING"),
+                new Document("$set", new Document("status", "APPROVED"))));
+
+    at(LocalDateTime.of(2042, 1, 3, 2, 30));
+    RunResult suspended = run.execute();
+
+    assertThat(suspended.outcome()).isEqualTo(RunResult.Outcome.WAITING_FOR_HOLD_CONFIRMATION);
+    assertThat(count("retention_approvals", new Document("status", "APPROVED"))).isEqualTo(1);
+    assertThat(find("retention_observations", "run")).doesNotContainKey("firstApprovalAt");
+
+    confirm();
+    at(LocalDateTime.of(2042, 1, 4, 2, 30));
+    RunResult confirmed = run.execute();
+
+    assertThat(confirmed.erased()).isEqualTo(1);
+    assertThat(count("retention_approvals", new Document("status", "EXECUTED"))).isEqualTo(1);
+    assertThat(restore()).isNull();
+  }
+
+  /**
    * Stores the state after {@code restored} as the command does.
    *
    * @param startedAt the start of the restore
