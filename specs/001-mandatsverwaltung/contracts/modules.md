@@ -138,3 +138,13 @@ Wartungsbefehle `lock`, `unlock` und `reset-code`. Zusätzliche Architekturregel
 nutzt nur veröffentlichte Schnittstellen von `identity`; Produktionscode legt keine Konten mit
 Startpasswort an (`ModuleStructureTest`).
 
+## Ergänzung Feature 004
+
+Neues Modul `retention` (nutzt `shared`, `audit`, `identity`, `mandate`); `mandate` und
+`audit` kennen es nicht. Neue veröffentlichte Schnittstellen: `MandateRetention`,
+`DueMandate`, `DueRule` in `mandate` (nur für `retention`), `ChangeLogRetention` in `audit`
+(nur für `mandate`), `RecentReauthentication` in `identity`. Den Filter, der
+`/api/mandates/**` während einer Wiederherstellung mit 503 beantwortet, registriert
+`retention`. Der Löschlauf ist ein eigener Prozess `RetentionApplication` mit der Rolle
+`veraRetention`. Einzelheiten:
+[004 contracts/modules.md](../../004-aufbewahrung-loeschung/contracts/modules.md).

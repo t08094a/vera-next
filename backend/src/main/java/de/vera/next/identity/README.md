@@ -93,3 +93,9 @@ Sperrzeitraum, ohne Vermerk und Administrator.
 `ResetMarkerLeakIT`, `ResetPendingLoginIT`, `ResetPasskeySpikeIT`, `ResetThrottleIT`,
 `SessionLifetimeIT`, `MaintenanceIT`, `ModuleStructureTest`.
 
+## Ergänzung Feature 004
+
+**Veröffentlicht zusätzlich**: `RecentReauthentication` (`bothFactorsWithin5Minutes`), damit
+`retention` Löschsperren, Freigaben und Bestätigungen nur nach erneuter Anmeldung annimmt.
+`/api/admin/retention/**` steht unter der Regel für `/api/admin/**` (`ADMINISTRATOR`, beide
+Faktoren).

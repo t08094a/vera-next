@@ -80,3 +80,94 @@ Start ohne Web-Server, Sperren, Entsperren und Rücksetzcodes durch den Betreibe
 
 Läuft der Code ab, `setup-code` erneut ausführen; der alte wird dabei ungültig. Sobald ein
 Administrator existiert, verweigert das Werkzeug neue Einrichtungscodes.
+
+## Löschlauf (Feature 004)
+
+**Gilt für**: 004 FR-005, FR-005a, FR-009, FR-010a, FR-016 · **Werkzeug**:
+`de.vera.next.retention.RetentionApplication`
+
+Der Löschlauf ist ein eigener Prozess aus demselben Produktivartefakt, ohne Web-Server. Er
+verbindet sich nur mit der Rolle `veraRetention` (deploy/mongodb/retention-role.js); die
+Webanwendung kennt diese Zugangsdaten nie. Ohne `VERA_RETENTION_MONGODB_URI` startet er nicht
+(Exit-Code 2). Löschsperren setzen und Löschläufe freigeben geht nur in der Oberfläche
+(„Verwaltung → Aufbewahrung“), nicht mit diesem Werkzeug.
+
+### Voraussetzungen
+
+- Datenbankbenutzer `vera_retention` mit Rolle `veraRetention` und eigenem Zertifikat
+  (deploy/mongodb/README.md), nur für den Löschlauf.
+- Dieselbe Konfiguration wie die Anwendung (`VERA_ENCRYPTION_KEYSET`), dazu
+  `VERA_RETENTION_MONGODB_URI` mit der Verbindung des Benutzers `vera_retention`.
+
+### Aufruf
+
+```bash
+export VERA_RETENTION_MONGODB_URI='mongodb+srv://…/vera?authMechanism=MONGODB-X509&tls=true'
+java -cp vera-next.jar \
+  -Dloader.main=de.vera.next.retention.RetentionApplication \
+  org.springframework.boot.loader.launch.PropertiesLauncher <Befehl>
+```
+
+| Befehl | Wirkung | Ereignis |
+|--------|---------|----------|
+| `run` | führt die fälligen Regeln einmal aus: nicht pflichtige Angaben löschen (1.1. X+4), Einschränkung (nur mit Schalter, siehe unten), vollständige Löschung (1.1. X+11), Reste von Fehlanlagen und Widersprüchen, abgelaufene Löschnachweise, wirksame Aufhebungen von Löschsperren. Beim ersten Lauf und bei mehr als 100 fälligen Mandaten wird nur gezählt und auf die Freigabe in der Oberfläche gewartet. Ausgabe: Ergebnis und Zahlen, ohne Mandatsnummern und Inhalte | `RETENTION_APPROVAL_REQUESTED`, `DELETION_HOLD_LIFTED`, `RETENTION_RESTRICTION_ENABLED` (einmal), `RETENTION_RESTORE_COMPLETED`, bei Fehler `RETENTION_RUN_FAILED` |
+| `status` | Übersicht für den Betreiber (FR-009): letzter Lauf mit Ergebnis und Zahlen, letzter erfolgreicher Lauf, offene Freigabe mit Alter, Löschsperren (Instanzsperre ja/nein, Zahl je Grund, Alter der ältesten, angesetzte Aufhebungen), Zustand einer Wiederherstellung. Keine Mandatsnummern und keine Vermerke | – |
+| `restored` | vermerkt eine Wiederherstellung aus einer Sicherung, **vor** dem Start der Webanwendung (backup-restore.md). Bis ein Administrator die Löschsperren bestätigt und ein Lauf die fälligen Löschungen nachgeholt hat, gibt die Webanwendung keine Mandate aus | `RETENTION_RESTORE_STARTED` mit Akteur `OPERATOR` |
+
+Exit-Code 0 nach Erfolg, auch wenn der Lauf auf eine Freigabe oder Bestätigung wartet
+(`WAITING_FOR_APPROVAL`, `WAITING_FOR_HOLD_CONFIRMATION`); 1 bei einem fehlgeschlagenen Lauf;
+2 bei falschem Aufruf oder fehlender Verbindung. Ein abgebrochener Lauf lässt die bis dahin
+ausgeführten Löschungen bestehen; der nächste setzt fort.
+
+### Täglicher Zeitplan
+
+`run` täglich um 02:30 Uhr Europe/Berlin starten, nie zwei Läufe gleichzeitig. Beispiele:
+
+```cron
+# crontab des Betriebsbenutzers
+CRON_TZ=Europe/Berlin
+30 2 * * * /opt/vera/retention-run.sh run >> /var/log/vera/retention.log 2>&1
+```
+
+```yaml
+# Kubernetes
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vera-retention
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: retention
+              image: vera-next:<version>
+              args: ["run"]   # Startbefehl wie unter „Aufruf“
+              envFrom:
+                - secretRef: { name: vera-retention }
+```
+
+Die Webanwendung prüft stündlich, ob ein Lauf ausgeblieben ist. Liegt der letzte erfolgreiche
+oder wartende Lauf mehr als 36 Stunden zurück, protokolliert sie `RETENTION_RUN_MISSED`
+(höchstens einmal je Tag) und schreibt eine ERROR-Zeile ins Log; im Produktivbetrieb geht beides
+an das getrennte Protokollsystem (001 FR-061).
+
+### Einstellungen
+
+| Einstellung | Standard | Bedeutung |
+|-------------|----------|-----------|
+| `vera.retention.restriction-enabled` (`VERA_RETENTION_RESTRICTION_ENABLED`) | `false` | Einschränkung ab 1.1. X+4: eingeschränkte Mandate sehen Vertrauenspersonen nicht mehr (004 FR-010). **Nur einschalten, wenn der Export (Folgefeature) in Betrieb ist**, sonst wären die Mandate für niemanden mehr erreichbar (FR-010a). Ohne Schalter zählt der Lauf die ausstehenden Einschränkungen nur. Der erste Lauf mit Schalter protokolliert `RETENTION_RESTRICTION_ENABLED` |
+| `vera.retention.pause` (`VERA_RETENTION_PAUSE`) | `PT0.2S` | Pause nach je 100 Mandaten, damit die Antwortzeiten der Anwendung stabil bleiben (research R16) |
+
+### Nachweise
+
+`RetentionProcessIT` (Start mit der Rolle `veraRetention`), `RetentionApplicationTest`,
+`RetentionRunIT`, `ReduceIT`, `RestrictIT`, `EraseIT`, `HoldLiftRunIT`, `RestoreRunIT`,
+`RetentionMarkerLeakIT`; Leistung: `./gradlew -p backend performanceTest` mit
+`RetentionPerformanceTest` (004 SC-005).
