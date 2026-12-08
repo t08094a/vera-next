@@ -117,6 +117,8 @@ export function MandateDetailPage(): React.JSX.Element {
   const { content } = mandate;
   const current = mandate;
   const contact = content.policyholder.contact;
+  // After the retention period the values without retention duty are gone (004 FR-003).
+  const reduced = mandate.retentionReduced === true;
 
   /**
    * Shows the mandate after a change and closes the dialog.
@@ -274,11 +276,21 @@ export function MandateDetailPage(): React.JSX.Element {
           }}
         />
       )}
+      {reduced && (
+        <p>
+          Kontaktdaten, Bemerkungen, ‚Mitglied seit‘, ‚optierend‘ und die Aushändigung der
+          Unterlagen wurden nach Ablauf der Aufbewahrungsfrist gelöscht.
+        </p>
+      )}
       <Group title="Versicherungsnehmer">
         <Entry label="Name">{content.policyholder.name}</Entry>
-        <Entry label="Telefon">{optional(contact?.phone)}</Entry>
-        <Entry label="Mobiltelefon">{optional(contact?.mobile)}</Entry>
-        <Entry label="E-Mail">{optional(contact?.email)}</Entry>
+        {!reduced && (
+          <>
+            <Entry label="Telefon">{optional(contact?.phone)}</Entry>
+            <Entry label="Mobiltelefon">{optional(contact?.mobile)}</Entry>
+            <Entry label="E-Mail">{optional(contact?.email)}</Entry>
+          </>
+        )}
       </Group>
       <Group title="Adresse">
         <Entry label="Straße und Hausnummer">
@@ -299,10 +311,14 @@ export function MandateDetailPage(): React.JSX.Element {
       </Group>
       <Group title="Daten">
         <Entry label="Gültig ab">{formatDate(content.validFrom)}</Entry>
-        <Entry label="Mitglied seit">{optionalDate(content.memberSince)}</Entry>
-        <Entry label="Unterlagen ausgehändigt am">
-          {optionalDate(content.documentsHandedOverOn)}
-        </Entry>
+        {!reduced && (
+          <>
+            <Entry label="Mitglied seit">{optionalDate(content.memberSince)}</Entry>
+            <Entry label="Unterlagen ausgehändigt am">
+              {optionalDate(content.documentsHandedOverOn)}
+            </Entry>
+          </>
+        )}
         {mandate.termination !== null && mandate.termination !== undefined && (
           <>
             <Entry label="Vertragsende">{formatDate(mandate.termination.endsOn)}</Entry>
@@ -312,11 +328,13 @@ export function MandateDetailPage(): React.JSX.Element {
           </>
         )}
       </Group>
-      <Group title="Bemerkungen und Steuer">
-        <Entry label="Bemerkung (öffentlich)">{optional(content.publicNote)}</Entry>
-        <Entry label="Bemerkung (intern)">{optional(content.internalNote)}</Entry>
-        <Entry label="Optierend">{vat}</Entry>
-      </Group>
+      {!reduced && (
+        <Group title="Bemerkungen und Steuer">
+          <Entry label="Bemerkung (öffentlich)">{optional(content.publicNote)}</Entry>
+          <Entry label="Bemerkung (intern)">{optional(content.internalNote)}</Entry>
+          <Entry label="Optierend">{vat}</Entry>
+        </Group>
+      )}
       <Group title="Versicherungssummen in Euro">
         {SUM_FIELDS.map((field) => (
           <Entry key={field} label={SUM_LABELS[field]}>

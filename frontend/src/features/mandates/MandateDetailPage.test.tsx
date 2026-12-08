@@ -149,6 +149,62 @@ describe('MandateDetailPage', () => {
     expect(screen.queryByRole('link', { name: 'Bearbeiten' })).toBeNull();
   });
 
+  it('nennt nach Ablauf der Frist gelöschte Angaben und zeigt diese Felder nicht', async () => {
+    stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({
+        status: 'ARCHIVED',
+        retentionReduced: true,
+        termination: { kind: 'ORDINARY', endsOn: '2020-12-31', receivedOn: null },
+        content: {
+          ...(mandate().body as { content: Record<string, unknown> }).content,
+          policyholder: { name: 'Erika Mustermann', contact: null },
+          memberSince: null,
+          documentsHandedOverOn: null,
+          publicNote: null,
+          internalNote: null,
+          vatDeductible: null,
+        },
+      }),
+    });
+
+    renderView();
+
+    expect(
+      await screen.findByText(
+        /Kontaktdaten, Bemerkungen, ‚Mitglied seit‘, ‚optierend‘ und die Aushändigung der Unterlagen wurden nach Ablauf der Aufbewahrungsfrist gelöscht\./,
+      ),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: 'Versicherungsnehmer' })).getByText(
+        'Erika Mustermann',
+      ),
+    ).toBeVisible();
+    expect(screen.getByText('Gültig ab')).toBeVisible();
+    for (const label of [
+      'Telefon',
+      'Mobiltelefon',
+      'E-Mail',
+      'Mitglied seit',
+      'Unterlagen ausgehändigt am',
+      'Bemerkung (öffentlich)',
+      'Bemerkung (intern)',
+      'Optierend',
+    ]) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+  });
+
+  it('zeigt ohne Löschung alle Felder ohne Hinweis', async () => {
+    stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({ status: 'ARCHIVED', retentionReduced: false }),
+    });
+
+    renderView();
+
+    expect(await screen.findByText('Telefon')).toBeVisible();
+    expect(screen.queryByText(/nach Ablauf der Aufbewahrungsfrist gelöscht/)).toBeNull();
+  });
+
   it('zeigt „ausgeschlossen zum …“', async () => {
     stubServer({
       [`GET /api/mandates/${ID}`]: mandate({

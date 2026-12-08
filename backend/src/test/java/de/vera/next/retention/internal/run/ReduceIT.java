@@ -1,0 +1,190 @@
+package de.vera.next.retention.internal.run;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.vera.next.mandate.MandateRetention;
+import de.vera.next.mandate.internal.MandateContent;
+import de.vera.next.mandate.internal.RetentionTestMandates;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import org.bson.Document;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Deletion of the values without retention duty from 1.1. X+4 (tasks.md T051; spec 004 FR-003,
+ * FR-019, US3 scenarios 1, 3 and 5; research R5). In the package of the run, because it needs the
+ * context of the retention process.
+ */
+class ReduceIT extends RetentionProcessTest {
+
+  @Autowired private MandateRetention mandates;
+  @Autowired private PlatformTransactionManager transactionManager;
+
+  /**
+   * Before 1.1. X+4 nothing changes; afterwards contact data, notes, membership, VAT statement and
+   * handover are gone from content and change log values, the rest stays, with a deletion record
+   * and without change log entry.
+   */
+  @Test
+  @DisplayName("ab 1.1. X+4 nicht pflichtige Angaben aus Inhalt und Protokoll entfernt")
+  void reducesFromXPlus4() {
+    firstApprovalDone();
+    archived("m-1", 10001, "2030-12-31");
+    at(LocalDateTime.of(2033, 12, 31, 23, 30));
+
+    assertThat(run.execute().reduced()).isZero();
+    assertThat(content("m-1").policyholder().contact()).isNotNull();
+
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+    RunResult result = run.execute();
+
+    assertThat(result.reduced()).isEqualTo(1);
+    assertThat(result.restricted()).isZero();
+    assertThat(result.pendingRestrictions()).as("Einschränkung steht aus (FR-010a)").isEqualTo(1);
+    assertThat(result.restrictionEnabled()).isFalse();
+    Document stored = find("mandates", "m-1");
+    assertThat(stored)
+        .doesNotContainKey("documentsHandedOverOn")
+        .containsEntry("version", 6L)
+        .containsEntry("status", "ARCHIVED");
+    assertThat(stored.get("retention", Document.class))
+        .containsKey("reducedAt")
+        .doesNotContainKey("restrictedAt");
+    MandateContent content = content("m-1");
+    assertThat(content.policyholder().contact()).isNull();
+    assertThat(content.memberSince()).isNull();
+    assertThat(content.publicNote()).isNull();
+    assertThat(content.internalNote()).isNull();
+    assertThat(content.vatDeductible()).isNull();
+    assertThat(content.policyholder().name()).isEqualTo(RetentionTestMandates.NAME);
+    assertThat(content.bankAccount().iban()).isEqualTo(RetentionTestMandates.IBAN);
+    assertThat(content.address().city()).isEqualTo("München");
+    assertThat(content.validFrom()).hasToString("2020-01-01");
+    assertThat(content.insuredSums().harvestValue()).isEqualByComparingTo("100");
+
+    assertThat(count("change_log", new Document("subjectId", "m-1")))
+        .as("kein neuer Eintrag im Änderungsprotokoll")
+        .isEqualTo(2);
+    Document entry =
+        find("change_log", new Document("subjectId", "m-1").append("changes", exists()));
+    assertThat(RetentionTestMandates.changeLogValues(protector, stored, entry))
+        .contains(RetentionTestMandates.NAME)
+        .doesNotContain(RetentionTestMandates.PHONE)
+        .doesNotContain("089 1");
+    assertThat(entry.getList("fields", String.class))
+        .containsExactlyInAnyOrder("policyholder.contact.phone", "policyholder.name");
+    assertThat(records())
+        .singleElement()
+        .satisfies(record ->
+            assertThat(record)
+                .containsEntry("mandateNumber", 10001)
+                .containsEntry("kind", "REDUCED")
+                .containsEntry("rule", "X_PLUS_4"));
+
+    at(LocalDateTime.of(2034, 1, 2, 2, 30));
+    assertThat(run.execute().reduced()).as("nicht noch einmal").isZero();
+  }
+
+  /** US3 scenario 5: a hold keeps all values; after it is gone the next run reduces. */
+  @Test
+  @DisplayName("Löschsperre: nichts entfernt; ohne Sperre beim nächsten Lauf")
+  void heldMandateKeepsValues() {
+    firstApprovalDone();
+    archived("m-1", 10001, "2030-12-31");
+    hold("M-10001");
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+
+    RunResult held = run.execute();
+
+    assertThat(held.reduced()).isZero();
+    assertThat(held.deferredByHold()).isEqualTo(1);
+    assertThat(content("m-1").internalNote()).isEqualTo(RetentionTestMandates.INTERNAL_NOTE);
+
+    asAdministrator(db -> db.getCollection("deletion_holds").deleteMany(new Document()));
+    at(LocalDateTime.of(2034, 1, 2, 2, 30));
+    assertThat(run.execute().reduced()).isEqualTo(1);
+    assertThat(content("m-1").internalNote()).isNull();
+  }
+
+  /** FR-005a: reductions count for the approval of the first run. */
+  @Test
+  @DisplayName("zählt für die Freigabe des ersten Laufs")
+  void countsForApproval() {
+    archived("m-1", 10001, "2030-12-31");
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+
+    assertThat(run.execute().outcome()).isEqualTo(RunResult.Outcome.WAITING_FOR_APPROVAL);
+
+    Document approval = find("retention_approvals", new Document("status", "PENDING"));
+    assertThat(approval.get("counts", Document.class))
+        .containsEntry("mandates", 1)
+        .containsEntry("reduce", 1);
+    assertThat(content("m-1").internalNote()).isEqualTo(RetentionTestMandates.INTERNAL_NOTE);
+  }
+
+  /** A changed mandate is left alone. */
+  @Test
+  @DisplayName("veraltete Version: nichts geändert")
+  void staleVersion() {
+    archived("m-1", 10001, "2030-12-31");
+    Instant now = Instant.parse("2034-01-01T01:30:00Z");
+
+    Boolean changed =
+        new TransactionTemplate(transactionManager)
+            .execute(status -> mandates.reduce("m-1", 4L, now));
+
+    assertThat(changed).isFalse();
+    assertThat(find("mandates", "m-1")).containsKey("documentsHandedOverOn");
+    assertThat(content("m-1").internalNote()).isEqualTo(RetentionTestMandates.INTERNAL_NOTE);
+  }
+
+  /**
+   * The decrypted content of a mandate.
+   *
+   * @param id the mandate
+   * @return the content
+   */
+  private MandateContent content(String id) {
+    return RetentionTestMandates.decrypt(protector, find("mandates", id));
+  }
+
+  /**
+   * The deletion records.
+   *
+   * @return all records
+   */
+  private static List<Document> records() {
+    List<Document> found = new ArrayList<>();
+    asAdministrator(db -> db.getCollection("deletion_records").find().into(found));
+    return found;
+  }
+
+  /**
+   * Finds one document by filter as administrator.
+   *
+   * @param collection the collection
+   * @param filter the filter
+   * @return the document
+   */
+  private static Document find(String collection, Document filter) {
+    Document[] found = new Document[1];
+    asAdministrator(db -> found[0] = db.getCollection(collection).find(filter).first());
+    assertThat(found[0]).isNotNull();
+    return found[0];
+  }
+
+  /**
+   * The filter "field exists".
+   *
+   * @return the filter
+   */
+  private static Document exists() {
+    return new Document("$exists", true);
+  }
+}

@@ -26,6 +26,8 @@ import org.jspecify.annotations.Nullable;
  * @param deletableUntil end of the deletion as mistaken creation, while possible
  * @param objectionPossibleUntil last day of an objection, while possible
  * @param documentsHandoverEditable whether the handover date may still be recorded
+ * @param retentionReduced whether the values without retention duty are deleted (spec 004 FR-003);
+ *     they are missing then
  * @param version the version for the optimistic lock
  * @param content the content
  * @param totalSumNew total of the insured sums
@@ -39,6 +41,7 @@ public record MandateResponse(
     @Nullable Instant deletableUntil,
     @Nullable LocalDate objectionPossibleUntil,
     boolean documentsHandoverEditable,
+    boolean retentionReduced,
     long version,
     MandateInput content,
     String totalSumNew,
@@ -60,6 +63,7 @@ public record MandateResponse(
         view.deletableUntil(),
         view.objectionPossibleUntil(),
         view.documentsHandoverEditable(),
+        view.document().retention() != null && view.document().retention().reducedAt() != null,
         view.document().version(),
         input(content, view.document().documentsHandedOverOn()),
         MandateContent.plain(view.stored().totals().totalSumNew()),

@@ -8,8 +8,9 @@ import java.time.ZoneId;
  * Effective status of a mandate (FR-065, data-model.md: Zustände).
  *
  * <p>A mandate is archived if stored so, or if its contract ended in a year before the current year
- * (Europe/Berlin), even if the scheduled run has not yet stored the change. Every check and every
- * output uses this status.
+ * (Europe/Berlin), even if the scheduled run has not yet stored the change. A restricted mandate
+ * counts as deleted, so trusted persons treat it as not existing (spec 004 FR-010, research R14).
+ * Every check and every output uses this status.
  */
 public final class EffectiveStatus {
 
@@ -27,6 +28,10 @@ public final class EffectiveStatus {
    * @return {@code ACTIVE}, {@code ARCHIVED} or {@code DELETED}
    */
   public static MandateStatus of(MandateDocument document, Instant now) {
+    RetentionMarks marks = document.retention();
+    if (marks != null && marks.restrictedAt() != null) {
+      return MandateStatus.DELETED;
+    }
     if (document.status() != MandateStatus.ACTIVE) {
       return document.status();
     }

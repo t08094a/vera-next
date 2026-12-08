@@ -3,8 +3,9 @@
  * the first run waits for an approval, the administrator approves after a renewed login, and the
  * next run erases.
  *
- * Needs a fresh stack with `VERA_SEED_RETENTION_OWNER=e2e.80` (LocalRetentionSeeder: mandates
- * ended in J−12, J−5 and J−1 and an erroneous mandate deleted in J−5). The run is started as a
+ * Needs a fresh stack with `VERA_SEED_RETENTION_OWNERS=e2e.80,e2e.78` (LocalRetentionSeeder: for
+ * each, mandates ended in J−12, J−5 and J−1 and an erroneous mandate deleted in J−5). The run here
+ * also executes the due rules for `e2e.78`, whose result `us20-reduzierte-angaben.spec.ts` checks. The run is started as a
  * process of its own (support/retention.mjs). Uses the seeded administrator `e2eadmin.12`.
  * The other scenarios are checked by `RetentionRunIT`, `EraseIT` and `RetentionAdministrationIT`.
  */
@@ -37,8 +38,8 @@ test('US1-7: erster Lauf wartet auf Freigabe, der nächste Lauf löscht', async 
   );
   await page.getByRole('link', { name: /Aufbewahrung/ }).click();
   const approval = page.getByRole('region', { name: 'Freigabe' });
-  await expect(approval).toContainText('Der erste Löschlauf hat 3 fällige Mandate gefunden.');
-  await expect(approval).toContainText('Mandate vollständig löschen: 1');
+  await expect(approval).toContainText('Der erste Löschlauf hat 6 fällige Mandate gefunden.');
+  await expect(approval).toContainText('Mandate vollständig löschen: 2');
   await expect(approval).not.toContainText(DUE);
   await expect(approval.getByRole('button', { name: 'Löschung freigeben' })).toBeDisabled();
 
@@ -49,7 +50,7 @@ test('US1-7: erster Lauf wartet auf Freigabe, der nächste Lauf löscht', async 
   await dialog.getByRole('button', { name: 'Löschung freigeben' }).click();
   await expect(approval).toContainText(/Freigegeben am .* von e2eadmin\.12/);
 
-  expect(retention()).toContain('vollständig gelöscht 1');
+  expect(retention()).toContain('vollständig gelöscht 2');
   await owner.reload();
   await owner.getByRole('button', { name: 'Archivierte' }).click();
   await expect(owner.getByText(KEPT)).toBeVisible();

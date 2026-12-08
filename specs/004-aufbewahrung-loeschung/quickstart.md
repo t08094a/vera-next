@@ -13,8 +13,8 @@ lokale Umgebung aus 001 (`compose.yaml`, Replica Set, Testdaten aus `localDev`).
   Anwendung gesetzt.
 - Testdaten mit archivierten Mandaten und Vertragsende in verschiedenen Jahren. Der Quellsatz
   `localDev` legt dafür Mandate mit Vertragsende J−12, J−5 und J−1 an (J = laufendes Jahr), ebenso
-  eine Fehlanlage von J−5, und zwar für das Konto aus `VERA_SEED_RETENTION_OWNER` (in der CI
-  `e2e.80`) auf einem frischen Stack. Den Lauf startet `npm --prefix frontend run retention:run`
+  eine Fehlanlage von J−5, und zwar für jedes Konto aus `VERA_SEED_RETENTION_OWNERS` (in der CI
+  `e2e.80` und `e2e.78`) auf einem frischen Stack. Den Lauf startet `npm --prefix frontend run retention:run`
   im Container der Anwendung als eigenen Prozess; `status` statt `run` zeigt die Übersicht.
 
 ## Automatische Tests

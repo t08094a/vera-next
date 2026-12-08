@@ -64,7 +64,9 @@ class MandateRepository {
                     .and("creationRequestId")
                     .is(creationRequestId)
                     .and("status")
-                    .ne(MandateStatus.DELETED.name())),
+                    .ne(MandateStatus.DELETED.name())
+                    .and(RetentionMarks.RESTRICTED_AT)
+                    .exists(false)),
             Document.class,
             COLLECTION);
     return Optional.ofNullable(found).map(MandateDocument::fromBson);
@@ -185,7 +187,7 @@ class MandateRepository {
    *
    * @param owner the trusted person
    * @param id the public ID
-   * @return the mandate, if it is an own one
+   * @return the mandate, if it is an own one and neither deleted nor restricted (spec 004 FR-010)
    */
   Optional<MandateDocument> findOwn(UserId owner, String id) {
     Document found =
@@ -196,7 +198,9 @@ class MandateRepository {
                     .and("ownerId")
                     .is(owner.value())
                     .and("status")
-                    .ne(MandateStatus.DELETED.name())),
+                    .ne(MandateStatus.DELETED.name())
+                    .and(RetentionMarks.RESTRICTED_AT)
+                    .exists(false)),
             Document.class,
             COLLECTION);
     return Optional.ofNullable(found).map(MandateDocument::fromBson);
@@ -241,9 +245,11 @@ class MandateRepository {
               where("termination").exists(false), where("termination.endsOn").gte(firstDayOfYear));
     }
     if (status == MandateStatus.ARCHIVED) {
-      return own.orOperator(
-          where("status").is(MandateStatus.ARCHIVED.name()),
-          where("status").is(active).and("termination.endsOn").lt(firstDayOfYear));
+      return own.and(RetentionMarks.RESTRICTED_AT)
+          .exists(false)
+          .orOperator(
+              where("status").is(MandateStatus.ARCHIVED.name()),
+              where("status").is(active).and("termination.endsOn").lt(firstDayOfYear));
     }
     throw new IllegalArgumentException("Deleted mandates are never listed");
   }

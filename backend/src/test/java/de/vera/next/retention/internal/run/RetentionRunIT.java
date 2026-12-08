@@ -20,14 +20,15 @@ class RetentionRunIT extends RetentionProcessTest {
 
   /** US1 scenarios 1 and 2: not on 31.12.2040, from 1.1.2041 in Europe/Berlin. */
   @Test
-  @DisplayName("Vertragsende 31.12.2030: am 31.12.2040 nichts, am 1.1.2041 gelöscht mit Nachweis")
+  @DisplayName(
+      "Vertragsende 31.12.2030: am 31.12.2040 nur reduziert, am 1.1.2041 gelöscht mit Nachweis")
   void boundaryDays() {
     firstApprovalDone();
     archived("m-1", 10001, "2030-12-31");
 
     at(LocalDateTime.of(2040, 12, 31, 23, 30));
-    run.execute();
-    assertThat(find("mandates", "m-1")).containsKey("content");
+    assertThat(run.execute().erased()).isZero();
+    assertThat(find("mandates", "m-1")).containsKey("content").doesNotContainKey("erased");
 
     at(LocalDateTime.of(2041, 1, 1, 0, 30));
     RunResult result = run.execute();
@@ -35,7 +36,11 @@ class RetentionRunIT extends RetentionProcessTest {
     assertThat(result.outcome()).isEqualTo(RunResult.Outcome.SUCCEEDED);
     assertThat(result.erased()).isEqualTo(1);
     assertThat(find("mandates", "m-1")).containsEntry("erased", true);
-    Document record = records().getFirst();
+    Document record =
+        records().stream()
+            .filter(found -> "ERASED".equals(found.getString("kind")))
+            .findFirst()
+            .orElseThrow();
     assertThat(record)
         .containsEntry("mandateNumber", 10001)
         .containsEntry("kind", "ERASED")

@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -126,6 +127,10 @@ class RetentionRun {
     RunResult.Outcome outcome;
     String errorCode = null;
     try {
+      if (restrictionEnabled && observations.restrictionEnabledAt() == null) {
+        observations.restrictionEnabled(started);
+        events.system(SecurityEventType.RETENTION_RESTRICTION_ENABLED, Map.of());
+      }
       tally.holdsLifted = lifts.apply(started);
       outcome = processMandates(today, started, tally);
       tally.recordsExpired =
@@ -169,7 +174,7 @@ class RetentionRun {
     HoldGuard.HeldScope held = Objects.requireNonNull(inTransaction(guard::heldScope));
     List<DueMandate> unheld = new ArrayList<>();
     for (DueMandate mandate : due) {
-      if (held.holds(mandate.mandateNumber())) {
+      if (held.holds(mandate.mandateNumber()) && mandate.rule() != DueRule.RESTRICT) {
         tally.deferred.add(mandate.mandateNumber());
       } else {
         unheld.add(mandate);
@@ -210,12 +215,21 @@ class RetentionRun {
    */
   private void executeAll(List<DueMandate> due, Tally tally) {
     int done = 0;
-    for (DueMandate mandate : due) {
+    Map<String, Long> changedVersions = new HashMap<>();
+    for (DueMandate listed : due) {
+      // REDUCE and RESTRICT of the same mandate follow each other; the second sees the new version.
+      DueMandate mandate =
+          new DueMandate(
+              listed.mandateId(),
+              listed.mandateNumber(),
+              changedVersions.getOrDefault(listed.mandateId(), listed.version()),
+              listed.rule());
       Step step = Objects.requireNonNull(inTransaction(() -> executeOne(mandate)));
       if (step == Step.HELD) {
         tally.deferred.add(mandate.mandateNumber());
       } else if (step == Step.DONE) {
         tally.count(mandate.rule());
+        changedVersions.put(mandate.mandateId(), mandate.version() + 1);
       }
       done++;
       if (done % BATCH == 0) {
@@ -233,7 +247,8 @@ class RetentionRun {
    */
   private Step executeOne(DueMandate mandate) {
     guard.touch();
-    if (guard.held(mandate.mandateNumber())) {
+    // A hold stops deletions, not the restriction (US3 scenario 5, edge case of a held mandate).
+    if (mandate.rule() != DueRule.RESTRICT && guard.held(mandate.mandateNumber())) {
       return Step.HELD;
     }
     Instant now = clock.instant();
@@ -241,7 +256,8 @@ class RetentionRun {
         switch (mandate.rule()) {
           case ERASE -> mandates.erase(mandate.mandateId(), mandate.version(), now);
           case ERASE_RESIDUE -> mandates.eraseResidue(mandate.mandateId(), mandate.version(), now);
-          case REDUCE, RESTRICT -> false;
+          case REDUCE -> mandates.reduce(mandate.mandateId(), mandate.version(), now);
+          case RESTRICT -> mandates.restrict(mandate.mandateId(), mandate.version(), now);
         };
     if (!changed) {
       return Step.STALE;

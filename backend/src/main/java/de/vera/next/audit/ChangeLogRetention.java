@@ -1,5 +1,8 @@
 package de.vera.next.audit;
 
+import de.vera.next.protection.WrappedDataKey;
+import java.util.Set;
+
 /**
  * Retention of the change log (spec 004 FR-003, FR-006, FR-012; contracts/modules.md), used only by
  * the module {@code mandate} on behalf of the retention run, with the database role {@code
@@ -15,4 +18,16 @@ public interface ChangeLogRetention {
    * @return the number of removed entries
    */
   int removeAll(String subjectId);
+
+  /**
+   * Removes the changes of the given fields from the values of all entries of a subject and
+   * encrypts the rest again with the same key, checked for equality; an entry without remaining
+   * change loses its values. Actor, time, action and field names stay (FR-003, 001 FR-067).
+   *
+   * @param subjectId the mandate ID
+   * @param fields the field paths without retention duty
+   * @param key the data key of the mandate
+   * @return the number of changed entries
+   */
+  int stripValues(String subjectId, Set<String> fields, WrappedDataKey key);
 }

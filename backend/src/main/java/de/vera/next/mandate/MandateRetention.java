@@ -22,6 +22,31 @@ public interface MandateRetention {
   List<DueMandate> findDue(LocalDate today, boolean restrictionEnabled);
 
   /**
+   * Deletes the values without retention duty of an archived mandate from its content and from the
+   * values of its change log (FR-003; research R5): the content is encrypted again with the same
+   * data key, the handover date goes and the mark {@code retention.reducedAt} is set. Writes no
+   * entry to the change log (FR-019). Runs inside the transaction of the caller.
+   *
+   * @param mandateId the mandate
+   * @param version the version read by {@link #findDue}
+   * @param now the time of the run
+   * @return {@code false} if the mandate changed, is no longer archived or is already reduced
+   */
+  boolean reduce(String mandateId, long version, Instant now);
+
+  /**
+   * Restricts an archived mandate: from now on it counts as not existing for trusted persons
+   * (FR-010; research R14). Only with the export of feature data (FR-010a). Runs inside the
+   * transaction of the caller.
+   *
+   * @param mandateId the mandate
+   * @param version the version read by {@link #findDue}
+   * @param now the time of the run
+   * @return {@code false} if the mandate changed, is no longer archived or is already restricted
+   */
+  boolean restrict(String mandateId, long version, Instant now);
+
+  /**
    * Deletes an archived mandate completely: its content, data key and responsible person go, all
    * entries of its change log are removed, and a tombstone keeps only the mandate number with the
    * mark "deleted" (FR-006, FR-007; research R6). Runs inside the transaction of the caller.
