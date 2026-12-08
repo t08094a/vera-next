@@ -58,14 +58,24 @@ aus, erkennt die Webanwendung das (R13). Ein nachgeholter Lauf ist ein normaler 
 | `security_events` | wie bisher `find, insert` | `find, insert` (Entfernen nur per TTL, R9) |
 | `deletion_holds` (neu) | `find, insert, update` | `find, update, remove` |
 | `retention_approvals` (neu) | `find, update` | `find, insert, update, remove` |
-| `retention_state` (neu) | `find, update` (nur Bestätigung nach Wiederherstellung) | `find, insert, update` |
+| `retention_state` (neu) | `find, insert, update` (Wächter, Bestätigung nach Wiederherstellung, Meldung ausgebliebener Läufe) | `find, insert, update` |
+| `retention_observations` (neu) | – | `find, insert, update, remove` |
 | `retention_runs` (neu) | `find` | `find, insert, update, remove` |
 | `deletion_records` (neu) | – | `find, insert, remove` |
 | `sequences` | wie bisher | `find` |
 
-Dazu kommen für alle Rollen wie bisher `createIndex`, `listIndexes` und `createCollection`. Neues
+Dazu kommen für alle Rollen wie bisher `createIndex`, `listIndexes` und `createCollection`. Der
+Löschprozess startet denselben Anwendungskontext ohne Web-Server; für die Sammlungen von
+`identity` und `web` (Konten, Sitzungen, Passkeys usw.) erhält `veraRetention` deshalb nur diese
+Indexrechte, kein Lesen oder Ändern, und die Migrationen der Konten laufen im Löschprozess nicht
+(`vera.identity.migrations.enabled=false`; Korrektur bei der Umsetzung, T018). Neues
 Skript `deploy/mongodb/retention-role.js`. `app-role.js` wird um die neuen Sammlungen ergänzt.
 `DatabaseRoleIT` prüft beide Rollen.
+
+MongoDB kann Rechte nicht auf einzelne Felder eines Dokuments beschränken. Alles, was die
+Webanwendung nicht verändern darf, liegt deshalb in eigenen Sammlungen: die Beobachtungen der
+Aufhebungen, `firstApprovalAt` und `restrictionEnabledAt` in `retention_observations` (Korrektur
+bei der Umsetzung, T006: zuvor in `retention_state`, wo `veraApp` sie hätte schreiben können).
 
 **Rationale**: Jede Rolle bekommt nur, was sie braucht. Die Webanwendung kann Sperren setzen und
 eine Aufhebung beantragen, aber keine Sperre entfernen. Sie kann eine Freigabe erteilen, aber
@@ -157,9 +167,11 @@ SC-002). Der Löschlauf arbeitet nacheinander, daher entsteht kein Engpass; Sper
 **Decision**: Eine Transaktion je Mandat (`MandateRetention.erase`):
 
 - Das Mandat wird zum Grabstein: Es bleiben `_id`, `mandateNumber`, `status = DELETED`,
-  `erased = true`, `version`. Alles andere wird entfernt, auch Zeitpunkte wie `deletedAt`
-  (FR-007: nur das Kennzeichen „gelöscht“), `ownerId`, `termination`,
-  `creationRequestId`, `content`, `dataKey` und `retention`.
+  `erased = true`, `version` und die zufällige `creationRequestId`. Letztere hat keinen
+  Personenbezug; der eindeutige Index (`ownerId`, `creationRequestId`) ließe sonst nur einen
+  Grabstein zu (Korrektur bei der Umsetzung, T015). Alles andere wird entfernt, auch Zeitpunkte wie
+  `deletedAt` (FR-007: nur das Kennzeichen „gelöscht“), `ownerId`, `termination`,
+  `content`, `dataKey` und `retention`.
 - Alle Einträge in `change_log` mit `subjectId` des Mandats werden entfernt
   (`ChangeLogRetention.removeAll`).
 - Ein Löschnachweis `ERASED` wird geschrieben und das Wächterdokument erhöht.
@@ -226,8 +238,8 @@ Administrator ohnehin.
   Zurücknehmen entfernt diese Felder.
 - Wirksam wird die Aufhebung nur durch den Löschlauf: Er entfernt die Sperre, wenn
   `liftEffectiveAt ≤ jetzt` gilt **und** er die Aufhebung selbst vor mindestens 7 Tagen zum ersten
-  Mal gesehen hat. Diese Beobachtung hält er in `retention_state.liftObservations` fest, das die
-  Webanwendung nicht schreiben kann (R2). Er protokolliert `DELETION_HOLD_LIFTED`.
+  Mal gesehen hat. Diese Beobachtung hält er in `retention_observations.liftObservations` fest, das die
+  Webanwendung weder lesen noch schreiben kann (R2). Er protokolliert `DELETION_HOLD_LIFTED`.
 - Vermerk: 1–200 Zeichen, Allowlist wie 003 (`[\p{L}0-9 .,\-/()]`), im Klartext. Er erscheint
   nur in der Liste für Administratoren, nie in Ereignissen, Logs oder Übersichten.
 - Ereignisse: `DELETION_HOLD_SET`, `DELETION_HOLD_LIFT_REQUESTED`,
@@ -245,7 +257,7 @@ die Oberfläche sagt deshalb „frühestens am …“.
 **Decision**: Der Löschlauf ermittelt zuerst alle fälligen Mandate nach `REDUCE`, `RESTRICT` (nur mit
 eingeschalteter Einschränkung, R14), `ERASE` und `ERASE_RESIDUE`, ohne gesperrte. Jedes Mandat
 zählt einmal (`counts.mandates`), auch wenn mehrere Regeln fällig sind. Ist es der erste Lauf
-(`retention_state.firstApprovalAt` fehlt) oder sind es mehr als 100 Mandate, führt er für Mandate nichts aus. Stattdessen legt er
+(`retention_observations.firstApprovalAt` fehlt) oder sind es mehr als 100 Mandate, führt er für Mandate nichts aus. Stattdessen legt er
 `retention_approvals` mit Status `PENDING`, den Zahlen je Art und der Liste der Mandats-IDs an.
 Die IDs liefert die Schnittstelle nie aus. Besteht schon eine offene Freigabe, wird sie durch die
 neue ersetzt (`SUPERSEDED`). Ein Administrator gibt nach erneuter Anmeldung frei (`APPROVED`).
@@ -327,7 +339,7 @@ vorhanden (`EffectiveStatus`). Ist er aus, zählt der Lauf die fälligen Einschr
 **Rationale**: FR-010a verbietet die Einschränkung ohne Export, FR-010 legt ihr Verhalten fest.
 Der Schalter hält beides testbar, ohne den Export vorwegzunehmen. Er wirkt nur in eine Richtung;
 der Export-Feature dokumentiert das Einschalten. Der erste Lauf mit eingeschaltetem Schalter
-setzt `retention_state.restrictionEnabledAt` und protokolliert `RETENTION_RESTRICTION_ENABLED`;
+setzt `retention_observations.restrictionEnabledAt` und protokolliert `RETENTION_RESTRICTION_ENABLED`;
 jeder Lauf hält in `retention_runs` fest, ob er eingeschaltet war (FR-010a).
 
 **Alternatives considered**: Die Einschränkung erst mit dem Export-Feature bauen. Verworfen,

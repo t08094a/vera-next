@@ -4,6 +4,7 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.audit.ChangeLog;
 import de.vera.next.audit.ChangeLogMaintenance;
+import de.vera.next.audit.ChangeLogRetention;
 import de.vera.next.audit.ChangeRecord;
 import de.vera.next.audit.FieldChange;
 import de.vera.next.protection.DataProtector;
@@ -36,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
  * evaluable after the data key has been removed (FR-067).
  */
 @Component
-class MongoChangeLog implements ChangeLog, ChangeLogMaintenance {
+class MongoChangeLog implements ChangeLog, ChangeLogMaintenance, ChangeLogRetention {
 
   /** Collection of the change log. */
   static final String COLLECTION = "change_log";
@@ -142,5 +143,18 @@ class MongoChangeLog implements ChangeLog, ChangeLogMaintenance {
       count++;
     }
     return count;
+  }
+
+  /**
+   * Removes all entries of a subject (spec 004 FR-006, FR-012).
+   *
+   * @param subjectId the mandate ID
+   * @return the number of removed entries
+   */
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public int removeAll(String subjectId) {
+    return Math.toIntExact(
+        mongo.remove(Query.query(where("subjectId").is(subjectId)), COLLECTION).getDeletedCount());
   }
 }

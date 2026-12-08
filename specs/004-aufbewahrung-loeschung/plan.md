@@ -38,7 +38,8 @@ Die Einschränkung ist umgesetzt, bleibt aber ausgeschaltet, bis der Export in B
 MongoDB, Tink; React 19.3, React Router 8.5, Vite 8.4); keine neue Abhängigkeit
 
 **Storage**: MongoDB 8.0 (Replica Set). Neue Sammlungen sind `deletion_holds`,
-`retention_approvals`, `retention_state`, `retention_runs` und `deletion_records`. Dazu kommen
+`retention_approvals`, `retention_state`, `retention_observations`, `retention_runs` und
+`deletion_records`. Dazu kommen
 neue Felder in `mandates` sowie ein TTL-Index auf `security_events.occurredAt`. Neue
 Datenbankrolle `veraRetention`.
 
@@ -96,7 +97,7 @@ Umfang:
 | T-L1 | Programmfehler oder übernommene Webanwendung entfernt Mandate oder Protokolle | Webanwendung ohne `remove` auf diesen Sammlungen; Entfernen nur im getrennten Prozess mit eigenem Zertifikat (R1, R2) | `DatabaseRoleIT` |
 | T-L2 | Löschung trotz Löschsperre, auch bei gleichzeitigem Setzen | Prüfung der Sperre in der Transaktion, Wächterdokument (R5a) | `HoldRaceIT`, `RetentionRunIT` |
 | T-L3 | Übernommenes Administratorkonto oder Fehlgriff hebt Sperren auf und löst Massenlöschung aus | erneute Anmeldung; 7 Tage Wartezeit, vom Lauf selbst beobachtet; Rücknahme durch jeden Administrator; Ereignisse (R10) | `HoldLiftIT` |
-| T-L4 | Übernommene Webanwendung fälscht Zeitpunkt der Aufhebung | Beobachtung in `retention_state`, das `veraApp` nicht schreiben darf (R2, R10) | `HoldLiftIT.forgedEffectiveDateIgnored` |
+| T-L4 | Übernommene Webanwendung fälscht Zeitpunkt der Aufhebung | Beobachtung in `retention_observations`, auf das `veraApp` keinen Zugriff hat (R2, R10) | `HoldLiftIT.forgedEffectiveDateIgnored` |
 | T-L5 | Fehler in Fristberechnung, Übernahme eines Altbestands oder Uhr löscht viele Mandate auf einmal | Freigabe beim ersten Lauf und ab 100 Mandaten (R11); Grenztage-Tests in Europe/Berlin | `RetentionApprovalIT`, `DueDatesTest` |
 | T-L6 | Administrator erkundet den Mandatsbestand über Löschsperren oder Freigabe | jede Nummer wird ohne Lesen angenommen; Freigabe zeigt nur Zahlen (R10, R11) | `DeletionHoldIT.sameAnswerForUnknownNumber`, Architekturtest |
 | T-L7 | Löschung unvollständig, z. B. Mandat weg und Protokoll noch da | eine Transaktion je Mandat; Datenschlüssel entfernt (R6) | `EraseIT` mit Fehlerinjektion |
@@ -256,7 +257,7 @@ Artefakt, aufgebaut wie das Wartungswerkzeug.
 |------------------------|-------|--------|
 | Plattform ohne Zeitplaner | kein täglicher Lauf | P-19; die Überwachung meldet den Ausfall nach 36 Stunden (R13) |
 | Auslegung der Feldklassen (`directDebit`, `validFrom`, `termination`) bestätigt P-12 nicht | Einteilung ändert sich | Einteilung als eine Konstante (R4); Änderung als Spec-Änderung |
-| Frist von 2 Jahren für Sicherheitsereignisse wird anders bestätigt | TTL-Index muss geändert werden | Index wird beim Start mit der konfigurierten Dauer angelegt bzw. ersetzt (`collMod`) |
+| Frist von 2 Jahren für Sicherheitsereignisse wird anders bestätigt | TTL-Index muss geändert werden | Konstante in `AuditIndexes`; eine andere Frist ist eine Spec-Änderung mit einmaligem `collMod` durch den Betreiber (die Rollen der Anwendung haben dieses Recht bewusst nicht; Entscheidung bei der Umsetzung, T021) |
 | Restrisiko R-17 nicht akzeptiert | Feature darf nicht produktiv genutzt werden | Vorlage beim Verantwortlichen vor Produktivbetrieb |
 | TTL-Index löscht beim ersten Anlegen sofort alle Ereignisse, die älter als 2 Jahre sind | gewollt, aber einmalig sichtbar | in ADR 0010 und den Release-Hinweisen nennen |
 | Datenschutzhinweise nennen die neuen Fristen nicht | Information nach Art. 13 unvollständig | Ergänzung als Entwurf (R18), Freigabe wie P-16 |

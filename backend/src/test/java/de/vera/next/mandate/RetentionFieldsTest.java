@@ -1,0 +1,123 @@
+package de.vera.next.mandate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.vera.next.mandate.internal.MandateContent;
+import de.vera.next.mandate.internal.MandateContent.Address;
+import de.vera.next.mandate.internal.MandateContent.BankAccount;
+import de.vera.next.mandate.internal.MandateContent.Contact;
+import de.vera.next.mandate.internal.MandateContent.InsuredSums;
+import de.vera.next.mandate.internal.MandateContent.Policyholder;
+import de.vera.next.mandate.internal.MandateDocument;
+import de.vera.next.mandate.internal.RetentionFields;
+import de.vera.next.mandate.internal.RetentionFields.Kind;
+import java.lang.reflect.RecordComponent;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Every field of a mandate belongs to exactly one class (tasks.md T010, spec 004 FR-002, FR-003,
+ * data-model.md: Feldklassen, plan T-L13).
+ */
+class RetentionFieldsTest {
+
+  /** Field paths that only the change log knows (totals, status, termination, objection). */
+  private static final List<String> CHANGE_LOG_ONLY =
+      List.of(
+          "documentsHandedOverOn",
+          "totalSumNew",
+          "totalSumPrevious",
+          "status",
+          "termination.kind",
+          "termination.endsOn",
+          "termination.receivedOn",
+          "receivedOn");
+
+  /** Jedes Feld des Inhalts gehört genau einer Klasse an. */
+  @Test
+  @DisplayName("jedes Feld des Inhalts gehört genau einer Klasse an")
+  void everyContentFieldIsClassified() {
+    assertThat(completeContent().values().keySet())
+        .allSatisfy(field -> assertThat(RetentionFields.of(field)).as(field).isPresent());
+    assertThat(CHANGE_LOG_ONLY)
+        .allSatisfy(field -> assertThat(RetentionFields.of(field)).as(field).isPresent());
+  }
+
+  /** Jedes Feld des gespeicherten Dokuments gehört genau einer Klasse an. */
+  @Test
+  @DisplayName("jedes Feld des gespeicherten Dokuments gehört genau einer Klasse an")
+  void everyDocumentFieldIsClassified() {
+    assertThat(
+            Arrays.stream(MandateDocument.class.getRecordComponents())
+                .map(RecordComponent::getName))
+        .allSatisfy(field -> assertThat(RetentionFields.of(field)).as(field).isPresent());
+  }
+
+  /**
+   * Nicht pflichtig sind genau Kontaktdaten, Bemerkungen, Mitglied seit, optierend, Aushändigung.
+   */
+  @Test
+  @DisplayName(
+      "nicht pflichtig sind genau Kontaktdaten, Bemerkungen, Mitglied seit, optierend, Aushändigung")
+  void notMandatoryAsInTheSpec() {
+    assertThat(RetentionFields.notMandatory())
+        .containsExactlyInAnyOrder(
+            "policyholder.contact.phone",
+            "policyholder.contact.mobile",
+            "policyholder.contact.email",
+            "publicNote",
+            "internalNote",
+            "memberSince",
+            "vatDeductible",
+            "documentsHandedOverOn");
+  }
+
+  /** Name, Anschrift, Summen, Nummer, Bankverbindung und Auslegung nach R4 sind pflichtig. */
+  @Test
+  @DisplayName(
+      "Name, Anschrift, Summen, Nummer, Bankverbindung und Auslegung nach R4 sind pflichtig")
+  void mandatoryAsInTheSpec() {
+    assertThat(
+            List.of(
+                "policyholder.name",
+                "address.city",
+                "insuredSums.livestock",
+                "mandateNumber",
+                "bankAccount.iban",
+                "directDebit",
+                "validFrom",
+                "termination.endsOn"))
+        .allSatisfy(field -> assertThat(RetentionFields.of(field)).contains(Kind.MANDATORY));
+  }
+
+  /** Unbekannte Felder haben keine Klasse. */
+  @Test
+  @DisplayName("unbekannte Felder haben keine Klasse")
+  void unknownField() {
+    assertThat(RetentionFields.of("policyholder.birthday")).isEmpty();
+  }
+
+  /**
+   * Content with every optional value present.
+   *
+   * @return the content
+   */
+  private static MandateContent completeContent() {
+    BigDecimal one = new BigDecimal("1.00");
+    return new MandateContent(
+        new Policyholder("Name", new Contact("0711", "0170", "a@example.org")),
+        new Address("Weg", "1", "70000", "Ort"),
+        true,
+        new BankAccount("Inhaber", "DE89370400440532013000"),
+        LocalDate.of(2020, 1, 1),
+        LocalDate.of(2000, 1, 1),
+        "öffentlich",
+        "intern",
+        Boolean.TRUE,
+        new InsuredSums(one, one, one, one, one, one, one, one, one));
+  }
+}

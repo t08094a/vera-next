@@ -84,6 +84,7 @@ public final class LocalSecretsGenerator {
     values.put("MONGO_ROOT_PASSWORD", randomPassword());
     values.put("MONGO_APP_PASSWORD", randomPassword());
     values.put("MONGO_MAINTENANCE_PASSWORD", randomPassword());
+    values.put("MONGO_RETENTION_PASSWORD", randomPassword());
     values.put("VERA_ENCRYPTION_KEYSET", newKeyset());
     values.put("VERA_INVITATION_KEY", randomKey(INVITATION_KEY_BYTES));
     values.put("VERA_SEED_START_PASSWORD", randomPassword());

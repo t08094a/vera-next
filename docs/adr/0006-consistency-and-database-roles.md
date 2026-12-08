@@ -36,6 +36,9 @@ Programmfehler (FR-035).
 - Lokale Umgebung und Tests brauchen ein Replica Set (compose, Testcontainers).
 - Ein Datenbankadministrator kann Einträge entfernen, aber nicht lesen (Risikoakzeptanz R-03).
 - Das künftige Feature zur Aufbewahrung und Löschung braucht eine eigene Regelung der Rechte.
+  Umgesetzt mit Feature 004: eigener Prozess `RetentionApplication` mit der Rolle
+  `veraRetention` (`deploy/mongodb/retention-role.js`); die Anwendungsrolle bleibt ohne
+  Rechte zum Entfernen (ADR 0010).
 
 ## Nachweise
 

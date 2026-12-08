@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.3.0
+  version: 1.4.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -14,6 +14,8 @@ info:
     Die Kontoanlage (002) setzt beim ersten Aufruf das Cookie __Host-VERA_REG (lokal VERA_REG,
     128 Bit, 24 h); es beeinflusst nur die Wartezeit nach falschen Codes. Das Zurücksetzen (003)
     nutzt dasselbe Cookie und dieselben Wartezeiten.
+    Nach einer Wiederherstellung antworten alle Endpunkte unter /api/mandates mit 503
+    RESTORE_IN_PROGRESS, bis die fälligen Löschungen nachgeholt sind (004 FR-016).
 servers:
   - url: /
 security:
@@ -29,7 +31,7 @@ tags:
   - name: reset
     description: Zugang mit Rücksetzcode neu einrichten (003), ohne vorherige Anmeldung
   - name: admin
-    description: Nur Rolle ADMINISTRATOR mit beiden Faktoren (002, 003)
+    description: Nur Rolle ADMINISTRATOR mit beiden Faktoren (002, 003, 004)
   - name: mandates
 
 paths:
@@ -794,6 +796,119 @@ paths:
           description: NOT_RESET_PENDING
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
 
+  /api/admin/retention:
+    get:
+      tags: [admin]
+      operationId: getRetentionOverview
+      summary: Übersicht für Administratoren
+      responses:
+        "200":
+          description: Sperren, offene Freigabe, Zustand nach Wiederherstellung
+          content: { application/json: { schema: { $ref: "#/components/schemas/RetentionOverview" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/retention/holds:
+    post:
+      tags: [admin]
+      operationId: setDeletionHold
+      summary: Löschsperre setzen (004 FR-011, FR-011a)
+      description: |
+        Nimmt jede formal gültige Mandatsnummer an, ohne zu prüfen, ob es das Mandat gibt; die
+        Antwort hängt nicht vom Mandatsbestand ab (US2 Szenario 5).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/HoldInput" } } }
+      responses:
+        "201":
+          description: gesetzt
+          content: { application/json: { schema: { $ref: "#/components/schemas/Hold" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: HOLD_EXISTS (für diesen Umfang besteht bereits eine Sperre)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/retention/holds/{holdId}/lift:
+    parameters:
+      - $ref: "#/components/parameters/HoldId"
+    post:
+      tags: [admin]
+      operationId: requestHoldLift
+      summary: Aufhebung ansetzen (wirksam frühestens nach 7 Tagen)
+      responses:
+        "200":
+          description: Aufhebung angesetzt
+          content: { application/json: { schema: { $ref: "#/components/schemas/Hold" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: LIFT_ALREADY_REQUESTED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    delete:
+      tags: [admin]
+      operationId: revokeHoldLift
+      summary: Angesetzte Aufhebung zurücknehmen
+      responses:
+        "200":
+          description: Sperre wirkt ohne angesetzte Aufhebung weiter
+          content: { application/json: { schema: { $ref: "#/components/schemas/Hold" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: NO_LIFT_REQUESTED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/retention/approvals/{approvalId}:
+    parameters:
+      - name: approvalId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [admin]
+      operationId: approveRetentionRun
+      summary: Löschlauf freigeben (004 FR-005a)
+      responses:
+        "200":
+          description: freigegeben; der nächste Lauf führt die angezeigten Löschungen aus
+          content: { application/json: { schema: { $ref: "#/components/schemas/Approval" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: APPROVAL_NOT_PENDING (bereits freigegeben, ersetzt oder ausgeführt)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/retention/restore/confirmation:
+    post:
+      tags: [admin]
+      operationId: confirmHoldsAfterRestore
+      summary: Löschsperren nach Wiederherstellung als aktuell bestätigen (004 FR-016)
+      responses:
+        "200":
+          description: bestätigt
+          content: { application/json: { schema: { $ref: "#/components/schemas/RestoreState" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: NO_RESTORE_IN_PROGRESS oder ALREADY_CONFIRMED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
   /api/mandates:
     get:
       tags: [mandates]
@@ -828,6 +943,7 @@ paths:
                 creationRequestId: { type: string, format: uuid }
                 content: { $ref: "#/components/schemas/MandateInput" }
       responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
         "201":
           description: Angelegt
           headers: { Location: { schema: { type: string } } }
@@ -875,6 +991,7 @@ paths:
                 version: { type: integer, minimum: 0 }
                 content: { $ref: "#/components/schemas/MandateInput" }
       responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
           description: Gespeichert; ohne inhaltliche Änderung bleibt die Version gleich
           content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
@@ -905,6 +1022,7 @@ paths:
                 endsOn: { type: string, format: date, description: "Wirksamkeitstag laut Bescheid, nicht in der Zukunft; Pflicht bei NON_PAYMENT, sonst unzulässig" }
                 kind: { $ref: "#/components/schemas/TerminationKind" }
       responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
           description: Vertragsende und Zeitpunkt der Archivierung; ändert nichts (FR-027, FR-069)
           content: { application/json: { schema: { $ref: "#/components/schemas/TerminationPreview" } } }
@@ -936,6 +1054,7 @@ paths:
                 endsOn: { type: string, format: date, description: "Wirksamkeitstag laut Bescheid, nicht in der Zukunft; Pflicht bei NON_PAYMENT, sonst unzulässig" }
                 kind: { $ref: "#/components/schemas/TerminationKind" }
       responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
           description: Kündigung gespeichert (bei Vertragsende in einem früheren Jahr sofort archiviert) oder Ausschluss gespeichert und Mandat archiviert
           content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
@@ -964,6 +1083,7 @@ paths:
               properties:
                 version: { type: integer, minimum: 0 }
       responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
           description: Kündigung zurückgenommen; ein Ausschluss ist nicht rücknehmbar
           content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
@@ -993,6 +1113,7 @@ paths:
                 version: { type: integer, minimum: 0 }
                 confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen (FR-072) }
       responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
         "204": { description: Gelöscht }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1021,6 +1142,7 @@ paths:
                 confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen (FR-072) }
                 receivedOn: { type: string, format: date, description: Frühester Eingang bei der Vertrauensperson oder der Geschäftsstelle; höchstens 14 Tage nach documentsHandedOverOn }
       responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
         "204": { description: Widerspruch protokolliert und Mandat gelöscht }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1043,6 +1165,12 @@ components:
       content: { application/json: { schema: { type: object } } }
 
   parameters:
+    HoldId:
+      name: holdId
+      in: path
+      required: true
+      description: INSTANCE oder M-<Mandatsnummer>
+      schema: { type: string, pattern: "^(INSTANCE|M-[1-9][0-9]{4})$" }
     MandateId:
       name: mandateId
       in: path
@@ -1071,7 +1199,10 @@ components:
       description: "Code: USAGE_LIMIT_EXCEEDED; nichts geändert"
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     ReadNotLogged:
-      description: Lesezugriff konnte nicht protokolliert werden; keine Mandatsdaten
+      description: Lesezugriff konnte nicht protokolliert werden oder eine Wiederherstellung läuft (Code RESTORE_IN_PROGRESS, 004 FR-016); keine Mandatsdaten
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    RestoreInProgress:
+      description: "Code: RESTORE_IN_PROGRESS – nach einer Wiederherstellung stehen fällige Löschungen aus (004 FR-016)"
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     AuthState:
       description: Aktueller Anmeldeschritt
@@ -1378,6 +1509,7 @@ components:
         deletableUntil: { type: [string, "null"], format: date-time, description: Gesetzt, solange die Löschung als Fehlanlage möglich ist }
         objectionPossibleUntil: { type: [string, "null"], format: date, description: Letzter Tag für die Erfassung eines Widerspruchs }
         documentsHandoverEditable: { type: boolean, description: Aushändigung darf noch erfasst werden }
+        retentionReduced: { type: boolean, description: "true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann" }
         version: { type: integer, minimum: 0 }
         content: { $ref: "#/components/schemas/MandateInput" }
         totalSumNew: { $ref: "#/components/schemas/TotalAmount" }
@@ -1406,3 +1538,77 @@ components:
         page: { type: integer }
         size: { type: integer }
         totalItems: { type: integer }
+
+    HoldInput:
+      type: object
+      additionalProperties: false
+      required: [scope, reasonKind, note]
+      properties:
+        scope: { type: string, enum: [INSTANCE, MANDATE] }
+        mandateNumber:
+          type: integer
+          minimum: 10000
+          maximum: 99999
+          description: Pflicht bei MANDATE, verboten bei INSTANCE
+        reasonKind: { type: string, enum: [TAX_AUDIT, CLAIM, OTHER_LEGAL] }
+        note:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: "^[\\p{L}0-9 .,\\-/()]+$"
+
+    Hold:
+      type: object
+      required: [id, scope, reasonKind, note, setBy, setAt]
+      properties:
+        id: { type: string, description: "INSTANCE oder M-<Mandatsnummer>" }
+        scope: { type: string, enum: [INSTANCE, MANDATE] }
+        mandateNumber: { type: integer }
+        reasonKind: { type: string, enum: [TAX_AUDIT, CLAIM, OTHER_LEGAL] }
+        note: { type: string }
+        setBy: { type: string, description: Benutzerkennung des setzenden Administrators }
+        setAt: { type: string, format: date-time }
+        liftRequestedBy: { type: string }
+        liftRequestedAt: { type: string, format: date-time }
+        liftEffectiveAt:
+          type: string
+          format: date-time
+          description: frühestens wirksam ab (research R10)
+
+    Approval:
+      type: object
+      required: [id, createdAt, firstRun, counts, status]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        firstRun: { type: boolean }
+        status: { type: string, enum: [PENDING, APPROVED] }
+        counts:
+          type: object
+          required: [mandates, reduce, restrict, erase, eraseResidue]
+          properties:
+            mandates: { type: integer, description: "Zahl der Mandate (jedes einmal), maßgeblich für die Schwelle von 100" }
+            reduce: { type: integer, description: "Löschung nicht pflichtiger Angaben (X+4)" }
+            restrict: { type: integer, description: "Einschränkung (X+4), nur mit Export, sonst 0" }
+            erase: { type: integer, description: "vollständige Löschung (X+11)" }
+            eraseResidue: { type: integer, description: "Reste von Fehlanlagen und Widersprüchen" }
+        approvedBy: { type: string }
+        approvedAt: { type: string, format: date-time }
+
+    RestoreState:
+      type: object
+      required: [startedAt]
+      properties:
+        startedAt: { type: string, format: date-time }
+        holdsConfirmedAt: { type: string, format: date-time }
+        holdsConfirmedBy: { type: string }
+
+    RetentionOverview:
+      type: object
+      required: [holds]
+      properties:
+        holds:
+          type: array
+          items: { $ref: "#/components/schemas/Hold" }
+        approval: { $ref: "#/components/schemas/Approval" }
+        restore: { $ref: "#/components/schemas/RestoreState" }

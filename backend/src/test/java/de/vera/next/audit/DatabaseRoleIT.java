@@ -20,10 +20,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Checks the database role of the application (tasks.md T023, FR-035, research R9, threat T11).
+ * Checks the database roles of the application and of the retention run (tasks.md T023, FR-035,
+ * research R9, threat T11; feature 004: tasks.md T005, research R2, plan T-L1).
  *
  * <p>Even a programming error cannot change or delete change log entries and security events, or
- * delete mandates and accounts, because the database refuses it.
+ * delete mandates and accounts, because the database refuses it. Only the separate retention run
+ * may remove mandates' change log entries, and it may not touch accounts or sessions.
  */
 class DatabaseRoleIT {
 
@@ -34,17 +36,24 @@ class DatabaseRoleIT {
 
   private static MongoDatabase database;
 
+  private static MongoClient retentionClient;
+
+  private static MongoDatabase asRetention;
+
   /** Connects as the application user. */
   @BeforeAll
   static void connect() {
     client = MongoClients.create(MongoTestSupport.applicationConnectionString());
     database = client.getDatabase(MongoTestSupport.DATABASE);
+    retentionClient = MongoClients.create(MongoTestSupport.retentionConnectionString());
+    asRetention = retentionClient.getDatabase(MongoTestSupport.DATABASE);
   }
 
   /** Closes the connection. */
   @AfterAll
   static void disconnect() {
     client.close();
+    retentionClient.close();
   }
 
   /** Starts each test from an empty database. */
@@ -103,6 +112,95 @@ class DatabaseRoleIT {
   @DisplayName("andere Sammlungen sind nicht zugänglich")
   void otherCollectionsAreClosed() {
     assertUnauthorized(() -> database.getCollection("unknown").insertOne(new Document("a", 1)));
+  }
+
+  /** 004: Anwendung setzt Sperren, entfernt aber keine und schreibt keine Nachweise. */
+  @Test
+  @DisplayName("004: Anwendung setzt Sperren, entfernt aber keine und schreibt keine Nachweise")
+  void applicationOnRetentionCollections() {
+    MongoCollection<Document> holds = database.getCollection("deletion_holds");
+    holds.insertOne(new Document("_id", "M-12345").append("note", "a"));
+    holds.updateOne(
+        new Document("_id", "M-12345"), new Document("$set", new Document("note", "b")));
+    assertUnauthorized(() -> holds.deleteOne(new Document("_id", "M-12345")));
+
+    MongoCollection<Document> state = database.getCollection("retention_state");
+    state.insertOne(new Document("_id", "guard").append("seq", 0L));
+    state.updateOne(new Document("_id", "guard"), new Document("$inc", new Document("seq", 1L)));
+    assertUnauthorized(() -> state.deleteOne(new Document("_id", "guard")));
+
+    seedAsAdministrator(
+        "retention_approvals", new Document("_id", "a-1").append("status", "PENDING"));
+    MongoCollection<Document> approvals = database.getCollection("retention_approvals");
+    approvals.updateOne(
+        new Document("_id", "a-1"), new Document("$set", new Document("status", "APPROVED")));
+    assertUnauthorized(() -> approvals.insertOne(new Document("_id", "a-2")));
+    assertUnauthorized(() -> approvals.deleteOne(new Document("_id", "a-1")));
+
+    MongoCollection<Document> runs = database.getCollection("retention_runs");
+    assertThat(runs.find().first()).isNull();
+    assertUnauthorized(() -> runs.insertOne(new Document("_id", "r-1")));
+
+    assertUnauthorized(() -> database.getCollection("deletion_records").find().first());
+    assertUnauthorized(() -> database.getCollection("deletion_records").insertOne(new Document()));
+    assertUnauthorized(() -> database.getCollection("retention_observations").find().first());
+    assertUnauthorized(() ->
+        database.getCollection("retention_observations").insertOne(new Document("_id", "run")));
+  }
+
+  /** 004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten. */
+  @Test
+  @DisplayName("004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten")
+  void retentionRoleIsLimited() {
+    seedAsAdministrator("mandates", new Document("_id", "m-1").append("content", "x"));
+    seedAsAdministrator("change_log", new Document("_id", "c-1").append("subjectId", "m-1"));
+    seedAsAdministrator("security_events", new Document("_id", "e-1"));
+    seedAsAdministrator("sequences", new Document("_id", "mandateNumber").append("value", 10000));
+
+    MongoCollection<Document> mandates = asRetention.getCollection("mandates");
+    mandates.updateOne(
+        new Document("_id", "m-1"), new Document("$unset", new Document("content", "")));
+    assertUnauthorized(() -> mandates.deleteOne(new Document("_id", "m-1")));
+    assertUnauthorized(() -> mandates.insertOne(new Document("_id", "m-2")));
+
+    MongoCollection<Document> changeLog = asRetention.getCollection("change_log");
+    changeLog.updateOne(new Document("_id", "c-1"), new Document("$set", new Document("v", 1)));
+    changeLog.deleteOne(new Document("_id", "c-1"));
+
+    MongoCollection<Document> events = asRetention.getCollection("security_events");
+    events.insertOne(new Document("_id", "e-2"));
+    assertUnauthorized(() -> events.deleteOne(new Document("_id", "e-1")));
+    assertUnauthorized(() ->
+        events.updateOne(new Document("_id", "e-1"), new Document("$set", new Document("v", 1))));
+
+    MongoCollection<Document> sequences = asRetention.getCollection("sequences");
+    assertThat(sequences.find().first()).isNotNull();
+    assertUnauthorized(() ->
+        sequences.updateOne(
+            new Document("_id", "mandateNumber"), new Document("$inc", new Document("value", 1))));
+
+    asRetention.getCollection("deletion_records").insertOne(new Document("_id", "d-1"));
+    asRetention.getCollection("deletion_records").deleteOne(new Document("_id", "d-1"));
+    asRetention.getCollection("retention_observations").insertOne(new Document("_id", "run"));
+    asRetention.getCollection("retention_runs").insertOne(new Document("_id", "r-1"));
+    asRetention.getCollection("retention_approvals").insertOne(new Document("_id", "a-1"));
+    assertUnauthorized(() -> asRetention.getCollection("deletion_holds").insertOne(new Document()));
+
+    for (String closed : new String[] {"accounts", "sessions", "passkeys", "invitations"}) {
+      assertUnauthorized(() -> asRetention.getCollection(closed).find().first());
+    }
+  }
+
+  /**
+   * Inserts a document with administrator rights, as test setup.
+   *
+   * @param collection the collection
+   * @param document the document
+   */
+  private static void seedAsAdministrator(String collection, Document document) {
+    try (MongoClient admin = MongoTestSupport.openAdministratorClient()) {
+      admin.getDatabase(MongoTestSupport.DATABASE).getCollection(collection).insertOne(document);
+    }
   }
 
   /**

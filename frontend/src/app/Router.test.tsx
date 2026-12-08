@@ -35,6 +35,14 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
       }
       // Lists of the account page; answering them with the session state made the page crash on
       // slower machines (CI) before the assertion ran.
+      if (url === '/api/admin/retention') {
+        return Promise.resolve(
+          new Response('{"holds":[]}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
       if (url.startsWith('/api/admin/') || url.startsWith('/api/account/')) {
         return Promise.resolve(
           new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }),
@@ -155,6 +163,7 @@ describe('Router', () => {
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/konto'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/verwaltung/einladungen'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON'], '/verwaltung/konten'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/verwaltung/aufbewahrung'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON'], '/mandate/neu'],
   ] as const)('erlaubt im Schritt %s mit Rollen %j die Seite %s', async (step, roles, path) => {
     stubSession(step, roles);

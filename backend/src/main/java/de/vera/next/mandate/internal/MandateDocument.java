@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
  * @param createdAt creation time
  * @param updatedAt time of the last change
  * @param content the encrypted {@link StoredContent}
+ * @param retention marks of the retention run (spec 004), {@code null} before any
  */
 // The ciphertext is copied in and out; equals and hashCode are overridden below.
 @SuppressWarnings("ArrayRecordComponent")
@@ -43,11 +44,58 @@ public record MandateDocument(
     UUID creationRequestId,
     Instant createdAt,
     Instant updatedAt,
-    byte[] content) {
+    byte[] content,
+    @Nullable RetentionMarks retention) {
 
   /** Copies the ciphertext so the record cannot be changed from outside. */
   public MandateDocument {
     content = content.clone();
+  }
+
+  /**
+   * Creates a mandate without marks of the retention run, as all changes of the trusted persons do:
+   * marks exist only on archived mandates, which cannot be changed (001 FR-028).
+   *
+   * @param id public ID
+   * @param mandateNumber mandate number
+   * @param ownerId responsible trusted person
+   * @param status stored status
+   * @param documentsHandedOverOn handover date
+   * @param termination termination
+   * @param dataKey wrapped data key
+   * @param version version
+   * @param creationRequestId creation request
+   * @param createdAt creation time
+   * @param updatedAt last change
+   * @param content encrypted content
+   */
+  public MandateDocument(
+      String id,
+      int mandateNumber,
+      UserId ownerId,
+      MandateStatus status,
+      @Nullable LocalDate documentsHandedOverOn,
+      @Nullable Termination termination,
+      WrappedDataKey dataKey,
+      long version,
+      UUID creationRequestId,
+      Instant createdAt,
+      Instant updatedAt,
+      byte[] content) {
+    this(
+        id,
+        mandateNumber,
+        ownerId,
+        status,
+        documentsHandedOverOn,
+        termination,
+        dataKey,
+        version,
+        creationRequestId,
+        createdAt,
+        updatedAt,
+        content,
+        null);
   }
 
   /**
@@ -83,6 +131,9 @@ public record MandateDocument(
     if (termination != null) {
       document.append("termination", termination.toBson());
     }
+    if (retention != null) {
+      document.append("retention", retention.toBson());
+    }
     return document;
   }
 
@@ -106,7 +157,8 @@ public record MandateDocument(
         document.get("creationRequestId", UUID.class),
         document.getDate("createdAt").toInstant(),
         document.getDate("updatedAt").toInstant(),
-        document.get("content", Binary.class).getData());
+        document.get("content", Binary.class).getData(),
+        RetentionMarks.fromBson(document.get("retention", Document.class)));
   }
 
   /**

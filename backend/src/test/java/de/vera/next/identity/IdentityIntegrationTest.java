@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(classes = VeraApplication.class)
 @AutoConfigureMockMvc
 @Import(IdentityTestSupport.class)
-abstract class IdentityIntegrationTest {
+public abstract class IdentityIntegrationTest {
 
   @Autowired protected MockMvc mvc;
 
