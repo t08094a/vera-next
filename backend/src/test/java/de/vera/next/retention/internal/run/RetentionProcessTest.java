@@ -3,6 +3,8 @@ package de.vera.next.retention.internal.run;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoDatabase;
 import de.vera.next.VeraApplication;
+import de.vera.next.mandate.internal.RetentionTestMandates;
+import de.vera.next.protection.DataProtector;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.MongoTestSupport;
 import de.vera.next.support.TestClock;
@@ -39,6 +41,7 @@ abstract class RetentionProcessTest {
 
   @Autowired protected TestClock clock;
   @Autowired protected RetentionRun run;
+  @Autowired protected DataProtector protector;
 
   /**
    * Connects as the retention user.
@@ -86,14 +89,25 @@ abstract class RetentionProcessTest {
    * @param number the mandate number
    * @param endsOn end of the contract
    */
-  protected static void archived(String id, int number, String endsOn) {
+  protected void archived(String id, int number, String endsOn) {
+    Document mandate =
+        mandate(id, number, "ARCHIVED")
+            .append("termination", new Document("kind", "ORDINARY").append("endsOn", endsOn));
+    mandate.putAll(RetentionTestMandates.encryptedContent(protector, id));
     asAdministrator(db -> {
-      db.getCollection("mandates")
-          .insertOne(
-              mandate(id, number, "ARCHIVED")
-                  .append(
-                      "termination", new Document("kind", "ORDINARY").append("endsOn", endsOn)));
-      changeLog(db, id);
+      db.getCollection("mandates").insertOne(mandate);
+      db.getCollection("change_log")
+          .insertMany(
+              java.util.List.of(
+                  new Document("_id", UUID.randomUUID()).append("subjectId", id),
+                  RetentionTestMandates.changeLogEntry(
+                      protector,
+                      mandate,
+                      java.util.Map.of(
+                          "policyholder.contact.phone",
+                          java.util.List.of("089 1", RetentionTestMandates.PHONE),
+                          "policyholder.name",
+                          java.util.List.of("Alt", RetentionTestMandates.NAME)))));
     });
   }
 
