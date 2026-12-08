@@ -15,6 +15,11 @@
 - Q: Wer darf einen Export auslösen? → A: Eine neue Rolle „Export“. Administratoren vergeben und entziehen sie und können sie selbst innehaben. Zur Kontrolle zeigt die Kontenübersicht der Verwaltung alle Konten mit ihren Rollen (003 FR-004), einschließlich „Export“ (FR-001, FR-018 bis FR-020).
 - Q: Welchen Umfang hat ein Export? → A: Wählbar: alle Mandate, alle Mandate einer Vertrauensperson oder die Mandate eines Zeitraums (FR-007).
 - Q: Welches Format hat der Export? → A: JSON, mit einer mitgelieferten maschinenlesbaren Beschreibung der Felder (FR-009).
+- Q: Wie bekommt die Person mit der Rolle „Export“ den Schlüssel zur verschlüsselten Exportdatei? → A: VERA erzeugt ein zufälliges Passwort und zeigt es einmal getrennt von der Datei an; die Datei ist ein mit AES-256 (WinZip-AES) verschlüsseltes ZIP-Archiv, das sich ohne VERA mit verbreiteten frei verfügbaren Programmen wie 7-Zip öffnen lässt (FR-012).
+- Q: Wie oft darf ein erzeugter Export innerhalb der Abholfrist heruntergeladen werden? → A: Beliebig oft innerhalb von 24 Stunden; jeder Download wird protokolliert (FR-013).
+- Q: Sollen die übrigen Administratoren in der Verwaltung sehen, dass ein Export erzeugt wurde? → A: Nein; Exporte stehen nur in den Sicherheitsereignissen. Die Kontrolle erfolgt über die Rolle in der Kontenübersicht und die Auswertung der Protokolle (FR-011).
+- Q: Welche Mandate gehören beim Umfang „Zeitraum“ in den Export? → A: Mandate, die an mindestens einem Tag des Zeitraums gültig waren, ab „gültig ab“ bis zum Vertragsende bzw. ohne Ende (FR-007).
+- Q: Umfasst das Feature auch einen Export für den Verein selbst? → A: Ja, zusätzlich ein Vollexport aller noch vorhandenen Angaben einschließlich Kontaktdaten für einen Systemwechsel (User Story 6, FR-021 bis FR-024).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -100,16 +105,19 @@ ungeschützter Export wäre der schwerste denkbare Datenabfluss. Die Grundsätze
 Zuständige sehen Mandate, vollständiges Protokoll) müssen auch hier gelten.
 
 **Independent Test**: Einen Export erzeugen und prüfen, dass genau ein Sicherheitsereignis ohne
-Inhalte entsteht, die Datei ohne den gesondert übergebenen Schlüssel nicht lesbar ist und nach
-Ablauf der Abholfrist nicht mehr abgerufen werden kann.
+Inhalte entsteht, die Datei ohne das einmal angezeigte Passwort nicht lesbar ist, sich mit dem
+Passwort in einem frei verfügbaren Programm öffnen lässt und nach Ablauf der Abholfrist nicht
+mehr abgerufen werden kann.
 
 **Acceptance Scenarios**:
 
-1. **Given** ein erzeugter Export, **When** der Verantwortliche die Sicherheitsereignisse prüft,
-   **Then** findet er Person, Zeitpunkt, Umfang, Zahl der Datensätze und einen Prüfwert der Datei,
-   aber keine Mandatsinhalte.
-2. **Given** ein erzeugter Export, **When** jemand die Datei ohne den gesondert übergebenen
-   Schlüssel öffnet, **Then** sind die Inhalte nicht lesbar.
+1. **Given** ein erzeugter und zweimal heruntergeladener Export, **When** der Verantwortliche die
+   Sicherheitsereignisse prüft, **Then** findet er die Erzeugung mit Person, Zeitpunkt, Umfang,
+   Zahl der Datensätze und Prüfwert der Datei sowie beide Downloads mit Person und Zeitpunkt, aber
+   keine Mandatsinhalte.
+2. **Given** ein erzeugter Export, **When** jemand die Datei ohne das einmal angezeigte Passwort
+   öffnet, **Then** sind die Inhalte nicht lesbar; mit dem Passwort öffnet sie ein frei
+   verfügbares Programm wie 7-Zip ohne VERA.
 3. **Given** ein Export, dessen Abholfrist abgelaufen ist, **When** er abgerufen werden soll,
    **Then** ist er nicht mehr vorhanden.
 4. **Given** ein Export, **When** die technischen Protokolle und Ereignisse durchsucht werden,
@@ -165,6 +173,34 @@ der Export danach abgewiesen wird.
 
 ---
 
+### User Story 6 - Vollexport für einen Systemwechsel (Priority: P3)
+
+Wechselt der Verein später von VERA zu einem anderen System, braucht er alle noch vorhandenen
+Daten der Mandate in maschinenlesbarer Form. Eine Person mit der Rolle „Export“ erzeugt dafür
+einen Vollexport: alle Mandate mit allen Angaben, die VERA noch hält, einschließlich Kontaktdaten,
+Bemerkungen und Zuständigkeit, dazu das Änderungsprotokoll.
+
+**Why this priority**: Ein Systemwechsel ist selten und nicht absehbar; der Export für die
+Finanzbehörde ist dringender. Ohne Vollexport wäre der Verein aber an VERA gebunden.
+
+**Independent Test**: Mit Testdaten einen Vollexport erzeugen und prüfen, dass jedes noch
+vorhandene Mandat mit allen gespeicherten Angaben und seinem Änderungsprotokoll enthalten ist,
+bereits gelöschte Angaben fehlen und die Datei wie der Export für die Finanzbehörde geschützt ist.
+
+**Acceptance Scenarios**:
+
+1. **Given** aktive, gekündigte, archivierte, reduzierte und eingeschränkte Mandate, **When** ein
+   Vollexport erzeugt wird, **Then** enthält er je Mandat alle noch gespeicherten Angaben
+   einschließlich Kontaktdaten, Bemerkungen, „Mitglied seit“, „optierend“, Aushändigung und
+   Benutzerkennung der zuständigen Vertrauensperson.
+2. **Given** ein Mandat, dessen nicht pflichtige Angaben nach 004 gelöscht sind, **When** ein
+   Vollexport erzeugt wird, **Then** fehlen diese Angaben auch dort; der Export stellt nichts
+   Gelöschtes wieder her.
+3. **Given** ein Vollexport, **When** der Verantwortliche die Sicherheitsereignisse prüft,
+   **Then** ist er als Vollexport von einem Export für die Finanzbehörde unterscheidbar.
+
+---
+
 ### Edge Cases
 
 - **Mandat mit Löschsperre**: Es wird exportiert wie jedes andere; eine Sperre verhindert nur die
@@ -186,8 +222,8 @@ der Export danach abgewiesen wird.
 - **Abbruch**: Bricht die Erzeugung ab, bleibt keine Teildatei abrufbar.
 - **Gleichzeitige Exporte**: Höchstens ein Export wird gleichzeitig erzeugt; ein zweiter Auftrag
   wird abgewiesen, bis der erste fertig ist.
-- **Schlüssel verloren**: Geht der gesondert übergebene Schlüssel verloren, wird ein neuer Export
-  erzeugt; der alte ist nicht wiederherstellbar.
+- **Passwort verloren**: Geht das einmal angezeigte Passwort verloren, wird ein neuer Export
+  erzeugt; der alte ist nicht mehr zu öffnen.
 
 ## Requirements *(mandatory)*
 
@@ -200,10 +236,10 @@ der Export danach abgewiesen wird.
 
 #### Inhalt
 
-- **FR-003**: Der Export MUSS je Mandat des Umfangs genau einen Datensatz mit den aufbewahrungspflichtigen Angaben nach 004 FR-002 enthalten: Mandatsnummer, Name und Anschrift des Versicherungsnehmers, Versicherungssummen je Art und Gesamtsumme, „gültig ab“, Lastschrift ja/nein, Kontoinhaber und IBAN, Status sowie Art und Datum der Beendigung.
-- **FR-004**: Der Export DARF keine nicht pflichtigen Angaben nach 004 FR-003 enthalten (Kontaktdaten, Bemerkungen, „Mitglied seit“, „optierend“, Aushändigung) und keine Angaben zur zuständigen Vertrauensperson.
+- **FR-003**: Der Export für die Finanzbehörde MUSS je Mandat des Umfangs genau einen Datensatz mit den aufbewahrungspflichtigen Angaben nach 004 FR-002 enthalten: Mandatsnummer, Name und Anschrift des Versicherungsnehmers, Versicherungssummen je Art und Gesamtsumme, „gültig ab“, Lastschrift ja/nein, Kontoinhaber und IBAN, Status sowie Art und Datum der Beendigung.
+- **FR-004**: Der Export für die Finanzbehörde DARF keine nicht pflichtigen Angaben nach 004 FR-003 enthalten (Kontaktdaten, Bemerkungen, „Mitglied seit“, „optierend“, Aushändigung) und keine Angaben zur zuständigen Vertrauensperson.
 - **FR-005**: Der Export MUSS archivierte, reduzierte, eingeschränkte und gesperrte Mandate einschließen, aber keine vollständig gelöschten Mandate (Grabsteine) und keine Fehlanlagen oder widersprochenen Mandate.
-- **FR-006**: Der Export MUSS den Verlauf der aufbewahrungspflichtigen Angaben aus dem Änderungsprotokoll enthalten: je Änderung Mandatsnummer, Zeitpunkt, Vorgang, Feld, alter und neuer Wert. Änderungen nicht pflichtiger Angaben DÜRFEN nicht enthalten sein.
+- **FR-006**: Der Export für die Finanzbehörde MUSS den Verlauf der aufbewahrungspflichtigen Angaben aus dem Änderungsprotokoll enthalten: je Änderung Mandatsnummer, Zeitpunkt, Vorgang, Feld, alter und neuer Wert. Änderungen nicht pflichtiger Angaben DÜRFEN nicht enthalten sein.
 - **FR-007**: Der Umfang eines Exports MUSS wählbar sein als (a) alle Mandate, (b) alle Mandate einer Vertrauensperson oder (c) alle Mandate eines Zeitraums, das heißt Mandate, die an mindestens einem Tag zwischen Anfangs- und Enddatum gültig waren (ab „gültig ab“ bis zum Vertragsende bzw. ohne Ende). Der gewählte Umfang MUSS im Export und im Sicherheitsereignis angegeben werden; bei (b) mit der Benutzerkennung der Vertrauensperson. Der Verlauf nach FR-006 umfasst bei (c) die Änderungen bis zum Ende des Zeitraums.
 - **FR-008**: Jeder Export MUSS Kontrollsummen enthalten: Zahl der Datensätze, Zahl der Verlaufseinträge, Summe der Versicherungssummen.
 
@@ -214,11 +250,18 @@ der Export danach abgewiesen wird.
 
 #### Schutz und Protokollierung
 
-- **FR-011**: Jeder Export und jeder abgewiesene Versuch MUSS als Sicherheitsereignis protokolliert werden: auslösende Person, Zeitpunkt, Umfang, Zahl der Datensätze und ein Prüfwert der Datei, ohne Mandatsinhalte.
-- **FR-012**: Die Exportdatei MUSS verschlüsselt sein; den Schlüssel erhält die auslösende Person getrennt von der Datei, und er wird in VERA nicht gespeichert.
-- **FR-013**: Ein Export MUSS nach seiner Erzeugung höchstens 24 Stunden abrufbar sein und danach aus VERA entfernt werden; Sicherungen enthalten ihn nicht.
+- **FR-011**: Jeder Export und jeder abgewiesene Versuch MUSS als Sicherheitsereignis protokolliert werden: auslösende Person, Zeitpunkt, Umfang, Zahl der Datensätze und ein Prüfwert der Datei, ohne Mandatsinhalte. Eine eigene Liste der Exporte in der Verwaltung gibt es nicht; die Kontrolle erfolgt über die Rolle „Export“ in der Kontenübersicht (FR-019) und die Auswertung der Sicherheitsereignisse.
+- **FR-012**: Die Exportdatei MUSS ein mit AES-256 nach dem WinZip-AES-Verfahren verschlüsseltes ZIP-Archiv sein, das JSON, Feldbeschreibung und eine kurze Anleitung zum Öffnen enthält und sich ohne VERA mit verbreiteten frei verfügbaren Programmen (z. B. 7-Zip) öffnen lässt. Das schwache ZIP-Verfahren „ZipCrypto“ DARF nicht verwendet werden. Das Passwort MUSS VERA zufällig mit mindestens 20 Zeichen erzeugen und der auslösenden Person genau einmal, getrennt vom Download der Datei, anzeigen; es DARF nicht gespeichert, protokolliert oder erneut angezeigt werden.
+- **FR-013**: Ein Export MUSS nach seiner Erzeugung höchstens 24 Stunden abrufbar sein und danach aus VERA entfernt werden; Sicherungen enthalten ihn nicht. Innerhalb dieser Frist DARF die auslösende Person ihn beliebig oft herunterladen; jeder Download MUSS als Sicherheitsereignis mit Person, Zeitpunkt und Export protokolliert werden, ohne Inhalte. Andere Personen, auch mit der Rolle „Export“, DÜRFEN ihn nicht abrufen.
 - **FR-014**: Mandatsinhalte DÜRFEN weder in technischen Protokollen noch in Sicherheitsereignissen, Fehlermeldungen oder Dateinamen erscheinen.
 - **FR-015**: Höchstens ein Export DARF gleichzeitig erzeugt werden; während einer Wiederherstellung (004 FR-016) ist kein Export möglich.
+
+#### Vollexport für einen Systemwechsel
+
+- **FR-021**: Personen mit der Rolle „Export“ MÜSSEN statt eines Exports für die Finanzbehörde einen Vollexport erzeugen können. Er umfasst immer alle Mandate, die nicht vollständig gelöscht, keine Fehlanlagen und nicht widersprochen sind, mit allen noch gespeicherten Angaben einschließlich der nicht pflichtigen und der Benutzerkennung der zuständigen Vertrauensperson, sowie das Änderungsprotokoll dieser Mandate mit allen noch vorhandenen Werten.
+- **FR-022**: Der Vollexport DARF keine Angaben enthalten, die nach 004 bereits gelöscht sind, und keine Zugangsdaten oder sonstigen Kontodaten außer der Benutzerkennung.
+- **FR-023**: Für den Vollexport gelten Format, Beschreibung, Verschlüsselung, Passwort, Abholfrist, Protokollierung und Ausschlüsse wie beim Export für die Finanzbehörde (FR-008 bis FR-015); das Sicherheitsereignis MUSS die Art „Vollexport“ nennen.
+- **FR-024**: Vor dem Erzeugen eines Vollexports MUSS VERA den Zweck „Systemwechsel“ anzeigen und eine Bestätigung verlangen, dass der Export nur dafür verwendet wird.
 
 #### Rolle „Export“
 
@@ -233,7 +276,7 @@ der Export danach abgewiesen wird.
 
 ### Key Entities *(include if feature involves data)*
 
-- **Export**: ein erzeugter Auszug; Umfang, Zeitpunkt, auslösende Person, Zahl der Datensätze, Kontrollsummen, Prüfwert, Ablauf der Abholfrist; die Datei selbst nur bis zum Abruf bzw. Ablauf.
+- **Export**: ein erzeugter Auszug, entweder für die Finanzbehörde oder als Vollexport für einen Systemwechsel; Art, Umfang, Zeitpunkt, auslösende Person, Zahl der Datensätze, Kontrollsummen, Prüfwert, Ablauf der Abholfrist; die Datei selbst nur bis zum Abruf bzw. Ablauf.
 - **Mandatsdatensatz**: aufbewahrungspflichtige Angaben eines Mandats zum Zeitpunkt des Exports.
 - **Verlaufseintrag**: eine Änderung einer aufbewahrungspflichtigen Angabe mit Zeitpunkt, Feld, altem und neuem Wert.
 - **Feldbeschreibung**: maschinenlesbare Beschreibung des JSON: Name, Datentyp, Pflicht und Bedeutung jedes Feldes, Format von Beträgen und Daten.
@@ -248,6 +291,7 @@ der Export danach abgewiesen wird.
 - **SC-003**: Kein Testexport enthält eine nicht pflichtige Angabe oder ein Mandat außerhalb des Umfangs; kein Protokoll und kein Ereignis enthält einen Mandatsinhalt (Markerwert-Test).
 - **SC-004**: Jeder Testexport entspricht in 100 % der Fälle seiner mitgelieferten Beschreibung und lässt sich mit einem allgemein verfügbaren Werkzeug ohne manuelle Nacharbeit in eine Tabelle überführen.
 - **SC-005**: 100 % der Exporte, der abgewiesenen Versuche und der Änderungen der Rolle „Export“ sind als Sicherheitsereignis mit Person, Zeitpunkt und Umfang bzw. Rolle nachvollziehbar.
+- **SC-006**: Ein Vollexport von Testdaten enthält in 100 % der Fälle jedes noch vorhandene Mandat mit allen gespeicherten Angaben und keine nach 004 gelöschte Angabe.
 
 ## Assumptions
 
@@ -260,9 +304,10 @@ der Export danach abgewiesen wird.
   Vereins.
 - Übergabe als Datei zum einmaligen Herunterladen; die auslösende Person bringt sie auf den
   Datenträger, den die Behörde verlangt. Ob ein anderer Weg nötig ist, klärt `/speckit-clarify`.
-- Weitere Zwecke, etwa ein eigener Export des Vereins für Beitragsabrechnung oder den Wechsel des
-  Systems, gehören nicht zu diesem Feature; ob ein solcher Bedarf besteht, klärt
-  `/speckit-clarify`.
+- Ein eigener Export des Vereins für laufende Zwecke wie die Beitragsabrechnung gehört nicht zu
+  diesem Feature; der Vollexport dient nur dem Systemwechsel. Seine Rechtsgrundlage und den
+  Eintrag im Verzeichnis der Verarbeitungstätigkeiten klärt der Verantwortliche mit dem
+  Datenschutz.
 - JSON ist kein Format des Beschreibungsstandards der Finanzverwaltung (CSV mit `index.xml`). Es
   wird angenommen, dass die prüfende Behörde JSON mit der mitgelieferten Beschreibung annimmt;
   verlangt sie ein anderes Format, ist das eine spätere Erweiterung. Die Annahme bestätigt die
