@@ -61,6 +61,8 @@ services:
       # Only for end-to-end tests of 002: administrators, fixed invitation codes, no test data
       VERA_SEED_EXTRA_ADMINS: ${VERA_SEED_EXTRA_ADMINS:-}
       VERA_SEED_INVITATION_CODES: ${VERA_SEED_INVITATION_CODES:-}
+      # Only for end-to-end tests of 004: owner of archived test mandates (LocalRetentionSeeder)
+      VERA_SEED_RETENTION_OWNER: ${VERA_SEED_RETENTION_OWNER:-}
       VERA_SEED: ${VERA_SEED:-default}
     ports:
       # Host port changeable if 8080 is taken: VERA_PORT=18080 docker compose --profile app up

@@ -62,6 +62,7 @@ class RetentionRun {
   private final DeletionRecords records;
   private final RetentionApprovals approvals;
   private final Observations observations;
+  private final HoldLifts lifts;
   private final RunRecorder recorder;
   private final RetentionEvents events;
   private final TransactionTemplate transactions;
@@ -77,6 +78,7 @@ class RetentionRun {
    * @param records the deletion records
    * @param approvals the approvals
    * @param observations what only the run knows
+   * @param lifts the liftings of holds
    * @param recorder the records of the runs
    * @param events the security events
    * @param transactionManager the MongoDB transaction manager
@@ -91,6 +93,7 @@ class RetentionRun {
       DeletionRecords records,
       RetentionApprovals approvals,
       Observations observations,
+      HoldLifts lifts,
       RunRecorder recorder,
       RetentionEvents events,
       PlatformTransactionManager transactionManager,
@@ -102,6 +105,7 @@ class RetentionRun {
     this.records = records;
     this.approvals = approvals;
     this.observations = observations;
+    this.lifts = lifts;
     this.recorder = recorder;
     this.events = events;
     this.transactions = new TransactionTemplate(transactionManager);
@@ -122,6 +126,7 @@ class RetentionRun {
     RunResult.Outcome outcome;
     String errorCode = null;
     try {
+      tally.holdsLifted = lifts.apply(started);
       outcome = processMandates(today, started, tally);
       tally.recordsExpired =
           Objects.requireNonNull(
@@ -334,6 +339,7 @@ class RetentionRun {
     private int erased;
     private int residuesErased;
     private int recordsExpired;
+    private int holdsLifted;
     private int pendingRestrictions;
     private final java.util.Set<Integer> deferred = new java.util.HashSet<>();
 
@@ -377,7 +383,7 @@ class RetentionRun {
           erased,
           residuesErased,
           recordsExpired,
-          0,
+          holdsLifted,
           deferred.size(),
           pendingRestrictions,
           restrictionEnabled,

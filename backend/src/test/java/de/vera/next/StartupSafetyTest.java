@@ -1,5 +1,6 @@
 package de.vera.next;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -7,6 +8,7 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.util.ClassUtils;
 
 /**
  * Start-up checks of the production configuration (tasks.md T031, FR-058, FR-059, research R14,
@@ -141,6 +143,20 @@ class StartupSafetyTest {
   void realClassPathHasNoDevelopmentCode() {
     assertThatCode(() -> new StartupSafetyChecks(production(SECURE_URI)).verify())
         .doesNotThrowAnyException();
+  }
+
+  /**
+   * The test data of the retention run exists only in source set {@code localDev}, never in the
+   * production artifact (004 tasks.md T039, 001 FR-059).
+   */
+  @Test
+  @DisplayName("Testdaten des Löschlaufs nicht im Klassenpfad")
+  void retentionTestDataNotOnClassPath() {
+    assertThat(
+            ClassUtils.isPresent(
+                "de.vera.next.mandate.localdev.LocalRetentionSeeder",
+                StartupSafetyTest.class.getClassLoader()))
+        .isFalse();
   }
 
   /** Profile local relaxes the checks for the local database. */

@@ -125,15 +125,18 @@ abstract class RetentionProcessTest {
    * @param id {@code INSTANCE} or {@code M-<number>}
    */
   protected static void hold(String id) {
-    asAdministrator(db ->
-        db.getCollection("deletion_holds")
-            .insertOne(
-                new Document("_id", id)
-                    .append("scope", id.equals("INSTANCE") ? "INSTANCE" : "MANDATE")
-                    .append("reasonKind", "TAX_AUDIT")
-                    .append("note", "Pruefung")
-                    .append("setBy", UUID.randomUUID())
-                    .append("setAt", Date.from(Instant.parse("2040-01-01T10:00:00Z")))));
+    Document hold =
+        new Document("_id", id)
+            .append("scope", id.equals("INSTANCE") ? "INSTANCE" : "MANDATE")
+            .append("reasonKind", "TAX_AUDIT")
+            .append("note", "Pruefung")
+            .append("setBy", UUID.randomUUID())
+            .append("setByName", "admin.a")
+            .append("setAt", Date.from(Instant.parse("2040-01-01T10:00:00Z")));
+    if (id.startsWith("M-")) {
+      hold.append("mandateNumber", Integer.valueOf(id.substring(2)));
+    }
+    asAdministrator(db -> db.getCollection("deletion_holds").insertOne(hold));
   }
 
   /**

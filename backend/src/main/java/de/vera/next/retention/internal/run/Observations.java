@@ -6,6 +6,8 @@ import de.vera.next.retention.internal.RetentionCollections;
 import de.vera.next.retention.internal.RetentionCommand;
 import java.time.Instant;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -24,6 +26,9 @@ import org.springframework.stereotype.Component;
 class Observations {
 
   private static final String RUN = "run";
+
+  /** Field of the observed liftings. */
+  private static final String LIFTS = "liftObservations";
 
   private final MongoTemplate mongo;
 
@@ -71,6 +76,65 @@ class Observations {
   void restrictionEnabled(Instant now) {
     setOnce("restrictionEnabledAt", now);
   }
+
+  /**
+   * The requested liftings the run has seen, by hold ID (research R10).
+   *
+   * @return hold ID to observation
+   */
+  Map<String, Lift> lifts() {
+    Document run = mongo.findById(RUN, Document.class, RetentionCollections.OBSERVATIONS);
+    Document lifts = run == null ? null : run.get(LIFTS, Document.class);
+    Map<String, Lift> result = new HashMap<>();
+    if (lifts != null) {
+      for (String id : lifts.keySet()) {
+        Document lift = lifts.get(id, Document.class);
+        result.put(
+            id,
+            new Lift(
+                lift.getDate("requestedAt").toInstant(), lift.getDate("firstSeenAt").toInstant()));
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Records that the run sees a requested lifting for the first time.
+   *
+   * @param holdId the hold
+   * @param requestedAt the time of the request as stored by the web application
+   * @param now the time of the run
+   */
+  void liftSeen(String holdId, Instant requestedAt, Instant now) {
+    mongo.upsert(
+        Query.query(where("_id").is(RUN)),
+        new Update()
+            .set(
+                LIFTS + "." + holdId,
+                new Document("requestedAt", Date.from(requestedAt))
+                    .append("firstSeenAt", Date.from(now))),
+        RetentionCollections.OBSERVATIONS);
+  }
+
+  /**
+   * Forgets a lifting that took effect or was revoked.
+   *
+   * @param holdId the hold
+   */
+  void forgetLift(String holdId) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(RUN)),
+        new Update().unset(LIFTS + "." + holdId),
+        RetentionCollections.OBSERVATIONS);
+  }
+
+  /**
+   * One requested lifting as seen by the run.
+   *
+   * @param requestedAt the request it belongs to
+   * @param firstSeenAt when the run first saw it
+   */
+  record Lift(Instant requestedAt, Instant firstSeenAt) {}
 
   /**
    * Reads a time of the observation document.

@@ -103,4 +103,26 @@ class MaintenanceCommandTest {
           .hasMessageContaining("Aufruf");
     }
   }
+
+  /**
+   * The maintenance tool has no command for deletion holds, approvals or the retention run: holds
+   * are set only by administrators in the web application (004 tasks.md T043, US2 scenario 6).
+   */
+  @Test
+  @DisplayName("keine Befehle für Löschsperren, Freigaben oder den Löschlauf")
+  void noRetentionCommands() {
+    for (List<String> args :
+        List.<List<String>>of(
+            List.of("hold"),
+            List.of("hold", "--number", "12345"),
+            List.of("deletion-hold", "--instance"),
+            List.of("lift", "--hold", "INSTANCE"),
+            List.of("approve"),
+            List.of("retention"),
+            List.of("restored"))) {
+      assertThatThrownBy(() -> MaintenanceCommand.parse(args))
+          .isInstanceOf(IllegalArgumentException.class)
+          .hasMessageContaining("Aufruf");
+    }
+  }
 }
