@@ -357,4 +357,45 @@ describe('RetentionPage', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent(/bereits bestätigt/);
   });
+
+  it('nimmt den Hinweispunkt nach der Freigabe sofort zurück', async () => {
+    const answers: Record<string, StubAnswer> = {
+      ...server('2099-01-01T09:05:00Z'),
+      [`POST /api/admin/retention/approvals/${APPROVAL.id}`]: {
+        status: 200,
+        body: {
+          ...APPROVAL,
+          status: 'APPROVED',
+          approvedBy: 'admin.a',
+          approvedAt: '2041-01-02T08:00:00Z',
+        },
+      },
+    };
+    stubServer(answers);
+
+    await renderPage(<RetentionPage />, 'Aufbewahrung');
+    expect(
+      await screen.findByRole('link', { name: /Aufbewahrung.*Aktion erforderlich/ }),
+    ).toBeVisible();
+    answers['GET /api/admin/retention'] = {
+      status: 200,
+      body: {
+        holds: [],
+        approval: {
+          ...APPROVAL,
+          status: 'APPROVED',
+          approvedBy: 'admin.a',
+          approvedAt: '2041-01-02T08:00:00Z',
+        },
+      },
+    };
+    await userEvent.click(screen.getByRole('button', { name: 'Löschung freigeben' }));
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Löschung freigeben' }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Aktion erforderlich/)).toBeNull();
+    });
+  });
 });

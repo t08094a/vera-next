@@ -4,11 +4,11 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.retention.internal.GuardedTransactions;
 import de.vera.next.retention.internal.HoldGuard;
 import de.vera.next.retention.internal.RetentionCollections;
 import de.vera.next.retention.internal.RetentionCommand;
 import de.vera.next.retention.internal.RetentionEvents;
-import de.vera.next.shared.TransactionRetries;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -18,13 +18,10 @@ import java.util.Map;
 import java.util.Set;
 import org.bson.Document;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Lets requested liftings of holds take effect (spec 004 FR-011, US2 scenario 3; research R10; plan
@@ -44,14 +41,11 @@ class HoldLifts {
   /** Period of own observation before a lifting takes effect. */
   static final Duration LIFT_DELAY = Duration.ofDays(7);
 
-  /** Attempts after write conflicts. */
-  private static final int MAX_ATTEMPTS = 5;
-
   private final MongoTemplate mongo;
   private final HoldGuard guard;
   private final Observations observations;
   private final RetentionEvents events;
-  private final TransactionTemplate transactions;
+  private final GuardedTransactions transactions;
 
   /**
    * Creates the component.
@@ -72,7 +66,7 @@ class HoldLifts {
     this.guard = guard;
     this.observations = observations;
     this.events = events;
-    this.transactions = new TransactionTemplate(transactionManager);
+    this.transactions = new GuardedTransactions(transactionManager);
   }
 
   /**
@@ -121,33 +115,24 @@ class HoldLifts {
    * @return whether removed
    */
   private boolean remove(Document hold, Instant requestedAt) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        return Boolean.TRUE.equals(
-            transactions.execute(status -> {
-              guard.touch();
-              long removed =
-                  mongo
-                      .remove(
-                          Query.query(
-                              where("_id")
-                                  .is(hold.getString("_id"))
-                                  .and("liftRequestedAt")
-                                  .is(Date.from(requestedAt))),
-                          RetentionCollections.HOLDS)
-                      .getDeletedCount();
-              if (removed == 1) {
-                events.systemInTransaction(SecurityEventType.DELETION_HOLD_LIFTED, details(hold));
-              }
-              return removed == 1;
-            }));
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    return Boolean.TRUE.equals(
+        transactions.execute(() -> {
+          guard.touch();
+          long removed =
+              mongo
+                  .remove(
+                      Query.query(
+                          where("_id")
+                              .is(hold.getString("_id"))
+                              .and("liftRequestedAt")
+                              .is(Date.from(requestedAt))),
+                      RetentionCollections.HOLDS)
+                  .getDeletedCount();
+          if (removed == 1) {
+            events.systemInTransaction(SecurityEventType.DELETION_HOLD_LIFTED, details(hold));
+          }
+          return removed == 1;
+        }));
   }
 
   /**

@@ -5,6 +5,7 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.RecentReauthentication;
+import de.vera.next.retention.internal.GuardedTransactions;
 import de.vera.next.retention.internal.HoldGuard;
 import de.vera.next.retention.internal.RestoreState;
 import de.vera.next.retention.internal.RetentionCollections;
@@ -31,7 +32,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The retention administration of the web application (spec 004 FR-005a, FR-011a, FR-016; research
@@ -49,7 +49,7 @@ class RetentionAdministration {
   private final RestoreState restoreState;
   private final RetentionEvents events;
   private final RecentReauthentication reauthentication;
-  private final TransactionTemplate transactions;
+  private final GuardedTransactions transactions;
   private final Clock clock;
 
   /**
@@ -76,7 +76,7 @@ class RetentionAdministration {
     this.restoreState = restoreState;
     this.events = events;
     this.reauthentication = reauthentication;
-    this.transactions = new TransactionTemplate(transactionManager);
+    this.transactions = new GuardedTransactions(transactionManager);
     this.clock = clock;
   }
 
@@ -131,7 +131,7 @@ class RetentionAdministration {
     }
     Instant now = clock.instant();
     Document approved =
-        transactions.execute(status -> {
+        transactions.execute(() -> {
           Document changed =
               mongo.findAndModify(
                   Query.query(where("_id").is(approvalId).and("status").is("PENDING")),
@@ -180,7 +180,7 @@ class RetentionAdministration {
     }
     Instant now = clock.instant();
     Document confirmed =
-        transactions.execute(status -> {
+        transactions.execute(() -> {
           Document changed = restoreState.confirm(admin.id(), admin.name(), now);
           if (changed == null) {
             return null;

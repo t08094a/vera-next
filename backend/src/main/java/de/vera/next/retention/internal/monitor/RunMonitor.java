@@ -80,8 +80,14 @@ public class RunMonitor {
         Query.query(where("_id").is("state")),
         new Update().setOnInsert("monitorSince", Date.from(now)),
         RetentionCollections.STATE);
+    // `restored` may have created the state without the start of the watch.
+    mongo.updateFirst(
+        Query.query(where("_id").is("state").and("monitorSince").exists(false)),
+        new Update().set("monitorSince", Date.from(now)),
+        RetentionCollections.STATE);
     Document state = mongo.findById("state", Document.class, RetentionCollections.STATE);
-    Instant since = state == null ? now : state.getDate("monitorSince").toInstant();
+    Date monitorSince = state == null ? null : state.getDate("monitorSince");
+    Instant since = monitorSince == null ? now : monitorSince.toInstant();
     Document last =
         mongo.findOne(
             Query.query(
@@ -96,13 +102,17 @@ public class RunMonitor {
       return false;
     }
     String today = LocalDate.ofInstant(now, BERLIN).toString();
-    if (state != null && today.equals(state.getString("lastMissedReportOn"))) {
+    // Claimed with one conditional write, so of several instances exactly one reports per day.
+    long claimed =
+        mongo
+            .updateFirst(
+                Query.query(where("_id").is("state").and("lastMissedReportOn").ne(today)),
+                new Update().set("lastMissedReportOn", today),
+                RetentionCollections.STATE)
+            .getModifiedCount();
+    if (claimed != 1) {
       return false;
     }
-    mongo.updateFirst(
-        Query.query(where("_id").is("state")),
-        new Update().set("lastMissedReportOn", today),
-        RetentionCollections.STATE);
     LOG.error(
         "Löschlauf ausgeblieben: kein erfolgreicher oder wartender Lauf seit mehr als 36 Stunden");
     events.system(SecurityEventType.RETENTION_RUN_MISSED, Map.of());

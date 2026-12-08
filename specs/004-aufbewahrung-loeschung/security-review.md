@@ -63,6 +63,20 @@ danach.
    `run` und `status`, Laufberichten, Nachweisen, Beobachtungen, Freigaben, Zustand). Beide
    liegen im Kontext ihres Prozesses statt in `MarkerValueLeakIT`.
 
+## Befunde des Code-Reviews (2026-12-08, behoben)
+
+| # | Befund | Behebung | Nachweis |
+|---|--------|----------|----------|
+| C1 | Eine Freigabe enthielt nur Mandats-IDs. War ein Mandat beim Lauf inzwischen für eine weitere Regel fällig (z. B. `ERASE` statt der freigegebenen `REDUCE`), wurde es vollständig gelöscht (T-L5) | Freigabe speichert Paare aus Regel und Mandat (`items`); ausgeführt wird nur, was noch mit derselben Regel fällig ist; sonst `SUPERSEDED` und neue Freigabe | `RetentionRunIT.approvalCoversShownRuleOnly` |
+| C2 | Während einer Wiederherstellung ohne Bestätigung verbrauchte der Lauf eine Freigabe und vermerkte die erste Freigabe als erledigt, ohne zu löschen; danach entfiel die Freigabe des ersten Laufs (FR-005a) | ausgesetzter Lauf lässt Freigaben unberührt und führt Einschränkungen nur ohne Freigabepflicht aus | `RestoreRunIT.suspendedRunKeepsApproval` |
+| C3 | Freigabe und Bestätigung scheiterten bei einem Schreibkonflikt am Wächter mit einem laufenden Lauf (500) | gemeinsame `GuardedTransactions` mit Wiederholung für Lauf, Sperren, Aufhebungen, Freigabe, Bestätigung und `restored` | `RetentionConflictIT`, `GuardedTransactionsTest` |
+| C4 | `restored` hielt einen laufenden Lauf nicht an (FR-016) | `restored` erhöht den Wächter; jede Löschung liest den Zustand in ihrer Transaktion | `HoldRaceIT.restoreDuringRunStopsDeletions` |
+| C5 | Vorübergehende Fehler beim Commit brachen den Lauf ab | wie C3, Wiederholung bei `TransientTransactionError` auch beim Commit | `GuardedTransactionsTest` |
+| C6 | Der Hinweispunkt in der Navigation blieb nach einer Aktion stehen | die Seite gibt ihren Stand an die Navigation | `RetentionPage.test.tsx` |
+| C7 | Mehrere Instanzen meldeten einen ausgebliebenen Lauf mehrfach am Tag; nach `restored` ohne bisherigen Zustand brach die Überwachung ab | bedingtes Setzen von `lastMissedReportOn`; fehlendes `monitorSince` wird ergänzt | `RetentionAdministrationIT.missedRunReportedOnceByConcurrentChecks`, `monitorAfterRestoredWithoutState` |
+
+Die Nachweise zu C1 bis C4, C6 und C7 schlugen vor der Behebung fehl; `GuardedTransactionsTest` prüft die neu eingeführte Hilfe (C3, C5) direkt.
+
 ## Weitere Feststellungen
 
 - **Rolle der Webanwendung auf `retention_state`.** `veraApp` darf `retention_state` ändern

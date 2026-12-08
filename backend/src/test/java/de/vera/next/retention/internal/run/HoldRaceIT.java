@@ -82,6 +82,45 @@ class HoldRaceIT extends RetentionProcessTest {
   }
 
   /**
+   * A restore marked while the run works stops the following deletions at once; the run then waits
+   * for the confirmation of the holds (FR-016; code review of feature 004).
+   */
+  @Test
+  @DisplayName("Wiederherstellung während des Laufs: weitere Löschungen unterbleiben")
+  void restoreDuringRunStopsDeletions() {
+    String[] notErased = new String[1];
+    afterFirstErasure(() -> {
+      notErased[0] = erased("m-1") ? "m-2" : "m-1";
+      inTransaction((db, session) -> {
+        db.getCollection("retention_state")
+            .updateOne(
+                session,
+                new Document("_id", "state"),
+                new Document(
+                    "$set",
+                    new Document(
+                        "restore",
+                        new Document(
+                            "startedAt", Date.from(Instant.parse("2041-03-01T09:30:00Z"))))),
+                new com.mongodb.client.model.UpdateOptions().upsert(true));
+        db.getCollection("retention_state")
+            .updateOne(
+                session,
+                new Document("_id", "guard"),
+                new Document("$inc", new Document("seq", 1L)));
+      });
+    });
+
+    RunResult result = run.execute();
+
+    assertThat(result.erased()).isEqualTo(1);
+    assertThat(result.outcome()).isEqualTo(RunResult.Outcome.WAITING_FOR_HOLD_CONFIRMATION);
+    assertThat(erased(notErased[0])).isFalse();
+    assertThat(find("mandates", notErased[0])).containsKey("content");
+    assertThat(find("retention_state", "state")).containsKey("restore");
+  }
+
+  /**
    * Runs an action once, at the first call of {@link HoldGuard#touch()} after exactly one mandate
    * is erased, that is before the transaction of the second mandate writes; then the real call.
    *

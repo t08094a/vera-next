@@ -5,11 +5,11 @@ import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.DueMandate;
 import de.vera.next.mandate.DueRule;
 import de.vera.next.mandate.MandateRetention;
+import de.vera.next.retention.internal.GuardedTransactions;
 import de.vera.next.retention.internal.HoldGuard;
 import de.vera.next.retention.internal.RestoreState;
 import de.vera.next.retention.internal.RetentionCommand;
 import de.vera.next.retention.internal.RetentionEvents;
-import de.vera.next.shared.TransactionRetries;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,15 +21,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * One retention run (spec 004 FR-005, FR-005a, FR-006, FR-008, FR-012; research R3 to R13).
@@ -61,9 +59,6 @@ class RetentionRun {
   /** Longest detail value of a security event. */
   private static final int MAX_CODE_LENGTH = 40;
 
-  /** Attempts per mandate after write conflicts. */
-  private static final int MAX_ATTEMPTS = 5;
-
   private final MandateRetention mandates;
   private final HoldGuard guard;
   private final DeletionRecords records;
@@ -73,7 +68,7 @@ class RetentionRun {
   private final RestoreState restoreState;
   private final RunRecorder recorder;
   private final RetentionEvents events;
-  private final TransactionTemplate transactions;
+  private final GuardedTransactions transactions;
   private final Clock clock;
   private final Duration pause;
   private final boolean restrictionEnabled;
@@ -119,7 +114,7 @@ class RetentionRun {
     this.restoreState = restoreState;
     this.recorder = recorder;
     this.events = events;
-    this.transactions = new TransactionTemplate(transactionManager);
+    this.transactions = new GuardedTransactions(transactionManager);
     this.clock = clock;
     this.pause = pause;
     this.restrictionEnabled = restrictionEnabled;
@@ -142,11 +137,13 @@ class RetentionRun {
         events.system(SecurityEventType.RETENTION_RESTRICTION_ENABLED, Map.of());
       }
       RestoreState.Restore restore = restoreState.current();
-      boolean suspended = restore != null && !restore.confirmed();
+      boolean suspended = suspends(restore);
       if (!suspended) {
         tally.holdsLifted = lifts.apply(started);
       }
       outcome = processMandates(today, started, tally, suspended);
+      // A restore marked while the run worked stops the rest as well (FR-016).
+      suspended = suspended || suspends(restoreState.current());
       if (suspended) {
         if (outcome == RunResult.Outcome.SUCCEEDED) {
           outcome = RunResult.Outcome.WAITING_FOR_HOLD_CONFIRMATION;
@@ -208,20 +205,27 @@ class RetentionRun {
         unheld.add(mandate);
       }
     }
+    if (suspended) {
+      return restrictWhileSuspended(unheld, tally);
+    }
     RetentionApprovals.Approved approved = approvals.approved();
     if (approved != null) {
-      List<DueMandate> approvedDue =
-          unheld.stream().filter(m -> approved.mandateIds().contains(m.mandateId())).toList();
-      executeAll(approvedDue, tally);
-      approvals.executed(approved.id());
-      observations.firstApprovalExecuted(now);
-      unheld.removeAll(approvedDue);
+      List<DueMandate> approvedDue = unheld.stream().filter(approved::covers).toList();
+      if (approvedDue.isEmpty()) {
+        // Nothing is due any more with the approved rule; a new approval shows the new counts.
+        approvals.superseded(approved.id());
+      } else {
+        executeAll(approvedDue, tally);
+        approvals.executed(approved.id());
+        observations.firstApprovalExecuted(now);
+        unheld.removeAll(approvedDue);
+      }
     }
     if (unheld.isEmpty()) {
       return RunResult.Outcome.SUCCEEDED;
     }
     boolean firstRun = observations.firstApprovalAt() == null;
-    long distinct = unheld.stream().map(DueMandate::mandateId).distinct().count();
+    long distinct = distinct(unheld);
     if (firstRun || distinct > APPROVAL_THRESHOLD) {
       RetentionApprovals.Request request = approvals.request(unheld, firstRun, now);
       if (request.created()) {
@@ -233,6 +237,44 @@ class RetentionRun {
     }
     executeAll(unheld, tally);
     return RunResult.Outcome.SUCCEEDED;
+  }
+
+  /**
+   * Tells whether a restore suspends the deletions: marked and the holds not yet confirmed.
+   *
+   * @param restore the restore, or null
+   * @return whether deletions wait
+   */
+  private static boolean suspends(RestoreState.@Nullable Restore restore) {
+    return restore != null && !restore.confirmed();
+  }
+
+  /**
+   * After a restore and before the confirmation of the holds: executes restrictions only if they
+   * need no approval, and leaves approvals alone, so none is used up without its deletions
+   * (FR-005a, FR-016; code review of feature 004).
+   *
+   * @param restrictions the due restrictions without hold
+   * @param tally the counts
+   * @return {@code SUCCEEDED}; the caller reports the wait for the confirmation
+   */
+  private RunResult.Outcome restrictWhileSuspended(List<DueMandate> restrictions, Tally tally) {
+    boolean needsApproval =
+        observations.firstApprovalAt() == null || distinct(restrictions) > APPROVAL_THRESHOLD;
+    if (!restrictions.isEmpty() && !needsApproval) {
+      executeAll(restrictions, tally);
+    }
+    return RunResult.Outcome.SUCCEEDED;
+  }
+
+  /**
+   * Counts mandates, each once.
+   *
+   * @param due the due rules
+   * @return the number of mandates
+   */
+  private static long distinct(List<DueMandate> due) {
+    return due.stream().map(DueMandate::mandateId).distinct().count();
   }
 
   /**
@@ -307,6 +349,10 @@ class RetentionRun {
     if (mandate.rule() != DueRule.RESTRICT && guard.held(mandate.mandateNumber())) {
       return Step.HELD;
     }
+    // So does a restore marked during the run; read after the guard like the holds.
+    if (mandate.rule() != DueRule.RESTRICT && suspends(restoreState.current())) {
+      return Step.SUSPENDED;
+    }
     Instant now = clock.instant();
     boolean changed =
         switch (mandate.rule()) {
@@ -329,17 +375,8 @@ class RetentionRun {
    * @param step the step
    * @return the result of the step
    */
-  private <T> T inTransaction(Supplier<T> step) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        return transactions.execute(status -> step.get());
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+  private <T> @Nullable T inTransaction(Supplier<@Nullable T> step) {
+    return transactions.execute(step);
   }
 
   /** Pauses between groups so the answers of the application stay steady (research R16). */
@@ -400,6 +437,8 @@ class RetentionRun {
     DONE,
     /** Held in the meantime. */
     HELD,
+    /** A restore was marked in the meantime; deletions wait for the confirmation. */
+    SUSPENDED,
     /** Changed or gone in the meantime; due again at the next run if still due. */
     STALE
   }

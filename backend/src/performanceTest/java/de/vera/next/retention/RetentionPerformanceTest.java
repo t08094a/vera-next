@@ -195,7 +195,11 @@ class RetentionPerformanceTest extends MandateIntegrationTest {
                           .append("restrict", 0)
                           .append("erase", DUE - REDUCED)
                           .append("eraseResidue", 0))
-                  .append("mandateIds", ids)
+                  .append(
+                      "items",
+                      ids.stream()
+                          .map(id -> (number(id) < REDUCED ? "REDUCE:" : "ERASE:") + id)
+                          .toList())
                   .append("firstRun", true)
                   .append("approvedBy", UUID.randomUUID())
                   .append("approvedByName", "admin.perf")
@@ -207,6 +211,16 @@ class RetentionPerformanceTest extends MandateIntegrationTest {
               new com.mongodb.client.model.UpdateOptions().upsert(true));
     }
     return ids;
+  }
+
+  /**
+   * The running number of a due test mandate.
+   *
+   * @param id the ID {@code perf-<n>}
+   * @return n
+   */
+  private static int number(String id) {
+    return Integer.parseInt(id.substring("perf-".length()));
   }
 
   /**

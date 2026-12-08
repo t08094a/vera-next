@@ -5,12 +5,12 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.RecentReauthentication;
+import de.vera.next.retention.internal.GuardedTransactions;
 import de.vera.next.retention.internal.HoldGuard;
 import de.vera.next.retention.internal.RetentionCollections;
 import de.vera.next.retention.internal.RetentionEvents;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
-import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.ValidationFailedException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -26,9 +26,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -37,7 +35,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Setting, lifting and revoking deletion holds (spec 004 FR-011, FR-011a; data-model.md:
@@ -74,14 +71,11 @@ class DeletionHolds {
 
   private static final String MANDATE = "MANDATE";
 
-  /** Attempts after write conflicts with a run (research R5a). */
-  private static final int MAX_ATTEMPTS = 5;
-
   private final MongoTemplate mongo;
   private final HoldGuard guard;
   private final RetentionEvents events;
   private final RecentReauthentication reauthentication;
-  private final TransactionTemplate transactions;
+  private final GuardedTransactions transactions;
   private final Clock clock;
 
   /**
@@ -105,7 +99,7 @@ class DeletionHolds {
     this.guard = guard;
     this.events = events;
     this.reauthentication = reauthentication;
-    this.transactions = new TransactionTemplate(transactionManager);
+    this.transactions = new GuardedTransactions(transactionManager);
     this.clock = clock;
   }
 
@@ -389,17 +383,6 @@ class DeletionHolds {
    * @return the result
    */
   private <T> @Nullable T inTransaction(Supplier<@Nullable T> step) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        return transactions.execute(status -> step.get());
-      } catch (DuplicateKeyException duplicate) {
-        throw duplicate;
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    return transactions.execute(step);
   }
 }

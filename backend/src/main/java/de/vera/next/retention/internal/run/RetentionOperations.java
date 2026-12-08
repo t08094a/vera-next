@@ -1,6 +1,8 @@
 package de.vera.next.retention.internal.run;
 
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.retention.internal.GuardedTransactions;
+import de.vera.next.retention.internal.HoldGuard;
 import de.vera.next.retention.internal.RestoreState;
 import de.vera.next.retention.internal.RetentionCollections;
 import de.vera.next.retention.internal.RetentionCommand;
@@ -17,6 +19,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * The procedures behind the commands of the retention process (004 contracts/modules.md).
@@ -38,6 +41,8 @@ class RetentionOperations {
   private final RetentionApprovals approvals;
   private final RestoreState restoreState;
   private final RetentionEvents events;
+  private final HoldGuard guard;
+  private final GuardedTransactions transactions;
   private final MongoTemplate mongo;
   private final Clock clock;
 
@@ -49,15 +54,20 @@ class RetentionOperations {
    * @param approvals the approvals
    * @param restoreState the state after a restore
    * @param events the security events
+   * @param guard the guard
+   * @param transactionManager the MongoDB transaction manager
    * @param mongo database access
    * @param clock time source
    */
+  @SuppressWarnings("ParameterNumber") // the commands bring the parts of the run together
   RetentionOperations(
       RetentionRun run,
       RunRecorder recorder,
       RetentionApprovals approvals,
       RestoreState restoreState,
       RetentionEvents events,
+      HoldGuard guard,
+      PlatformTransactionManager transactionManager,
       MongoTemplate mongo,
       Clock clock) {
     this.run = run;
@@ -65,6 +75,8 @@ class RetentionOperations {
     this.approvals = approvals;
     this.restoreState = restoreState;
     this.events = events;
+    this.guard = guard;
+    this.transactions = new GuardedTransactions(transactionManager);
     this.mongo = mongo;
     this.clock = clock;
   }
@@ -94,7 +106,12 @@ class RetentionOperations {
    */
   private String restored() {
     Instant now = clock.instant();
-    restoreState.start(now);
+    // With the guard, so a run working at this moment sees the restore before its next deletion.
+    transactions.execute(() -> {
+      guard.touch();
+      restoreState.start(now);
+      return Boolean.TRUE;
+    });
     events.operator(SecurityEventType.RETENTION_RESTORE_STARTED);
     return "Wiederherstellung seit "
         + now
