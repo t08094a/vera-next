@@ -147,6 +147,7 @@ weil MongoDB Rechte nicht je Feld vergibt).
 ```text
 PENDING ──Administrator gibt frei──▶ APPROVED ──erfolgreicher Lauf──▶ EXECUTED
 APPROVED ──Lauf bricht ab──▶ APPROVED (nächster Lauf setzt fort)
+APPROVED ──kein Paar mehr mit derselben Regel fällig──▶ SUPERSEDED (neue PENDING)
 PENDING ──neuer Lauf mit anderer Menge──▶ SUPERSEDED (neue PENDING)
 ```
 
