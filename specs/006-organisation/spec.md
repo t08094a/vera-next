@@ -117,8 +117,9 @@ erneute Anmeldung abgewiesen wird.
 
 1. **Given** ein Administrator mit erneuter Anmeldung in den letzten 5 Minuten, **When** er
    eine Angabe gültig ändert und speichert, **Then** gilt die neue Angabe für alle
-   nachfolgenden Seitenaufrufe, und ein Sicherheitsereignis „Organisation geändert“ enthält
-   Benutzerkennung, Zeitpunkt, geänderte Felder sowie alte und neue Werte.
+   nachfolgenden Seitenaufrufe, ein Sicherheitsereignis „Organisation geändert“ enthält
+   Benutzerkennung, Zeitpunkt und geänderte Felder, und der Änderungsverlauf zeigt alte und neue
+   Werte.
 2. **Given** ein Administrator ohne erneute Anmeldung in den letzten 5 Minuten, **When** er
    eine Änderung speichern will, **Then** wird nichts geändert und eine erneute Anmeldung
    verlangt (wie 003).
@@ -232,8 +233,10 @@ Datei, die für jede weitere Organisation von Hand ergänzt werden müsste.
 - **FR-012**: Eine Änderung auf Grundlage eines veralteten Stands MUSS abgewiesen werden
   (keine verlorene Änderung bei gleichzeitiger Bearbeitung).
 - **FR-013**: Anlage und jede Änderung MÜSSEN als Sicherheitsereignis mit Benutzerkennung,
-  Zeitpunkt, betroffenen Feldern sowie alten und neuen Werten gespeichert werden. Kann das
-  Ereignis nicht gespeichert werden, MUSS der Vorgang vollständig unterbleiben.
+  Zeitpunkt und betroffenen Feldern gespeichert werden; alte und neue Werte MÜSSEN in einem nur
+  für Administratoren lesbaren Änderungsverlauf stehen, auf den das Ereignis verweist (Werte
+  erscheinen nie im Sicherheitsereignis selbst, research R4). Kann Ereignis oder Verlauf nicht
+  gespeichert werden, MUSS der Vorgang vollständig unterbleiben.
 - **FR-014**: Eine geänderte Angabe MUSS spätestens beim nächsten Seitenaufruf überall
   angezeigt werden.
 
