@@ -160,7 +160,8 @@ keine Anfrage an Dritte.
   weiterarbeiten.
 - **FR-010**: Für Prüfung und Ermittlung der Bank DÜRFEN weder IBAN noch Bankleitzahl noch
   andere Daten aus VERA an Dienste außerhalb von VERA übermittelt werden. Einzige Verbindung
-  nach außen ist der Abruf des öffentlichen Verzeichnisses nach FR-013.
+  nach außen dieses Features ist der Abruf des öffentlichen Verzeichnisses nach FR-013 (daneben
+  besteht nur die Passwortprüfung aus 001 FR-054).
 - **FR-011**: Abgewiesene IBANs MÜSSEN wie bisher mit Feldname und Fehlercode, ohne
   Eingabewert, beantwortet werden; IBANs und Bankleitzahlen DÜRFEN NICHT in technischen
   Protokollen erscheinen (001 research R10, R11).

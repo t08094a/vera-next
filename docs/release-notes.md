@@ -3,6 +3,45 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 007 – IBAN-Prüfung und Bankanzeige
+
+**Grundlage**: specs/007-iban-pruefung, ADR 0013
+
+### Vor dem Einspielen
+
+- Datenbankrolle `veraApp` neu einspielen (`deploy/mongodb/app-role.js`): Rechte `find`, `insert`,
+  `remove` auf die neue Sammlung `bank_directory_versions`.
+- **Netzwerkfreigabe**: ausgehend HTTPS zu `www.bundesbank.de:443`. VERA lädt damit täglich um
+  05:30 Uhr neue Fassungen des Bankleitzahlenverzeichnisses. Ohne Freigabe arbeitet VERA mit der
+  ausgelieferten Fassung weiter und meldet jeden Fehlschlag als Sicherheitsereignis
+  `BANK_DIRECTORY_REJECTED` (`UNREACHABLE`). Wer den Abruf nicht will:
+  `VERA_BANK_DIRECTORY_DOWNLOAD=false`.
+
+### Einstellungen
+
+| Variable | Standard | Bedeutung |
+|----------|----------|-----------|
+| `VERA_BANK_DIRECTORY_DOWNLOAD` | `true` | täglicher Abruf von der Bundesbank |
+| `VERA_BANK_DIRECTORY_PAGE_URL` | Download-Seite der Bundesbank | nur ändern, wenn die Bundesbank die Seite verlegt; muss auf `https://www.bundesbank.de/` liegen, sonst startet VERA nicht |
+
+### Sichtbare Änderungen
+
+- Das IBAN-Feld gruppiert beim Tippen in Vierergruppen, meldet „IBAN gültig“ und zeigt Fehler
+  mit Art (Land, Länge, Aufbau, Prüfziffer) beim Verlassen des Feldes. Zulässig sind nur IBANs
+  aus dem SEPA-Raum mit der Länge und dem Aufbau ihres Landes.
+- Unter einer deutschen IBAN stehen Bankname, Ort und BIC aus dem Verzeichnis der Bundesbank
+  („Quelle: Deutsche Bundesbank“), bei unbekannter Bankleitzahl ein Hinweis. Auch die
+  Detailansicht zeigt die Bank. Bankangaben werden nicht gespeichert und nicht exportiert.
+- **Bestehende Mandate**: Eine gespeicherte ausländische IBAN, die die Länderregeln verletzt, ist
+  in der Detailansicht markiert; das Mandat lässt sich erst nach Korrektur der IBAN wieder
+  speichern.
+- API: Fehlercode `FORMAT` für `bankAccount.iban` ersetzt durch genauere Codes; neues Feld `bank`
+  im Mandat; neuer Endpunkt `GET /api/bank-directory` (OpenAPI 1.8.0).
+
+### Restrisiko
+
+- R-20 (nicht signierte Bundesbank-Datei) ist vorgelegt (docs/risk-acceptance.md).
+
 ## Feature 006 – Organisation
 
 **Grundlage**: specs/006-organisation, ADR 0012

@@ -32,7 +32,7 @@ Vite 8.4); keine neue Abhängigkeit (Abruf mit `java.net.http.HttpClient` des JD
 
 **Storage**: MongoDB 8.0: neue Sammlung `bank_directory_versions` (ein Dokument je Fassung,
 höchstens zwei), Rechte nach data-model.md. Ressourcen im Programm:
-`banking/bank-directory.csv`, `banking/bank-directory.properties`, `iban/sepa-countries.json`
+`banking/blz.txt` (Bundesbank-Datei unverändert), `banking/blz.properties`, `iban/sepa-countries.json`
 
 **Security Standard**: OWASP ASVS 5.0 Stufe 2, insbesondere V2 (Validierung), V3
 (Web-Frontend), V8 (Autorisierung), V12 (sichere Kommunikation nach außen), V14
@@ -59,7 +59,7 @@ ein Download viermal im Jahr.
 
 Umfang:
 - 1 neues Modul mit 2 veröffentlichten Schnittstellen, 1 entfernte Klasse in `mandate`
-- 1 neuer Endpunkt (`GET /api/bank-directory`), 1 geänderte Antwort (`Mandate.bankAccount.bank`),
+- 1 neuer Endpunkt (`GET /api/bank-directory`), 1 geänderte Antwort (`Mandate.bank`),
   geänderte Fehlercodes für `bankAccount.iban`
 - 2 geänderte Seiten (Mandatsformular, Detailansicht), kein neuer Bildschirm
 - 1 geplanter Abruf mit Prüfung und Plausibilität, 1 neue Sammlung, 2 neue Ereignistypen
@@ -187,13 +187,13 @@ backend/src/
 │   │       └── web/BankDirectoryController.java
 │   ├── mandate/internal/
 │   │   ├── validation/MandateInputValidator.java  # nutzt IbanRules; IbanValidator entfällt
-│   │   └── web/MandateResponse.java           # bankAccount.bank
+│   │   └── web/MandateResponse.java           # bank
 │   ├── audit/SecurityEventType.java           # BANK_DIRECTORY_UPDATED, BANK_DIRECTORY_REJECTED
 │   └── (identity/internal/SecurityConfiguration.java unverändert: `/api/**` verlangt schon
 │        die Rolle Vertrauensperson; der Matrixtest sichert das für den neuen Pfad ab)
 ├── main/resources/
 │   ├── iban/sepa-countries.json
-│   └── banking/bank-directory.csv, bank-directory.properties
+│   └── banking/blz.txt, blz.properties            # Bundesbank-Datei unverändert
 └── test/
     ├── java/de/vera/next/banking/  # IbanRulesTest, BankDirectoryParserTest, BankDirectoryPlausibilityTest,
     │                               # BankDirectoryActivationTest, BankDirectoryExpiryTest,
@@ -211,7 +211,6 @@ frontend/
 ├── src/features/mandates/  # MandateForm (IbanField), MandateDetailPage, fieldMessages
 └── e2e/us27-iban-pruefen.spec.ts, us28-bank-anzeigen.spec.ts
 
-tools/bank-directory/BankDirectoryExtract.java   # ausgelieferte Fassung, nutzt denselben Parser
 deploy/mongodb/app-role.js (bank_directory_versions)
 docs/adr/0013-iban-pruefung-und-bankverzeichnis.md (neu), docs/operations/maintenance.md,
 docs/operations/security-inventory.md (ausgehende Verbindung), docs/risk-acceptance.md (R-20),
@@ -227,7 +226,7 @@ docs/release-notes.md (Netzwerkfreigabe, Schalter), frontend/package.json (check
    mit Architekturtests.
 2. US1: Ländertabelle, `IbanRules`, Umstellung von `mandate`, neue Fehlercodes, erzeugte
    Frontend-Regeln, Feldprüfung und Formatierung im Formular, Hinweis in der Detailansicht.
-3. US2: Parser und ausgelieferte Fassung, Fassung in Gebrauch, Endpunkt, `bankAccount.bank`,
+3. US2: Parser und ausgelieferte Fassung, Fassung in Gebrauch, Endpunkt, `Mandate.bank`,
    Anzeige im Formular und in der Detailansicht.
 4. US2 (Fortsetzung): täglicher Abruf mit Präfix, Grenzen, Plausibilität, Sammlung, Ereignissen
    und Schalter; Ablaufwarnung.

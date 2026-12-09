@@ -245,3 +245,13 @@ nur für den Abruf bereit.
 
 Der Kontakt ist öffentlich sichtbar. Er sollte eine Funktionsadresse oder Funktionsbezeichnung
 nennen (z. B. „Geschäftsstelle“), keine private Adresse einer Person.
+
+## Ergänzung Feature 007 (IBAN-Prüfung und Bankanzeige)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Heruntergeladene Fassungen des Bankleitzahlenverzeichnisses `bank_directory_versions` (öffentliche Daten der Bundesbank, keine personenbezogenen Daten) | aktuelle und vorige Fassung; ältere entfernt der Abruf | 007 FR-015, data-model.md |
+| Sicherheitsereignisse `BANK_DIRECTORY_UPDATED`, `BANK_DIRECTORY_REJECTED` (Anzahl, Gültigkeit, Prüfsumme oder Grund; keine Inhalte) | 731 Tage wie alle Sicherheitsereignisse | 007 FR-015 |
+
+Bankname, Ort und BIC zur IBAN werden nicht gespeichert, sondern bei jeder Antwort ermittelt
+(007 FR-008). Das Mandat speichert wie bisher nur Kontoinhaber und IBAN.

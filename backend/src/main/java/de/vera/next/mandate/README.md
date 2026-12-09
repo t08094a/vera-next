@@ -7,6 +7,10 @@ FR-063 bis FR-072).
 **Veröffentlicht**: `MandateKeyMaintenance` (nur Wartungswerkzeug). Fachlicher Zugang nur über
 HTTP (`/api/mandates/**`).
 
+**Nutzt** (007): `banking.IbanRules` für die Prüfung der IBAN (Fehlercodes `INVALID_CHARACTERS`,
+`COUNTRY_NOT_ALLOWED`, `INVALID_LENGTH`, `INVALID_STRUCTURE`, `INVALID_CHECKSUM`) und
+`banking.BankDirectory` für das Antwortfeld `bank` (Bankname, Ort, BIC; nie gespeichert).
+
 **Daten**: `mandates` (Inhalt mit Datenschlüssel je Mandat verschlüsselt), `sequences`.
 
 **Regeln**: Jede Abfrage filtert nach der zuständigen Vertrauensperson; fremde, gelöschte und

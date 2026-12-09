@@ -8,9 +8,9 @@ Schnittstellen: [contracts/](contracts/). Grundlage ist die lokale Umgebung aus 
 
 ```bash
 ./gradlew -p backend test --tests 'de.vera.next.banking.*' --tests '*MandateIbanIT' \
-  --tests '*AuthorizationMatrixIT' --tests '*IbanValueLeakIT' --tests '*ModuleStructureTest'
-java tools/bank-directory/BankDirectoryExtract.java --self-test   # Tests gehen nie ins Internet
-cd frontend && npm run check:iban && npm test -- iban BankInfo MandateForm \
+  --tests '*AuthorizationMatrixIT' --tests '*DatabaseRoleIT' --tests '*ModuleStructureTest'
+# Tests gehen nie ins Internet: Abruf gegen einen lokalen Testserver, Schalter in Tests aus.
+cd frontend && npm run check:iban && npx vitest run iban banking MandateForm \
   && npx playwright test e2e/us27* e2e/us28*
 ```
 
@@ -25,7 +25,7 @@ Erwartet: alle grün.
 | `DE89 3704 0044 0532 0130 0` | `INVALID_LENGTH` („IBANs aus Deutschland haben 22 Zeichen, eingegeben sind 21“) |
 | `AT61 1904 3002 3457 3201` | gültig, keine Bankzeile |
 | `BR18 0036 0305 0000 1000 9795 493C 1` | `COUNTRY_NOT_ALLOWED` (Prüfziffer gültig, Brasilien nicht im SEPA-Raum) |
-| `DE37 9999 9999 0123 4567 89` | gültig, „Bank unbekannt …“ (sofern 99999999 nicht im Verzeichnis); Speichern möglich |
+| `DE97 9900 0000 0123 4567 89` | gültig, „Bank unbekannt …“ (99000000 steht nicht im Verzeichnis); Speichern möglich |
 | `DE89-3704-0044-0532-0130-00` | `INVALID_CHARACTERS` |
 
 ## Von Hand (US1, US2)

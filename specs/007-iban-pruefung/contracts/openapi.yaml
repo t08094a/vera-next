@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: VERA next – IBAN-Prüfung und Bankverzeichnis (Ergänzung zu 001 bis 006)
-  version: 1.8.0-draft
+  version: 1.8.0
   description: |
-    Ergänzt die Verträge aus 001 bis 006; bei der Umsetzung wird die Datei in
-    specs/001-mandatsverwaltung/contracts/openapi.yaml zusammengeführt (dann 1.8.0).
+    Ergänzt die Verträge aus 001 bis 006; zusammengeführt in
+    specs/001-mandatsverwaltung/contracts/openapi.yaml 1.8.0 (maßgeblich). Bei der Umsetzung
+    wanderte bank von Mandate.bankAccount nach Mandate.bank (oberste Ebene).
     Es gelten die allgemeinen Regeln aus 001. /api/** verlangt die Rolle VERTRAUENSPERSON.
 servers:
   - url: /
@@ -60,19 +61,12 @@ components:
           description: Schlüssel ist die Bankleitzahl (8 Ziffern)
           propertyNames: { pattern: "^[0-9]{8}$" }
           additionalProperties: { $ref: "#/components/schemas/Bank" }
-    # Änderung an 001 Mandate.bankAccount (nur Antwort):
-    MandateBankAccount:
-      type: [object, "null"]
-      additionalProperties: false
-      required: [accountHolder, iban, bank]
-      properties:
-        accountHolder: { type: string }
-        iban: { type: string }
-        bank:
-          description: Aus dem Verzeichnis ermittelt, nicht gespeichert (FR-008); null bei ausländischer IBAN oder unbekannter Bankleitzahl
-          oneOf:
-            - { $ref: "#/components/schemas/Bank" }
-            - { type: "null" }
+    # Änderung an 001 Mandate (nur Antwort): neues Feld bank auf oberster Ebene
+    MandateBank:
+      description: Aus dem Verzeichnis ermittelt, nicht gespeichert (FR-008); null ohne Konto, bei ausländischer IBAN oder unbekannter Bankleitzahl
+      oneOf:
+        - { $ref: "#/components/schemas/Bank" }
+        - { type: "null" }
     # Änderung an 001 MandateInput.bankAccount.iban:
     MandateInputIban:
       type: string

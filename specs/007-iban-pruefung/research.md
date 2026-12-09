@@ -54,8 +54,11 @@ Mandatsverwaltung und wird mit eigener Pflege und eigenem Rhythmus erneuert); Ab
 Bundesbank: nur Sätze mit Merkmal 1 (bankleitzahlführender Zahlungsdienstleister), Felder
 Bankleitzahl, Kurzbezeichnung, Ort, BIC (rund 3.500 Einträge).
 
-- **Ausgeliefert**: ein Auszug als `backend/src/main/resources/banking/bank-directory.csv` mit
-  `bank-directory.properties` (`validFrom`, `validUntil`, `sourceSha256`). Er gilt vor dem ersten
+- **Ausgeliefert**: die Textdatei der Bundesbank unverändert als
+  `backend/src/main/resources/banking/blz.txt` mit `blz.properties` (`validFrom`, `validUntil`;
+  Quelle und SHA-256 im Kommentar). Derselbe Parser wie beim Abruf liest sie beim Start; ein
+  eigener Auszug als CSV und ein Werkzeug dafür entfallen (Umsetzung 2026-12-09: weniger Code,
+  die Datei bleibt unverändert, wie die Nutzungsbedingungen verlangen, R10). Sie gilt vor dem ersten
   erfolgreichen Abruf und wenn der Abruf abgeschaltet ist (FR-016). Fehlt er oder verletzt er die
   Feldregeln, startet die Anwendung nicht (Fehlschlag sicher, Constitution I).
 - **Heruntergeladen**: jede übernommene Fassung als ein Dokument in der neuen Sammlung
@@ -96,9 +99,10 @@ und Zugriffsprotokollen und jede Eingabe brauchte eine Anfrage; Auslieferung im 
 
 ## R6 Bank in der Antwort des Mandats, nicht im Mandat
 
-**Entscheidung**: `Mandate.bankAccount` erhält das nur lesbare Feld `bank`
+**Entscheidung**: `Mandate` erhält auf oberster Ebene das nur lesbare Feld `bank`
 (`{ name, place, bic }` oder `null`), das der Dienst bei jeder Antwort aus `BankDirectory`
-ermittelt (FR-008). `MandateInput` bleibt unverändert; ein mitgesendetes `bank` wird wie jedes
+ermittelt (FR-008). (Geplant war `Mandate.bankAccount.bank`; da `content.bankAccount` die Form
+der Eingabe hat, steht `bank` bei der Umsetzung daneben.) `MandateInput` bleibt unverändert; ein mitgesendetes `bank` wird wie jedes
 unbekannte Feld mit 400 abgewiesen. Änderungsprotokoll, Liste und Export bleiben unberührt.
 
 **Verworfen**: BIC im Mandat speichern (veraltet mit Fusionen von Banken, mehr Daten im Mandat,
@@ -145,10 +149,12 @@ Gebrauch abgelaufen, schreibt `banking` beim Start und täglich die Warnung
 `BANK_DIRECTORY_EXPIRED` (FR-009). Die Uhr kommt aus `Clock`; Tests laufen mit fester Uhr und
 einem lokalen Testserver statt der Bundesbank.
 
-Abschalten: `VERA_BANK_DIRECTORY_DOWNLOAD=false` (Vorgabe `true` in Produktion, `false` in
-Tests und lokal ohne Profil, damit kein Test ins Internet geht). Die ausgelieferte Fassung wird
-mit jedem Release durch ein Werkzeug (`tools/bank-directory/BankDirectoryExtract.java`, gleicher
-Prüfcode) aktualisiert, damit neue Installationen nicht mit einer sehr alten Fassung starten.
+Abschalten: `VERA_BANK_DIRECTORY_DOWNLOAD=false` (Vorgabe `true`; die Tests setzen `false`, damit
+kein Test ins Internet geht). Die ausgelieferte Fassung wird mit jedem Release durch die aktuelle
+Datei der Bundesbank ersetzt (`docs/operations/maintenance.md`); `ShippedBankDirectoryTest` prüft
+sie mit denselben Regeln, damit neue Installationen nicht mit einer sehr alten Fassung starten.
+Die Seite kann neben der aktuellen auch eine angekündigte Fassung verlinken; übernommen wird jede
+Textdatei, deren Gültigkeit nach der jüngsten bekannten Fassung beginnt, früheste zuerst.
 
 **Verworfen**: Erneuerung per PR und Release (Jochen); Upload durch einen Administrator (Jochen);
 CI-Bot, der PRs öffnet (bräuchte ebenfalls ein Release); Abruf der Blob-Adresse direkt aus der
@@ -161,6 +167,16 @@ auf die Hinweise im Impressum. Vor der ersten Aufnahme der Datei ins Repository 
 werden diese Hinweise gelesen und das Ergebnis mit Quelle in diesem Abschnitt festgehalten. Lassen
 sie die Weitergabe im Programm nicht zu, wird die Umsetzung von US2 angehalten und Jochen gefragt;
 US1 hängt nicht davon ab.
+
+**Ergebnis T001 (gelesen am 2026-12-09)**: Benutzerhinweise der Bundesbank, „Nutzungsbedingungen –
+Für den allgemeinen Gebrauch der Website“, Abschnitt 4.1
+(https://www.bundesbank.de/de/startseite/benutzerhinweise/benutzerhinweise-642874?index=2): Von der
+Bundesbank erstellte Informationen dürfen für persönlichen oder geschäftlichen Gebrauch
+gespeichert, weitergegeben und vervielfältigt werden; sie dürfen nicht verändert oder verfälscht
+werden; Weitergabe und Vervielfältigung mit der Angabe „Quelle: Deutsche Bundesbank“. Folgen:
+VERA liefert die Datei unverändert aus (kein bearbeiteter Auszug), nennt die Quelle in
+`blz.properties`, im README des Moduls und an jeder Bankanzeige („Quelle: Deutsche Bundesbank“).
+Die Bundesbank haftet nicht für Richtigkeit (Abschnitt 2); die Anzeige ist nur ein Hinweis.
 
 ## R11 Oberfläche
 

@@ -24,12 +24,15 @@ nachzuprüfen. Den Nachweis liefern die genannten Tests.
 
 ## B. Zuordnung (Nachweise nach der Umsetzung)
 
-| Kapitel | Anforderungen 007 | Nachweis (geplant) |
-|---------|-------------------|--------------------|
-| V2 | FR-001 bis FR-005 | `IbanRulesTest`, `ibanRules.test.ts` (gemeinsame Fälle), `MandateIbanIT`, E2E `us27` |
-| V1, V3 | FR-006 | `BankDirectoryLoaderTest` (bösartige Sätze), `BankInfo.test.tsx` |
-| V8 | FR-012 | `AuthorizationMatrixIT` (`GET /api/bank-directory` für alle Rollen und ohne Anmeldung) |
-| V14 | FR-008, FR-010, FR-012 | E2E `us28` (Netzwerkaufzeichnung), Architekturtest (HTTP-Client nur im Abruf), `MandateIbanIT` (bank nicht in Mandat, Änderungsprotokoll, Export) |
-| V12, V15 | FR-013, FR-014, FR-016 | `BankDirectoryDownloadTest` (Präfix, Weiterleitung, Grenzen, SSRF), `BankDirectoryPlausibilityTest`, `BankDirectoryParserTest`, `BankDirectoryDownloadIT` |
-| V15 | FR-009 | `BankDirectoryExpiryTest`, `BankDirectoryActivationTest` |
-| V16 | FR-011, FR-015 | `IbanValueLeakIT`, `BankDirectoryDownloadIT` (Ereignisse ohne Inhalte) |
+Stand 2026-12-09, alle Tests grün.
+
+| Kapitel | Anforderungen 007 | Nachweis |
+|---------|-------------------|----------|
+| V2 | FR-001 bis FR-005 | `IbanRulesTest`, `CountryRuleTableTest`, `ibanRules.test.ts` (gemeinsame Fälle aus `cases.json`), `MandateIbanIT` (422 je Code, ohne Wert), `MandateForm.test.tsx`, E2E `us27` |
+| V1, V3 | FR-006, FR-007 | `BankDirectoryParserTest` (`<script>`, Steuerzeichen, `;`, `=`, `"`, falsche BIC, doppelte Bankleitzahl, kurze Zeile), `ShippedBankDirectoryTest`, `BankInfo.test.tsx` (Name mit `<b>` als Text) |
+| V8 | FR-012 | `AuthorizationMatrixIT` (`getBankDirectory` nur Vertrauensperson mit beiden Faktoren; andere Rollen und ohne Anmeldung abgewiesen), `BankDirectoryEndpointIT` |
+| V14 | FR-008, FR-010, FR-012 | E2E `us28` (Netzwerkaufzeichnung: nur `GET /api/bank-directory`, keine IBAN oder Bankleitzahl, kein fremder Host), `bankDirectoryApi.test.ts` (ein Laden je Sitzung), `ModuleStructureTest` (HTTP-Client nur im Abruf und in der Passwortprüfung), `MandateIbanIT` (Bank nicht im gespeicherten Mandat) |
+| V12, V15 | FR-013, FR-014, FR-016 | `BoundedDownloadTest` (fremder Ursprung, Weiterleitung, Größe, Zeit, `User-Agent: VERA`, keine Cookies), `BundesbankPageTest` (fremder Host, `http:`, `user@`, IP, Port, Pfad außerhalb `/resource/blob/`, `..`, Abfrageteil, ungültige Gültigkeit), `PlausibilityTest`, `BankDirectoryUpdateTest` (lokaler Testserver), `BankDirectoryActivationTest` (fehlerhafte ausgelieferte Fassung → kein Start) |
+| V15 | FR-009 | `BankDirectoryExpiryTest`, `BankDirectoryActivationTest` (Wechsel ab erstem Gültigkeitstag ohne Neustart) |
+| V16 | FR-011, FR-015 | `IbanValueLeakIT` (Antwort, Kopfzeilen, Ereignisse, Log), `BankDirectoryUpdateTest` (Ereignisse ohne Inhalte, mit Grund), `SecurityEventLogIT` (Typen) |
+| V8 (Datenbank) | FR-015 | `DatabaseRoleIT` (`bank_directory_versions`: einfügen und entfernen ja, ändern nein) |

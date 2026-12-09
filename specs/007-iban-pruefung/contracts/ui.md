@@ -7,7 +7,7 @@ Keine neue Route, keine neue Seite.
 | Mandatsformular, Feld IBAN | Vierergruppen beim Tippen ohne Sprung des Cursors; Zustand „gültig“ unter dem Feld; Fehler mit Art beim Verlassen und beim Speichern; Meldungstexte siehe unten | FR-004, FR-005 |
 | Mandatsformular, unter dem Feld IBAN | deutsche IBAN gültig: „Bankname, Ort · BIC“; Bankleitzahl unbekannt: „Bank unbekannt, bitte IBAN mit dem Mitglied abgleichen“; `aria-live="polite"` | FR-006, FR-007 |
 | Mandatsformular, Einzugsermächtigung „Ja“ | lädt das Verzeichnis einmal je Sitzung; bis es da ist, keine Bankzeile; Fehler beim Laden: keine Bankzeile, Speichern bleibt möglich | FR-012 |
-| Detailansicht Mandat | Bank neben der IBAN aus `bankAccount.bank`; Hinweis, wenn die gespeicherte IBAN die Regeln verletzt (research R8) | FR-006, Randfälle |
+| Detailansicht Mandat | Bank unter der IBAN aus `Mandate.bank`, mit „Quelle: Deutsche Bundesbank“; Hinweis, wenn die gespeicherte IBAN die Regeln verletzt (research R8) | FR-006, Randfälle |
 | Mandatsliste | unverändert, keine Bankangaben | 001 FR-023 |
 
 ## Meldungstexte (`fieldMessages.ts`, `bankAccount.iban`)

@@ -65,7 +65,7 @@ Steuerzeichen sind verboten (in Bemerkungen sind Zeilenumbrüche erlaubt).
 | `address.postalCode` | ja | genau 5 Ziffern |
 | `directDebit` | ja | `true` oder `false` |
 | `bankAccount.accountHolder` | genau bei `directDebit` | ≤ 200; sonst fehlt `bankAccount` (FR-070) |
-| `bankAccount.iban` | genau bei `directDebit` | Großbuchstaben ohne Leerzeichen, 15–34 Zeichen, DE = 22, Prüfziffer mod 97 |
+| `bankAccount.iban` | genau bei `directDebit` | Großbuchstaben ohne Leerzeichen; seit 007 nur SEPA-Länder mit Länge und Aufbau ihres Landes und Prüfziffer mod 97 (specs/007-iban-pruefung/data-model.md) |
 | `validFrom` | ja | ISO-Datum, 1900-01-01 bis 2100-12-31 |
 | `memberSince` | nein | ab 1900-01-01, nicht in der Zukunft (Zeitzone Europe/Berlin) |
 | `publicNote`, `internalNote` | nein | ≤ 2.000 |

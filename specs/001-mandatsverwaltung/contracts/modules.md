@@ -171,3 +171,12 @@ und `AccessContact`. Neue Ereignistypen `ORGANISATION_CREATED`, `ORGANISATION_CH
 `audit`. `GET /api/organisation` ist ohne Anmeldung erreichbar, `/api/admin/organisation/**` nur
 für Administratoren. Einzelheiten:
 [006 contracts/modules.md](../../006-organisation/contracts/modules.md).
+
+## Ergänzung Feature 007
+
+Neues Modul `banking` (nutzt `shared`, `audit`); `mandate` nutzt zusätzlich `banking`.
+`banking` veröffentlicht `IbanRules`, `IbanViolation`, `BankDirectory` und `Bank`; `mandate`
+prüft die IBAN damit und nennt die Bank im Antwortfeld `bank`. Neue Ereignistypen
+`BANK_DIRECTORY_UPDATED`, `BANK_DIRECTORY_REJECTED` in `audit`. `GET /api/bank-directory` nur
+für Vertrauenspersonen. Einzelheiten:
+[007 contracts/modules.md](../../007-iban-pruefung/contracts/modules.md).

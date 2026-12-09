@@ -70,6 +70,8 @@ services:
       VERA_EXPORT_DIRECTORY: /run/vera-exports
       # Only for end-to-end tests of 005: offers the full export (005 FR-025); off by default
       VERA_EXPORT_FULL_ENABLED: ${VERA_EXPORT_FULL_ENABLED:-false}
+      # Daily download of the bank sort code directory from www.bundesbank.de (007); false without network.
+      VERA_BANK_DIRECTORY_DOWNLOAD: ${VERA_BANK_DIRECTORY_DOWNLOAD:-true}
     tmpfs:
       - /run/vera-exports:mode=1777,size=256m
     ports:

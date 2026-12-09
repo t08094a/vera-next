@@ -202,3 +202,54 @@ entscheidet über den Vollexport.
 `ExportContentIT`, `ExportRequestIT`, `ExportAccessIT`, `ExportCleanupIT`, `ExportFailureIT`,
 `ExportEventsIT`, `ExportMarkerLeakIT`, `FullExportIT`, `RestrictedExportIT`, `RestoreIT`;
 Leistung: `./gradlew -p backend performanceTest` mit `ExportPerformanceTest` (005 SC-001).
+
+## Bankleitzahlenverzeichnis (Feature 007)
+
+VERA zeigt zu deutschen IBANs Bankname, Ort und BIC aus der Bankleitzahlendatei der Deutschen
+Bundesbank. Die Bundesbank veröffentlicht vierteljährlich eine neue Fassung (gültig ab dem ersten
+Montag im März, Juni, September und Dezember). VERA hält sie selbst aktuell; der Betrieb muss
+nur die Netzwerkfreigabe bereitstellen und auf Ereignisse achten.
+
+### Einstellungen
+
+| Einstellung | Standard | Bedeutung |
+|-------------|----------|-----------|
+| `vera.bank-directory.download` (`VERA_BANK_DIRECTORY_DOWNLOAD`) | `true` | täglicher Abruf um 05:30 Uhr (Europe/Berlin) und nach dem Start, wenn die Fassung in Gebrauch abgelaufen ist |
+| `vera.bank-directory.page-url` (`VERA_BANK_DIRECTORY_PAGE_URL`) | Download-Seite der Bundesbank | muss auf `https://www.bundesbank.de/` liegen, sonst startet VERA nicht |
+
+Netzwerk: ausgehend HTTPS zu `www.bundesbank.de:443` (Systemeinstellungen für einen Proxy
+werden genutzt).
+
+### Verhalten
+
+- Neue Fassungen werden nach Satzregeln und Plausibilität geprüft, in `bank_directory_versions`
+  gespeichert und ab ihrem ersten Gültigkeitstag genutzt; jede Instanz prüft das stündlich.
+  Aufbewahrt werden die aktuelle und die vorige Fassung.
+- Sicherheitsereignisse: `BANK_DIRECTORY_UPDATED` (Anzahl, Gültigkeit, SHA-256) und
+  `BANK_DIRECTORY_REJECTED` mit Grund. Die bisherige Fassung bleibt bei jeder Ablehnung in
+  Gebrauch; der nächste Lauf versucht es erneut.
+- Warnung `BANK_DIRECTORY_EXPIRED` im Betriebsprotokoll (beim Start und täglich 06:45 Uhr), wenn
+  die Fassung in Gebrauch abgelaufen ist. VERA arbeitet weiter; neue Bankleitzahlen erscheinen
+  als „Bank unbekannt“ (nur Hinweis, Speichern bleibt möglich).
+
+### Was tun bei …
+
+| Grund in `BANK_DIRECTORY_REJECTED` | Bedeutung | Handlung |
+|------------------------------------|-----------|----------|
+| `UNREACHABLE` | Seite oder Datei nicht erreichbar, Fehlerstatus, Weiterleitung, Zeitüberschreitung | Netzwerkfreigabe und Proxy prüfen; einzelne Ausfälle sind unkritisch |
+| `PAGE_CHANGED` | Seite ohne passenden Link mit Gültigkeit, oder Link außerhalb `/resource/blob/` | Seite der Bundesbank ansehen; ggf. `VERA_BANK_DIRECTORY_PAGE_URL` anpassen oder Entwicklung informieren (Aufbau geändert) |
+| `TOO_LARGE`, `INVALID_FILE` | Datei zu groß oder Satzaufbau verletzt | Entwicklung informieren; ggf. Formatänderung der Bundesbank |
+| `TOO_FEW_BANKS`, `TOO_MANY_REMOVED`, `UNUSUAL_VALIDITY_START`, `UNUSUAL_VALIDITY_LENGTH`, `OLDER_THAN_IN_USE` | Fassung unplausibel | Fassung auf der Bundesbank-Seite prüfen; bei Verdacht auf Manipulation als Sicherheitsvorfall behandeln (R-20) |
+
+### Ausgelieferte Fassung je Release
+
+`backend/src/main/resources/banking/blz.txt` ist die Textdatei der Bundesbank, **unverändert**
+(Nutzungsbedingungen; `.gitattributes` hält die Bytes fest). Vor jedem Release die aktuelle Datei
+von der Download-Seite laden, `blz.txt` ersetzen und in `blz.properties` `validFrom`,
+`validUntil`, Quelle und SHA-256 eintragen; `ShippedBankDirectoryTest` prüft sie.
+
+### Nachweise
+
+`BankDirectoryParserTest`, `ShippedBankDirectoryTest`, `BankDirectoryActivationTest`,
+`BankDirectoryExpiryTest`, `BundesbankPageTest`, `BoundedDownloadTest`, `PlausibilityTest`,
+`BankDirectoryUpdateTest`, `BankDirectoryEndpointIT`, `DatabaseRoleIT`.
