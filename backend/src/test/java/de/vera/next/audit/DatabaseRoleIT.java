@@ -189,6 +189,23 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> reviews.deleteOne(new Document("_id", "admin-1")));
   }
 
+  /** 007: versions of the bank directory are inserted and removed, never changed (research R4). */
+  @Test
+  @DisplayName("007: Bankverzeichnis-Fassungen anlegen und entfernen ja, ändern nein")
+  void applicationOnBankDirectoryVersions() {
+    MongoCollection<Document> versions = database.getCollection("bank_directory_versions");
+    versions.insertOne(new Document("_id", "a".repeat(64)).append("validFrom", "2026-12-07"));
+    assertThat(versions.find(new Document("_id", "a".repeat(64))).first()).isNotNull();
+    assertUnauthorized(() ->
+        versions.updateOne(
+            new Document("_id", "a".repeat(64)),
+            new Document("$set", new Document("validFrom", "2027-03-08"))));
+    assertUnauthorized(() ->
+        versions.replaceOne(new Document("_id", "a".repeat(64)), new Document("x", 1)));
+    versions.deleteOne(new Document("_id", "a".repeat(64)));
+    assertThat(versions.countDocuments()).isZero();
+  }
+
   /** 004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten. */
   @Test
   @DisplayName("004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten")

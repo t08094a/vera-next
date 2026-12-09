@@ -53,6 +53,9 @@ const collections = {
   organisation_history: appendOnly,
   // Which version each administrator checked after a change (R-19); kept, never removed.
   organisation_reviews: noRemove,
+  // Feature 007 (research R4): downloaded versions of the bank sort code directory are stored
+  // once and never changed; versions older than the previous one are removed.
+  bank_directory_versions: ['find', 'insert', 'remove'],
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

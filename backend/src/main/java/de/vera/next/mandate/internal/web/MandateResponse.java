@@ -1,5 +1,7 @@
 package de.vera.next.mandate.internal.web;
 
+import de.vera.next.banking.Bank;
+import de.vera.next.banking.BankDirectory;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.MandateContent.Contact;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
@@ -32,6 +34,9 @@ import org.jspecify.annotations.Nullable;
  * @param content the content
  * @param totalSumNew total of the insured sums
  * @param totalSumPrevious previous total
+ * @param bank the bank of a German IBAN from the bank sort code directory in use; looked up for
+ *     each answer and never stored (007 FR-008); null without IBAN, for a foreign IBAN or an unknown
+ *     bank code
  */
 public record MandateResponse(
     String id,
@@ -45,16 +50,19 @@ public record MandateResponse(
     long version,
     MandateInput content,
     String totalSumNew,
-    String totalSumPrevious) {
+    String totalSumPrevious,
+    @Nullable BankResponse bank) {
 
   /**
    * Builds the answer.
    *
    * @param view the decrypted mandate
+   * @param banks the bank sort code directory in use
    * @return the answer
    */
-  static MandateResponse of(MandateView view) {
+  static MandateResponse of(MandateView view, BankDirectory banks) {
     MandateContent content = view.stored().content();
+    MandateContent.BankAccount account = content.bankAccount();
     return new MandateResponse(
         view.document().id(),
         view.document().mandateNumber(),
@@ -67,7 +75,30 @@ public record MandateResponse(
         view.document().version(),
         input(content, view.document().documentsHandedOverOn()),
         MandateContent.plain(view.stored().totals().totalSumNew()),
-        MandateContent.plain(view.stored().totals().totalSumPrevious()));
+        MandateContent.plain(view.stored().totals().totalSumPrevious()),
+        account == null
+            ? null
+            : banks.findForIban(account.iban()).map(BankResponse::of).orElse(null));
+  }
+
+  /**
+   * The bank of the IBAN (007 contracts/openapi.yaml: Bank).
+   *
+   * @param name the short name
+   * @param place the place
+   * @param bic the BIC, if the directory lists one
+   */
+  public record BankResponse(String name, String place, @Nullable String bic) {
+
+    /**
+     * Converts a bank of the directory.
+     *
+     * @param bank the bank
+     * @return the answer
+     */
+    static BankResponse of(Bank bank) {
+      return new BankResponse(bank.name(), bank.place(), bank.bic());
+    }
   }
 
   /**
