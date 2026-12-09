@@ -31,6 +31,9 @@
   Berechnung der IBAN aus Kontonummer und Bankleitzahl, externe IBAN-Dienste.
 - Q (Annahme): Dürfen IBANs zur Prüfung an einen externen Dienst gehen? → A: Nein. Prüfung und
   Ermittlung der Bank geschehen vollständig innerhalb von VERA (FR-010).
+- Q: Wie kommt eine neue Fassung des Bankleitzahlenverzeichnisses in VERA? → A (Jochen,
+  2026-12-09): VERA lädt sie selbst von der Bundesbank herunter, ohne PR und ohne Release
+  (FR-013 bis FR-016). Verworfen: Erneuerung per PR, Upload durch einen Administrator.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -111,9 +114,14 @@ keine Anfrage an Dritte.
   eines anderen Landes, Land außerhalb des SEPA-Raums): bleiben unverändert gespeichert; beim
   Öffnen zeigt das Mandat einen Hinweis, und eine Änderung des Mandats ist erst nach Korrektur
   der IBAN speicherbar.
-- Das Bankleitzahlenverzeichnis ist abgelaufen (neuere Fassung der Bundesbank gilt bereits):
-  Prüfung und Anzeige arbeiten mit der vorhandenen Fassung weiter; der Betrieb wird darauf
-  hingewiesen (FR-009).
+- Das Bankleitzahlenverzeichnis ist abgelaufen (neuere Fassung der Bundesbank gilt bereits),
+  weil der Download scheitert oder abgeschaltet ist: Prüfung und Anzeige arbeiten mit der
+  vorhandenen Fassung weiter; der Betrieb wird darauf hingewiesen (FR-009).
+- Die Bundesbank-Seite ist nicht erreichbar, ändert ihren Aufbau oder liefert eine Datei, die
+  die Feldregeln verletzt oder unplausibel ist (z. B. die Hälfte der Banken fehlt): die neue
+  Fassung wird nicht übernommen, die bisherige bleibt in Gebrauch, der Betrieb wird gewarnt
+  (FR-014, FR-015).
+- Mehrere Instanzen von VERA laden gleichzeitig: dieselbe Fassung wird nur einmal übernommen.
 - Eine Bankleitzahl ist im Verzeichnis zur Löschung vorgemerkt oder hat einen Nachfolger:
   angezeigt wird der Eintrag, wie er im Verzeichnis steht; VERA ändert die IBAN nicht.
 - Eine Bankleitzahl hat mehrere Einträge (Filialen): angezeigt wird der Haupteintrag
@@ -150,8 +158,9 @@ keine Anfrage an Dritte.
 - **FR-009**: Das Verzeichnis MUSS mit seiner Fassung und seinem Gültigkeitszeitraum vorliegen.
   Ist der Gültigkeitszeitraum abgelaufen, MUSS das System das im Betriebsprotokoll melden und
   weiterarbeiten.
-- **FR-010**: Für Prüfung und Ermittlung der Bank DÜRFEN weder IBAN noch Bankleitzahl an Dienste
-  außerhalb von VERA übermittelt werden.
+- **FR-010**: Für Prüfung und Ermittlung der Bank DÜRFEN weder IBAN noch Bankleitzahl noch
+  andere Daten aus VERA an Dienste außerhalb von VERA übermittelt werden. Einzige Verbindung
+  nach außen ist der Abruf des öffentlichen Verzeichnisses nach FR-013.
 - **FR-011**: Abgewiesene IBANs MÜSSEN wie bisher mit Feldname und Fehlercode, ohne
   Eingabewert, beantwortet werden; IBANs und Bankleitzahlen DÜRFEN NICHT in technischen
   Protokollen erscheinen (001 research R10, R11).
@@ -159,11 +168,27 @@ keine Anfrage an Dritte.
   Die Ermittlung der Bank während der Eingabe DARF weder IBAN noch Bankleitzahl an den Server
   oder an Dritte senden.
 
+- **FR-013**: Das System MUSS mindestens einmal täglich prüfen, ob die Deutsche Bundesbank eine
+  neue Fassung des Verzeichnisses veröffentlicht hat, und sie ohne Zutun von Menschen herunterladen
+  und übernehmen. Abgerufen werden DÜRFEN nur Adressen der Bundesbank über HTTPS.
+- **FR-014**: Eine heruntergeladene Fassung MUSS vor der Übernahme vollständig nach den
+  Feldregeln geprüft werden und plausibel sein (Größe, Zahl der Einträge, Anteil weggefallener
+  Bankleitzahlen gegenüber der bisherigen Fassung). Verletzt sie eine Regel, DARF sie nicht
+  übernommen werden; die bisherige Fassung bleibt in Gebrauch.
+- **FR-015**: Jede Übernahme und jede abgelehnte Fassung MUSS mit Fassung, Gültigkeit, Zahl der
+  Einträge und Grund protokolliert werden (Betriebsprotokoll und Sicherheitsereignis), ohne
+  Inhalte des Verzeichnisses.
+- **FR-016**: Der automatische Abruf MUSS sich im Betrieb abschalten lassen (z. B. für
+  Umgebungen ohne Internetzugang). Dann und vor dem ersten erfolgreichen Abruf gilt die mit VERA
+  ausgelieferte Fassung.
+
 ### Key Entities
 
 - **Bankleitzahlenverzeichnis**: von der Deutschen Bundesbank veröffentlichtes Verzeichnis der
   deutschen Bankleitzahlen mit Bankname, Ort, BIC und Merkmalen; erscheint vierteljährlich
   mit festem Gültigkeitszeitraum. Öffentliche Daten, keine personenbezogenen Daten.
+- **Fassung des Verzeichnisses**: eine übernommene Ausgabe mit Gültigkeit, Herkunft (ausgeliefert
+  oder heruntergeladen), Prüfsumme und Zeitpunkt der Übernahme; genau eine ist in Gebrauch.
 - **Länderregeln**: je SEPA-Land Länge und Aufbau der IBAN nach dem IBAN-Register.
 - **Bankverbindung** (bestehend, 001): Kontoinhaber und IBAN; unverändert.
 
@@ -180,6 +205,9 @@ keine Anfrage an Dritte.
   übereinstimmend mit dem Verzeichnis.
 - **SC-004**: Bei Eingabe und Anzeige einer IBAN gehen keine Anfragen an Hosts außerhalb von
   VERA (in der Ende-zu-Ende-Prüfung nachgewiesen).
+- **SC-005**: Eine neue Fassung der Bundesbank ist spätestens einen Tag nach Beginn ihrer
+  Gültigkeit in VERA in Gebrauch (sofern die Bundesbank sie bis dahin veröffentlicht hat), ohne
+  dass jemand etwas tut; vorher wird sie nicht verwendet.
 
 ## Assumptions
 
@@ -187,9 +215,12 @@ keine Anfrage an Dritte.
   Kontonummer und Bankleitzahl (Clarifications).
 - Bankangaben gibt es nur für deutsche IBANs; für andere Länder gibt es kein frei verfügbares,
   lokal nutzbares Verzeichnis, und Mitglieder mit ausländischem Konto sind selten.
-- Das Verzeichnis wird mit VERA ausgeliefert und mit jeder Fassung der Bundesbank
-  (März, Juni, September, Dezember) durch ein Update von VERA erneuert; wie das geschieht, legt
-  der Plan fest.
+- Eine Fassung wird mit VERA ausgeliefert (Start ohne Internetzugang); neue Fassungen
+  (März, Juni, September, Dezember) lädt VERA selbst (FR-013). Die Produktionsumgebung erlaubt
+  ausgehende HTTPS-Verbindungen zu `www.bundesbank.de`.
+- Die Bundesbank signiert die Datei nicht. Ihre Echtheit stützt sich auf HTTPS und die
+  Plausibilitätsprüfung; eine falsche Fassung kann nur falsche Bankangaben anzeigen, nichts
+  speichern oder abweisen (FR-007, FR-008).
 - Die Nutzungsbedingungen der Bundesbank erlauben die Verwendung des Verzeichnisses in VERA;
   das wird im Plan belegt.
 

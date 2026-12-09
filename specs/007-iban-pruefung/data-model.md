@@ -2,9 +2,9 @@
 
 **Feature**: 007-iban-pruefung · **Stand**: 2026-12-09
 
-Keine Änderung an MongoDB. Das Mandat speichert weiterhin `bankAccount.accountHolder` und
-`bankAccount.iban` (001 data-model). Neu sind zwei Ressourcen im Programm und ein nur lesbares
-Feld in der Antwort.
+Das Mandat speichert weiterhin nur `bankAccount.accountHolder` und `bankAccount.iban`
+(001 data-model). Neu sind die Sammlung `bank_directory_versions`, die ausgelieferte Fassung im
+Programm und ein nur lesbares Feld in der Antwort.
 
 ## Länderregel (`iban/sepa-countries.json`)
 
@@ -45,14 +45,45 @@ Eine Kopfzeile `bankCode;name;place;bic`, danach ein Satz je Bankleitzahl, sorti
 
 Übernommen werden nur Sätze mit Feld 2 (Merkmal) = `1`.
 
-## Fassung (`banking/bank-directory.properties`)
+## Ausgelieferte Fassung (`banking/bank-directory.properties`)
 
 | Schlüssel | Regel |
 |-----------|-------|
 | `validFrom` | ISO-Datum, Beginn der Gültigkeit laut Bundesbank |
-| `validUntil` | ISO-Datum, letzter Gültigkeitstag (Tag vor dem Beginn der nächsten Fassung) |
-| `sourceFile` | Name der heruntergeladenen Datei |
-| `sourceSha256` | SHA-256 der heruntergeladenen Datei, 64 Hex-Zeichen; dient auch als `ETag` |
+| `validUntil` | ISO-Datum, letzter Gültigkeitstag |
+| `sourceSha256` | SHA-256 der Quelldatei, 64 Hex-Zeichen |
+
+## Sammlung `bank_directory_versions` (neu, Modul `banking`)
+
+Ein Dokument je heruntergeladener Fassung (research R4, R9).
+
+| Feld | Typ | Regel |
+|------|-----|-------|
+| `_id` | Zeichenkette | SHA-256 der Quelldatei; Einfügen mit fester ID verhindert doppelte Übernahme |
+| `validFrom`, `validUntil` | Datum | aus dem Linktext der Bundesbank-Seite; Plausibilität nach R12 |
+| `sourceUrl` | Zeichenkette | Adresse der Datei, Präfix `https://www.bundesbank.de/resource/blob/` |
+| `downloadedAt` | Zeitpunkt | Zeitpunkt der Übernahme (`Clock`) |
+| `banks` | Liste von Bankeinträgen | wie `bank-directory.csv`, sortiert, Bankleitzahl eindeutig |
+| `bankCount` | Zahl | Länge von `banks` |
+
+Aufbewahrung: aktuelle und vorige Fassung; ältere entfernt der Abruf. Keine personenbezogenen
+Daten, nicht verschlüsselt (öffentliche Daten der Bundesbank).
+
+Rechte der Rolle `veraApp` (`deploy/mongodb/app-role.js`): `find`, `insert`, `remove`; kein
+`update` (Fassungen sind unveränderlich).
+
+**Fassung in Gebrauch**: die mit dem spätesten `validFrom ≤ heute` aus ausgelieferter Fassung und
+Sammlung, bei Gleichstand die heruntergeladene.
+
+## Sicherheitsereignisse (Modul `audit`, neu)
+
+| Typ | Angaben | Anlass |
+|-----|---------|--------|
+| `BANK_DIRECTORY_UPDATED` | `validFrom`, `bankCount`, Prüfsumme | neue Fassung übernommen |
+| `BANK_DIRECTORY_REJECTED` | `reason` ∈ `UNREACHABLE`, `PAGE_CHANGED`, `TOO_LARGE`, `INVALID_RECORD`, `IMPLAUSIBLE` | Fassung nicht übernommen |
+
+Kein Inhalt aus dem Verzeichnis, keine Adresse mit Parametern. Die Warnung
+`BANK_DIRECTORY_EXPIRED` steht nur im Betriebsprotokoll.
 
 ## Antwort: `Mandate.bankAccount.bank`
 
