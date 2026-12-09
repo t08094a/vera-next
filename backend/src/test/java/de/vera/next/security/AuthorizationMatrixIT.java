@@ -411,6 +411,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               ADMINS),
           new Operation("getOrganisation", HttpMethod.GET, "/api/organisation", null, null),
           new Operation(
+              "getBankDirectory", HttpMethod.GET, "/api/bank-directory", null, TRUSTED),
+          new Operation(
               "getAdminOrganisation", HttpMethod.GET, "/api/admin/organisation", null, ADMINS),
           new Operation(
               "createOrganisation",
