@@ -5,6 +5,7 @@
  */
 import { stat } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { createExport } from './support/exports';
 import { loggedInAs, renewOnPage } from './support/session';
 
 test('US1-1: Export erzeugen, Passwort einmal sehen, Datei herunterladen', async ({ page }) => {
@@ -13,11 +14,11 @@ test('US1-1: Export erzeugen, Passwort einmal sehen, Datei herunterladen', async
   await expect(page.getByRole('heading', { name: 'Export', level: 1 })).toBeVisible();
   await renewOnPage(page);
 
-  await page.getByRole('button', { name: 'Export erzeugen' }).click();
+  const password = await createExport(page);
 
   const notice = page.getByRole('alert');
   await expect(notice).toContainText('Es wird nur jetzt angezeigt.');
-  await expect(notice).toContainText(/(?:[2-9A-HJ-NP-Z]{4} ){5}[2-9A-HJ-NP-Z]{4}/);
+  expect(password).toMatch(/^[2-9A-HJ-NP-Z]{24}$/);
   await page.getByRole('button', { name: 'Passwort notiert' }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
 
