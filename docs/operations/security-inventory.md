@@ -129,7 +129,7 @@ mitzupflegen (Constitution V).
 | Anwendung | Secret-Dienst | Schlüsselsatz beim Start | Plattform |
 | Wartungswerkzeug | MongoDB | Wartung | eigene Rolle und eigenes Zertifikat |
 | Anwendung | Log-System | Protokolle | Plattform (FR-061) |
-| Anwendung | Exportverzeichnis (005) | verschlüsselte Exportdateien schreiben, lesen, löschen | nur die Anwendung; nicht gesichert (`tmpfs`/`emptyDir`); bei mehreren Instanzen gemeinsam oder gebunden (P-21) |
+| Anwendung | Exportverzeichnis (005) | verschlüsselte Exportdateien schreiben, lesen, löschen | nur die Anwendung; nicht gesichert (`tmpfs`/`emptyDir`); Dateien `rw-------`; bei mehreren Instanzen gemeinsam, sonst eine Instanz (P-21) |
 | Löschlauf (`RetentionApplication`, 004) | MongoDB | Löschung, Einschränkung, Löschnachweise | eigene Rolle `veraRetention`, eigenes Zertifikat; täglicher Zeitplaner (maintenance.md) |
 
 Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder Analysedienste.

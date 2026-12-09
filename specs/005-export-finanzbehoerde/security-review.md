@@ -4,7 +4,8 @@
 `/api/exports/**`, neuer Weg zum Abzug aller Mandatsdaten in einer Datei · **Grundlage**:
 [plan.md §Threat Model](plan.md), [checklists/security.md](checklists/security.md),
 [asvs-level2.md](asvs-level2.md) · **Durchgeführt**: vom Assistenten bei der Umsetzung (tasks.md
-T069); Bestätigung durch einen menschlichen Prüfer steht aus.
+T069); zweite Prüfung durch den Assistenten am 2026-12-09 nach dem Einspielen (siehe unten);
+Bestätigung durch einen menschlichen Prüfer steht aus.
 
 ## Vorgehen
 
@@ -43,6 +44,36 @@ gehalten. Gefundene Lücken wurden behoben und mit einem Test belegt.
    Anwendung es selbst anlegt; ein vom Betreiber bereitgestelltes Verzeichnis (z. B. `tmpfs`)
    behält seine Rechte.
 
+## Zweite Prüfung (2026-12-09)
+
+Nach dem Einspielen von PR #18 wurde der Code ein zweites Mal gelesen, diesmal mit Blick auf
+Wettläufe, Fehlerpfade und mehrere Instanzen statt auf die einzelnen Maßnahmen. Jeder Befund ist
+mit einem Test belegt, der ohne die Behebung rot wird (geprüft durch Zurückbauen).
+
+| # | Befund | Behebung | Nachweis |
+|---|--------|----------|----------|
+| Z1 | Die Regel „am eigenen Konto nur die Rolle Export“ (T-E3, FR-018) wurde gegen die Rollen geprüft, die vor der Transaktion gelesen wurden; geschrieben wurde dann der ganze Rollensatz der Anfrage. Entzog ein anderer Administrator zwischen Prüfung und Änderung eine Rolle, z. B. die des Administrators nach einer vermuteten Übernahme, stellte die eigene Anfrage sie wieder her, protokolliert als `ROLE_GRANTED` | Am eigenen Konto wird nur noch „Export“ aus der Anfrage übernommen; alle anderen Rollen sind die, die die Transaktion liest (`RoleChanges.change`) | `OwnExportRoleRaceIT.concurrentRevocationStays` |
+| Z2 | Exportdateien konnten länger als 24 Stunden liegen bleiben (T-E5): Das Aufräumen alle 15 Minuten setzte erst den Status und löschte dann die Datei; scheiterte das Löschen, wurde sie nie wieder angefasst. Ebenso blieben Dateien liegen, deren Export eine andere Instanz bei ihrem Start beendet hatte, bis zum nächsten eigenen Start | Erst Datei löschen, dann Status setzen; danach löscht das Aufräumen jede Exportdatei, zu der es keinen laufenden oder bereiten Export gibt | `ExportCleanupIT.sweep` |
+| Z3 | Exportdateien und die Zwischendatei des Verlaufs entstanden mit den Standardrechten (meist lesbar für alle lokalen Konten). In einem vom Betreiber bereitgestellten Verzeichnis mit weiten Rechten konnten andere Konten der Maschine die verschlüsselte Datei lesen | Neue Dateien nur für die Anwendung lesbar (`rw-------`), wo das Dateisystem es kennt | `ExportCleanupIT.expiry` (Rechte der fertigen Datei) |
+
+Geprüft und ohne Befund: Zugriffsregel vor `/api/**` und Rolle je Anfrage (T-E1), Reihenfolge
+von erneuter Anmeldung, Tageslimit und laufendem Export (T-E2), Passwort aus `SecureRandom`,
+Verschlüsselung AE-2 mit AES-256 und Zwischendatei mit Schlüssel nur im Speicher (T-E4), Passwort
+nur in der Antwort und im Zustand der Seite (T-E6), Suche nach ID und Person (T-E7), Auswahl der
+Mandate über eine Positivliste der Status `ACTIVE` und `ARCHIVED` (T-E8), Pfade nur aus der UUID
+(T-E10), Sperre während einer Wiederherstellung (T-E12).
+
+Bewusst nicht behoben (niedrig):
+
+- Bricht der Export mit einem `Error` statt einer `Exception` ab (z. B. Speichermangel), bleibt er
+  `RUNNING`, und bis zum nächsten Start nimmt die Installation keinen Export an. Daten gehen dabei
+  nicht verloren; das ist eine Frage der Verfügbarkeit.
+- Der Start jeder Instanz beendet die Exporte aller Instanzen. Bei getrennten Exportverzeichnissen
+  verlieren laufende und bereite Exporte der anderen Instanz damit ihre Datei. Das Binden an eine
+  Instanz (bisher in maintenance.md genannt) ist deshalb keine Möglichkeit; P-21 verlangt ein
+  gemeinsames Verzeichnis oder eine Instanz, maintenance.md und security-inventory.md sind
+  angeglichen.
+
 ## Checkliste
 
 Die 40 Punkte von [checklists/security.md](checklists/security.md) wurden gegen die Umsetzung
@@ -60,5 +91,6 @@ gehalten. Abweichungen gegenüber dem Plan, die die Sicherheit nicht schwächen:
   sich die Rolle selbst geben; kein Vier-Augen-Prinzip (Klärung 2026-12-08). Kontrolle über
   Ereignisse und die Kontenübersicht.
 - Ob die Finanzbehörde JSON annimmt, ist nicht bestätigt (P-12).
-- Bei mehreren Instanzen muss das Exportverzeichnis gemeinsam sein oder der Export an eine
-  Instanz gebunden werden (P-21); sonst liefert eine andere Instanz 404.
+- Bei mehreren Instanzen muss das Exportverzeichnis gemeinsam sein, sonst Betrieb mit einer
+  Instanz (P-21); andernfalls liefert eine andere Instanz 404, und der Start einer Instanz beendet
+  die Exporte der anderen.

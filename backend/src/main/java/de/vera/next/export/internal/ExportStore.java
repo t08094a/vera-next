@@ -1,14 +1,18 @@
 package de.vera.next.export.internal;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -118,6 +122,45 @@ class ExportStore {
         throw new UncheckedIOException(failure);
       }
     }
+  }
+
+  /**
+   * Creates a new file readable and writable by the application only where the file system supports
+   * it, so other local accounts cannot read it even in a directory the operator provided with wider
+   * permissions (security-review.md, second review).
+   *
+   * @param file the file; must not exist
+   * @return a stream writing the file
+   * @throws IOException if the file exists or cannot be created
+   */
+  static OutputStream create(Path file) throws IOException {
+    try {
+      Files.createFile(
+          file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+    } catch (UnsupportedOperationException notPosix) {
+      Files.createFile(file);
+    }
+    return Files.newOutputStream(file, StandardOpenOption.WRITE);
+  }
+
+  /**
+   * The exports that have files in the directory.
+   *
+   * @return the IDs taken from the names of the own files
+   */
+  Set<UUID> ids() {
+    Set<UUID> ids = new HashSet<>();
+    try (DirectoryStream<Path> files = Files.newDirectoryStream(directory)) {
+      for (Path file : files) {
+        String name = file.getFileName().toString();
+        if (OWN_FILE.matcher(name).matches()) {
+          ids.add(UUID.fromString(name.substring(0, name.indexOf('.'))));
+        }
+      }
+    } catch (IOException failure) {
+      throw new UncheckedIOException(failure);
+    }
+    return ids;
   }
 
   /**

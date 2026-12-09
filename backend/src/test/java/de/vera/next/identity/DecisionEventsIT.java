@@ -359,7 +359,9 @@ class DecisionEventsIT extends RegistrationIntegrationTest {
     String id = account(username).get("_id").toString();
     admin.reauthenticate();
     long granted = events("ROLE_GRANTED");
-    doReturn(RoleChanges.Result.LAST_ADMINISTRATOR).when(roleChangesSpy).set(any(), any(), any());
+    doReturn(RoleChanges.Result.LAST_ADMINISTRATOR)
+        .when(roleChangesSpy)
+        .change(any(), any(), any());
 
     MvcResult result =
         admin
