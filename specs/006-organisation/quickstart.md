@@ -7,9 +7,9 @@ Schnittstellen: [contracts/](contracts/). Grundlage ist die lokale Umgebung aus 
 ## Automatische Tests
 
 ```bash
-./gradlew -p backend test --tests 'de.vera.next.organisation.*' --tests '*InvitationPrerequisiteIT' \
-  --tests '*PasswordPolicyTest' --tests 'AuthorizationMatrixIT' --tests 'DatabaseRoleIT' \
-  --tests '*ArchitectureTest'
+./gradlew -p backend test --tests 'de.vera.next.organisation.*' --tests '*PasswordPolicyTest' \
+  --tests '*AuthorizationMatrixIT' --tests '*DatabaseRoleIT' --tests '*HttpSurfaceIT' \
+  --tests '*ModuleStructureTest'
 cd frontend && npm test -- organisation Layout && npx playwright test e2e/us25* e2e/us26* && npm run e2e:setup  # leere Instanz: us12 mit Anlage der Organisation
 ```
 

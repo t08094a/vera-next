@@ -12,6 +12,9 @@ public final class OrganisationCollections {
   /** Fixed ID of the organisation document; enforces at most one organisation (FR-001). */
   public static final String ID = "organisation";
 
+  /** Which version of the organisation each administrator has reviewed (plan R-19). */
+  public static final String REVIEWS = "organisation_reviews";
+
   /** Utility class. */
   private OrganisationCollections() {}
 }

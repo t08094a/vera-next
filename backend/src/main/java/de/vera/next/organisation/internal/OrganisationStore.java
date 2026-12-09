@@ -84,6 +84,7 @@ public class OrganisationStore implements OrganisationDirectory {
         document.get("version", Number.class).longValue(),
         document.getDate("createdAt"),
         document.getDate("lastChangedAt"),
+        String.valueOf(document.get("lastChangedBy")),
         document.getString("lastChangedByName"));
   }
 
@@ -105,6 +106,7 @@ public class OrganisationStore implements OrganisationDirectory {
    * @param version version for changes (FR-012)
    * @param createdAt time of creation
    * @param lastChangedAt time of the last change, or of creation
+   * @param lastChangedBy account ID of the administrator of the last change
    * @param lastChangedByName user name of the administrator of the last change
    */
   public record StoredOrganisation(
@@ -112,5 +114,6 @@ public class OrganisationStore implements OrganisationDirectory {
       long version,
       Date createdAt,
       Date lastChangedAt,
+      String lastChangedBy,
       String lastChangedByName) {}
 }

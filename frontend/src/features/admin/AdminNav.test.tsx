@@ -2,7 +2,7 @@
  * Tests of the navigation of the administration (004 tasks.md T019, contracts/ui.md: Routen; 006
  * tasks.md T021).
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OrganisationProvider } from '../../app/OrganisationContext';
@@ -99,5 +99,37 @@ describe('AdminNav', () => {
       expect(requests.map((r) => r.call)).toContain('GET /api/organisation');
     });
     expect(await screen.findByRole('link', { name: 'Organisation' })).toBeVisible();
+  });
+
+  it('weist nach fremder Änderung der Organisation auf die Prüfung hin (R-19)', async () => {
+    stubServer({
+      'GET /api/admin/organisation': {
+        status: 200,
+        body: {
+          name: 'Testverein',
+          shortName: 'TV',
+          accessContact: { label: 'Büro', email: 'zugang@example.org' },
+          version: 2,
+          createdAt: '2030-01-01T09:00:00Z',
+          lastChangedAt: '2030-01-02T10:00:00Z',
+          lastChangedBy: 'admin.b',
+          reviewPending: true,
+        },
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <AdminNav />
+      </MemoryRouter>,
+    );
+
+    const notice = await screen.findByRole('note');
+    expect(notice).toHaveTextContent('am 02.01.2030, 11:00 von admin.b geändert');
+    expect(within(notice).getByRole('link', { name: 'Angaben prüfen' })).toHaveAttribute(
+      'href',
+      '/verwaltung/organisation',
+    );
+    expect(screen.getByRole('link', { name: /Organisation.*Aktion erforderlich/ })).toBeVisible();
   });
 });

@@ -1,17 +1,24 @@
 package de.vera.next.organisation.internal.web;
 
+import de.vera.next.organisation.internal.Administrator;
 import de.vera.next.organisation.internal.OrganisationHistory;
 import de.vera.next.organisation.internal.OrganisationInput;
+import de.vera.next.organisation.internal.OrganisationReviews;
 import de.vera.next.organisation.internal.OrganisationService;
 import de.vera.next.organisation.internal.OrganisationService.ReauthenticationRequiredException;
 import de.vera.next.organisation.internal.OrganisationStore;
+import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationValidation;
 import de.vera.next.shared.CorrelationIds;
+import de.vera.next.shared.ResourceNotAccessibleException;
+import de.vera.next.shared.StateConflictException;
+import de.vera.next.shared.ValidationFailedException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +42,7 @@ class AdminOrganisationController {
   private final OrganisationService service;
   private final OrganisationStore store;
   private final OrganisationHistory history;
+  private final OrganisationReviews reviews;
 
   /**
    * Creates the controller.
@@ -42,12 +50,17 @@ class AdminOrganisationController {
    * @param service creation and change
    * @param store reading the organisation
    * @param history reading the change history
+   * @param reviews the notice to the other administrators after a change (R-19)
    */
   AdminOrganisationController(
-      OrganisationService service, OrganisationStore store, OrganisationHistory history) {
+      OrganisationService service,
+      OrganisationStore store,
+      OrganisationHistory history,
+      OrganisationReviews reviews) {
     this.service = service;
     this.store = store;
     this.history = history;
+    this.reviews = reviews;
   }
 
   /**
@@ -59,9 +72,49 @@ class AdminOrganisationController {
   ResponseEntity<Map<String, Object>> current() {
     return store
         .stored()
-        .map(o -> ResponseEntity.ok(OrganisationViews.adminView(o)))
+        .map(o -> ResponseEntity.ok(view(o)))
         .orElseGet(() -> ResponseEntity.noContent().build());
   }
+
+  /**
+   * Confirms that the administrator checked the details after a change by someone else (R-19).
+   *
+   * @param confirmation the version the administrator saw
+   * @return 204; 404 without organisation; 409 {@code STALE_VERSION} if it changed again
+   */
+  @PostMapping(path = "/review", consumes = MediaType.APPLICATION_JSON_VALUE)
+  ResponseEntity<Void> review(@RequestBody ReviewConfirmation confirmation) {
+    if (confirmation.version() == null || confirmation.version() < 0) {
+      throw new ValidationFailedException(
+          List.of(new ValidationFailedException.FieldError("version", "REQUIRED")));
+    }
+    StoredOrganisation organisation =
+        store.stored().orElseThrow(() -> new ResourceNotAccessibleException());
+    if (organisation.version() != confirmation.version()) {
+      throw new StateConflictException("STALE_VERSION");
+    }
+    reviews.confirm(Administrator.current().id(), organisation.version());
+    return ResponseEntity.noContent().build();
+  }
+
+  /**
+   * Builds the view of the current administrator, with the notice after a change.
+   *
+   * @param organisation the organisation
+   * @return the view
+   */
+  private Map<String, Object> view(StoredOrganisation organisation) {
+    Map<String, Object> view = OrganisationViews.adminView(organisation);
+    view.put("reviewPending", reviews.pending(organisation, Administrator.current().id()));
+    return view;
+  }
+
+  /**
+   * Body of the confirmation.
+   *
+   * @param version the version the administrator saw
+   */
+  record ReviewConfirmation(@Nullable Long version) {}
 
   /**
    * Creates the organisation (US1).
@@ -74,8 +127,7 @@ class AdminOrganisationController {
   ResponseEntity<Map<String, Object>> create(
       @RequestBody OrganisationInput input, HttpServletRequest request) {
     OrganisationValidation.ValidDetails details = OrganisationValidation.forCreation(input);
-    return ResponseEntity.status(HttpStatus.CREATED)
-        .body(OrganisationViews.adminView(service.create(details, request)));
+    return ResponseEntity.status(HttpStatus.CREATED).body(view(service.create(details, request)));
   }
 
   /**
@@ -90,8 +142,7 @@ class AdminOrganisationController {
       @RequestBody OrganisationInput input, HttpServletRequest request) {
     OrganisationValidation.ValidDetails details = OrganisationValidation.forChange(input);
     long version = Objects.requireNonNull(input.version());
-    return ResponseEntity.ok(
-        OrganisationViews.adminView(service.change(details, version, request)));
+    return ResponseEntity.ok(view(service.change(details, version, request)));
   }
 
   /**

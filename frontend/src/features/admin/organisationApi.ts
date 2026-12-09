@@ -55,3 +55,12 @@ export function changeOrganisation(change: OrganisationChange): Promise<AdminOrg
 export function getOrganisationHistory(): Promise<OrganisationHistoryEntry[]> {
   return apiRequest<OrganisationHistoryEntry[]>('GET', '/api/admin/organisation/history');
 }
+
+/**
+ * Confirms that the administrator checked the details after a change by someone else (R-19).
+ *
+ * @param version the version the administrator saw
+ */
+export async function confirmOrganisationReview(version: number): Promise<void> {
+  await apiRequest('POST', '/api/admin/organisation/review', { version });
+}
