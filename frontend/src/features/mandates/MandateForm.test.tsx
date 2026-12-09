@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubServer, type StubAnswer } from '../../test/session';
+import { resetBankDirectory } from '../../shared/banking/useBankDirectory';
 import { MandateCreatePage } from './MandateCreatePage';
 import { SUM_FIELDS, SUM_LABELS } from './mandateFormValues';
 
@@ -85,6 +86,7 @@ function lastCreation(requests: readonly { call: string; body: unknown }[]): {
 describe('MandateCreatePage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    resetBankDirectory();
   });
 
   it('kennzeichnet Pflichtfelder', () => {
@@ -339,6 +341,55 @@ describe('MandateCreatePage', () => {
       fireEvent.blur(field('IBAN'));
 
       expect(screen.getByText('IBAN gültig')).toBeVisible();
+    });
+  });
+
+  describe('Bank (007 US2)', () => {
+    const DIRECTORY: StubAnswer = {
+      status: 200,
+      body: {
+        validFrom: '2026-12-07',
+        validUntil: '2027-03-07',
+        banks: { '37040044': { name: 'Commerzbank Köln', place: 'Köln', bic: 'COBADEFFXXX' } },
+      },
+    };
+
+    it('zeigt Bank, Ort und BIC zur deutschen IBAN, ohne die IBAN zu senden', async () => {
+      const requests = stubServer({ 'GET /api/bank-directory': DIRECTORY });
+      renderPage();
+
+      fill('IBAN', 'DE89 3704 0044 0532 0130 00');
+
+      expect(await screen.findByText(/Commerzbank Köln, Köln · COBADEFFXXX/)).toBeVisible();
+      expect(requests.map((r) => r.call)).toEqual(['GET /api/bank-directory']);
+      expect(JSON.stringify(requests)).not.toContain('37040044');
+    });
+
+    it('weist auf unbekannte Bankleitzahl hin', async () => {
+      stubServer({ 'GET /api/bank-directory': DIRECTORY });
+      renderPage();
+
+      fill('IBAN', 'DE97 9900 0000 0123 4567 89');
+
+      expect(
+        await screen.findByText('Bank unbekannt, bitte IBAN mit dem Mitglied abgleichen'),
+      ).toBeVisible();
+    });
+
+    it('speichert auch, wenn das Verzeichnis nicht geladen werden kann', async () => {
+      const requests = stubServer({
+        'GET /api/bank-directory': { status: 500, body: {} },
+        'POST /api/mandates': CREATED,
+      });
+      renderPage();
+      fillRequired();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+      await waitFor(() => {
+        expect(requests.filter((r) => r.call === 'POST /api/mandates')).toHaveLength(1);
+      });
+      expect(screen.queryByText(/Quelle: Deutsche Bundesbank/)).toBeNull();
     });
   });
 });
