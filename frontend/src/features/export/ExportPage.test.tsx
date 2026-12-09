@@ -152,6 +152,8 @@ describe('ExportPage', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Vollexport für einen Systemwechsel' }));
     expect(screen.getByText(/einschließlich Kontaktdaten und Bemerkungen/)).toBeVisible();
+    expect(screen.queryByRole('radio', { name: 'Alle Mandate' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Zeitraum' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Export erzeugen' }));
     expect(
       await screen.findByText('Bitte bestätigen Sie den Zweck des Vollexports.'),

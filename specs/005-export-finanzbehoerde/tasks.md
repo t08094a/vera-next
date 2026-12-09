@@ -232,17 +232,22 @@ nur nach Freigabe durch den Betreiber und Bestätigung des Zwecks.
 
 ### Tests for User Story 6
 
-- [ ] T057 [P] [US6] `…/test/mandate/MandateExportIT.java` erweitern: `FULL` liefert alle vorhandenen Angaben einschließlich nicht pflichtiger und `owner`; nach 004 entfernte Angaben und Verlaufseinträge ohne Werte fehlen; Umfang nur `ALL` (Spec FR-021, FR-022)
-- [ ] T058 [P] [US6] `…/test/export/ExportRequestIT.java` erweitern: Vollexport bei `vera.export.full-enabled = false` 403 `FULL_EXPORT_DISABLED` mit `EXPORT_REJECTED`; eingeschaltet ohne `purposeConfirmed` 422 `PURPOSE_NOT_CONFIRMED`; `GET /api/exports/options` meldet den Schalter; Umfang außer `ALL` 422 (Spec FR-024, FR-025; data-model.md: Validierungsregeln, `kind = FULL`)
-- [ ] T059 [P] [US6] `…/test/export/ExportContentIT.java` erweitern: Vollexport mit Feldern aus contracts/export-format.md „Zusätzlich nur im Vollexport“, `zustaendig` als Benutzerkennung, keine Konto- oder Rollendaten; Ereignis mit Art `FULL` (Spec FR-021 bis FR-023)
-- [ ] T060 [P] [US6] `frontend/src/features/export/ExportPage.test.tsx` erweitern: Vollexport nur bei freigegebenem Schalter angeboten, Zwecktext und Pflicht-Kontrollkästchen, Umfang ausgeblendet (contracts/ui.md)
-- [ ] T061 [P] [US6] E2E `frontend/e2e/us23-vollexport.spec.ts` mit eingeschaltetem Schalter im Teststack (quickstart.md, Schritt 6)
+- [X] T057 [P] [US6] `…/test/mandate/MandateExportIT.java` erweitern: `FULL` liefert alle vorhandenen Angaben einschließlich nicht pflichtiger und `owner`; nach 004 entfernte Angaben und Verlaufseinträge ohne Werte fehlen; Umfang nur `ALL` (Spec FR-021, FR-022)
+- [X] T058 [P] [US6] `…/test/export/ExportRequestIT.java` erweitern: Vollexport bei `vera.export.full-enabled = false` 403 `FULL_EXPORT_DISABLED` mit `EXPORT_REJECTED`; eingeschaltet ohne `purposeConfirmed` 422 `PURPOSE_NOT_CONFIRMED`; `GET /api/exports/options` meldet den Schalter; Umfang außer `ALL` 422 (Spec FR-024, FR-025; data-model.md: Validierungsregeln, `kind = FULL`)
+  - **Umsetzung:** Mit eingeschaltetem Schalter in `…/test/export/FullExportIT.java` (eigener Kontext); der ausgeschaltete Fall steht in `ExportRequestIT.fullDisabled`.
+- [X] T059 [P] [US6] `…/test/export/ExportContentIT.java` erweitern: Vollexport mit Feldern aus contracts/export-format.md „Zusätzlich nur im Vollexport“, `zustaendig` als Benutzerkennung, keine Konto- oder Rollendaten; Ereignis mit Art `FULL` (Spec FR-021 bis FR-023)
+  - **Umsetzung:** In `FullExportIT.content`.
+- [X] T060 [P] [US6] `frontend/src/features/export/ExportPage.test.tsx` erweitern: Vollexport nur bei freigegebenem Schalter angeboten, Zwecktext und Pflicht-Kontrollkästchen, Umfang ausgeblendet (contracts/ui.md)
+- [X] T061 [P] [US6] E2E `frontend/e2e/us23-vollexport.spec.ts` mit eingeschaltetem Schalter im Teststack (quickstart.md, Schritt 6)
+  - **Umsetzung:** Testkonto `e2eexport.02`; `e2e/support/exports.ts` wiederholt das Erzeugen, solange ein anderer Test einen Export laufen hat (ein Export je Instanz). Ausgeführt mit T070.
 
 ### Implementation for User Story 6
 
-- [ ] T062 [US6] `…/mandate/internal/MandateExportService.java`: Zweig `FULL`
-- [ ] T063 [US6] `…/export/internal/ExportService.java` und `web/ExportController.java`: Schalter `vera.export.full-enabled` (Standard `false`), `GET /api/exports/options`, Zweckbestätigung, `usernames()` für `zustaendig`; `…/export/internal/ExportWriter.java`: Felder des Vollexports
-- [ ] T064 [US6] `frontend/src/features/export/ExportPage.tsx`: Vollexport nach contracts/ui.md; `compose.yaml` und `.github/workflows/ci.yml`: `VERA_EXPORT_FULL_ENABLED` nur im Teststack
+- [X] T062 [US6] `…/mandate/internal/MandateExportService.java`: Zweig `FULL`
+  - **Umsetzung:** Bereits mit T039/T052 umgesetzt.
+- [X] T063 [US6] `…/export/internal/ExportService.java` und `web/ExportController.java`: Schalter `vera.export.full-enabled` (Standard `false`), `GET /api/exports/options`, Zweckbestätigung, `usernames()` für `zustaendig`; `…/export/internal/ExportWriter.java`: Felder des Vollexports
+  - **Umsetzung:** Bereits mit T044/T045 umgesetzt; Controller in `…/export/internal/ExportController.java`.
+- [X] T064 [US6] `frontend/src/features/export/ExportPage.tsx`: Vollexport nach contracts/ui.md; `compose.yaml` und `.github/workflows/ci.yml`: `VERA_EXPORT_FULL_ENABLED` nur im Teststack
 
 **Checkpoint**: Alle User Stories umgesetzt.
 

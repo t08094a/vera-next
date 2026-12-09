@@ -207,6 +207,32 @@ class MandateExportIT extends MandateIntegrationTest {
         MandateTestData.sums(harvest, "2000", "0", "0.10", "0.20", "300", "0", "0", "99.20"));
   }
 
+  /**
+   * A full export has every stored field and the owner, only with scope {@code ALL} (FR-021,
+   * FR-022).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Vollexport: alle vorhandenen Angaben und Zuständigkeit, nur Umfang ALL")
+  void full() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    storeDirectly(id, new Document("documentsHandedOverOn", "2026-02-01"));
+
+    ExportedMandate mandate = exported(ExportScope.all(), ExportKind.FULL).getFirst();
+
+    assertThat(mandate.owner()).isEqualTo(person.id());
+    assertThat(mandate.values())
+        .containsEntry("policyholder.contact.email", "erika@example.org")
+        .containsEntry("internalNote", "interne Bemerkung\nzweite Zeile")
+        .containsEntry("documentsHandedOverOn", "2026-02-01")
+        .doesNotContainKey("vatDeductible");
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> exported(ExportScope.trustedPerson(person.id()), ExportKind.FULL))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
   /** Without mandates the export is empty. */
   @Test
   @DisplayName("leerer Umfang: keine Mandate")
