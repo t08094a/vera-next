@@ -10,6 +10,10 @@ import org.springframework.data.mongodb.core.MongoOperations;
  * key known before a login step would stay valid (session fixation, ASVS 7.2.4).
  *
  * <p>The previous ID is remembered in a text attribute, so no state is kept outside the session.
+ *
+ * <p>A session whose document was removed in the meantime, by logout or expiry, is not saved again:
+ * a request that loaded it before the logout and ends after it would otherwise write it back and
+ * revive the ended session (006 code review: E2E us1 scenario 8 after logout).
  */
 public final class RotatingMongoSessionRepository extends MongoIndexedSessionRepository {
 
@@ -26,13 +30,17 @@ public final class RotatingMongoSessionRepository extends MongoIndexedSessionRep
   }
 
   /**
-   * Saves the session and removes the document of its previous ID.
+   * Saves the session and removes the document of its previous ID; a session that was saved before
+   * and whose document is gone stays ended.
    *
    * @param session the session to save
    */
   @Override
   public void save(MongoSession session) {
     String savedId = session.getAttribute(SAVED_ID);
+    if (savedId != null && findById(savedId) == null) {
+      return;
+    }
     session.setAttribute(SAVED_ID, session.getId());
     super.save(session);
     if (savedId != null && !savedId.equals(session.getId())) {
