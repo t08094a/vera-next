@@ -19,7 +19,8 @@ test('US4-1: Übersicht zeigt Zustand, Rollen und nur zulässige Aktionen', asyn
 
   const own = page.getByRole('row', { name: /e2eadmin\.07/ });
   await expect(own.getByText('eigenes Konto')).toBeVisible();
-  await expect(own.getByRole('button')).toHaveCount(0);
+  // Only the role „Export“ can be switched on the own account (005 FR-018).
+  await expect(own.getByRole('button')).toHaveText(['Rollen ändern']);
   const person = page.getByRole('row', { name: /e2e\.64/ });
   await expect(person.getByText('freigeschaltet')).toBeVisible();
   await expect(person.getByRole('checkbox', { name: 'Vertrauensperson' })).toBeChecked();

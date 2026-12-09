@@ -32,6 +32,8 @@ class FrontendRoutes {
     "/verwaltung/einladungen",
     "/verwaltung/freigaben",
     "/verwaltung/konten",
+    "/verwaltung/aufbewahrung",
+    "/export",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/passwort",
     "/zugang-zuruecksetzen/passkey"
