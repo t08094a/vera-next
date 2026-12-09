@@ -117,6 +117,33 @@ public abstract class MandateIntegrationSupport {
   }
 
   /**
+   * Changes a mandate over HTTP.
+   *
+   * @param person the logged in person
+   * @param id the public ID
+   * @param version the current version
+   * @param input the new content
+   * @throws Exception if the request fails or is refused
+   */
+  protected void updateMandate(TrustedPerson person, String id, long version, MandateInput input)
+      throws Exception {
+    tools.jackson.databind.json.JsonMapper json =
+        tools.jackson.databind.json.JsonMapper.builder().build();
+    tools.jackson.databind.node.ObjectNode body = json.createObjectNode();
+    body.put("version", version);
+    body.set("content", json.valueToTree(input));
+    MvcResult result =
+        person
+            .browser()
+            .send(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                        "/api/mandates/" + id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(MandateTestData.json(body)));
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+  }
+
+  /**
    * Sends a POST request with JSON body.
    *
    * @param person the logged in person

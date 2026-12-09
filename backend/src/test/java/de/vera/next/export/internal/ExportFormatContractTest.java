@@ -120,8 +120,11 @@ class ExportFormatContractTest {
       assertThat(mandate.path("gueltigAb").asString()).isEqualTo("2026-01-01");
       assertThat(mandate.path("lastschrift").isBoolean()).isTrue();
       assertThat(json.path("erzeugtAm").asString()).isEqualTo("2027-03-01T09:15:00Z");
-      assertThat(json.path("verlauf").get(0).path("zeitpunkt").asString())
-          .isEqualTo("2026-02-01T08:00:00Z");
+      JsonNode change = json.path("verlauf").get(0);
+      assertThat(change.path("zeitpunkt").asString()).isEqualTo("2026-02-01T08:00:00Z");
+      assertThat(change.path("vorgang").asString()).isEqualTo("GEAENDERT");
+      assertThat(change.path("feld").asString()).isEqualTo("anschrift.ort");
+      assertThat(json.path("kontrollsummen").path("verlauf").asInt()).isEqualTo(1);
       assertThat(json.path("kontrollsummen").path("summeVersicherungssummen").asString())
           .isEqualTo("2016.50");
       assertThat(mandate.has("zustaendig")).isEqualTo(kind == ExportKind.FULL);
@@ -203,8 +206,8 @@ class ExportFormatContractTest {
             List.of(
                 new ExportedChange(
                     Instant.parse("2026-02-01T08:00:00Z"),
-                    "GEAENDERT",
-                    "anschrift.ort",
+                    "UPDATED",
+                    "address.city",
                     "München",
                     "Augsburg")));
     try (EncryptedArchive archive = EncryptedArchive.create(file, "PASSWORT".toCharArray());
