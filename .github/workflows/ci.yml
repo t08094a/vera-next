@@ -105,6 +105,7 @@ jobs:
           VERA_SEED_EXTRA_ADMINS="$(seq -f 'e2eadmin.%02g' 1 15 | paste -sd,)" \
           VERA_SEED_INVITATION_CODES="$(node frontend/e2e/support/codes.mjs)" \
           VERA_SEED_RETENTION_OWNERS=e2e.80,e2e.78 \
+          VERA_SEED_EXTRA_EXPORTERS="$(seq -f 'e2eexport.%02g' 1 5 | paste -sd,)" \
             docker compose --profile app up --build --detach --wait
           # The accounts and then the archived mandates of 004 are created after "healthy".
           timeout 120 sh -c 'until docker compose logs app | grep -q "local_retention_test_data_created"; do sleep 2; done'

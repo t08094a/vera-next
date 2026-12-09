@@ -182,6 +182,44 @@ export async function apiRequest<T = undefined>(
   return (await response.json()) as T;
 }
 
+/** A downloaded file. */
+export interface DownloadedFile {
+  readonly blob: Blob;
+  /** File name from `Content-Disposition`, if the server sent one. */
+  readonly fileName: string | undefined;
+}
+
+/**
+ * Downloads a file from the backend with the same error handling as {@link apiRequest}.
+ *
+ * @param path absolute path on the own origin
+ * @returns the content and the file name
+ * @throws {TypeError} if the path does not point to the own origin
+ * @throws {SessionEndedError} on `401`, after starting the navigation to the login page
+ * @throws {ApiProblem} on any other error status
+ */
+export async function apiDownload(path: string): Promise<DownloadedFile> {
+  if (!path.startsWith('/') || path.startsWith('//')) {
+    throw new TypeError('Only absolute paths on the own origin are allowed');
+  }
+  const response = await fetch(path, {
+    method: 'GET',
+    credentials: 'same-origin',
+    redirect: 'error',
+    cache: 'no-store',
+  });
+  if (response.status === UNAUTHORIZED) {
+    navigation.toLogin();
+    throw new SessionEndedError();
+  }
+  if (!response.ok) {
+    throw await problemOf(response);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  return { blob: await response.blob(), fileName: match?.[1] };
+}
+
 /**
  * Reads the CSRF token from its cookie.
  *

@@ -1,0 +1,277 @@
+package de.vera.next.export.internal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.networknt.schema.InputFormat;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
+import de.vera.next.mandate.ExportKind;
+import de.vera.next.mandate.ExportScope;
+import de.vera.next.mandate.ExportedChange;
+import de.vera.next.mandate.ExportedMandate;
+import de.vera.next.shared.UserId;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.lingala.zip4j.ZipFile;
+import net.lingala.zip4j.model.FileHeader;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The generated {@code schema.json} against contracts/export-format.md, and example exports of both
+ * kinds against it (005 tasks.md T027; FR-009, FR-010, SC-004).
+ */
+class ExportFormatContractTest {
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  /** Columns of „Mandat (beide Arten)“ in contracts/export-format.md. */
+  private static final List<String> BOTH =
+      List.of(
+          "mandatsnummer",
+          "status",
+          "eingeschraenkt",
+          "nichtPflichtigeAngabenGeloescht",
+          "versicherungsnehmer.name",
+          "anschrift.strasse",
+          "anschrift.hausnummer",
+          "anschrift.postleitzahl",
+          "anschrift.ort",
+          "gueltigAb",
+          "lastschrift",
+          "bankverbindung.kontoinhaber",
+          "bankverbindung.iban",
+          "versicherungssummen.erntewert",
+          "versicherungssummen.hausrat",
+          "versicherungssummen.gesamt",
+          "beendigung.art",
+          "beendigung.eingangAm",
+          "beendigung.endetAm");
+
+  /** Columns of „Zusätzlich nur im Vollexport“. */
+  private static final List<String> FULL_ONLY =
+      List.of(
+          "zustaendig",
+          "versicherungsnehmer.telefon",
+          "versicherungsnehmer.mobil",
+          "versicherungsnehmer.email",
+          "mitgliedSeit",
+          "bemerkungOeffentlich",
+          "bemerkungIntern",
+          "optierend",
+          "unterlagenAusgehaendigtAm");
+
+  @TempDir Path directory;
+
+  /** The schema names every field of the contract, the full-only ones only for a full export. */
+  @Test
+  @DisplayName("schema.json deckt jedes Feld des Vertrags ab")
+  void schemaCoversContract() {
+    List<String> tax = columns(ExportKind.TAX_AUDIT);
+    List<String> full = columns(ExportKind.FULL);
+
+    assertThat(tax).containsAll(BOTH).doesNotContainAnyElementsOf(FULL_ONLY);
+    assertThat(full).containsAll(BOTH).containsAll(FULL_ONLY);
+    assertThat(tax.stream().filter(c -> c.startsWith("versicherungssummen."))).hasSize(10);
+    JsonNode schema = ExportFormat.schema(JSON, ExportKind.TAX_AUDIT);
+    assertThat(schema.path("$schema").asString()).contains("2020-12");
+    for (String name : List.of("mandatsnummer", "status", "anschrift")) {
+      assertThat(schema.path("$defs").path("mandat").path("required").toString()).contains(name);
+    }
+  }
+
+  /**
+   * Example exports of both kinds validate against their schema; formats of FR-010.
+   *
+   * @throws IOException if writing fails
+   */
+  @Test
+  @DisplayName("Beispielexport validiert; Beträge, Daten, Zeitpunkte nach FR-010")
+  void examplesValidate() throws IOException {
+    for (ExportKind kind : ExportKind.values()) {
+      Map<String, String> entries = write(kind);
+      String schema = entries.get(ExportWriter.SCHEMA);
+      String data = entries.get(ExportWriter.DATA);
+
+      assertThat(
+              SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+                  .getSchema(schema)
+                  .validate(data, InputFormat.JSON))
+          .as(kind.name())
+          .isEmpty();
+      JsonNode json = JSON.readTree(data);
+      JsonNode mandate = json.path("mandate").get(0);
+      assertThat(mandate.path("versicherungssummen").path("erntewert").asString())
+          .isEqualTo("1000.50");
+      assertThat(mandate.path("versicherungssummen").path("hausrat").asString()).isEqualTo("7.00");
+      assertThat(mandate.path("gueltigAb").asString()).isEqualTo("2026-01-01");
+      assertThat(mandate.path("lastschrift").isBoolean()).isTrue();
+      assertThat(json.path("erzeugtAm").asString()).isEqualTo("2027-03-01T09:15:00Z");
+      assertThat(json.path("verlauf").get(0).path("zeitpunkt").asString())
+          .isEqualTo("2026-02-01T08:00:00Z");
+      assertThat(json.path("kontrollsummen").path("summeVersicherungssummen").asString())
+          .isEqualTo("2016.50");
+      assertThat(mandate.has("zustaendig")).isEqualTo(kind == ExportKind.FULL);
+      assertThat(mandate.path("versicherungsnehmer").has("email"))
+          .isEqualTo(kind == ExportKind.FULL);
+    }
+  }
+
+  /** An amount with more than two decimals would need rounding and is refused. */
+  @Test
+  @DisplayName("keine Rundung von Beträgen")
+  void noRounding() {
+    Map<String, String> values = new LinkedHashMap<>(values());
+    values.put("insuredSums.harvestValue", "1.005");
+
+    assertThatThrownBy(() -> write(ExportKind.TAX_AUDIT, values))
+        .isInstanceOf(ArithmeticException.class);
+  }
+
+  /**
+   * The columns of a mandate of the generated schema.
+   *
+   * @param kind the kind
+   * @return the leaf names in point notation
+   */
+  private static List<String> columns(ExportKind kind) {
+    JsonNode mandate = ExportFormat.schema(JSON, kind).path("$defs").path("mandat");
+    List<String> columns = new ArrayList<>();
+    for (Map.Entry<String, JsonNode> property : mandate.path("properties").properties()) {
+      if ("object".equals(property.getValue().path("type").asString())) {
+        for (Map.Entry<String, JsonNode> inner :
+            property.getValue().path("properties").properties()) {
+          columns.add(property.getKey() + "." + inner.getKey());
+        }
+      } else {
+        columns.add(property.getKey());
+      }
+    }
+    return columns;
+  }
+
+  /**
+   * Writes an example export with one mandate.
+   *
+   * @param kind the kind
+   * @return name to content of each entry
+   * @throws IOException if writing fails
+   */
+  private Map<String, String> write(ExportKind kind) throws IOException {
+    return write(kind, values());
+  }
+
+  /**
+   * Writes an example export with one mandate.
+   *
+   * @param kind the kind
+   * @param values the values of the mandate
+   * @return name to content of each entry
+   * @throws IOException if writing fails
+   */
+  private Map<String, String> write(ExportKind kind, Map<String, String> values)
+      throws IOException {
+    Path file = directory.resolve(kind + ".zip");
+    Files.deleteIfExists(file);
+    Map<String, String> fullValues = new LinkedHashMap<>(values);
+    if (kind == ExportKind.TAX_AUDIT) {
+      fullValues
+          .keySet()
+          .removeIf(key -> key.startsWith("policyholder.contact") || key.endsWith("Note"));
+    }
+    ExportedMandate mandate =
+        new ExportedMandate(
+            12345,
+            "TERMINATED",
+            false,
+            false,
+            fullValues,
+            kind == ExportKind.FULL ? UserId.random() : null,
+            List.of(
+                new ExportedChange(
+                    Instant.parse("2026-02-01T08:00:00Z"),
+                    "GEAENDERT",
+                    "anschrift.ort",
+                    "München",
+                    "Augsburg")));
+    try (EncryptedArchive archive = EncryptedArchive.create(file, "PASSWORT".toCharArray());
+        ExportWriter writer =
+            new ExportWriter(
+                archive,
+                directory.resolve(kind + ".history"),
+                JSON,
+                new ExportWriter.Header(
+                    kind,
+                    Instant.parse("2027-03-01T09:15:00Z"),
+                    ExportScope.period(
+                        LocalDate.parse("2021-01-01"), LocalDate.parse("2026-12-31")),
+                    null))) {
+      writer.mandate(mandate, kind == ExportKind.FULL ? "vp.a" : null);
+      writer.finish();
+    }
+    Map<String, String> entries = new LinkedHashMap<>();
+    try (ZipFile zip = new ZipFile(file.toFile(), "PASSWORT".toCharArray())) {
+      for (FileHeader header : zip.getFileHeaders()) {
+        try (InputStream in = zip.getInputStream(header)) {
+          entries.put(header.getFileName(), new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+      }
+    }
+    return entries;
+  }
+
+  /**
+   * Values of a complete mandate as the mandate module hands them out.
+   *
+   * @return the values
+   */
+  private static Map<String, String> values() {
+    Map<String, String> values = new LinkedHashMap<>();
+    values.put("policyholder.name", "Erika Mustermann-Testhof");
+    values.put("policyholder.contact.email", "erika@example.org");
+    values.put("address.street", "Musterweg");
+    values.put("address.houseNumber", "12a");
+    values.put("address.postalCode", "80331");
+    values.put("address.city", "München");
+    values.put("directDebit", "true");
+    values.put("bankAccount.accountHolder", "Erika Mustermann");
+    values.put("bankAccount.iban", "DE89370400440532013000");
+    values.put("validFrom", "2026-01-01");
+    values.put("memberSince", "2010-05-01");
+    values.put("publicNote", "öffentlich");
+    values.put("internalNote", "intern");
+    values.put("vatDeductible", "false");
+    values.put("insuredSums.harvestValue", "1000.50");
+    for (String sum :
+        List.of(
+            "deadStock",
+            "deadStockCommercial",
+            "deadStockSingleItems",
+            "livestock",
+            "precautionaryCover",
+            "fireBrigadeCosts",
+            "clearanceAndSalvageCosts")) {
+      values.put("insuredSums." + sum, "0");
+    }
+    values.put("insuredSums.householdContents", "7");
+    values.put("insuredSums.total", "2016.50");
+    values.put("termination.kind", "ORDINARY");
+    values.put("termination.endsOn", "2026-12-31");
+    values.put("termination.receivedOn", "2026-03-01");
+    values.put("documentsHandedOverOn", "2026-02-01");
+    return values;
+  }
+}
