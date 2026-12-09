@@ -16,9 +16,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
-/**
- * IBAN rules per SEPA country at the API (007 US1, FR-001 to FR-003, FR-011, T-B3, T-B9).
- */
+/** IBAN rules per SEPA country at the API (007 US1, FR-001 to FR-003, FR-011, T-B3, T-B9). */
 class MandateIbanIT extends MandateIntegrationTest {
 
   /**

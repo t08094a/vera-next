@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 /** Warning about an expired version (007 T022, FR-009). */
 class BankDirectoryExpiryTest {
 
+  /** Warnung erst nach dem letzten Gültigkeitstag; Fassung bleibt in Gebrauch. */
   @Test
   @DisplayName("Warnung erst nach dem letzten Gültigkeitstag; Fassung bleibt in Gebrauch")
   void warnsAfterValidity() {
@@ -22,7 +23,8 @@ class BankDirectoryExpiryTest {
     TestClock clock = TestClock.atBerlinTime(LocalDateTime.of(2027, 3, 7, 23, 59));
     ActiveBankDirectory directory =
         new ActiveBankDirectory(
-            new BankingProperties(false, URI.create("https://www.bundesbank.de/x"), "banking/test-blz"),
+            new BankingProperties(
+                false, URI.create("https://www.bundesbank.de/x"), "banking/test-blz"),
             versions,
             clock);
     BankDirectoryExpiryCheck check = new BankDirectoryExpiryCheck(directory, clock);

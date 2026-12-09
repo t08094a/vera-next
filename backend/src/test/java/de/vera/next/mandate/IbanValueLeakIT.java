@@ -18,8 +18,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * Refused IBANs of every code and looked-up bank codes appear neither in answers, headers,
- * security events nor the technical log (007 T043, FR-011, T-B9).
+ * Refused IBANs of every code and looked-up bank codes appear neither in answers, headers, security
+ * events nor the technical log (007 T043, FR-011, T-B9).
  */
 @ExtendWith(OutputCaptureExtension.class)
 class IbanValueLeakIT extends MandateIntegrationTest {

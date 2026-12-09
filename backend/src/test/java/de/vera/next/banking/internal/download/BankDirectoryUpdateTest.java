@@ -45,16 +45,16 @@ class BankDirectoryUpdateTest {
   private ActiveBankDirectory directory;
   private BankDirectoryUpdate update;
 
+  /** Prepares each test. */
   @BeforeEach
   void setUp() {
     clock = TestClock.atBerlinTime(LocalDateTime.of(2027, 2, 20, 5, 30));
     when(versions.all()).thenAnswer(call -> List.copyOf(stored));
     when(versions.insert(any(), anyString(), any(Instant.class)))
-        .thenAnswer(
-            call -> {
-              stored.add(call.getArgument(0));
-              return true;
-            });
+        .thenAnswer(call -> {
+          stored.add(call.getArgument(0));
+          return true;
+        });
     directory =
         new ActiveBankDirectory(
             new BankingProperties(false, server.at("/page"), "banking/test-blz"), versions, clock);
@@ -63,6 +63,7 @@ class BankDirectoryUpdateTest {
             server.origin(), server.at("/page"), versions, directory, events, clock);
   }
 
+  /** Stops the local server. */
   @AfterEach
   void stop() {
     server.close();
@@ -92,6 +93,7 @@ class BankDirectoryUpdateTest {
     return captor.getAllValues();
   }
 
+  /** Neue Fassung wird gespeichert, Ereignis ohne Inhalte, Gebrauch erst ab Beginn. */
   @Test
   @DisplayName("neue Fassung wird gespeichert, Ereignis ohne Inhalte, Gebrauch erst ab Beginn")
   void storesNewVersion() {
@@ -117,6 +119,7 @@ class BankDirectoryUpdateTest {
     assertThat(directory.current().validFrom()).isEqualTo(java.time.LocalDate.of(2027, 3, 8));
   }
 
+  /** Bekannte Fassung wird nicht erneut geladen, kein Ereignis. */
   @Test
   @DisplayName("bekannte Fassung wird nicht erneut geladen, kein Ereignis")
   void skipsKnownVersion() {
@@ -128,6 +131,7 @@ class BankDirectoryUpdateTest {
     assertThat(recorded()).isEmpty();
   }
 
+  /** Zweiter Lauf übernimmt nichts mehr; andere Instanz zuerst → kein Ereignis. */
   @Test
   @DisplayName("zweiter Lauf übernimmt nichts mehr; andere Instanz zuerst → kein Ereignis")
   void storesOnlyOnce() {
@@ -142,6 +146,7 @@ class BankDirectoryUpdateTest {
     assertThat(recorded()).hasSize(1);
   }
 
+  /** Fehlerhafte Datei: Ereignis mit Grund, nichts gespeichert. */
   @Test
   @DisplayName("fehlerhafte Datei: Ereignis mit Grund, nichts gespeichert")
   void rejectsInvalidFile() {
@@ -156,6 +161,7 @@ class BankDirectoryUpdateTest {
     assertThat(event.details()).containsEntry("reason", "INVALID_FILE");
   }
 
+  /** Unplausible Fassung und fremder Link werden mit Grund abgelehnt. */
   @Test
   @DisplayName("unplausible Fassung und fremder Link werden mit Grund abgelehnt")
   void rejectsImplausibleAndForeign() {
@@ -173,36 +179,38 @@ class BankDirectoryUpdateTest {
     assertThat(stored).isEmpty();
   }
 
+  /** Seite nicht erreichbar: Ereignis UNREACHABLE. */
   @Test
   @DisplayName("Seite nicht erreichbar: Ereignis UNREACHABLE")
   void reportsUnreachable() {
     update.run();
 
-    assertThat(recorded()).extracting(e -> e.details().get("reason")).containsExactly("UNREACHABLE");
+    assertThat(recorded())
+        .extracting(e -> e.details().get("reason"))
+        .containsExactly("UNREACHABLE");
   }
 
+  /** Seitenadresse außerhalb des erlaubten Ursprungs verhindert den Start. */
   @Test
   @DisplayName("Seitenadresse außerhalb des erlaubten Ursprungs verhindert den Start")
   void refusesForeignPageUrl() {
-    assertThatThrownBy(
-            () ->
-                new BankDirectoryUpdate(
-                    BankDirectoryUpdate.BUNDESBANK,
-                    URI.create("https://evil.example/page"),
-                    versions,
-                    directory,
-                    events,
-                    clock))
+    assertThatThrownBy(() ->
+            new BankDirectoryUpdate(
+                BankDirectoryUpdate.BUNDESBANK,
+                URI.create("https://evil.example/page"),
+                versions,
+                directory,
+                events,
+                clock))
         .isInstanceOf(IllegalStateException.class);
-    assertThatThrownBy(
-            () ->
-                new BankDirectoryUpdate(
-                    BankDirectoryUpdate.BUNDESBANK,
-                    URI.create("http://www.bundesbank.de/page"),
-                    versions,
-                    directory,
-                    events,
-                    clock))
+    assertThatThrownBy(() ->
+            new BankDirectoryUpdate(
+                BankDirectoryUpdate.BUNDESBANK,
+                URI.create("http://www.bundesbank.de/page"),
+                versions,
+                directory,
+                events,
+                clock))
         .isInstanceOf(IllegalStateException.class);
   }
 }

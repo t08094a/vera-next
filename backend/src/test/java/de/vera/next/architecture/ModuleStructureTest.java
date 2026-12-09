@@ -132,8 +132,8 @@ class ModuleStructureTest {
   }
 
   /**
-   * Outgoing HTTP connections exist only for the password range check (001 FR-054) and the
-   * download of the bank directory (007 contracts/modules.md, plan T-B1, T-B11).
+   * Outgoing HTTP connections exist only for the password range check (001 FR-054) and the download
+   * of the bank directory (007 contracts/modules.md, plan T-B1, T-B11).
    */
   @Test
   @DisplayName("HTTP-Clients nur in Passwortprüfung und Abruf des Bankleitzahlenverzeichnisses")

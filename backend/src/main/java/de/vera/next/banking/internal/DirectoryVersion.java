@@ -44,8 +44,8 @@ public record DirectoryVersion(
   }
 
   /**
-   * Tells whether this version should be used instead of another on a day (research R4): the
-   * latest version already valid wins; on equal start the downloaded one.
+   * Tells whether this version should be used instead of another on a day (research R4): the latest
+   * version already valid wins; on equal start the downloaded one.
    *
    * @param other the other version
    * @param today the day

@@ -20,6 +20,7 @@ class BankDirectoryVersionsIT extends MandateIntegrationTest {
 
   @Autowired private BankDirectoryVersions versions;
 
+  /** Starts each test without stored versions. */
   @BeforeEach
   void empty() {
     mongo.getCollection(BankDirectoryVersions.COLLECTION).deleteMany(new Document());
@@ -41,6 +42,7 @@ class BankDirectoryVersionsIT extends MandateIntegrationTest {
         Map.of("37040044", new Bank("37040044", "Commerzbank Köln", "Köln", "COBADEFFXXX")));
   }
 
+  /** Dieselbe Fassung wird nur einmal gespeichert, auch von zwei Instanzen. */
   @Test
   @DisplayName("dieselbe Fassung wird nur einmal gespeichert, auch von zwei Instanzen")
   void storesOnce() {
@@ -54,6 +56,7 @@ class BankDirectoryVersionsIT extends MandateIntegrationTest {
     assertThat(versions.containsValidFrom(LocalDate.of(2027, 3, 8))).isTrue();
   }
 
+  /** Behält die zwei jüngsten Fassungen; beschädigte Dokumente werden übersprungen. */
   @Test
   @DisplayName("behält die zwei jüngsten Fassungen; beschädigte Dokumente werden übersprungen")
   void keepsTwoAndSkipsDamaged() {

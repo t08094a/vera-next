@@ -20,6 +20,11 @@ class BankDirectoryEndpointIT extends MandateIntegrationTest {
 
   @Autowired private ActiveBankDirectory directory;
 
+  /**
+   * Antwort nach Vertrag, ETag = Prüfsumme, nie zwischengespeichert ohne Prüfung.
+   *
+   * @throws Exception if a request fails
+   */
   @Test
   @DisplayName("Antwort nach Vertrag, ETag = Prüfsumme, nie zwischengespeichert ohne Prüfung")
   void answersDirectory() throws Exception {
@@ -45,13 +50,22 @@ class BankDirectoryEndpointIT extends MandateIntegrationTest {
     assertThat(JsonPath.<Object>read(body, "$.banks.76026000.bic")).isNull();
   }
 
+  /**
+   * Komprimiert bei Accept-Encoding gzip; 304 bei passendem If-None-Match.
+   *
+   * @throws Exception if a request fails
+   */
   @Test
   @DisplayName("komprimiert bei Accept-Encoding gzip; 304 bei passendem If-None-Match")
   void compressesAndRevalidates() throws Exception {
     TrustedPerson person = loggedIn();
 
     MvcResult zipped =
-        person.browser().send(MockMvcRequestBuilders.get("/api/bank-directory").header("Accept-Encoding", "gzip, br"));
+        person
+            .browser()
+            .send(
+                MockMvcRequestBuilders.get("/api/bank-directory")
+                    .header("Accept-Encoding", "gzip, br"));
     assertThat(zipped.getResponse().getHeader("Content-Encoding")).isEqualTo("gzip");
     byte[] plain =
         new GZIPInputStream(new ByteArrayInputStream(zipped.getResponse().getContentAsByteArray()))
@@ -60,7 +74,9 @@ class BankDirectoryEndpointIT extends MandateIntegrationTest {
 
     String etag = zipped.getResponse().getHeader("ETag");
     MvcResult unchanged =
-        person.browser().send(MockMvcRequestBuilders.get("/api/bank-directory").header("If-None-Match", etag));
+        person
+            .browser()
+            .send(MockMvcRequestBuilders.get("/api/bank-directory").header("If-None-Match", etag));
     assertThat(unchanged.getResponse().getStatus()).isEqualTo(304);
     assertThat(unchanged.getResponse().getContentAsByteArray()).isEmpty();
   }

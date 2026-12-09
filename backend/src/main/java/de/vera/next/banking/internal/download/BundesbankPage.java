@@ -38,9 +38,11 @@ public final class BundesbankPage {
 
   /** Validity in the link text. */
   private static final Pattern VALIDITY =
-      Pattern.compile("gültig vom ([0-9]{2}\\.[0-9]{2}\\.[0-9]{4}) bis ([0-9]{2}\\.[0-9]{2}\\.[0-9]{4})");
+      Pattern.compile(
+          "gültig vom ([0-9]{2}\\.[0-9]{2}\\.[0-9]{4}) bis ([0-9]{2}\\.[0-9]{2}\\.[0-9]{4})");
 
-  private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
+  private static final DateTimeFormatter DATE =
+      DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
 
   /** Utility class. */
   private BundesbankPage() {}
@@ -50,10 +52,11 @@ public final class BundesbankPage {
    *
    * @param html the page
    * @param page the address of the page, for relative links
-   * @param origin the only allowed origin of the file, for example {@code https://www.bundesbank.de}
+   * @param origin the only allowed origin of the file, for example {@code
+   *     https://www.bundesbank.de}
    * @return at least one link
-   * @throws DownloadRejectedException with {@code PAGE_CHANGED} if no usable link is found or a link
-   *     breaks a rule
+   * @throws DownloadRejectedException with {@code PAGE_CHANGED} if no usable link is found or a
+   *     link breaks a rule
    */
   public static List<FileLink> links(String html, URI page, URI origin) {
     Map<URI, FileLink> found = new LinkedHashMap<>();

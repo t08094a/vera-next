@@ -6,6 +6,12 @@ import java.util.Locale;
 /** Compares addresses by origin: scheme, host and port, without user information. */
 final class Origins {
 
+  /** Default port of https. */
+  private static final int HTTPS_PORT = 443;
+
+  /** Default port of http. */
+  private static final int HTTP_PORT = 80;
+
   /** Utility class. */
   private Origins() {}
 
@@ -35,7 +41,7 @@ final class Origins {
     if (address.getPort() != -1) {
       return address.getPort();
     }
-    return "https".equalsIgnoreCase(address.getScheme()) ? 443 : 80;
+    return "https".equalsIgnoreCase(address.getScheme()) ? HTTPS_PORT : HTTP_PORT;
   }
 
   /**
