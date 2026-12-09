@@ -182,7 +182,7 @@ entscheidet über den Vollexport.
 
 | Einstellung | Standard | Bedeutung |
 |-------------|----------|-----------|
-| `vera.export.directory` (`VERA_EXPORT_DIRECTORY`) | `${java.io.tmpdir}/vera-exports` | Verzeichnis der verschlüsselten Exportdateien. **Nie Teil einer Sicherung** (005 FR-013): im Container `tmpfs` oder `emptyDir`. Bei mehreren Instanzen gemeinsam oder Export an eine Instanz binden (production-readiness P-21). Beim Start werden alle Dateien gelöscht |
+| `vera.export.directory` (`VERA_EXPORT_DIRECTORY`) | `${java.io.tmpdir}/vera-exports` | Verzeichnis der verschlüsselten Exportdateien. **Nie Teil einer Sicherung** (005 FR-013): im Container `tmpfs` oder `emptyDir`. Bei mehreren Instanzen gemeinsam, sonst nur eine Instanz (production-readiness P-21): der Start jeder Instanz beendet alle Exporte. Beim Start werden alle Exportdateien gelöscht, andere Dateien bleiben; neue Dateien sind nur für die Anwendung lesbar |
 | `vera.export.full-enabled` (`VERA_EXPORT_FULL_ENABLED`) | `false` | Bietet den Vollexport für einen Systemwechsel an (005 FR-025). **Nur auf Anweisung des Verantwortlichen** und nur für die Dauer des Wechsels einschalten; danach wieder aus |
 | `vera.export.pause` | `PT0.05S` | Pause nach je 100 Mandaten, damit andere Nutzer nicht ausgebremst werden (research R10) |
 
