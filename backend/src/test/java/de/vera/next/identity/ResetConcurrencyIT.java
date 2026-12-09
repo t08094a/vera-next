@@ -52,7 +52,10 @@ class ResetConcurrencyIT extends ResetIntegrationTest {
   }
 
   /**
-   * Two administrators create reset codes for each other at once: exactly one succeeds.
+   * Two administrators create reset codes for each other at once: exactly one succeeds. The other
+   * request conflicts (409), finds its session ended (401), or, if it arrives after the other reset
+   * took effect, is refused by the role check of each request because its own account waits for a
+   * reset (403, {@code ACCESS_DENIED}).
    *
    * @throws Exception if a request fails
    */
@@ -66,7 +69,11 @@ class ResetConcurrencyIT extends ResetIntegrationTest {
     List<Integer> statuses = together(() -> reset(admin, second), () -> reset(second, admin));
 
     assertThat(statuses).filteredOn(status -> status == 201).hasSize(1);
-    assertThat(statuses).filteredOn(status -> status != 201).singleElement().isIn(409, 401);
+    int refused = statuses.stream().filter(status -> status != 201).findFirst().orElseThrow();
+    assertThat(refused).isIn(409, 401, 403);
+    if (refused == 403) {
+      assertThat(eventsOf("ACCESS_DENIED")).hasSize(1);
+    }
     assertThat(
             mongo.getCollection("accounts").countDocuments(new Document("status", "RESET_PENDING")))
         .isEqualTo(1);
