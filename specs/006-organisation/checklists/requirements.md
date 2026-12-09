@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -38,3 +38,4 @@
 - 2026-12-09 (Plan): FR-013 präzisiert: alte und neue Werte stehen im Änderungsverlauf der
   Organisation, das Sicherheitsereignis nennt nur die Felder (research R4), weil
   Sicherheitsereignisse keinen freien Text erlauben.
+- 2026-12-09: FR-005 geklärt (Name, Kurzname, Kontakt für Fragen zum Zugang). Alle Punkte erfüllt.

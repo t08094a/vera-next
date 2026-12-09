@@ -33,6 +33,9 @@
   Texte? → A: Ja (002 research R16). Dieses Feature setzt keine Angaben der Organisation in die
   Hinweise ein; der Platzhalter in den Hinweisen zum Zurücksetzen bleibt ein eigener
   Freigabepunkt (P-16).
+- Q: Welche Angaben gehören zur Organisation? → A: Name, Kurzname und ein Kontakt für Fragen zum
+  Zugang (Bezeichnung, E-Mail-Adresse und/oder Telefonnummer), öffentlich angezeigt; keine
+  weiteren Stammdaten (FR-005, FR-009).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -89,8 +92,8 @@ dargestellt werden.
 **Acceptance Scenarios**:
 
 1. **Given** eine angelegte Organisation, **When** jemand ohne Anmeldung die Anmeldeseite,
-   die Kontoanlage oder das Zurücksetzen öffnet, **Then** sieht er den Namen der Organisation;
-   weitere Angaben der Organisation sieht er nur, soweit FR-009 sie als öffentlich festlegt.
+   die Kontoanlage oder das Zurücksetzen öffnet, **Then** sieht er den Namen der Organisation
+   und den Kontakt für Fragen zum Zugang; Zeitpunkt und Urheber von Änderungen sieht er nicht.
 2. **Given** ein angemeldeter Benutzer, **When** er eine beliebige Seite öffnet, **Then**
    zeigen Kopfzeile und Fenstertitel „VERA next – <Kurzname>“.
 3. **Given** ein Name mit Zeichen wie `<`, `&` oder Anführungszeichen, **When** er angezeigt
@@ -200,12 +203,11 @@ Datei, die für jede weitere Organisation von Hand ergänzt werden müsste.
 - **FR-005**: Die Organisation MUSS mindestens folgende Angaben haben:
   - **Name** (Pflicht, 3 bis 150 Zeichen), z. B. „Versicherungsverein für Brandfälle Buchheim“
   - **Kurzname** (Pflicht, 2 bis 30 Zeichen), für Kopfzeile und Fenstertitel
-  - weitere Angaben: [NEEDS CLARIFICATION: Welche weiteren Angaben gehören zur Organisation und
-    wofür werden sie verwendet? Vorschlag: zusätzlich ein Kontakt für Fragen zum Zugang
-    (Bezeichnung, E-Mail-Adresse, Telefonnummer; mindestens eine Angabe), angezeigt auf
-    Anmeldeseite und beim Zurücksetzen, damit gesperrte Vertrauenspersonen wissen, an wen sie
-    sich wenden. Anschrift, Rechtsform, Aufsicht und Geschäftsjahr nur, wenn eine Funktion sie
-    braucht (Verfassung VIII).]
+  - **Kontakt für Fragen zum Zugang** (Pflicht): Bezeichnung (2 bis 80 Zeichen) und mindestens
+    eins aus E-Mail-Adresse und Telefonnummer; angezeigt auf Anmeldeseite, Kontoanlage und
+    Zurücksetzen, damit gesperrte Vertrauenspersonen wissen, an wen sie sich wenden.
+  - Weitere Stammdaten (Anschrift, Rechtsform, Aufsicht, Geschäftsjahr) gehören nicht dazu,
+    solange keine Funktion sie braucht (Verfassung VIII).
 - **FR-006**: Jede Angabe MUSS serverseitig gegen eine Positivliste geprüft werden: Länge,
   Buchstaben und Ziffern (Unicode), Leerzeichen und eine dokumentierte Auswahl an Satzzeichen;
   keine Steuerzeichen, keine führenden oder folgenden Leerzeichen. E-Mail-Adressen und
@@ -220,7 +222,7 @@ Datei, die für jede weitere Organisation von Hand ergänzt werden müsste.
   der Kurzname nach der Anmeldung in Kopfzeile und Fenstertitel („VERA next – <Kurzname>“).
   Ohne Organisation erscheint nur „VERA next“.
 - **FR-009**: Ohne Anmeldung DÜRFEN nur Name und die ausdrücklich als öffentlich festgelegten
-  Angaben abrufbar sein (nach FR-005 Klärung höchstens Name und Kontakt für Fragen zum Zugang);
+  Angaben abrufbar sein (Name, Kurzname und Kontakt für Fragen zum Zugang);
   Zeitpunkt und Urheber von Änderungen DÜRFEN nur Administratoren sehen.
 - **FR-010**: Angaben der Organisation MÜSSEN überall als Text ausgegeben und für den
   jeweiligen Kontext kodiert werden; sie DÜRFEN nie als Markup, Skript oder Teil einer URL
