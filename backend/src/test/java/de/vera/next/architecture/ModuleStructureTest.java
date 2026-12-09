@@ -37,17 +37,18 @@ class ModuleStructureTest {
 
   /** Allowed dependencies per module, as in the table of contracts/modules.md. */
   private static final Map<String, Set<String>> ALLOWED =
-      Map.of(
-          "shared", Set.of(),
-          "protection", Set.of("shared"),
-          "audit", Set.of("shared", "protection"),
-          "identity", Set.of("shared", "audit"),
-          "mandate", Set.of("shared", "protection", "audit"),
-          "web", Set.of("shared", "audit"),
-          "maintenance", Set.of("shared", "identity", "mandate", "audit"),
-          "retention", Set.of("shared", "audit", "identity", "mandate"),
-          "export", Set.of("shared", "audit", "identity", "mandate"),
-          "organisation", Set.of("shared", "audit", "identity"));
+      Map.ofEntries(
+          Map.entry("shared", Set.of()),
+          Map.entry("protection", Set.of("shared")),
+          Map.entry("audit", Set.of("shared", "protection")),
+          Map.entry("identity", Set.of("shared", "audit")),
+          Map.entry("mandate", Set.of("shared", "protection", "audit", "banking")),
+          Map.entry("banking", Set.of("shared", "audit")),
+          Map.entry("web", Set.of("shared", "audit")),
+          Map.entry("maintenance", Set.of("shared", "identity", "mandate", "audit")),
+          Map.entry("retention", Set.of("shared", "audit", "identity", "mandate")),
+          Map.entry("export", Set.of("shared", "audit", "identity", "mandate")),
+          Map.entry("organisation", Set.of("shared", "audit", "identity")));
 
   /**
    * Published interface of {@code mandate} for the retention run only (004 contracts/modules.md).
@@ -127,6 +128,35 @@ class ModuleStructureTest {
         .orShould()
         .dependOnClassesThat()
         .haveFullyQualifiedName("de.vera.next.audit.ChangeLog")
+        .check(classes);
+  }
+
+  /**
+   * Outgoing HTTP connections exist only for the password range check (001 FR-054) and the
+   * download of the bank directory (007 contracts/modules.md, plan T-B1, T-B11).
+   */
+  @Test
+  @DisplayName("HTTP-Clients nur in Passwortprüfung und Abruf des Bankleitzahlenverzeichnisses")
+  void httpClientsOnlyInTheBankDirectoryDownload() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("de.vera.next");
+
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackage("de.vera.next.banking.internal.download..")
+        .and()
+        .doNotHaveFullyQualifiedName("de.vera.next.identity.internal.PwnedPasswordRangeCheck")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage("java.net.http..", "org.springframework.web.client..")
+        .orShould()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("java.net.HttpURLConnection")
+        .orShould()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("org.springframework.web.reactive.function.client.WebClient")
         .check(classes);
   }
 

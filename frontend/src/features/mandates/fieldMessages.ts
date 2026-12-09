@@ -2,12 +2,17 @@
  * German messages for field errors of the mandate form (contracts/ui.md: Formulare). The server
  * sends field path and code only (research R10).
  */
+import type { IbanCheck } from '../../shared/format/iban';
 
 /** Messages that depend on the field. */
 const BY_FIELD: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'address.postalCode': { FORMAT: 'Bitte genau fünf Ziffern eingeben.' },
   'bankAccount.iban': {
-    FORMAT: 'Keine gültige IBAN. Deutsche IBANs haben 22 Zeichen.',
+    INVALID_CHARACTERS:
+      'Die IBAN enthält unzulässige Zeichen. Erlaubt sind Buchstaben und Ziffern.',
+    COUNTRY_NOT_ALLOWED: 'Für eine Lastschrift sind nur IBANs aus dem SEPA-Raum zulässig.',
+    INVALID_LENGTH: 'Die IBAN hat nicht die Länge ihres Landes. Bitte die Eingabe prüfen.',
+    INVALID_STRUCTURE: 'Die IBAN ist für ihr Land falsch aufgebaut. Bitte die Eingabe prüfen.',
     INVALID_CHECKSUM: 'Die Prüfziffer der IBAN stimmt nicht. Bitte die Eingabe prüfen.',
   },
   'policyholder.contact.phone': { FORMAT: 'Erlaubt sind Ziffern, Leerzeichen und + - / ( ).' },
@@ -44,4 +49,25 @@ const GENERAL: Readonly<Record<string, string>> = {
  */
 export function fieldMessage(field: string, code: string): string {
   return BY_FIELD[field]?.[code] ?? GENERAL[code] ?? 'Die Eingabe ist ungültig.';
+}
+
+/** German country names for IBAN messages. */
+const COUNTRY_NAMES = new Intl.DisplayNames(['de'], { type: 'region' });
+
+/**
+ * Returns the message of a failed IBAN check of the form, with country and lengths where known
+ * (007 contracts/ui.md: Meldungstexte). The server answer carries only the code.
+ *
+ * @param check the failed check
+ * @returns the German message
+ */
+export function ibanMessage(check: Exclude<IbanCheck, { valid: true }>): string {
+  const country = check.country === undefined ? undefined : COUNTRY_NAMES.of(check.country);
+  if (check.code === 'INVALID_LENGTH' && country !== undefined) {
+    return `IBANs aus ${country} haben ${String(check.expectedLength)} Zeichen, eingegeben sind ${String(check.actualLength)}.`;
+  }
+  if (check.code === 'INVALID_STRUCTURE' && country !== undefined) {
+    return `Die IBAN ist für ${country} falsch aufgebaut. Bitte die Eingabe prüfen.`;
+  }
+  return fieldMessage('bankAccount.iban', check.code);
 }
