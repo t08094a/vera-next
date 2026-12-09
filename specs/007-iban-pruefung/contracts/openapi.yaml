@@ -19,7 +19,7 @@ paths:
       summary: Ganzer Auszug des Bankleitzahlenverzeichnisses (FR-006, FR-012)
       description: |
         Für die lokale Ermittlung der Bank im Formular. Keine Parameter; die Bankleitzahl wird
-        nie an den Server gesendet. Antwort komprimiert, ETag = sourceSha256,
+        nie an den Server gesendet. Antwort komprimiert, ETag = Prüfsumme der Fassung in Gebrauch,
         Cache-Control "private, no-cache".
       parameters:
         - in: header

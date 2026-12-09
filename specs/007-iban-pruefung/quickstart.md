@@ -9,7 +9,7 @@ Schnittstellen: [contracts/](contracts/). Grundlage ist die lokale Umgebung aus 
 ```bash
 ./gradlew -p backend test --tests 'de.vera.next.banking.*' --tests '*MandateIbanIT' \
   --tests '*AuthorizationMatrixIT' --tests '*IbanValueLeakIT' --tests '*ModuleStructureTest'
-java tools/bank-directory/BankDirectoryExtract.java --self-test
+java tools/bank-directory/BankDirectoryExtract.java --self-test   # Tests gehen nie ins Internet
 cd frontend && npm run check:iban && npm test -- iban BankInfo MandateForm \
   && npx playwright test e2e/us27* e2e/us28*
 ```
@@ -39,5 +39,17 @@ Erwartet: alle grün.
    Bankangaben.
 5. Mit `curl` (Sitzungscookie, CSRF-Header) ein Mandat mit `BR18…` speichern: 422 mit
    `bankAccount.iban` / `COUNTRY_NOT_ALLOWED`, ohne IBAN in der Antwort und im Log.
-6. `bank-directory.properties` lokal auf `validUntil=2000-01-01` setzen und starten: Warnung
-   `BANK_DIRECTORY_EXPIRED` im Protokoll, Anwendung läuft (FR-009). Änderung zurücknehmen.
+6. `bank-directory.properties` lokal auf `validUntil=2000-01-01` setzen, Abruf abgeschaltet
+   (`VERA_BANK_DIRECTORY_DOWNLOAD=false`) starten: Warnung `BANK_DIRECTORY_EXPIRED` im Protokoll,
+   Anwendung läuft (FR-009). Änderung zurücknehmen.
+
+## Von Hand: automatischer Abruf (FR-013 bis FR-016)
+
+1. Mit Internetzugang und `VERA_BANK_DIRECTORY_DOWNLOAD=true` starten, leere Sammlung
+   `bank_directory_versions`, Lauf über das Wartungswerkzeug oder durch Warten bis 05:30 Uhr
+   auslösen.
+2. Erwartet: ein Dokument mit Gültigkeit laut Bundesbank-Seite, Ereignis
+   `BANK_DIRECTORY_UPDATED` mit Zahl der Einträge; zweiter Lauf ändert nichts.
+3. `VERA_BANK_DIRECTORY_PAGE_URL=https://example.org/` setzen: Start schlägt fehl (Präfix).
+4. Netzwerk zur Bundesbank sperren: Ereignis `BANK_DIRECTORY_REJECTED` mit `UNREACHABLE`,
+   Anzeige arbeitet mit der bisherigen Fassung weiter.

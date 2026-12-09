@@ -33,5 +33,7 @@
 
 - 2026-12-09: Umfang von „vervollständigen“ von Jochen entschieden (Prüfung beim Tippen,
   Bankname und BIC aus dem Verzeichnis der Bundesbank, nichts nach außen).
+- 2026-12-09: Erneuerung des Verzeichnisses von Jochen entschieden: VERA lädt selbst
+  (FR-013 bis FR-016, SC-005 neu; FR-009, FR-010 angepasst).
 - 2026-12-09 (Plan): FR-012 präzisiert: Das Formular bekommt das ganze Verzeichnis und ermittelt
   die Bank selbst; so geht keine Bankleitzahl einzeln an den Server (research R5).

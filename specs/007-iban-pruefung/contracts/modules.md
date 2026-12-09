@@ -6,10 +6,12 @@ Neu ist das Modul `banking` (research R3).
 
 | Modul | darf nutzen | Änderung | eigene Daten (neu) |
 |-------|-------------|----------|--------------------|
-| `banking` (neu) | `shared` | Länderregeln, IBAN-Prüfung, Bankleitzahlenverzeichnis, Endpunkt `/api/bank-directory` | Ressourcen `iban/`, `banking/` (keine Datenbank) |
+| `banking` (neu) | `shared`, `audit` | Länderregeln, IBAN-Prüfung, Bankleitzahlenverzeichnis mit täglichem Abruf, Endpunkt `/api/bank-directory` | `bank_directory_versions`; Ressourcen `iban/`, `banking/` |
+| `audit` | wie bisher | neue Ereignistypen `BANK_DIRECTORY_UPDATED`, `BANK_DIRECTORY_REJECTED` | – |
 | `mandate` | bisher + `banking` | Eingabeprüfung über `IbanRules`; Antwort mit `bankAccount.bank` über `BankDirectory`; `IbanValidator` entfällt | – |
 
-`banking` kennt kein anderes Fachmodul und hat keinen HTTP-Client.
+`banking` kennt kein anderes Fachmodul. Einziger HTTP-Client der Anwendung ist der Abruf in
+`banking.internal.download` (research R12).
 
 ## `banking` (veröffentlicht)
 
@@ -29,7 +31,7 @@ Alles Übrige (Tabellen, Lader, Ablaufprüfung, Controller) ist `internal`.
 
 ## Architekturtests
 
-- `banking` hängt nur von `shared` ab.
+- `banking` hängt nur von `shared` und `audit` ab.
 - `mandate` nutzt von `banking` nur veröffentlichte Typen.
-- Kein Typ in `banking` nutzt `java.net.http`, `RestClient`, `WebClient` oder `RestTemplate`
-  (T-B1).
+- `java.net.http`, `RestClient`, `WebClient`, `RestTemplate` und `java.net.URL#openConnection`
+  werden nur in `de.vera.next.banking.internal.download` genutzt (T-B1, T-B11).

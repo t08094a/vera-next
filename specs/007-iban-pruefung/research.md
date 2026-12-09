@@ -40,39 +40,53 @@ erst nach dem Laden); zwei getrennt gepflegte Tabellen (driften auseinander).
 
 **Entscheidung**: Ein neues Modul `banking` besitzt Länderregeln und Bankleitzahlenverzeichnis
 und veröffentlicht `IbanRules` (Prüfung) und `BankDirectory` (Ermittlung). `mandate` nutzt beide;
-der bisherige `mandate/internal/validation/IbanValidator` entfällt. `banking` hat keine eigene
-Datenbanksammlung und hängt nur von `shared` ab.
+der bisherige `mandate/internal/validation/IbanValidator` entfällt. `banking` besitzt die
+Sammlung `bank_directory_versions` (R4) und hängt von `shared` und `audit` (Sicherheitsereignisse
+des Abrufs, R9) ab.
 
 **Verworfen**: Alles in `mandate/internal` (das Verzeichnis ist keine Fähigkeit der
 Mandatsverwaltung und wird mit eigener Pflege und eigenem Rhythmus erneuert); Ablage in
 `shared` (der gemeinsame Kern soll klein bleiben, Constitution III).
 
-## R4 Verzeichnis als Auszug im Programm, nicht in der Datenbank
+## R4 Verzeichnis in der Datenbank, ausgelieferte Fassung als Grundlage
 
-**Entscheidung**: Ausgeliefert wird ein Auszug der Bankleitzahlendatei (Textformat) der
+**Entscheidung**: Gebraucht wird ein Auszug der Bankleitzahlendatei (Textformat) der
 Bundesbank: nur Sätze mit Merkmal 1 (bankleitzahlführender Zahlungsdienstleister), Felder
-Bankleitzahl, Kurzbezeichnung, Ort, BIC. Ablage:
-`backend/src/main/resources/banking/bank-directory.csv` (UTF-8) und
-`banking/bank-directory.properties` mit `validFrom`, `validUntil`, `sourceFile`, `sourceSha256`.
-Beim Start wird der Auszug in eine unveränderliche Tabelle geladen (rund 3.500 Einträge, unter
-1 MB Speicher). Fehlt er, ist er unvollständig oder verletzt ein Satz die Feldregeln
-(Bankleitzahl 8 Ziffern, BIC nach ISO 9362 oder leer, Name und Ort ohne Steuerzeichen und ohne
-`<`, `>`), startet die Anwendung nicht (Fehlschlag sicher, Constitution I).
+Bankleitzahl, Kurzbezeichnung, Ort, BIC (rund 3.500 Einträge).
+
+- **Ausgeliefert**: ein Auszug als `backend/src/main/resources/banking/bank-directory.csv` mit
+  `bank-directory.properties` (`validFrom`, `validUntil`, `sourceSha256`). Er gilt vor dem ersten
+  erfolgreichen Abruf und wenn der Abruf abgeschaltet ist (FR-016). Fehlt er oder verletzt er die
+  Feldregeln, startet die Anwendung nicht (Fehlschlag sicher, Constitution I).
+- **Heruntergeladen**: jede übernommene Fassung als ein Dokument in der neuen Sammlung
+  `bank_directory_versions` (Einträge als Liste, rund 250 KB, unter der Grenze von 16 MB),
+  `_id` = SHA-256 der Quelldatei. Dadurch übernehmen mehrere Instanzen dieselbe Fassung nur
+  einmal (Einfügen mit fester ID). Aufbewahrt werden die aktuelle und die vorige Fassung; ältere
+  löscht der Abruf.
+- **In Gebrauch** ist die Fassung mit dem spätesten `validFrom ≤ heute`, bei Gleichstand die
+  heruntergeladene. Jede Instanz hält sie als unveränderliche Tabelle im Speicher und prüft
+  stündlich und nach jedem eigenen Abruf, ob eine andere Fassung gilt.
+
+Feldregeln (Bankleitzahl 8 Ziffern, BIC nach ISO 9362 oder leer, Name und Ort ohne Steuerzeichen
+und ohne `<`, `>`) gelten für ausgelieferte und heruntergeladene Fassungen gleich, und beim Laden
+aus der Datenbank noch einmal.
 
 Angezeigt wird die Kurzbezeichnung (bis 27 Zeichen), weil sie auf das Telefon passt; der Ort steht
 daneben. Sätze mit Löschvermerk werden unverändert übernommen (Spec, Randfälle).
 
-**Verworfen**: Speicherung in MongoDB (braucht Sammlung, Rechte und Ladevorgang im Betrieb,
-ohne Nutzen: die Daten ändern sich nur mit einer neuen Fassung); die vollständige Datei mit allen
-Filialen (2 MB, für die Anzeige nicht nötig); das erweiterte Format mit IBAN-Regeln (nur über die
-NExt-Plattform für juristische Personen, und die Berechnung ist Out of Scope).
+**Verworfen**: nur Datei im Programm (Erneuerung bräuchte PR und Release, von Jochen am
+2026-12-09 abgelehnt); Speicherung je Bank als eigenes Dokument (viele Schreibvorgänge, keine
+atomare Übernahme); die vollständige Datei mit allen Filialen (2 MB, für die Anzeige nicht
+nötig); das erweiterte Format mit IBAN-Regeln (nur über die NExt-Plattform für juristische
+Personen, und die Berechnung ist Out of Scope).
 
 ## R5 Formular ermittelt die Bank selbst
 
 **Entscheidung**: `GET /api/bank-directory` liefert angemeldeten Vertrauenspersonen den ganzen
-Auszug (Bankleitzahl, Name, Ort, BIC; gzip rund 60 KB) mit `ETag` aus `sourceSha256`. Das
+Auszug (Bankleitzahl, Name, Ort, BIC; gzip rund 60 KB) mit `ETag`. Das
 Formular lädt ihn, sobald Einzugsermächtigung „Ja“ gewählt ist, hält ihn für die Sitzung im
-Speicher und sucht die Bankleitzahl einer gültigen deutschen IBAN lokal. Damit verlässt die
+Speicher und sucht die Bankleitzahl einer gültigen deutschen IBAN lokal. `ETag` ist die
+Prüfsumme der Fassung in Gebrauch. Damit verlässt die
 Bankleitzahl während der Eingabe den Browser nicht (FR-012) und die Anzeige ist sofort da
 (SC-002). Die Detailansicht bekommt die Bank mit der Antwort des Mandats (R6).
 
@@ -108,23 +122,37 @@ speicherbar, weil der Server jede Speicherung vollständig prüft (001 FR-022). 
 aller gespeicherten IBANs entfällt: Sie sind anwendungsseitig verschlüsselt (ADR 0005), und vor
 007 galt bereits die Prüfziffer, betroffen können nur ausländische IBANs falscher Länge sein.
 
-## R9 Erneuerung des Verzeichnisses
+## R9 Erneuerung durch VERA selbst
 
-**Entscheidung**: Ein Java-Programm ohne Abhängigkeiten,
-`tools/bank-directory/BankDirectoryExtract.java` (Start als Einzeldatei mit `java`), liest die
-von der Bundesbank heruntergeladene Textdatei (ISO-8859-1, feste Satzlänge), prüft die
-Feldregeln aus R4 und schreibt Auszug und Eigenschaften. Die neue Fassung kommt per PR in das
-Repository; der Review sieht die Änderungen als Textdiff. Der Ablauf steht in
-`docs/operations/maintenance.md` mit den Terminen (Montag nach dem ersten Samstag im März, Juni,
-September, Dezember; Datei etwa drei bis vier Wochen vorher verfügbar).
+**Entscheidung** (Jochen, 2026-12-09: ohne PR, VERA lädt selbst): Ein geplanter Abruf in
+`banking` läuft täglich um 05:30 Uhr (Europe/Berlin) und nach dem Start, wenn die Fassung in
+Gebrauch abgelaufen ist:
 
-Ist `validUntil` überschritten, schreibt `banking` beim Start und täglich eine Warnung
-`BANK_DIRECTORY_EXPIRED` ins Betriebsprotokoll (ohne Daten aus dem Verzeichnis) und arbeitet weiter
-(FR-009). Die Uhr kommt aus `Clock` (Tests mit fester Uhr).
+1. Abruf der Download-Seite der Bundesbank (feste Adresse aus der Konfiguration, research R12).
+2. Suche nach Links auf `blz-aktuell-txt-data.txt` unter `https://www.bundesbank.de/resource/blob/`
+   und der Gültigkeit im Linktext („gültig vom TT.MM.JJJJ bis TT.MM.JJJJ“). Die Adresse der Datei
+   ändert sich mit jeder Fassung (Ressourcen-ID und Hash im Pfad); nur die Seite ist stabil.
+3. Für jede gefundene Fassung, deren Gültigkeit noch nicht vorliegt: Download, Prüfung (Feldregeln
+   aus R4, Plausibilität aus R12), Auszug, Speicherung mit `validFrom` aus dem Linktext. Eine im
+   Voraus veröffentlichte Fassung wird gespeichert, aber erst ab `validFrom` verwendet (SC-005).
+4. Protokoll: `BANK_DIRECTORY_UPDATED` bzw. `BANK_DIRECTORY_REJECTED` mit Grund als
+   Sicherheitsereignis und im Betriebsprotokoll, mit Fassung und Zahl der Einträge, ohne Inhalte
+   (FR-015).
 
-**Verworfen**: Geplanter CI-Lauf, der die Datei holt und selbst einen PR öffnet (Netzwerkzugriff
-aus CI und ein Bot mit Schreibrecht für vier Änderungen im Jahr; kann später nachgerüstet werden);
-Laden der Datei im Betrieb zur Laufzeit (Verbindung nach außen aus der Produktion, FR-010).
+Schlägt ein Schritt fehl (Seite nicht erreichbar, kein passender Link, Linktext ohne Gültigkeit,
+Regelverstoß), wird nichts übernommen; der nächste Lauf versucht es erneut. Ist die Fassung in
+Gebrauch abgelaufen, schreibt `banking` beim Start und täglich die Warnung
+`BANK_DIRECTORY_EXPIRED` (FR-009). Die Uhr kommt aus `Clock`; Tests laufen mit fester Uhr und
+einem lokalen Testserver statt der Bundesbank.
+
+Abschalten: `VERA_BANK_DIRECTORY_DOWNLOAD=false` (Vorgabe `true` in Produktion, `false` in
+Tests und lokal ohne Profil, damit kein Test ins Internet geht). Die ausgelieferte Fassung wird
+mit jedem Release durch ein Werkzeug (`tools/bank-directory/BankDirectoryExtract.java`, gleicher
+Prüfcode) aktualisiert, damit neue Installationen nicht mit einer sehr alten Fassung starten.
+
+**Verworfen**: Erneuerung per PR und Release (Jochen); Upload durch einen Administrator (Jochen);
+CI-Bot, der PRs öffnet (bräuchte ebenfalls ein Release); Abruf der Blob-Adresse direkt aus der
+Konfiguration (ändert sich mit jeder Fassung).
 
 ## R10 Nutzung der Bundesbank-Datei
 
@@ -143,10 +171,44 @@ steht bei Gültigkeit „gültig“ und bei deutschen IBANs die Bank, bei unbeka
 Hinweis aus US2. Meldungen werden über `aria-describedby` angesagt; die Bank über eine
 `aria-live="polite"`-Region. Kein neuer Bildschirm, keine neue Route.
 
+## R12 Sicherheit des Abrufs
+
+**Entscheidung**:
+- **Nur Bundesbank, nur HTTPS**: Seite und Datei MÜSSEN `https://www.bundesbank.de/` als
+  Präfix haben; Weiterleitungen werden nicht verfolgt. Die Adresse der Seite kommt aus der
+  Konfiguration (`VERA_BANK_DIRECTORY_PAGE_URL`, Vorgabe die Download-Seite) und wird beim Start
+  gegen dasselbe Präfix geprüft; ein Link von der Seite gilt nur, wenn er es auch erfüllt
+  (kein SSRF über Seiteninhalt). TLS mit der Vertrauensbasis der JVM, kein Abschalten der
+  Prüfung.
+- **Grenzen**: Verbindungsaufbau 10 s, Antwort 60 s; Seite höchstens 2 MB, Datei höchstens
+  10 MB (aktuell 2 MB), gelesen als Strom mit Abbruch bei Überschreitung; nur
+  unkomprimierte TXT-Datei (keine ZIP-Verarbeitung, kein Entpackrisiko). Die Seite wird nicht
+  als HTML ausgewertet, sondern mit einem festen regulären Ausdruck nach Link und Gültigkeit
+  durchsucht.
+- **Plausibilität** gegenüber der Fassung in Gebrauch: mindestens 3.000 Einträge mit Merkmal 1,
+  höchstens 5 % weggefallene Bankleitzahlen, Gültigkeit beginnt an einem Montag in März, Juni,
+  September oder Dezember und liegt nicht vor der Fassung in Gebrauch, Dauer 80 bis 100 Tage.
+  Verstoß → `BANK_DIRECTORY_REJECTED` mit Grundcode, keine Übernahme.
+- **Kein Zugriff nach außen sonst**: Der HTTP-Client steht nur in
+  `banking/internal/download`; ein Architekturtest verbietet ihn überall sonst. Anfragen tragen
+  keine Cookies, keine Kennung der Instanz und einen neutralen `User-Agent` (`VERA`).
+- **Betrieb**: Die Netzwerkregeln der Produktion erlauben ausgehend nur `www.bundesbank.de:443`
+  (Eintrag in `docs/operations/security-inventory.md`).
+
+**Restrisiko**: Die Bundesbank signiert die Datei nicht. Wer die Bundesbank-Seite oder die
+TLS-Verbindung kompromittiert, kann eine plausible, aber falsche Fassung einspielen. Folge:
+falsche Bankangaben in der Anzeige, nicht in gespeicherten Daten, Prüfung oder Export (FR-008).
+Vorschlag: als R-20 in `docs/risk-acceptance.md` vorlegen.
+
+**Verworfen**: Abruf über einen Proxy-Dienst Dritter; Verfolgen von Weiterleitungen;
+Verarbeitung der ZIP-Datei (kleiner, aber Entpackrisiko ohne Nutzen).
+
 ## Quellen
 
 - Deutsche Bundesbank, Bankleitzahlen: Download, Gültigkeit 07.12.2026–07.03.2027, Formate TXT/CSV/XML
   (https://www.bundesbank.de/de/aufgaben/unbarer-zahlungsverkehr/serviceangebot/bankleitzahlen/download-bankleitzahlen-602592)
+- Deutsche Bundesbank, Download-Seite: einziger TXT-Link `…/resource/blob/602632/<hash>/…/blz-aktuell-txt-data.txt`,
+  Gültigkeit nur im Linktext (Stand 2026-12-09)
 - Deutsche Bundesbank, Bank sort codes: vierteljährliche Änderung, Feld 8 BIC
   (https://www.bundesbank.de/en/tasks/payment-systems/services/bank-sort-codes)
 - Deutsche Bundesbank, Merkblatt Bankleitzahlendatei (Satzaufbau)
