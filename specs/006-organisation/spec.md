@@ -23,13 +23,13 @@
 
 ### Session 2026-12-09
 
-- Q (Annahme, aus 001 übernommen): Wer legt die Organisation an? → A: Ein Administrator über
+- Q (Annahme, bestätigt 2026-12-09): Wer legt die Organisation an? → A: Ein Administrator über
   die Oberfläche, nicht der Betreiber per Konfiguration (001 Clarifications).
-- Q (Annahme, aus 001 Annahmen abgeleitet): Muss die Organisation angelegt sein, bevor
+- Q (Annahme, bestätigt 2026-12-09): Muss die Organisation angelegt sein, bevor
   Vertrauenspersonen VERA nutzen? → A: Ja. Solange sie fehlt, können keine Einladungscodes
   erzeugt werden; die Ersteinrichtung des ersten Administrators (002 US5) bleibt möglich
   (FR-004).
-- Q (Annahme): Bleiben die Datenschutzhinweise statische, vom Verantwortlichen freigegebene
+- Q (Annahme, bestätigt 2026-12-09): Bleiben die Datenschutzhinweise statische, vom Verantwortlichen freigegebene
   Texte? → A: Ja (002 research R16). Dieses Feature setzt keine Angaben der Organisation in die
   Hinweise ein; der Platzhalter in den Hinweisen zum Zurücksetzen bleibt ein eigener
   Freigabepunkt (P-16).

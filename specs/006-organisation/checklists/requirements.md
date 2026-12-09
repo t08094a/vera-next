@@ -32,6 +32,6 @@
 ## Notes
 
 - 2026-12-09: Eine Markierung offen (FR-005: weitere Angaben der Organisation und ihre
-  Verwendung). Drei Annahmen in den Clarifications zur Bestätigung: Anlage durch den
+  Verwendung). Drei Annahmen in den Clarifications am 2026-12-09 bestätigt: Anlage durch den
   Administrator, Sperre der Einladungscodes ohne Organisation, Datenschutzhinweise bleiben
   statisch.
