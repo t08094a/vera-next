@@ -35,3 +35,6 @@
   Verwendung). Drei Annahmen in den Clarifications am 2026-12-09 bestätigt: Anlage durch den
   Administrator, Sperre der Einladungscodes ohne Organisation, Datenschutzhinweise bleiben
   statisch.
+- 2026-12-09 (Plan): FR-013 präzisiert: alte und neue Werte stehen im Änderungsverlauf der
+  Organisation, das Sicherheitsereignis nennt nur die Felder (research R4), weil
+  Sicherheitsereignisse keinen freien Text erlauben.
