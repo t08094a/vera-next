@@ -74,14 +74,17 @@ class ExportCleanupIT extends ExportWebTest {
     Files.createDirectories(directory);
     Files.write(directory.resolve(ready + ".zip"), new byte[] {1});
     Files.write(directory.resolve(running + ".part"), new byte[] {1});
+    Path foreign = directory.resolve("fremde-datei.txt");
+    Files.write(foreign, new byte[] {1});
 
     cleanup.endAll();
 
     assertThat(stored(running).getString("status")).isEqualTo("FAILED");
     assertThat(stored(ready).getString("status")).isEqualTo("EXPIRED");
     try (var files = Files.list(directory)) {
-      assertThat(files).isEmpty();
+      assertThat(files).containsExactly(foreign);
     }
+    Files.delete(foreign);
   }
 
   /**

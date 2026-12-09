@@ -22,12 +22,15 @@
 
 ## B. Zuordnung
 
-| Kapitel | Anforderungen 005 | Nachweis (Test, geplant) |
-|---------|-------------------|--------------------------|
-| V8.1/8.2 | FR-001, FR-002, FR-013, FR-018 | `AuthorizationMatrixIT`, `ExportAccessIT`, `RoleManagementIT` (eigenes Konto nur `EXPORT`), `ModuleStructureTest` |
-| V7.5 | FR-001, FR-018 | `ExportRequestIT.needsRenewedLogin`, `RoleManagementIT` |
-| V11 | FR-012 | `EncryptedArchiveTest` (Verfahren je Eintrag, ohne Passwort nicht lesbar), `ExportPasswordsTest` |
-| V14.2 | FR-003 bis FR-006, FR-013, FR-021, FR-022 | `MandateExportIT`, `ExportContentIT`, `ExportCleanupIT` |
-| V2.4 | FR-015 | `ExportRequestIT` (laufender Export, Tagesgrenze) |
-| V16 | FR-011 | `ExportMarkerLeakIT`, `ExportEventsIT` |
-| V5.3 | FR-013 | `ExportAccessIT.pathOnlyFromId` |
+| Kapitel | Anforderungen 005 | Nachweis (Test) |
+|---------|-------------------|-----------------|
+| V8.1/8.2 | FR-001, FR-002, FR-013, FR-018 | `AuthorizationMatrixIT` (sechs Export-Operationen, Rolle `EXPORT`), `ExportAccessIT.sameAnswer`, `RoleManagementIT.exportRole`, `RoleManagementIT.ownAccountOnlyExport`, `ExportRoleRevocationIT`, `ModuleStructureTest.exportInterfacesHaveOneUser` |
+| V7.5 | FR-001, FR-018 | `ExportRequestIT.needsRenewedLogin`, `RoleManagementIT.ownAccountOnlyExport` (Abweisung `REAUTHENTICATION_REQUIRED`) |
+| V11 | FR-012 | `EncryptedArchiveTest`, `ExportPasswordsTest`, `ExportContentIT.contentAndChecksums` (Öffnen nur mit dem Passwort) |
+| V14.2 | FR-003 bis FR-006, FR-013, FR-021, FR-022 | `MandateExportIT` (Felder, Ausschlüsse, Umfang, Verlauf, Vollexport), `ExportContentIT`, `ExportCleanupIT.expiry`, `ExportCleanupIT.restart`, `FullExportIT.content` |
+| V14.3 | FR-012 | `ExportPage.test.tsx` (Passwort nicht in `localStorage`, `sessionStorage`, URL), `ExportRequestIT.accepted` (`no-store`, Passwort in keiner weiteren Antwort) |
+| V2.4 | FR-015 | `ExportRequestIT.oneRunning`, `ExportRequestIT.dailyLimit` |
+| V16 | FR-011 | `ExportMarkerLeakIT.nowhere`, `ExportEventsIT`, `ExportFailureIT.decryptionFails`, `RoleManagementIT` (`ROLE_CHANGE_REJECTED`) |
+| V5.3 | FR-013 | `ExportAccessIT.sameAnswer` (ungültige IDs wie `1-1-1-1-1`, `%2e%2e`), `ExportStore` bildet Pfade nur aus der UUID |
+| V3/V4 (CSRF, Eingaben) | FR-007 | `ExportCsrfIT`, `ExportRequestIT.invalidInput`, `ExportRequestIT.unknownField` |
+| V2 (Wiederherstellung) | FR-015 | `RestoreIT.exportsBlocked` |

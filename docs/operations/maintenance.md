@@ -171,3 +171,34 @@ an das getrennte Protokollsystem (001 FR-061).
 `RetentionRunIT`, `ReduceIT`, `RestrictIT`, `EraseIT`, `HoldLiftRunIT`, `RestoreRunIT`,
 `RetentionMarkerLeakIT`; Leistung: `./gradlew -p backend performanceTest` mit
 `RetentionPerformanceTest` (004 SC-005).
+
+## Export an die Finanzbehörde (Feature 005)
+
+Exporte entstehen in der Webanwendung auf der Seite „Export“ (Rolle „Export“, vergeben unter
+„Verwaltung → Konten und Rollen“). Der Betreiber stellt nur das Exportverzeichnis bereit und
+entscheidet über den Vollexport.
+
+### Einstellungen
+
+| Einstellung | Standard | Bedeutung |
+|-------------|----------|-----------|
+| `vera.export.directory` (`VERA_EXPORT_DIRECTORY`) | `${java.io.tmpdir}/vera-exports` | Verzeichnis der verschlüsselten Exportdateien. **Nie Teil einer Sicherung** (005 FR-013): im Container `tmpfs` oder `emptyDir`. Bei mehreren Instanzen gemeinsam oder Export an eine Instanz binden (production-readiness P-21). Beim Start werden alle Dateien gelöscht |
+| `vera.export.full-enabled` (`VERA_EXPORT_FULL_ENABLED`) | `false` | Bietet den Vollexport für einen Systemwechsel an (005 FR-025). **Nur auf Anweisung des Verantwortlichen** und nur für die Dauer des Wechsels einschalten; danach wieder aus |
+| `vera.export.pause` | `PT0.05S` | Pause nach je 100 Mandaten, damit andere Nutzer nicht ausgebremst werden (research R10) |
+
+### Verhalten
+
+- Höchstens ein Export läuft gleichzeitig in der Instanz, höchstens 10 je Person und Tag.
+- Eine Exportdatei ist 24 Stunden nach Fertigstellung abrufbar; ein Auftrag alle 15 Minuten
+  löscht abgelaufene Dateien, die Einträge in `exports` entfernt MongoDB 24 Stunden später.
+- **Ein Neustart beendet alle Exporte**: laufende gelten als fehlgeschlagen, bereitliegende als
+  abgelaufen; sie sind neu zu erzeugen. Das deckt auch die Wiederherstellung ab. Während einer
+  Wiederherstellung antworten alle Export-Endpunkte mit `503 RESTORE_IN_PROGRESS`.
+- Nachvollziehbar bleibt jeder Export über die Sicherheitsereignisse `EXPORT_CREATED` (mit
+  Prüfwert SHA-256), `EXPORT_DOWNLOADED`, `EXPORT_FAILED` und `EXPORT_REJECTED` (731 Tage).
+
+### Nachweise
+
+`ExportContentIT`, `ExportRequestIT`, `ExportAccessIT`, `ExportCleanupIT`, `ExportFailureIT`,
+`ExportEventsIT`, `ExportMarkerLeakIT`, `FullExportIT`, `RestrictedExportIT`, `RestoreIT`;
+Leistung: `./gradlew -p backend performanceTest` mit `ExportPerformanceTest` (005 SC-001).

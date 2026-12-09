@@ -99,3 +99,13 @@ Sperrzeitraum, ohne Vermerk und Administrator.
 `retention` Löschsperren, Freigaben und Bestätigungen nur nach erneuter Anmeldung annimmt.
 `/api/admin/retention/**` steht unter der Regel für `/api/admin/**` (`ADMINISTRATOR`, beide
 Faktoren).
+
+## Ergänzung Feature 005
+
+**Veröffentlicht zusätzlich**: `AccountRole.EXPORT` (`ROLE_EXPORT`) und `AccountDirectory`
+(`trustedPersons`, `usernames`) mit `DirectoryAccount`, nur für das Modul `export`; liefert nur
+ID und Benutzerkennung, nie Faktoren oder Zustände. `/api/exports/**` verlangt beide Faktoren
+und die Rolle `EXPORT`. Administratoren vergeben die Rolle, auch sich selbst; am eigenen Konto
+ist nur `EXPORT` änderbar, abgewiesene Änderungen protokolliert `ROLE_CHANGE_REJECTED`.
+
+**Tests zusätzlich**: `AccountDirectoryIT`, `RoleManagementIT`, `ExportRoleRevocationIT`.

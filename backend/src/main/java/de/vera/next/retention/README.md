@@ -41,3 +41,8 @@ Ereignissen, Logs oder der Übersicht des Betreibers.
 `internal.run`: `RetentionRunIT`, `ReduceIT`, `RestrictIT`, `EraseIT`, `HoldLiftRunIT`,
 `HoldRaceIT`, `RestoreRunIT`, `RetentionMarkerLeakIT`; Leistung:
 `RetentionPerformanceTest` (`./gradlew -p backend performanceTest`).
+
+## Ergänzung Feature 005
+
+Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/exports/**` mit
+`503 RESTORE_IN_PROGRESS` (`RestoreIT.exportsBlocked`).

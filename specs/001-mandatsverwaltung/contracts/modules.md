@@ -148,3 +148,15 @@ Neues Modul `retention` (nutzt `shared`, `audit`, `identity`, `mandate`); `manda
 `retention`. Der Löschlauf ist ein eigener Prozess `RetentionApplication` mit der Rolle
 `veraRetention`. Einzelheiten:
 [004 contracts/modules.md](../../004-aufbewahrung-loeschung/contracts/modules.md).
+
+## Ergänzung Feature 005
+
+Neues Modul `export` (nutzt `shared`, `audit`, `identity`, `mandate`); `mandate`, `audit` und
+`identity` kennen es nicht. Neue veröffentlichte Schnittstellen: `MandateExport`, `ExportScope`,
+`ExportKind`, `ExportedMandate`, `ExportedChange` in `mandate` (nur für `export`),
+`ChangeLogExport` mit `ChangeLogEntryValues` in `audit` (nur für `mandate`), `AccountDirectory`
+mit `DirectoryAccount` und die Rolle `AccountRole.EXPORT` in `identity`, `UsageKind.EXPORT` in
+`shared`. `/api/exports/**` verlangt die Rolle `EXPORT`; der `RestoreFilter` aus `retention`
+sperrt diese Pfade während einer Wiederherstellung. zip4j nutzt nur `export`
+(`ModuleStructureTest`). Einzelheiten:
+[005 contracts/modules.md](../../005-export-finanzbehoerde/contracts/modules.md).

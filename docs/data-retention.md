@@ -221,3 +221,15 @@ minütlich. Kürzere Fristen aus 002 und 003 (`expiresAt`) bleiben bestehen.
 | Freigaben (`retention_approvals`) und Laufberichte (`retention_runs`) | 400 Tage | 004 data-model.md |
 | Vermerk einer Löschsperre | bis die Aufhebung wirksam ist | 004 FR-011 |
 | Zustand einer Wiederherstellung | bis der Lauf die fälligen Löschungen nachgeholt hat | 004 FR-016 |
+
+## Ergänzung Feature 005 (Export an die Finanzbehörde)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Verschlüsselte Exportdatei im Exportverzeichnis | höchstens 24 Stunden nach Fertigstellung; beim Neustart sofort gelöscht; nie in einer Sicherung | 005 FR-013, research R2 |
+| Eintrag in `exports` (Art, Umfang, Status, Kontrollsummen, Prüfwert; keine Inhalte, kein Passwort) | weitere 24 Stunden nach Ablauf (TTL-Index auf `removeAt`) | data-model.md |
+| Passwort der Exportdatei | nie gespeichert; nur in der Antwort und im Zustand der Seite | 005 FR-012 |
+| Sicherheitsereignisse des Exports | 731 Tage wie alle Sicherheitsereignisse | 004 FR-013 |
+
+Die Exportdatei selbst unterliegt nach der Übergabe den Pflichten des Empfängers; VERA hält sie
+nur für den Abruf bereit.

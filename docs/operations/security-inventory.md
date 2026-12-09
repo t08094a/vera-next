@@ -39,6 +39,9 @@ mitzupflegen (Constitution V).
 | Laufberichte, Beobachtungen, Zustand (004) | `retention_runs`, `retention_observations`, `retention_state` | niedrig | nur Zahlen, Zeitpunkte, Konstanten; `retention_observations` nur für den Löschlauf | Laufberichte 400 Tage; übrige solange nötig |
 | Löschnachweise (004) | `deletion_records` (Mandatsnummer, Art, Regel, Zeitpunkt) | niedrig | ohne Vertrauensperson und Inhalte; keine Schnittstelle in der Webanwendung | bis 1.1. des 4. Jahres nach der Löschung, außer bei Löschsperre (FR-008) |
 | Grabstein gelöschter Mandate (004) | `mandates` mit `erased` | niedrig | nur ID, Nummer, Status, Version, zufällige Anlage-ID | dauerhaft (hält die Nummer belegt, FR-007) |
+| Exportdatei (005) | Exportverzeichnis `vera.export.directory` (`<UUID>.zip`, während der Erzeugung `.part` und verschlüsselte Zwischendatei `.history`) | sehr hoch (alle pflichtigen bzw. beim Vollexport alle Mandatsdaten) | ZIP mit AES-256 (WinZip-AES), Passwort nur einmal angezeigt; Verzeichnis außerhalb jeder Sicherung (`tmpfs`/`emptyDir`); Pfad nur aus der UUID; Download nur für die auslösende Person (`ExportAccessIT`) | höchstens 24 Stunden nach Fertigstellung, beim Neustart gelöscht (005 FR-013, FR-015) |
+| Aufträge des Exports (005) | `exports` (Art, Umfang, auslösende Person, Status, Zeitpunkte, Kontrollsummen, Prüfwert, Ausnahmeklasse) | mittel | keine Inhalte, kein Passwort (`ExportMarkerLeakIT`); `veraApp` ohne Entfernen | Ablauf plus 24 Stunden (TTL `removeAt`) |
+| Passwort der Exportdatei (005) | nur Antwort von `POST /api/exports` und Zustand der Seite | sehr hoch | 24 Zeichen aus 32 (≈ 120 Bit), `SecureRandom`; nie gespeichert, protokolliert oder in URL/Speicher des Browsers | – |
 | Sicherungen der Datenbank (004) | Sicherungsdienst | sehr hoch | wie Datenbank; Mandatsinhalte anwendungsseitig verschlüsselt | mindestens und höchstens 35 Tage (FR-015, backup-restore.md) |
 
 ## 2. Schlüsselverwaltung und Kryptoinventar
@@ -56,6 +59,9 @@ mitzupflegen (Constitution V).
 | Mandats-ID | 128 Bit Zufall, Base64url | – | `mandate` |
 | Referenz in der Sitzungsübersicht | SHA-256 über Präfix und Sitzungs-ID, 128 Bit | – | `identity` |
 | Passkeys | WebAuthn, Benutzerprüfung verlangt; Signaturverfahren des Authentifikators | öffentliche Schlüssel | `identity` (webauthn4j über Spring Security) |
+| Exportdatei (005) | ZIP nach WinZip-AES, AES-256 (AE-2), Deflate; zip4j | Passwort 24 Zeichen aus `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, `SecureRandom` | `export` (005 research R4) |
+| Zwischendatei des Verlaufs (005) | AES-256-CTR mit Schlüssel und Zähler nur im Speicher; nach dem Export gelöscht | – | `export` (`ExportWriter`) |
+| Prüfwert der Exportdatei (005) | SHA-256 über die ZIP-Datei, in `EXPORT_CREATED` und in der Statusantwort | – | `export` (005 FR-011) |
 | Prüfung kompromittierter Passwörter | k-Anonymität: SHA-1-Präfix (5 Zeichen) an Pwned Passwords, mit Auffüllung | – | `identity` (Auslegung zu ASVS 11.4.1) |
 | Transport | TLS 1.2/1.3 vor der Anwendung; TLS zur Datenbank Pflicht | Zertifikate der Plattform | Betrieb, `StartupSafetyChecks` |
 | Einladungs- und Einrichtungscodes (002) | 12 Zeichen aus 31 (≈ 59 Bit), `SecureRandom`; gespeichert HMAC-SHA-256 | `VERA_INVITATION_KEY`, mindestens 256 Bit | `identity` (002 research R5) |
@@ -100,6 +106,14 @@ mitzupflegen (Constitution V).
   `AuthorizationMatrixIT`). Eingeschränkte Mandate gelten für Vertrauenspersonen als nicht
   vorhanden (`RestrictedMandateIT`). Nach einer Wiederherstellung antworten alle
   `/api/mandates/**` mit 503, bis der Lauf nachgeholt hat (`RestoreFilter`, FR-016).
+- Export (005): Rolle `EXPORT`, vergeben von Administratoren, auch an sich selbst (am eigenen
+  Konto nur diese Rolle, `RoleManagementIT`). `/api/exports/**` nur mit beiden Faktoren und der
+  Rolle (`AuthorizationMatrixIT`); Erzeugen mit erneuter Anmeldung (5 Minuten), höchstens ein
+  laufender Export je Instanz und 10 je Person und Tag (`ExportRequestIT`); Status und Download
+  nur für die auslösende Person, fremde, unbekannte, abgelaufene und ungültige IDs gleich 404
+  (`ExportAccessIT`); Vollexport nur mit Schalter des Betreibers und Zweckbestätigung
+  (`FullExportIT`). Das Modul liest Mandate nur über `MandateExport`, ohne Schlüssel und
+  Feldklassen (`ModuleStructureTest`). Während einer Wiederherstellung 503 (`RestoreIT`).
 - Datenbankrollen: `veraApp`, `veraMaintenance` und `veraRetention` (ADR 0006,
   deploy/mongodb/README.md). Nur `veraRetention` darf Mandate, Änderungsprotokolle und
   Löschnachweise entfernen; die Webanwendung kennt ihre Zugangsdaten nicht (004 research R1, R2;
@@ -115,6 +129,7 @@ mitzupflegen (Constitution V).
 | Anwendung | Secret-Dienst | Schlüsselsatz beim Start | Plattform |
 | Wartungswerkzeug | MongoDB | Wartung | eigene Rolle und eigenes Zertifikat |
 | Anwendung | Log-System | Protokolle | Plattform (FR-061) |
+| Anwendung | Exportverzeichnis (005) | verschlüsselte Exportdateien schreiben, lesen, löschen | nur die Anwendung; nicht gesichert (`tmpfs`/`emptyDir`); bei mehreren Instanzen gemeinsam oder gebunden (P-21) |
 | Löschlauf (`RetentionApplication`, 004) | MongoDB | Löschung, Einschränkung, Löschnachweise | eigene Rolle `veraRetention`, eigenes Zertifikat; täglicher Zeitplaner (maintenance.md) |
 
 Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder Analysedienste.
@@ -130,6 +145,7 @@ Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder 
 | Anfragegröße | – | höchstens 64 KB |
 | Neuverschlüsselung | alle Mandate | nur im Wartungsfenster durch den Betreiber |
 | Löschlauf (004) | Entschlüsselung und Neuverschlüsselung je reduziertem Mandat und Protokolleintrag, Transaktion je Mandat | täglich einmal, Pause nach je 100 Mandaten, Freigabe ab 101 Mandaten; 10.000 Mandate unter 15 Minuten (SC-005, `RetentionPerformanceTest`) |
+| Export (005) | Entschlüsselung aller Mandate und ihres Verlaufs, Verschlüsselung der ZIP-Datei | ein laufender Export je Instanz, 10 je Person und Tag, Pause nach je 100 Mandaten; 10.000 Mandate mit je 20 Verlaufseinträgen unter 10 Minuten (SC-001, `ExportPerformanceTest`) |
 | Eingabe von Rücksetzcodes (003) | HMAC und Kontosuche je Versuch, immer gleich | Wartezeit je Browser und Obergrenze je Instanz gemeinsam mit den Einladungscodes (FR-012) |
 | Sperren, Rücksetzcodes (003) | Transaktion, Ende der Sitzungen | je Administrator 10 je Kalendertag, höchstens 20 offene Rücksetzcodes (FR-015) |
 
