@@ -115,6 +115,30 @@ describe('MandateDetailPage', () => {
     expect(screen.queryByText(/IBAN entspricht nicht den Regeln/)).toBeNull();
   });
 
+  it('zeigt die Bank aus der Antwort neben der IBAN (007 US2)', async () => {
+    const stored = mandate();
+    (stored.body as { bank: unknown }).bank = {
+      name: 'Commerzbank Köln',
+      place: 'Köln',
+      bic: 'COBADEFFXXX',
+    };
+    stubServer({ [`GET /api/mandates/${ID}`]: stored });
+
+    renderView();
+
+    expect(await screen.findByText(/Commerzbank Köln, Köln · COBADEFFXXX/)).toBeVisible();
+    expect(screen.getByText('Bank')).toBeVisible();
+  });
+
+  it('zeigt keine Bank ohne Angabe in der Antwort', async () => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate() });
+
+    renderView();
+
+    expect(await screen.findByText('DE89 3704 0044 0532 0130 00')).toBeVisible();
+    expect(screen.queryByText(/Quelle: Deutsche Bundesbank/)).toBeNull();
+  });
+
   it('zeigt „gekündigt zum …“ und bietet weiter Bearbeiten', async () => {
     stubServer({
       [`GET /api/mandates/${ID}`]: mandate({
