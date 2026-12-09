@@ -42,9 +42,9 @@ MVP und hängt nicht von der Bundesbank-Datei ab.
 
 **Purpose**: Nutzungsrecht der Datei, Vertrag, Entscheidungsdokument
 
-- [ ] T001 Hinweise im Impressum der Deutschen Bundesbank zur Nutzung der Bankleitzahlendatei lesen und Ergebnis mit Quelle in research R10 eintragen, ausdrücklich auch zum automatischen Abruf. Erlauben sie Auslieferung oder Abruf nicht: US2 anhalten und Jochen fragen (US1 läuft weiter). Dazu Aufbau der Download-Seite (Link, Linktext mit Gültigkeit) als gekürzte Testseite unter `backend/src/test/resources/banking/` festhalten
-- [ ] T002 [P] `specs/007-iban-pruefung/contracts/openapi.yaml` in `specs/001-mandatsverwaltung/contracts/openapi.yaml` zusammenführen (Version 1.8.0; `FORMAT` für `bankAccount.iban` ersetzen; `bankAccount.bank` in `Mandate`) und `npm --prefix frontend run generate:api` ausführen
-- [ ] T003 [P] ADR `docs/adr/0013-iban-pruefung-und-bankverzeichnis.md` prüfen und mit der Umsetzung auf „Angenommen“ setzen
+- [x] T001 Hinweise im Impressum der Deutschen Bundesbank zur Nutzung der Bankleitzahlendatei lesen und Ergebnis mit Quelle in research R10 eintragen, ausdrücklich auch zum automatischen Abruf. Erlauben sie Auslieferung oder Abruf nicht: US2 anhalten und Jochen fragen (US1 läuft weiter). Dazu Aufbau der Download-Seite (Link, Linktext mit Gültigkeit) als gekürzte Testseite unter `backend/src/test/resources/banking/` festhalten
+- [x] T002 [P] `specs/007-iban-pruefung/contracts/openapi.yaml` in `specs/001-mandatsverwaltung/contracts/openapi.yaml` zusammenführen (Version 1.8.0; `FORMAT` für `bankAccount.iban` ersetzen; `bankAccount.bank` in `Mandate`) und `npm --prefix frontend run generate:api` ausführen
+- [x] T003 [P] ADR `docs/adr/0013-iban-pruefung-und-bankverzeichnis.md` prüfen und mit der Umsetzung auf „Angenommen“ setzen
 
 ---
 
@@ -52,10 +52,10 @@ MVP und hängt nicht von der Bundesbank-Datei ab.
 
 **Purpose**: Modul `banking`, Ländertabelle, gemeinsame Testfälle
 
-- [ ] T004 Architekturtest `backend/src/test/java/de/vera/next/architecture/ModuleStructureTest.java` um die Regeln aus contracts/modules.md erweitern (`banking` → `shared`, `audit`; HTTP-Clients nur in `banking.internal.download`; `mandate` nutzt nur veröffentlichte Typen von `banking`); muss rot sein
-- [ ] T005 Modulgerüst `…/banking/package-info.java` (`@ApplicationModule`, `allowedDependencies = {"shared", "audit"}`), `…/banking/README.md`; `…/mandate/package-info.java` um `banking` ergänzen; T004 wird grün
-- [ ] T006 [P] Ländertabelle `backend/src/main/resources/iban/sepa-countries.json` nach data-model.md aus dem IBAN-Register von SWIFT und der EPC-Liste der SEPA-Länder (EPC409-09) erstellen; Quellen und Stand im Kopf von `…/banking/README.md`
-- [ ] T007 [P] Gemeinsame Testfälle `backend/src/test/resources/iban/cases.json`: je Land das Beispiel aus dem IBAN-Register (gültig) und abgeleitete Negativfälle (eine Stelle zu kurz/lang, Buchstabe an Ziffernstelle, Prüfziffer ±1), dazu Nicht-SEPA-Länder mit gültiger Prüfziffer, Sonderzeichen, Leerzeichen, Kleinbuchstaben, 35 Zeichen, leere Zeichenkette, Steuerzeichen, `<script>`; je Fall erwarteter Code nach data-model.md
+- [x] T004 Architekturtest `backend/src/test/java/de/vera/next/architecture/ModuleStructureTest.java` um die Regeln aus contracts/modules.md erweitern (`banking` → `shared`, `audit`; HTTP-Clients nur in `banking.internal.download`; `mandate` nutzt nur veröffentlichte Typen von `banking`); muss rot sein
+- [x] T005 Modulgerüst `…/banking/package-info.java` (`@ApplicationModule`, `allowedDependencies = {"shared", "audit"}`), `…/banking/README.md`; `…/mandate/package-info.java` um `banking` ergänzen; T004 wird grün
+- [x] T006 [P] Ländertabelle `backend/src/main/resources/iban/sepa-countries.json` nach data-model.md aus dem IBAN-Register von SWIFT und der EPC-Liste der SEPA-Länder (EPC409-09) erstellen; Quellen und Stand im Kopf von `…/banking/README.md`
+- [x] T007 [P] Gemeinsame Testfälle `backend/src/test/resources/iban/cases.json`: je Land das Beispiel aus dem IBAN-Register (gültig) und abgeleitete Negativfälle (eine Stelle zu kurz/lang, Buchstabe an Ziffernstelle, Prüfziffer ±1), dazu Nicht-SEPA-Länder mit gültiger Prüfziffer, Sonderzeichen, Leerzeichen, Kleinbuchstaben, 35 Zeichen, leere Zeichenkette, Steuerzeichen, `<script>`; je Fall erwarteter Code nach data-model.md
 
 **Checkpoint**: Modul und Testgrundlage stehen; Stories können beginnen.
 
@@ -69,21 +69,21 @@ MVP und hängt nicht von der Bundesbank-Datei ab.
 
 ### Tests für US1
 
-- [ ] T008 [P] [US1] `…/test/banking/IbanRulesTest.java`: liest `cases.json`, prüft jeden Fall gegen `IbanRules.check`; dazu Ladeprüfung der Tabelle (Summe der Abschnitte + 4 = Länge, doppelte Länder, unbekannte `kind` → Start schlägt fehl); muss rot sein
-- [ ] T009 [P] [US1] `…/test/mandate/MandateIbanIT.java`: Anlage und Änderung mit jedem Fehlercode → 422 mit `bankAccount.iban` und Code, ohne Eingabewert, nichts gespeichert; gültige ausländische IBAN wird gespeichert; Fehlercode `FORMAT` kommt nicht mehr vor (FR-001 bis FR-003, FR-011)
-- [ ] T010 [P] [US1] `frontend/src/shared/format/ibanRules.test.ts`: liest dieselbe `cases.json` und erwartet dasselbe Urteil von `checkIban` (FR-002, SC-001); muss rot sein
-- [ ] T011 [P] [US1] `frontend/src/features/mandates/MandateForm.test.tsx` erweitern: Vierergruppen beim Tippen und Einfügen ohne Cursorsprung, „gültig“ bei gültiger IBAN, keine Fehlermeldung während des Tippens, Fehler mit Art beim Verlassen, Texte aus contracts/ui.md mit Land und Zeichenzahlen, kein Korrekturvorschlag (FR-004, FR-005)
-- [ ] T012 [P] [US1] `frontend/src/features/mandates/MandateDetailPage.test.tsx` erweitern: Hinweis bei gespeicherter IBAN, die die Regeln verletzt (research R8)
+- [x] T008 [P] [US1] `…/test/banking/IbanRulesTest.java`: liest `cases.json`, prüft jeden Fall gegen `IbanRules.check`; dazu Ladeprüfung der Tabelle (Summe der Abschnitte + 4 = Länge, doppelte Länder, unbekannte `kind` → Start schlägt fehl); muss rot sein
+- [x] T009 [P] [US1] `…/test/mandate/MandateIbanIT.java`: Anlage und Änderung mit jedem Fehlercode → 422 mit `bankAccount.iban` und Code, ohne Eingabewert, nichts gespeichert; gültige ausländische IBAN wird gespeichert; Fehlercode `FORMAT` kommt nicht mehr vor (FR-001 bis FR-003, FR-011)
+- [x] T010 [P] [US1] `frontend/src/shared/format/ibanRules.test.ts`: liest dieselbe `cases.json` und erwartet dasselbe Urteil von `checkIban` (FR-002, SC-001); muss rot sein
+- [x] T011 [P] [US1] `frontend/src/features/mandates/MandateForm.test.tsx` erweitern: Vierergruppen beim Tippen und Einfügen ohne Cursorsprung, „gültig“ bei gültiger IBAN, keine Fehlermeldung während des Tippens, Fehler mit Art beim Verlassen, Texte aus contracts/ui.md mit Land und Zeichenzahlen, kein Korrekturvorschlag (FR-004, FR-005)
+- [x] T012 [P] [US1] `frontend/src/features/mandates/MandateDetailPage.test.tsx` erweitern: Hinweis bei gespeicherter IBAN, die die Regeln verletzt (research R8)
 
 ### Umsetzung für US1
 
-- [ ] T013 [US1] `…/banking/IbanRules.java`, `IbanViolation.java`, `…/banking/internal/CountryRule.java`, `CountryRuleTable.java` (lädt die Tabelle beim Start, Prüfreihenfolge nach data-model.md); T008 wird grün
-- [ ] T014 [US1] `…/mandate/internal/validation/MandateInputValidator.java` auf `IbanRules` umstellen, `IbanValidator.java` und seinen Test entfernen, Fehlercodes nach R7; bestehende Tests, die den Code `FORMAT` für die IBAN erwarten, anpassen; T009 wird grün
-- [ ] T015 [US1] `frontend/scripts/generate-iban-rules.mjs` mit `--check`; erzeugt `frontend/src/shared/format/ibanRules.generated.ts`; Skripte `generate:iban`, `check:iban` in `frontend/package.json`, `check:iban` in `check` aufnehmen (CI)
-- [ ] T016 [US1] `frontend/src/shared/format/iban.ts` um `checkIban` (Ergebnis: gültig oder Code mit Land, erwarteter und tatsächlicher Länge) erweitern; T010 wird grün
-- [ ] T017 [US1] IBAN-Feld im Mandatsformular (`MandateForm.tsx`, ggf. eigene Komponente `IbanField.tsx`) und `fieldMessages.ts` nach contracts/ui.md; T011 wird grün
-- [ ] T018 [US1] Hinweis in `MandateDetailPage.tsx`; T012 wird grün
-- [ ] T019 [US1] E2E `frontend/e2e/us27-iban-pruefen.spec.ts`: Testwerte aus quickstart.md im Formular; Speichern mit ungültiger IBAN nicht möglich; manipulierte Anfrage mit `BR18…` → 422
+- [x] T013 [US1] `…/banking/IbanRules.java`, `IbanViolation.java`, `…/banking/internal/CountryRule.java`, `CountryRuleTable.java` (lädt die Tabelle beim Start, Prüfreihenfolge nach data-model.md); T008 wird grün
+- [x] T014 [US1] `…/mandate/internal/validation/MandateInputValidator.java` auf `IbanRules` umstellen, `IbanValidator.java` und seinen Test entfernen, Fehlercodes nach R7; bestehende Tests, die den Code `FORMAT` für die IBAN erwarten, anpassen; T009 wird grün
+- [x] T015 [US1] `frontend/scripts/generate-iban-rules.mjs` mit `--check`; erzeugt `frontend/src/shared/format/ibanRules.generated.ts`; Skripte `generate:iban`, `check:iban` in `frontend/package.json`, `check:iban` in `check` aufnehmen (CI)
+- [x] T016 [US1] `frontend/src/shared/format/iban.ts` um `checkIban` (Ergebnis: gültig oder Code mit Land, erwarteter und tatsächlicher Länge) erweitern; T010 wird grün
+- [x] T017 [US1] IBAN-Feld im Mandatsformular (`MandateForm.tsx`, ggf. eigene Komponente `IbanField.tsx`) und `fieldMessages.ts` nach contracts/ui.md; T011 wird grün
+- [x] T018 [US1] Hinweis in `MandateDetailPage.tsx`; T012 wird grün
+- [x] T019 [US1] E2E `frontend/e2e/us27-iban-pruefen.spec.ts`: Testwerte aus quickstart.md im Formular; Speichern mit ungültiger IBAN nicht möglich; manipulierte Anfrage mit `BR18…` → 422
 
 **Checkpoint**: US1 vollständig und unabhängig prüfbar. Commit `007: …`.
 
@@ -100,38 +100,38 @@ Bundesbank; VERA hält das Verzeichnis selbst aktuell.
 
 ### Tests für US2: Verzeichnis und Anzeige
 
-- [ ] T020 [P] [US2] `…/test/banking/BankDirectoryParserTest.java`: Satzlänge, ISO-8859-1, nur Merkmal 1, Feldregeln aus data-model.md (bösartige Sätze: `<script>`, Steuerzeichen, BIC falsch, doppelte Bankleitzahl, abgeschnittene Zeile), SHA-256, sortierte und deterministische Ausgabe; muss rot sein
-- [ ] T021 [P] [US2] `…/test/banking/BankDirectoryActivationTest.java` (feste Uhr): ausgelieferte Fassung gilt ohne Sammlung; heruntergeladene Fassung erst ab `validFrom`; bei Gleichstand die heruntergeladene; Wechsel ohne Neustart nach der stündlichen Prüfung; fehlerhafte ausgelieferte Fassung → Start schlägt fehl; `findForIban` nur für DE
-- [ ] T022 [P] [US2] `…/test/banking/BankDirectoryExpiryTest.java` (feste Uhr): vor `validUntil` keine Warnung; danach Warnung `BANK_DIRECTORY_EXPIRED` beim Start und täglich, ohne Inhalte; Anwendung arbeitet weiter (FR-009)
-- [ ] T023 [P] [US2] `…/test/banking/BankDirectoryEndpointIT.java`: Antwort nach contracts/openapi.yaml, gzip, `ETag` = Prüfsumme der Fassung in Gebrauch, 304 bei `If-None-Match`, komprimiert unter 100 KB
-- [ ] T024 [P] [US2] `backend/src/test/java/de/vera/next/security/AuthorizationMatrixIT.java` erweitern: `GET /api/bank-directory` nur Vertrauensperson mit beiden Faktoren; Administrator, Rolle Export, Unangemeldete → 401/403 (FR-012, T-B7)
-- [ ] T025 [P] [US2] `MandateIbanIT` erweitern: Antwort enthält `bankAccount.bank` für deutsche IBAN, `null` für ausländische und unbekannte; `bank` im Eingang → 400; Mandat, Änderungsprotokoll, Liste und Export ohne Bankangaben (FR-008)
-- [ ] T026 [P] [US2] `frontend/src/shared/banking/BankInfo.test.tsx` und `useBankDirectory.test.ts`: Anzeige als Text (Name mit `<b>` wörtlich), Hinweis bei unbekannter Bankleitzahl, keine Anfrage je IBAN, ein Laden je Sitzung, Ladefehler ohne Blockade; Prüfung und Ermittlung über alle Testfälle unter 20 ms je Eingabe gemessen (FR-006, FR-007, FR-012, SC-002)
+- [x] T020 [P] [US2] `…/test/banking/BankDirectoryParserTest.java`: Satzlänge, ISO-8859-1, nur Merkmal 1, Feldregeln aus data-model.md (bösartige Sätze: `<script>`, Steuerzeichen, BIC falsch, doppelte Bankleitzahl, abgeschnittene Zeile), SHA-256, sortierte und deterministische Ausgabe; muss rot sein
+- [x] T021 [P] [US2] `…/test/banking/BankDirectoryActivationTest.java` (feste Uhr): ausgelieferte Fassung gilt ohne Sammlung; heruntergeladene Fassung erst ab `validFrom`; bei Gleichstand die heruntergeladene; Wechsel ohne Neustart nach der stündlichen Prüfung; fehlerhafte ausgelieferte Fassung → Start schlägt fehl; `findForIban` nur für DE
+- [x] T022 [P] [US2] `…/test/banking/BankDirectoryExpiryTest.java` (feste Uhr): vor `validUntil` keine Warnung; danach Warnung `BANK_DIRECTORY_EXPIRED` beim Start und täglich, ohne Inhalte; Anwendung arbeitet weiter (FR-009)
+- [x] T023 [P] [US2] `…/test/banking/BankDirectoryEndpointIT.java`: Antwort nach contracts/openapi.yaml, gzip, `ETag` = Prüfsumme der Fassung in Gebrauch, 304 bei `If-None-Match`, komprimiert unter 100 KB
+- [x] T024 [P] [US2] `backend/src/test/java/de/vera/next/security/AuthorizationMatrixIT.java` erweitern: `GET /api/bank-directory` nur Vertrauensperson mit beiden Faktoren; Administrator, Rolle Export, Unangemeldete → 401/403 (FR-012, T-B7)
+- [x] T025 [P] [US2] `MandateIbanIT` erweitern: Antwort enthält `bankAccount.bank` für deutsche IBAN, `null` für ausländische und unbekannte; `bank` im Eingang → 400; Mandat, Änderungsprotokoll, Liste und Export ohne Bankangaben (FR-008)
+- [x] T026 [P] [US2] `frontend/src/shared/banking/BankInfo.test.tsx` und `useBankDirectory.test.ts`: Anzeige als Text (Name mit `<b>` wörtlich), Hinweis bei unbekannter Bankleitzahl, keine Anfrage je IBAN, ein Laden je Sitzung, Ladefehler ohne Blockade; Prüfung und Ermittlung über alle Testfälle unter 20 ms je Eingabe gemessen (FR-006, FR-007, FR-012, SC-002)
 
 ### Umsetzung für US2: Verzeichnis und Anzeige
 
-- [ ] T027 [US2] `…/banking/internal/BankDirectoryParser.java`; T020 wird grün
-- [ ] T028 [US2] Werkzeug `tools/bank-directory/BankDirectoryExtract.java` (Java-Einzeldatei, nutzt die Regeln des Parsers, `--self-test`); damit die aktuelle Fassung (gültig 07.12.2026–07.03.2027) als `banking/bank-directory.csv` und `.properties` erzeugen; Herkunft im Commit nennen
-- [ ] T029 [US2] `…/banking/BankDirectory.java`, `Bank.java`, `…/banking/internal/BundledBankDirectory.java`, `ActiveBankDirectory.java`; T021 wird grün
-- [ ] T030 [US2] `…/banking/internal/BankDirectoryExpiryCheck.java` (Start und täglich, `Clock`); T022 wird grün
-- [ ] T031 [US2] `…/banking/internal/web/BankDirectoryController.java`; T023 und T024 werden grün
-- [ ] T032 [US2] `…/mandate/internal/web/MandateResponse.java` um `bankAccount.bank` über `BankDirectory`; T025 wird grün
-- [ ] T033 [US2] `frontend/src/shared/banking/` (`bankDirectoryApi.ts`, `useBankDirectory.ts`, `BankInfo.tsx`), Einbau in Formular und `MandateDetailPage.tsx`; T026 wird grün
-- [ ] T034 [US2] E2E `frontend/e2e/us28-bank-anzeigen.spec.ts`: Bankzeile im Formular und in der Detailansicht, Hinweis bei unbekannter Bankleitzahl, Netzwerkaufzeichnung: nur `GET /api/bank-directory`, keine Anfrage mit IBAN oder Bankleitzahl, kein fremder Host (SC-004)
+- [x] T027 [US2] `…/banking/internal/BankDirectoryParser.java`; T020 wird grün
+- [x] T028 [US2] ~~Werkzeug `tools/bank-directory/BankDirectoryExtract.java`~~ entfallen: die Bundesbank-Datei liegt unverändert als `banking/blz.txt` bei (Nutzungsbedingungen, research R4/R10), geprüft durch `ShippedBankDirectoryTest`. Ursprünglich: Werkzeug (Java-Einzeldatei, nutzt die Regeln des Parsers, `--self-test`); damit die aktuelle Fassung (gültig 07.12.2026–07.03.2027) als `banking/bank-directory.csv` und `.properties` erzeugen; Herkunft im Commit nennen
+- [x] T029 [US2] `…/banking/BankDirectory.java`, `Bank.java`, `…/banking/internal/BundledBankDirectory.java`, `ActiveBankDirectory.java`; T021 wird grün
+- [x] T030 [US2] `…/banking/internal/BankDirectoryExpiryCheck.java` (Start und täglich, `Clock`); T022 wird grün
+- [x] T031 [US2] `…/banking/internal/web/BankDirectoryController.java`; T023 und T024 werden grün
+- [x] T032 [US2] `…/mandate/internal/web/MandateResponse.java` um `bankAccount.bank` über `BankDirectory`; T025 wird grün
+- [x] T033 [US2] `frontend/src/shared/banking/` (`bankDirectoryApi.ts`, `useBankDirectory.ts`, `BankInfo.tsx`), Einbau in Formular und `MandateDetailPage.tsx`; T026 wird grün
+- [x] T034 [US2] E2E `frontend/e2e/us28-bank-anzeigen.spec.ts`: Bankzeile im Formular und in der Detailansicht, Hinweis bei unbekannter Bankleitzahl, Netzwerkaufzeichnung: nur `GET /api/bank-directory`, keine Anfrage mit IBAN oder Bankleitzahl, kein fremder Host (SC-004)
 
 ### Tests für US2: automatischer Abruf (FR-013 bis FR-016)
 
-- [ ] T035 [P] [US2] `backend/src/test/java/de/vera/next/audit/DatabaseRoleIT.java` erweitern: `veraApp` darf auf `bank_directory_versions` `find`, `insert`, `remove`, aber kein `update`; `…/test/audit/` für die Ereignistypen `BANK_DIRECTORY_UPDATED`, `BANK_DIRECTORY_REJECTED` mit erlaubten `reason`-Werten; muss rot sein
-- [ ] T036 [P] [US2] `…/test/banking/BankDirectoryDownloadTest.java` gegen einen lokalen Testserver (nie Internet): Link und Gültigkeit aus der Testseite (T001); abgelehnt werden fremder Host, `http:`, Weiterleitung, `user@host`-Adressen, IP-Adressen, Links außerhalb `/resource/blob/`, Linktext ohne Gültigkeit, Seite über 2 MB, Datei über 10 MB, Zeitüberschreitung; Anfrage ohne Cookies, ohne Kennung der Instanz, `User-Agent: VERA`; Konfiguration mit fremdem Präfix → Start schlägt fehl (FR-013, T-B11, T-B12)
-- [ ] T037 [P] [US2] `…/test/banking/BankDirectoryPlausibilityTest.java`: unter 3.000 Einträge, über 5 % Wegfall, Gültigkeit nicht an einem Montag in März/Juni/September/Dezember, vor der Fassung in Gebrauch, Dauer außerhalb 80–100 Tage → jeweils eigener Grund (FR-014)
-- [ ] T038 [P] [US2] `…/test/banking/BankDirectoryDownloadIT.java` (Testcontainers, Testserver, feste Uhr): neue Fassung wird gespeichert, Ereignis `BANK_DIRECTORY_UPDATED` ohne Inhalte; im Voraus veröffentlichte Fassung erst ab `validFrom` in Gebrauch (SC-005); zweiter Lauf und zwei gleichzeitige Läufe übernehmen nur einmal (T-B13); ältere als die vorige Fassung werden entfernt; jede Ablehnung → `BANK_DIRECTORY_REJECTED` mit Grund, bisherige Fassung bleibt; Schalter aus → kein Abruf (FR-015, FR-016)
+- [x] T035 [P] [US2] `backend/src/test/java/de/vera/next/audit/DatabaseRoleIT.java` erweitern: `veraApp` darf auf `bank_directory_versions` `find`, `insert`, `remove`, aber kein `update`; `…/test/audit/` für die Ereignistypen `BANK_DIRECTORY_UPDATED`, `BANK_DIRECTORY_REJECTED` mit erlaubten `reason`-Werten; muss rot sein
+- [x] T036 [P] [US2] `…/test/banking/BankDirectoryDownloadTest.java` gegen einen lokalen Testserver (nie Internet): Link und Gültigkeit aus der Testseite (T001); abgelehnt werden fremder Host, `http:`, Weiterleitung, `user@host`-Adressen, IP-Adressen, Links außerhalb `/resource/blob/`, Linktext ohne Gültigkeit, Seite über 2 MB, Datei über 10 MB, Zeitüberschreitung; Anfrage ohne Cookies, ohne Kennung der Instanz, `User-Agent: VERA`; Konfiguration mit fremdem Präfix → Start schlägt fehl (FR-013, T-B11, T-B12)
+- [x] T037 [P] [US2] `…/test/banking/BankDirectoryPlausibilityTest.java`: unter 3.000 Einträge, über 5 % Wegfall, Gültigkeit nicht an einem Montag in März/Juni/September/Dezember, vor der Fassung in Gebrauch, Dauer außerhalb 80–100 Tage → jeweils eigener Grund (FR-014)
+- [x] T038 [P] [US2] `…/test/banking/BankDirectoryDownloadIT.java` (Testcontainers, Testserver, feste Uhr): neue Fassung wird gespeichert, Ereignis `BANK_DIRECTORY_UPDATED` ohne Inhalte; im Voraus veröffentlichte Fassung erst ab `validFrom` in Gebrauch (SC-005); zweiter Lauf und zwei gleichzeitige Läufe übernehmen nur einmal (T-B13); ältere als die vorige Fassung werden entfernt; jede Ablehnung → `BANK_DIRECTORY_REJECTED` mit Grund, bisherige Fassung bleibt; Schalter aus → kein Abruf (FR-015, FR-016)
 
 ### Umsetzung für US2: automatischer Abruf
 
-- [ ] T039 [US2] `…/audit/SecurityEventType.java` um die zwei Typen; `deploy/mongodb/app-role.js` um `bank_directory_versions`; T035 wird grün
-- [ ] T040 [US2] `…/banking/internal/download/` (`BundesbankPage`, `BoundedDownload` mit `java.net.http.HttpClient`, `Redirect.NEVER`, Grenzen nach research R12); Konfiguration `VERA_BANK_DIRECTORY_DOWNLOAD`, `VERA_BANK_DIRECTORY_PAGE_URL` mit Präfixprüfung beim Start; T036 wird grün
-- [ ] T041 [US2] `…/banking/internal/download/Plausibility.java`; T037 wird grün
-- [ ] T042 [US2] `…/banking/internal/BankDirectoryVersions.java` und `download/BankDirectoryUpdate.java` (täglich 05:30 Uhr Europe/Berlin und nach dem Start bei abgelaufener Fassung); `ActiveBankDirectory` prüft stündlich; T038 wird grün
+- [x] T039 [US2] `…/audit/SecurityEventType.java` um die zwei Typen; `deploy/mongodb/app-role.js` um `bank_directory_versions`; T035 wird grün
+- [x] T040 [US2] `…/banking/internal/download/` (`BundesbankPage`, `BoundedDownload` mit `java.net.http.HttpClient`, `Redirect.NEVER`, Grenzen nach research R12); Konfiguration `VERA_BANK_DIRECTORY_DOWNLOAD`, `VERA_BANK_DIRECTORY_PAGE_URL` mit Präfixprüfung beim Start; T036 wird grün
+- [x] T041 [US2] `…/banking/internal/download/Plausibility.java`; T037 wird grün
+- [x] T042 [US2] `…/banking/internal/BankDirectoryVersions.java` und `download/BankDirectoryUpdate.java` (täglich 05:30 Uhr Europe/Berlin und nach dem Start bei abgelaufener Fassung); `ActiveBankDirectory` prüft stündlich; T038 wird grün
 
 **Checkpoint**: US1 und US2 vollständig. Commit `007: …`.
 
@@ -139,12 +139,12 @@ Bundesbank; VERA hält das Verzeichnis selbst aktuell.
 
 ## Phase 5: Polish & übergreifende Aufgaben
 
-- [ ] T043 [P] `backend/src/test/java/de/vera/next/security/IbanValueLeakIT.java` (oder bestehenden Leck-Test erweitern): abgewiesene IBANs aller Codes erscheinen weder in Antwort noch in Logs (FR-011, T-B9)
-- [ ] T044 [P] Dokumentation: `…/banking/README.md` vervollständigen (Abruf, Schalter, Sammlung, Ereignisse); `…/mandate/README.md` (Prüfung über `banking`); `specs/001-mandatsverwaltung/data-model.md` Zeile `bankAccount.iban` auf 007 verweisen; `specs/001-mandatsverwaltung/contracts/modules.md` um contracts/modules.md
-- [ ] T045 [P] Betrieb: `docs/operations/maintenance.md` Abschnitt „Bankleitzahlenverzeichnis“ (automatischer Abruf, Ereignisse, was bei `PAGE_CHANGED` und `UNREACHABLE` zu tun ist, Schalter, Aktualisierung der ausgelieferten Fassung je Release); `docs/operations/security-inventory.md` (ausgehende Verbindung `www.bundesbank.de:443`, Endpunkt, Sammlung); `docs/release-notes.md` (Netzwerkfreigabe, genauere IBAN-Prüfung, Hinweis zu bestehenden ausländischen IBANs, Bankanzeige)
-- [ ] T046 [P] Restrisiko R-20 (nicht signierte Datei, plan.md §Restrisiken) in `docs/risk-acceptance.md` mit Status „vorgelegt“
-- [ ] T047 [P] ASVS-Nachweise in `specs/007-iban-pruefung/asvs-level2.md` Abschnitt B mit den tatsächlichen Tests ergänzen; ADR 0013 auf „Angenommen“
-- [ ] T048 Ausdrückliche Sicherheitsprüfung (Constitution: Eingabeprüfung, neuer Endpunkt, ausgehende Verbindung, Fremddaten) gegen plan.md §Threat Model; Ergebnis in `specs/007-iban-pruefung/security-review.md`
+- [x] T043 [P] `backend/src/test/java/de/vera/next/security/IbanValueLeakIT.java` (oder bestehenden Leck-Test erweitern): abgewiesene IBANs aller Codes erscheinen weder in Antwort noch in Logs (FR-011, T-B9)
+- [x] T044 [P] Dokumentation: `…/banking/README.md` vervollständigen (Abruf, Schalter, Sammlung, Ereignisse); `…/mandate/README.md` (Prüfung über `banking`); `specs/001-mandatsverwaltung/data-model.md` Zeile `bankAccount.iban` auf 007 verweisen; `specs/001-mandatsverwaltung/contracts/modules.md` um contracts/modules.md
+- [x] T045 [P] Betrieb: `docs/operations/maintenance.md` Abschnitt „Bankleitzahlenverzeichnis“ (automatischer Abruf, Ereignisse, was bei `PAGE_CHANGED` und `UNREACHABLE` zu tun ist, Schalter, Aktualisierung der ausgelieferten Fassung je Release); `docs/operations/security-inventory.md` (ausgehende Verbindung `www.bundesbank.de:443`, Endpunkt, Sammlung); `docs/release-notes.md` (Netzwerkfreigabe, genauere IBAN-Prüfung, Hinweis zu bestehenden ausländischen IBANs, Bankanzeige)
+- [x] T046 [P] Restrisiko R-20 (nicht signierte Datei, plan.md §Restrisiken) in `docs/risk-acceptance.md` mit Status „vorgelegt“
+- [x] T047 [P] ASVS-Nachweise in `specs/007-iban-pruefung/asvs-level2.md` Abschnitt B mit den tatsächlichen Tests ergänzen; ADR 0013 auf „Angenommen“
+- [x] T048 Ausdrückliche Sicherheitsprüfung (Constitution: Eingabeprüfung, neuer Endpunkt, ausgehende Verbindung, Fremddaten) gegen plan.md §Threat Model; Ergebnis in `specs/007-iban-pruefung/security-review.md`
 - [ ] T049 `./gradlew -p backend check`, `npm --prefix frontend run check`, `npm --prefix frontend run e2e` und die manuelle Prüfung aus quickstart.md; SC-001 bis SC-005 prüfen
 
 ---

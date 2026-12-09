@@ -136,6 +136,7 @@ mitzupflegen (Constitution V).
 | Browser | Anwendung (HTTPS) | Oberfläche und API | TLS, HSTS, CSP, CSRF-Token, SameSite=Strict |
 | Anwendung | MongoDB | Daten | TLS, X.509 (Produktivbetrieb) |
 | Anwendung | `api.pwnedpasswords.com` | Prüfung kompromittierter Passwörter | TLS, k-Anonymität, keine Weiterleitungen |
+| Anwendung | `www.bundesbank.de:443` (007) | täglicher Abruf des Bankleitzahlenverzeichnisses (öffentliche Daten; es werden keine Daten aus VERA gesendet) | nur GET, TLS mit JVM-Vertrauensbasis, nur Ursprung `https://www.bundesbank.de`, keine Weiterleitungen, Größen- und Zeitgrenzen, Satzregeln und Plausibilität, abschaltbar (`VERA_BANK_DIRECTORY_DOWNLOAD=false`); Restrisiko R-20 |
 | Anwendung | Secret-Dienst | Schlüsselsatz beim Start | Plattform |
 | Wartungswerkzeug | MongoDB | Wartung | eigene Rolle und eigenes Zertifikat |
 | Anwendung | Log-System | Protokolle | Plattform (FR-061) |

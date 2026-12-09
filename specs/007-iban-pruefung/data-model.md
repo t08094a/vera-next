@@ -31,27 +31,31 @@ Vor der Prüfung: nur das Frontend entfernt Leerräume und schreibt groß (001 R
 
 Pflicht und Zusammenhang mit der Einzugsermächtigung bleiben wie 001 FR-070.
 
-## Bankeintrag (`banking/bank-directory.csv`)
+## Bankeintrag (aus der Textdatei der Bundesbank, `BankDirectoryParser`)
 
-Eine Kopfzeile `bankCode;name;place;bic`, danach ein Satz je Bankleitzahl, sortiert nach
-`bankCode`.
+Die Datei hat feste Satzlänge (168 Zeichen, erweiterte Datei 174), ISO-8859-1. Jede Abweichung
+verwirft die ganze Datei; Meldungen nennen nur die Zeilennummer.
 
-| Feld | Quelle (Bankleitzahlendatei) | Regel |
-|------|------------------------------|-------|
-| `bankCode` | Feld 1 Bankleitzahl | genau 8 Ziffern, eindeutig |
-| `name` | Feld 6 Kurzbezeichnung | 1–27 Zeichen, ohne Steuerzeichen, ohne `<`, `>`, `;` |
-| `place` | Feld 5 Ort | 1–35 Zeichen, Regeln wie `name` |
-| `bic` | Feld 8 BIC | leer oder ISO 9362: 4 Buchstaben, 2 Buchstaben, 2 Zeichen, optional 3 Zeichen |
+| Feld | Quelle (Bankleitzahlendatei, Stellen) | Regel |
+|------|---------------------------------------|-------|
+| `bankCode` | Bankleitzahl, 1–8 | genau 8 Ziffern, eindeutig unter den Hauptsätzen |
+| `name` | Kurzbezeichnung, 108–134 | 1–27 Zeichen: lateinische Buchstaben, Ziffern, Leerzeichen, `. , : ! ? - / & ( ) ' + * # % _ @ ° §`; also ohne Steuerzeichen, `<`, `>`, `;`, `=`, `"`, `\` |
+| `place` | Ort, 73–107 | 1–35 Zeichen, Regeln wie `name` |
+| `bic` | BIC, 140–150 | leer oder ISO 9362: 6 Buchstaben, 2 Zeichen, optional 3 Zeichen |
 
-Übernommen werden nur Sätze mit Feld 2 (Merkmal) = `1`.
+Übernommen werden nur Sätze mit Merkmal (Stelle 9) = `1`; Sätze mit `2` (Filialen) werden
+übersprungen, jedes andere Merkmal verwirft die Datei.
 
-## Ausgelieferte Fassung (`banking/bank-directory.properties`)
+## Ausgelieferte Fassung (`banking/blz.txt`, `banking/blz.properties`)
 
-| Schlüssel | Regel |
-|-----------|-------|
+`blz.txt` ist die Textdatei der Bundesbank, Byte für Byte unverändert (`.gitattributes`: `-text`).
+
+| Schlüssel in `blz.properties` | Regel |
+|-------------------------------|-------|
 | `validFrom` | ISO-Datum, Beginn der Gültigkeit laut Bundesbank |
-| `validUntil` | ISO-Datum, letzter Gültigkeitstag |
-| `sourceSha256` | SHA-256 der Quelldatei, 64 Hex-Zeichen |
+| `validUntil` | ISO-Datum, letzter Gültigkeitstag, nicht vor `validFrom` |
+
+Quelle (Adresse) und SHA-256 stehen als Kommentar in `blz.properties`.
 
 ## Sammlung `bank_directory_versions` (neu, Modul `banking`)
 
@@ -63,7 +67,7 @@ Ein Dokument je heruntergeladener Fassung (research R4, R9).
 | `validFrom`, `validUntil` | Datum | aus dem Linktext der Bundesbank-Seite; Plausibilität nach R12 |
 | `sourceUrl` | Zeichenkette | Adresse der Datei, Präfix `https://www.bundesbank.de/resource/blob/` |
 | `downloadedAt` | Zeitpunkt | Zeitpunkt der Übernahme (`Clock`) |
-| `banks` | Liste von Bankeinträgen | wie `bank-directory.csv`, sortiert, Bankleitzahl eindeutig |
+| `banks` | Liste von Bankeinträgen (`bankCode`, `name`, `place`, `bic`) | sortiert, Bankleitzahl eindeutig; beim Lesen erneut nach den Feldregeln geprüft |
 | `bankCount` | Zahl | Länge von `banks` |
 
 Aufbewahrung: aktuelle und vorige Fassung; ältere entfernt der Abruf. Keine personenbezogenen
@@ -79,16 +83,20 @@ Sammlung, bei Gleichstand die heruntergeladene.
 
 | Typ | Angaben | Anlass |
 |-----|---------|--------|
-| `BANK_DIRECTORY_UPDATED` | `validFrom`, `bankCount`, Prüfsumme | neue Fassung übernommen |
-| `BANK_DIRECTORY_REJECTED` | `reason` ∈ `UNREACHABLE`, `PAGE_CHANGED`, `TOO_LARGE`, `INVALID_RECORD`, `IMPLAUSIBLE` | Fassung nicht übernommen |
+| `BANK_DIRECTORY_UPDATED` | `actor` = `SYSTEM`, `count` (Banken), `from`, `to` (Gültigkeit, `YYYYMMDD`), `sha256` | neue Fassung übernommen |
+| `BANK_DIRECTORY_REJECTED` | `actor` = `SYSTEM`, `reason` ∈ `UNREACHABLE`, `PAGE_CHANGED`, `TOO_LARGE`, `INVALID_FILE`, `TOO_FEW_BANKS`, `TOO_MANY_REMOVED`, `UNUSUAL_VALIDITY_START`, `UNUSUAL_VALIDITY_LENGTH`, `OLDER_THAN_IN_USE` | Fassung nicht übernommen |
 
 Kein Inhalt aus dem Verzeichnis, keine Adresse mit Parametern. Die Warnung
 `BANK_DIRECTORY_EXPIRED` steht nur im Betriebsprotokoll.
 
-## Antwort: `Mandate.bankAccount.bank`
+## Antwort: `Mandate.bank`
 
 | Feld | Typ | Herkunft |
 |------|-----|----------|
-| `bank` | `{ name, place, bic }` oder `null` | bei jeder Antwort aus `BankDirectory` ermittelt; `null` bei ausländischer IBAN oder unbekannter Bankleitzahl |
+| `bank` | `{ name, place, bic }` oder `null` | bei jeder Antwort aus `BankDirectory` ermittelt; `null` ohne Konto, bei ausländischer IBAN oder unbekannter Bankleitzahl |
+
+`bank` steht auf oberster Ebene des Mandats und nicht in `content.bankAccount`, weil `content`
+die Form der Eingabe hat und unbekannte Felder im Eingang abgewiesen werden (Umsetzung
+2026-12-09).
 
 Nicht gespeichert, nicht im Änderungsprotokoll, nicht in Liste und Export (FR-008).

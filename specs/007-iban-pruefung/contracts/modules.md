@@ -8,10 +8,10 @@ Neu ist das Modul `banking` (research R3).
 |-------|-------------|----------|--------------------|
 | `banking` (neu) | `shared`, `audit` | Länderregeln, IBAN-Prüfung, Bankleitzahlenverzeichnis mit täglichem Abruf, Endpunkt `/api/bank-directory` | `bank_directory_versions`; Ressourcen `iban/`, `banking/` |
 | `audit` | wie bisher | neue Ereignistypen `BANK_DIRECTORY_UPDATED`, `BANK_DIRECTORY_REJECTED` | – |
-| `mandate` | bisher + `banking` | Eingabeprüfung über `IbanRules`; Antwort mit `bankAccount.bank` über `BankDirectory`; `IbanValidator` entfällt | – |
+| `mandate` | bisher + `banking` | Eingabeprüfung über `IbanRules`; Antwort mit `bank` über `BankDirectory`; `IbanValidator` entfällt | – |
 
-`banking` kennt kein anderes Fachmodul. Einziger HTTP-Client der Anwendung ist der Abruf in
-`banking.internal.download` (research R12).
+`banking` kennt kein anderes Fachmodul. Neben der Passwortprüfung (001 FR-054) ist der Abruf in
+`banking.internal.download` der einzige HTTP-Client der Anwendung (research R12).
 
 ## `banking` (veröffentlicht)
 
@@ -27,7 +27,7 @@ BankDirectory
 Bank(String bankCode, String name, String place, @Nullable String bic)
 ```
 
-Alles Übrige (Tabellen, Lader, Ablaufprüfung, Controller) ist `internal`.
+Alles Übrige (Tabellen, Parser, Ablaufprüfung, Abruf, Controller) ist `internal`.
 
 ## Architekturtests
 
