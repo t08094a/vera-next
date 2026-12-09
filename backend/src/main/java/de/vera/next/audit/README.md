@@ -25,3 +25,14 @@ Aufbewahrung (004 data-model.md).
 einschließlich Lesezugriffen. Entfernen darf nur die Rolle `veraRetention`.
 
 **Tests zusätzlich**: `ChangeLogRetentionIT`, `SecurityEventTtlIT`.
+
+## Ergänzung Feature 005
+
+**Veröffentlicht zusätzlich**: `ChangeLogExport` (`entries`) mit `ChangeLogEntryValues`, nur für
+das Modul `mandate`: Einträge eines Mandats bis zu einem Zeitpunkt, mit dem übergebenen
+Datenschlüssel entschlüsselt; Einträge ohne Werte sind gekennzeichnet. Neue Ereignistypen
+`EXPORT_CREATED`, `EXPORT_DOWNLOADED`, `EXPORT_FAILED`, `EXPORT_REJECTED`,
+`ROLE_CHANGE_REJECTED` und Detailschlüssel `historyCount`, `from`, `to`, `sha256` (nur
+SHA-256 in Hexadezimal).
+
+**Tests zusätzlich**: `ChangeLogExportIT`, `SecurityEventLogIT`.

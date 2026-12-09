@@ -53,6 +53,24 @@ npm --prefix frontend run e2e -- e2e/us21* e2e/us22* e2e/us23*
    eingeschränktes Mandat fehlt in der Liste der Vertrauensperson, ist im Export aber enthalten.
 9. **Wiederherstellung**: `RetentionApplication restored` → `/api/exports` antwortet 503.
 
+## Abdeckung je Schritt
+
+| Schritt | Abdeckender Test |
+|---------|------------------|
+| 1 Rolle vergeben | `RoleManagementIT.exportRole`, `RoleManagementIT.ownAccountOnlyExport`, `AccountsPage.test.tsx`, E2E `us22-rolle-export.spec.ts` |
+| 2 Ohne Rolle | `AuthorizationMatrixIT`, `ExportRoleRevocationIT` |
+| 3 Export für die Finanzbehörde | `ExportContentIT`, `ExportRequestIT`, `ExportEventsIT`, `EncryptedArchiveTest`, `ExportFormatContractTest`, E2E `us21-export.spec.ts` |
+| 4 Umfang | `MandateExportIT.trustedPersonScope`, `MandateExportIT.periodScope`, `ExportEventsIT.period` |
+| 5 Verlauf | `MandateExportIT.history`, `ChangeLogExportIT`, `ExportContentIT.contentAndChecksums` |
+| 6 Vollexport | `FullExportIT`, `MandateExportIT.full`, `ExportPage.test.tsx`, E2E `us23-vollexport.spec.ts` |
+| 7 Ablauf | `ExportCleanupIT.expiry`, `ExportAccessIT.sameAnswer` |
+| 8 Einschränkung | `RestrictedExportIT`, `MandateExportIT.inclusionsAndExclusions` |
+| 9 Wiederherstellung | `RestoreIT.exportsBlocked`, `ExportCleanupIT.restart` |
+
+Lokaler Stack für die E2E-Tests: zusätzlich
+`VERA_SEED_EXTRA_EXPORTERS="$(seq -f 'e2eexport.%02g' 1 5 | paste -sd,)"` und
+`VERA_EXPORT_FULL_ENABLED=true`.
+
 ## Sicherheitsprüfungen
 
 - `AuthorizationMatrixIT`: `/api/exports/**` nur mit Rolle `EXPORT` und beiden Faktoren.

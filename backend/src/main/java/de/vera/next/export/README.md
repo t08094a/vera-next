@@ -1,0 +1,33 @@
+# Modul `export`
+
+Export der Mandatsdaten an die Finanzbehörde und Vollexport für einen Systemwechsel (Feature 005;
+ADR 0011; specs/005-export-finanzbehoerde).
+
+**Nutzt**: `mandate.MandateExport` (Mandate und Verlauf, bereits entschlüsselt und nach Art
+gefiltert), `identity.AccountDirectory` (Vertrauenspersonen, Benutzerkennungen),
+`identity.RecentReauthentication`, `audit.SecurityEventLog`, `shared.UsageLimiter`. Kennt weder
+Schlüssel noch Feldklassen; hängt nicht von `protection` ab.
+
+**Eigene Daten**: Sammlung `exports` (Aufträge ohne Inhalte und Passwort, TTL auf `removeAt`,
+eindeutiger Teilindex auf `status = RUNNING`) und das Exportverzeichnis `vera.export.directory`
+(nicht gesichert).
+
+**Pakete**:
+
+- `internal`: `ExportController` (`/api/exports/**`), `ExportService` (Prüfungen, Auftrag,
+  Passwort, Download), `ExportJob` (Hintergrundthread, Prüfwert, Ereignisse), `ExportWriter`
+  (`export.json` als Datenstrom, `schema.json`, `LIESMICH.txt`), `ExportFormat` (Feldtabelle und
+  Schema), `EncryptedArchive` (zip4j, AES-256), `ExportStore` (Pfade nur aus der UUID),
+  `ExportCleanup` (alle 15 Minuten, beim Start), `ExportPasswords`, `ExportEvents`,
+  `ExportIndexes`. Alle Beans nur in der Webanwendung.
+
+**Regeln**: erneute Anmeldung, ein laufender Export je Instanz, 10 je Person und Tag; Status und
+Download nur für die auslösende Person, sonst gleich 404; Datei 24 Stunden abrufbar, beim
+Neustart gelöscht; Passwort nie gespeichert oder protokolliert; Vollexport nur mit
+`vera.export.full-enabled` und Zweckbestätigung.
+
+**Tests**: `ExportModuleTest`, `ExportIndexesIT`, `EncryptedArchiveTest`, `ExportPasswordsTest`,
+`ExportFormatContractTest`, `ExportRequestIT`, `ExportContentIT`, `ExportAccessIT`,
+`ExportCleanupIT`, `ExportFailureIT`, `ExportEventsIT`, `ExportMarkerLeakIT`, `ExportCsrfIT`,
+`FullExportIT`, `RestrictedExportIT`, `ExportRoleRevocationIT`; Leistung:
+`ExportPerformanceTest`.
