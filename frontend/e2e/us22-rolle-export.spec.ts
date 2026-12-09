@@ -28,6 +28,7 @@ test('US5-1 bis US5-3: Rolle Export vergeben, sehen, entziehen; auch am eigenen 
   const person = await personPage(browser, 'e2e.81');
   await loggedInAs(page, 'e2eadmin.15', 'Freigaben');
   await page.getByRole('link', { name: /Konten und Rollen/ }).click();
+  await expect(page.getByRole('heading', { name: 'Konten und Rollen', level: 1 })).toBeVisible();
   await renewOnPage(page);
 
   await switchExport(page, 'e2e.81');
@@ -44,6 +45,7 @@ test('US5-1 bis US5-3: Rolle Export vergeben, sehen, entziehen; auch am eigenen 
 
   // The renewed login of the first change is still valid (5 minutes).
   await page.goto('/verwaltung/konten');
+  await expect(page.getByRole('heading', { name: 'Konten und Rollen', level: 1 })).toBeVisible();
   await switchExport(page, 'e2e.81');
   await person.goto('/export');
   await expect(person.getByRole('heading', { name: 'Meine Mandate' })).toBeVisible();

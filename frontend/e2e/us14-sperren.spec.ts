@@ -17,10 +17,11 @@ test('US1: Sperren nach erneuter Anmeldung, Sitzung endet, Anmeldung nennt die S
   await page.getByRole('link', { name: 'Konten und Rollen' }).click();
   await expect(page.getByRole('heading', { name: 'Konten und Rollen', level: 1 })).toBeVisible();
 
-  // Scenario 4: the own account offers no action.
+  // Scenario 4: the own account offers no lock or reset.
   const own = page.getByRole('row', { name: /e2eadmin\.08/ });
   await expect(own.getByText('eigenes Konto')).toBeVisible();
-  await expect(own.getByRole('button')).toHaveCount(0);
+  // Only the role „Export“ can be switched on the own account (005 FR-018).
+  await expect(own.getByRole('button')).toHaveText(['Rollen ändern']);
 
   // Scenario 6: without a renewed login nothing can be locked.
   const row = page.getByRole('row', { name: /e2e\.66/ });

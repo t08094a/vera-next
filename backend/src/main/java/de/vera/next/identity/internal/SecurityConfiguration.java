@@ -76,6 +76,7 @@ class SecurityConfiguration {
     "/freigabe-ausstehend",
     "/verwaltung",
     "/verwaltung/**",
+    "/export",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/**"
   };
