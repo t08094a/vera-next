@@ -928,6 +928,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank-directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ganzes Bankleitzahlenverzeichnis in Gebrauch (007 FR-006, FR-012)
+         * @description Für die Ermittlung der Bank im Browser; die IBAN oder Bankleitzahl wird nie an den Server
+         *     gesendet. Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. ETag = SHA-256 der Fassung in
+         *     Gebrauch, Cache-Control "private, no-cache"; mit Accept-Encoding gzip komprimiert.
+         */
+        get: operations["getBankDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/organisation": {
         parameters: {
             query?: never;
@@ -1302,6 +1324,11 @@ export interface components {
             /** @description Pflicht genau bei directDebit = true, sonst unzulässig (FR-070) */
             bankAccount?: {
                 accountHolder: components["schemas"]["ShortText"];
+                /**
+                 * @description IBAN eines SEPA-Landes, vollständig geprüft (007 data-model: Prüfung). Fehlercodes:
+                 *     INVALID_CHARACTERS, COUNTRY_NOT_ALLOWED, INVALID_LENGTH, INVALID_STRUCTURE,
+                 *     INVALID_CHECKSUM. Antworten enthalten den Wert nie.
+                 */
                 iban: string;
             } | null;
             /** Format: date */
@@ -1351,6 +1378,23 @@ export interface components {
             content: components["schemas"]["MandateInput"];
             totalSumNew: components["schemas"]["TotalAmount"];
             totalSumPrevious: components["schemas"]["TotalAmount"];
+            /** @description Bank der deutschen IBAN aus dem Verzeichnis in Gebrauch, je Antwort ermittelt und nie gespeichert (007 FR-008); null ohne IBAN, bei ausländischer IBAN oder unbekannter Bankleitzahl */
+            bank?: components["schemas"]["Bank"] | null;
+        };
+        Bank: {
+            name: string;
+            place: string;
+            bic: string | null;
+        };
+        BankDirectory: {
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string;
+            /** @description Schlüssel ist die Bankleitzahl (8 Ziffern) */
+            banks: {
+                [key: string]: components["schemas"]["Bank"];
+            };
         };
         MandateSummary: {
             id: components["schemas"]["RandomId"];
@@ -3447,6 +3491,38 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    getBankDirectory: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verzeichnis */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankDirectory"];
+                };
+            };
+            /** @description Unverändert seit dem ETag aus If-None-Match */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getAdminOrganisation: {

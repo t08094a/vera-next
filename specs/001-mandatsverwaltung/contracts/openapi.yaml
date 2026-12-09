@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.7.0
+  version: 1.8.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -41,6 +41,8 @@ tags:
     description: Export für die Finanzbehörde und Vollexport (005), nur Rolle EXPORT mit beiden Faktoren
   - name: organisation
     description: Organisation der Instanz (006); öffentliche Angaben ohne Anmeldung, Verwaltung nur Rolle ADMINISTRATOR
+  - name: banking
+    description: Bankleitzahlenverzeichnis der Bundesbank (007) für die Bankanzeige zur IBAN
 
 paths:
   /api/auth/session:
@@ -1174,6 +1176,30 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/PublicOrganisation" } } }
         "204": { description: Noch keine Organisation angelegt }
 
+  /api/bank-directory:
+    get:
+      tags: [banking]
+      operationId: getBankDirectory
+      summary: Ganzes Bankleitzahlenverzeichnis in Gebrauch (007 FR-006, FR-012)
+      description: |
+        Für die Ermittlung der Bank im Browser; die IBAN oder Bankleitzahl wird nie an den Server
+        gesendet. Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. ETag = SHA-256 der Fassung in
+        Gebrauch, Cache-Control "private, no-cache"; mit Accept-Encoding gzip komprimiert.
+      parameters:
+        - in: header
+          name: If-None-Match
+          required: false
+          schema: { type: string, maxLength: 70 }
+      responses:
+        "200":
+          description: Verzeichnis
+          headers:
+            ETag: { schema: { type: string } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankDirectory" } } }
+        "304": { description: Unverändert seit dem ETag aus If-None-Match }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/admin/organisation:
     get:
       tags: [organisation]
@@ -1762,7 +1788,13 @@ components:
           required: [accountHolder, iban]
           properties:
             accountHolder: { $ref: "#/components/schemas/ShortText" }
-            iban: { type: string, pattern: "^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$" }
+            iban:
+              type: string
+              pattern: "^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$"
+              description: |
+                IBAN eines SEPA-Landes, vollständig geprüft (007 data-model: Prüfung). Fehlercodes:
+                INVALID_CHARACTERS, COUNTRY_NOT_ALLOWED, INVALID_LENGTH, INVALID_STRUCTURE,
+                INVALID_CHECKSUM. Antworten enthalten den Wert nie.
         validFrom: { type: string, format: date }
         memberSince: { type: [string, "null"], format: date }
         documentsHandedOverOn:
@@ -1813,6 +1845,33 @@ components:
         content: { $ref: "#/components/schemas/MandateInput" }
         totalSumNew: { $ref: "#/components/schemas/TotalAmount" }
         totalSumPrevious: { $ref: "#/components/schemas/TotalAmount" }
+        bank:
+          description: Bank der deutschen IBAN aus dem Verzeichnis in Gebrauch, je Antwort ermittelt und nie gespeichert (007 FR-008); null ohne IBAN, bei ausländischer IBAN oder unbekannter Bankleitzahl
+          oneOf:
+            - { $ref: "#/components/schemas/Bank" }
+            - { type: "null" }
+
+    Bank:
+      type: object
+      additionalProperties: false
+      required: [name, place, bic]
+      properties:
+        name: { type: string, maxLength: 27 }
+        place: { type: string, maxLength: 35 }
+        bic: { type: [string, "null"], pattern: "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$" }
+
+    BankDirectory:
+      type: object
+      additionalProperties: false
+      required: [validFrom, validUntil, banks]
+      properties:
+        validFrom: { type: string, format: date }
+        validUntil: { type: string, format: date }
+        banks:
+          type: object
+          description: Schlüssel ist die Bankleitzahl (8 Ziffern)
+          propertyNames: { pattern: "^[0-9]{8}$" }
+          additionalProperties: { $ref: "#/components/schemas/Bank" }
 
     MandateSummary:
       type: object
