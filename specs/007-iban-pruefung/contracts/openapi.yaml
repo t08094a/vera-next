@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: VERA next – IBAN-Prüfung und Bankverzeichnis (Ergänzung zu 001 bis 006)
+  version: 1.8.0-draft
+  description: |
+    Ergänzt die Verträge aus 001 bis 006; bei der Umsetzung wird die Datei in
+    specs/001-mandatsverwaltung/contracts/openapi.yaml zusammengeführt (dann 1.8.0).
+    Es gelten die allgemeinen Regeln aus 001. /api/** verlangt die Rolle VERTRAUENSPERSON.
+servers:
+  - url: /
+tags:
+  - name: banking
+    description: Bankleitzahlenverzeichnis (007 US2)
+
+paths:
+  /api/bank-directory:
+    get:
+      tags: [banking]
+      summary: Ganzer Auszug des Bankleitzahlenverzeichnisses (FR-006, FR-012)
+      description: |
+        Für die lokale Ermittlung der Bank im Formular. Keine Parameter; die Bankleitzahl wird
+        nie an den Server gesendet. Antwort komprimiert, ETag = sourceSha256,
+        Cache-Control "private, no-cache".
+      parameters:
+        - in: header
+          name: If-None-Match
+          required: false
+          schema: { type: string, maxLength: 70 }
+      responses:
+        "200":
+          description: Verzeichnis
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BankDirectory" }
+        "304": { description: Unverändert }
+        "401": { description: Nicht angemeldet }
+        "403": { description: Keine Vertrauensperson }
+
+components:
+  schemas:
+    Bank:
+      type: object
+      additionalProperties: false
+      required: [name, place, bic]
+      properties:
+        name: { type: string, maxLength: 27 }
+        place: { type: string, maxLength: 35 }
+        bic: { type: [string, "null"], pattern: "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$" }
+    BankDirectory:
+      type: object
+      additionalProperties: false
+      required: [validFrom, validUntil, banks]
+      properties:
+        validFrom: { type: string, format: date }
+        validUntil: { type: string, format: date }
+        banks:
+          type: object
+          description: Schlüssel ist die Bankleitzahl (8 Ziffern)
+          propertyNames: { pattern: "^[0-9]{8}$" }
+          additionalProperties: { $ref: "#/components/schemas/Bank" }
+    # Änderung an 001 Mandate.bankAccount (nur Antwort):
+    MandateBankAccount:
+      type: [object, "null"]
+      additionalProperties: false
+      required: [accountHolder, iban, bank]
+      properties:
+        accountHolder: { type: string }
+        iban: { type: string }
+        bank:
+          description: Aus dem Verzeichnis ermittelt, nicht gespeichert (FR-008); null bei ausländischer IBAN oder unbekannter Bankleitzahl
+          oneOf:
+            - { $ref: "#/components/schemas/Bank" }
+            - { type: "null" }
+    # Änderung an 001 MandateInput.bankAccount.iban:
+    MandateInputIban:
+      type: string
+      description: |
+        Vollständige Prüfung serverseitig (data-model, Prüfung). Fehlercodes für
+        bankAccount.iban: INVALID_CHARACTERS, COUNTRY_NOT_ALLOWED, INVALID_LENGTH,
+        INVALID_STRUCTURE, INVALID_CHECKSUM (ersetzt FORMAT). Antworten ohne Eingabewert.
