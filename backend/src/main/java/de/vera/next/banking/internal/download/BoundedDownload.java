@@ -30,6 +30,9 @@ public final class BoundedDownload {
   /** User agent of every request; names neither instance nor version. */
   static final String USER_AGENT = "VERA";
 
+  /** The only accepted status. */
+  private static final int OK = 200;
+
   /** Time to connect. */
   private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
 
@@ -59,8 +62,8 @@ public final class BoundedDownload {
    * @param timeout time for the whole transfer
    * @return the bytes
    * @throws DownloadRejectedException with {@code PAGE_CHANGED} for a foreign address, {@code
-   *     TOO_LARGE} above the limit, {@code UNREACHABLE} for errors, other status than 200, redirects
-   *     and timeouts
+   *     TOO_LARGE} above the limit, {@code UNREACHABLE} for errors, other status than 200,
+   *     redirects and timeouts
    */
   public byte[] fetch(URI address, int limit, Duration timeout) {
     if (!Origins.sameOrigin(address, origin)) {
@@ -104,7 +107,7 @@ public final class BoundedDownload {
    * @return the subscriber
    */
   private static BodySubscriber<byte[]> subscriber(HttpResponse.ResponseInfo info, int limit) {
-    if (info.statusCode() != 200) {
+    if (info.statusCode() != OK) {
       return new LimitedBody(limit, new DownloadRejectedException(RejectionReason.UNREACHABLE));
     }
     OptionalLong length = info.headers().firstValueAsLong("Content-Length");

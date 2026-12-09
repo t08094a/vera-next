@@ -26,6 +26,7 @@ class BankDirectoryActivationTest {
   private final BankDirectoryVersions versions = mock(BankDirectoryVersions.class);
   private TestClock clock;
 
+  /** Prepares each test. */
   @BeforeEach
   void setUp() {
     clock = TestClock.atBerlinTime(LocalDateTime.of(2026, 12, 9, 12, 0));
@@ -48,6 +49,7 @@ class BankDirectoryActivationTest {
         Map.of("37040044", new Bank("37040044", name, "Köln", "COBADEFFXXX")));
   }
 
+  /** Ohne gespeicherte Fassung gilt die ausgelieferte. */
   @Test
   @DisplayName("ohne gespeicherte Fassung gilt die ausgelieferte")
   void usesBundledWithoutDownloads() {
@@ -60,6 +62,7 @@ class BankDirectoryActivationTest {
         .contains("Commerzbank Köln");
   }
 
+  /** FindForIban nur für deutsche IBAN, unbekannte Bankleitzahl leer. */
   @Test
   @DisplayName("findForIban nur für deutsche IBAN, unbekannte Bankleitzahl leer")
   void looksUpOnlyGermanIbans() {
@@ -67,9 +70,12 @@ class BankDirectoryActivationTest {
 
     assertThat(directory.findForIban("AT611904300234573201")).isEmpty();
     assertThat(directory.findForIban("DE97990000000123456789")).isEmpty();
-    assertThat(directory.findForIban("DE02120300000000202051")).map(Bank::bic).contains("BYLADEM1001");
+    assertThat(directory.findForIban("DE02120300000000202051"))
+        .map(Bank::bic)
+        .contains("BYLADEM1001");
   }
 
+  /** Im Voraus veröffentlichte Fassung erst ab ihrem ersten Tag, ohne Neustart. */
   @Test
   @DisplayName("im Voraus veröffentlichte Fassung erst ab ihrem ersten Tag, ohne Neustart")
   void switchesOnFirstDay() {
@@ -85,6 +91,7 @@ class BankDirectoryActivationTest {
     assertThat(directory.findByBankCode("37040044")).map(Bank::name).contains("Neu Köln");
   }
 
+  /** Bei gleichem Beginn gewinnt die heruntergeladene Fassung. */
   @Test
   @DisplayName("bei gleichem Beginn gewinnt die heruntergeladene Fassung")
   void downloadedWinsOnTie() {
@@ -95,6 +102,7 @@ class BankDirectoryActivationTest {
     assertThat(directory.current().origin()).isEqualTo(Origin.DOWNLOADED);
   }
 
+  /** Datenbankfehler behält die Fassung in Gebrauch. */
   @Test
   @DisplayName("Datenbankfehler behält die Fassung in Gebrauch")
   void keepsVersionOnDatabaseError() {
@@ -104,13 +112,15 @@ class BankDirectoryActivationTest {
     assertThat(directory.refresh().origin()).isEqualTo(Origin.BUNDLED);
   }
 
+  /** Fehlende oder fehlerhafte ausgelieferte Fassung verhindert den Start. */
   @Test
   @DisplayName("fehlende oder fehlerhafte ausgelieferte Fassung verhindert den Start")
   void failsWithoutBundled() {
     BankingProperties missing =
         new BankingProperties(false, URI.create("https://www.bundesbank.de/x"), "banking/none");
     BankingProperties broken =
-        new BankingProperties(false, URI.create("https://www.bundesbank.de/x"), "banking/broken-blz");
+        new BankingProperties(
+            false, URI.create("https://www.bundesbank.de/x"), "banking/broken-blz");
 
     assertThatThrownBy(() -> new ActiveBankDirectory(missing, versions, clock))
         .isInstanceOf(IllegalStateException.class);

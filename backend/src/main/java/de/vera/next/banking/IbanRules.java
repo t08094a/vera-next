@@ -10,8 +10,8 @@ import java.util.Set;
  *
  * <p>Assumes an IBAN without white space in upper case; normalising is left to the form (001
  * research R10), so lower case and spaces are refused here. The rules come from one table, {@code
- * iban/sepa-countries.json}, from which the rules of the form are generated (research R2).
- * Results never contain the IBAN, so they can be reported and logged safely (FR-011).
+ * iban/sepa-countries.json}, from which the rules of the form are generated (research R2). Results
+ * never contain the IBAN, so they can be reported and logged safely (FR-011).
  */
 public final class IbanRules {
 
@@ -26,6 +26,12 @@ public final class IbanRules {
 
   /** Modulus of ISO 13616. */
   private static final int MODULUS = 97;
+
+  /** Shift for appending one decimal digit. */
+  private static final int ONE_DIGIT = 10;
+
+  /** Shift for appending a letter, which counts as two decimal digits. */
+  private static final int TWO_DIGITS = 100;
 
   /** Remainder of a valid IBAN. */
   private static final int VALID_REMAINDER = 1;
@@ -135,7 +141,7 @@ public final class IbanRules {
     for (int i = 0; i < rearranged.length(); i++) {
       char c = rearranged.charAt(i);
       int value = isDigit(c) ? c - '0' : c - 'A' + LETTER_OFFSET;
-      int factor = value >= LETTER_OFFSET ? 100 : 10;
+      int factor = value >= LETTER_OFFSET ? TWO_DIGITS : ONE_DIGIT;
       remainder = (remainder * factor + value) % MODULUS;
     }
     return remainder;

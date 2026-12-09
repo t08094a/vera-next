@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Rules for the bank sort code file (007 T020, research R4, data-model: Bankeintrag). */
 class BankDirectoryParserTest {
 
+  /** Liest Hauptsätze mit Name, Ort, BIC; Filialsätze werden übersprungen. */
   @Test
   @DisplayName("liest Hauptsätze mit Name, Ort, BIC; Filialsätze werden übersprungen")
   void readsMainRecords() {
@@ -35,6 +36,7 @@ class BankDirectoryParserTest {
     assertThat(parsed.checksum()).matches("[0-9a-f]{64}");
   }
 
+  /** Prüfsumme ist SHA-256 der Bytes und deterministisch. */
   @Test
   @DisplayName("Prüfsumme ist SHA-256 der Bytes und deterministisch")
   void checksumIsDeterministic() {
@@ -45,6 +47,7 @@ class BankDirectoryParserTest {
         .isEqualTo(BankDirectoryParser.sha256(content));
   }
 
+  /** Umlaute werden als ISO-8859-1 gelesen. */
   @Test
   @DisplayName("Umlaute werden als ISO-8859-1 gelesen")
   void readsLatin1() {
@@ -55,6 +58,7 @@ class BankDirectoryParserTest {
     assertThat(parsed.banks().get("70150000").place()).isEqualTo("München");
   }
 
+  /** Erweiterte Datei mit 174 Zeichen je Satz wird gelesen. */
   @Test
   @DisplayName("erweiterte Datei mit 174 Zeichen je Satz wird gelesen")
   void readsExtendedFile() {
@@ -63,6 +67,11 @@ class BankDirectoryParserTest {
     assertThat(BankDirectoryParser.parse(file(List.of(extended))).banks()).hasSize(1);
   }
 
+  /**
+   * Name mit unerlaubten Zeichen verwirft die ganze Datei, ohne Wert in der Meldung.
+   *
+   * @param name the name
+   */
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -85,40 +94,36 @@ class BankDirectoryParserTest {
         .hasMessage("invalid name in line 2");
   }
 
+  /** Falsche BIC, doppelte Bankleitzahl, falsches Merkmal und kurze Zeile werden abgelehnt. */
   @Test
-  @DisplayName("falsche BIC, doppelte Bankleitzahl, falsches Merkmal und kurze Zeile werden abgelehnt")
+  @DisplayName(
+      "falsche BIC, doppelte Bankleitzahl, falsches Merkmal und kurze Zeile werden abgelehnt")
   void rejectsBrokenRecords() {
     String good = record("12030000", '1', "DKB Berlin", "Berlin", "");
-    assertThatThrownBy(
-            () ->
-                BankDirectoryParser.parse(
-                    file(List.of(record("12030000", '1', "DKB Berlin", "Berlin", "xx")))))
+    assertThatThrownBy(() ->
+            BankDirectoryParser.parse(
+                file(List.of(record("12030000", '1', "DKB Berlin", "Berlin", "xx")))))
         .hasMessage("invalid BIC in line 1");
     assertThatThrownBy(() -> BankDirectoryParser.parse(file(List.of(good, good))))
         .hasMessage("bank code listed twice in line 2");
-    assertThatThrownBy(
-            () ->
-                BankDirectoryParser.parse(
-                    file(List.of(record("12030000", '3', "DKB Berlin", "Berlin", "")))))
+    assertThatThrownBy(() ->
+            BankDirectoryParser.parse(
+                file(List.of(record("12030000", '3', "DKB Berlin", "Berlin", "")))))
         .hasMessage("invalid feature in line 1");
     assertThatThrownBy(() -> BankDirectoryParser.parse(file(List.of(good.substring(0, 160)))))
         .hasMessage("wrong record length in line 1");
-    assertThatThrownBy(
-            () ->
-                BankDirectoryParser.parse(
-                    file(List.of(record("1203000A", '1', "DKB Berlin", "Berlin", "")))))
+    assertThatThrownBy(() ->
+            BankDirectoryParser.parse(
+                file(List.of(record("1203000A", '1', "DKB Berlin", "Berlin", "")))))
         .hasMessage("invalid bank code in line 1");
   }
 
+  /** Leere Datei oder nur Filialen wird abgelehnt. */
   @Test
   @DisplayName("leere Datei oder nur Filialen wird abgelehnt")
   void rejectsEmpty() {
-    assertThatThrownBy(() -> BankDirectoryParser.parse(new byte[0]))
-        .hasMessage("no bank listed");
-    assertThatThrownBy(
-            () ->
-                BankDirectoryParser.parse(
-                    "".getBytes(StandardCharsets.ISO_8859_1)))
+    assertThatThrownBy(() -> BankDirectoryParser.parse(new byte[0])).hasMessage("no bank listed");
+    assertThatThrownBy(() -> BankDirectoryParser.parse("".getBytes(StandardCharsets.ISO_8859_1)))
         .isInstanceOf(InvalidDirectoryException.class);
   }
 }

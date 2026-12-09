@@ -72,8 +72,7 @@ public final class TestRecords {
     records.add(record("70150000", '1', "Stadtspk München", "München", "SSKMDEMMXXX"));
     records.add(record("76026000", '1', "norisbank Berlin", "Berlin", ""));
     for (int i = 0; i < further; i++) {
-      records.add(
-          record(Integer.toString(20_000_000 + i), '1', "Testbank " + i, "Teststadt", ""));
+      records.add(record(Integer.toString(20_000_000 + i), '1', "Testbank " + i, "Teststadt", ""));
     }
     return file(records);
   }

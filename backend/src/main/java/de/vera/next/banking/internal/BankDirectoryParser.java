@@ -36,6 +36,30 @@ public final class BankDirectoryParser {
   /** Length of a record of the extended file with IBAN rule. */
   private static final int EXTENDED_RECORD_LENGTH = 174;
 
+  /** End of the bank code (positions 1–8), exclusive, counted from 0. */
+  private static final int BANK_CODE_END = 8;
+
+  /** Index of the feature (position 9). */
+  private static final int FEATURE = 8;
+
+  /** Start of the place (position 73), counted from 0. */
+  private static final int PLACE_START = 72;
+
+  /** End of the place (position 107), exclusive. */
+  private static final int PLACE_END = 107;
+
+  /** Start of the short name (position 108), counted from 0. */
+  private static final int NAME_START = 107;
+
+  /** End of the short name (position 134), exclusive. */
+  private static final int NAME_END = 134;
+
+  /** Start of the BIC (position 140), counted from 0. */
+  private static final int BIC_START = 139;
+
+  /** End of the BIC (position 150), exclusive. */
+  private static final int BIC_END = 150;
+
   /** Bank code: 8 digits. */
   private static final Pattern BANK_CODE = Pattern.compile("[0-9]{8}");
 
@@ -107,23 +131,23 @@ public final class BankDirectoryParser {
     if (line.length() != RECORD_LENGTH && line.length() != EXTENDED_RECORD_LENGTH) {
       throw new InvalidDirectoryException("wrong record length in line " + number);
     }
-    String bankCode = line.substring(0, 8);
+    String bankCode = line.substring(0, BANK_CODE_END);
     if (!BANK_CODE.matcher(bankCode).matches()) {
       throw new InvalidDirectoryException("invalid bank code in line " + number);
     }
-    char feature = line.charAt(8);
+    char feature = line.charAt(FEATURE);
     if (feature == BRANCH_RECORD) {
       return null;
     }
     if (feature != MAIN_RECORD) {
       throw new InvalidDirectoryException("invalid feature in line " + number);
     }
-    String bic = line.substring(139, 150).strip();
+    String bic = line.substring(BIC_START, BIC_END).strip();
     try {
       return bank(
           bankCode,
-          line.substring(107, 134).strip(),
-          line.substring(72, 107).strip(),
+          line.substring(NAME_START, NAME_END).strip(),
+          line.substring(PLACE_START, PLACE_END).strip(),
           bic.isEmpty() ? null : bic);
     } catch (InvalidDirectoryException e) {
       throw new InvalidDirectoryException(e.getMessage() + " in line " + number, e);
