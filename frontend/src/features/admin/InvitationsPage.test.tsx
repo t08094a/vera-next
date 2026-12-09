@@ -161,4 +161,35 @@ describe('InvitationsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Erneut anmelden' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Neuen Code erzeugen' })).toBeDisabled();
   });
+
+  it('sperrt das Erzeugen ohne Organisation und verweist auf ihre Anlage (006 FR-004)', async () => {
+    stubServer({
+      ...server('2099-01-01T00:00:00Z'),
+      'GET /api/organisation': { status: 204 },
+    });
+
+    await renderPage(<InvitationsPage />, 'Einladungscodes', true);
+
+    expect(await screen.findByRole('link', { name: 'Organisation anlegen' })).toHaveAttribute(
+      'href',
+      '/verwaltung/organisation',
+    );
+    expect(screen.getByRole('button', { name: 'Neuen Code erzeugen' })).toBeDisabled();
+  });
+
+  it('zeigt den Hinweis, wenn der Server ORGANISATION_MISSING meldet', async () => {
+    stubServer({
+      ...server('2099-01-01T00:00:00Z'),
+      'POST /api/admin/invitations': {
+        status: 409,
+        body: { status: 409, code: 'ORGANISATION_MISSING' },
+      },
+    });
+
+    await renderPage(<InvitationsPage />, 'Einladungscodes');
+    await userEvent.type(screen.getByLabelText('Vermerk zur vorgesehenen Person'), 'Bezirk Süd');
+    await userEvent.click(screen.getByRole('button', { name: 'Neuen Code erzeugen' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Zuerst die Organisation anlegen');
+  });
 });

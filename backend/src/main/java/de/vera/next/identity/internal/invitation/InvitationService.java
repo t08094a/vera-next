@@ -1,6 +1,8 @@
 package de.vera.next.identity.internal.invitation;
 
+import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.identity.InvitationPrerequisite;
 import de.vera.next.identity.internal.Account;
 import de.vera.next.identity.internal.AccountRepository;
 import de.vera.next.identity.internal.IdentityProblems;
@@ -20,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -33,7 +36,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * call these operations (research R7); creating a code additionally needs a renewed login of at
  * most 5 minutes, because it creates access (FR-001). The note was validated at the module boundary
  * (data-model.md: Validierungsregeln {@code note}). The value of a code leaves the server only in
- * the answer to its creation and is never stored or recorded (FR-003, FR-021).
+ * the answer to its creation and is never stored or recorded (FR-003, FR-021). No code is created
+ * before the organisation of the instance exists (006 FR-004, research R8).
  */
 @Service
 public class InvitationService {
@@ -44,12 +48,16 @@ public class InvitationService {
   /** Largest number of open invitation codes (FR-007). */
   static final int MAX_OPEN = 20;
 
+  /** Conflict code and event reason without organisation (006 FR-004). */
+  static final String ORGANISATION_MISSING = "ORGANISATION_MISSING";
+
   private final InvitationRepository invitations;
   private final InvitationCodes codes;
   private final UsageLimiter limiter;
   private final AccountRepository accounts;
   private final SecurityEvents events;
   private final TransactionTemplate transactions;
+  private final InvitationPrerequisite prerequisite;
   private final Clock clock;
 
   /**
@@ -61,6 +69,7 @@ public class InvitationService {
    * @param accounts the accounts, for user names of administrators
    * @param events security events
    * @param transactionManager transactions of MongoDB
+   * @param prerequisite whether the organisation exists; absent only in module tests of identity
    * @param clock time source
    */
   InvitationService(
@@ -70,6 +79,7 @@ public class InvitationService {
       AccountRepository accounts,
       SecurityEvents events,
       PlatformTransactionManager transactionManager,
+      ObjectProvider<InvitationPrerequisite> prerequisite,
       Clock clock) {
     this.invitations = invitations;
     this.codes = codes;
@@ -77,6 +87,7 @@ public class InvitationService {
     this.accounts = accounts;
     this.events = events;
     this.transactions = new TransactionTemplate(transactionManager);
+    this.prerequisite = prerequisite.getIfAvailable(() -> () -> true);
     this.clock = clock;
   }
 
@@ -85,10 +96,20 @@ public class InvitationService {
    *
    * @param note the validated note of the administrator
    * @param request the request
-   * @return 201 with the code, 403 without renewed login, 409 with 20 open codes; 429 is thrown by
-   *     the limiter
+   * @return 201 with the code, 403 without renewed login, 409 without organisation or with 20 open
+   *     codes; 429 is thrown by the limiter
    */
   public ResponseEntity<Map<String, Object>> create(String note, HttpServletRequest request) {
+    if (!prerequisite.organisationPresent()) {
+      events.attempt(
+          SecurityEventType.ACCESS_DENIED,
+          CurrentUser.id(),
+          List.of(),
+          Map.of(SecurityEvent.DETAIL_REASON, ORGANISATION_MISSING),
+          null,
+          request);
+      throw new StateConflictException(ORGANISATION_MISSING);
+    }
     Instant now = clock.instant();
     if (!Reauthentication.valid(request, now)) {
       return IdentityProblems.answer(HttpStatus.FORBIDDEN, "REAUTHENTICATION_REQUIRED");

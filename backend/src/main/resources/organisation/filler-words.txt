@@ -1,0 +1,15 @@
+# Words of the organisation name that do not become context words for passwords (006 FR-015,
+# research R7): too common to protect a password, but would refuse many good ones. One word per line,
+# lower case, compared after splitting the name into words of at least 4 letters. Legal-form words
+# such as "versicherungsverein" stay context words, because attackers try them first.
+eine
+einer
+eines
+fuer
+für
+gegen
+ueber
+über
+unter
+oder
+sowie

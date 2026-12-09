@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.5.0
+  version: 1.6.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -39,6 +39,8 @@ tags:
   - name: mandates
   - name: export
     description: Export für die Finanzbehörde und Vollexport (005), nur Rolle EXPORT mit beiden Faktoren
+  - name: organisation
+    description: Organisation der Instanz (006); öffentliche Angaben ohne Anmeldung, Verwaltung nur Rolle ADMINISTRATOR
 
 paths:
   /api/auth/session:
@@ -571,7 +573,7 @@ paths:
           description: REAUTHENTICATION_REQUIRED (erneute Anmeldung ≤ 5 min, FR-001) oder fehlende Rolle
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "409":
-          description: TOO_MANY_OPEN_INVITATIONS (20 offen)
+          description: TOO_MANY_OPEN_INVITATIONS (20 offen) oder ORGANISATION_MISSING (noch keine Organisation angelegt, 006 FR-004)
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
         "429":
@@ -1159,6 +1161,91 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
+  /api/organisation:
+    get:
+      tags: [organisation]
+      operationId: getOrganisation
+      summary: Öffentliche Angaben der Organisation, ohne Anmeldung (006 FR-008, FR-009)
+      description: "Antwortet mit Cache-Control no-cache, damit Änderungen beim nächsten Seitenaufruf gelten (FR-014)."
+      security: []
+      responses:
+        "200":
+          description: Name, Kurzname und Kontakt für Fragen zum Zugang; nichts sonst
+          content: { application/json: { schema: { $ref: "#/components/schemas/PublicOrganisation" } } }
+        "204": { description: Noch keine Organisation angelegt }
+
+  /api/admin/organisation:
+    get:
+      tags: [organisation]
+      operationId: getAdminOrganisation
+      summary: Organisation mit Version und letzter Änderung (006 US3)
+      responses:
+        "200":
+          description: Angaben, Version, Anlage und letzte Änderung
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminOrganisation" } } }
+        "204": { description: Noch keine Organisation angelegt }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [organisation]
+      operationId: createOrganisation
+      summary: Organisation anlegen (erneute Anmeldung ≤ 5 min; 006 FR-001 bis FR-007, FR-011, FR-013)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrganisationInput" } } }
+      responses:
+        "201":
+          description: Angelegt; Verlaufseintrag und Sicherheitsereignis ORGANISATION_CREATED geschrieben
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminOrganisation" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: ORGANISATION_EXISTS
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [organisation]
+      operationId: changeOrganisation
+      summary: Angaben ändern (erneute Anmeldung ≤ 5 min; 006 FR-011 bis FR-014)
+      description: Ohne Unterschied zum gespeicherten Stand bleibt alles unverändert, ohne Verlauf und Ereignis.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrganisationChange" } } }
+      responses:
+        "200":
+          description: Geändert; Verlaufseintrag und Sicherheitsereignis ORGANISATION_CHANGED geschrieben
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminOrganisation" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/organisation/history:
+    get:
+      tags: [organisation]
+      operationId: getOrganisationHistory
+      summary: Änderungsverlauf mit alten und neuen Werten, neueste zuerst (006 FR-013)
+      responses:
+        "200":
+          description: Höchstens 100 Einträge; Einträge entfallen nach 731 Tagen (FR-016)
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 100
+                items: { $ref: "#/components/schemas/OrganisationHistoryEntry" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/exports:
     get:
       tags: [export]
@@ -1340,6 +1427,73 @@ components:
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
 
   schemas:
+    AccessContact:
+      description: Kontakt für Fragen zum Zugang (006 FR-005); mindestens eins aus email und phone
+      type: object
+      additionalProperties: false
+      required: [label]
+      properties:
+        label: { type: string, minLength: 2, maxLength: 80 }
+        email: { type: string, maxLength: 254 }
+        phone: { type: string, pattern: "^\\+?[0-9 ()/-]{5,30}$" }
+    OrganisationInput:
+      description: Angaben bei der Anlage (006 research R5); Positivliste, NFC
+      type: object
+      additionalProperties: false
+      required: [name, shortName, accessContact]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 150 }
+        shortName: { type: string, minLength: 2, maxLength: 30 }
+        accessContact: { $ref: "#/components/schemas/AccessContact" }
+    OrganisationChange:
+      description: Angaben bei einer Änderung mit dem gelesenen Versionsstand (006 FR-012)
+      type: object
+      additionalProperties: false
+      required: [name, shortName, accessContact, version]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 150 }
+        shortName: { type: string, minLength: 2, maxLength: 30 }
+        accessContact: { $ref: "#/components/schemas/AccessContact" }
+        version: { type: integer, format: int64, minimum: 0 }
+    PublicOrganisation:
+      description: Öffentliche Angaben der Organisation (006 FR-009)
+      type: object
+      required: [name, shortName, accessContact]
+      properties:
+        name: { type: string }
+        shortName: { type: string }
+        accessContact: { $ref: "#/components/schemas/AccessContact" }
+    AdminOrganisation:
+      description: Angaben für Administratoren mit Version und letzter Änderung (006 US3)
+      type: object
+      required: [name, shortName, accessContact, version, createdAt, lastChangedAt, lastChangedBy]
+      properties:
+        name: { type: string }
+        shortName: { type: string }
+        accessContact: { $ref: "#/components/schemas/AccessContact" }
+        version: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string, description: Benutzerkennung }
+    OrganisationHistoryEntry:
+      description: Eintrag des Änderungsverlaufs (006 data-model.md)
+      type: object
+      required: [occurredAt, userName, action, changes]
+      properties:
+        occurredAt: { type: string, format: date-time }
+        userName: { type: string, description: Benutzerkennung }
+        action: { type: string, enum: [CREATED, CHANGED] }
+        changes:
+          type: array
+          items:
+            type: object
+            required: [field]
+            properties:
+              field:
+                type: string
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE]
+              before: { type: [string, "null"] }
+              after: { type: [string, "null"] }
     AuthState:
       description: Aktueller Anmeldeschritt, Rollen, Fristen und Hinweis nach Entsperrung (001, 002, 003)
       type: object

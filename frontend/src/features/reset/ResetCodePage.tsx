@@ -8,6 +8,7 @@
 import { useId, useState, type SyntheticEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useSession } from '../../app/SessionContext';
+import { OrganisationIntro } from '../../shared/ui/OrganisationText';
 import { PrivacyNotice } from '../registration/PrivacyNotice';
 import { tooManyAttempts } from '../registration/RegistrationCodePage';
 import { redeemResetCode } from './resetApi';
@@ -67,6 +68,7 @@ export function ResetCodePage(): React.JSX.Element {
   return (
     <section>
       <h1>Zugang zurücksetzen</h1>
+      <OrganisationIntro />
       <p>
         Mit dem Rücksetzcode Ihres Administrators richten Sie Passwort, Passkey und Ersatzcodes neu
         ein. Ihre Mandate bleiben erhalten.

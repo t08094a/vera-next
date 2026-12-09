@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
+import { OrganisationProvider } from '../app/OrganisationContext';
 import { SessionProvider } from '../app/SessionContext';
 
 /** A stubbed answer of the server. */
@@ -56,11 +57,19 @@ export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubR
  *
  * @param page the page
  * @param heading the heading that shows the page is rendered
+ * @param withOrganisation whether the page also gets the organisation context, which loads
+ *     `GET /api/organisation` (006)
  */
-export async function renderPage(page: ReactElement, heading: string): Promise<void> {
+export async function renderPage(
+  page: ReactElement,
+  heading: string,
+  withOrganisation = false,
+): Promise<void> {
   render(
     <MemoryRouter>
-      <SessionProvider>{page}</SessionProvider>
+      <SessionProvider>
+        {withOrganisation ? <OrganisationProvider>{page}</OrganisationProvider> : page}
+      </SessionProvider>
     </MemoryRouter>,
   );
   await screen.findByRole('heading', { name: heading });

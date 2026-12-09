@@ -29,6 +29,7 @@ class FrontendRoutes {
     "/konto-anlegen/passwort",
     "/konto-anlegen/passkey",
     "/freigabe-ausstehend",
+    "/verwaltung/organisation",
     "/verwaltung/einladungen",
     "/verwaltung/freigaben",
     "/verwaltung/konten",

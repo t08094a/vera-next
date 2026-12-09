@@ -178,6 +178,9 @@ class SecurityConfiguration {
             requests
                 .requestMatchers(HttpMethod.GET, "/api/auth/session")
                 .permitAll()
+                // 006 FR-008, FR-009: name and access contact of the organisation for everybody.
+                .requestMatchers(HttpMethod.GET, "/api/organisation")
+                .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/registration/invitation")

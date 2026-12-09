@@ -9,6 +9,7 @@
 import { Navigate, type RouteObject } from 'react-router';
 import type { ReactNode } from 'react';
 import { AccountsPage } from '../features/admin/AccountsPage';
+import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { ExportPage } from '../features/export/ExportPage';
 import { ApprovalsPage } from '../features/admin/ApprovalsPage';
@@ -183,6 +184,7 @@ const PAGES: readonly PageRoute[] = [
     title: 'Zugang verwalten',
     page: AccountPage,
   },
+  { path: '/verwaltung/organisation', ...ADMIN, title: 'Organisation', page: OrganisationPage },
   {
     path: '/verwaltung/einladungen',
     ...ADMIN,

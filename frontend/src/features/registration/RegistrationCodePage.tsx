@@ -9,6 +9,7 @@ import { useId, useState, type SyntheticEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem } from '../../shared/api/client';
+import { OrganisationIntro } from '../../shared/ui/OrganisationText';
 import { PrivacyNotice } from './PrivacyNotice';
 import { redeemInvitation } from './registrationApi';
 
@@ -88,6 +89,7 @@ export function RegistrationCodePage(): React.JSX.Element {
   return (
     <section>
       <h1>Konto mit Einladungscode anlegen</h1>
+      <OrganisationIntro />
       <PrivacyNotice />
       <form method="post" autoComplete="off" onSubmit={(event) => void submit(event)}>
         {message !== undefined && <p role="alert">{message}</p>}

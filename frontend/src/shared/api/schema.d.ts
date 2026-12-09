@@ -908,6 +908,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Öffentliche Angaben der Organisation, ohne Anmeldung (006 FR-008, FR-009)
+         * @description Antwortet mit Cache-Control no-cache, damit Änderungen beim nächsten Seitenaufruf gelten (FR-014).
+         */
+        get: operations["getOrganisation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organisation mit Version und letzter Änderung (006 US3) */
+        get: operations["getAdminOrganisation"];
+        /**
+         * Angaben ändern (erneute Anmeldung ≤ 5 min; 006 FR-011 bis FR-014)
+         * @description Ohne Unterschied zum gespeicherten Stand bleibt alles unverändert, ohne Verlauf und Ereignis.
+         */
+        put: operations["changeOrganisation"];
+        /** Organisation anlegen (erneute Anmeldung ≤ 5 min; 006 FR-001 bis FR-007, FR-011, FR-013) */
+        post: operations["createOrganisation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Änderungsverlauf mit alten und neuen Werten, neueste zuerst (006 FR-013) */
+        get: operations["getOrganisationHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports": {
         parameters: {
             query?: never;
@@ -1009,6 +1068,61 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Kontakt für Fragen zum Zugang (006 FR-005); mindestens eins aus email und phone */
+        AccessContact: {
+            label: string;
+            email?: string;
+            phone?: string;
+        };
+        /** @description Angaben bei der Anlage (006 research R5); Positivliste, NFC */
+        OrganisationInput: {
+            name: string;
+            shortName: string;
+            accessContact: components["schemas"]["AccessContact"];
+        };
+        /** @description Angaben bei einer Änderung mit dem gelesenen Versionsstand (006 FR-012) */
+        OrganisationChange: {
+            name: string;
+            shortName: string;
+            accessContact: components["schemas"]["AccessContact"];
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Öffentliche Angaben der Organisation (006 FR-009) */
+        PublicOrganisation: {
+            name: string;
+            shortName: string;
+            accessContact: components["schemas"]["AccessContact"];
+        };
+        /** @description Angaben für Administratoren mit Version und letzter Änderung (006 US3) */
+        AdminOrganisation: {
+            name: string;
+            shortName: string;
+            accessContact: components["schemas"]["AccessContact"];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastChangedAt: string;
+            /** @description Benutzerkennung */
+            lastChangedBy: string;
+        };
+        /** @description Eintrag des Änderungsverlaufs (006 data-model.md) */
+        OrganisationHistoryEntry: {
+            /** Format: date-time */
+            occurredAt: string;
+            /** @description Benutzerkennung */
+            userName: string;
+            /** @enum {string} */
+            action: "CREATED" | "CHANGED";
+            changes: {
+                /** @enum {string} */
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE";
+                before?: string | null;
+                after?: string | null;
+            }[];
+        };
         /** @description Aktueller Anmeldeschritt, Rollen, Fristen und Hinweis nach Entsperrung (001, 002, 003) */
         AuthState: {
             /** @enum {string} */
@@ -2275,7 +2389,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description TOO_MANY_OPEN_INVITATIONS (20 offen) */
+            /** @description TOO_MANY_OPEN_INVITATIONS (20 offen) oder ORGANISATION_MISSING (noch keine Organisation angelegt, 006 FR-004) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3282,6 +3396,175 @@ export interface operations {
             422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getOrganisation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Name, Kurzname und Kontakt für Fragen zum Zugang; nichts sonst */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicOrganisation"];
+                };
+            };
+            /** @description Noch keine Organisation angelegt */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAdminOrganisation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Angaben, Version, Anlage und letzte Änderung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganisation"];
+                };
+            };
+            /** @description Noch keine Organisation angelegt */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeOrganisation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationChange"];
+            };
+        };
+        responses: {
+            /** @description Geändert; Verlaufseintrag und Sicherheitsereignis ORGANISATION_CHANGED geschrieben */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganisation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    createOrganisation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationInput"];
+            };
+        };
+        responses: {
+            /** @description Angelegt; Verlaufseintrag und Sicherheitsereignis ORGANISATION_CREATED geschrieben */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganisation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ORGANISATION_EXISTS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getOrganisationHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Höchstens 100 Einträge; Einträge entfallen nach 731 Tagen (FR-016) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationHistoryEntry"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listExports: {

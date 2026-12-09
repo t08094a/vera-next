@@ -409,6 +409,29 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/admin/retention/restore/confirmation",
               null,
               ADMINS),
+          new Operation("getOrganisation", HttpMethod.GET, "/api/organisation", null, null),
+          new Operation(
+              "getAdminOrganisation", HttpMethod.GET, "/api/admin/organisation", null, ADMINS),
+          new Operation(
+              "createOrganisation",
+              HttpMethod.POST,
+              "/api/admin/organisation",
+              "{\"name\":\"Matrixverein\",\"shortName\":\"Matrix\","
+                  + "\"accessContact\":{\"label\":\"Büro\",\"email\":\"a@example.org\"}}",
+              ADMINS),
+          new Operation(
+              "changeOrganisation",
+              HttpMethod.PUT,
+              "/api/admin/organisation",
+              "{\"name\":\"Matrixverein\",\"shortName\":\"Matrix\",\"version\":0,"
+                  + "\"accessContact\":{\"label\":\"Büro\",\"email\":\"a@example.org\"}}",
+              ADMINS),
+          new Operation(
+              "getOrganisationHistory",
+              HttpMethod.GET,
+              "/api/admin/organisation/history",
+              null,
+              ADMINS),
           new Operation("listExports", HttpMethod.GET, "/api/exports", null, EXPORTERS),
           new Operation(
               "requestExport",

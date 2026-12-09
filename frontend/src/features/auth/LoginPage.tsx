@@ -8,6 +8,7 @@ import { Link } from 'react-router';
 import { useState, type SyntheticEvent } from 'react';
 import { apiRequest } from '../../shared/api/client';
 import { useSession } from '../../app/SessionContext';
+import { OrganisationIntro } from '../../shared/ui/OrganisationText';
 import { LOGIN_FAILED, loginRefusal } from './messages';
 
 /**
@@ -46,6 +47,7 @@ export function LoginPage(): React.JSX.Element {
   return (
     <form method="post" onSubmit={(event) => void submit(event)}>
       <h1>Anmelden</h1>
+      <OrganisationIntro />
       {refusalText !== undefined && (
         <p role="alert">
           {refusalText}

@@ -1,0 +1,116 @@
+package de.vera.next.organisation.internal;
+
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+
+import de.vera.next.organisation.AccessContact;
+import de.vera.next.organisation.OrganisationDirectory;
+import de.vera.next.organisation.PublicOrganisation;
+import java.util.Date;
+import java.util.Optional;
+import org.bson.Document;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.stereotype.Component;
+
+/**
+ * Reads the organisation document (006 data-model.md: organisation). Every call reads the database,
+ * so that a change applies at the next page view (FR-014) and no cache can disagree between
+ * instances; it is one document read by its ID.
+ */
+@Component
+public class OrganisationStore implements OrganisationDirectory {
+
+  private final MongoTemplate mongo;
+
+  /**
+   * Creates the store.
+   *
+   * @param mongo database access
+   */
+  OrganisationStore(MongoTemplate mongo) {
+    this.mongo = mongo;
+  }
+
+  /**
+   * Returns the public details.
+   *
+   * @return the details, or empty without organisation
+   */
+  @Override
+  public Optional<PublicOrganisation> current() {
+    return stored().map(StoredOrganisation::details);
+  }
+
+  /**
+   * Tells whether the organisation exists.
+   *
+   * @return {@code true} if created
+   */
+  boolean present() {
+    return mongo.exists(
+        Query.query(where("_id").is(OrganisationCollections.ID)),
+        OrganisationCollections.ORGANISATION);
+  }
+
+  /**
+   * Reads the whole stored organisation.
+   *
+   * @return the organisation, or empty without organisation
+   */
+  public Optional<StoredOrganisation> stored() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.ID, Document.class, OrganisationCollections.ORGANISATION);
+    return Optional.ofNullable(document).map(OrganisationStore::fromDocument);
+  }
+
+  /**
+   * Maps the stored document.
+   *
+   * @param document the document
+   * @return the organisation
+   */
+  static StoredOrganisation fromDocument(Document document) {
+    Document contact = document.get("accessContact", Document.class);
+    return new StoredOrganisation(
+        new PublicOrganisation(
+            document.getString("name"),
+            document.getString("shortName"),
+            new AccessContact(
+                contact.getString("label"),
+                optional(contact, "email"),
+                optional(contact, "phone"))),
+        document.get("version", Number.class).longValue(),
+        document.getDate("createdAt"),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
+   * Reads an optional string.
+   *
+   * @param document the document
+   * @param key the key
+   * @return the value, or {@code null}
+   */
+  private static @Nullable String optional(Document document, String key) {
+    return document.getString(key);
+  }
+
+  /**
+   * The organisation with the details only administrators see (FR-009).
+   *
+   * @param details public details
+   * @param version version for changes (FR-012)
+   * @param createdAt time of creation
+   * @param lastChangedAt time of the last change, or of creation
+   * @param lastChangedByName user name of the administrator of the last change
+   */
+  public record StoredOrganisation(
+      PublicOrganisation details,
+      long version,
+      Date createdAt,
+      Date lastChangedAt,
+      String lastChangedByName) {}
+}

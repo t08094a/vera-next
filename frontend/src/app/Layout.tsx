@@ -1,11 +1,12 @@
 /**
- * Frame of every page: title, navigation by roles, after login "Abmelden" and the one-time notice
+ * Frame of every page: title with the short name of the organisation (006 US2), navigation by roles, after login "Abmelden" and the one-time notice
  * after an unlock (contracts/ui.md: Routen; 002 contracts/ui.md: Routen; 003 FR-009).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import { acknowledgeNotice } from '../features/auth/accountApi';
 import { formatDateTime } from '../shared/format/date';
+import { applicationTitle, useOrganisation } from './OrganisationContext';
 import { hasRole } from './Router';
 import { useSession } from './SessionContext';
 
@@ -19,6 +20,12 @@ export function Layout(): React.JSX.Element {
   const [acknowledging, setAcknowledging] = useState(false);
   const notice = state?.step === 'AUTHENTICATED' ? state.notice : undefined;
   const loggedIn = state !== undefined && state.step !== 'ANONYMOUS';
+  const { organisation } = useOrganisation();
+  const title = applicationTitle(organisation);
+
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
 
   /** Acknowledges the notice of an unlock; it is not shown again (003 FR-009). */
   async function acknowledge(): Promise<void> {
@@ -41,7 +48,7 @@ export function Layout(): React.JSX.Element {
   return (
     <>
       <header className="app-header">
-        <span className="app-title">VERA next</span>
+        <span className="app-title">{title}</span>
         {state !== undefined &&
           (state.step === 'AUTHENTICATED' || state.step === 'AWAITING_APPROVAL') && (
             <nav aria-label="Hauptmenü">

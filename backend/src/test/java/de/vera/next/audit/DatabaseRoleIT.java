@@ -160,6 +160,27 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> exports.deleteOne(new Document("_id", "x-1")));
   }
 
+  /** 006: the organisation is never removed; its history is append-only (research R11). */
+  @Test
+  @DisplayName("006: Organisation anlegen und ändern ja, entfernen nein; Verlauf nur anhängen")
+  void applicationOnOrganisation() {
+    MongoCollection<Document> organisation = database.getCollection("organisation");
+    seedAsAdministrator("organisation_history", new Document("_id", "h-0"));
+    MongoCollection<Document> history = database.getCollection("organisation_history");
+    history.insertOne(new Document("_id", "h-1").append("action", "CREATED"));
+    assertThat(history.find(new Document("_id", "h-1")).first()).isNotNull();
+    assertUnauthorized(() ->
+        history.updateOne(
+            new Document("_id", "h-1"), new Document("$set", new Document("action", "X"))));
+    assertUnauthorized(() -> history.deleteOne(new Document("_id", "h-1")));
+
+    organisation.updateOne(
+        new Document("_id", "organisation"), new Document("$inc", new Document("version", 1L)));
+    assertUnauthorized(() -> organisation.deleteOne(new Document("_id", "organisation")));
+    assertUnauthorized(organisation::drop);
+    assertThat(organisation.countDocuments()).isEqualTo(1);
+  }
+
   /** 004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten. */
   @Test
   @DisplayName("004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten")

@@ -153,7 +153,8 @@ public final class MongoTestSupport {
   /**
    * Removes all documents of the application database, including append-only collections, so each
    * test starts from an empty database. Collections and their indexes stay, as in production, where
-   * the application creates indexes once at start.
+   * the application creates indexes once at start. Afterwards the database holds only the test
+   * organisation ({@link #testOrganisation()}), as every instance in operation does.
    */
   public static void resetDatabase() {
     try (MongoClient client = openAdministratorClient()) {
@@ -163,7 +164,41 @@ public final class MongoTestSupport {
           database.getCollection(name).deleteMany(new Document());
         }
       }
+      database.getCollection("organisation").insertOne(testOrganisation());
     }
+  }
+
+  /**
+   * Removes the organisation that {@link #resetDatabase()} creates, for tests of an instance
+   * without organisation (006 US1).
+   */
+  public static void removeOrganisation() {
+    try (MongoClient client = openAdministratorClient()) {
+      client.getDatabase(DATABASE).getCollection("organisation").deleteMany(new Document());
+    }
+  }
+
+  /**
+   * Builds the organisation every test database starts with, as on an instance in operation (006
+   * FR-004: without it no invitation code can be created).
+   *
+   * @return the stored document
+   */
+  public static Document testOrganisation() {
+    java.util.Date created = java.util.Date.from(java.time.Instant.parse("2026-01-01T00:00:00Z"));
+    return new Document("_id", "organisation")
+        .append("name", "Testverein für Brandfälle")
+        .append("shortName", "Testverein")
+        .append(
+            "accessContact",
+            new Document("label", "Geschäftsstelle").append("email", "zugang@example.org"))
+        .append("version", 0L)
+        .append("createdAt", created)
+        .append("createdBy", "test")
+        .append("createdByName", "test")
+        .append("lastChangedAt", created)
+        .append("lastChangedBy", "test")
+        .append("lastChangedByName", "test");
   }
 
   /**

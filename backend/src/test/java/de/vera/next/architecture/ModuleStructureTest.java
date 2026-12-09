@@ -46,7 +46,8 @@ class ModuleStructureTest {
           "web", Set.of("shared", "audit"),
           "maintenance", Set.of("shared", "identity", "mandate", "audit"),
           "retention", Set.of("shared", "audit", "identity", "mandate"),
-          "export", Set.of("shared", "audit", "identity", "mandate"));
+          "export", Set.of("shared", "audit", "identity", "mandate"),
+          "organisation", Set.of("shared", "audit", "identity"));
 
   /**
    * Published interface of {@code mandate} for the retention run only (004 contracts/modules.md).
