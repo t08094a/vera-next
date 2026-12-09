@@ -47,6 +47,10 @@ const collections = {
   // Feature 005 (research R13): export jobs are created and updated, never removed; a TTL index
   // removes them.
   exports: noRemove,
+  // Feature 006 (research R3, R11): the one organisation document is created and changed, never
+  // removed; its change history is append-only and removed only by a TTL index.
+  organisation: noRemove,
+  organisation_history: appendOnly,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

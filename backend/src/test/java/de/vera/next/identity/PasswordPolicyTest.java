@@ -98,4 +98,23 @@ class PasswordPolicyTest {
 
     assertThat(result).contains("CONTAINS_CONTEXT_WORD");
   }
+
+  /** Words of the organisation are checked like the documented list, asked for at every check. */
+  @Test
+  @DisplayName("006: Wörter der Organisation abgewiesen, Änderung gilt sofort")
+  void rejectsWordsOfTheOrganisation() {
+    java.util.concurrent.atomic.AtomicReference<java.util.Set<String>> words =
+        new java.util.concurrent.atomic.AtomicReference<>(java.util.Set.of("musterverein"));
+    PasswordPolicy withOrganisation = new PasswordPolicy(List.of("vera"), words::get);
+
+    assertThat(withOrganisation.check("MusterVerein2026!x-lang", "vp.anna"))
+        .contains("CONTAINS_CONTEXT_WORD");
+    assertThat(withOrganisation.check("Sturmwarnung-2026!x", "vp.anna")).isEmpty();
+
+    words.set(java.util.Set.of("sturm"));
+
+    assertThat(withOrganisation.check("Sturmwarnung-2026!x", "vp.anna"))
+        .contains("CONTAINS_CONTEXT_WORD");
+    assertThat(withOrganisation.check("MusterVerein2026!x-lang", "vp.anna")).isEmpty();
+  }
 }

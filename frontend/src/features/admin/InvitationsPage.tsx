@@ -4,10 +4,11 @@
  *
  * A created code is shown exactly once and kept only in the state of this page; it is never
  * written to the browser storage, the URL or the history (FR-003). Creating a code needs a renewed
- * login (FR-001); revoking asks first.
+ * login (FR-001); revoking asks first. Without an organisation no code can be created (006 FR-004).
  */
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { useOrganisation } from '../../app/OrganisationContext';
 import { useSession } from '../../app/SessionContext';
 import { AdminNav } from './AdminNav';
 import { SessionEndedError } from '../../shared/api/client';
@@ -45,6 +46,8 @@ export function InvitationsPage(): React.JSX.Element {
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
   const renewed = until !== undefined || renewal === 'complete';
+  const { organisation } = useOrganisation();
+  const organisationMissing = organisation === null;
 
   useEffect(() => {
     let active = true;
@@ -127,6 +130,13 @@ export function InvitationsPage(): React.JSX.Element {
           Person hängt.
         </p>
       )}
+      {organisationMissing && (
+        <p className="hint">
+          Zuerst die Organisation anlegen: Einladungscodes sind erst möglich, wenn Name, Kurzname
+          und ein Kontakt für Fragen zum Zugang angegeben sind.{' '}
+          <Link to="/verwaltung/organisation">Organisation anlegen</Link>
+        </p>
+      )}
       {message !== undefined && <p role="status">{message}</p>}
       {created !== undefined && (
         <section aria-labelledby="created-title" className="created-code">
@@ -181,7 +191,7 @@ export function InvitationsPage(): React.JSX.Element {
             setNote(event.target.value);
           }}
         />
-        <button type="submit" disabled={!renewed}>
+        <button type="submit" disabled={!renewed || organisationMissing}>
           Neuen Code erzeugen
         </button>
       </form>

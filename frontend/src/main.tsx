@@ -1,10 +1,11 @@
 /**
- * Entry point of the browser application: session state, routes and the back-forward cache
+ * Entry point of the browser application: session state, organisation, routes and the back-forward cache
  * protection. No service worker is registered (contracts/ui.md).
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
+import { OrganisationProvider } from './app/OrganisationContext';
 import { reloadWhenRestoredFromCache } from './app/pageCache';
 import { routes } from './app/Router';
 import { SessionProvider } from './app/SessionContext';
@@ -19,7 +20,9 @@ reloadWhenRestoredFromCache();
 createRoot(container).render(
   <StrictMode>
     <SessionProvider>
-      <RouterProvider router={createBrowserRouter(routes)} />
+      <OrganisationProvider>
+        <RouterProvider router={createBrowserRouter(routes)} />
+      </OrganisationProvider>
     </SessionProvider>
   </StrictMode>,
 );

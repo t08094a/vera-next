@@ -1,13 +1,15 @@
 /**
  * Navigation between the pages of the administration (002 contracts/ui.md: Routen; 004
- * contracts/ui.md: Routen).
+ * contracts/ui.md: Routen; 006 contracts/ui.md).
  */
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
+import { useOrganisation } from '../../app/OrganisationContext';
 import { getRetentionOverview, needsAttention } from './retentionApi';
 
 /**
- * Links to the pages of the administration. „Aufbewahrung“ carries a mark with text for screen
+ * Links to the pages of the administration. „Organisation“ comes first and carries a mark while
+ * no organisation is created (006 US1). „Aufbewahrung“ carries a mark with text for screen
  * readers when an approval, a confirmation after a restore or a requested lifting waits.
  *
  * @param props the properties
@@ -22,6 +24,7 @@ export function AdminNav({
 }): React.JSX.Element {
   const [loaded, setLoaded] = useState(false);
   const attention = known ?? loaded;
+  const { organisation } = useOrganisation();
 
   useEffect(() => {
     if (known !== undefined) {
@@ -45,19 +48,32 @@ export function AdminNav({
 
   return (
     <nav aria-label="Verwaltung" className="admin-nav">
+      <NavLink to="/verwaltung/organisation">
+        Organisation
+        {organisation === null && <ActionMark />}
+      </NavLink>{' '}
       <NavLink to="/verwaltung/freigaben">Freigaben</NavLink>{' '}
       <NavLink to="/verwaltung/einladungen">Einladungscodes</NavLink>{' '}
       <NavLink to="/verwaltung/konten">Konten und Rollen</NavLink>{' '}
       <NavLink to="/verwaltung/aufbewahrung">
         Aufbewahrung
-        {attention && (
-          <>
-            {' '}
-            <span aria-hidden="true">●</span>
-            <span className="visually-hidden">(Aktion erforderlich)</span>
-          </>
-        )}
+        {attention && <ActionMark />}
       </NavLink>
     </nav>
+  );
+}
+
+/**
+ * Mark of a page that waits for an action, with text for screen readers.
+ *
+ * @returns the mark
+ */
+function ActionMark(): React.JSX.Element {
+  return (
+    <>
+      {' '}
+      <span aria-hidden="true">●</span>
+      <span className="visually-hidden">(Aktion erforderlich)</span>
+    </>
   );
 }

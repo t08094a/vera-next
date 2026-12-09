@@ -219,5 +219,17 @@ public enum SecurityEventType {
   EXPORT_FAILED,
 
   /** A request for or download of an export was refused; action and reason (005 FR-011). */
-  EXPORT_REJECTED
+  EXPORT_REJECTED,
+
+  /**
+   * The organisation of the instance was created (006 FR-013): the entry of its change history
+   * among the subjects; never the values.
+   */
+  ORGANISATION_CREATED,
+
+  /**
+   * Details of the organisation were changed (006 FR-013): changed field groups as kind, the entry
+   * of the change history among the subjects; never the values.
+   */
+  ORGANISATION_CHANGED
 }
