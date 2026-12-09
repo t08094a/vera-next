@@ -162,7 +162,7 @@ an das getrennte Protokollsystem (001 FR-061).
 
 | Einstellung | Standard | Bedeutung |
 |-------------|----------|-----------|
-| `vera.retention.restriction-enabled` (`VERA_RETENTION_RESTRICTION_ENABLED`) | `false` | Einschränkung ab 1.1. X+4: eingeschränkte Mandate sehen Vertrauenspersonen nicht mehr (004 FR-010). **Nur einschalten, wenn der Export (Folgefeature) in Betrieb ist**, sonst wären die Mandate für niemanden mehr erreichbar (FR-010a). Ohne Schalter zählt der Lauf die ausstehenden Einschränkungen nur. Der erste Lauf mit Schalter protokolliert `RETENTION_RESTRICTION_ENABLED` |
+| `vera.retention.restriction-enabled` (`VERA_RETENTION_RESTRICTION_ENABLED`) | `false` | Einschränkung ab 1.1. X+4: eingeschränkte Mandate sehen Vertrauenspersonen nicht mehr (004 FR-010). Voraussetzung (FR-010a) ist seit Feature 005 erfüllt: eingeschränkte Mandate bleiben über den Export (Rolle „Export“, Seite `/export`) mit allen pflichtigen Angaben und `eingeschraenkt = true` erreichbar (005 FR-016). **Das Einschalten bleibt Entscheidung des Betreibers**; vorher sollte mindestens ein Konto die Rolle „Export“ haben. Ohne Schalter zählt der Lauf die ausstehenden Einschränkungen nur. Der erste Lauf mit Schalter protokolliert `RETENTION_RESTRICTION_ENABLED` |
 | `vera.retention.pause` (`VERA_RETENTION_PAUSE`) | `PT0.2S` | Pause nach je 100 Mandaten, damit die Antwortzeiten der Anwendung stabil bleiben (research R16) |
 
 ### Nachweise
