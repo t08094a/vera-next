@@ -24,9 +24,10 @@ MandateExport                                   // nur Modul export
   void forEach(ExportScope scope, ExportKind kind, Consumer<ExportedMandate> sink)
 ExportScope(Type type, @Nullable UserId owner, @Nullable LocalDate from, @Nullable LocalDate to)
 ExportKind { TAX_AUDIT, FULL }
-ExportedMandate(int mandateNumber, String status, Map<String, Object> values,
-                @Nullable UserId owner, boolean reduced, boolean restricted,
-                List<ExportedChange> history)
+ExportedMandate(int mandateNumber, String status, boolean restricted, boolean reduced,
+                Map<String, String> values, @Nullable UserId owner,
+                List<ExportedChange> history)    // values: Feldpfade wie in mandate, dazu
+                                                 // insuredSums.total und termination.*
 ExportedChange(Instant occurredAt, String action, String field,
                @Nullable String oldValue, @Nullable String newValue)
 ```
@@ -42,7 +43,8 @@ ExportedChange(Instant occurredAt, String action, String field,
 ```text
 ChangeLogExport                                 // nur Modul mandate
   List<ChangeLogEntryValues> entries(String subjectId, WrappedDataKey key, Instant until)
-ChangeLogEntryValues(UUID id, Instant occurredAt, String action, List<FieldChange> changes)
+ChangeLogEntryValues(UUID id, Instant occurredAt, ChangeAction action,
+                     List<FieldChange> changes, boolean valuesRemoved)
 ```
 
 ## `identity`
@@ -57,9 +59,10 @@ DirectoryAccount(UserId id, String username)
 ## `export`
 
 Veröffentlicht nichts. Intern: `ExportController` (`/api/exports/**`), `ExportService`
-(Auftrag, Prüfungen, Passwort), `ExportWriter` (JSON-Strom, Schema, LIESMICH, Kontrollsummen),
-`EncryptedArchive` (zip4j), `ExportStore` (Verzeichnis, Teildateien, Aufräumen),
-`ExportCleanup` (alle 15 Minuten, beim Start), `ExportPasswords`.
+(Auftrag, Prüfungen, Passwort), `ExportJob` (Hintergrundthread), `ExportWriter` (JSON-Strom,
+Schema, LIESMICH, Kontrollsummen), `ExportFormat` (Feldtabelle, Schema, deutsche Namen),
+`EncryptedArchive` (zip4j), `ExportStore` (Verzeichnis, Teildateien), `ExportCleanup` (alle 15
+Minuten, beim Start), `ExportPasswords`, `ExportEvents`.
 
 ## Architekturregeln (neu)
 

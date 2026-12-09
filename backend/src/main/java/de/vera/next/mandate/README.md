@@ -36,3 +36,18 @@ ein Grabstein, der die Nummer belegt hält.
 
 **Tests zusätzlich**: `RetentionFieldsTest`, `MandateRetentionFindDueIT`,
 `RestrictedMandateIT`; die Läufe prüft das Modul `retention`.
+
+## Ergänzung Feature 005
+
+**Veröffentlicht zusätzlich**: `MandateExport` (`forEach`), `ExportScope`, `ExportKind`,
+`ExportedMandate`, `ExportedChange`; nur für das Modul `export`.
+
+**Regeln zusätzlich**: `MandateExportService` liest die Mandate mit Status `ACTIVE` und
+`ARCHIVED` über einen Cursor in Gruppen zu 100, entschlüsselt hier und gibt nur die Felder der
+Art heraus: beim Export für die Finanzbehörde die pflichtigen (`RetentionFields`), beim
+Vollexport alle vorhandenen samt Zuständigkeit. Eingeschränkte und reduzierte Mandate sind
+enthalten und gekennzeichnet; Grabsteine, Fehlanlagen und widersprochene Mandate nie. Der
+Verlauf kommt aus `audit.ChangeLogExport`, ebenso gefiltert, beim Zeitraum bis zum Ende des
+letzten Tages.
+
+**Tests zusätzlich**: `MandateExportIT`.

@@ -31,21 +31,30 @@ class ExportStore {
 
   private static final String HISTORY = ".history";
 
+  /** Names of files of exports; nothing else in the directory is ever deleted. */
+  private static final java.util.regex.Pattern OWN_FILE =
+      java.util.regex.Pattern.compile(
+          "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(zip|part|history)");
+
   private final Path directory;
 
   /**
-   * Creates the store and the directory, readable by the application only where supported.
+   * Creates the store. A missing directory is created, readable by the application only where
+   * supported; an existing one keeps its permissions.
    *
    * @param directory {@code vera.export.directory}
    * @throws IOException if the directory cannot be created
    */
   ExportStore(@Value("${vera.export.directory}") Path directory) throws IOException {
     this.directory = directory.toAbsolutePath().normalize();
+    if (Files.isDirectory(this.directory)) {
+      return; // provided by the operator, e.g. tmpfs; its permissions stay as they are
+    }
     Files.createDirectories(this.directory);
     try {
       Files.setPosixFilePermissions(this.directory, PosixFilePermissions.fromString("rwx------"));
-    } catch (UnsupportedOperationException | IOException notOwned) {
-      // tmpfs of the container (mode 1777) or a file system without POSIX permissions
+    } catch (UnsupportedOperationException notPosix) {
+      // a file system without POSIX permissions
     }
   }
 
@@ -112,7 +121,8 @@ class ExportStore {
   }
 
   /**
-   * Deletes every file of the directory, at the start of the application (research R9).
+   * Deletes every file of an export in the directory, at the start of the application (research
+   * R9). Other files stay, in case the directory is shared by mistake (security-review.md).
    *
    * @return the number of deleted files
    */
@@ -120,7 +130,8 @@ class ExportStore {
     int deleted = 0;
     try (DirectoryStream<Path> files = Files.newDirectoryStream(directory)) {
       for (Path file : files) {
-        if (Files.isRegularFile(file) && Files.deleteIfExists(file)) {
+        boolean own = OWN_FILE.matcher(file.getFileName().toString()).matches();
+        if (own && Files.isRegularFile(file) && Files.deleteIfExists(file)) {
           deleted++;
         }
       }
