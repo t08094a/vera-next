@@ -213,9 +213,10 @@ Kontrollsummen und Felder prüfen, Ereignisse prüfen, nach 24 Stunden nicht meh
 **Independent Test**: Einschränkung einschalten, Lauf, Mandat fehlt in der Liste, ist im Export
 (spec.md US4).
 
-- [ ] T054 [P] [US4] Integrationstest `…/test/export/RestrictedExportIT.java`: ein nach 004 eingeschränktes Mandat ist im Export mit allen pflichtigen Angaben und `eingeschraenkt = true`, für die zuständige Vertrauensperson nicht sichtbar (Spec FR-016; 004 FR-010)
-- [ ] T055 [US4] Falls T054 rot: `…/mandate/internal/MandateExportService.java` liest eingeschränkte Mandate ausdrücklich ein (die Abfragen der Vertrauensperson schließen sie aus, 004)
-- [ ] T056 [US4] `docs/operations/maintenance.md` (Einstellung `vera.retention.restriction-enabled`): Voraussetzung „Export in Betrieb“ ist mit Feature 005 erfüllt; das Einschalten bleibt Entscheidung des Betreibers (Spec FR-016)
+- [X] T054 [P] [US4] Integrationstest `…/test/export/RestrictedExportIT.java`: ein nach 004 eingeschränktes Mandat ist im Export mit allen pflichtigen Angaben und `eingeschraenkt = true`, für die zuständige Vertrauensperson nicht sichtbar (Spec FR-016; 004 FR-010)
+- [X] T055 [US4] Falls T054 rot: `…/mandate/internal/MandateExportService.java` liest eingeschränkte Mandate ausdrücklich ein (die Abfragen der Vertrauensperson schließen sie aus, 004)
+  - **Umsetzung:** Nicht nötig; T054 war ohne Änderung grün, weil `MandateExportService` nach Status `ACTIVE`/`ARCHIVED` liest und die Einschränkung nur markiert.
+- [X] T056 [US4] `docs/operations/maintenance.md` (Einstellung `vera.retention.restriction-enabled`): Voraussetzung „Export in Betrieb“ ist mit Feature 005 erfüllt; das Einschalten bleibt Entscheidung des Betreibers (Spec FR-016)
 
 **Checkpoint**: Die Einschränkung aus 004 kann eingeschaltet werden.
 
