@@ -109,3 +109,16 @@ und die Rolle `EXPORT`. Administratoren vergeben die Rolle, auch sich selbst; am
 ist nur `EXPORT` änderbar, abgewiesene Änderungen protokolliert `ROLE_CHANGE_REJECTED`.
 
 **Tests zusätzlich**: `AccountDirectoryIT`, `RoleManagementIT`, `ExportRoleRevocationIT`.
+
+## Ergänzung Feature 006 (Organisation)
+
+**Veröffentlicht zusätzlich**: die Ports `InvitationPrerequisite` und `ContextWordSource`, die
+das Modul `organisation` umsetzt (specs/006-organisation, research R2). `InvitationService`
+prüft vor allen anderen Schritten, ob die Organisation angelegt ist (`ORGANISATION_MISSING`,
+Ereignis `ACCESS_DENIED` mit Grund); `PasswordPolicy` prüft die Wörter der Organisation bei jeder
+Prüfung zusätzlich zur Datei `identity/context-words.txt`, aus der die Organisationswörter
+entfernt wurden. Ohne Umsetzung (nur Modultests) gilt die Organisation als vorhanden und die
+Wortmenge als leer.
+
+**Zugriffsregeln zusätzlich**: `GET /api/organisation` ohne Anmeldung; `/api/admin/organisation/**`
+wie alle `/api/admin/**`.

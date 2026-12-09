@@ -21,13 +21,17 @@ nachzuprüfen. Den Nachweis liefern die genannten Tests.
 | V8 Datenminimierung öffentlicher Antworten | Verwaltungsangaben könnten öffentlich werden | eigene öffentliche Antwortklasse (FR-009, R6) |
 | V16 Protokollierung: sicherheitsrelevante Änderungen ohne sensible Daten | Werte des Kontakts sind personenbezogen | Ereignis nur mit Feldgruppen, Werte im Verlauf mit TTL (FR-013, FR-016, R4) |
 
-## B. Zuordnung (Nachweise nach der Umsetzung zu ergänzen)
+## B. Zuordnung (Nachweise nach der Umsetzung, Stand 2026-12-09)
 
-| Kapitel | Anforderungen 006 | Nachweis (Test, geplant) |
-|---------|-------------------|--------------------------|
-| V1, V3 | FR-008, FR-010, SC-004 | `OrganisationInputTest`, `OrganisationText.test.tsx`, E2E `us25` |
-| V2 | FR-001, FR-004, FR-006, FR-007, FR-012 | `OrganisationInputTest`, `InvitationPrerequisiteIT`, `OrganisationConcurrencyIT` |
-| V7 | FR-011 | `ReauthenticationRequiredIT` |
-| V8 | FR-002, FR-009 | `AuthorizationMatrixIT`, `PublicOrganisationIT` |
-| V16 | FR-013, FR-016 | `OrganisationChangeIT`, `OrganisationValueLeakIT` |
-| V6 Authentifizierung: Kontextwörter | FR-015 (001 FR-054) | `ContextWordsTest`, `PasswordPolicyTest` |
+Die geplanten Testklassen wurden in `OrganisationIT` zusammengefasst (gemeinsamer Aufbau der
+Instanz mit Administrator); die Zuordnung nennt die Methoden.
+
+| Kapitel | Anforderungen 006 | Nachweis (umgesetzt) |
+|---------|-------------------|----------------------|
+| V1, V3 | FR-008, FR-010, SC-004 | `OrganisationInputTest.refusesDangerousCharacters`, `refusesBidirectionalControls`; `OrganisationText.test.tsx` (Ausgabe als Text, `mailto:`/`tel:` nur nach Prüfung); E2E `us26` (Name mit `„“&()` wörtlich auf der Anmeldeseite) |
+| V2 | FR-001, FR-004, FR-006, FR-007, FR-012 | `OrganisationInputTest` (Längen, Leerzeichen, Kontakt, Version, alle Fehler ohne Werte); `OrganisationIT.validation` (422, unbekannte Felder 400, nichts gespeichert), `invitationsNeedTheOrganisation`, `createsOnce`, `staleVersion` (auch vier gleichzeitige Änderungen); E2E `us12` (006 US1) |
+| V7 | FR-011 | `OrganisationIT.needsRenewedLogin` |
+| V8 | FR-002, FR-009 | `AuthorizationMatrixIT` (fünf Operationen, CSRF), `OrganisationIT.onlyAdministrators`, `publicDetails`; E2E `us25` |
+| V16 | FR-013, FR-016 | `OrganisationIT.changesWithHistory` (Verlauf mit Werten, Ereignis nur mit Feldgruppen, keine Werte im Log), `unchangedChange`; `DatabaseRoleIT.applicationOnOrganisation` (nur anhängen); TTL-Index in `OrganisationIndexes` |
+| V6 Authentifizierung: Kontextwörter | FR-015 (001 FR-054) | `ContextWordsTest`, `PasswordPolicyTest.rejectsWordsOfTheOrganisation`, `OrganisationIT.organisationWordsInPasswords` |
+| Architektur | R2, T-O11 | `OrganisationModuleTest.dependencies`, `OrganisationIT.portsComeFromOrganisation`, `ModuleStructureTest` |

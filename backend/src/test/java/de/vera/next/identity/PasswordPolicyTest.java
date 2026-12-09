@@ -94,7 +94,7 @@ class PasswordPolicyTest {
   void loadsDocumentedList() {
     PasswordPolicy documented = PasswordPolicy.withDocumentedContextWords();
 
-    Optional<String> result = documented.check("Passwort für die Brandversicherung", "vp.anna");
+    Optional<String> result = documented.check("Passwort für die Vertrauensperson", "vp.anna");
 
     assertThat(result).contains("CONTAINS_CONTEXT_WORD");
   }

@@ -108,7 +108,8 @@ Liste der Satzzeichen deckt Vereinsnamen ab („Versicherungsverein a. G.“, �
 
 **Decision**: `GET /api/organisation` ohne Anmeldung liefert nur `name`, `shortName` und
 `accessContact` (FR-009) oder `204` ohne Organisation. `Cache-Control: no-cache`, damit FR-014
-gilt. Die Verwaltungsansicht `GET /api/admin/organisation` liefert zusätzlich `version`,
+gilt. Jeder Aufruf liest das eine Dokument per ID; ein Zwischenspeicher im Prozess entfällt, weil
+er bei mehreren Instanzen veraltete Angaben zeigen würde (Umsetzung 2026-12-09). Die Verwaltungsansicht `GET /api/admin/organisation` liefert zusätzlich `version`,
 `createdAt`, `lastChangedAt`, `lastChangedBy`. Der Verlauf ist über
 `GET /api/admin/organisation/history` für Administratoren lesbar.
 
@@ -122,10 +123,12 @@ an die Sitzung gebunden).
 
 **Decision**: `ContextWordSource` liefert: Kurzname als Ganzes und jedes Wort aus Name und
 Kurzname mit mindestens 4 Zeichen, kleingeschrieben, ohne Füllwörter aus
-`organisation/filler-words.txt` (`für`, `und`, `der`, `die`, `das`, `von`, `zum`, `zur`, `eine`,
-`einer`, `auf`). Jedes Wort mit Umlaut oder ß wird zusätzlich umgeschrieben
-(`ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`). Das Ergebnis wird bis zur nächsten Änderung im Speicher
-gehalten und bei jeder Anlage oder Änderung neu berechnet.
+`organisation/filler-words.txt` (`eine`, `einer`, `eines`, `für`/`fuer`, `gegen`, `über`/`ueber`,
+`unter`, `oder`, `sowie`; kürzere Wörter wie `und` oder `der` fallen schon wegen der Länge weg).
+Jedes Wort mit Umlaut oder ß wird zusätzlich umgeschrieben (`ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`).
+Die Wörter werden bei jeder Passwortprüfung aus der Datenbank berechnet (ein Zugriff per ID), so
+gilt eine Änderung sofort, auch bei mehreren Instanzen (Umsetzung 2026-12-09; ursprünglich war ein
+Zwischenspeicher vorgesehen).
 
 **Rationale**: Gleiche Regel wie die Datei (Teilwortsuche, ohne Groß/Klein). Füllwörter würden
 viele Passwörter unnötig sperren. Ob Rechtsformwörter wie „Versicherungsverein“ oder
