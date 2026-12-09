@@ -32,6 +32,14 @@ vera:
     full-enabled: ${VERA_EXPORT_FULL_ENABLED:false}
     # Pause after each group of 100 mandates, so other users are not slowed down (research R10).
     pause: PT0.05S
+  bank-directory:
+    # VERA downloads new versions of the bank sort code directory from the Bundesbank itself,
+    # daily at 05:30 (007 research R12). The only outbound connection besides the password check.
+    download: ${VERA_BANK_DIRECTORY_DOWNLOAD:true}
+    # Download page of the Bundesbank; must start with https://www.bundesbank.de/.
+    page-url: ${VERA_BANK_DIRECTORY_PAGE_URL:https://www.bundesbank.de/de/aufgaben/unbarer-zahlungsverkehr/serviceangebot/bankleitzahlen/download-bankleitzahlen-602592}
+    # Shipped version (classpath, without .txt/.properties), used before the first download.
+    bundled: banking/blz
 
 server:
   error:

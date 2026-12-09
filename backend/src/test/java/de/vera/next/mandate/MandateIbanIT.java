@@ -106,4 +106,42 @@ class MandateIbanIT extends MandateIntegrationTest {
     assertThat((String) JsonPath.read(read, "$.content.bankAccount.iban"))
         .isEqualTo("AT611904300234573201");
   }
+
+  /**
+   * The answer names the bank of a German IBAN from the directory in use, and nothing for a foreign
+   * IBAN or an unknown bank code; the bank is never stored (007 US2, FR-008).
+   *
+   * @param iban the IBAN
+   * @param name the expected name, empty for none
+   * @param bic the expected BIC, empty for none
+   * @throws Exception if a request fails
+   */
+  @ParameterizedTest
+  @CsvSource({
+    "DE89370400440532013000, Commerzbank Köln, COBADEFFXXX",
+    "DE97990000000123456789, '', ''",
+    "AT611904300234573201, '', ''",
+  })
+  @DisplayName("Antwort nennt Bank, Ort und BIC deutscher IBAN, sonst null; nie gespeichert")
+  void answersWithBank(String iban, String name, String bic) throws Exception {
+    TrustedPerson person = loggedIn();
+
+    MvcResult result = create(person, withIban(iban));
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(201);
+    String created = body(result);
+    String id = JsonPath.read(created, "$.id");
+    String read = body(get(person, "/api/mandates/" + id));
+    if (name.isEmpty()) {
+      assertThat(JsonPath.<Object>read(created, "$.bank")).isNull();
+      assertThat(JsonPath.<Object>read(read, "$.bank")).isNull();
+    } else {
+      assertThat((String) JsonPath.read(read, "$.bank.name")).isEqualTo(name);
+      assertThat((String) JsonPath.read(read, "$.bank.place")).isEqualTo("Köln");
+      assertThat((String) JsonPath.read(read, "$.bank.bic")).isEqualTo(bic);
+      assertThat((String) JsonPath.read(created, "$.bank.name")).isEqualTo(name);
+    }
+    String stored = String.valueOf(mongo.getCollection("mandates").find().first());
+    assertThat(stored).doesNotContain("Commerzbank").doesNotContain("COBADEFF");
+  }
 }

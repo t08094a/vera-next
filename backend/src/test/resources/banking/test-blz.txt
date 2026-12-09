@@ -1,0 +1,7 @@
+100000001Bundesbank                                                10591Berlin                             BBk Berlin                 20100MARKDEF110009000001U000000000
+120300001Deutsche Kreditbank Berlin                                10117Berlin                             DKB Berlin                      BYLADEM100100000002U000000000
+120300002Deutsche Kreditbank Berlin                                80331München                            DKB München                                00000003U000000000
+370400441Commerzbank                                               50447Köln                               Commerzbank Köln           24040COBADEFFXXX13000004U000000000
+500105171ING-DiBa                                                  60628Frankfurt am Main                  ING-DiBa Frankfurt              INGDDEFFXXX09000005U000000000
+760260001norisbank                                                 10891Berlin                             norisbank Berlin                           09000006U000000000
+701500001Stadtsparkasse München                                    80335München                            Stadtspk München                SSKMDEMMXXX00000007U000000000

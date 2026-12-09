@@ -231,5 +231,18 @@ public enum SecurityEventType {
    * Details of the organisation were changed (006 FR-013): changed field groups as kind, the entry
    * of the change history among the subjects; never the values.
    */
-  ORGANISATION_CHANGED
+  ORGANISATION_CHANGED,
+
+  /**
+   * VERA stored a new version of the bank sort code directory downloaded from the Bundesbank (007
+   * FR-015): actor {@code SYSTEM}, number of banks, start and end of validity and the SHA-256 of
+   * the file as details; never content.
+   */
+  BANK_DIRECTORY_UPDATED,
+
+  /**
+   * A downloaded version of the bank sort code directory was refused or could not be fetched (007
+   * FR-014, FR-015): actor {@code SYSTEM} and the reason as constant; the version in use stays.
+   */
+  BANK_DIRECTORY_REJECTED
 }
