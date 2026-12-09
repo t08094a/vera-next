@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.vera.next.export.ExportWebTest;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
@@ -51,6 +53,12 @@ class ExportCleanupIT extends ExportWebTest {
     assertThat(stored.getDate("removeAt").toInstant())
         .isEqualTo(stored.getDate("expiresAt").toInstant().plus(Duration.ofHours(24)));
     assertThat(directory.resolve(id + ".zip")).exists();
+    if (directory.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+      assertThat(
+              PosixFilePermissions.toString(
+                  Files.getPosixFilePermissions(directory.resolve(id + ".zip"))))
+          .isEqualTo("rw-------");
+    }
 
     clock.advance(Duration.ofHours(24));
     person = logInAgain(person);
@@ -85,6 +93,47 @@ class ExportCleanupIT extends ExportWebTest {
       assertThat(files).containsExactly(foreign);
     }
     Files.delete(foreign);
+  }
+
+  /**
+   * Every 15 minutes files of exports that are neither running nor ready are deleted, for example
+   * after another instance ended them at its start; files of running and ready exports and foreign
+   * files stay (security-review.md, second review).
+   *
+   * @throws Exception if writing a file fails
+   */
+  @Test
+  @DisplayName(
+      "alle 15 Minuten: Dateien ohne laufenden oder bereiten Export gelöscht, andere bleiben")
+  void sweep() throws Exception {
+    UUID running = insert("RUNNING");
+    UUID ready = insert("READY");
+    UUID ended = insert("EXPIRED");
+    UUID removed = UUID.randomUUID();
+    Files.createDirectories(directory);
+    List<Path> kept =
+        List.of(
+            directory.resolve(running + ".part"),
+            directory.resolve(running + ".history"),
+            directory.resolve(ready + ".zip"),
+            directory.resolve("fremde-datei.txt"));
+    List<Path> orphans =
+        List.of(directory.resolve(ended + ".zip"), directory.resolve(removed + ".part"));
+    for (Path file : kept) {
+      Files.write(file, new byte[] {1});
+    }
+    for (Path file : orphans) {
+      Files.write(file, new byte[] {1});
+    }
+
+    cleanup.expire();
+
+    try (var files = Files.list(directory)) {
+      assertThat(files).containsExactlyInAnyOrderElementsOf(kept);
+    }
+    for (Path file : kept) {
+      Files.delete(file);
+    }
   }
 
   /**

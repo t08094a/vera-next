@@ -8,6 +8,7 @@ import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UserId;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import org.bson.Document;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -105,9 +106,23 @@ public class RoleChanges {
     if (roles.isEmpty()) {
       return Result.NO_ROLE;
     }
+    return change(account, before -> roles, listener);
+  }
+
+  /**
+   * Changes the roles of an active account from the roles read inside the transaction, so a
+   * concurrent change between the caller's check and this change cannot be overwritten with roles
+   * the caller did not mean to set (005 FR-018: the own account changes only the role „Export“).
+   *
+   * @param account the account
+   * @param change computes the complete new set of roles from the stored ones
+   * @param listener records the change; only called if the roles changed
+   * @return the result; nothing is changed unless {@link Result#CHANGED}
+   */
+  public Result change(UserId account, UnaryOperator<Set<AccountRole>> change, Listener listener) {
     for (int attempt = 1; ; attempt++) {
       try {
-        return setOnce(account, roles, listener);
+        return setOnce(account, change, listener);
       } catch (DataAccessException conflict) {
         if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
           throw conflict;
@@ -134,14 +149,15 @@ public class RoleChanges {
   }
 
   /**
-   * One attempt of {@link #set(UserId, Set, Listener)}.
+   * One attempt of {@link #change(UserId, UnaryOperator, Listener)}.
    *
    * @param account the account
-   * @param roles the new roles
+   * @param change computes the new roles from the stored ones
    * @param listener records the change
    * @return the result
    */
-  private Result setOnce(UserId account, Set<AccountRole> roles, Listener listener) {
+  private Result setOnce(
+      UserId account, UnaryOperator<Set<AccountRole>> change, Listener listener) {
     Result result =
         transactions.execute(status -> {
           lockAdministrators();
@@ -160,6 +176,13 @@ public class RoleChanges {
             return Result.NOT_ACTIVE;
           }
           Set<AccountRole> before = roles(current);
+          Set<AccountRole> stored = EnumSet.noneOf(AccountRole.class);
+          stored.addAll(before);
+          Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
+          roles.addAll(change.apply(stored));
+          if (roles.isEmpty()) {
+            return Result.NO_ROLE;
+          }
           if (before.equals(roles)) {
             return Result.UNCHANGED;
           }

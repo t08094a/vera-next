@@ -3,7 +3,6 @@ package de.vera.next.export.internal;
 import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import net.lingala.zip4j.io.outputstream.ZipOutputStream;
@@ -46,7 +45,7 @@ final class EncryptedArchive implements AutoCloseable {
    * @throws IOException if the file cannot be created
    */
   static EncryptedArchive create(Path file, char[] password) throws IOException {
-    OutputStream out = Files.newOutputStream(file, java.nio.file.StandardOpenOption.CREATE_NEW);
+    OutputStream out = ExportStore.create(file);
     try {
       return new EncryptedArchive(new ZipOutputStream(out, password), password);
     } catch (IOException | RuntimeException failure) {

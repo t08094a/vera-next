@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -96,11 +97,17 @@ public class RoleManagementService {
     }
     Set<AccountRole> wanted = EnumSet.noneOf(AccountRole.class);
     wanted.addAll(requested);
+    // On the own account only the role „Export“ is taken from the request; every other role is
+    // the one stored when the transaction reads it, so a concurrent change by another
+    // administrator is never undone (005 FR-018, security-review.md, second review).
+    boolean export = wanted.contains(AccountRole.EXPORT);
+    UnaryOperator<Set<AccountRole>> change =
+        target.equals(admin) ? stored -> withExport(stored, export) : stored -> wanted;
     // Events are written inside the transaction and only for a change that took effect (FR-021).
     RoleChanges.Result result =
-        roles.set(
+        roles.change(
             target,
-            wanted,
+            change,
             (before, after) -> {
               for (AccountRole role : RoleDiff.added(before, after)) {
                 record(SecurityEventType.ROLE_GRANTED, admin, target, role, request);
@@ -131,6 +138,24 @@ public class RoleManagementService {
     after.addAll(requested);
     after.remove(AccountRole.EXPORT);
     return before.equals(after);
+  }
+
+  /**
+   * The stored roles with the role „Export“ added or removed.
+   *
+   * @param stored the roles read in the transaction
+   * @param export whether the role „Export“ is wanted
+   * @return the new roles
+   */
+  private static Set<AccountRole> withExport(Set<AccountRole> stored, boolean export) {
+    Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
+    roles.addAll(stored);
+    if (export) {
+      roles.add(AccountRole.EXPORT);
+    } else {
+      roles.remove(AccountRole.EXPORT);
+    }
+    return roles;
   }
 
   /**

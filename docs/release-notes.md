@@ -13,6 +13,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   Sammlung `exports` (ohne Entfernen).
 - Exportverzeichnis bereitstellen (`VERA_EXPORT_DIRECTORY`), das in keiner Sicherung landet,
   z. B. `tmpfs` oder `emptyDir` (docs/operations/maintenance.md, production-readiness P-21).
+  Bei mehreren Instanzen muss es gemeinsam sein; sonst nur eine Instanz betreiben, denn der Start
+  jeder Instanz beendet alle Exporte.
 
 ### Einstellungen
 

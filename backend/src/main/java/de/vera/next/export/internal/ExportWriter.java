@@ -14,7 +14,6 @@ import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -118,7 +117,7 @@ final class ExportWriter implements AutoCloseable {
       new SecureRandom().nextBytes(spoolIv);
       Cipher cipher = Cipher.getInstance(SPOOL_CIPHER);
       cipher.init(Cipher.ENCRYPT_MODE, spoolKey, new IvParameterSpec(spoolIv));
-      OutputStream raw = Files.newOutputStream(spoolFile, StandardOpenOption.CREATE_NEW);
+      OutputStream raw = ExportStore.create(spoolFile);
       this.spool =
           mapper.createGenerator(new CipherOutputStream(new BufferedOutputStream(raw), cipher));
     } catch (GeneralSecurityException failure) {
