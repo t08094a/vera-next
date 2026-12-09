@@ -3,28 +3,54 @@
  * contracts/ui.md: Routen; 006 contracts/ui.md).
  */
 import { useEffect, useState } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import { useOrganisation } from '../../app/OrganisationContext';
+import { formatDateTime } from '../../shared/format/date';
+import { getAdminOrganisation, type AdminOrganisation } from './organisationApi';
 import { getRetentionOverview, needsAttention } from './retentionApi';
 
 /**
  * Links to the pages of the administration. „Organisation“ comes first and carries a mark while
  * no organisation is created (006 US1). „Aufbewahrung“ carries a mark with text for screen
- * readers when an approval, a confirmation after a restore or a requested lifting waits.
+ * readers when an approval, a confirmation after a restore or a requested lifting waits. After
+ * another administrator changed the organisation, a notice asks to check it until confirmed (R-19).
  *
  * @param props the properties
  * @param props.attention the state from the page „Aufbewahrung“, which knows it after each of its
  *     actions; without it the navigation loads the overview itself
+ * @param props.reviewed the state from the page „Organisation“, which knows after a confirmation
+ *     that no check is pending; without it the navigation loads the organisation itself
  * @returns the navigation
  */
 export function AdminNav({
   attention: known,
+  reviewed,
 }: {
   readonly attention?: boolean | undefined;
+  readonly reviewed?: boolean | undefined;
 }): React.JSX.Element {
   const [loaded, setLoaded] = useState(false);
   const attention = known ?? loaded;
   const { organisation } = useOrganisation();
+  const [changed, setChanged] = useState<AdminOrganisation | undefined>(undefined);
+  const review = reviewed === true || changed?.reviewPending !== true ? undefined : changed;
+
+  useEffect(() => {
+    let active = true;
+    getAdminOrganisation().then(
+      (loadedOrganisation) => {
+        if (active && loadedOrganisation !== null) {
+          setChanged(loadedOrganisation);
+        }
+      },
+      () => {
+        // The notice is a hint only; without an answer the navigation works as before.
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (known !== undefined) {
@@ -50,7 +76,7 @@ export function AdminNav({
     <nav aria-label="Verwaltung" className="admin-nav">
       <NavLink to="/verwaltung/organisation">
         Organisation
-        {organisation === null && <ActionMark />}
+        {(organisation === null || review !== undefined) && <ActionMark />}
       </NavLink>{' '}
       <NavLink to="/verwaltung/freigaben">Freigaben</NavLink>{' '}
       <NavLink to="/verwaltung/einladungen">Einladungscodes</NavLink>{' '}
@@ -59,6 +85,13 @@ export function AdminNav({
         Aufbewahrung
         {attention && <ActionMark />}
       </NavLink>
+      {review !== undefined && (
+        <p role="note" className="notice">
+          Die Angaben der Organisation wurden am {formatDateTime(review.lastChangedAt)} von{' '}
+          {review.lastChangedBy} geändert. Bitte prüfen Sie sie, vor allem den Kontakt für Fragen
+          zum Zugang. <Link to="/verwaltung/organisation">Angaben prüfen</Link>
+        </p>
+      )}
     </nav>
   );
 }

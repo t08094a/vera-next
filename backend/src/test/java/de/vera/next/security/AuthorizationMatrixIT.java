@@ -432,6 +432,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/admin/organisation/history",
               null,
               ADMINS),
+          new Operation(
+              "reviewOrganisation",
+              HttpMethod.POST,
+              "/api/admin/organisation/review",
+              "{\"version\":0}",
+              ADMINS),
           new Operation("listExports", HttpMethod.GET, "/api/exports", null, EXPORTERS),
           new Operation(
               "requestExport",

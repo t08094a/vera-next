@@ -16,6 +16,7 @@ const ORGANISATION = {
   createdAt: '2030-01-01T09:00:00Z',
   lastChangedAt: '2030-01-02T10:00:00Z',
   lastChangedBy: 'admin.b',
+  reviewPending: false,
 };
 
 /** An entry of the change history. */
@@ -174,5 +175,23 @@ describe('OrganisationPage', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Kurzname')).toHaveValue('Neu');
     });
+  });
+
+  it('bittet nach fremder Änderung um Prüfung und bestätigt sie (R-19)', async () => {
+    const answers = server({ ...ORGANISATION, reviewPending: true });
+    answers['POST /api/admin/organisation/review'] = { status: 204 };
+    const requests = stubServer(answers);
+
+    await renderPage(<OrganisationPage />, 'Organisation');
+    const notice = await screen.findByRole('region', { name: 'Änderung prüfen' });
+    expect(notice).toHaveTextContent('admin.b hat die Angaben am 02.01.2030, 11:00');
+    answers['GET /api/admin/organisation'] = { status: 200, body: ORGANISATION };
+    await userEvent.click(within(notice).getByRole('button', { name: 'Angaben geprüft' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Änderung prüfen' })).toBeNull();
+    });
+    const confirmed = requests.find((r) => r.call === 'POST /api/admin/organisation/review');
+    expect(confirmed?.body).toEqual({ version: 3 });
   });
 });

@@ -967,6 +967,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/organisation/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prüfung der Angaben nach der Änderung durch einen anderen Administrator bestätigen (Hinweis zu R-19) */
+        post: operations["reviewOrganisation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports": {
         parameters: {
             query?: never;
@@ -1107,6 +1124,13 @@ export interface components {
             lastChangedAt: string;
             /** @description Benutzerkennung */
             lastChangedBy: string;
+            /** @description true, solange ein anderer Administrator die Angaben geändert hat und der angemeldete Administrator die Prüfung nicht bestätigt hat (Hinweis zu R-19) */
+            reviewPending: boolean;
+        };
+        /** @description Bestätigung der Prüfung nach einer Änderung (Hinweis zu R-19) */
+        OrganisationReview: {
+            /** Format: int64 */
+            version: number;
         };
         /** @description Eintrag des Änderungsverlaufs (006 data-model.md) */
         OrganisationHistoryEntry: {
@@ -3565,6 +3589,41 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    reviewOrganisation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationReview"];
+            };
+        };
+        responses: {
+            /** @description Bestätigt; der Hinweis entfällt für diesen Administrator */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STALE_VERSION, die Angaben wurden inzwischen erneut geändert */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
         };
     };
     listExports: {

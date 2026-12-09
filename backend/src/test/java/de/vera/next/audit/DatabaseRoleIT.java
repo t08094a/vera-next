@@ -179,6 +179,14 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> organisation.deleteOne(new Document("_id", "organisation")));
     assertUnauthorized(organisation::drop);
     assertThat(organisation.countDocuments()).isEqualTo(1);
+
+    MongoCollection<Document> reviews = database.getCollection("organisation_reviews");
+    reviews.updateOne(
+        new Document("_id", "admin-1"),
+        new Document("$max", new Document("version", 1L)),
+        new com.mongodb.client.model.UpdateOptions().upsert(true));
+    assertThat(reviews.countDocuments()).isEqualTo(1);
+    assertUnauthorized(() -> reviews.deleteOne(new Document("_id", "admin-1")));
   }
 
   /** 004: Löschlauf entfernt Protokoll, aber keine Mandate, Ereignisse oder Konten. */

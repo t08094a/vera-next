@@ -13,7 +13,8 @@ Modul nicht.
 
 **Eigene Daten**: `organisation` (ein Dokument mit fester `_id: "organisation"` und `version`),
 `organisation_history` (nur anhängen, alte und neue Werte, TTL 731 Tage auf `expiresAt`, Index
-auf `occurredAt`). Die Indizes legt nur die Webanwendung an; der Löschprozess hat keine Rechte
+auf `occurredAt`), `organisation_reviews` (je Administrator die zuletzt bestätigte Version, für
+den Hinweis nach Änderungen, R-19). Die Indizes legt nur die Webanwendung an; der Löschprozess hat keine Rechte
 auf diese Sammlungen.
 
 **Pakete**:
@@ -22,11 +23,12 @@ auf diese Sammlungen.
   Verlauf und Ereignis, mit Wiederholung bei vorübergehenden Transaktionsfehlern),
   `OrganisationValidation` und `OrganisationInput` (Positivliste, NFC, Fehler je Feld ohne Wert),
   `OrganisationStore` (Lesen, setzt `OrganisationDirectory` um), `OrganisationHistory`,
-  `OrganisationPresence` (`InvitationPrerequisite`), `ContextWords` (`ContextWordSource`, mit
+  `OrganisationPresence` (`InvitationPrerequisite`), `OrganisationReviews` (Hinweis an die anderen
+  Administratoren nach einer Änderung, R-19), `ContextWords` (`ContextWordSource`, mit
   `organisation/filler-words.txt`), `OrganisationIndexes`, `Administrator`.
 - `internal.web`: `OrganisationController` (`GET /api/organisation`, ohne Anmeldung, 204 ohne
   Organisation, `Cache-Control: no-cache`), `AdminOrganisationController`
-  (`/api/admin/organisation`, `/history`), `OrganisationViews`.
+  (`/api/admin/organisation`, `/history`, `/review`), `OrganisationViews`.
 - Quellsatz `localDev`: `LocalOrganisationSeeder` legt im Profil `local` eine Testorganisation
   an, außer mit `VERA_SEED=none`.
 
