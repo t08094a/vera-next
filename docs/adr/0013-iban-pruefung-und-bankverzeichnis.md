@@ -1,7 +1,7 @@
 # ADR 0013: IBAN-Prüfung je Land und Bankleitzahlenverzeichnis im Programm
 
-**Status**: Vorgeschlagen (Feature 007-iban-pruefung; Grundlage research R1–R11). Wird mit der
-Umsetzung angenommen.
+**Status**: Angenommen (2026-12-09, mit der Umsetzung von Feature 007-iban-pruefung; Grundlage
+research R1–R12).
 
 ## Kontext
 
@@ -21,9 +21,10 @@ das widerspricht der Sicherheitslinie (Constitution I, ASVS V14).
 - **Eine Quelle für Server und Formular**: die Tabelle liegt im Backend; die Regeln des
   Formulars werden daraus erzeugt und in CI verglichen; gemeinsame Testfälle (R2).
 - **Bankleitzahlenverzeichnis**: nur bankleitzahlführende Sätze mit Kurzbezeichnung, Ort, BIC,
-  dazu Gültigkeit und SHA-256 der Quelle. Eine Fassung wird mit VERA ausgeliefert (fehlerhaft →
-  kein Start); heruntergeladene Fassungen liegen unveränderlich in der Datenbank. In Gebrauch
-  ist die jüngste bereits gültige (R4).
+  dazu Gültigkeit und SHA-256 der Quelle. Die Textdatei der Bundesbank wird unverändert mit VERA
+  ausgeliefert (fehlerhaft → kein Start; Nutzungsbedingungen: keine Veränderung, Angabe „Quelle:
+  Deutsche Bundesbank“, R10); heruntergeladene Fassungen liegen unveränderlich in der Datenbank.
+  In Gebrauch ist die jüngste bereits gültige (R4).
 - **Ermittlung der Bank im Browser**: das Formular lädt den ganzen Auszug einmal je Sitzung;
   einzelne Bankleitzahlen gehen nie an den Server (R5).
 - **Bank nur in der Antwort**: BIC und Bankname werden nicht gespeichert, sondern bei jeder
@@ -31,8 +32,9 @@ das widerspricht der Sicherheitslinie (Constitution I, ASVS V14).
 - **Erneuerung durch VERA selbst** (Jochen, 2026-12-09): täglicher Abruf der Download-Seite der
   Bundesbank, Link und Gültigkeit aus der Seite, Download nur unter
   `https://www.bundesbank.de/`, ohne Weiterleitungen, mit Größen- und Zeitgrenzen; Übernahme nur
-  nach Feldregeln und Plausibilität, mit Sicherheitsereignis; abschaltbar (R9, R12). Einziger
-  HTTP-Client der Anwendung, per Architekturtest auf den Abruf beschränkt.
+  nach Feldregeln und Plausibilität, mit Sicherheitsereignis; abschaltbar (R9, R12). Neben der
+  Passwortprüfung (001 FR-054) der einzige HTTP-Client der Anwendung, per Architekturtest auf
+  diese beiden Stellen beschränkt.
 
 ## Folgen
 
