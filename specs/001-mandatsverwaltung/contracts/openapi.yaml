@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.6.0
+  version: 1.7.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1246,6 +1246,26 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/admin/organisation/review:
+    post:
+      tags: [organisation]
+      operationId: reviewOrganisation
+      summary: Prüfung der Angaben nach der Änderung durch einen anderen Administrator bestätigen (Hinweis zu R-19)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrganisationReview" }
+      responses:
+        "204": { description: Bestätigt; der Hinweis entfällt für diesen Administrator }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: STALE_VERSION, die Angaben wurden inzwischen erneut geändert
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
   /api/exports:
     get:
       tags: [export]
@@ -1466,7 +1486,8 @@ components:
     AdminOrganisation:
       description: Angaben für Administratoren mit Version und letzter Änderung (006 US3)
       type: object
-      required: [name, shortName, accessContact, version, createdAt, lastChangedAt, lastChangedBy]
+      required:
+        [name, shortName, accessContact, version, createdAt, lastChangedAt, lastChangedBy, reviewPending]
       properties:
         name: { type: string }
         shortName: { type: string }
@@ -1475,6 +1496,18 @@ components:
         createdAt: { type: string, format: date-time }
         lastChangedAt: { type: string, format: date-time }
         lastChangedBy: { type: string, description: Benutzerkennung }
+        reviewPending:
+          type: boolean
+          description: >-
+            true, solange ein anderer Administrator die Angaben geändert hat und der angemeldete
+            Administrator die Prüfung nicht bestätigt hat (Hinweis zu R-19)
+    OrganisationReview:
+      description: Bestätigung der Prüfung nach einer Änderung (Hinweis zu R-19)
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer, format: int64, minimum: 0 }
     OrganisationHistoryEntry:
       description: Eintrag des Änderungsverlaufs (006 data-model.md)
       type: object

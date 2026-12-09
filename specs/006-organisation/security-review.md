@@ -16,7 +16,7 @@ einem Test belegt.
 
 | # | Bedrohung | Umsetzung (geprüft im Code) | Nachweis | Bewertung |
 |---|---|---|---|---|
-| T-O1 | Übernommenes Administratorkonto ändert den Kontakt | `OrganisationService.requireReauthentication` vor Anlage und Änderung (5 Minuten); Verlauf mit alten und neuen Werten und `ORGANISATION_CHANGED` in derselben Transaktion; „zuletzt geändert am … von …“ auf der Seite | `OrganisationIT.needsRenewedLogin`, `changesWithHistory` | erfüllt; Restrisiko R-19 vorgelegt |
+| T-O1 | Übernommenes Administratorkonto ändert den Kontakt | `OrganisationService.requireReauthentication` vor Anlage und Änderung (5 Minuten); Verlauf mit alten und neuen Werten und `ORGANISATION_CHANGED` in derselben Transaktion; „zuletzt geändert am … von …“ auf der Seite; Hinweis an alle anderen Administratoren in der Verwaltung bis zur Bestätigung der Prüfung (`OrganisationReviews`, `POST /api/admin/organisation/review`) | `OrganisationIT.needsRenewedLogin`, `changesWithHistory`, `otherAdministratorsReviewChanges`; `AdminNav.test.tsx`, `OrganisationPage.test.tsx` | erfüllt; R-19 abgemildert |
 | T-O2 | Gespeichertes XSS | Positivliste `OrganisationValidation.TEXT` ohne `<` `>`; React gibt nur Text aus, kein `dangerouslySetInnerHTML`; `mailtoHref`/`telHref` prüfen erneut mit denselben Mustern wie der Server und verwerfen sonst den Link | `OrganisationInputTest.refusesDangerousCharacters`, `OrganisationText.test.tsx` (Markup wörtlich, `javascript:` nicht verlinkt), E2E `us26` | erfüllt |
 | T-O3 | Richtungssteuer- und unsichtbare Zeichen | Positivliste lässt nur Buchstaben, Ziffern, Leerzeichen und genannte Satzzeichen zu; NFC vor der Prüfung | `OrganisationInputTest.refusesBidirectionalControls`, `refusesDangerousCharacters` (U+200B, U+E000, U+0000) | erfüllt |
 | T-O4 | Unberechtigte ändern die Organisation | `/api/admin/**` nur `ADMINISTRATOR` mit beiden Faktoren (Filterkette); `Administrator.current()` prüft bei Anlage und Änderung die Rolle zusätzlich | `AuthorizationMatrixIT`, `OrganisationIT.onlyAdministrators` | erfüllt |
@@ -48,4 +48,4 @@ einem Test belegt.
   T012). Dokument, Verlauf und Ereignis stehen in einer Transaktion; das Verhalten bei einem
   Fehler des Ereignisprotokolls ist durch die bestehenden Tests aus 001 belegt, nicht eigens für
   die Organisation.
-- R-19 wartet auf die Entscheidung des Verantwortlichen.
+- R-19: auf Entscheidung von Jochen (2026-12-09) durch den Hinweis an die anderen Administratoren abgemildert; der Hinweis wirkt erst beim nächsten Besuch der Verwaltung.

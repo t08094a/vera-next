@@ -51,6 +51,8 @@ const collections = {
   // removed; its change history is append-only and removed only by a TTL index.
   organisation: noRemove,
   organisation_history: appendOnly,
+  // Which version each administrator checked after a change (R-19); kept, never removed.
+  organisation_reviews: noRemove,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

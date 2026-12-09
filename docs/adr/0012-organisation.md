@@ -48,4 +48,6 @@ Verantwortung des Vereins liegen (006 FR-017).
 - Neue Sammlungen `organisation` (ohne Entfernen) und `organisation_history` (nur anhängen) in
   der Rolle `veraApp`.
 - Restrisiko R-19: ein übernommenes Administratorkonto kann den öffentlichen Kontakt ändern
-  (docs/risk-acceptance.md).
+  (docs/risk-acceptance.md). Abgemildert durch einen Hinweis an alle anderen Administratoren in
+  der Verwaltung, bis jeder die Prüfung bestätigt (Sammlung `organisation_reviews`, nur die
+  zuletzt bestätigte Version je Administrator); VERA hat keinen Mailversand.

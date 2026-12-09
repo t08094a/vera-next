@@ -260,6 +260,35 @@ class OrganisationIT extends IdentityIntegrationTest {
     assertThat(events("ORGANISATION_CHANGED")).isZero();
   }
 
+  /**
+   * R-19: after a change every other administrator sees a notice until they confirm the check; the
+   * author of the change and the creation need none.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("R-19: Hinweis an die anderen Administratoren bis zur Bestätigung")
+  void otherAdministratorsReviewChanges() throws Exception {
+    admin.reauthenticate();
+    create(valid());
+    Administrator other = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    assertThat(json(other.browser().send(get(ADMIN))).path("reviewPending").asBoolean()).isFalse();
+
+    ObjectNode changed = valid().put("version", 0L);
+    changed.withObject("accessContact").put("email", "andere@example.org");
+    assertThat(change(changed).getResponse().getStatus()).isEqualTo(200);
+
+    assertThat(adminView().path("reviewPending").asBoolean()).isFalse();
+    JsonNode seen = json(other.browser().send(get(ADMIN)));
+    assertThat(seen.path("reviewPending").asBoolean()).isTrue();
+
+    MvcResult stale = other.browser().sendJson(post(ADMIN + "/review"), "{\"version\":0}");
+    assertThat(stale.getResponse().getStatus()).isEqualTo(409);
+    MvcResult confirmed = other.browser().sendJson(post(ADMIN + "/review"), "{\"version\":1}");
+    assertThat(confirmed.getResponse().getStatus()).isEqualTo(204);
+    assertThat(json(other.browser().send(get(ADMIN))).path("reviewPending").asBoolean()).isFalse();
+  }
+
   /** US3: veraltete Version 409 STALE_VERSION; gleichzeitige Änderungen verlieren nichts. */
   @Test
   @DisplayName(

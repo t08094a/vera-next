@@ -241,6 +241,7 @@ nur für den Abruf bereit.
 | Name, Kurzname und Kontakt für Fragen zum Zugang (Bezeichnung, E-Mail, Telefon) | solange die Instanz besteht; ändern nur Administratoren | 006 FR-001, FR-011 |
 | Änderungsverlauf `organisation_history` mit alten und neuen Werten | 731 Tage (TTL `expiresAt`), wie die Sicherheitsereignisse | 006 FR-016, data-model.md |
 | Sicherheitsereignisse `ORGANISATION_CREATED`, `ORGANISATION_CHANGED` (nur Feldgruppen, keine Werte) | 731 Tage wie alle Sicherheitsereignisse | 006 FR-013 |
+| Bestätigte Prüfung je Administrator `organisation_reviews` (Konto-ID, Version, Zeitpunkt) | solange die Instanz besteht; wenige Bytes je Administrator | R-19 |
 
 Der Kontakt ist öffentlich sichtbar. Er sollte eine Funktionsadresse oder Funktionsbezeichnung
 nennen (z. B. „Geschäftsstelle“), keine private Adresse einer Person.

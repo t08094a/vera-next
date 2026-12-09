@@ -10,7 +10,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 ### Vor dem Einspielen
 
 - Datenbankrolle `veraApp` neu einspielen (`deploy/mongodb/app-role.js`): Rechte auf die neuen
-  Sammlungen `organisation` (ohne Entfernen) und `organisation_history` (nur anhängen).
+  Sammlungen `organisation` und `organisation_reviews` (ohne Entfernen) und `organisation_history`
+  (nur anhängen).
 
 ### Nach dem Einspielen
 
@@ -35,8 +36,9 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 ### Restrisiko
 
-- R-19 (übernommenes Administratorkonto ändert den Kontakt) liegt zur Entscheidung vor
-  (docs/risk-acceptance.md).
+- R-19 (übernommenes Administratorkonto ändert den Kontakt) ist abgemildert: Nach jeder Änderung
+  sehen alle anderen Administratoren in der Verwaltung einen Hinweis, bis sie die Prüfung mit
+  „Angaben geprüft“ bestätigen (docs/risk-acceptance.md).
 
 ## Feature 005 – Export an die Finanzbehörde
 

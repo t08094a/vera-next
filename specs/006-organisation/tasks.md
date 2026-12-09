@@ -182,6 +182,7 @@ US1 ist das MVP: Ohne Anlage und Sperre der Einladungscodes ist P-13 nicht erfü
 - [X] T044 [P] `docs/data-retention.md`: Kontakt und Änderungsverlauf (731 Tage) ergänzen
 - [X] T045 [P] ASVS-Nachweise in `specs/006-organisation/asvs-level2.md` Abschnitt B mit den tatsächlichen Tests ergänzen
 - [X] T046 Ausdrückliche Sicherheitsprüfung (Constitution: Zugriffsregeln, Eingabeprüfung, Passwortregel) gegen plan.md §Threat Model; Ergebnis in `specs/006-organisation/security-review.md`
+- [X] T048 R-19 abmildern (Entscheidung Jochen 2026-12-09): Hinweis an alle anderen Administratoren nach jeder Änderung bis zur Bestätigung; `OrganisationReviews`, `POST /api/admin/organisation/review`, `reviewPending` in `AdminOrganisation`, Rolle `veraApp` für `organisation_reviews`; Tests `OrganisationIT.otherAdministratorsReviewChanges`, `AuthorizationMatrixIT`, `AdminNav.test.tsx`, `OrganisationPage.test.tsx`
 - [ ] T047 `./gradlew -p backend check`, `npm --prefix frontend run check`, `npm --prefix frontend run e2e` und die manuelle Abnahme aus `specs/006-organisation/quickstart.md`; SC-001 bis SC-006 prüfen
   - Stand 2026-12-09: `./gradlew -p backend check` und `npm run check` grün; E2E lokal gegen eine selbst gestartete Instanz: 61 grün, us12 mit Anlage der Organisation grün; us19/us20 brauchen den Löschlauf im Container und liefen lokal nicht (Umgebung). Manuelle Abnahme aus quickstart.md steht aus.
 

@@ -15,6 +15,7 @@ import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { AdminNav } from './AdminNav';
 import {
   changeOrganisation,
+  confirmOrganisationReview,
   createOrganisation,
   getAdminOrganisation,
   getOrganisationHistory,
@@ -276,6 +277,22 @@ export function OrganisationPage(): React.JSX.Element {
   }
 
   /**
+   * Confirms the check after a change by another administrator (R-19).
+   *
+   * @param version the version shown
+   */
+  async function review(version: number): Promise<void> {
+    setMessage(undefined);
+    try {
+      await confirmOrganisationReview(version);
+      setMessage('Danke. Der Hinweis wird bis zur nächsten Änderung nicht mehr angezeigt.');
+      setReloads((count) => count + 1);
+    } catch (error: unknown) {
+      failed(error);
+    }
+  }
+
+  /**
    * An input with label and error.
    *
    * @param field the input
@@ -321,7 +338,7 @@ export function OrganisationPage(): React.JSX.Element {
 
   return (
     <section>
-      <AdminNav />
+      <AdminNav reviewed />
       <h1>Organisation</h1>
       {loaded === null && (
         <p className="hint">
@@ -335,6 +352,19 @@ export function OrganisationPage(): React.JSX.Element {
         </p>
       )}
       {message !== undefined && <p role="status">{message}</p>}
+      {loaded?.reviewPending === true && (
+        <section aria-label="Änderung prüfen" className="notice">
+          <p>
+            {loaded.lastChangedBy} hat die Angaben am {formatDateTime(loaded.lastChangedAt)}{' '}
+            geändert. Bitte prüfen Sie sie anhand des Änderungsverlaufs, vor allem den Kontakt für
+            Fragen zum Zugang. Ist eine Änderung nicht abgesprochen, könnte das Konto übernommen
+            worden sein: Angaben korrigieren und das Konto sperren.
+          </p>
+          <button type="button" onClick={() => void review(loaded.version)}>
+            Angaben geprüft
+          </button>
+        </section>
+      )}
       <Renewal
         renewal={renewal}
         until={until}
