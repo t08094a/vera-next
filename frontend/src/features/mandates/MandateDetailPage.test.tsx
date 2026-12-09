@@ -95,6 +95,26 @@ describe('MandateDetailPage', () => {
     );
   });
 
+  it('weist auf eine gespeicherte IBAN hin, die die Länderregeln verletzt (007 R8)', async () => {
+    const stored = mandate();
+    const body = stored.body as { content: { bankAccount: { iban: string } } };
+    body.content.bankAccount.iban = 'GB82WEST1234569876543';
+    stubServer({ [`GET /api/mandates/${ID}`]: stored });
+
+    renderView();
+
+    expect(await screen.findByText(/IBAN entspricht nicht den Regeln/)).toBeVisible();
+  });
+
+  it('zeigt keinen Hinweis bei gültiger IBAN', async () => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate() });
+
+    renderView();
+
+    expect(await screen.findByText('DE89 3704 0044 0532 0130 00')).toBeVisible();
+    expect(screen.queryByText(/IBAN entspricht nicht den Regeln/)).toBeNull();
+  });
+
   it('zeigt „gekündigt zum …“ und bietet weiter Bearbeiten', async () => {
     stubServer({
       [`GET /api/mandates/${ID}`]: mandate({

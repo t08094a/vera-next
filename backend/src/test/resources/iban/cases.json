@@ -1,0 +1,1225 @@
+{
+ "source": "Erzeugt für 007 (research R2); Prüfziffern nach ISO 13616 berechnet, Beispiele des IBAN-Registers markiert",
+ "cases": [
+  {
+   "iban": "DE89370400440532013000",
+   "expected": null,
+   "note": "Beispiel des IBAN-Registers"
+  },
+  {
+   "iban": "GB82WEST12345698765432",
+   "expected": null,
+   "note": "Beispiel des IBAN-Registers"
+  },
+  {
+   "iban": "AT611904300234573201",
+   "expected": null,
+   "note": "Beispiel des IBAN-Registers"
+  },
+  {
+   "iban": "FR1420041010050500013M02606",
+   "expected": null,
+   "note": "Beispiel des IBAN-Registers"
+  },
+  {
+   "iban": "NL91ABNA0417164300",
+   "expected": null,
+   "note": "Beispiel des IBAN-Registers"
+  },
+  {
+   "iban": "CH9300762011623852957",
+   "expected": null,
+   "note": "Beispiel des IBAN-Registers"
+  },
+  {
+   "iban": "BE68539007547034",
+   "expected": null,
+   "note": "Beispiel des IBAN-Registers"
+  },
+  {
+   "iban": "AD1252601815D6NCF10EPF91",
+   "expected": null,
+   "note": "AD gültig (erzeugt)"
+  },
+  {
+   "iban": "AD7352601815D6NCF10EPF9",
+   "expected": "INVALID_LENGTH",
+   "note": "AD eine Stelle zu kurz"
+  },
+  {
+   "iban": "AD8152601815D6NCF10EPF911",
+   "expected": "INVALID_LENGTH",
+   "note": "AD eine Stelle zu lang"
+  },
+  {
+   "iban": "AD1352601815D6NCF10EPF91",
+   "expected": "INVALID_CHECKSUM",
+   "note": "AD Prüfziffer falsch"
+  },
+  {
+   "iban": "AD50X2601815D6NCF10EPF91",
+   "expected": "INVALID_STRUCTURE",
+   "note": "AD Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "AL4709139099ZDOC9IS0J8HT9LGM",
+   "expected": null,
+   "note": "AL gültig (erzeugt)"
+  },
+  {
+   "iban": "AL8009139099ZDOC9IS0J8HT9LG",
+   "expected": "INVALID_LENGTH",
+   "note": "AL eine Stelle zu kurz"
+  },
+  {
+   "iban": "AL6509139099ZDOC9IS0J8HT9LGM1",
+   "expected": "INVALID_LENGTH",
+   "note": "AL eine Stelle zu lang"
+  },
+  {
+   "iban": "AL4809139099ZDOC9IS0J8HT9LGM",
+   "expected": "INVALID_CHECKSUM",
+   "note": "AL Prüfziffer falsch"
+  },
+  {
+   "iban": "AL87X9139099ZDOC9IS0J8HT9LGM",
+   "expected": "INVALID_STRUCTURE",
+   "note": "AL Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "AT255181909378657975",
+   "expected": null,
+   "note": "AT gültig (erzeugt)"
+  },
+  {
+   "iban": "AT71518190937865797",
+   "expected": "INVALID_LENGTH",
+   "note": "AT eine Stelle zu kurz"
+  },
+  {
+   "iban": "AT6151819093786579751",
+   "expected": "INVALID_LENGTH",
+   "note": "AT eine Stelle zu lang"
+  },
+  {
+   "iban": "AT265181909378657975",
+   "expected": "INVALID_CHECKSUM",
+   "note": "AT Prüfziffer falsch"
+  },
+  {
+   "iban": "AT52X181909378657975",
+   "expected": "INVALID_STRUCTURE",
+   "note": "AT Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "BE23432319487574",
+   "expected": null,
+   "note": "BE gültig (erzeugt)"
+  },
+  {
+   "iban": "BE5243231948757",
+   "expected": "INVALID_LENGTH",
+   "note": "BE eine Stelle zu kurz"
+  },
+  {
+   "iban": "BE084323194875741",
+   "expected": "INVALID_LENGTH",
+   "note": "BE eine Stelle zu lang"
+  },
+  {
+   "iban": "BE24432319487574",
+   "expected": "INVALID_CHECKSUM",
+   "note": "BE Prüfziffer falsch"
+  },
+  {
+   "iban": "BE85X32319487574",
+   "expected": "INVALID_STRUCTURE",
+   "note": "BE Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "BG56TCDQ625276CE9UVW53",
+   "expected": null,
+   "note": "BG gültig (erzeugt)"
+  },
+  {
+   "iban": "BG86TCDQ625276CE9UVW5",
+   "expected": "INVALID_LENGTH",
+   "note": "BG eine Stelle zu kurz"
+  },
+  {
+   "iban": "BG04TCDQ625276CE9UVW531",
+   "expected": "INVALID_LENGTH",
+   "note": "BG eine Stelle zu lang"
+  },
+  {
+   "iban": "BG57TCDQ625276CE9UVW53",
+   "expected": "INVALID_CHECKSUM",
+   "note": "BG Prüfziffer falsch"
+  },
+  {
+   "iban": "BG90TCDQX25276CE9UVW53",
+   "expected": "INVALID_STRUCTURE",
+   "note": "BG Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "BG911CDQ625276CE9UVW53",
+   "expected": "INVALID_STRUCTURE",
+   "note": "BG Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "CH1311471DT2SYWB3WKH5",
+   "expected": null,
+   "note": "CH gültig (erzeugt)"
+  },
+  {
+   "iban": "CH8611471DT2SYWB3WKH",
+   "expected": "INVALID_LENGTH",
+   "note": "CH eine Stelle zu kurz"
+  },
+  {
+   "iban": "CH7011471DT2SYWB3WKH51",
+   "expected": "INVALID_LENGTH",
+   "note": "CH eine Stelle zu lang"
+  },
+  {
+   "iban": "CH1411471DT2SYWB3WKH5",
+   "expected": "INVALID_CHECKSUM",
+   "note": "CH Prüfziffer falsch"
+  },
+  {
+   "iban": "CH70X1471DT2SYWB3WKH5",
+   "expected": "INVALID_STRUCTURE",
+   "note": "CH Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "CY7903423667FK2Z9RI19R0WYOJF",
+   "expected": null,
+   "note": "CY gültig (erzeugt)"
+  },
+  {
+   "iban": "CY2203423667FK2Z9RI19R0WYOJ",
+   "expected": "INVALID_LENGTH",
+   "note": "CY eine Stelle zu kurz"
+  },
+  {
+   "iban": "CY2503423667FK2Z9RI19R0WYOJF1",
+   "expected": "INVALID_LENGTH",
+   "note": "CY eine Stelle zu lang"
+  },
+  {
+   "iban": "CY8003423667FK2Z9RI19R0WYOJF",
+   "expected": "INVALID_CHECKSUM",
+   "note": "CY Prüfziffer falsch"
+  },
+  {
+   "iban": "CY83X3423667FK2Z9RI19R0WYOJF",
+   "expected": "INVALID_STRUCTURE",
+   "note": "CY Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "CZ4122330792440268599528",
+   "expected": null,
+   "note": "CZ gültig (erzeugt)"
+  },
+  {
+   "iban": "CZ582233079244026859952",
+   "expected": "INVALID_LENGTH",
+   "note": "CZ eine Stelle zu kurz"
+  },
+  {
+   "iban": "CZ60223307924402685995281",
+   "expected": "INVALID_LENGTH",
+   "note": "CZ eine Stelle zu lang"
+  },
+  {
+   "iban": "CZ4222330792440268599528",
+   "expected": "INVALID_CHECKSUM",
+   "note": "CZ Prüfziffer falsch"
+  },
+  {
+   "iban": "CZ71X2330792440268599528",
+   "expected": "INVALID_STRUCTURE",
+   "note": "CZ Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "DE11907866661760313721",
+   "expected": null,
+   "note": "DE gültig (erzeugt)"
+  },
+  {
+   "iban": "DE7590786666176031372",
+   "expected": "INVALID_LENGTH",
+   "note": "DE eine Stelle zu kurz"
+  },
+  {
+   "iban": "DE509078666617603137211",
+   "expected": "INVALID_LENGTH",
+   "note": "DE eine Stelle zu lang"
+  },
+  {
+   "iban": "DE12907866661760313721",
+   "expected": "INVALID_CHECKSUM",
+   "note": "DE Prüfziffer falsch"
+  },
+  {
+   "iban": "DE25X07866661760313721",
+   "expected": "INVALID_STRUCTURE",
+   "note": "DE Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "DK6959010928159013",
+   "expected": null,
+   "note": "DK gültig (erzeugt)"
+  },
+  {
+   "iban": "DK705901092815901",
+   "expected": "INVALID_LENGTH",
+   "note": "DK eine Stelle zu kurz"
+  },
+  {
+   "iban": "DK16590109281590131",
+   "expected": "INVALID_LENGTH",
+   "note": "DK eine Stelle zu lang"
+  },
+  {
+   "iban": "DK7059010928159013",
+   "expected": "INVALID_CHECKSUM",
+   "note": "DK Prüfziffer falsch"
+  },
+  {
+   "iban": "DK78X9010928159013",
+   "expected": "INVALID_STRUCTURE",
+   "note": "DK Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "EE859624595711777741",
+   "expected": null,
+   "note": "EE gültig (erzeugt)"
+  },
+  {
+   "iban": "EE84962459571177774",
+   "expected": "INVALID_LENGTH",
+   "note": "EE eine Stelle zu kurz"
+  },
+  {
+   "iban": "EE9596245957117777411",
+   "expected": "INVALID_LENGTH",
+   "note": "EE eine Stelle zu lang"
+  },
+  {
+   "iban": "EE869624595711777741",
+   "expected": "INVALID_CHECKSUM",
+   "note": "EE Prüfziffer falsch"
+  },
+  {
+   "iban": "EE25X624595711777741",
+   "expected": "INVALID_STRUCTURE",
+   "note": "EE Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "ES3721547280385280841485",
+   "expected": null,
+   "note": "ES gültig (erzeugt)"
+  },
+  {
+   "iban": "ES912154728038528084148",
+   "expected": "INVALID_LENGTH",
+   "note": "ES eine Stelle zu kurz"
+  },
+  {
+   "iban": "ES90215472803852808414851",
+   "expected": "INVALID_LENGTH",
+   "note": "ES eine Stelle zu lang"
+  },
+  {
+   "iban": "ES3821547280385280841485",
+   "expected": "INVALID_CHECKSUM",
+   "note": "ES Prüfziffer falsch"
+  },
+  {
+   "iban": "ES67X1547280385280841485",
+   "expected": "INVALID_STRUCTURE",
+   "note": "ES Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "FI2025388853933633",
+   "expected": null,
+   "note": "FI gültig (erzeugt)"
+  },
+  {
+   "iban": "FI642538885393363",
+   "expected": "INVALID_LENGTH",
+   "note": "FI eine Stelle zu kurz"
+  },
+  {
+   "iban": "FI22253888539336331",
+   "expected": "INVALID_LENGTH",
+   "note": "FI eine Stelle zu lang"
+  },
+  {
+   "iban": "FI2125388853933633",
+   "expected": "INVALID_CHECKSUM",
+   "note": "FI Prüfziffer falsch"
+  },
+  {
+   "iban": "FI75X5388853933633",
+   "expected": "INVALID_STRUCTURE",
+   "note": "FI Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "FR258750047439W2WXFOGO4MV37",
+   "expected": null,
+   "note": "FR gültig (erzeugt)"
+  },
+  {
+   "iban": "FR518750047439W2WXFOGO4MV3",
+   "expected": "INVALID_LENGTH",
+   "note": "FR eine Stelle zu kurz"
+  },
+  {
+   "iban": "FR248750047439W2WXFOGO4MV371",
+   "expected": "INVALID_LENGTH",
+   "note": "FR eine Stelle zu lang"
+  },
+  {
+   "iban": "FR268750047439W2WXFOGO4MV37",
+   "expected": "INVALID_CHECKSUM",
+   "note": "FR Prüfziffer falsch"
+  },
+  {
+   "iban": "FR30X750047439W2WXFOGO4MV37",
+   "expected": "INVALID_STRUCTURE",
+   "note": "FR Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "GB75TTAP51163726516761",
+   "expected": null,
+   "note": "GB gültig (erzeugt)"
+  },
+  {
+   "iban": "GB07TTAP5116372651676",
+   "expected": "INVALID_LENGTH",
+   "note": "GB eine Stelle zu kurz"
+  },
+  {
+   "iban": "GB76TTAP511637265167611",
+   "expected": "INVALID_LENGTH",
+   "note": "GB eine Stelle zu lang"
+  },
+  {
+   "iban": "GB76TTAP51163726516761",
+   "expected": "INVALID_CHECKSUM",
+   "note": "GB Prüfziffer falsch"
+  },
+  {
+   "iban": "GB12TTAPX1163726516761",
+   "expected": "INVALID_STRUCTURE",
+   "note": "GB Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "GB701TAP51163726516761",
+   "expected": "INVALID_STRUCTURE",
+   "note": "GB Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "GI12XFFEBJ3J4WJ99IBAG7I",
+   "expected": null,
+   "note": "GI gültig (erzeugt)"
+  },
+  {
+   "iban": "GI67XFFEBJ3J4WJ99IBAG7",
+   "expected": "INVALID_LENGTH",
+   "note": "GI eine Stelle zu kurz"
+  },
+  {
+   "iban": "GI23XFFEBJ3J4WJ99IBAG7I1",
+   "expected": "INVALID_LENGTH",
+   "note": "GI eine Stelle zu lang"
+  },
+  {
+   "iban": "GI13XFFEBJ3J4WJ99IBAG7I",
+   "expected": "INVALID_CHECKSUM",
+   "note": "GI Prüfziffer falsch"
+  },
+  {
+   "iban": "GI251FFEBJ3J4WJ99IBAG7I",
+   "expected": "INVALID_STRUCTURE",
+   "note": "GI Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "GR3063304346PUQ80IDW3706I8J",
+   "expected": null,
+   "note": "GR gültig (erzeugt)"
+  },
+  {
+   "iban": "GR6463304346PUQ80IDW3706I8",
+   "expected": "INVALID_LENGTH",
+   "note": "GR eine Stelle zu kurz"
+  },
+  {
+   "iban": "GR5863304346PUQ80IDW3706I8J1",
+   "expected": "INVALID_LENGTH",
+   "note": "GR eine Stelle zu lang"
+  },
+  {
+   "iban": "GR3163304346PUQ80IDW3706I8J",
+   "expected": "INVALID_CHECKSUM",
+   "note": "GR Prüfziffer falsch"
+  },
+  {
+   "iban": "GR48X3304346PUQ80IDW3706I8J",
+   "expected": "INVALID_STRUCTURE",
+   "note": "GR Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "HR8688072902227918058",
+   "expected": null,
+   "note": "HR gültig (erzeugt)"
+  },
+  {
+   "iban": "HR638807290222791805",
+   "expected": "INVALID_LENGTH",
+   "note": "HR eine Stelle zu kurz"
+  },
+  {
+   "iban": "HR20880729022279180581",
+   "expected": "INVALID_LENGTH",
+   "note": "HR eine Stelle zu lang"
+  },
+  {
+   "iban": "HR8788072902227918058",
+   "expected": "INVALID_CHECKSUM",
+   "note": "HR Prüfziffer falsch"
+  },
+  {
+   "iban": "HR43X8072902227918058",
+   "expected": "INVALID_STRUCTURE",
+   "note": "HR Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "HU58887180334018780175989834",
+   "expected": null,
+   "note": "HU gültig (erzeugt)"
+  },
+  {
+   "iban": "HU5188718033401878017598983",
+   "expected": "INVALID_LENGTH",
+   "note": "HU eine Stelle zu kurz"
+  },
+  {
+   "iban": "HU158871803340187801759898341",
+   "expected": "INVALID_LENGTH",
+   "note": "HU eine Stelle zu lang"
+  },
+  {
+   "iban": "HU59887180334018780175989834",
+   "expected": "INVALID_CHECKSUM",
+   "note": "HU Prüfziffer falsch"
+  },
+  {
+   "iban": "HU88X87180334018780175989834",
+   "expected": "INVALID_STRUCTURE",
+   "note": "HU Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "IE30OQRZ78384837261675",
+   "expected": null,
+   "note": "IE gültig (erzeugt)"
+  },
+  {
+   "iban": "IE86OQRZ7838483726167",
+   "expected": "INVALID_LENGTH",
+   "note": "IE eine Stelle zu kurz"
+  },
+  {
+   "iban": "IE63OQRZ783848372616751",
+   "expected": "INVALID_LENGTH",
+   "note": "IE eine Stelle zu lang"
+  },
+  {
+   "iban": "IE31OQRZ78384837261675",
+   "expected": "INVALID_CHECKSUM",
+   "note": "IE Prüfziffer falsch"
+  },
+  {
+   "iban": "IE10OQRZX8384837261675",
+   "expected": "INVALID_STRUCTURE",
+   "note": "IE Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "IE641QRZ78384837261675",
+   "expected": "INVALID_STRUCTURE",
+   "note": "IE Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "IS631361341252427316723268",
+   "expected": null,
+   "note": "IS gültig (erzeugt)"
+  },
+  {
+   "iban": "IS79136134125242731672326",
+   "expected": "INVALID_LENGTH",
+   "note": "IS eine Stelle zu kurz"
+  },
+  {
+   "iban": "IS9213613412524273167232681",
+   "expected": "INVALID_LENGTH",
+   "note": "IS eine Stelle zu lang"
+  },
+  {
+   "iban": "IS641361341252427316723268",
+   "expected": "INVALID_CHECKSUM",
+   "note": "IS Prüfziffer falsch"
+  },
+  {
+   "iban": "IS37X361341252427316723268",
+   "expected": "INVALID_STRUCTURE",
+   "note": "IS Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "IT18M563551505832BYV7S6EHOG",
+   "expected": null,
+   "note": "IT gültig (erzeugt)"
+  },
+  {
+   "iban": "IT17M563551505832BYV7S6EHO",
+   "expected": "INVALID_LENGTH",
+   "note": "IT eine Stelle zu kurz"
+  },
+  {
+   "iban": "IT57M563551505832BYV7S6EHOG1",
+   "expected": "INVALID_LENGTH",
+   "note": "IT eine Stelle zu lang"
+  },
+  {
+   "iban": "IT19M563551505832BYV7S6EHOG",
+   "expected": "INVALID_CHECKSUM",
+   "note": "IT Prüfziffer falsch"
+  },
+  {
+   "iban": "IT29MX63551505832BYV7S6EHOG",
+   "expected": "INVALID_STRUCTURE",
+   "note": "IT Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "IT041563551505832BYV7S6EHOG",
+   "expected": "INVALID_STRUCTURE",
+   "note": "IT Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "LI5914402RI1QZJ865UFR",
+   "expected": null,
+   "note": "LI gültig (erzeugt)"
+  },
+  {
+   "iban": "LI6914402RI1QZJ865UF",
+   "expected": "INVALID_LENGTH",
+   "note": "LI eine Stelle zu kurz"
+  },
+  {
+   "iban": "LI2514402RI1QZJ865UFR1",
+   "expected": "INVALID_LENGTH",
+   "note": "LI eine Stelle zu lang"
+  },
+  {
+   "iban": "LI6014402RI1QZJ865UFR",
+   "expected": "INVALID_CHECKSUM",
+   "note": "LI Prüfziffer falsch"
+  },
+  {
+   "iban": "LI55X4402RI1QZJ865UFR",
+   "expected": "INVALID_STRUCTURE",
+   "note": "LI Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "LT290261401419314170",
+   "expected": null,
+   "note": "LT gültig (erzeugt)"
+  },
+  {
+   "iban": "LT27026140141931417",
+   "expected": "INVALID_LENGTH",
+   "note": "LT eine Stelle zu kurz"
+  },
+  {
+   "iban": "LT2202614014193141701",
+   "expected": "INVALID_LENGTH",
+   "note": "LT eine Stelle zu lang"
+  },
+  {
+   "iban": "LT300261401419314170",
+   "expected": "INVALID_CHECKSUM",
+   "note": "LT Prüfziffer falsch"
+  },
+  {
+   "iban": "LT92X261401419314170",
+   "expected": "INVALID_STRUCTURE",
+   "note": "LT Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "LU93586RIC7PHKQDLMTT",
+   "expected": null,
+   "note": "LU gültig (erzeugt)"
+  },
+  {
+   "iban": "LU42586RIC7PHKQDLMT",
+   "expected": "INVALID_LENGTH",
+   "note": "LU eine Stelle zu kurz"
+  },
+  {
+   "iban": "LU10586RIC7PHKQDLMTT1",
+   "expected": "INVALID_LENGTH",
+   "note": "LU eine Stelle zu lang"
+  },
+  {
+   "iban": "LU94586RIC7PHKQDLMTT",
+   "expected": "INVALID_CHECKSUM",
+   "note": "LU Prüfziffer falsch"
+  },
+  {
+   "iban": "LU85X86RIC7PHKQDLMTT",
+   "expected": "INVALID_STRUCTURE",
+   "note": "LU Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "LV12QYGJ26LRWBQCAB69M",
+   "expected": null,
+   "note": "LV gültig (erzeugt)"
+  },
+  {
+   "iban": "LV47QYGJ26LRWBQCAB69",
+   "expected": "INVALID_LENGTH",
+   "note": "LV eine Stelle zu kurz"
+  },
+  {
+   "iban": "LV03QYGJ26LRWBQCAB69M1",
+   "expected": "INVALID_LENGTH",
+   "note": "LV eine Stelle zu lang"
+  },
+  {
+   "iban": "LV13QYGJ26LRWBQCAB69M",
+   "expected": "INVALID_CHECKSUM",
+   "note": "LV Prüfziffer falsch"
+  },
+  {
+   "iban": "LV281YGJ26LRWBQCAB69M",
+   "expected": "INVALID_STRUCTURE",
+   "note": "LV Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "MC478737167868TNOVMIZWDIA14",
+   "expected": null,
+   "note": "MC gültig (erzeugt)"
+  },
+  {
+   "iban": "MC588737167868TNOVMIZWDIA1",
+   "expected": "INVALID_LENGTH",
+   "note": "MC eine Stelle zu kurz"
+  },
+  {
+   "iban": "MC188737167868TNOVMIZWDIA141",
+   "expected": "INVALID_LENGTH",
+   "note": "MC eine Stelle zu lang"
+  },
+  {
+   "iban": "MC488737167868TNOVMIZWDIA14",
+   "expected": "INVALID_CHECKSUM",
+   "note": "MC Prüfziffer falsch"
+  },
+  {
+   "iban": "MC62X737167868TNOVMIZWDIA14",
+   "expected": "INVALID_STRUCTURE",
+   "note": "MC Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "MD071KDFY6SPSC3LKR2AQXV9",
+   "expected": null,
+   "note": "MD gültig (erzeugt)"
+  },
+  {
+   "iban": "MD261KDFY6SPSC3LKR2AQXV",
+   "expected": "INVALID_LENGTH",
+   "note": "MD eine Stelle zu kurz"
+  },
+  {
+   "iban": "MD331KDFY6SPSC3LKR2AQXV91",
+   "expected": "INVALID_LENGTH",
+   "note": "MD eine Stelle zu lang"
+  },
+  {
+   "iban": "MD081KDFY6SPSC3LKR2AQXV9",
+   "expected": "INVALID_CHECKSUM",
+   "note": "MD Prüfziffer falsch"
+  },
+  {
+   "iban": "ME52530435205617483380",
+   "expected": null,
+   "note": "ME gültig (erzeugt)"
+  },
+  {
+   "iban": "ME5253043520561748338",
+   "expected": "INVALID_LENGTH",
+   "note": "ME eine Stelle zu kurz"
+  },
+  {
+   "iban": "ME255304352056174833801",
+   "expected": "INVALID_LENGTH",
+   "note": "ME eine Stelle zu lang"
+  },
+  {
+   "iban": "ME53530435205617483380",
+   "expected": "INVALID_CHECKSUM",
+   "note": "ME Prüfziffer falsch"
+  },
+  {
+   "iban": "ME36X30435205617483380",
+   "expected": "INVALID_STRUCTURE",
+   "note": "ME Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "MK50141JZCZBTTOF729",
+   "expected": null,
+   "note": "MK gültig (erzeugt)"
+  },
+  {
+   "iban": "MK89141JZCZBTTOF72",
+   "expected": "INVALID_LENGTH",
+   "note": "MK eine Stelle zu kurz"
+  },
+  {
+   "iban": "MK70141JZCZBTTOF7291",
+   "expected": "INVALID_LENGTH",
+   "note": "MK eine Stelle zu lang"
+  },
+  {
+   "iban": "MK51141JZCZBTTOF729",
+   "expected": "INVALID_CHECKSUM",
+   "note": "MK Prüfziffer falsch"
+  },
+  {
+   "iban": "MK69X41JZCZBTTOF729",
+   "expected": "INVALID_STRUCTURE",
+   "note": "MK Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "MT95MYKX72492C616I76BOFBCIXGY29",
+   "expected": null,
+   "note": "MT gültig (erzeugt)"
+  },
+  {
+   "iban": "MT11MYKX72492C616I76BOFBCIXGY2",
+   "expected": "INVALID_LENGTH",
+   "note": "MT eine Stelle zu kurz"
+  },
+  {
+   "iban": "MT84MYKX72492C616I76BOFBCIXGY291",
+   "expected": "INVALID_LENGTH",
+   "note": "MT eine Stelle zu lang"
+  },
+  {
+   "iban": "MT96MYKX72492C616I76BOFBCIXGY29",
+   "expected": "INVALID_CHECKSUM",
+   "note": "MT Prüfziffer falsch"
+  },
+  {
+   "iban": "MT14MYKXX2492C616I76BOFBCIXGY29",
+   "expected": "INVALID_STRUCTURE",
+   "note": "MT Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "MT881YKX72492C616I76BOFBCIXGY29",
+   "expected": "INVALID_STRUCTURE",
+   "note": "MT Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "NL83BUAU8374071881",
+   "expected": null,
+   "note": "NL gültig (erzeugt)"
+  },
+  {
+   "iban": "NL89BUAU837407188",
+   "expected": "INVALID_LENGTH",
+   "note": "NL eine Stelle zu kurz"
+  },
+  {
+   "iban": "NL23BUAU83740718811",
+   "expected": "INVALID_LENGTH",
+   "note": "NL eine Stelle zu lang"
+  },
+  {
+   "iban": "NL84BUAU8374071881",
+   "expected": "INVALID_CHECKSUM",
+   "note": "NL Prüfziffer falsch"
+  },
+  {
+   "iban": "NL38BUAUX374071881",
+   "expected": "INVALID_STRUCTURE",
+   "note": "NL Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "NL421UAU8374071881",
+   "expected": "INVALID_STRUCTURE",
+   "note": "NL Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "NO8681741433377",
+   "expected": null,
+   "note": "NO gültig (erzeugt)"
+  },
+  {
+   "iban": "NO788174143337",
+   "expected": "INVALID_LENGTH",
+   "note": "NO eine Stelle zu kurz"
+  },
+  {
+   "iban": "NO37817414333771",
+   "expected": "INVALID_LENGTH",
+   "note": "NO eine Stelle zu lang"
+  },
+  {
+   "iban": "NO8781741433377",
+   "expected": "INVALID_CHECKSUM",
+   "note": "NO Prüfziffer falsch"
+  },
+  {
+   "iban": "NO88X1741433377",
+   "expected": "INVALID_STRUCTURE",
+   "note": "NO Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "PL88617409319254499207074137",
+   "expected": null,
+   "note": "PL gültig (erzeugt)"
+  },
+  {
+   "iban": "PL4161740931925449920707413",
+   "expected": "INVALID_LENGTH",
+   "note": "PL eine Stelle zu kurz"
+  },
+  {
+   "iban": "PL416174093192544992070741371",
+   "expected": "INVALID_LENGTH",
+   "note": "PL eine Stelle zu lang"
+  },
+  {
+   "iban": "PL89617409319254499207074137",
+   "expected": "INVALID_CHECKSUM",
+   "note": "PL Prüfziffer falsch"
+  },
+  {
+   "iban": "PL04X17409319254499207074137",
+   "expected": "INVALID_STRUCTURE",
+   "note": "PL Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "PT03484777183417047187463",
+   "expected": null,
+   "note": "PT gültig (erzeugt)"
+  },
+  {
+   "iban": "PT6848477718341704718746",
+   "expected": "INVALID_LENGTH",
+   "note": "PT eine Stelle zu kurz"
+  },
+  {
+   "iban": "PT864847771834170471874631",
+   "expected": "INVALID_LENGTH",
+   "note": "PT eine Stelle zu lang"
+  },
+  {
+   "iban": "PT04484777183417047187463",
+   "expected": "INVALID_CHECKSUM",
+   "note": "PT Prüfziffer falsch"
+  },
+  {
+   "iban": "PT74X84777183417047187463",
+   "expected": "INVALID_STRUCTURE",
+   "note": "PT Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "RO52GCSCJ7QXI6RHXO55ZBKA",
+   "expected": null,
+   "note": "RO gültig (erzeugt)"
+  },
+  {
+   "iban": "RO92GCSCJ7QXI6RHXO55ZBK",
+   "expected": "INVALID_LENGTH",
+   "note": "RO eine Stelle zu kurz"
+  },
+  {
+   "iban": "RO21GCSCJ7QXI6RHXO55ZBKA1",
+   "expected": "INVALID_LENGTH",
+   "note": "RO eine Stelle zu lang"
+  },
+  {
+   "iban": "RO53GCSCJ7QXI6RHXO55ZBKA",
+   "expected": "INVALID_CHECKSUM",
+   "note": "RO Prüfziffer falsch"
+  },
+  {
+   "iban": "RO591CSCJ7QXI6RHXO55ZBKA",
+   "expected": "INVALID_STRUCTURE",
+   "note": "RO Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "RS26776426565150556130",
+   "expected": null,
+   "note": "RS gültig (erzeugt)"
+  },
+  {
+   "iban": "RS3977642656515055613",
+   "expected": "INVALID_LENGTH",
+   "note": "RS eine Stelle zu kurz"
+  },
+  {
+   "iban": "RS637764265651505561301",
+   "expected": "INVALID_LENGTH",
+   "note": "RS eine Stelle zu lang"
+  },
+  {
+   "iban": "RS27776426565150556130",
+   "expected": "INVALID_CHECKSUM",
+   "note": "RS Prüfziffer falsch"
+  },
+  {
+   "iban": "RS25X76426565150556130",
+   "expected": "INVALID_STRUCTURE",
+   "note": "RS Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "SE8144516691564041042346",
+   "expected": null,
+   "note": "SE gültig (erzeugt)"
+  },
+  {
+   "iban": "SE714451669156404104234",
+   "expected": "INVALID_LENGTH",
+   "note": "SE eine Stelle zu kurz"
+  },
+  {
+   "iban": "SE25445166915640410423461",
+   "expected": "INVALID_LENGTH",
+   "note": "SE eine Stelle zu lang"
+  },
+  {
+   "iban": "SE8244516691564041042346",
+   "expected": "INVALID_CHECKSUM",
+   "note": "SE Prüfziffer falsch"
+  },
+  {
+   "iban": "SE59X4516691564041042346",
+   "expected": "INVALID_STRUCTURE",
+   "note": "SE Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "SI11853560688310679",
+   "expected": null,
+   "note": "SI gültig (erzeugt)"
+  },
+  {
+   "iban": "SI7185356068831067",
+   "expected": "INVALID_LENGTH",
+   "note": "SI eine Stelle zu kurz"
+  },
+  {
+   "iban": "SI158535606883106791",
+   "expected": "INVALID_LENGTH",
+   "note": "SI eine Stelle zu lang"
+  },
+  {
+   "iban": "SI12853560688310679",
+   "expected": "INVALID_CHECKSUM",
+   "note": "SI Prüfziffer falsch"
+  },
+  {
+   "iban": "SI29X53560688310679",
+   "expected": "INVALID_STRUCTURE",
+   "note": "SI Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "SK4224708227654444634786",
+   "expected": null,
+   "note": "SK gültig (erzeugt)"
+  },
+  {
+   "iban": "SK802470822765444463478",
+   "expected": "INVALID_LENGTH",
+   "note": "SK eine Stelle zu kurz"
+  },
+  {
+   "iban": "SK88247082276544446347861",
+   "expected": "INVALID_LENGTH",
+   "note": "SK eine Stelle zu lang"
+  },
+  {
+   "iban": "SK4324708227654444634786",
+   "expected": "INVALID_CHECKSUM",
+   "note": "SK Prüfziffer falsch"
+  },
+  {
+   "iban": "SK72X4708227654444634786",
+   "expected": "INVALID_STRUCTURE",
+   "note": "SK Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "SM20D221387837521I9MPFLV9FU",
+   "expected": null,
+   "note": "SM gültig (erzeugt)"
+  },
+  {
+   "iban": "SM33D221387837521I9MPFLV9F",
+   "expected": "INVALID_LENGTH",
+   "note": "SM eine Stelle zu kurz"
+  },
+  {
+   "iban": "SM19D221387837521I9MPFLV9FU1",
+   "expected": "INVALID_LENGTH",
+   "note": "SM eine Stelle zu lang"
+  },
+  {
+   "iban": "SM21D221387837521I9MPFLV9FU",
+   "expected": "INVALID_CHECKSUM",
+   "note": "SM Prüfziffer falsch"
+  },
+  {
+   "iban": "SM16DX21387837521I9MPFLV9FU",
+   "expected": "INVALID_STRUCTURE",
+   "note": "SM Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "SM121221387837521I9MPFLV9FU",
+   "expected": "INVALID_STRUCTURE",
+   "note": "SM Ziffer an Buchstabenstelle"
+  },
+  {
+   "iban": "VA28354930666836450749",
+   "expected": null,
+   "note": "VA gültig (erzeugt)"
+  },
+  {
+   "iban": "VA7035493066683645074",
+   "expected": "INVALID_LENGTH",
+   "note": "VA eine Stelle zu kurz"
+  },
+  {
+   "iban": "VA183549306668364507491",
+   "expected": "INVALID_LENGTH",
+   "note": "VA eine Stelle zu lang"
+  },
+  {
+   "iban": "VA29354930666836450749",
+   "expected": "INVALID_CHECKSUM",
+   "note": "VA Prüfziffer falsch"
+  },
+  {
+   "iban": "VA94X54930666836450749",
+   "expected": "INVALID_STRUCTURE",
+   "note": "VA Buchstabe an Ziffernstelle"
+  },
+  {
+   "iban": "BR1800360305000010009795493C1",
+   "expected": "COUNTRY_NOT_ALLOWED",
+   "note": "BR nicht im SEPA-Raum"
+  },
+  {
+   "iban": "US42123456789012345678",
+   "expected": "COUNTRY_NOT_ALLOWED",
+   "note": "US nicht im SEPA-Raum"
+  },
+  {
+   "iban": "TR330006100519786457841326",
+   "expected": "COUNTRY_NOT_ALLOWED",
+   "note": "TR nicht im SEPA-Raum"
+  },
+  {
+   "iban": "SA0380000000608010167519",
+   "expected": "COUNTRY_NOT_ALLOWED",
+   "note": "SA nicht im SEPA-Raum"
+  },
+  {
+   "iban": "XK051212012345678906",
+   "expected": "COUNTRY_NOT_ALLOWED",
+   "note": "XK nicht im SEPA-Raum"
+  },
+  {
+   "iban": "DE89AB0400440532013000",
+   "expected": "INVALID_STRUCTURE",
+   "note": "DE Buchstaben im BBAN (Prüfziffer egal)"
+  },
+  {
+   "iban": "DEXX370400440532013000",
+   "expected": "INVALID_STRUCTURE",
+   "note": "Prüfziffern keine Ziffern"
+  },
+  {
+   "iban": "de89370400440532013000",
+   "expected": "INVALID_CHARACTERS",
+   "note": "Kleinbuchstaben (Server normalisiert nicht)"
+  },
+  {
+   "iban": "DE89 3704 0044 0532 0130 00",
+   "expected": "INVALID_CHARACTERS",
+   "note": "Leerzeichen (Server normalisiert nicht)"
+  },
+  {
+   "iban": "DE89-3704-0044-0532-0130-00",
+   "expected": "INVALID_CHARACTERS",
+   "note": "Bindestriche"
+  },
+  {
+   "iban": "DE89370400440532013000;DROP",
+   "expected": "INVALID_CHARACTERS",
+   "note": "Einschleusung"
+  },
+  {
+   "iban": "<script>alert(1)</script>",
+   "expected": "INVALID_CHARACTERS",
+   "note": "Markup"
+  },
+  {
+   "iban": "DE89370400440532013000\u0000",
+   "expected": "INVALID_CHARACTERS",
+   "note": "Steuerzeichen"
+  },
+  {
+   "iban": "DE8937040044053201300١",
+   "expected": "INVALID_CHARACTERS",
+   "note": "arabisch-indische Ziffer"
+  },
+  {
+   "iban": "ÄE89370400440532013000",
+   "expected": "INVALID_CHARACTERS",
+   "note": "Umlaut"
+  },
+  {
+   "iban": "MT84MALT011000012345MTLCAST001S1234",
+   "expected": "INVALID_CHARACTERS",
+   "note": "35 Zeichen"
+  },
+  {
+   "iban": "D",
+   "expected": "COUNTRY_NOT_ALLOWED",
+   "note": "ein Zeichen"
+  },
+  {
+   "iban": "DE",
+   "expected": "INVALID_LENGTH",
+   "note": "nur Ländercode"
+  },
+  {
+   "iban": "1289370400440532013000",
+   "expected": "COUNTRY_NOT_ALLOWED",
+   "note": "Ziffern statt Ländercode"
+  },
+  {
+   "iban": "XX89370400440532013000",
+   "expected": "COUNTRY_NOT_ALLOWED",
+   "note": "unbekannter Ländercode"
+  },
+  {
+   "iban": "DE00370400440532013000",
+   "expected": "INVALID_CHECKSUM",
+   "note": "Prüfziffer 00"
+  }
+ ]
+}

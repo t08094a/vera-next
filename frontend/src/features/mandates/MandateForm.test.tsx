@@ -1,6 +1,6 @@
 /**
  * Tests of the creation form (tasks.md T061; contracts/ui.md: Formulare; FR-016, FR-021, FR-022,
- * FR-032, FR-070).
+ * FR-032, FR-070; 007 FR-004, FR-005).
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -196,7 +196,7 @@ describe('MandateCreatePage', () => {
     const iban = field('IBAN');
     expect(iban.getAttribute('aria-describedby')).toContain(message.id);
     expect(iban).toHaveAttribute('aria-invalid', 'true');
-    expect(iban).toHaveValue('de89 3704 0044 0532 0130 00');
+    expect(iban).toHaveValue('DE89 3704 0044 0532 0130 00');
     expect(field('Name')).toHaveValue('Erika Mustermann');
     expect(screen.getByRole('alert')).toHaveTextContent('Es wurde nichts gespeichert.');
   });
@@ -281,5 +281,64 @@ describe('MandateCreatePage', () => {
     renderPage();
 
     expect(field('Unterlagen ausgehändigt am')).toHaveAccessibleDescription(/nicht mehr änderbar/);
+  });
+
+  describe('IBAN (007 US1)', () => {
+    it('gruppiert beim Tippen und meldet „gültig“', () => {
+      renderPage();
+
+      fill('IBAN', 'de89370400440532013000');
+
+      expect(field('IBAN')).toHaveValue('DE89 3704 0044 0532 0130 00');
+      expect(screen.getByText('IBAN gültig')).toBeVisible();
+    });
+
+    it('zeigt keinen Fehler während des Tippens, aber beim Verlassen mit Land und Längen', () => {
+      renderPage();
+
+      fill('IBAN', 'DE89 3704 0044 0532 0130 0');
+      expect(screen.queryByText(/eingegeben sind/)).toBeNull();
+      fireEvent.blur(field('IBAN'));
+
+      const message = screen.getByText(
+        'IBANs aus Deutschland haben 22 Zeichen, eingegeben sind 21.',
+      );
+      expect(field('IBAN').getAttribute('aria-describedby')).toContain(message.id);
+      expect(field('IBAN')).toHaveValue('DE89 3704 0044 0532 0130 0');
+    });
+
+    it('macht keinen Korrekturvorschlag bei falscher Prüfziffer', () => {
+      renderPage();
+
+      fill('IBAN', 'DE89 3704 0044 0532 0130 01');
+      fireEvent.blur(field('IBAN'));
+
+      expect(screen.getByText(/Die Prüfziffer der IBAN stimmt nicht/)).toBeVisible();
+      expect(screen.queryByText(/meinten Sie|Vorschlag/i)).toBeNull();
+      expect(field('IBAN')).toHaveValue('DE89 3704 0044 0532 0130 01');
+    });
+
+    it('weist IBANs außerhalb des SEPA-Raums ab und sendet nichts', async () => {
+      const requests = stubServer({ 'POST /api/mandates': CREATED });
+      renderPage();
+      fillRequired();
+      fill('IBAN', 'BR18 0036 0305 0000 1000 9795 493C 1');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+      expect(
+        screen.getByText('Für eine Lastschrift sind nur IBANs aus dem SEPA-Raum zulässig.'),
+      ).toBeVisible();
+      expect(requests.filter((r) => r.call === 'POST /api/mandates')).toHaveLength(0);
+    });
+
+    it('lässt ausländische IBANs aus dem SEPA-Raum zu', () => {
+      renderPage();
+
+      fill('IBAN', 'AT61 1904 3002 3457 3201');
+      fireEvent.blur(field('IBAN'));
+
+      expect(screen.getByText('IBAN gültig')).toBeVisible();
+    });
   });
 });

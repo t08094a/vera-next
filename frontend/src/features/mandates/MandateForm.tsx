@@ -3,12 +3,21 @@
  * FR-016, FR-017, FR-022, FR-032, FR-070, FR-071).
  *
  * Every field has `autocomplete="off"`; required fields are marked. Errors of the server appear at
- * their field and the typed values stay. The browser checks only what it must convert (amounts);
- * all other rules are checked by the server.
+ * their field and the typed values stay. The browser checks what it must convert (amounts) and,
+ * since 007, the IBAN with the rules of the server (007 FR-002, FR-004, FR-005); all other rules are
+ * checked by the server only.
  */
-import { useId, useState, type ReactNode, type SyntheticEvent } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import type { FieldError } from '../../shared/api/client';
-import { fieldMessage } from './fieldMessages';
+import { checkIban, formatIbanInput, normalizeIban } from '../../shared/format/iban';
+import { fieldMessage, ibanMessage } from './fieldMessages';
 import {
   EMPTY_VALUES,
   SUM_FIELDS,
@@ -129,8 +138,32 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const [values, setValues] = useState<MandateFormValues>(props.initial ?? EMPTY_VALUES);
   const [localErrors, setLocalErrors] = useState<readonly FieldError[]>([]);
   const [sending, setSending] = useState(false);
+  const [ibanError, setIbanError] = useState<string | undefined>(undefined);
+  const ibanInput = useRef<HTMLInputElement>(null);
+  const ibanCaret = useRef<number | null>(null);
   const errors = localErrors.length > 0 ? localErrors : props.serverErrors;
   const storedBankAccount = props.initial?.directDebit === true;
+
+  useLayoutEffect(() => {
+    // Puts the caret back where it was before grouping (007 research R11).
+    if (ibanCaret.current !== null && ibanInput.current !== null) {
+      ibanInput.current.setSelectionRange(ibanCaret.current, ibanCaret.current);
+      ibanCaret.current = null;
+    }
+  }, [values.iban]);
+
+  /**
+   * Checks the typed IBAN as the server would (007 FR-004).
+   *
+   * @returns the message of the first violated rule, or undefined if valid or empty
+   */
+  function ibanProblem(): string | undefined {
+    if (normalizeIban(values.iban) === '') {
+      return undefined;
+    }
+    const check = checkIban(values.iban);
+    return check.valid ? undefined : ibanMessage(check);
+  }
 
   /**
    * Changes one text field.
@@ -159,6 +192,12 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
    */
   async function submit(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    const problem = values.directDebit ? ibanProblem() : undefined;
+    if (problem !== undefined) {
+      setIbanError(problem);
+      ibanInput.current?.focus();
+      return;
+    }
     const conversion = toInput(values);
     if (!conversion.ok) {
       setLocalErrors(conversion.errors);
@@ -174,12 +213,65 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   }
 
   /**
+   * Renders the IBAN field: groups of four while typing, state below the field, errors only after
+   * leaving the field or on saving (007 FR-004, FR-005, contracts/ui.md).
+   *
+   * @param field the field
+   * @returns the field
+   */
+  function iban(field: TextField): ReactNode {
+    const typed = normalizeIban(values.iban);
+    const valid = typed !== '' && checkIban(typed).valid;
+    return (
+      <Field
+        key={field.key}
+        label={field.label}
+        required={field.required}
+        hint={valid ? 'IBAN gültig' : undefined}
+        error={ibanError ?? errorOf(errors, field.path)}
+      >
+        {(id, describedBy) => (
+          <input
+            id={id}
+            ref={ibanInput}
+            name={field.key}
+            type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={field.maxLength}
+            aria-required={field.required}
+            aria-invalid={describedBy.includes('error')}
+            aria-describedby={describedBy}
+            value={values.iban}
+            onChange={(event) => {
+              const formatted = formatIbanInput(
+                event.target.value,
+                event.target.selectionStart ?? event.target.value.length,
+              );
+              ibanCaret.current = formatted.caret;
+              setIbanError(undefined);
+              setText('iban', formatted.value);
+            }}
+            onBlur={() => {
+              setIbanError(ibanProblem());
+            }}
+          />
+        )}
+      </Field>
+    );
+  }
+
+  /**
    * Renders a text field.
    *
    * @param field the field
    * @returns the field
    */
   function text(field: TextField): ReactNode {
+    if (field.key === 'iban') {
+      return iban(field);
+    }
     return (
       <Field
         key={field.key}

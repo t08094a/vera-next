@@ -10,7 +10,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
-import { formatIban } from '../../shared/format/iban';
+import { checkIban, formatIban } from '../../shared/format/iban';
 import { SUM_FIELDS, SUM_LABELS, type Mandate } from './mandateFormValues';
 import { statusText } from './mandateStatus';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -307,7 +307,16 @@ export function MandateDetailPage(): React.JSX.Element {
         {content.bankAccount !== null && content.bankAccount !== undefined && (
           <>
             <Entry label="Kontoinhaber">{content.bankAccount.accountHolder}</Entry>
-            <Entry label="IBAN">{formatIban(content.bankAccount.iban)}</Entry>
+            <Entry label="IBAN">
+              {formatIban(content.bankAccount.iban)}
+              {!checkIban(content.bankAccount.iban).valid && (
+                <span className="hint">
+                  {' '}
+                  IBAN entspricht nicht den Regeln, bitte mit dem Mitglied klären. Das Mandat lässt
+                  sich erst nach Korrektur der IBAN wieder speichern.
+                </span>
+              )}
+            </Entry>
           </>
         )}
       </Group>

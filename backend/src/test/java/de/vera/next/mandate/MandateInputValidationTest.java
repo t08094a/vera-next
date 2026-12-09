@@ -296,7 +296,7 @@ class MandateInputValidationTest {
   }
 
   /**
-   * IBANs: upper case without spaces, DE with 22 characters, checksum mod 97.
+   * IBANs: rules per SEPA country (007 FR-001, FR-003); all cases in {@code IbanRulesTest}.
    *
    * @param iban the iban of the case
    * @param code the code of the case
@@ -306,12 +306,14 @@ class MandateInputValidationTest {
     "DE89370400440532013000, ",
     "GB82WEST12345698765432, ",
     "DE89370400440532013001, INVALID_CHECKSUM",
-    "DE8937040044053201300, FORMAT",
-    "de89370400440532013000, FORMAT",
-    "'DE89 3704 0044 0532 0130 00', FORMAT",
-    "'DE89370400440532013000;DROP', FORMAT",
+    "DE8937040044053201300, INVALID_LENGTH",
+    "de89370400440532013000, INVALID_CHARACTERS",
+    "'DE89 3704 0044 0532 0130 00', INVALID_CHARACTERS",
+    "'DE89370400440532013000;DROP', INVALID_CHARACTERS",
+    "BR1800360305000010009795493C1, COUNTRY_NOT_ALLOWED",
+    "DE89AB0400440532013000, INVALID_STRUCTURE",
   })
-  @DisplayName("IBAN: Format, Länge und Prüfziffer")
+  @DisplayName("IBAN: Zeichen, Land, Länge, Aufbau und Prüfziffer")
   void iban(String iban, @Nullable String code) {
     MandateInput input = with(b -> b.bank(new BankAccountInput("Erika Mustermann", iban)));
 
