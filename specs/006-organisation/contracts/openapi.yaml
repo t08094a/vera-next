@@ -1,0 +1,174 @@
+openapi: 3.1.0
+info:
+  title: VERA next – Organisation (Ergänzung zu 001 bis 005)
+  version: 1.6.0-draft
+  description: |
+    Ergänzt die Verträge aus 001 bis 005; bei der Umsetzung werden die Dateien zusammengeführt.
+    Es gelten die allgemeinen Regeln aus 001 (CSRF-Header, 400 bei unbekannten Feldern, 413 über
+    64 KB, keine Eingabewerte in Fehlern, Zugriff standardmäßig verweigert). /api/admin/** verlangt
+    die Rolle ADMINISTRATOR und beide Faktoren; ändernde Endpunkte zusätzlich eine erneute
+    Anmeldung innerhalb von 5 Minuten (403 REAUTHENTICATION_REQUIRED).
+servers:
+  - url: /
+tags:
+  - name: organisation
+    description: Anlage, Änderung und Anzeige der Organisation (US1 bis US3)
+  - name: invitation
+    description: Änderung am Erzeugen von Einladungscodes aus 002
+
+paths:
+  /api/organisation:
+    get:
+      tags: [organisation]
+      summary: Öffentliche Angaben (FR-008, FR-009), ohne Anmeldung
+      security: []
+      responses:
+        "200":
+          description: "Organisation angelegt, Cache-Control no-cache"
+          content: { application/json: { schema: { $ref: "#/components/schemas/PublicOrganisation" } } }
+        "204": { description: Keine Organisation angelegt }
+
+  /api/admin/organisation:
+    get:
+      tags: [organisation]
+      summary: Verwaltungsansicht
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: "Angaben mit Version und letzter Änderung, Cache-Control no-store"
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminOrganisation" } } }
+        "204": { description: Keine Organisation angelegt }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [organisation]
+      summary: Organisation anlegen (FR-001 bis FR-007, FR-011, FR-013)
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrganisationInput" } } }
+      responses:
+        "201":
+          description: Angelegt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminOrganisation" } } }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    put:
+      tags: [organisation]
+      summary: Angaben ändern (FR-011 bis FR-014)
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrganisationChange" } } }
+      responses:
+        "200":
+          description: Geändert (auch ohne tatsächliche Änderung, dann ohne Verlauf und Ereignis)
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminOrganisation" } } }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Keine Organisation angelegt }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/admin/organisation/history:
+    get:
+      tags: [organisation]
+      summary: Änderungsverlauf, neueste zuerst, höchstens 100 Einträge
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: "Verlauf, Cache-Control no-store"
+          content:
+            application/json:
+              schema: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/HistoryEntry" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/invitations:
+    post:
+      tags: [invitation]
+      summary: Einladungscode erzeugen (002) – neu 409 ORGANISATION_MISSING (FR-004)
+      security: [{ session: [] }]
+      responses:
+        "409": { $ref: "#/components/responses/Conflict" }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: SESSION }
+  schemas:
+    AccessContact:
+      type: object
+      additionalProperties: false
+      required: [label]
+      properties:
+        label: { type: string, minLength: 2, maxLength: 80 }
+        email: { type: string, maxLength: 254 }
+        phone: { type: string, pattern: "^\\+?[0-9 ()/-]{5,30}$" }
+      description: Mindestens eins aus email und phone (research R5).
+    OrganisationInput:
+      type: object
+      additionalProperties: false
+      required: [name, shortName, accessContact]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 150 }
+        shortName: { type: string, minLength: 2, maxLength: 30 }
+        accessContact: { $ref: "#/components/schemas/AccessContact" }
+    OrganisationChange:
+      allOf:
+        - $ref: "#/components/schemas/OrganisationInput"
+        - type: object
+          required: [version]
+          properties:
+            version: { type: integer, minimum: 0 }
+    PublicOrganisation:
+      type: object
+      required: [name, shortName, accessContact]
+      properties:
+        name: { type: string }
+        shortName: { type: string }
+        accessContact: { $ref: "#/components/schemas/AccessContact" }
+    AdminOrganisation:
+      allOf:
+        - $ref: "#/components/schemas/PublicOrganisation"
+        - type: object
+          required: [version, createdAt, lastChangedAt, lastChangedBy]
+          properties:
+            version: { type: integer }
+            createdAt: { type: string, format: date-time }
+            lastChangedAt: { type: string, format: date-time }
+            lastChangedBy: { type: string, description: Benutzerkennung }
+    HistoryEntry:
+      type: object
+      required: [occurredAt, userName, action, changes]
+      properties:
+        occurredAt: { type: string, format: date-time }
+        userName: { type: string, description: Benutzerkennung }
+        action: { enum: [CREATED, CHANGED] }
+        changes:
+          type: array
+          items:
+            type: object
+            required: [field]
+            properties:
+              field: { enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE] }
+              before: { type: [string, "null"] }
+              after: { type: [string, "null"] }
+    Problem:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+  responses:
+    Unauthorized: { description: Nicht angemeldet }
+    Forbidden:
+      description: Rolle fehlt (ACCESS_DENIED) oder erneute Anmeldung nötig (REAUTHENTICATION_REQUIRED)
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    ValidationFailed:
+      description: Fehler je Feld als Code, ohne Eingabewerte
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    Conflict:
+      description: ORGANISATION_EXISTS, STALE_VERSION oder ORGANISATION_MISSING
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
