@@ -160,3 +160,14 @@ mit `DirectoryAccount` und die Rolle `AccountRole.EXPORT` in `identity`, `UsageK
 sperrt diese Pfade während einer Wiederherstellung. zip4j nutzt nur `export`
 (`ModuleStructureTest`). Einzelheiten:
 [005 contracts/modules.md](../../005-export-finanzbehoerde/contracts/modules.md).
+
+## Ergänzung Feature 006
+
+Neues Modul `organisation` (nutzt `shared`, `audit`, `identity`); `identity` kennt es nicht.
+`identity` veröffentlicht die Ports `InvitationPrerequisite` (Einladungscodes erst mit
+Organisation) und `ContextWordSource` (Wörter der Organisation für die Passwortregel);
+`organisation` setzt beide um und veröffentlicht `OrganisationDirectory`, `PublicOrganisation`
+und `AccessContact`. Neue Ereignistypen `ORGANISATION_CREATED`, `ORGANISATION_CHANGED` in
+`audit`. `GET /api/organisation` ist ohne Anmeldung erreichbar, `/api/admin/organisation/**` nur
+für Administratoren. Einzelheiten:
+[006 contracts/modules.md](../../006-organisation/contracts/modules.md).

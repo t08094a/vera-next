@@ -49,8 +49,8 @@ Nur anhängen; die Rolle `veraApp` hat kein `update` und kein `remove` (R11).
 
 ## Abgeleitete Daten
 
-- **Kontextwörter** (R7): im Speicher von `organisation`, neu berechnet bei Anlage, Änderung und
-  Start; nicht gespeichert.
+- **Kontextwörter** (R7): bei jeder Passwortprüfung aus Name und Kurzname berechnet; nicht
+  gespeichert.
 
 ## Indizes
 

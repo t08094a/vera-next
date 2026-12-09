@@ -1,0 +1,42 @@
+# Modul `organisation`
+
+Die eine Organisation der Instanz: Anlage und Änderung durch Administratoren, öffentlicher Name
+und Kontakt für Fragen zum Zugang, Änderungsverlauf (Feature 006; ADR 0012;
+specs/006-organisation).
+
+**Nutzt**: `identity.RecentReauthentication` und die Ports `identity.InvitationPrerequisite`
+und `identity.ContextWordSource`, die es umsetzt; `audit.SecurityEventLog`; `shared`
+(`AuthenticatedUser`, Fehlerklassen, `TransactionRetries`, `CorrelationIds`). `identity` kennt dieses
+Modul nicht.
+
+**Veröffentlicht**: `OrganisationDirectory` (`current()`), `PublicOrganisation`, `AccessContact`.
+
+**Eigene Daten**: `organisation` (ein Dokument mit fester `_id: "organisation"` und `version`),
+`organisation_history` (nur anhängen, alte und neue Werte, TTL 731 Tage auf `expiresAt`, Index
+auf `occurredAt`). Die Indizes legt nur die Webanwendung an; der Löschprozess hat keine Rechte
+auf diese Sammlungen.
+
+**Pakete**:
+
+- `internal`: `OrganisationService` (Anlage und Änderung in einer Transaktion aus Dokument,
+  Verlauf und Ereignis, mit Wiederholung bei vorübergehenden Transaktionsfehlern),
+  `OrganisationValidation` und `OrganisationInput` (Positivliste, NFC, Fehler je Feld ohne Wert),
+  `OrganisationStore` (Lesen, setzt `OrganisationDirectory` um), `OrganisationHistory`,
+  `OrganisationPresence` (`InvitationPrerequisite`), `ContextWords` (`ContextWordSource`, mit
+  `organisation/filler-words.txt`), `OrganisationIndexes`, `Administrator`.
+- `internal.web`: `OrganisationController` (`GET /api/organisation`, ohne Anmeldung, 204 ohne
+  Organisation, `Cache-Control: no-cache`), `AdminOrganisationController`
+  (`/api/admin/organisation`, `/history`), `OrganisationViews`.
+- Quellsatz `localDev`: `LocalOrganisationSeeder` legt im Profil `local` eine Testorganisation
+  an, außer mit `VERA_SEED=none`.
+
+**Regeln**: genau eine Organisation (`ORGANISATION_EXISTS`); erneute Anmeldung innerhalb
+5 Minuten; Änderung nur mit der gelesenen Version (`STALE_VERSION`); Änderung ohne Unterschied
+schreibt nichts; Ereignisse `ORGANISATION_CREATED`/`ORGANISATION_CHANGED` nur mit Feldgruppen und
+der ID des Verlaufseintrags, nie mit Werten; Werte nie im Log. Die öffentlichen Angaben und die
+Kontextwörter werden bei jedem Aufruf aus der Datenbank gelesen, damit eine Änderung sofort und
+auf allen Instanzen gilt.
+
+**Tests**: `OrganisationIT`, `OrganisationModuleTest`, `OrganisationInputTest`,
+`ContextWordsTest`; außerdem `AuthorizationMatrixIT`, `DatabaseRoleIT`, `SecurityEventLogIT`,
+`PasswordPolicyTest`, `HttpSurfaceIT`.

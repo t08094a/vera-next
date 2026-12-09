@@ -51,7 +51,7 @@ paths:
         "201":
           description: Angelegt
           content: { application/json: { schema: { $ref: "#/components/schemas/AdminOrganisation" } } }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -66,7 +66,7 @@ paths:
         "200":
           description: Geändert (auch ohne tatsächliche Änderung, dann ohne Verlauf und Ereignis)
           content: { application/json: { schema: { $ref: "#/components/schemas/AdminOrganisation" } } }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: Keine Organisation angelegt }

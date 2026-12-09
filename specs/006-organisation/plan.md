@@ -43,7 +43,7 @@ Testcontainers (mit Rollen), feste Uhr; Vitest, Testing Library, Playwright
 **Project Type**: Webanwendung (Backend und Frontend, ein Artefakt)
 
 **Performance Goals**: `GET /api/organisation` unter 50 ms Serverzeit (ein Dokument per ID,
-Ergebnis im Speicher gehalten); Verwaltungsaktionen unter 1 s. Schätzung, ohne eigenen
+ohne Zwischenspeicher, research R6); Verwaltungsaktionen unter 1 s. Schätzung, ohne eigenen
 Leistungstest (Spec nennt keine Leistungsgrenze).
 
 **Constraints**: höchstens eine Organisation, erzwungen durch die feste `_id`; Werte nie in
@@ -83,7 +83,7 @@ Umfang:
 | T-O9 | Einladungscodes trotz fehlender Organisation über die Schnittstelle | Prüfung in `InvitationService` (R8) | `InvitationPrerequisiteIT` |
 | T-O10 | Betreiber oder Konfiguration setzt in Produktion eine Organisation | kein Konfigurationsweg; Testorganisation nur im Quellsatz `localDev` (R9) | `StartupSafetyTest`; `bootJar` ohne `localDev` (bestehend) |
 | T-O11 | Fehlerhafte oder fehlende Port-Umsetzung hebt die Sperre auf (Rückfall auf Testvorgabe) | Architekturtest prüft die Herkunft der Beans (contracts/modules.md) | `OrganisationModuleTest` |
-| T-O12 | Viele Aufrufe des öffentlichen Endpunkts | Ergebnis im Speicher, kein Datenbankzugriff je Aufruf; bestehende Begrenzung am Rand der Plattform | – (Betrieb) |
+| T-O12 | Viele Aufrufe des öffentlichen Endpunkts | ein Zugriff per ID auf ein kleines Dokument je Aufruf; bestehende Begrenzung am Rand der Plattform | – (Betrieb) |
 
 **Zuordnung Bedrohung → Anforderung**:
 
