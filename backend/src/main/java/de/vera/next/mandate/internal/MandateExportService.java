@@ -2,6 +2,9 @@ package de.vera.next.mandate.internal;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
+import de.vera.next.audit.ChangeLogEntryValues;
+import de.vera.next.audit.ChangeLogExport;
+import de.vera.next.audit.FieldChange;
 import de.vera.next.mandate.ExportKind;
 import de.vera.next.mandate.ExportScope;
 import de.vera.next.mandate.ExportedChange;
@@ -40,8 +43,11 @@ class MandateExportService implements MandateExport {
   /** Mandates read per round trip (research R10). */
   private static final int BATCH = 100;
 
+  private static final java.time.ZoneId BERLIN = java.time.ZoneId.of("Europe/Berlin");
+
   private final MongoTemplate mongo;
   private final ContentProtection protection;
+  private final ChangeLogExport changeLog;
   private final Clock clock;
 
   /**
@@ -49,11 +55,14 @@ class MandateExportService implements MandateExport {
    *
    * @param mongo database access
    * @param protection decryption of the content
+   * @param changeLog the change log with values
    * @param clock time source
    */
-  MandateExportService(MongoTemplate mongo, ContentProtection protection, Clock clock) {
+  MandateExportService(
+      MongoTemplate mongo, ContentProtection protection, ChangeLogExport changeLog, Clock clock) {
     this.mongo = mongo;
     this.protection = protection;
+    this.changeLog = changeLog;
     this.clock = clock;
   }
 
@@ -77,13 +86,14 @@ class MandateExportService implements MandateExport {
     }
     Query query = Query.query(criteria).with(Sort.by("mandateNumber")).cursorBatchSize(BATCH);
     Instant now = clock.instant();
+    Instant until = until(scope, now);
     try (Stream<Document> documents =
         mongo.stream(query, Document.class, MandateRepository.COLLECTION)) {
       documents.forEach(document -> {
         MandateDocument mandate = MandateDocument.fromBson(document);
         StoredContent stored = protection.decrypt(mandate);
         if (inScope(scope, stored.content(), mandate.termination())) {
-          sink.accept(exported(mandate, stored, kind, now));
+          sink.accept(exported(mandate, stored, kind, now, history(mandate, kind, until)));
         }
       });
     }
@@ -119,10 +129,15 @@ class MandateExportService implements MandateExport {
    * @param stored the decrypted content with its totals
    * @param kind the kind of export
    * @param now the time of the export
+   * @param history the changes of the fields of the kind
    * @return the record
    */
   private static ExportedMandate exported(
-      MandateDocument mandate, StoredContent stored, ExportKind kind, Instant now) {
+      MandateDocument mandate,
+      StoredContent stored,
+      ExportKind kind,
+      Instant now,
+      List<ExportedChange> history) {
     Map<String, String> values = new LinkedHashMap<>();
     stored
         .content()
@@ -153,7 +168,50 @@ class MandateExportService implements MandateExport {
         marks != null && marks.reducedAt() != null,
         values,
         kind == ExportKind.FULL ? mandate.ownerId() : null,
-        List.<ExportedChange>of());
+        history);
+  }
+
+  /**
+   * The last time of the history: the end of the last day of a period, otherwise the time of the
+   * export (research R7, R8).
+   *
+   * @param scope the scope
+   * @param now the time of the export
+   * @return the time
+   */
+  private static Instant until(ExportScope scope, Instant now) {
+    LocalDate to = scope.to();
+    if (scope.type() != ExportScope.Type.PERIOD || to == null) {
+      return now;
+    }
+    Instant endOfPeriod = to.plusDays(1).atStartOfDay(BERLIN).toInstant().minusNanos(1);
+    return endOfPeriod.isBefore(now) ? endOfPeriod : now;
+  }
+
+  /**
+   * The changes of a mandate, only of the fields of the kind (FR-006).
+   *
+   * @param mandate the stored mandate
+   * @param kind the kind of export
+   * @param until the last time to include
+   * @return the changes, oldest first
+   */
+  private List<ExportedChange> history(MandateDocument mandate, ExportKind kind, Instant until) {
+    List<ExportedChange> history = new java.util.ArrayList<>();
+    for (ChangeLogEntryValues entry : changeLog.entries(mandate.id(), mandate.dataKey(), until)) {
+      for (FieldChange change : entry.changes()) {
+        if (kind == ExportKind.FULL || mandatory(change.field())) {
+          history.add(
+              new ExportedChange(
+                  entry.occurredAt(),
+                  entry.action().name(),
+                  change.field(),
+                  change.oldValue(),
+                  change.newValue()));
+        }
+      }
+    }
+    return history;
   }
 
   /**

@@ -139,6 +139,48 @@ final class ExportFormat {
               Type.DATE,
               "Unterlagen ausgehändigt am"));
 
+  /**
+   * Fields of the change log that are no column of a mandate but belong to the history (field paths
+   * of the mandate module, research R6).
+   */
+  private static final List<Field> HISTORY_ONLY =
+      List.of(
+          new Field(
+              "versicherungssummen.gesamt",
+              "totalSumNew",
+              Type.AMOUNT,
+              false,
+              false,
+              "Gesamte Versicherungssumme"),
+          new Field(
+              "versicherungssummen.gesamtVorher",
+              "totalSumPrevious",
+              Type.AMOUNT,
+              false,
+              false,
+              "Gesamte Versicherungssumme vor der letzten Änderung"),
+          new Field("mandatsnummer", "mandateNumber", Type.TEXT, false, false, "Mandatsnummer"),
+          new Field("status", "status", Type.TEXT, false, false, "Status"),
+          new Field("beendigung", "termination", Type.TEXT, false, false, "Beendigung"),
+          new Field(
+              "beendigung.eingangAm",
+              "receivedOn",
+              Type.DATE,
+              false,
+              false,
+              "Eingang der Kündigung"));
+
+  /** Actions of the change log to the constant of the file. */
+  private static final Map<String, String> ACTIONS =
+      Map.of(
+          "CREATED", "ANGELEGT",
+          "UPDATED", "GEAENDERT",
+          "TERMINATED", "GEKUENDIGT",
+          "TERMINATION_REVOKED", "KUENDIGUNG_ZURUECKGENOMMEN",
+          "ARCHIVED", "ARCHIVIERT",
+          "DELETED", "GELOESCHT",
+          "OBJECTED", "WIDERSPROCHEN");
+
   /** Status of the mandate module to the constant of the file. */
   private static final Map<String, String> STATUS =
       Map.of("ACTIVE", "AKTIV", "TERMINATED", "GEKUENDIGT", "ARCHIVED", "ARCHIVIERT");
@@ -158,6 +200,50 @@ final class ExportFormat {
    */
   static List<Field> fields(ExportKind kind) {
     return FIELDS.stream().filter(f -> kind == ExportKind.FULL || !f.fullOnly()).toList();
+  }
+
+  /**
+   * The field of the history for a field path of the change log.
+   *
+   * @param source the field path in the mandate module
+   * @param kind the kind of export
+   * @return the field, or {@code null} for a field that is not part of the kind
+   */
+  static @Nullable Field historyField(String source, ExportKind kind) {
+    for (Field field : fields(kind)) {
+      if (field.source().equals(source)) {
+        return field;
+      }
+    }
+    for (Field field : HISTORY_ONLY) {
+      if (field.source().equals(source)) {
+        return field;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The names of the fields that can appear in the history of a kind.
+   *
+   * @param kind the kind
+   * @return the names without repetition
+   */
+  static List<String> historyNames(ExportKind kind) {
+    return java.util.stream.Stream.concat(fields(kind).stream(), HISTORY_ONLY.stream())
+        .map(Field::name)
+        .distinct()
+        .toList();
+  }
+
+  /**
+   * Converts an action of the change log.
+   *
+   * @param action the action, e.g. {@code UPDATED}
+   * @return the constant of the file, e.g. {@code GEAENDERT}
+   */
+  static String action(String action) {
+    return ACTIONS.getOrDefault(action, action);
   }
 
   /**
@@ -352,11 +438,14 @@ final class ExportFormat {
     properties
         .putObject("vorgang")
         .put("type", "string")
-        .put("description", "Vorgang wie im Änderungsprotokoll, z. B. ANGELEGT, GEAENDERT");
+        .put(
+            "description",
+            "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN, ARCHIVIERT, GELOESCHT"
+                + " oder WIDERSPROCHEN");
     ObjectNode name = properties.putObject("feld");
     name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");
     ArrayNode names = name.putArray("enum");
-    fields(kind).forEach(field -> names.add(field.name()));
+    historyNames(kind).forEach(names::add);
     properties.putObject("alterWert").put("type", "string").put("description", "Wert vorher");
     properties.putObject("neuerWert").put("type", "string").put("description", "Wert nachher");
     required(entry, "mandatsnummer", "zeitpunkt", "vorgang", "feld");

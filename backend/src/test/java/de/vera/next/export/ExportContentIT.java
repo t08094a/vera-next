@@ -85,7 +85,13 @@ class ExportContentIT extends ExportWebTest {
             .add(new BigDecimal(two.path("versicherungssummen").path("gesamt").asString()));
     JsonNode sums = json.path("kontrollsummen");
     assertThat(sums.path("mandate").asInt()).isEqualTo(2);
+    assertThat(json.path("verlauf").size()).as("Anlage beider Mandate").isPositive();
     assertThat(sums.path("verlauf").asInt()).isEqualTo(json.path("verlauf").size());
+    assertThat(finished.state().path("counts").path("history").asInt())
+        .isEqualTo(json.path("verlauf").size());
+    assertThat(json.path("verlauf").toString())
+        .doesNotContain("versicherungsnehmer.email")
+        .contains("ANGELEGT", "versicherungsnehmer.name");
     assertThat(sums.path("summeVersicherungssummen").asString()).isEqualTo(total.toPlainString());
     JsonNode counts = finished.state().path("counts");
     assertThat(counts.path("mandates").asInt()).isEqualTo(2);

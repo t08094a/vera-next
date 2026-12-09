@@ -135,6 +135,78 @@ class MandateExportIT extends MandateIntegrationTest {
     assertThat(numbers(period("2025-01-01", "2025-12-31"))).isEmpty();
   }
 
+  /**
+   * The history holds the changes of mandatory fields only, with action, field and values; a period
+   * ends with its last day (FR-006, FR-007).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Verlauf nur pflichtiger Felder, Zeitraum bis Ende von bis")
+  void history() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    clock.advance(java.time.Duration.ofDays(1));
+    person = logInAgain(person);
+    updateMandate(person, id, 0, changed("+49 89 999999", "1100.00"));
+    clock.advance(java.time.Duration.ofDays(1));
+    person = logInAgain(person);
+    updateMandate(person, id, 1, changed("+49 89 999999", "1200.00"));
+
+    List<ExportedChange> history =
+        exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().history();
+
+    assertThat(history)
+        .extracting(ExportedChange::field)
+        .doesNotContain("policyholder.contact.phone");
+    assertThat(history).allMatch(change -> !change.field().startsWith("policyholder.contact"));
+    List<ExportedChange> harvest =
+        history.stream().filter(c -> c.field().equals("insuredSums.harvestValue")).toList();
+    assertThat(harvest)
+        .extracting(ExportedChange::action)
+        .containsExactly("CREATED", "UPDATED", "UPDATED");
+    assertThat(harvest.get(1).oldValue()).isEqualTo("1000.50");
+    assertThat(harvest.get(1).newValue()).isEqualTo("1100.00");
+    assertThat(harvest.get(2).newValue()).isEqualTo("1200.00");
+    assertThat(history)
+        .isSortedAccordingTo(java.util.Comparator.comparing(ExportedChange::occurredAt));
+
+    List<ExportedChange> untilCreation =
+        exported(period("2026-01-01", "2026-11-29"), ExportKind.TAX_AUDIT).getFirst().history();
+    assertThat(untilCreation).extracting(ExportedChange::action).containsOnly("CREATED");
+    List<ExportedChange> full = exported(ExportScope.all(), ExportKind.FULL).getFirst().history();
+    assertThat(full).extracting(ExportedChange::field).contains("policyholder.contact.phone");
+  }
+
+  /**
+   * The valid input with another phone and harvest value.
+   *
+   * @param phone the phone number
+   * @param harvest the harvest value
+   * @return the input
+   */
+  private static de.vera.next.mandate.internal.web.MandateInput changed(
+      String phone, String harvest) {
+    var v = MandateTestData.valid();
+    var policyholder = java.util.Objects.requireNonNull(v.policyholder());
+    var contact = java.util.Objects.requireNonNull(policyholder.contact());
+    return new de.vera.next.mandate.internal.web.MandateInput(
+        new de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput(
+            policyholder.name(),
+            new de.vera.next.mandate.internal.web.MandateInput.ContactInput(
+                phone, contact.mobile(), contact.email())),
+        v.address(),
+        v.directDebit(),
+        v.bankAccount(),
+        v.validFrom(),
+        v.memberSince(),
+        v.documentsHandedOverOn(),
+        v.publicNote(),
+        v.internalNote(),
+        v.vatDeductible(),
+        MandateTestData.sums(harvest, "2000", "0", "0.10", "0.20", "300", "0", "0", "99.20"));
+  }
+
   /** Without mandates the export is empty. */
   @Test
   @DisplayName("leerer Umfang: keine Mandate")
