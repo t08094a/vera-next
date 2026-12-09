@@ -63,7 +63,13 @@ services:
       VERA_SEED_INVITATION_CODES: ${VERA_SEED_INVITATION_CODES:-}
       # Only for end-to-end tests of 004: owners of archived test mandates, comma-separated (LocalRetentionSeeder)
       VERA_SEED_RETENTION_OWNERS: ${VERA_SEED_RETENTION_OWNERS:-}
+      # Only for end-to-end tests of 005: trusted persons with the role „Export“, comma-separated
+      VERA_SEED_EXTRA_EXPORTERS: ${VERA_SEED_EXTRA_EXPORTERS:-}
       VERA_SEED: ${VERA_SEED:-default}
+      # Encrypted export files (005 research R2): in memory, never in a backup or volume
+      VERA_EXPORT_DIRECTORY: /run/vera-exports
+    tmpfs:
+      - /run/vera-exports:mode=1777,size=256m
     ports:
       # Host port changeable if 8080 is taken: VERA_PORT=18080 docker compose --profile app up
       - "127.0.0.1:${VERA_PORT:-8080}:8080"

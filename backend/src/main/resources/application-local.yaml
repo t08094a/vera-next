@@ -18,6 +18,8 @@ vera:
     # Only for end-to-end tests of 002: further administrators and fixed invitation codes.
     extra-admins: ${VERA_SEED_EXTRA_ADMINS:}
     invitation-codes: ${VERA_SEED_INVITATION_CODES:}
+    # Only for end-to-end tests of 005: trusted persons with the role „Export“.
+    extra-exporters: ${VERA_SEED_EXTRA_EXPORTERS:}
     # Only for end-to-end tests of 004: owners of archived mandates due for the retention run.
     retention-owners: ${VERA_SEED_RETENTION_OWNERS:}
 

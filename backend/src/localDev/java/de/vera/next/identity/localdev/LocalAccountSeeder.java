@@ -28,7 +28,8 @@ import org.springframework.stereotype.Component;
  * Creates the local test accounts {@code vertrauensperson.a} and {@code vertrauensperson.b} and the
  * administrator {@code admin.a} with the start password from {@code .env} (quickstart.md,
  * contracts/modules.md), plus the accounts of {@code VERA_SEED_EXTRA_ACCOUNTS} and the
- * administrators of {@code VERA_SEED_EXTRA_ADMINS}, and the fixed invitation codes of {@code
+ * administrators of {@code VERA_SEED_EXTRA_ADMINS}, the trusted persons with the role „Export“ of
+ * {@code VERA_SEED_EXTRA_EXPORTERS} (005 tasks.md T038), and the fixed invitation codes of {@code
  * VERA_SEED_INVITATION_CODES} for end-to-end tests (002 tasks.md T069). Existing accounts and codes
  * are left unchanged; {@code VERA_SEED=none} creates nothing, for the first setup. Only in profile
  * {@code local}, never in the production artifact (FR-059).
@@ -66,6 +67,7 @@ class LocalAccountSeeder implements ApplicationRunner {
    * @param startPassword start password from {@code VERA_SEED_START_PASSWORD}
    * @param extraAccounts further trusted persons for end-to-end tests
    * @param extraAdmins further administrators for end-to-end tests
+   * @param extraExporters further trusted persons with the role „Export“ for end-to-end tests
    * @param invitationCodes fixed invitation codes for end-to-end tests
    */
   record Settings(
@@ -73,6 +75,7 @@ class LocalAccountSeeder implements ApplicationRunner {
       String startPassword,
       List<String> extraAccounts,
       List<String> extraAdmins,
+      List<String> extraExporters,
       List<String> invitationCodes) {}
 
   /**
@@ -87,6 +90,8 @@ class LocalAccountSeeder implements ApplicationRunner {
    * @param startPassword start password from {@code VERA_SEED_START_PASSWORD}
    * @param extraAccounts further accounts for end-to-end tests ({@code VERA_SEED_EXTRA_ACCOUNTS})
    * @param extraAdmins further administrators ({@code VERA_SEED_EXTRA_ADMINS})
+   * @param extraExporters further accounts with the role „Export“ ({@code
+   *     VERA_SEED_EXTRA_EXPORTERS})
    * @param invitationCodes fixed invitation codes ({@code VERA_SEED_INVITATION_CODES})
    */
   @SuppressWarnings("TooManyParameters") // one value per setting of the test data
@@ -100,6 +105,7 @@ class LocalAccountSeeder implements ApplicationRunner {
       @Value("${vera.seed.start-password}") String startPassword,
       @Value("${vera.seed.extra-accounts:}") List<String> extraAccounts,
       @Value("${vera.seed.extra-admins:}") List<String> extraAdmins,
+      @Value("${vera.seed.extra-exporters:}") List<String> extraExporters,
       @Value("${vera.seed.invitation-codes:}") List<String> invitationCodes) {
     this.provisioning = provisioning;
     this.accounts = accounts;
@@ -112,6 +118,7 @@ class LocalAccountSeeder implements ApplicationRunner {
             startPassword,
             nonBlank(extraAccounts),
             nonBlank(extraAdmins),
+            nonBlank(extraExporters),
             nonBlank(invitationCodes));
   }
 
@@ -131,6 +138,9 @@ class LocalAccountSeeder implements ApplicationRunner {
     }
     for (String username : concat(ADMINS, settings.extraAdmins())) {
       create(username, Set.of(AccountRole.ADMINISTRATOR));
+    }
+    for (String username : settings.extraExporters()) {
+      create(username, Set.of(AccountRole.TRUSTED_PERSON, AccountRole.EXPORT));
     }
     Instant now = clock.instant();
     for (String code : settings.invitationCodes()) {

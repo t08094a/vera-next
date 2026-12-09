@@ -120,6 +120,43 @@ class RestoreIT extends RetentionWebTest {
   }
 
   /**
+   * While the restore lasts, creating, listing and downloading exports answer 503 (005 tasks.md
+   * T035, FR-015).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Exporte gesperrt bis zum Abschluss")
+  void exportsBlocked() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    provisioning.grantRole(username, de.vera.next.identity.AccountRole.EXPORT);
+    LoginBrowser exporter = new LoginBrowser(mvc);
+    assertThat(exporter.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(exporter.loginWithPasskey(passkey, true, false)).isEqualTo(200);
+    assertThat(status(exporter, "/api/exports")).isEqualTo(200);
+
+    restored();
+    clock.advance(CACHE);
+
+    MvcResult create =
+        exporter.sendJson(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                "/api/exports"),
+            "{\"kind\":\"TAX_AUDIT\",\"scope\":{\"type\":\"ALL\"}}");
+    assertThat(create.getResponse().getStatus()).isEqualTo(503);
+    assertThat(json(create).path("code").asString()).isEqualTo("RESTORE_IN_PROGRESS");
+    assertThat(status(exporter, "/api/exports")).isEqualTo(503);
+    assertThat(status(exporter, "/api/exports/0b3c3e1e-0000-4000-8000-000000000001/file"))
+        .isEqualTo(503);
+    assertThat(count("exports", new org.bson.Document())).isZero();
+
+    unsetRestore();
+    clock.advance(CACHE);
+    assertThat(status(exporter, "/api/exports")).isEqualTo(200);
+  }
+
+  /**
    * Without a restore there is nothing to confirm.
    *
    * @throws Exception if a request fails
