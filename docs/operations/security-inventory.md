@@ -42,6 +42,8 @@ mitzupflegen (Constitution V).
 | Exportdatei (005) | Exportverzeichnis `vera.export.directory` (`<UUID>.zip`, während der Erzeugung `.part` und verschlüsselte Zwischendatei `.history`) | sehr hoch (alle pflichtigen bzw. beim Vollexport alle Mandatsdaten) | ZIP mit AES-256 (WinZip-AES), Passwort nur einmal angezeigt; Verzeichnis außerhalb jeder Sicherung (`tmpfs`/`emptyDir`); Pfad nur aus der UUID; Download nur für die auslösende Person (`ExportAccessIT`) | höchstens 24 Stunden nach Fertigstellung, beim Neustart gelöscht (005 FR-013, FR-015) |
 | Aufträge des Exports (005) | `exports` (Art, Umfang, auslösende Person, Status, Zeitpunkte, Kontrollsummen, Prüfwert, Ausnahmeklasse) | mittel | keine Inhalte, kein Passwort (`ExportMarkerLeakIT`); `veraApp` ohne Entfernen | Ablauf plus 24 Stunden (TTL `removeAt`) |
 | Passwort der Exportdatei (005) | nur Antwort von `POST /api/exports` und Zustand der Seite | sehr hoch | 24 Zeichen aus 32 (≈ 120 Bit), `SecureRandom`; nie gespeichert, protokolliert oder in URL/Speicher des Browsers | – |
+| Angaben der Organisation (006) | `organisation` (ein Dokument: Name, Kurzname, Kontakt für Fragen zum Zugang mit Bezeichnung, E-Mail, Telefon; Version, Anlage und letzte Änderung mit Administrator) | niedrig bis mittel (Kontakt kann eine Person nennen) | öffentlich über `GET /api/organisation` nur Name, Kurzname, Kontakt (`OrganisationIT`); Positivliste ohne `<` `>` und Steuerzeichen, Ausgabe nur als Text; `veraApp` ohne Entfernen | solange die Instanz besteht |
+| Änderungsverlauf der Organisation (006) | `organisation_history` (alte und neue Werte, Administrator, Zeitpunkt) | niedrig bis mittel | nur für Administratoren; `veraApp` nur anhängen; Werte nie in Sicherheitsereignissen oder Logs (`OrganisationIT`) | 731 Tage (TTL `expiresAt`, 006 FR-016) |
 | Sicherungen der Datenbank (004) | Sicherungsdienst | sehr hoch | wie Datenbank; Mandatsinhalte anwendungsseitig verschlüsselt | mindestens und höchstens 35 Tage (FR-015, backup-restore.md) |
 
 ## 2. Schlüsselverwaltung und Kryptoinventar
@@ -77,6 +79,7 @@ mitzupflegen (Constitution V).
 |-----------|--------|---------------|------|
 | Änderungsprotokoll `change_log` | Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Archivierung, Löschung, Widerspruch mit Benutzer (oder „System“), Zeitpunkt, Feldnamen, verschlüsselte alte und neue Werte | Klartextwerte | Datenbank (geschützter Fachdatenbestand, FR-036) |
 | Sicherheitsereignisse `security_events` | Typen aus data-model.md (Anmeldung, Faktoren, Wartezeiten, Änderungen am Zugang, Sitzungen, verweigerte Zugriffe, abgewiesene Eingaben, Mengengrenzen, Lesezugriffe, Wartung) mit Zeitpunkt in UTC, Benutzer, Quelladresse, Korrelations-ID, Mandats-IDs | Passwörter, Codes, Feldinhalte, eingegebene Kennungen | Datenbank; im Produktivbetrieb zusätzlich getrenntes System (FR-061) |
+| Änderungsverlauf der Organisation `organisation_history` (006) | Anlage und Änderung mit Feld, altem und neuem Wert, Administrator, Zeitpunkt | Passwörter, Codes | Datenbank, 731 Tage |
 | Technisches Log | Ereignisnamen, Ausnahmeklasse, Korrelations-ID, Zähler | Anfrage- und Antwortinhalte, Mandatsdaten (`MarkerValueLeakIT`) | Standardausgabe; im Produktivbetrieb getrenntes System (FR-061) |
 
 ## 4. Berechtigungsregeln
@@ -114,6 +117,12 @@ mitzupflegen (Constitution V).
   (`ExportAccessIT`); Vollexport nur mit Schalter des Betreibers und Zweckbestätigung
   (`FullExportIT`). Das Modul liest Mandate nur über `MandateExport`, ohne Schlüssel und
   Feldklassen (`ModuleStructureTest`). Während einer Wiederherstellung 503 (`RestoreIT`).
+- Organisation (006): `GET /api/organisation` ohne Anmeldung, nur öffentliche Angaben,
+  `Cache-Control: no-cache`; `/api/admin/organisation/**` nur Administratoren mit beiden Faktoren
+  (`AuthorizationMatrixIT`); Anlage und Änderung mit erneuter Anmeldung (5 Minuten) und
+  Versionsbedingung (`STALE_VERSION`); Einladungscodes erst nach der Anlage
+  (`ORGANISATION_MISSING`, `OrganisationIT`). Keine Konfiguration setzt die Organisation; die
+  Testorganisation gibt es nur im Quellsatz `localDev`.
 - Datenbankrollen: `veraApp`, `veraMaintenance` und `veraRetention` (ADR 0006,
   deploy/mongodb/README.md). Nur `veraRetention` darf Mandate, Änderungsprotokolle und
   Löschnachweise entfernen; die Webanwendung kennt ihre Zugangsdaten nicht (004 research R1, R2;

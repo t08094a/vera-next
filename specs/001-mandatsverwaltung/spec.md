@@ -361,7 +361,7 @@ Eine Vertrauensperson löscht ein Mandat, das sie versehentlich angelegt hat, od
 - Pflege der eigenen Kontaktdaten durch die Vertrauensperson (eigenes Feature); sie erscheinen im Versicherungsschein, dessen Erstellung ebenfalls nicht Teil dieses Features ist
 - Plausibilitätsprüfungen der Versicherungssummen, z. B. Vorsorgeversicherung höchstens 15 % der Gesamtsumme (Satzung § 33) und Mindestsumme 10.000 € (eigenes Feature)
 - Export von Mandatsdaten, auch für die Finanzbehörde bei einer Außenprüfung (§ 147 Abs. 6 AO; eigenes Feature)
-- Anlage und Pflege der Organisation durch den Administrator (eigenes Feature)
+- Anlage und Pflege der Organisation durch den Administrator (eigenes Feature, umgesetzt mit [006](../006-organisation/spec.md))
 - Zugriff für Geschäftsstelle und Kunden
 - Administrationsfunktionen (einschließlich Anlage, Sperrung und Zurücksetzen von Benutzerkonten); Kontoanlage mit Einladungscode, Freigabe, Ersteinrichtung des ersten Administrators und Rollenverwaltung regelt `002-kontofreigabe`
 - Wiederherstellung bei vergessenem Passwort oder bei Verlust aller Passkeys und Ersatzcodes
@@ -370,7 +370,7 @@ Eine Vertrauensperson löscht ein Mandat, das sie versehentlich angelegt hat, od
 
 Begriffe: **Mandatsdaten** sind alle zu einem Mandat erfassten Felder einschließlich Versicherungssummen, Gesamtsummen und Bemerkungen. **Kontodaten** sind Benutzerkennung, Quelladresse und die Angaben in Sicherheitsereignissen. „Personenbezogene Daten“ umfasst beides.
 
-- **Organisation**: Die eine Organisation einer Instanz, zu der alle Vertrauenspersonen und Mandate gehören. Ihre Angaben legt das eigene Feature zur Organisationsanlage fest.
+- **Organisation**: Die eine Organisation einer Instanz, zu der alle Vertrauenspersonen und Mandate gehören. Ihre Angaben legt das eigene Feature zur Organisationsanlage fest ([006](../006-organisation/spec.md): Name, Kurzname, Kontakt für Fragen zum Zugang).
 - **Vertrauensperson**: Benutzerin bzw. Benutzer mit Zugangsdaten (Passwort, Passkeys, Ersatzcodes) und Kontostatus (Erstanmeldung offen, eingerichtet, gesperrt); nimmt nach der Satzung Aufnahmeanträge und Kündigungen entgegen und ist für beliebig viele Mandate zuständig (bisher „Obmann“). Ihre Kontaktdaten pflegt sie in einem eigenen Feature.
 - **Mandat**: Versicherungsverhältnis mit vom System vergebener, eindeutiger Mandatsnummer, Versicherungsnehmer (mit optionalen Kontaktdaten), Adresse, Einzugsermächtigung (nur dann mit Bankverbindung), Gültig ab, Versicherungssummen, optionalen Angaben (darunter die Aushändigung der Unterlagen), gegebenenfalls Kündigung (Eingangsdatum, Vertragsende) oder Ausschluss (Vertragsende) und Status (aktiv oder archiviert). Gehört genau einer Vertrauensperson; Statuswechsel nur von aktiv nach archiviert oder, als Fehlanlage oder durch Widerspruch, nach gelöscht (ohne Mandatsdaten).
 - **Versicherungssummen**: Neun erfasste Euro-Beträge eines Mandats gemäß FR-016 sowie die vom System geführten Gesamtsummen „neu“ und „alt“.
@@ -407,7 +407,7 @@ Begriffe: **Mandatsdaten** sind alle zu einem Mandat erfassten Felder einschlie�
 
 ## Assumptions
 
-- Abhängigkeit: Die Organisation der Instanz ist angelegt, bevor Vertrauenspersonen das System nutzen. Bis das Feature zur Organisationsanlage umgesetzt ist, wird sie für Entwicklung und Test vorbereitet bereitgestellt.
+- Abhängigkeit: Die Organisation der Instanz ist angelegt, bevor Vertrauenspersonen das System nutzen. Bis das Feature zur Organisationsanlage umgesetzt ist, wird sie für Entwicklung und Test vorbereitet bereitgestellt. Mit [006](../006-organisation/spec.md) legt sie ein Administrator an; ohne sie sind keine Einladungscodes möglich.
 - Konten von Vertrauenspersonen werden außerhalb dieses Features angelegt, gesperrt und zurückgesetzt; dabei wird ein zufällig erzeugtes Startpasswort (FR-057) auf sicherem Weg übergeben. Ab Feature `002-kontofreigabe` entstehen neue Konten über einen Einladungscode mit Freigabe durch den Administrator; das Startpasswort bleibt für das Zurücksetzen bestehender Konten. Seit 002 hat ein Konto eine Menge von Rollen (Vertrauensperson, Administrator oder beide); die Rolle Administrator gewährt keinen Zugriff auf Mandatsinhalte (FR-015 gilt für sie unverändert), ein Konto mit beiden Rollen sieht nur die eigenen Mandate.
 - Der zweite Faktor ist ein Passkey nach FIDO2: entweder auf einem Sicherheitsschlüssel oder in einem Gerät bzw. Passwortmanager (auch synchronisiert), jeweils mit Entsperrung durch PIN oder Biometrie. Die Biometrie bleibt auf dem Gerät.
 - Jede Vertrauensperson verfügt über ein geeignetes Gerät; ein zweiter Passkey wird empfohlen.

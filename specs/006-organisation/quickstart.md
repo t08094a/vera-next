@@ -10,7 +10,7 @@ Schnittstellen: [contracts/](contracts/). Grundlage ist die lokale Umgebung aus 
 ./gradlew -p backend test --tests 'de.vera.next.organisation.*' --tests '*InvitationPrerequisiteIT' \
   --tests '*PasswordPolicyTest' --tests 'AuthorizationMatrixIT' --tests 'DatabaseRoleIT' \
   --tests '*ArchitectureTest'
-cd frontend && npm test -- organisation Layout && npx playwright test e2e/us24* e2e/us25* e2e/us26*
+cd frontend && npm test -- organisation Layout && npx playwright test e2e/us25* e2e/us26* && npm run e2e:setup  # leere Instanz: us12 mit Anlage der Organisation
 ```
 
 Erwartet: alle grün.

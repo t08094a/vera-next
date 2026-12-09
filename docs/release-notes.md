@@ -3,6 +3,41 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 006 – Organisation
+
+**Grundlage**: specs/006-organisation, ADR 0012
+
+### Vor dem Einspielen
+
+- Datenbankrolle `veraApp` neu einspielen (`deploy/mongodb/app-role.js`): Rechte auf die neuen
+  Sammlungen `organisation` (ohne Entfernen) und `organisation_history` (nur anhängen).
+
+### Nach dem Einspielen
+
+- **Organisation anlegen**: Ein Administrator öffnet „Verwaltung“ → „Organisation“, meldet sich
+  erneut an und trägt Name, Kurzname und einen Kontakt für Fragen zum Zugang ein (Bezeichnung
+  und E-Mail-Adresse oder Telefonnummer). Bis dahin lassen sich **keine Einladungscodes**
+  erzeugen (Meldung „Zuerst die Organisation anlegen“). Einrichtungscode und Ersteinrichtung
+  bleiben möglich.
+- Der Kontakt ist öffentlich sichtbar (Anmeldeseite, Kontoanlage, Zurücksetzen). Bitte eine
+  Funktionsbezeichnung und -adresse wählen, keine private Adresse.
+
+### Sichtbare Änderungen
+
+- Kopfzeile und Fenstertitel zeigen „VERA next – Kurzname“.
+- Anmeldeseite, „Konto mit Einladungscode anlegen“ und „Zugang zurücksetzen“ zeigen den Namen
+  der Organisation und den Kasten „Fragen zum Zugang“.
+- Neue Seite „Organisation“ in der Verwaltung, erster Eintrag; mit Hinweispunkt, solange die
+  Organisation fehlt. Sie zeigt „zuletzt geändert am … von …“ und den Änderungsverlauf.
+- Die Wörter aus Name und Kurzname zählen als Kontextwörter der Passwortregel; die festen
+  Organisationswörter wurden aus `identity/context-words.txt` entfernt. Bestehende Passwörter
+  bleiben gültig, die Regel gilt beim nächsten Festlegen.
+
+### Restrisiko
+
+- R-19 (übernommenes Administratorkonto ändert den Kontakt) liegt zur Entscheidung vor
+  (docs/risk-acceptance.md).
+
 ## Feature 005 – Export an die Finanzbehörde
 
 **Grundlage**: specs/005-export-finanzbehoerde, ADR 0011
