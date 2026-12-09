@@ -1,7 +1,7 @@
 package de.vera.next.banking.internal;
 
-import com.mongodb.MongoWriteException;
 import com.mongodb.ErrorCategory;
+import com.mongodb.MongoWriteException;
 import de.vera.next.banking.Bank;
 import de.vera.next.banking.internal.DirectoryVersion.Origin;
 import java.time.Instant;

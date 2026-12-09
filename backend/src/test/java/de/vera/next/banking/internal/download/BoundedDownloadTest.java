@@ -20,6 +20,7 @@ class BoundedDownloadTest {
   private final LocalServer server = new LocalServer();
   private final BoundedDownload download = new BoundedDownload(server.origin());
 
+  /** Stops the local server. */
   @AfterEach
   void stop() {
     server.close();
@@ -37,6 +38,7 @@ class BoundedDownloadTest {
             DownloadRejectedException.class, e -> assertThat(e.reason()).isEqualTo(reason));
   }
 
+  /** Lädt mit User-Agent VERA, ohne Cookies und ohne Kennung der Instanz. */
   @Test
   @DisplayName("lädt mit User-Agent VERA, ohne Cookies und ohne Kennung der Instanz")
   void fetchesPlainly() {
@@ -51,6 +53,7 @@ class BoundedDownloadTest {
         .noneMatch(name -> name.equalsIgnoreCase("Cookie") || name.equalsIgnoreCase("Referer"));
   }
 
+  /** Fremder Ursprung wird ohne Anfrage abgelehnt. */
   @Test
   @DisplayName("fremder Ursprung wird ohne Anfrage abgelehnt")
   void refusesForeignOrigin() {
@@ -60,16 +63,18 @@ class BoundedDownloadTest {
     assertThat(server.requests()).isEmpty();
   }
 
+  /** Weiterleitung wird nicht verfolgt. */
   @Test
   @DisplayName("Weiterleitung wird nicht verfolgt")
   void refusesRedirect() {
-    server.serve(
-        "/page", new Answer(302, "", Map.of("Location", "https://evil.example/"), 0));
+    server.serve("/page", new Answer(302, "", Map.of("Location", "https://evil.example/"), 0));
 
-    assertRefused(() -> download.fetch(server.at("/page"), 100, TIMEOUT), RejectionReason.UNREACHABLE);
+    assertRefused(
+        () -> download.fetch(server.at("/page"), 100, TIMEOUT), RejectionReason.UNREACHABLE);
     assertThat(server.requests()).hasSize(1);
   }
 
+  /** Über der Grenze wird abgebrochen. */
   @Test
   @DisplayName("über der Grenze wird abgebrochen")
   void refusesTooLarge() {
@@ -79,6 +84,7 @@ class BoundedDownloadTest {
     assertThat(download.fetch(server.at("/big"), 1_000, TIMEOUT)).hasSize(1_000);
   }
 
+  /** Zeitüberschreitung und Fehlerstatus gelten als nicht erreichbar. */
   @Test
   @DisplayName("Zeitüberschreitung und Fehlerstatus gelten als nicht erreichbar")
   void refusesSlowAndFailing() {
@@ -87,6 +93,7 @@ class BoundedDownloadTest {
     assertRefused(
         () -> download.fetch(server.at("/slow"), 100, Duration.ofMillis(300)),
         RejectionReason.UNREACHABLE);
-    assertRefused(() -> download.fetch(server.at("/missing"), 100, TIMEOUT), RejectionReason.UNREACHABLE);
+    assertRefused(
+        () -> download.fetch(server.at("/missing"), 100, TIMEOUT), RejectionReason.UNREACHABLE);
   }
 }

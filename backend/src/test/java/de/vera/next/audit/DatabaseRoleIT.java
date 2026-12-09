@@ -200,8 +200,8 @@ class DatabaseRoleIT {
         versions.updateOne(
             new Document("_id", "a".repeat(64)),
             new Document("$set", new Document("validFrom", "2027-03-08"))));
-    assertUnauthorized(() ->
-        versions.replaceOne(new Document("_id", "a".repeat(64)), new Document("x", 1)));
+    assertUnauthorized(
+        () -> versions.replaceOne(new Document("_id", "a".repeat(64)), new Document("x", 1)));
     versions.deleteOne(new Document("_id", "a".repeat(64)));
     assertThat(versions.countDocuments()).isZero();
   }

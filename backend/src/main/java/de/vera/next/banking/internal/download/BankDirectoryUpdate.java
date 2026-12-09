@@ -33,12 +33,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Downloads new versions of the bank sort code directory from the Bundesbank (007 FR-013 to
- * FR-016, research R12): every day at 05:30 Europe/Berlin and after the start when the version in
- * use has expired. Only versions newer than the newest known one are fetched; each is checked
- * (record rules, plausibility) and stored once. A stored version is used from its first day of
- * validity. Every refusal keeps the version in use and is recorded with its reason, never with
- * content. Switched off with {@code VERA_BANK_DIRECTORY_DOWNLOAD=false}.
+ * Downloads new versions of the bank sort code directory from the Bundesbank (007 FR-013 to FR-016,
+ * research R12): every day at 05:30 Europe/Berlin and after the start when the version in use has
+ * expired. Only versions newer than the newest known one are fetched; each is checked (record
+ * rules, plausibility) and stored once. A stored version is used from its first day of validity.
+ * Every refusal keeps the version in use and is recorded with its reason, never with content.
+ * Switched off with {@code VERA_BANK_DIRECTORY_DOWNLOAD=false}.
  */
 @Component
 @ConditionalOnWebApplication
@@ -148,7 +148,8 @@ public class BankDirectoryUpdate {
     try {
       byte[] page = download.fetch(pageUrl, PAGE_LIMIT, PAGE_TIMEOUT);
       List<FileLink> links =
-          BundesbankPage.links(new String(page, StandardCharsets.UTF_8), pageUrl, originOf(pageUrl));
+          BundesbankPage.links(
+              new String(page, StandardCharsets.UTF_8), pageUrl, originOf(pageUrl));
       for (FileLink link : links) {
         if (take(link)) {
           stored++;
@@ -200,7 +201,11 @@ public class BankDirectoryUpdate {
     }
     DirectoryVersion candidate =
         new DirectoryVersion(
-            link.validFrom(), link.validUntil(), parsed.checksum(), Origin.DOWNLOADED, parsed.banks());
+            link.validFrom(),
+            link.validUntil(),
+            parsed.checksum(),
+            Origin.DOWNLOADED,
+            parsed.banks());
     Optional<RejectionReason> implausible = Plausibility.check(candidate, newest);
     if (implausible.isPresent()) {
       throw new DownloadRejectedException(implausible.get());

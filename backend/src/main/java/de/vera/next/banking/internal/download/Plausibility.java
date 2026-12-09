@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Checks whether a downloaded version looks like a regular quarterly version of the Bundesbank
- * (007 FR-014, research R12). The file is not signed (residual risk R-20); these checks catch a
+ * Checks whether a downloaded version looks like a regular quarterly version of the Bundesbank (007
+ * FR-014, research R12). The file is not signed (residual risk R-20); these checks catch a
  * truncated, outdated or forged file that still has the right record format.
  */
 public final class Plausibility {
@@ -19,6 +19,9 @@ public final class Plausibility {
 
   /** Largest share of bank codes of the previous version that may be missing, in percent. */
   static final int MAX_REMOVED_PERCENT = 5;
+
+  /** Hundred, for percentages. */
+  private static final int PERCENT = 100;
 
   /** Shortest validity in days. */
   static final long MIN_DAYS = 80;
@@ -60,7 +63,7 @@ public final class Plausibility {
         newest.banks().keySet().stream()
             .filter(code -> !candidate.banks().containsKey(code))
             .count();
-    if (removed * 100 > (long) newest.banks().size() * MAX_REMOVED_PERCENT) {
+    if (removed * PERCENT > (long) newest.banks().size() * MAX_REMOVED_PERCENT) {
       return Optional.of(RejectionReason.TOO_MANY_REMOVED);
     }
     return Optional.empty();

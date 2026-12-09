@@ -38,6 +38,9 @@ class BankDirectoryController {
 
   private static final String GZIP = "gzip";
 
+  /** Expected compression ratio, for the initial buffer size. */
+  private static final int EXPECTED_RATIO = 4;
+
   private final ActiveBankDirectory directory;
   private final AtomicReference<@Nullable Rendered> rendered = new AtomicReference<>();
 
@@ -59,9 +62,10 @@ class BankDirectoryController {
    */
   @GetMapping("/api/bank-directory")
   ResponseEntity<byte[]> directory(
-      @RequestHeader(name = HttpHeaders.IF_NONE_MATCH, required = false) @Nullable String ifNoneMatch,
-      @RequestHeader(name = HttpHeaders.ACCEPT_ENCODING, required = false) @Nullable
-          String acceptEncoding) {
+      @RequestHeader(name = HttpHeaders.IF_NONE_MATCH, required = false)
+          @Nullable String ifNoneMatch,
+      @RequestHeader(name = HttpHeaders.ACCEPT_ENCODING, required = false)
+          @Nullable String acceptEncoding) {
     Rendered current = render(directory.current());
     CacheControl revalidate = CacheControl.noCache().cachePrivate();
     if (current.etag().equals(ifNoneMatch)) {
@@ -119,7 +123,7 @@ class BankDirectoryController {
    * @return the compressed bytes
    */
   private static byte[] gzip(byte[] bytes) {
-    ByteArrayOutputStream out = new ByteArrayOutputStream(bytes.length / 4);
+    ByteArrayOutputStream out = new ByteArrayOutputStream(bytes.length / EXPECTED_RATIO);
     try (GZIPOutputStream zip = new GZIPOutputStream(out)) {
       zip.write(bytes);
     } catch (IOException e) {

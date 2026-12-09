@@ -11,7 +11,9 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,11 +48,12 @@ class MandateController {
    * Creates the controller.
    *
    * @param service the mandate service
-   * @param banks the bank sort code directory in use, for the bank of the IBAN (007 FR-008)
+   * @param banks the bank sort code directory in use, for the bank of the IBAN (007 FR-008); only
+   *     the web application has one, processes without web server name no bank
    */
-  MandateController(MandateService service, BankDirectory banks) {
+  MandateController(MandateService service, ObjectProvider<BankDirectory> banks) {
     this.service = service;
-    this.banks = banks;
+    this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
   }
 
   /**
@@ -144,8 +147,7 @@ class MandateController {
   MandateResponse terminate(
       @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Terminate body) {
     return MandateResponse.of(
-        service.terminate(
-            mandateId, body.version(), body.kind(), body.receivedOn(), body.endsOn()),
+        service.terminate(mandateId, body.version(), body.kind(), body.receivedOn(), body.endsOn()),
         banks);
   }
 

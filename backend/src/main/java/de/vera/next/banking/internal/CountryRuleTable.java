@@ -17,8 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The IBAN rules of all allowed countries, read from {@code iban/sepa-countries.json} (007 research
- * R1, R2). Reading checks the table itself: a broken table stops the start instead of letting
- * valid IBANs be refused.
+ * R1, R2). Reading checks the table itself: a broken table stops the start instead of letting valid
+ * IBANs be refused.
  */
 public final class CountryRuleTable {
 

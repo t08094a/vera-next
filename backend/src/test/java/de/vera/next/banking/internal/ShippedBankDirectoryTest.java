@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 /** The directory shipped with VERA passes the same rules as a download (007 FR-016, T028). */
 class ShippedBankDirectoryTest {
 
+  /** Ausgelieferte Bundesbank-Datei wird vollständig gelesen und ist plausibel. */
   @Test
   @DisplayName("ausgelieferte Bundesbank-Datei wird vollständig gelesen und ist plausibel")
   void shippedDirectoryIsValid() {

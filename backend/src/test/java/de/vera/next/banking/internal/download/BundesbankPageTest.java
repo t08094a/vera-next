@@ -47,6 +47,7 @@ class BundesbankPageTest {
         + "</ul></body></html>";
   }
 
+  /** Findet die Textdatei und ihre Gültigkeit, auch relativ und mit Entität. */
   @Test
   @DisplayName("findet die Textdatei und ihre Gültigkeit, auch relativ und mit Entität")
   void findsTextFile() {
@@ -67,6 +68,7 @@ class BundesbankPageTest {
     assertThat(relative).containsExactly(expected);
   }
 
+  /** Liest den Ausschnitt der echten Seite vom 09.12.2026. */
   @Test
   @DisplayName("liest den Ausschnitt der echten Seite vom 09.12.2026")
   void readsRealMarkup() {
@@ -88,11 +90,13 @@ class BundesbankPageTest {
             new FileLink(URI.create(TXT), LocalDate.of(2026, 12, 7), LocalDate.of(2027, 3, 7)));
   }
 
+  /** Angekündigte neue Fassung wird zusätzlich gefunden, früheste zuerst. */
   @Test
   @DisplayName("angekündigte neue Fassung wird zusätzlich gefunden, früheste zuerst")
   void findsAnnouncedVersion() {
     String html =
-        page(TXT.replace("aktuell", "neu").replace("602632", "602633"),
+        page(
+                TXT.replace("aktuell", "neu").replace("602632", "602633"),
                 "Bankleitzahlendateien gültig vom 08.03.2027 bis 06.06.2027")
             + page(TXT, "Bankleitzahlendateien gültig vom 07.12.2026 bis 07.03.2027");
 
@@ -101,6 +105,11 @@ class BundesbankPageTest {
         .containsExactly(LocalDate.of(2026, 12, 7), LocalDate.of(2027, 3, 8));
   }
 
+  /**
+   * Links außerhalb von https://www.bundesbank.de/resource/blob/ werden abgelehnt.
+   *
+   * @param href the href
+   */
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -124,6 +133,11 @@ class BundesbankPageTest {
             e -> assertThat(e.reason()).isEqualTo(RejectionReason.PAGE_CHANGED));
   }
 
+  /**
+   * Linktext ohne lesbare Gültigkeit wird abgelehnt.
+   *
+   * @param text the text
+   */
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -138,6 +152,7 @@ class BundesbankPageTest {
         .isInstanceOf(DownloadRejectedException.class);
   }
 
+  /** Seite ohne Textdatei wird abgelehnt. */
   @Test
   @DisplayName("Seite ohne Textdatei wird abgelehnt")
   void rejectsPageWithoutLink() {

@@ -35,8 +35,8 @@ import org.jspecify.annotations.Nullable;
  * @param totalSumNew total of the insured sums
  * @param totalSumPrevious previous total
  * @param bank the bank of a German IBAN from the bank sort code directory in use; looked up for
- *     each answer and never stored (007 FR-008); null without IBAN, for a foreign IBAN or an unknown
- *     bank code
+ *     each answer and never stored (007 FR-008); null without IBAN, for a foreign IBAN or an
+ *     unknown bank code
  */
 public record MandateResponse(
     String id,

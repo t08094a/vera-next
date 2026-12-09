@@ -32,6 +32,7 @@ class PlausibilityTest {
 
   private static final DirectoryVersion NEWEST = version(DECEMBER, MARCH.minusDays(1), 3_100);
 
+  /** Reguläre Quartalsfassung ist plausibel. */
   @Test
   @DisplayName("reguläre Quartalsfassung ist plausibel")
   void acceptsRegularVersion() {
@@ -39,6 +40,7 @@ class PlausibilityTest {
         .isEmpty();
   }
 
+  /** Jede Verletzung hat ihren eigenen Grund. */
   @Test
   @DisplayName("jede Verletzung hat ihren eigenen Grund")
   void namesEachViolation() {
@@ -60,6 +62,7 @@ class PlausibilityTest {
         .contains(RejectionReason.TOO_FEW_BANKS);
   }
 
+  /** Bis 5 % Wegfall erlaubt, darüber abgelehnt. */
   @Test
   @DisplayName("bis 5 % Wegfall erlaubt, darüber abgelehnt")
   void limitsRemovedBanks() {
