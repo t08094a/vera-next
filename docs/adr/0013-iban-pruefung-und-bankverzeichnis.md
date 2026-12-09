@@ -14,25 +14,33 @@ das widerspricht der Sicherheitslinie (Constitution I, ASVS V14).
 ## Entscheidung
 
 - **Eigenes Modul `banking`** mit den veröffentlichten Schnittstellen `IbanRules` und
-  `BankDirectory`; abhängig nur von `shared`, ohne Datenbank und ohne HTTP-Client. `mandate`
-  gibt seine IBAN-Prüfung an `banking` ab (R3).
+  `BankDirectory`; abhängig von `shared` und `audit`, mit eigener Sammlung
+  `bank_directory_versions`. `mandate` gibt seine IBAN-Prüfung an `banking` ab (R3).
 - **Länderregeln als eigene Tabelle** der SEPA-Länder (Länge und Aufbau nach dem IBAN-Register),
   keine Bibliothek. Andere Länder werden abgewiesen (R1).
 - **Eine Quelle für Server und Formular**: die Tabelle liegt im Backend; die Regeln des
   Formulars werden daraus erzeugt und in CI verglichen; gemeinsame Testfälle (R2).
-- **Bankleitzahlenverzeichnis als Auszug im Programm**: nur bankleitzahlführende Sätze mit
-  Kurzbezeichnung, Ort, BIC, dazu Gültigkeit und SHA-256 der Quelle. Fehlerhafter Auszug
-  verhindert den Start; abgelaufener Auszug erzeugt eine Warnung und bleibt in Gebrauch (R4, R9).
+- **Bankleitzahlenverzeichnis**: nur bankleitzahlführende Sätze mit Kurzbezeichnung, Ort, BIC,
+  dazu Gültigkeit und SHA-256 der Quelle. Eine Fassung wird mit VERA ausgeliefert (fehlerhaft →
+  kein Start); heruntergeladene Fassungen liegen unveränderlich in der Datenbank. In Gebrauch
+  ist die jüngste bereits gültige (R4).
 - **Ermittlung der Bank im Browser**: das Formular lädt den ganzen Auszug einmal je Sitzung;
   einzelne Bankleitzahlen gehen nie an den Server (R5).
 - **Bank nur in der Antwort**: BIC und Bankname werden nicht gespeichert, sondern bei jeder
   Antwort ermittelt; Änderungsprotokoll und Export bleiben unverändert (R6).
-- **Erneuerung von Hand per PR** viermal im Jahr mit einem Werkzeug ohne Abhängigkeiten (R9).
+- **Erneuerung durch VERA selbst** (Jochen, 2026-12-09): täglicher Abruf der Download-Seite der
+  Bundesbank, Link und Gültigkeit aus der Seite, Download nur unter
+  `https://www.bundesbank.de/`, ohne Weiterleitungen, mit Größen- und Zeitgrenzen; Übernahme nur
+  nach Feldregeln und Plausibilität, mit Sicherheitsereignis; abschaltbar (R9, R12). Einziger
+  HTTP-Client der Anwendung, per Architekturtest auf den Abruf beschränkt.
 
 ## Folgen
 
-- Viermal im Jahr ein kleiner PR mit der neuen Fassung (Betriebshandbuch). Bleibt er aus, sind
-  neue Bankleitzahlen „unbekannt“ (nur Hinweis).
+- Die Produktion braucht ausgehend HTTPS zu `www.bundesbank.de`. Ohne diese Freigabe oder bei
+  geänderter Bundesbank-Seite bleibt die alte Fassung in Gebrauch, neue Bankleitzahlen sind
+  „unbekannt“ (nur Hinweis), der Betrieb wird gewarnt.
+- Restrisiko R-20: die Datei ist nicht signiert; eine gefälschte, plausible Fassung zeigt falsche
+  Bankangaben an, ändert aber keine gespeicherten Daten.
 - Gespeicherte ausländische IBANs, die die Länderregeln verletzen, müssen bei der nächsten
   Änderung des Mandats korrigiert werden.
 - Der Fehlercode `FORMAT` für `bankAccount.iban` entfällt zugunsten genauerer Codes
@@ -41,5 +49,5 @@ das widerspricht der Sicherheitslinie (Constitution I, ASVS V14).
 ## Verworfen
 
 Externe IBAN-Dienste (Datenabfluss), Bibliotheken wie iban4j (Abhängigkeit ohne Mehrwert),
-Speicherung des Verzeichnisses in MongoDB, Abfrage je Bankleitzahl, automatische Updates durch
-einen CI-Bot, Berechnung der IBAN aus Kontonummer und Bankleitzahl (Out of Scope).
+Erneuerung per PR oder Upload durch Administratoren (Jochen), Abfrage je Bankleitzahl,
+CI-Bot für Updates, Berechnung der IBAN aus Kontonummer und Bankleitzahl (Out of Scope).
