@@ -1,5 +1,7 @@
 package de.vera.next.mandate.internal.validation;
 
+import de.vera.next.banking.IbanRules;
+import de.vera.next.banking.IbanViolation;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.MandateContent.Address;
 import de.vera.next.mandate.internal.MandateContent.BankAccount;
@@ -275,9 +277,9 @@ public class MandateInputValidator {
     if (iban == null) {
       errors.add("bankAccount.iban", "REQUIRED");
     } else {
-      Optional<String> invalid = IbanValidator.check(iban);
+      Optional<IbanViolation> invalid = IbanRules.sepa().check(iban);
       if (invalid.isPresent()) {
-        errors.add("bankAccount.iban", invalid.get());
+        errors.add("bankAccount.iban", invalid.get().name());
         iban = null;
       }
     }
