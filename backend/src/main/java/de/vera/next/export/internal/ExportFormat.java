@@ -1,0 +1,522 @@
+package de.vera.next.export.internal;
+
+import de.vera.next.mandate.ExportKind;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * The format of {@code export.json} (005 contracts/export-format.md; FR-009, FR-010): the field
+ * table, the conversion of the internal field paths and the JSON Schema generated from the same
+ * table, so file and schema cannot drift apart (SC-004).
+ */
+final class ExportFormat {
+
+  /** Value of {@code format}. */
+  static final String FORMAT = "vera-export";
+
+  /** Value of {@code version}. */
+  static final int VERSION = 1;
+
+  /** Pattern of an amount: digits, point, two decimals, no rounding (FR-010). */
+  static final String AMOUNT_PATTERN = "^[0-9]+\\.[0-9]{2}$";
+
+  /** Smallest mandate number (001). */
+  private static final int FIRST_NUMBER = 10_000;
+
+  /** Largest mandate number (001). */
+  private static final int LAST_NUMBER = 99_999;
+
+  /** Pattern of a date. */
+  static final String DATE_PATTERN = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$";
+
+  /** Pattern of a time: ISO 8601 in UTC. */
+  static final String INSTANT_PATTERN = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$";
+
+  /** Kinds of a value. */
+  enum Type {
+    /** Text, unchanged. */
+    TEXT,
+    /** {@code true} or {@code false}. */
+    BOOLEAN,
+    /** {@code YYYY-MM-DD}. */
+    DATE,
+    /** Amount as text with two decimals. */
+    AMOUNT,
+    /** Kind of termination, converted to the German constant. */
+    TERMINATION
+  }
+
+  /**
+   * A field of a mandate taken from the values of the mandate module.
+   *
+   * @param name the name in {@code export.json}, groups separated by a point
+   * @param source the field path in {@code ExportedMandate.values()}
+   * @param type the kind of value
+   * @param required whether it is required within its group (or the mandate)
+   * @param fullOnly whether it is only part of the full export
+   * @param description the meaning, written to {@code schema.json}
+   */
+  record Field(
+      String name,
+      String source,
+      Type type,
+      boolean required,
+      boolean fullOnly,
+      String description) {}
+
+  /** Groups that are left out entirely when none of their fields is present. */
+  private static final Set<String> OPTIONAL_GROUPS = Set.of("bankverbindung", "beendigung");
+
+  /** Fields in the order of the file. */
+  static final List<Field> FIELDS =
+      List.of(
+          field("versicherungsnehmer.name", "policyholder.name", "Name des Versicherungsnehmers"),
+          full("versicherungsnehmer.telefon", "policyholder.contact.phone", Type.TEXT, "Telefon"),
+          full("versicherungsnehmer.mobil", "policyholder.contact.mobile", Type.TEXT, "Mobil"),
+          full("versicherungsnehmer.email", "policyholder.contact.email", Type.TEXT, "E-Mail"),
+          field("anschrift.strasse", "address.street", "Straße"),
+          field("anschrift.hausnummer", "address.houseNumber", "Hausnummer"),
+          field("anschrift.postleitzahl", "address.postalCode", "Postleitzahl"),
+          field("anschrift.ort", "address.city", "Ort"),
+          new Field("gueltigAb", "validFrom", Type.DATE, true, false, "Mandat gültig ab"),
+          new Field("lastschrift", "directDebit", Type.BOOLEAN, true, false, "Lastschrift"),
+          field(
+              "bankverbindung.kontoinhaber",
+              "bankAccount.accountHolder",
+              "Kontoinhaber, nur bei Lastschrift"),
+          field("bankverbindung.iban", "bankAccount.iban", "IBAN, nur bei Lastschrift"),
+          sum("erntewert", "harvestValue", "Erntewert"),
+          sum("totesInventar", "deadStock", "Totes Inventar"),
+          sum(
+              "totesInventarGewerbebetrieb",
+              "deadStockCommercial",
+              "Totes Inventar Gewerbebetrieb"),
+          sum("totesInventarEinzelstuecke", "deadStockSingleItems", "Totes Inventar Einzelstücke"),
+          sum("lebendesInventar", "livestock", "Lebendes Inventar"),
+          sum("hausrat", "householdContents", "Häusliches Inventar"),
+          sum("vorsorgeversicherung", "precautionaryCover", "Vorsorgeversicherung"),
+          sum("feuerwehrkosten", "fireBrigadeCosts", "Feuerwehrkosten"),
+          sum(
+              "aufraeumungsUndRettungskosten",
+              "clearanceAndSalvageCosts",
+              "Aufräumungs- und Rettungskosten"),
+          sum("gesamt", "total", "Gesamte Versicherungssumme"),
+          new Field(
+              "beendigung.art",
+              "termination.kind",
+              Type.TERMINATION,
+              true,
+              false,
+              "KUENDIGUNG, KUENDIGUNG_TOD oder AUSSCHLUSS"),
+          new Field(
+              "beendigung.eingangAm",
+              "termination.receivedOn",
+              Type.DATE,
+              false,
+              false,
+              "Eingang der Kündigung"),
+          new Field(
+              "beendigung.endetAm",
+              "termination.endsOn",
+              Type.DATE,
+              true,
+              false,
+              "Vertragsende bzw. Tag des Ausschlusses"),
+          full("mitgliedSeit", "memberSince", Type.DATE, "Mitglied seit"),
+          full("bemerkungOeffentlich", "publicNote", Type.TEXT, "Öffentliche Bemerkung"),
+          full("bemerkungIntern", "internalNote", Type.TEXT, "Interne Bemerkung"),
+          full("optierend", "vatDeductible", Type.BOOLEAN, "Optierend (Umsatzsteuer)"),
+          full(
+              "unterlagenAusgehaendigtAm",
+              "documentsHandedOverOn",
+              Type.DATE,
+              "Unterlagen ausgehändigt am"));
+
+  /** Status of the mandate module to the constant of the file. */
+  private static final Map<String, String> STATUS =
+      Map.of("ACTIVE", "AKTIV", "TERMINATED", "GEKUENDIGT", "ARCHIVED", "ARCHIVIERT");
+
+  /** Kind of termination to the constant of the file. */
+  private static final Map<String, String> TERMINATION =
+      Map.of("ORDINARY", "KUENDIGUNG", "DEATH", "KUENDIGUNG_TOD", "NON_PAYMENT", "AUSSCHLUSS");
+
+  /** Not instantiable. */
+  private ExportFormat() {}
+
+  /**
+   * The fields of a kind of export.
+   *
+   * @param kind the kind
+   * @return the fields in the order of the file
+   */
+  static List<Field> fields(ExportKind kind) {
+    return FIELDS.stream().filter(f -> kind == ExportKind.FULL || !f.fullOnly()).toList();
+  }
+
+  /**
+   * Converts the status of the mandate module.
+   *
+   * @param status {@code ACTIVE}, {@code TERMINATED} or {@code ARCHIVED}
+   * @return the constant of the file
+   */
+  static String status(String status) {
+    String converted = STATUS.get(status);
+    if (converted == null) {
+      throw new IllegalArgumentException("unknown status");
+    }
+    return converted;
+  }
+
+  /**
+   * Converts a kind of termination.
+   *
+   * @param kind {@code ORDINARY}, {@code DEATH} or {@code NON_PAYMENT}
+   * @return the constant of the file
+   */
+  static String termination(String kind) {
+    String converted = TERMINATION.get(kind);
+    if (converted == null) {
+      throw new IllegalArgumentException("unknown termination");
+    }
+    return converted;
+  }
+
+  /**
+   * Names the kind of export in the file.
+   *
+   * @param kind the kind
+   * @return {@code FINANZBEHOERDE} or {@code VOLLEXPORT}
+   */
+  static String kindName(ExportKind kind) {
+    return kind == ExportKind.FULL ? "VOLLEXPORT" : "FINANZBEHOERDE";
+  }
+
+  /**
+   * Generates {@code schema.json} for a kind of export (JSON Schema Draft 2020-12).
+   *
+   * @param mapper the JSON mapper
+   * @param kind the kind
+   * @return the schema
+   */
+  static ObjectNode schema(JsonMapper mapper, ExportKind kind) {
+    ObjectNode schema = mapper.createObjectNode();
+    schema.put("$schema", "https://json-schema.org/draft/2020-12/schema");
+    schema.put("title", "VERA Export (" + kindName(kind) + ")");
+    schema.put(
+        "description",
+        "Export der Mandatsdaten aus VERA, Version "
+            + VERSION
+            + "; Aufbau nach LIESMICH.txt. Beträge als Text mit zwei Nachkommastellen, Daten als"
+            + " JJJJ-MM-TT, Zeitpunkte nach ISO 8601 in UTC.");
+    schema.put("type", "object");
+    schema.put("additionalProperties", false);
+    ObjectNode properties = schema.putObject("properties");
+    properties.putObject("format").put("const", FORMAT).put("description", "Kennung des Formats");
+    properties.putObject("version").put("const", VERSION).put("description", "Version des Formats");
+    properties
+        .putObject("art")
+        .put("const", kindName(kind))
+        .put("description", "FINANZBEHOERDE (§ 147 Abs. 6 AO) oder VOLLEXPORT (Systemwechsel)");
+    pattern(properties, "erzeugtAm", INSTANT_PATTERN, "Zeitpunkt der Erzeugung (UTC)");
+    properties.set("umfang", scope(mapper));
+    properties.set("kontrollsummen", checksums(mapper));
+    array(properties, "mandate", "#/$defs/mandat", "Mandate nach Mandatsnummer");
+    array(properties, "verlauf", "#/$defs/verlaufseintrag", "Verlauf nach Mandatsnummer und Zeit");
+    required(schema, "format", "version", "art", "erzeugtAm", "umfang", "kontrollsummen");
+    ((ArrayNode) schema.get("required")).add("mandate").add("verlauf");
+    ObjectNode defs = schema.putObject("$defs");
+    defs.set("mandat", mandate(mapper, kind));
+    defs.set("verlaufseintrag", history(mapper, kind));
+    return schema;
+  }
+
+  /**
+   * Schema of the scope.
+   *
+   * @param mapper the JSON mapper
+   * @return the schema
+   */
+  private static ObjectNode scope(JsonMapper mapper) {
+    ObjectNode scope = object(mapper, "Gewählter Umfang des Exports");
+    ObjectNode properties = (ObjectNode) scope.get("properties");
+    ObjectNode type = properties.putObject("typ");
+    type.put("type", "string").put("description", "ALLE, VERTRAUENSPERSON oder ZEITRAUM");
+    type.putArray("enum").add("ALLE").add("VERTRAUENSPERSON").add("ZEITRAUM");
+    properties
+        .putObject("vertrauensperson")
+        .put("type", "string")
+        .put("description", "Benutzerkennung der Vertrauensperson, nur bei VERTRAUENSPERSON");
+    pattern(properties, "von", DATE_PATTERN, "Erster Tag des Zeitraums, nur bei ZEITRAUM");
+    pattern(properties, "bis", DATE_PATTERN, "Letzter Tag des Zeitraums, nur bei ZEITRAUM");
+    required(scope, "typ");
+    return scope;
+  }
+
+  /**
+   * Schema of the checksums (FR-008).
+   *
+   * @param mapper the JSON mapper
+   * @return the schema
+   */
+  private static ObjectNode checksums(JsonMapper mapper) {
+    ObjectNode sums = object(mapper, "Kontrollsummen zur Prüfung der Vollständigkeit");
+    ObjectNode properties = (ObjectNode) sums.get("properties");
+    integer(properties, "mandate", "Zahl der Einträge in mandate");
+    integer(properties, "verlauf", "Zahl der Einträge in verlauf");
+    pattern(
+        properties,
+        "summeVersicherungssummen",
+        AMOUNT_PATTERN,
+        "Summe von versicherungssummen.gesamt über alle Mandate");
+    required(sums, "mandate", "verlauf", "summeVersicherungssummen");
+    return sums;
+  }
+
+  /**
+   * Schema of a mandate, built from {@link #FIELDS}.
+   *
+   * @param mapper the JSON mapper
+   * @param kind the kind of export
+   * @return the schema
+   */
+  private static ObjectNode mandate(JsonMapper mapper, ExportKind kind) {
+    ObjectNode mandate = object(mapper, "Ein Mandat (Versicherungsschein)");
+    ObjectNode properties = (ObjectNode) mandate.get("properties");
+    ObjectNode number = properties.putObject("mandatsnummer");
+    number.put("type", "integer").put("minimum", FIRST_NUMBER).put("maximum", LAST_NUMBER);
+    number.put("description", "Mandatsnummer (Versicherungsscheinnummer)");
+    ObjectNode status = properties.putObject("status");
+    status.put("type", "string");
+    status.put("description", "AKTIV, GEKUENDIGT (aktiv mit Beendigung) oder ARCHIVIERT");
+    status.putArray("enum").add("AKTIV").add("GEKUENDIGT").add("ARCHIVIERT");
+    bool(properties, "eingeschraenkt", "Verarbeitung nach Ablauf der Frist eingeschränkt");
+    bool(
+        properties,
+        "nichtPflichtigeAngabenGeloescht",
+        "Nicht aufbewahrungspflichtige Angaben nach Ablauf der Frist gelöscht");
+    List<String> required = new ArrayList<>(List.of("mandatsnummer", "status", "eingeschraenkt"));
+    required.add("nichtPflichtigeAngabenGeloescht");
+    if (kind == ExportKind.FULL) {
+      properties
+          .putObject("zustaendig")
+          .put("type", "string")
+          .put("description", "Benutzerkennung der zuständigen Vertrauensperson");
+    }
+    Map<String, ObjectNode> groups = new LinkedHashMap<>();
+    for (Field field : fields(kind)) {
+      int point = field.name().indexOf('.');
+      ObjectNode target = properties;
+      String name = field.name();
+      if (point > 0) {
+        String group = name.substring(0, point);
+        name = name.substring(point + 1);
+        ObjectNode groupSchema = groups.computeIfAbsent(group, g -> object(mapper, "Angaben " + g));
+        target = (ObjectNode) groupSchema.get("properties");
+        if (field.required()) {
+          required(groupSchema, name);
+        }
+        if (!properties.has(group)) {
+          properties.set(group, groupSchema);
+          if (!OPTIONAL_GROUPS.contains(group)) {
+            required.add(group);
+          }
+        }
+      } else if (field.required()) {
+        required.add(name);
+      }
+      value(target, name, field);
+    }
+    required(mandate, required.toArray(String[]::new));
+    return mandate;
+  }
+
+  /**
+   * Schema of an entry of the history.
+   *
+   * @param mapper the JSON mapper
+   * @param kind the kind of export
+   * @return the schema
+   */
+  private static ObjectNode history(JsonMapper mapper, ExportKind kind) {
+    ObjectNode entry = object(mapper, "Eine Änderung eines Feldes, aus dem Änderungsprotokoll");
+    ObjectNode properties = (ObjectNode) entry.get("properties");
+    integer(properties, "mandatsnummer", "Mandatsnummer");
+    pattern(properties, "zeitpunkt", INSTANT_PATTERN, "Zeitpunkt der Änderung (UTC)");
+    properties
+        .putObject("vorgang")
+        .put("type", "string")
+        .put("description", "Vorgang wie im Änderungsprotokoll, z. B. ANGELEGT, GEAENDERT");
+    ObjectNode name = properties.putObject("feld");
+    name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");
+    ArrayNode names = name.putArray("enum");
+    fields(kind).forEach(field -> names.add(field.name()));
+    properties.putObject("alterWert").put("type", "string").put("description", "Wert vorher");
+    properties.putObject("neuerWert").put("type", "string").put("description", "Wert nachher");
+    required(entry, "mandatsnummer", "zeitpunkt", "vorgang", "feld");
+    return entry;
+  }
+
+  /**
+   * Adds the schema of a value of the field table.
+   *
+   * @param properties the properties of the object
+   * @param name the name within the object
+   * @param field the field
+   */
+  private static void value(ObjectNode properties, String name, Field field) {
+    ObjectNode value = properties.putObject(name);
+    value.put("type", field.type() == Type.BOOLEAN ? "boolean" : "string");
+    String pattern =
+        switch (field.type()) {
+          case DATE -> DATE_PATTERN;
+          case AMOUNT -> AMOUNT_PATTERN;
+          case TEXT, BOOLEAN, TERMINATION -> null;
+        };
+    if (pattern != null) {
+      value.put("pattern", pattern);
+    }
+    if (field.type() == Type.TERMINATION) {
+      value.putArray("enum").add("KUENDIGUNG").add("KUENDIGUNG_TOD").add("AUSSCHLUSS");
+    }
+    value.put("description", field.description());
+  }
+
+  /**
+   * A required text field in the file.
+   *
+   * @param name the name in the file
+   * @param source the field path in the mandate module
+   * @param description the meaning
+   * @return the field
+   */
+  private static Field field(String name, String source, String description) {
+    boolean required = !name.startsWith("bankverbindung.");
+    return new Field(name, source, Type.TEXT, required, false, description);
+  }
+
+  /**
+   * An insured sum.
+   *
+   * @param name the name within {@code versicherungssummen}
+   * @param source the name within {@code insuredSums}
+   * @param description the meaning
+   * @return the field
+   */
+  private static Field sum(String name, String source, String description) {
+    return new Field(
+        "versicherungssummen." + name,
+        "insuredSums." + source,
+        Type.AMOUNT,
+        true,
+        false,
+        "Versicherungssumme " + description);
+  }
+
+  /**
+   * A field of the full export only.
+   *
+   * @param name the name in the file
+   * @param source the field path in the mandate module
+   * @param type the kind of value
+   * @param description the meaning
+   * @return the field
+   */
+  private static Field full(String name, String source, Type type, String description) {
+    return new Field(name, source, type, false, true, description);
+  }
+
+  /**
+   * An object schema without further properties.
+   *
+   * @param mapper the JSON mapper
+   * @param description the meaning
+   * @return the schema with empty properties
+   */
+  private static ObjectNode object(JsonMapper mapper, String description) {
+    ObjectNode object = mapper.createObjectNode();
+    object.put("type", "object").put("additionalProperties", false);
+    object.put("description", description);
+    object.putObject("properties");
+    return object;
+  }
+
+  /**
+   * Adds a text property with a pattern.
+   *
+   * @param properties the properties
+   * @param name the name
+   * @param pattern the pattern
+   * @param description the meaning
+   */
+  private static void pattern(
+      ObjectNode properties, String name, String pattern, String description) {
+    properties
+        .putObject(name)
+        .put("type", "string")
+        .put("pattern", pattern)
+        .put("description", description);
+  }
+
+  /**
+   * Adds an integer property.
+   *
+   * @param properties the properties
+   * @param name the name
+   * @param description the meaning
+   */
+  private static void integer(ObjectNode properties, String name, String description) {
+    properties
+        .putObject(name)
+        .put("type", "integer")
+        .put("minimum", 0)
+        .put("description", description);
+  }
+
+  /**
+   * Adds a boolean property.
+   *
+   * @param properties the properties
+   * @param name the name
+   * @param description the meaning
+   */
+  private static void bool(ObjectNode properties, String name, String description) {
+    properties.putObject(name).put("type", "boolean").put("description", description);
+  }
+
+  /**
+   * Adds an array property.
+   *
+   * @param properties the properties
+   * @param name the name
+   * @param ref the schema of the items
+   * @param description the meaning
+   */
+  private static void array(ObjectNode properties, String name, String ref, String description) {
+    ObjectNode array = properties.putObject(name);
+    array.put("type", "array").put("description", description);
+    array.putObject("items").put("$ref", ref);
+  }
+
+  /**
+   * Adds required names to a schema.
+   *
+   * @param schema the schema
+   * @param names the names
+   */
+  private static void required(ObjectNode schema, String... names) {
+    @Nullable ArrayNode required = (ArrayNode) schema.get("required");
+    if (required == null) {
+      required = schema.putArray("required");
+    }
+    for (String name : names) {
+      required.add(name);
+    }
+  }
+}

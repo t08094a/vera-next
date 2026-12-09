@@ -23,8 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Blocks the mandate endpoints while a restore is not completed (spec 004 FR-016, SC-006; research
- * R12): {@code 503 RESTORE_IN_PROGRESS} for {@code /api/mandates/**}. Login and administration stay
- * reachable.
+ * R12): {@code 503 RESTORE_IN_PROGRESS} for {@code /api/mandates/**} and {@code /api/exports/**}
+ * (005 FR-015). Login and administration stay reachable.
  *
  * <p>The path is compared decoded and without path parameters, as the dispatcher matches it;
  * otherwise {@code /api/%6Dandates} would pass the filter and still reach the mandates.
@@ -46,6 +46,9 @@ class RestoreFilter extends OncePerRequestFilter {
 
   private static final String MANDATES = "/api/mandates";
 
+  /** Exports read every mandate and would bypass pending deletions (005 FR-015, research R9). */
+  private static final String EXPORTS = "/api/exports";
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final RestoreState state;
@@ -64,15 +67,26 @@ class RestoreFilter extends OncePerRequestFilter {
   }
 
   /**
-   * Filters only the mandate endpoints.
+   * Filters only the mandate and export endpoints.
    *
    * @param request the request
-   * @return whether the request is not a mandate request
+   * @return whether the request is neither a mandate nor an export request
    */
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
-    return !(path.equals(MANDATES) || path.startsWith(MANDATES + "/"));
+    return !(within(path, MANDATES) || within(path, EXPORTS));
+  }
+
+  /**
+   * Tells whether a path is a base path or below it.
+   *
+   * @param path the decoded path
+   * @param base the base path
+   * @return whether it matches
+   */
+  private static boolean within(String path, String base) {
+    return path.equals(base) || path.startsWith(base + "/");
   }
 
   /**

@@ -24,6 +24,14 @@ vera:
     # Secret key for invitation and setup codes (VERA_INVITATION_KEY, Base64, at least 256 bits;
     # 002 research R5). Kept apart from the database; without it the application does not start.
     invitation-key: ${VERA_INVITATION_KEY:}
+  export:
+    # Directory of the encrypted export files (005 research R2); never part of a backup, for
+    # example tmpfs or emptyDir. All files are deleted when the application starts.
+    directory: ${VERA_EXPORT_DIRECTORY:${java.io.tmpdir}/vera-exports}
+    # Full export for a change of system (005 FR-025); off unless the operator enables it.
+    full-enabled: ${VERA_EXPORT_FULL_ENABLED:false}
+    # Pause after each group of 100 mandates, so other users are not slowed down (research R10).
+    pause: PT0.05S
 
 server:
   error:
