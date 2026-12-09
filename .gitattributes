@@ -1,0 +1,3 @@
+# Bank sort code files of the Bundesbank are kept byte for byte (ISO-8859-1, CRLF; 007).
+backend/src/main/resources/banking/*.txt -text
+backend/src/test/resources/banking/*.txt -text

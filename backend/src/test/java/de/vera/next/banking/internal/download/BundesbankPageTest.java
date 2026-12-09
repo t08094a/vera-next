@@ -68,6 +68,27 @@ class BundesbankPageTest {
   }
 
   @Test
+  @DisplayName("liest den Ausschnitt der echten Seite vom 09.12.2026")
+  void readsRealMarkup() {
+    String html =
+        "<li class=\"linklist__item\">\n<div class=>\n<a href=\"/resource/blob/602632/"
+            + "1eec9c7e103a692143b3f0b93223c71e/472B63F073F071307366337C94F8C870/"
+            + "blz-aktuell-txt-data.txt\" target=\"_blank\" rel=\"noopener noreferrer\" "
+            + "class=\"collection__link linklist__link linklist__link--blocklist\" =\"\">\n"
+            + "<div class=\"teasable__title mb-0\">\n<div class=\"h3\">\n"
+            + "<i class=\"fa fa-download\" aria-hidden=\"true\"></i>\nBankleitzahlendateien\n"
+            + "<small class=\"d-block teasable__subtitle\">gültig vom 07.12.2026 bis 07.03.2027"
+            + "</small>\n</div></div> <div class=\"metadata\">\n<span class=\"teasable__size\">"
+            + "\n2 MB,\n</span>\n<span class=\"teasable__format\">\nTXT\n</span></div>\n</a> </div>"
+            + "\n</li>\n<a href=\"/resource/blob/602678/29cfb05c25529f60004c27b4ec341e40/"
+            + "472B63F073F071307366337C94F8C870/blz-aktuell-txt-zip-data.zip\">ZIP</a>";
+
+    assertThat(BundesbankPage.links(html, PAGE, ORIGIN))
+        .containsExactly(
+            new FileLink(URI.create(TXT), LocalDate.of(2026, 12, 7), LocalDate.of(2027, 3, 7)));
+  }
+
+  @Test
   @DisplayName("angekündigte neue Fassung wird zusätzlich gefunden, früheste zuerst")
   void findsAnnouncedVersion() {
     String html =
