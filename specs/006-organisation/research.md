@@ -172,7 +172,5 @@ des Verlaufs nach 731 Tagen.
 
 ## Offene Punkte
 
-- Umfang der Angaben (Spec FR-005, Karte an Jochen). Der Plan geht von Name, Kurzname und
-  Kontakt für Zugangsfragen aus. Ohne Kontakt entfallen `accessContact` in R5, R6, R10 und das
-  Feld im Datenmodell; der Rest bleibt.
+- Umfang der Angaben: geklärt 2026-12-09 (Name, Kurzname, Kontakt für Zugangsfragen).
 - Füllwortliste (R7): ob Rechtsformwörter zählen.
