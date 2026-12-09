@@ -2,7 +2,10 @@ package de.vera.next.audit.internal;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
+import de.vera.next.audit.ChangeAction;
 import de.vera.next.audit.ChangeLog;
+import de.vera.next.audit.ChangeLogEntryValues;
+import de.vera.next.audit.ChangeLogExport;
 import de.vera.next.audit.ChangeLogMaintenance;
 import de.vera.next.audit.ChangeLogRetention;
 import de.vera.next.audit.ChangeRecord;
@@ -10,6 +13,7 @@ import de.vera.next.audit.FieldChange;
 import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.ProtectionContext;
 import de.vera.next.protection.WrappedDataKey;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -21,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Binary;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -39,7 +44,8 @@ import tools.jackson.databind.json.JsonMapper;
  * evaluable after the data key has been removed (FR-067).
  */
 @Component
-class MongoChangeLog implements ChangeLog, ChangeLogMaintenance, ChangeLogRetention {
+class MongoChangeLog
+    implements ChangeLog, ChangeLogMaintenance, ChangeLogRetention, ChangeLogExport {
 
   /** Collection of the change log. */
   static final String COLLECTION = "change_log";
@@ -203,5 +209,60 @@ class MongoChangeLog implements ChangeLog, ChangeLogMaintenance, ChangeLogRetent
   public int removeAll(String subjectId) {
     return Math.toIntExact(
         mongo.remove(Query.query(where("subjectId").is(subjectId)), COLLECTION).getDeletedCount());
+  }
+
+  /**
+   * Returns the entries of a mandate up to a time, oldest first, with decrypted values (005
+   * FR-006). Entries whose values were removed (004, 001 FR-067) are marked and carry no values.
+   *
+   * @param subjectId the mandate ID
+   * @param key the data key of the mandate
+   * @param until the last time to include
+   * @return the entries
+   */
+  @Override
+  public List<ChangeLogEntryValues> entries(String subjectId, WrappedDataKey key, Instant until) {
+    Query query =
+        Query.query(where("subjectId").is(subjectId).and("occurredAt").lte(Date.from(until)))
+            .with(Sort.by("occurredAt", "_id"));
+    List<ChangeLogEntryValues> entries = new ArrayList<>();
+    for (Document entry : mongo.find(query, Document.class, COLLECTION)) {
+      UUID entryId = Objects.requireNonNull(entry.get("_id", UUID.class), "_id");
+      Binary values = entry.get("changes", Binary.class);
+      List<FieldChange> changes = new ArrayList<>();
+      if (values != null) {
+        List<Map<String, Object>> decrypted =
+            JSON.readValue(
+                protector.decrypt(
+                    values.getData(), key, new ProtectionContext(COLLECTION, entryId.toString())),
+                new TypeReference<List<Map<String, Object>>>() {});
+        for (Map<String, Object> change : decrypted) {
+          changes.add(
+              new FieldChange(
+                  String.valueOf(change.get("field")),
+                  text(change.get("oldValue")),
+                  text(change.get("newValue"))));
+        }
+      }
+      entries.add(
+          new ChangeLogEntryValues(
+              entryId,
+              entry.getDate("occurredAt").toInstant(),
+              ChangeAction.valueOf(entry.getString("action")),
+              changes,
+              values == null));
+    }
+    return entries;
+  }
+
+  /**
+   * A stored value as text.
+   *
+   * @param value the value, or null
+   * @return the text, or null
+   */
+  private static @org.jspecify.annotations.Nullable String text(
+      @org.jspecify.annotations.Nullable Object value) {
+    return value == null ? null : value.toString();
   }
 }

@@ -190,15 +190,17 @@ Kontrollsummen und Felder prüfen, Ereignisse prüfen, nach 24 Stunden nicht meh
 
 ### Tests for User Story 2
 
-- [ ] T048 [P] [US2] Integrationstest `…/test/audit/ChangeLogExportIT.java`: `entries` entschlüsselt die Werte mit dem übergebenen Datenschlüssel, nur Einträge bis `until`, sortiert nach Zeitpunkt; Einträge ohne Werte (nach 004 entfernt) werden als solche gekennzeichnet (contracts/modules.md, `audit`)
-- [ ] T049 [P] [US2] `…/test/mandate/MandateExportIT.java` erweitern: Verlauf bei `TAX_AUDIT` nur zu pflichtigen Feldern, mit Vorgang, Feld, altem und neuem Wert; bei `PERIOD` bis Ende von `to`; Änderungen von Kontaktdaten fehlen (Spec FR-006, FR-007)
-- [ ] T050 [P] [US2] `…/test/export/ExportContentIT.java` erweitern: `verlauf` validiert gegen `schema.json`, Kontrollsumme der Verlaufseinträge stimmt (Spec FR-006, FR-008)
+- [X] T048 [P] [US2] Integrationstest `…/test/audit/ChangeLogExportIT.java`: `entries` entschlüsselt die Werte mit dem übergebenen Datenschlüssel, nur Einträge bis `until`, sortiert nach Zeitpunkt; Einträge ohne Werte (nach 004 entfernt) werden als solche gekennzeichnet (contracts/modules.md, `audit`)
+  - **Umsetzung:** Auch Einträge, die nie Werte hatten (Löschung, Widerspruch), gelten als „ohne Werte“.
+- [X] T049 [P] [US2] `…/test/mandate/MandateExportIT.java` erweitern: Verlauf bei `TAX_AUDIT` nur zu pflichtigen Feldern, mit Vorgang, Feld, altem und neuem Wert; bei `PERIOD` bis Ende von `to`; Änderungen von Kontaktdaten fehlen (Spec FR-006, FR-007)
+- [X] T050 [P] [US2] `…/test/export/ExportContentIT.java` erweitern: `verlauf` validiert gegen `schema.json`, Kontrollsumme der Verlaufseinträge stimmt (Spec FR-006, FR-008)
 
 ### Implementation for User Story 2
 
-- [ ] T051 [US2] `…/audit/internal/MongoChangeLog.java`: `ChangeLogExport.entries` nach T048
-- [ ] T052 [US2] `…/mandate/internal/MandateExportService.java`: Verlauf je Mandat über `ChangeLogExport`, Filter nach Feldklasse
-- [ ] T053 [US2] `…/export/internal/ExportWriter.java`: Liste `verlauf` und Kontrollsumme
+- [X] T051 [US2] `…/audit/internal/MongoChangeLog.java`: `ChangeLogExport.entries` nach T048
+- [X] T052 [US2] `…/mandate/internal/MandateExportService.java`: Verlauf je Mandat über `ChangeLogExport`, Filter nach Feldklasse
+- [X] T053 [US2] `…/export/internal/ExportWriter.java`: Liste `verlauf` und Kontrollsumme
+  - **Umsetzung:** Vorgänge und Feldnamen werden in `ExportFormat` ins Deutsche umgesetzt (`ANGELEGT`, `GEAENDERT`, …; Feldpfade wie in `mandate`); Felder ohne Spalte im Mandat (`totalSumNew`, `totalSumPrevious`, `status`, `termination`, `receivedOn`, `mandateNumber`) haben eigene Namen; unbekannte Felder fehlen.
 
 **Checkpoint**: Verlauf im Export; quickstart.md Schritt 5.
 

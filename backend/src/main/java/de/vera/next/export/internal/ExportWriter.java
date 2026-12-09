@@ -164,18 +164,22 @@ final class ExportWriter implements AutoCloseable {
     writeTree(data, tree);
     mandates++;
     for (ExportedChange change : mandate.history()) {
+      ExportFormat.Field field = ExportFormat.historyField(change.field(), kind);
+      if (field == null) {
+        continue;
+      }
       spool.writeStartObject();
       spool.writeNumberProperty("mandatsnummer", mandate.mandateNumber());
       spool.writeStringProperty("zeitpunkt", change.occurredAt().toString());
-      spool.writeStringProperty("vorgang", change.action());
-      spool.writeStringProperty("feld", change.field());
+      spool.writeStringProperty("vorgang", ExportFormat.action(change.action()));
+      spool.writeStringProperty("feld", field.name());
       String before = change.oldValue();
       if (before != null) {
-        spool.writeStringProperty("alterWert", before);
+        spool.writeStringProperty("alterWert", historyValue(field.type(), before));
       }
       String after = change.newValue();
       if (after != null) {
-        spool.writeStringProperty("neuerWert", after);
+        spool.writeStringProperty("neuerWert", historyValue(field.type(), after));
       }
       spool.writeEndObject();
       history++;
@@ -297,6 +301,26 @@ final class ExportWriter implements AutoCloseable {
       case AMOUNT -> amount(raw).toPlainString();
       case TERMINATION -> ExportFormat.termination(raw);
     };
+  }
+
+  /**
+   * Converts a value of the history to text in the format of the file; amounts with two decimals,
+   * kinds of termination as constants, everything else unchanged.
+   *
+   * @param type the type of the field
+   * @param raw the value as text
+   * @return the value
+   */
+  private static String historyValue(ExportFormat.Type type, String raw) {
+    try {
+      return switch (type) {
+        case AMOUNT -> amount(raw).toPlainString();
+        case TERMINATION -> ExportFormat.termination(raw);
+        case TEXT, DATE, BOOLEAN -> raw;
+      };
+    } catch (ArithmeticException | IllegalArgumentException unexpected) {
+      return raw;
+    }
   }
 
   /**
