@@ -1,0 +1,57 @@
+/**
+ * Requests of the organisation administration (006 contracts/openapi.yaml, tag organisation).
+ */
+import type { components } from '../../shared/api/schema';
+import { apiRequest } from '../../shared/api/client';
+
+/** Details for administrators with version and last change (AdminOrganisation). */
+export type AdminOrganisation = components['schemas']['AdminOrganisation'];
+
+/** Body of the creation (OrganisationInput). */
+export type OrganisationInput = components['schemas']['OrganisationInput'];
+
+/** Body of a change with the version read before (OrganisationChange). */
+export type OrganisationChange = components['schemas']['OrganisationChange'];
+
+/** An entry of the change history (OrganisationHistoryEntry). */
+export type OrganisationHistoryEntry = components['schemas']['OrganisationHistoryEntry'];
+
+/**
+ * Loads the organisation with version and last change.
+ *
+ * @returns the organisation, or `null` if none is created yet
+ */
+export async function getAdminOrganisation(): Promise<AdminOrganisation | null> {
+  const loaded = await apiRequest<AdminOrganisation | undefined>('GET', '/api/admin/organisation');
+  return loaded ?? null;
+}
+
+/**
+ * Creates the organisation (006 US1); needs a renewed login.
+ *
+ * @param input the details
+ * @returns the created organisation
+ */
+export function createOrganisation(input: OrganisationInput): Promise<AdminOrganisation> {
+  return apiRequest<AdminOrganisation>('POST', '/api/admin/organisation', input);
+}
+
+/**
+ * Changes the organisation (006 US3); needs a renewed login and fails with `STALE_VERSION` if
+ * someone changed it in the meantime.
+ *
+ * @param change the details with the version read before
+ * @returns the changed organisation
+ */
+export function changeOrganisation(change: OrganisationChange): Promise<AdminOrganisation> {
+  return apiRequest<AdminOrganisation>('PUT', '/api/admin/organisation', change);
+}
+
+/**
+ * Loads the newest entries of the change history, newest first.
+ *
+ * @returns at most 100 entries
+ */
+export function getOrganisationHistory(): Promise<OrganisationHistoryEntry[]> {
+  return apiRequest<OrganisationHistoryEntry[]>('GET', '/api/admin/organisation/history');
+}

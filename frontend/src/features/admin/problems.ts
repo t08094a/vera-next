@@ -10,6 +10,10 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   TOO_MANY_OPEN_INVITATIONS:
     'Es gibt bereits 20 offene Codes. Bitte zuerst nicht benötigte Codes widerrufen.',
   USAGE_LIMIT_EXCEEDED: 'Heute wurden bereits 10 Codes erzeugt. Morgen ist es wieder möglich.',
+  ORGANISATION_MISSING:
+    'Zuerst die Organisation anlegen: Einladungscodes sind erst danach möglich (Verwaltung, Organisation).',
+  ORGANISATION_EXISTS: 'Die Organisation ist bereits angelegt. Die Seite wurde neu geladen.',
+  STALE_VERSION: 'Die Angaben wurden inzwischen geändert. Die Seite wurde neu geladen.',
   NOT_OPEN: 'Der Code ist nicht mehr offen. Die Liste wurde neu geladen.',
   NOT_PENDING: 'Über dieses Konto wurde bereits entschieden. Die Liste wurde neu geladen.',
   NOT_ACTIVE: 'Das Konto ist nicht freigeschaltet. Die Liste wurde neu geladen.',

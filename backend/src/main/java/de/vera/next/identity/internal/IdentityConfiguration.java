@@ -1,8 +1,11 @@
 package de.vera.next.identity.internal;
 
+import de.vera.next.identity.ContextWordSource;
 import de.vera.next.identity.internal.webauthn.SessionPasskeyCeremonies;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Set;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,13 +37,15 @@ class IdentityConfiguration {
   }
 
   /**
-   * Password rules with the documented context words.
+   * Password rules with the documented context words and those of the organisation (006 FR-015).
    *
+   * @param additionalWords words of the organisation; absent only in module tests of identity
    * @return the policy
    */
   @Bean
-  PasswordPolicy passwordPolicy() {
-    return PasswordPolicy.withDocumentedContextWords();
+  PasswordPolicy passwordPolicy(ObjectProvider<ContextWordSource> additionalWords) {
+    return PasswordPolicy.withDocumentedContextWords(
+        () -> additionalWords.getIfAvailable(() -> Set::of).contextWords());
   }
 
   /**

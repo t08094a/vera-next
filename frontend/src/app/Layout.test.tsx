@@ -1,6 +1,6 @@
 /**
  * Tests of the page frame: the one-time notice after an unlock (003 tasks.md T055, FR-009,
- * contracts/ui.md: Anmeldung).
+ * contracts/ui.md: Anmeldung) and the title with the short name (006 tasks.md T025).
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -8,6 +8,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubServer, type StubAnswer } from '../test/session';
 import { Layout } from './Layout';
+import { OrganisationProvider } from './OrganisationContext';
 import { SessionProvider } from './SessionContext';
 
 /** The notice of the session state. */
@@ -17,17 +18,27 @@ const NOTICE = {
   unlockedAt: '2026-11-26T09:30:00Z',
 };
 
+/** Public details of the test organisation. */
+const ORGANISATION = {
+  name: 'Verein <für> „Brandfälle“ & Co.',
+  shortName: 'BF & Co',
+  accessContact: { label: 'Geschäftsstelle', email: 'zugang@example.org' },
+};
+
 /**
  * Renders the frame with a start page.
+ *
+ * @param withOrganisation whether the organisation context surrounds the frame
  */
-function renderFrame(): void {
+function renderFrame(withOrganisation = false): void {
   const router = createMemoryRouter(
     [{ element: <Layout />, children: [{ path: '/', element: <h1>Startseite</h1> }] }],
     { initialEntries: ['/'] },
   );
+  const frame = <RouterProvider router={router} />;
   render(
     <SessionProvider>
-      <RouterProvider router={router} />
+      {withOrganisation ? <OrganisationProvider>{frame}</OrganisationProvider> : frame}
     </SessionProvider>,
   );
 }
@@ -85,5 +96,30 @@ describe('Layout', () => {
 
     expect(await screen.findByRole('button', { name: 'Abmelden' })).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Hinweis zu Ihrem Konto' })).toBeNull();
+  });
+
+  it('zeigt Kopfzeile und Fenstertitel mit dem Kurznamen', async () => {
+    stubServer({
+      'GET /api/auth/session': session(),
+      'GET /api/organisation': { status: 200, body: ORGANISATION },
+    });
+    renderFrame(true);
+
+    expect(await screen.findByText('VERA next – BF & Co')).toBeVisible();
+    await waitFor(() => {
+      expect(document.title).toBe('VERA next – BF & Co');
+    });
+  });
+
+  it('zeigt ohne Organisation nur „VERA next“', async () => {
+    stubServer({
+      'GET /api/auth/session': session(),
+      'GET /api/organisation': { status: 204 },
+    });
+    renderFrame(true);
+
+    expect(await screen.findByRole('button', { name: 'Abmelden' })).toBeVisible();
+    expect(screen.getByText('VERA next')).toBeVisible();
+    expect(document.title).toBe('VERA next');
   });
 });

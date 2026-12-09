@@ -316,7 +316,9 @@ class SecurityEventLogIT {
             "EXPORT_CREATED",
             "EXPORT_DOWNLOADED",
             "EXPORT_FAILED",
-            "EXPORT_REJECTED");
+            "EXPORT_REJECTED",
+            "ORGANISATION_CREATED",
+            "ORGANISATION_CHANGED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");
