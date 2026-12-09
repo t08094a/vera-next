@@ -7,3 +7,7 @@ useDefault = true
 [[allowlists]]
 description = "Invented marker password of 003 ResetMarkerLeakIT: the test proves that it appears in no log, event or answer (003 tasks.md T038); never a real password."
 regexes = ['''^MarkerRuecksetzPasswort7q''']
+
+[[allowlists]]
+description = "Invented passwords of export files in 005 tests (EncryptedArchiveTest, ExportPage.test.tsx): fixed values in the alphabet of research R4 to check encryption and display; never a real password."
+regexes = ['''^K7MZQ2W9R4TX8PJ3NB6VHC5D$''', '''^ABCD2345EFGH6789JKLMNPQR$''']
