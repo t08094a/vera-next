@@ -17,9 +17,8 @@ Umgesetzt wird das als neues Modul `organisation` mit einem Dokument fester ID. 
 veröffentlicht zwei Ports (`InvitationPrerequisite`, `ContextWordSource`), die `organisation`
 umsetzt; so bleibt der Modulgraph azyklisch. Details: [research.md](research.md).
 
-**Vorbehalt**: Der Umfang der Angaben (Spec FR-005) ist noch nicht entschieden. Der Plan geht
-von Name, Kurzname und Kontakt für Zugangsfragen aus (Vorschlag). Ohne Kontakt entfallen nur das
-Feld `accessContact` und seine Prüfung.
+Umfang der Angaben am 2026-12-09 geklärt: Name, Kurzname und Kontakt für Fragen zum Zugang
+(Spec FR-005).
 
 ## Technical Context
 
@@ -120,7 +119,7 @@ Umfang:
 | V Dokumentation | Javadoc/TSDoc; `organisation/README.md`; ADR 0012 „Organisation als eigenes Modul“; `identity/README.md` (Ports), `production-readiness.md` (P-13 erfüllt), `release-notes.md` | ✅ | ✅ |
 | VI Test-First | jede Aufgabe beginnt mit einem fehlschlagenden Test (Vorgabe für tasks.md) | ✅ | ✅ |
 | VII Testschichten | Unit (Prüfung, Kontextwörter), Modultest `organisation` mit gemocktem `identity`, Integration (Transaktion, Version, TTL, Rollen), Sicherheit (Matrix, XSS, Lecks, Sperre), E2E je Story | ✅ | ✅ |
-| VIII Einfachheit | keine neue Abhängigkeit; ein Dokument statt Tabelle; kein Logo, keine Mehrmandantenfähigkeit; Kontakt nur nach Klärung | ✅ | ✅ |
+| VIII Einfachheit | keine neue Abhängigkeit; ein Dokument statt Tabelle; kein Logo, keine Mehrmandantenfähigkeit; keine Stammdaten ohne Verwendung | ✅ | ✅ |
 | Quality Standards | CI unverändert; `DatabaseRoleIT` prüft die neuen Rechte | ✅ | ✅ |
 
 **Ergebnis**: bestanden. Vor dem Merge ist eine ausdrückliche Sicherheitsprüfung nötig, weil
@@ -210,7 +209,6 @@ identity/context-words.txt (organisationsbezogene Einträge nach Umsetzung entfe
 
 | Risiko / offener Punkt | Folge | Umgang |
 |------------------------|-------|--------|
-| Umfang der Angaben (FR-005) noch offen | Feld `accessContact` entfällt oder kommt hinzu | vom Rest unabhängig geschnitten; Entscheidung vor `/speckit-tasks` |
 | Bestehende Testumgebungen ohne `local` haben keine Organisation | Einladungen dort gesperrt | Release-Notizen; Anlage dauert unter 3 Minuten (SC-001) |
 | Füllwortliste zu kurz oder zu lang | zu viele oder zu wenige abgewiesene Passwörter | Liste als Datei, Änderung ohne Code (R7) |
 | Spec FR-013 präzisiert (Werte im Verlauf statt im Ereignis) | Abweichung vom ersten Entwurf | in spec.md eingearbeitet, research R4 |
