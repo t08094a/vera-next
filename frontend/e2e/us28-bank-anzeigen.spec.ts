@@ -4,19 +4,9 @@
  * Uses the fresh test accounts `e2e.50` and `e2e.51`. All data is invented; the directory is the
  * shipped version of the Bundesbank file.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { createMandateWithIban, field } from './support/mandates';
 import { loggedInAs } from './support/session';
-
-/**
- * Finds a field of the mandate form by its label without the required marker.
- *
- * @param page the page
- * @param label the label
- * @returns the field
- */
-function field(page: Page, label: string): ReturnType<Page['getByLabel']> {
-  return page.getByLabel(new RegExp(`^${label}( \\*)?$`));
-}
 
 test('Formular: Bank aus dem Verzeichnis, Hinweis bei unbekannter Bankleitzahl, nur ein Abruf', async ({
   page,
@@ -53,35 +43,9 @@ test('Formular: Bank aus dem Verzeichnis, Hinweis bei unbekannter Bankleitzahl, 
 test('Detailansicht: Bank neben der IBAN, nicht gespeichert', async ({ page }) => {
   await loggedInAs(page, 'e2e.51');
 
-  const created = await page.evaluate(async () => {
-    const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
-    const content = {
-      policyholder: { name: 'Erika Mustermann' },
-      address: { street: 'Musterweg', houseNumber: '1', postalCode: '80331', city: 'München' },
-      directDebit: true,
-      bankAccount: { accountHolder: 'Erika Mustermann', iban: 'DE02120300000000202051' },
-      validFrom: '2026-01-01',
-      insuredSums: Object.fromEntries(
-        [
-          'harvestValue',
-          'deadStock',
-          'deadStockCommercial',
-          'deadStockSingleItems',
-          'livestock',
-          'householdContents',
-          'precautionaryCover',
-          'fireBrigadeCosts',
-          'clearanceAndSalvageCosts',
-        ].map((name) => [name, '0']),
-      ),
-    };
-    const response = await fetch('/api/mandates', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
-      body: JSON.stringify({ creationRequestId: crypto.randomUUID(), content }),
-    });
-    return (await response.json()) as { id: string; bank: { name: string } | null };
-  });
+  const answer = await createMandateWithIban(page, 'DE02120300000000202051');
+  expect(answer.status).toBe(201);
+  const created = JSON.parse(answer.body) as { id: string; bank: { name: string } | null };
   expect(created.bank?.name).toBe('Deutsche Kreditbank Berlin');
 
   await page.goto(`/mandate/${created.id}`);

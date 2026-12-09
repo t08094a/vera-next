@@ -1,20 +1,15 @@
 package de.vera.next.mandate;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import de.vera.next.mandate.internal.web.MandateInput;
-import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
@@ -34,38 +29,6 @@ class IbanValueLeakIT extends MandateIntegrationTest {
           "DE89370400440532013001");
 
   /**
-   * Sends {@code createMandate} with an IBAN.
-   *
-   * @param person the logged in person
-   * @param iban the IBAN
-   * @return the result
-   * @throws Exception if the request fails
-   */
-  private static MvcResult create(TrustedPerson person, String iban) throws Exception {
-    MandateInput v = MandateTestData.valid();
-    MandateInput input =
-        new MandateInput(
-            v.policyholder(),
-            v.address(),
-            v.directDebit(),
-            new BankAccountInput("Erika Mustermann", iban),
-            v.validFrom(),
-            v.memberSince(),
-            v.documentsHandedOverOn(),
-            v.publicNote(),
-            v.internalNote(),
-            v.vatDeductible(),
-            v.insuredSums());
-    return person
-        .browser()
-        .send(
-            post("/api/mandates")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    MandateTestData.json(MandateTestData.createBody(UUID.randomUUID(), input))));
-  }
-
-  /**
    * Sends every refused IBAN and one valid German IBAN, then searches all outputs.
    *
    * @param output the captured technical log
@@ -77,7 +40,8 @@ class IbanValueLeakIT extends MandateIntegrationTest {
     TrustedPerson person = loggedIn();
     List<String> outside = new ArrayList<>();
     for (String iban : REFUSED) {
-      MvcResult refused = create(person, iban);
+      MvcResult refused =
+          postJson(person, "/api/mandates", MandateTestData.createBodyWithIban(iban));
       assertThat(refused.getResponse().getStatus()).isEqualTo(422);
       outside.add(body(refused));
       outside.add(refused.getResponse().getHeaderNames().toString());
@@ -85,7 +49,9 @@ class IbanValueLeakIT extends MandateIntegrationTest {
         outside.add(String.valueOf(refused.getResponse().getHeaderValues(name)));
       }
     }
-    MvcResult valid = create(person, "DE89370400440532013000");
+    MvcResult valid =
+        postJson(
+            person, "/api/mandates", MandateTestData.createBodyWithIban("DE89370400440532013000"));
     assertThat(valid.getResponse().getStatus()).isEqualTo(201);
     for (Document event : mongo.getCollection("security_events").find()) {
       outside.add(event.toJson());

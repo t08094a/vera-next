@@ -29,6 +29,38 @@ public final class MandateTestData {
   private MandateTestData() {}
 
   /**
+   * The valid input with another IBAN (007).
+   *
+   * @param iban the IBAN as sent
+   * @return the input
+   */
+  public static MandateInput withIban(String iban) {
+    MandateInput v = valid();
+    return new MandateInput(
+        v.policyholder(),
+        v.address(),
+        v.directDebit(),
+        new BankAccountInput("Erika Mustermann", iban),
+        v.validFrom(),
+        v.memberSince(),
+        v.documentsHandedOverOn(),
+        v.publicNote(),
+        v.internalNote(),
+        v.vatDeductible(),
+        v.insuredSums());
+  }
+
+  /**
+   * The body of {@code createMandate} with a fresh form ID and another IBAN (007).
+   *
+   * @param iban the IBAN as sent
+   * @return the JSON body
+   */
+  public static String createBodyWithIban(String iban) {
+    return json(createBody(UUID.randomUUID(), withIban(iban)));
+  }
+
+  /**
    * A complete valid input with direct debit.
    *
    * @return the input
