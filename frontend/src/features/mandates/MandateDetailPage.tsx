@@ -11,6 +11,7 @@ import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/clie
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
 import { checkIban, formatIban } from '../../shared/format/iban';
+import { BankInfo } from '../../shared/banking/BankInfo';
 import { SUM_FIELDS, SUM_LABELS, type Mandate } from './mandateFormValues';
 import { statusText } from './mandateStatus';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -317,6 +318,11 @@ export function MandateDetailPage(): React.JSX.Element {
                 </span>
               )}
             </Entry>
+            {mandate.bank !== undefined && mandate.bank !== null && (
+              <Entry label="Bank">
+                <BankInfo lookup={{ kind: 'bank', bank: mandate.bank }} />
+              </Entry>
+            )}
           </>
         )}
       </Group>

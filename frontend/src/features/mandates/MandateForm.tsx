@@ -18,6 +18,9 @@ import {
 import type { FieldError } from '../../shared/api/client';
 import { checkIban, formatIbanInput, normalizeIban } from '../../shared/format/iban';
 import { fieldMessage, ibanMessage } from './fieldMessages';
+import { BankInfo } from '../../shared/banking/BankInfo';
+import { lookupBank } from '../../shared/banking/bankDirectoryApi';
+import { useBankDirectory } from '../../shared/banking/useBankDirectory';
 import {
   EMPTY_VALUES,
   SUM_FIELDS,
@@ -141,6 +144,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const [ibanError, setIbanError] = useState<string | undefined>(undefined);
   const ibanInput = useRef<HTMLInputElement>(null);
   const ibanCaret = useRef<number | null>(null);
+  const bankDirectory = useBankDirectory(values.directDebit);
   const errors = localErrors.length > 0 ? localErrors : props.serverErrors;
   const storedBankAccount = props.initial?.directDebit === true;
 
@@ -222,6 +226,8 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   function iban(field: TextField): ReactNode {
     const typed = normalizeIban(values.iban);
     const valid = typed !== '' && checkIban(typed).valid;
+    const bank =
+      valid && bankDirectory !== undefined ? lookupBank(bankDirectory, typed) : undefined;
     return (
       <Field
         key={field.key}
@@ -229,6 +235,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         required={field.required}
         hint={valid ? 'IBAN gültig' : undefined}
         error={ibanError ?? errorOf(errors, field.path)}
+        after={<div aria-live="polite">{bank !== undefined && <BankInfo lookup={bank} />}</div>}
       >
         {(id, describedBy) => (
           <input
@@ -470,6 +477,8 @@ interface FieldProps {
   readonly required?: boolean | undefined;
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
+  /** Shown below hint and error, for example the bank of an IBAN. */
+  readonly after?: ReactNode;
   readonly children: (id: string, describedBy: string) => ReactNode;
 }
 
@@ -504,6 +513,7 @@ function Field(props: FieldProps): React.JSX.Element {
           {props.error}
         </p>
       )}
+      {props.after}
     </div>
   );
 }
