@@ -42,7 +42,9 @@ das widerspricht der Sicherheitslinie (Constitution I, ASVS V14).
   geänderter Bundesbank-Seite bleibt die alte Fassung in Gebrauch, neue Bankleitzahlen sind
   „unbekannt“ (nur Hinweis), der Betrieb wird gewarnt.
 - Restrisiko R-20: die Datei ist nicht signiert; eine gefälschte, plausible Fassung zeigt falsche
-  Bankangaben an, ändert aber keine gespeicherten Daten.
+  Bankangaben an, ändert aber keine gespeicherten Daten. Abgemildert (Jochen, 2026-12-10): ändert
+  eine Fassung Angaben bekannter Bankleitzahlen oder wird eine abgelehnt, sehen alle
+  Administratoren einen Hinweis bis zur Bestätigung (FR-017, OpenAPI 1.9.0).
 - Gespeicherte ausländische IBANs, die die Länderregeln verletzen, müssen bei der nächsten
   Änderung des Mandats korrigiert werden.
 - Der Fehlercode `FORMAT` für `bankAccount.iban` entfällt zugunsten genauerer Codes
