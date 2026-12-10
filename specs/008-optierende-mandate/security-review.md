@@ -15,7 +15,7 @@ Prüfer steht aus.
 | T-O4 | Abfluss an Dritte | nur das Laden der Sätze vom eigenen Server; `window.print()`; CSS ohne externe Schriftarten oder Bilder | E2E `us30` US2 (nach dem Öffnen keine Anfrage außer Speichern, nur eigener Ursprung) | erfüllt |
 | T-O5 | XSS über den Namen | Ausgabe als Text; Portal ohne HTML-Strings | Komponententest mit `<script>` | erfüllt |
 | T-O6 | Blatt für gültig gehalten | „Vorschau – noch nicht gespeichert“, Datum, „Vorschlag“ | Komponententest, E2E | erfüllt |
-| T-O7 | Irreführende Rechtsauskunft | Quellen, Stand, „keine Steuerberatung“, Vorrang der Bedingungen | Abnahme Jochen (T016) | offen bis Abnahme |
+| T-O7 | Irreführende Rechtsauskunft | Quellen, Stand, „keine Steuerberatung“, Vorrang der Bedingungen | Abnahme Jochen (T016) am 2026-12-10 | erfüllt |
 | T-O8 | Markup/Steuerzeichen in Texten der Sätze | `VatRateValidation` (Positivliste, NFC, Bidi-Zeichen abgewiesen); React-Textausgabe | `VatRateValidationTest`, `VatRatesIT` | erfüllt |
 | T-O9 | Unbefugte Änderung der Sätze | `AdminOrganisationController` nur `ADMINISTRATOR`; `OrganisationService.changeVatRates` verlangt erneute Anmeldung, prüft Version, schreibt Verlauf und Ereignis in einer Transaktion | `VatRatesIT`, `AuthorizationMatrixIT` | erfüllt |
 | T-O10 | Sätze nicht ladbar | Vorschau zeigt Meldung statt Umrechnung | `VatConversionPreview.test.tsx` | erfüllt |
