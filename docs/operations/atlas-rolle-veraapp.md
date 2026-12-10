@@ -1,6 +1,6 @@
 # Datenbankrolle `veraApp` in MongoDB Atlas aktualisieren
 
-**Anlass**: Features 006 (Organisation) und 007 (IBAN-Prüfung) brauchen Rechte auf neue
+**Anlass**: Features 006 (Organisation) und 007 (IBAN-Prüfung, mit Hinweis zu R-20) brauchen Rechte auf neue
 Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 
 > **Wichtig**: In Atlas lässt sich `app-role.js` **nicht** mit `mongosh` einspielen. Atlas
@@ -8,6 +8,9 @@ Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 > zurück. Rollen ändert man nur über die Atlas-Weboberfläche, die Atlas CLI
 > (`atlas customDbRoles update`) oder die Atlas Administration API. Diese Anleitung nutzt die
 > Weboberfläche; sie funktioniert auch im Handy-Browser (Ansicht „Desktop-Website“ hilft).
+
+**Reihenfolge**: Rolle zuerst ändern, dann die neue Version von VERA ausrollen. Fehlen die
+Rechte auf `bank_directory_notices`, scheitert schon das Anlegen der Indizes beim Start.
 
 Benötigt: Atlas-Zugang als *Organization Owner*, *Project Owner* oder *Project Database Access
 Admin*. Kein Neustart von VERA nötig; die Rolle wirkt sofort (Free/Flex: bis 30 Sekunden).
@@ -22,6 +25,8 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 | `organisation_reviews` | find, insert, update | 006 |
 | `organisation_history` | find, insert | 006 |
 | `bank_directory_versions` | find, insert, **remove** | 007 |
+| `bank_directory_notices` | find, insert, update | 007 (R-20) |
+| `bank_directory_reviews` | find, insert, update | 007 (R-20) |
 
 `veraMaintenance` erbt `veraApp` und bekommt die neuen Rechte automatisch mit.
 
@@ -37,6 +42,7 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
      `createCollection`, `createIndex`, `listIndexes` auswählen
    - *Database*: `vera` · *Collection*: `organisation`
    - *Add a database or collection* → *Database* `vera`, *Collection* `organisation_reviews`
+   - ebenso für `bank_directory_notices` und `bank_directory_reviews`
 6. **Zeile B** – *Add an action or role*:
    - Aktionen `find`, `insert`, `createCollection`, `createIndex`, `listIndexes`
    - *Database* `vera` · *Collection* `organisation_history`
@@ -48,7 +54,7 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 
 ## Erfolg prüfen
 
-1. **Rolle**: Reiter *Custom Roles* zeigt bei `veraApp` die drei neuen Zeilen mit genau den
+1. **Rolle**: Reiter *Custom Roles* zeigt bei `veraApp` die drei neuen Zeilen (Zeile A mit vier Sammlungen) mit genau den
    Aktionen oben. Im Projekt unter **Activity Feed** steht die Änderung der Rolle mit
    Zeitpunkt und Bearbeiter (für den Nachweis).
 2. **Benutzer**: Reiter *Database Users* → `vera_app` hat weiterhin nur `veraApp@vera`.
@@ -61,7 +67,10 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
    `BANK_DIRECTORY_UPDATED`. Ein `BANK_DIRECTORY_REJECTED` mit `UNREACHABLE` betrifft das Netz,
    nicht die Rolle (docs/operations/maintenance.md). Im Mandatsformular erscheinen zu einer
    deutschen IBAN Bankname, Ort und BIC.
-5. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
+5. **Hinweis zu R-20 (007)**: VERA legt beim Start die Indizes von `bank_directory_notices` an;
+   nach einem Start der neuen Version zeigt der Data Explorer diese Sammlung (anfangs leer).
+   `bank_directory_reviews` entsteht erst, wenn ein Administrator einen Hinweis bestätigt.
+6. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
    `not authorized on vera to execute command` mit der betroffenen Sammlung. Dann die Zeile
    für diese Sammlung in Schritt 5–7 prüfen.
 
@@ -74,7 +83,7 @@ unter **Database Actions and Roles**).
 | Aktionen | Sammlungen |
 |----------|------------|
 | find, insert | `change_log`, `security_events`, `organisation_history` |
-| find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews` |
+| find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews` |
 | find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions` |
 | find, update | `retention_approvals` |
 | find | `retention_runs` |
