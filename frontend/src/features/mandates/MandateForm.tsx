@@ -6,6 +6,9 @@
  * their field and the typed values stay. The browser checks what it must convert (amounts) and,
  * since 007, the IBAN with the rules of the server (007 FR-002, FR-004, FR-005); all other rules are
  * checked by the server only.
+ *
+ * Since 008 the field "Optierend" has an explanation, and when a stored mandate is set to "Ja",
+ * a preview offers the sums without VAT (008 FR-002 to FR-011).
  */
 import {
   useId,
@@ -16,11 +19,15 @@ import {
   type SyntheticEvent,
 } from 'react';
 import type { FieldError } from '../../shared/api/client';
+import { formatAmount } from '../../shared/format/amount';
 import { checkIban, formatIbanInput, normalizeIban } from '../../shared/format/iban';
 import { fieldMessage, ibanMessage } from './fieldMessages';
 import { BankInfo } from '../../shared/banking/BankInfo';
 import { lookupBank } from '../../shared/banking/bankDirectoryApi';
 import { useBankDirectory } from '../../shared/banking/useBankDirectory';
+import { convertSums, DEFAULT_VAT_RATE } from './vatConversion';
+import { VatConversionPreview } from './VatConversionPreview';
+import { VatExplanation } from './VatExplanation';
 import {
   EMPTY_VALUES,
   SUM_FIELDS,
@@ -48,6 +55,19 @@ export interface MandateFormProps {
    * @param input the converted input
    */
   readonly onSubmit: (input: MandateInput) => Promise<void>;
+  /**
+   * The stored mandate when changing it; enables the conversion preview (008 FR-004). Missing
+   * on creation.
+   */
+  readonly stored?: StoredMandate;
+}
+
+/** What the conversion preview needs from the stored mandate. */
+export interface StoredMandate {
+  readonly mandateNumber: number;
+  readonly policyholderName: string;
+  /** Day shown on the print sheet; today if missing. */
+  readonly today?: Date;
 }
 
 /** Text fields of the form with label, API path and limits. */
@@ -147,6 +167,56 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const bankDirectory = useBankDirectory(values.directDebit);
   const errors = localErrors.length > 0 ? localErrors : props.serverErrors;
   const storedBankAccount = props.initial?.directDebit === true;
+  const [sumsBeforeConversion, setSumsBeforeConversion] = useState<
+    MandateFormValues['sums'] | undefined
+  >(undefined);
+  const [vatRate, setVatRate] = useState(DEFAULT_VAT_RATE);
+  const storedVat = props.initial?.vatDeductible;
+  const optierend = values.vatDeductible === 'true';
+  const conversionOffered = props.stored !== undefined && storedVat !== 'true' && optierend;
+  const optionRevoked = props.stored !== undefined && storedVat === 'true' && !optierend;
+  const conversionRows = conversionOffered
+    ? convertSums(sumsBeforeConversion ?? values.sums, vatRate)
+    : [];
+
+  /**
+   * Puts the converted amounts into the sum fields (008 FR-007); unreadable ones stay. The base
+   * is always the sums before the first conversion, so applying twice does not convert twice.
+   *
+   * @param rate the VAT rate in percent
+   */
+  function applyConversion(rate: number): void {
+    const base = sumsBeforeConversion ?? values.sums;
+    const converted = { ...base };
+    for (const row of convertSums(base, rate)) {
+      if (row.after !== undefined) {
+        converted[row.field] = formatAmount(row.after);
+      }
+    }
+    setSumsBeforeConversion(base);
+    setValues((current) => ({ ...current, sums: converted }));
+  }
+
+  /**
+   * Chooses another rate; converted amounts already in the form follow it.
+   *
+   * @param rate the VAT rate in percent
+   */
+  function changeVatRate(rate: number): void {
+    setVatRate(rate);
+    if (sumsBeforeConversion !== undefined) {
+      applyConversion(rate);
+    }
+  }
+
+  /** Puts the amounts from before the conversion back (008 FR-008). */
+  function undoConversion(): void {
+    if (sumsBeforeConversion !== undefined) {
+      const before = sumsBeforeConversion;
+      setValues((current) => ({ ...current, sums: before }));
+      setSumsBeforeConversion(undefined);
+    }
+  }
 
   useLayoutEffect(() => {
     // Puts the caret back where it was before grouping (007 research R11).
@@ -400,6 +470,17 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         <Field
           label="Optierend"
           hint="Ja: Die Umsatzsteuer ist im Schadenfall als Vorsteuer abziehbar."
+          after={
+            <>
+              <VatExplanation />
+              {optionRevoked && (
+                <p className="hint" role="status">
+                  Nicht mehr optierend: Die Summen außer Häuslichem Inventar gelten wieder mit
+                  Umsatzsteuer. VERA rechnet sie nicht um; bitte prüfen und anpassen.
+                </p>
+              )}
+            </>
+          }
         >
           {(id, describedBy) => (
             <select
@@ -422,8 +503,37 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           )}
         </Field>
       </fieldset>
+      {conversionOffered && (
+        <VatConversionPreview
+          mandateNumber={props.stored.mandateNumber}
+          policyholderName={props.stored.policyholderName}
+          rows={conversionRows}
+          rate={vatRate}
+          onRateChange={changeVatRate}
+          applied={sumsBeforeConversion !== undefined}
+          today={props.stored.today ?? new Date()}
+          onApply={() => {
+            applyConversion(vatRate);
+          }}
+          onUndo={undoConversion}
+        />
+      )}
+      {!conversionOffered && sumsBeforeConversion !== undefined && (
+        <p role="status">
+          Die umgerechneten Beträge stehen noch im Formular.{' '}
+          <button type="button" onClick={undoConversion}>
+            Übernahme rückgängig machen
+          </button>
+        </p>
+      )}
       <fieldset>
         <legend>Versicherungssummen in Euro</legend>
+        {optierend && (
+          <p className="hint">
+            Optierend: Alle Summen außer Häuslichem Inventar ohne Umsatzsteuer (netto) eintragen.
+            Häusliches Inventar mit Umsatzsteuer.
+          </p>
+        )}
         {SUM_FIELDS.map((field) => (
           <Field
             key={field}
