@@ -928,6 +928,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/vat-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Umsatzsteuersätze für die Umrechnung bei „optierend“ (008 FR-005, FR-012)
+         * @description Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Nur die Sätze, deren Zeitraum den heutigen
+         *     Tag (Europe/Berlin) enthält, je Satzart einer. Ohne gespeicherte Sätze gelten die
+         *     gesetzlichen (heute 19 % vorausgewählt und 7 %).
+         */
+        get: operations["getVatRates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-directory": {
         parameters: {
             query?: never;
@@ -1020,6 +1042,36 @@ export interface paths {
         /** Änderungsverlauf mit alten und neuen Werten, neueste zuerst (006 FR-013) */
         get: operations["getOrganisationHistory"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/vat-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Satzarten mit allen Zeiträumen, Version und letzter Änderung (008 FR-012) */
+        get: operations["getAdminVatRates"];
+        /**
+         * Umsatzsteuersätze ersetzen (erneute Anmeldung ≤ 5 min; 008 FR-012, FR-013)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld VAT_RATES, alte und
+         *     neue Sätze als Text) und Sicherheitsereignis ORGANISATION_CHANGED mit kind VAT_RATES.
+         *     Fehlercodes je Feld: kinds REQUIRED, TOO_MANY, ONE_PRESELECTED_REQUIRED;
+         *     kinds[i].label REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS, INVALID_SPACES, DUPLICATE;
+         *     kinds[i].note TOO_SHORT, TOO_LONG, INVALID_CHARACTERS, INVALID_SPACES;
+         *     kinds[i].preselected REQUIRED; kinds[i].periods REQUIRED, TOO_MANY;
+         *     kinds[i].periods[j].rate REQUIRED, INVALID_FORMAT, OUT_OF_RANGE;
+         *     kinds[i].periods[j].validFrom REQUIRED, INVALID_FORMAT, OUT_OF_RANGE, OVERLAP (Zeitraum
+         *     überschneidet sich mit einem früher beginnenden derselben Satzart; ein offenes Ende gilt
+         *     für immer); kinds[i].periods[j].validUntil INVALID_FORMAT, OUT_OF_RANGE, BEFORE_VALID_FROM.
+         */
+        put: operations["changeVatRates"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1187,6 +1239,69 @@ export interface components {
             /** @description true, solange ein anderer Administrator die Angaben geändert hat und der angemeldete Administrator die Prüfung nicht bestätigt hat (Hinweis zu R-19) */
             reviewPending: boolean;
         };
+        /** @description Ein heute gültiger Satz mit dem Zeitraum, aus dem er stammt */
+        VatRate: {
+            rate: components["schemas"]["VatRatePercent"];
+            label: string;
+            note?: string;
+            preselected: boolean;
+            /** Format: date */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description fehlt bei offenem Ende
+             */
+            validUntil?: string;
+        };
+        /** @description Satz in Prozent, 0.1 bis 99.9, höchstens eine Nachkommastelle, z. B. "19" oder "5.5" */
+        VatRatePercent: string;
+        /** @description Zeitraum einer Satzart, erster und letzter Tag eingeschlossen */
+        VatRatePeriod: {
+            rate: components["schemas"]["VatRatePercent"];
+            /**
+             * Format: date
+             * @description 1968-01-01 bis 2199-12-31
+             */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description fehlt bei offenem Ende (gilt, bis ein Ende eingetragen wird)
+             */
+            validUntil?: string;
+        };
+        /** @description Satzart (z. B. allgemeiner Satz) mit Zeiträumen ohne Überschneidung */
+        VatRateKind: {
+            label: string;
+            note?: string;
+            preselected: boolean;
+            /** @description nach erstem Tag geordnet */
+            periods: components["schemas"]["VatRatePeriod"][];
+        };
+        VatRates: {
+            rates: components["schemas"]["VatRate"][];
+        };
+        AdminVatRates: {
+            kinds: components["schemas"]["VatRateKind"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        VatRatesChange: {
+            kinds: {
+                label: string;
+                note?: string | null;
+                preselected: boolean;
+                periods: {
+                    rate: string;
+                    validFrom: string;
+                    validUntil?: string | null;
+                }[];
+            }[];
+            /** Format: int64 */
+            version: number;
+        };
         /** @description Bestätigung der Prüfung nach einer Änderung (Hinweis zu R-19) */
         OrganisationReview: {
             /** Format: int64 */
@@ -1202,7 +1317,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -3575,6 +3690,31 @@ export interface operations {
             };
         };
     };
+    getVatRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /**
+             * @description Heute gültige Sätze in der Reihenfolge des Administrators; genau einer vorausgewählt
+             *     (gilt die vorausgewählte Satzart heute nicht, der erste); leer, wenn heute keiner gilt
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VatRates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getBankDirectory: {
         parameters: {
             query?: never;
@@ -3795,6 +3935,73 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getAdminVatRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Satzarten; Version 0 und ohne lastChangedAt, solange die gesetzlichen Vorgaben gelten */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVatRates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeVatRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VatRatesChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVatRates"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
         };
     };
     reviewOrganisation: {

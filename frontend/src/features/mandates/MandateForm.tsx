@@ -6,8 +6,12 @@
  * their field and the typed values stay. The browser checks what it must convert (amounts) and,
  * since 007, the IBAN with the rules of the server (007 FR-002, FR-004, FR-005); all other rules are
  * checked by the server only.
+ *
+ * Since 008 the field "Optierend" has an explanation, and when a stored mandate is set to "Ja",
+ * a preview offers the sums without VAT (008 FR-002 to FR-011).
  */
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -15,12 +19,17 @@ import {
   type ReactNode,
   type SyntheticEvent,
 } from 'react';
-import type { FieldError } from '../../shared/api/client';
+import { SessionEndedError, type FieldError } from '../../shared/api/client';
+import { formatAmount } from '../../shared/format/amount';
 import { checkIban, formatIbanInput, normalizeIban } from '../../shared/format/iban';
 import { fieldMessage, ibanMessage } from './fieldMessages';
 import { BankInfo } from '../../shared/banking/BankInfo';
 import { lookupBank } from '../../shared/banking/bankDirectoryApi';
 import { useBankDirectory } from '../../shared/banking/useBankDirectory';
+import { convertSums, type VatRate } from './vatConversion';
+import { getVatRates } from './vatRatesApi';
+import { VatConversionPreview } from './VatConversionPreview';
+import { VatExplanation } from './VatExplanation';
 import {
   EMPTY_VALUES,
   SUM_FIELDS,
@@ -48,6 +57,19 @@ export interface MandateFormProps {
    * @param input the converted input
    */
   readonly onSubmit: (input: MandateInput) => Promise<void>;
+  /**
+   * The stored mandate when changing it; enables the conversion preview (008 FR-004). Missing
+   * on creation.
+   */
+  readonly stored?: StoredMandate;
+}
+
+/** What the conversion preview needs from the stored mandate. */
+export interface StoredMandate {
+  readonly mandateNumber: number;
+  readonly policyholderName: string;
+  /** Day shown on the print sheet; today if missing. */
+  readonly today?: Date;
 }
 
 /** Text fields of the form with label, API path and limits. */
@@ -147,6 +169,83 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const bankDirectory = useBankDirectory(values.directDebit);
   const errors = localErrors.length > 0 ? localErrors : props.serverErrors;
   const storedBankAccount = props.initial?.directDebit === true;
+  const [sumsBeforeConversion, setSumsBeforeConversion] = useState<
+    MandateFormValues['sums'] | undefined
+  >(undefined);
+  const [vatRates, setVatRates] = useState<readonly VatRate[] | undefined>(undefined);
+  const [vatRatesFailed, setVatRatesFailed] = useState(false);
+  const [vatRate, setVatRate] = useState<string | undefined>(undefined);
+  const storedVat = props.initial?.vatDeductible;
+  const optierend = values.vatDeductible === 'true';
+  const conversionOffered = props.stored !== undefined && storedVat !== 'true' && optierend;
+  const optionRevoked = props.stored !== undefined && storedVat === 'true' && !optierend;
+  const conversionRows =
+    conversionOffered && vatRate !== undefined
+      ? convertSums(sumsBeforeConversion ?? values.sums, vatRate)
+      : [];
+
+  useEffect(() => {
+    // The rates are loaded once, when the preview is needed (008 FR-012).
+    if (!conversionOffered || vatRates !== undefined) {
+      return undefined;
+    }
+    let active = true;
+    getVatRates().then(
+      (loaded) => {
+        if (active) {
+          setVatRates(loaded.rates);
+          setVatRate((loaded.rates.find((rate) => rate.preselected) ?? loaded.rates[0])?.rate);
+        }
+      },
+      (error: unknown) => {
+        if (active && !(error instanceof SessionEndedError)) {
+          setVatRatesFailed(true);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [conversionOffered, vatRates]);
+
+  /**
+   * Puts the converted amounts into the sum fields (008 FR-007); unreadable ones stay. The base
+   * is always the sums before the first conversion, so applying twice does not convert twice.
+   *
+   * @param rate the VAT rate as the API carries it
+   */
+  function applyConversion(rate: string): void {
+    const base = sumsBeforeConversion ?? values.sums;
+    const converted = { ...base };
+    for (const row of convertSums(base, rate)) {
+      if (row.after !== undefined) {
+        converted[row.field] = formatAmount(row.after);
+      }
+    }
+    setSumsBeforeConversion(base);
+    setValues((current) => ({ ...current, sums: converted }));
+  }
+
+  /**
+   * Chooses another rate; converted amounts already in the form follow it.
+   *
+   * @param rate the VAT rate as the API carries it
+   */
+  function changeVatRate(rate: string): void {
+    setVatRate(rate);
+    if (sumsBeforeConversion !== undefined) {
+      applyConversion(rate);
+    }
+  }
+
+  /** Puts the amounts from before the conversion back (008 FR-008). */
+  function undoConversion(): void {
+    if (sumsBeforeConversion !== undefined) {
+      const before = sumsBeforeConversion;
+      setValues((current) => ({ ...current, sums: before }));
+      setSumsBeforeConversion(undefined);
+    }
+  }
 
   useLayoutEffect(() => {
     // Puts the caret back where it was before grouping (007 research R11).
@@ -400,6 +499,17 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         <Field
           label="Optierend"
           hint="Ja: Die Umsatzsteuer ist im Schadenfall als Vorsteuer abziehbar."
+          after={
+            <>
+              <VatExplanation />
+              {optionRevoked && (
+                <p className="hint" role="status">
+                  Nicht mehr optierend: Die Summen außer Häuslichem Inventar gelten wieder mit
+                  Umsatzsteuer. VERA rechnet sie nicht um; bitte prüfen und anpassen.
+                </p>
+              )}
+            </>
+          }
         >
           {(id, describedBy) => (
             <select
@@ -422,8 +532,51 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           )}
         </Field>
       </fieldset>
+      {conversionOffered && vatRates === undefined && (
+        <p role={vatRatesFailed ? 'alert' : 'status'}>
+          {vatRatesFailed
+            ? 'Die Umsatzsteuersätze konnten nicht geladen werden. Die Vorschau ist nicht möglich; bitte später erneut versuchen.'
+            : 'Umsatzsteuersätze werden geladen …'}
+        </p>
+      )}
+      {conversionOffered && vatRates?.length === 0 && (
+        <p role="alert">
+          Für heute ist kein Umsatzsteuersatz hinterlegt. Die Vorschau ist nicht möglich; bitte
+          einen Administrator bitten, die Umsatzsteuersätze zu pflegen.
+        </p>
+      )}
+      {conversionOffered && vatRates !== undefined && vatRate !== undefined && (
+        <VatConversionPreview
+          mandateNumber={props.stored.mandateNumber}
+          policyholderName={props.stored.policyholderName}
+          rows={conversionRows}
+          rates={vatRates}
+          rate={vatRate}
+          onRateChange={changeVatRate}
+          applied={sumsBeforeConversion !== undefined}
+          today={props.stored.today ?? new Date()}
+          onApply={() => {
+            applyConversion(vatRate);
+          }}
+          onUndo={undoConversion}
+        />
+      )}
+      {!conversionOffered && sumsBeforeConversion !== undefined && (
+        <p role="status">
+          Die umgerechneten Beträge stehen noch im Formular.{' '}
+          <button type="button" onClick={undoConversion}>
+            Übernahme rückgängig machen
+          </button>
+        </p>
+      )}
       <fieldset>
         <legend>Versicherungssummen in Euro</legend>
+        {optierend && (
+          <p className="hint">
+            Optierend: Alle Summen außer Häuslichem Inventar ohne Umsatzsteuer (netto) eintragen.
+            Häusliches Inventar mit Umsatzsteuer.
+          </p>
+        )}
         {SUM_FIELDS.map((field) => (
           <Field
             key={field}

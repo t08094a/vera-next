@@ -2,7 +2,8 @@
 
 Die eine Organisation der Instanz: Anlage und Änderung durch Administratoren, öffentlicher Name
 und Kontakt für Fragen zum Zugang, Änderungsverlauf (Feature 006; ADR 0012;
-specs/006-organisation).
+specs/006-organisation). Dazu die Umsatzsteuersätze für die Vorschau optierender Mandate, die
+Administratoren pflegen (Feature 008, FR-012, FR-013, research R9).
 
 **Nutzt**: `identity.RecentReauthentication` und die Ports `identity.InvitationPrerequisite`
 und `identity.ContextWordSource`, die es umsetzt; `audit.SecurityEventLog`; `shared`
@@ -11,7 +12,10 @@ Modul nicht.
 
 **Veröffentlicht**: `OrganisationDirectory` (`current()`), `PublicOrganisation`, `AccessContact`.
 
-**Eigene Daten**: `organisation` (ein Dokument mit fester `_id: "organisation"` und `version`),
+**Eigene Daten**: `organisation` (ein Dokument mit fester `_id: "organisation"` und `version`;
+dazu das Dokument `_id: "vat_rates"` mit Satzarten und ihren Zeiträumen, `version` und letzter
+Änderung, das erst die erste Änderung anlegt, vorher gelten `VatRateKind.LEGAL_DEFAULTS` mit
+Version 0),
 `organisation_history` (nur anhängen, alte und neue Werte, TTL 731 Tage auf `expiresAt`, Index
 auf `occurredAt`), `organisation_reviews` (je Administrator die zuletzt bestätigte Version, für
 den Hinweis nach Änderungen, R-19). Die Indizes legt nur die Webanwendung an; der Löschprozess hat keine Rechte
@@ -23,12 +27,15 @@ auf diese Sammlungen.
   Verlauf und Ereignis, mit Wiederholung bei vorübergehenden Transaktionsfehlern),
   `OrganisationValidation` und `OrganisationInput` (Positivliste, NFC, Fehler je Feld ohne Wert),
   `OrganisationStore` (Lesen, setzt `OrganisationDirectory` um), `OrganisationHistory`,
+  `VatRateKind`, `VatRatePeriod`, `VatRate` (heute gültiger Satz), `VatRatesInput` und
+  `VatRateValidation` (Umsatzsteuersätze mit Zeiträumen, Positivliste, keine Überschneidung),
   `OrganisationPresence` (`InvitationPrerequisite`), `OrganisationReviews` (Hinweis an die anderen
   Administratoren nach einer Änderung, R-19), `ContextWords` (`ContextWordSource`, mit
   `organisation/filler-words.txt`), `OrganisationIndexes`, `Administrator`.
 - `internal.web`: `OrganisationController` (`GET /api/organisation`, ohne Anmeldung, 204 ohne
-  Organisation, `Cache-Control: no-cache`), `AdminOrganisationController`
-  (`/api/admin/organisation`, `/history`, `/review`), `OrganisationViews`.
+  Organisation, `Cache-Control: no-cache`; `GET /api/organisation/vat-rates` für angemeldete
+  Vertrauenspersonen und Administratoren), `AdminOrganisationController`
+  (`/api/admin/organisation`, `/history`, `/review`, `/vat-rates`), `OrganisationViews`.
 - Quellsatz `localDev`: `LocalOrganisationSeeder` legt im Profil `local` eine Testorganisation
   an, außer mit `VERA_SEED=none`.
 
@@ -39,6 +46,6 @@ der ID des Verlaufseintrags, nie mit Werten; Werte nie im Log. Die öffentlichen
 Kontextwörter werden bei jedem Aufruf aus der Datenbank gelesen, damit eine Änderung sofort und
 auf allen Instanzen gilt.
 
-**Tests**: `OrganisationIT`, `OrganisationModuleTest`, `OrganisationInputTest`,
+**Tests**: `OrganisationIT`, `VatRatesIT`, `VatRateValidationTest`, `OrganisationModuleTest`, `OrganisationInputTest`,
 `ContextWordsTest`; außerdem `AuthorizationMatrixIT`, `DatabaseRoleIT`, `SecurityEventLogIT`,
 `PasswordPolicyTest`, `HttpSurfaceIT`.

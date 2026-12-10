@@ -5,7 +5,10 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.OrganisationDirectory;
 import de.vera.next.organisation.PublicOrganisation;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
@@ -66,6 +69,46 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
+   * Reads the VAT rates with their periods (008 FR-012). Until an administrator stores rates, the
+   * legal defaults apply with version 0.
+   *
+   * @return the rates with version and last change
+   */
+  public StoredVatRates vatRates() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.VAT_RATES_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredVatRates(VatRateKind.LEGAL_DEFAULTS, 0L, null, null);
+    }
+    List<VatRateKind> kinds = new ArrayList<>();
+    for (Document kind : document.getList("kinds", Document.class)) {
+      List<VatRatePeriod> periods = new ArrayList<>();
+      for (Document period : kind.getList("periods", Document.class)) {
+        String until = period.getString("validUntil");
+        periods.add(
+            new VatRatePeriod(
+                period.getString("rate"),
+                LocalDate.parse(period.getString("validFrom")),
+                until == null ? null : LocalDate.parse(until)));
+      }
+      kinds.add(
+          new VatRateKind(
+              kind.getString("label"),
+              kind.getString("note"),
+              kind.getBoolean("preselected", false),
+              List.copyOf(periods)));
+    }
+    return new StoredVatRates(
+        List.copyOf(kinds),
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
    * Maps the stored document.
    *
    * @param document the document
@@ -116,4 +159,18 @@ public class OrganisationStore implements OrganisationDirectory {
       Date lastChangedAt,
       String lastChangedBy,
       String lastChangedByName) {}
+
+  /**
+   * The VAT rates with version and last change (008 FR-012).
+   *
+   * @param kinds the kinds of rates in the order of the administrator, periods by first day
+   * @param version version for changes; 0 while the legal defaults apply
+   * @param lastChangedAt time of the last change, or {@code null} for the defaults
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredVatRates(
+      List<VatRateKind> kinds,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
 }

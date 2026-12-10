@@ -3,6 +3,41 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 008 – Optierende Mandate
+
+**Grundlage**: specs/008-optierende-mandate
+
+### Vor dem Einspielen
+
+Nichts zu tun: keine neue Sammlung, keine neuen Rechte der Rolle `veraApp`, keine neue
+Einstellung. Die Umsatzsteuersätze liegen als Dokument `vat_rates` in der bestehenden Sammlung
+`organisation`; bis zur ersten Änderung gelten die ausgelieferten Sätze (heute 19 %
+vorausgewählt und 7 %, mit den Zeiträumen seit 2007 bzw. 1983 einschließlich der Senkung im
+zweiten Halbjahr 2020). OpenAPI 1.10.0 mit drei neuen Endpunkten.
+
+### Sichtbare Änderungen
+
+- Am Feld „Optierend“ erklärt ein aufklappbarer Text, was optierend heißt (Vorsteuerabzug,
+  Landwirte nach § 24 UStG), welche Folgen es für die Versicherungssummen hat und dass
+  Häusliches Inventar immer mit Umsatzsteuer bleibt. Bei „Ja“ weist das Formular darauf hin,
+  die Summen ohne Umsatzsteuer einzutragen.
+- Wird ein gespeichertes Mandat auf „Optierend = Ja“ umgestellt, zeigt das Formular eine
+  Vorschau der Summen ohne Umsatzsteuer. Der Satz ist wählbar (19 % vorausgewählt, 7 % mit
+  Erläuterung); Häusliches Inventar wird nie umgerechnet. Die Beträge lassen sich übernehmen,
+  zurücknehmen und erst mit „Änderungen speichern“ speichern (Protokoll wie jede Änderung).
+- Die Vorschau lässt sich drucken oder über den Druckdialog des Browsers als PDF sichern. Das
+  Blatt enthält Mandatsnummer, Name des Versicherungsnehmers, Summen und einen Hinweis zur
+  Situation, keine Bankverbindung, Kontaktdaten oder Bemerkungen.
+- Bei der Umstellung von „Ja“ auf einen anderen Wert erscheint nur ein Hinweis; die Summen
+  werden nicht umgerechnet.
+- Neue Verwaltungsseite „Umsatzsteuersätze“: Administratoren pflegen die Sätze, die die
+  Vorschau anbietet, als Satzarten (bis 6, mit Bezeichnung, Erläuterung und einer
+  vorausgewählten) mit Zeiträumen (Satz, gültig ab, gültig bis oder offen; keine
+  Überschneidung). Die Vorschau bietet die heute gültigen Sätze an. Speichern
+  verlangt eine erneute Anmeldung; jede Änderung steht mit altem und neuem Stand im
+  Änderungsverlauf der Seite „Organisation“. Ändert der Gesetzgeber die Sätze, ist keine neue
+  Version nötig.
+
 ## Feature 007 – IBAN-Prüfung und Bankanzeige
 
 **Grundlage**: specs/007-iban-pruefung, ADR 0013

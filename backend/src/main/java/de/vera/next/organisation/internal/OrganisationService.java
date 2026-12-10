@@ -9,6 +9,7 @@ import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.RecentReauthentication;
 import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
+import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.OrganisationValidation.ValidDetails;
 import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
@@ -197,6 +198,100 @@ public class OrganisationService {
   }
 
   /**
+   * Replaces the VAT rates (008 FR-012, FR-013). Like a change of the organisation: renewed login,
+   * the version read before, document, history entry and security event in one transaction; without
+   * a difference nothing is written. The first change creates the document.
+   *
+   * @param kinds the checked kinds of rates with their periods
+   * @param version the version the change is based on; 0 while the legal defaults apply
+   * @param request the request, for the renewed login and the source address
+   * @return the stored rates
+   * @throws ReauthenticationRequiredException without renewed login
+   * @throws StateConflictException {@code STALE_VERSION} if the version is outdated
+   */
+  public StoredVatRates changeVatRates(
+      List<VatRateKind> kinds, long version, HttpServletRequest request) {
+    Administrator admin = Administrator.current();
+    requireReauthentication(admin, request);
+    StoredVatRates current = store.vatRates();
+    if (current.version() != version) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    if (current.kinds().equals(kinds)) {
+      return current;
+    }
+    Instant now = clock.instant();
+    List<Document> kindDocuments = kinds.stream().map(OrganisationService::kindDocument).toList();
+    List<Document> changes = new ArrayList<>();
+    addChange(
+        changes, "VAT_RATES", VatRateKind.summary(current.kinds()), VatRateKind.summary(kinds));
+    try {
+      inTransaction(() -> {
+        if (version == 0L) {
+          mongo.insert(
+              new Document("_id", OrganisationCollections.VAT_RATES_ID)
+                  .append("version", 1L)
+                  .append("kinds", kindDocuments)
+                  .append("lastChangedAt", Date.from(now))
+                  .append("lastChangedBy", admin.id().value())
+                  .append("lastChangedByName", admin.name()),
+              OrganisationCollections.ORGANISATION);
+        } else {
+          long modified =
+              mongo
+                  .updateFirst(
+                      Query.query(
+                          where("_id")
+                              .is(OrganisationCollections.VAT_RATES_ID)
+                              .and("version")
+                              .is(version)),
+                      new Update()
+                          .inc("version", 1L)
+                          .set("kinds", kindDocuments)
+                          .set("lastChangedAt", Date.from(now))
+                          .set("lastChangedBy", admin.id().value())
+                          .set("lastChangedByName", admin.name()),
+                      OrganisationCollections.ORGANISATION)
+                  .getModifiedCount();
+          if (modified != 1) {
+            throw new StateConflictException(STALE_VERSION);
+          }
+        }
+        String entry = writeHistory(admin, now, "CHANGED", changes);
+        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, "VAT_RATES");
+      });
+    } catch (DuplicateKeyException concurrent) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    return store.vatRates();
+  }
+
+  /**
+   * Builds the stored form of a kind of rates; days as {@code yyyy-MM-dd}, an open end without
+   * {@code validUntil}.
+   *
+   * @param kind the kind
+   * @return the document
+   */
+  private static Document kindDocument(VatRateKind kind) {
+    List<Document> periods = new ArrayList<>();
+    for (VatRatePeriod period : kind.periods()) {
+      Document document =
+          new Document("rate", period.rate()).append("validFrom", period.validFrom().toString());
+      if (period.validUntil() != null) {
+        document.append("validUntil", period.validUntil().toString());
+      }
+      periods.add(document);
+    }
+    Document document =
+        new Document("label", kind.label()).append("preselected", kind.preselected());
+    if (kind.note() != null) {
+      document.append("note", kind.note());
+    }
+    return document.append("periods", periods);
+  }
+
+  /**
    * Runs a step in a transaction and repeats it after a write conflict of concurrent transactions,
    * so that the loser of two changes on the same version sees {@code STALE_VERSION} (FR-012).
    *
@@ -370,10 +465,24 @@ public class OrganisationService {
    */
   private static boolean addChange(
       List<Document> changes, Field field, @Nullable String before, @Nullable String after) {
+    return addChange(changes, field.name(), before, after);
+  }
+
+  /**
+   * Adds a change of a named field if the value differs.
+   *
+   * @param changes list to add to
+   * @param field the field name of the history
+   * @param before old value, or {@code null}
+   * @param after new value, or {@code null}
+   * @return {@code true} if the value differs
+   */
+  private static boolean addChange(
+      List<Document> changes, String field, @Nullable String before, @Nullable String after) {
     if (Objects.equals(before, after)) {
       return false;
     }
-    Document change = new Document("field", field.name());
+    Document change = new Document("field", field);
     change.put("before", before);
     change.put("after", after);
     changes.add(change);

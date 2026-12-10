@@ -34,6 +34,7 @@ class FrontendRoutes {
     "/verwaltung/freigaben",
     "/verwaltung/konten",
     "/verwaltung/aufbewahrung",
+    "/verwaltung/steuersaetze",
     "/export",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/passwort",

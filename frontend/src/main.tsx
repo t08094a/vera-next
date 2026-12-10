@@ -9,6 +9,7 @@ import { OrganisationProvider } from './app/OrganisationContext';
 import { reloadWhenRestoredFromCache } from './app/pageCache';
 import { routes } from './app/Router';
 import { SessionProvider } from './app/SessionContext';
+import './print.css';
 
 const container = document.getElementById('root');
 if (container === null) {

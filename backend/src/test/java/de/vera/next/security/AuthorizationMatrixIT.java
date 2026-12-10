@@ -424,6 +424,21 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"upTo\":\"0123456789abcdef01234567\"}",
               ADMINS),
           new Operation(
+              "getVatRates", HttpMethod.GET, "/api/organisation/vat-rates", null, TRUSTED),
+          new Operation(
+              "getAdminVatRates",
+              HttpMethod.GET,
+              "/api/admin/organisation/vat-rates",
+              null,
+              ADMINS),
+          new Operation(
+              "changeVatRates",
+              HttpMethod.PUT,
+              "/api/admin/organisation/vat-rates",
+              "{\"version\":0,\"kinds\":[{\"label\":\"Satz\",\"preselected\":true,"
+                  + "\"periods\":[{\"rate\":\"19\",\"validFrom\":\"2021-01-01\"}]}]}",
+              ADMINS),
+          new Operation(
               "getAdminOrganisation", HttpMethod.GET, "/api/admin/organisation", null, ADMINS),
           new Operation(
               "createOrganisation",

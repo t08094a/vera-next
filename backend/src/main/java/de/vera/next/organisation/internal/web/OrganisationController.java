@@ -1,6 +1,11 @@
 package de.vera.next.organisation.internal.web;
 
 import de.vera.next.organisation.OrganisationDirectory;
+import de.vera.next.organisation.internal.OrganisationStore;
+import de.vera.next.organisation.internal.VatRateKind;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -10,20 +15,42 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Public details of the organisation without login (006 US2; FR-008, FR-009). Released for
  * everybody in the filter chain of {@code identity}; answers only name, short name and access
- * contact.
+ * contact. Also the VAT rates for trusted persons (008 FR-012).
  */
 @RestController
 class OrganisationController {
 
+  /** Time zone of the day on which a VAT rate applies. */
+  private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
+
   private final OrganisationDirectory directory;
+  private final OrganisationStore store;
+  private final Clock clock;
 
   /**
    * Creates the controller.
    *
    * @param directory the organisation
+   * @param store reading the VAT rates
+   * @param clock the clock for today's date
    */
-  OrganisationController(OrganisationDirectory directory) {
+  OrganisationController(OrganisationDirectory directory, OrganisationStore store, Clock clock) {
     this.directory = directory;
+    this.store = store;
+    this.clock = clock;
+  }
+
+  /**
+   * Returns the VAT rates for the conversion preview of a mandate (008 FR-005, FR-012). Under
+   * {@code /api/**}, so only trusted persons with both factors; the rates are no personal data.
+   * Only the rates whose period contains today in Europe/Berlin.
+   *
+   * @return the rates of today in the order of the administrator; empty if none applies
+   */
+  @GetMapping("/api/organisation/vat-rates")
+  Map<String, Object> vatRates() {
+    LocalDate today = LocalDate.now(clock.withZone(BERLIN));
+    return OrganisationViews.vatRates(VatRateKind.ratesOn(store.vatRates().kinds(), today));
   }
 
   /**
