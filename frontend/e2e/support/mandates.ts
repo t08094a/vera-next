@@ -60,3 +60,45 @@ export async function createMandateWithIban(page: Page, iban: string): Promise<P
     return { status: response.status, body: await response.text() };
   }, iban);
 }
+
+/**
+ * Creates a mandate of a farm with gross sums and without a statement on "Optierend" (008).
+ *
+ * @param page the logged in page
+ * @param name the name of the policyholder
+ * @returns the public ID
+ */
+export async function createFarmMandate(page: Page, name: string): Promise<string> {
+  return page.evaluate(async (policyholder) => {
+    const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
+    const content = {
+      policyholder: { name: policyholder },
+      address: { street: 'Hofweg', houseNumber: '3', postalCode: '84028', city: 'Landshut' },
+      directDebit: true,
+      bankAccount: { accountHolder: policyholder, iban: 'DE89370400440532013000' },
+      validFrom: '2026-01-01',
+      publicNote: 'öffentliche Bemerkung',
+      vatDeductible: null,
+      insuredSums: {
+        harvestValue: '10700.00',
+        deadStock: '119000.00',
+        deadStockCommercial: '0.00',
+        deadStockSingleItems: '2380.00',
+        livestock: '23800.00',
+        householdContents: '50000.00',
+        precautionaryCover: '11900.00',
+        fireBrigadeCosts: '5950.00',
+        clearanceAndSalvageCosts: '1190.00',
+      },
+    };
+    const response = await fetch('/api/mandates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
+      body: JSON.stringify({ creationRequestId: crypto.randomUUID(), content }),
+    });
+    if (response.status !== 201) {
+      throw new Error(`creation failed: ${String(response.status)}`);
+    }
+    return ((await response.json()) as { id: string }).id;
+  }, name);
+}

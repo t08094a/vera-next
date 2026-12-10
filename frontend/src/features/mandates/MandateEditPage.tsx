@@ -159,6 +159,10 @@ export function MandateEditPage(): React.JSX.Element {
         submitLabel="Änderungen speichern"
         serverErrors={fieldErrors}
         onSubmit={(content) => save(mandate, content)}
+        stored={{
+          mandateNumber: mandate.mandateNumber,
+          policyholderName: mandate.content.policyholder.name,
+        }}
       />
       <Link to={`/mandate/${mandate.id}`}>Abbrechen</Link>
     </section>

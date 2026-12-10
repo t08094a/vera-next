@@ -3,6 +3,32 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 008 – Optierende Mandate
+
+**Grundlage**: specs/008-optierende-mandate
+
+### Vor dem Einspielen
+
+Nichts zu tun: keine Datenbankänderung, keine neue Einstellung, kein neuer Endpunkt.
+
+### Sichtbare Änderungen
+
+- Am Feld „Optierend“ erklärt ein aufklappbarer Text, was optierend heißt (Vorsteuerabzug,
+  Landwirte nach § 24 UStG), welche Folgen es für die Versicherungssummen hat und dass
+  Häusliches Inventar immer mit Umsatzsteuer bleibt. Bei „Ja“ weist das Formular darauf hin,
+  die Summen ohne Umsatzsteuer einzutragen.
+- Wird ein gespeichertes Mandat auf „Optierend = Ja“ umgestellt, zeigt das Formular eine
+  Vorschau der Summen ohne Umsatzsteuer. Der Satz ist wählbar (19 % vorausgewählt, 7 % mit
+  Erläuterung); Häusliches Inventar wird nie umgerechnet. Die Beträge lassen sich übernehmen,
+  zurücknehmen und erst mit „Änderungen speichern“ speichern (Protokoll wie jede Änderung).
+- Die Vorschau lässt sich drucken oder über den Druckdialog des Browsers als PDF sichern. Das
+  Blatt enthält Mandatsnummer, Name des Versicherungsnehmers, Summen und einen Hinweis zur
+  Situation, keine Bankverbindung, Kontaktdaten oder Bemerkungen.
+- Bei der Umstellung von „Ja“ auf einen anderen Wert erscheint nur ein Hinweis; die Summen
+  werden nicht umgerechnet.
+- Ändert der Gesetzgeber die Umsatzsteuersätze, ist eine neue Version nötig
+  (`frontend/src/features/mandates/vatConversion.ts`, Liste `VAT_RATE_CHOICES`).
+
 ## Feature 007 – IBAN-Prüfung und Bankanzeige
 
 **Grundlage**: specs/007-iban-pruefung, ADR 0013
