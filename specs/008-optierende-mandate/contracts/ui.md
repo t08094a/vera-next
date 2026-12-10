@@ -1,6 +1,7 @@
 # UI-Vertrag 008 – Ergänzung zu 001 contracts/ui.md (Formulare)
 
-Keine neue Route, kein neuer Endpunkt. Alle Werte bleiben im Browser, bis „Änderungen speichern“
+Neue Route `/verwaltung/steuersaetze` (Administratoren). Die Vorschau lädt beim Öffnen einmal
+`GET /api/organisation/vat-rates`; alle Beträge bleiben im Browser, bis „Änderungen speichern“
 die bestehende Änderung `PUT /api/mandates/{id}` sendet.
 
 ## Feld „Optierend“ (Anlage und Bearbeitung)
@@ -20,8 +21,10 @@ Abschnitt `region` „Vorschau: Summen ohne Umsatzsteuer“ zwischen „Weitere 
 Versicherungssummen (FR-004):
 
 1. Kurztext: noch nichts geändert, übernehmen und speichern.
-2. Auswahl „Umsatzsteuersatz zum Herausrechnen“ (Radio, Name `vatRate`) mit Erläuterung je Satz;
-   19 % vorausgewählt (FR-005).
+2. Auswahl „Umsatzsteuersatz zum Herausrechnen“ (Radio, Name `vatRate`, Beschriftung
+   „19 %: Bezeichnung“) mit Erläuterung je Satz aus der gepflegten Liste; der vorausgewählte
+   ist gewählt (FR-005, FR-012). Während des Ladens „Umsatzsteuersätze werden geladen …“
+   (`status`); scheitert es, `alert` und keine Vorschau.
 3. Tabelle: Summe | bisher | Umsatzsteuer | ohne Umsatzsteuer; Häusliches Inventar „unverändert
    (privat)“; nicht lesbare Beträge „nicht umrechenbar“; Fußzeile Gesamte Versicherungssumme.
 4. Schaltfläche „Umgerechnete Beträge übernehmen“; danach Text und „Übernahme rückgängig machen“
@@ -41,3 +44,16 @@ Inhalt: „Vorschau – noch nicht gespeichert“, Überschrift, Mandatsnummer, 
 wie gespeichert), Datum, „Hinweis zur Situation“, Tabelle wie oben, gewählter Satz, Hinweis
 „Vorschlag, maßgeblich Bedingungen und Satzung, keine Steuerberatung“. Keine IBAN, Kontaktdaten,
 Anschrift oder Bemerkungen.
+
+## Verwaltung → Umsatzsteuersätze (`/verwaltung/steuersaetze`, FR-012, FR-013)
+
+- Link „Umsatzsteuersätze“ in der Navigation der Verwaltung.
+- Text: wofür die Sätze dienen, Rechtsgrundlage § 12 UStG, nur bei Gesetzesänderung ändern.
+- Letzte Änderung mit Verweis auf den Verlauf der Seite „Organisation“; vor der ersten Änderung
+  Hinweis „Es gelten die gesetzlichen Sätze …“.
+- Je Satz eine Gruppe „Satz N: 19 %“ mit „Satz in Prozent“ (Dezimalkomma erlaubt, gesendet mit
+  Punkt), „Bezeichnung“, „Erläuterung (freiwillig)“, Radio „In der Vorschau vorausgewählt“ und
+  „Satz N entfernen“ (nicht beim letzten). „Satz hinzufügen“ bis 6 Sätze.
+- Erneute Anmeldung (Komponente `Renewal`) vor „Umsatzsteuersätze speichern“; Fehler je Feld
+  (`rates[i].rate|label|note`) an der Gruppe, Fehler der Liste (`ONE_PRESELECTED_REQUIRED`,
+  `TOO_MANY`) als `alert`; `STALE_VERSION` lädt neu.

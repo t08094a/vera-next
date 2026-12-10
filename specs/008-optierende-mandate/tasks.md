@@ -54,6 +54,15 @@ Frontend `frontend/src/`, E2E `frontend/e2e/`; Backend unverändert.
 - [X] T015 `npm run check` (Typen, Lint, Format, Unit mit Abdeckung) grün; E2E 008 grün
 - [ ] T016 Abnahme der Erklärtexte durch Jochen (T-O7)
 
+## Phase 7: Pflege der Sätze durch Administratoren (FR-012, FR-013, Entscheidung 2026-12-10)
+
+- [X] T017 OpenAPI 1.10.0: `getVatRates`, `getAdminVatRates`, `changeVatRates`, Schemas, Verlaufsfeld `VAT_RATES`; `schema.d.ts` neu erzeugt
+- [X] T018 Tests `VatRateValidationTest`, `VatRatesIT`, Einträge in `AuthorizationMatrixIT` und `HttpSurfaceIT` (T-O8, T-O9)
+- [X] T019 `VatRate`, `VatRatesInput`, `VatRateValidation`, Speichern mit Version, Verlauf und Ereignis in `OrganisationService`/`OrganisationStore`; Controller und Ansichten; Route in `FrontendRoutes`
+- [X] T020 Test und Seite `VatRatesPage.tsx`, Link in `AdminNav`, Route; Verlauf in `OrganisationPage`
+- [X] T021 Vorschau lädt die Sätze (`vatRatesApi.ts`), Lade- und Fehlerzustand; Tests angepasst (T-O10)
+- [X] T022 Doku: spec, research R9, plan, contracts/ui.md, asvs, security-review, release-notes
+
 ## Dependencies & Execution Order
 
 T002–T003 vor allen Stories; US1 und US2 unabhängig; US3 baut auf US2 auf.

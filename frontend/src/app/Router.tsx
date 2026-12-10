@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import { AccountsPage } from '../features/admin/AccountsPage';
 import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
+import { VatRatesPage } from '../features/admin/VatRatesPage';
 import { ExportPage } from '../features/export/ExportPage';
 import { ApprovalsPage } from '../features/admin/ApprovalsPage';
 import { InvitationsPage } from '../features/admin/InvitationsPage';
@@ -194,6 +195,12 @@ const PAGES: readonly PageRoute[] = [
   { path: '/verwaltung/freigaben', ...ADMIN, title: 'Freigaben', page: ApprovalsPage },
   { path: '/verwaltung/konten', ...ADMIN, title: 'Konten und Rollen', page: AccountsPage },
   { path: '/verwaltung/aufbewahrung', ...ADMIN, title: 'Aufbewahrung', page: RetentionPage },
+  {
+    path: '/verwaltung/steuersaetze',
+    ...ADMIN,
+    title: 'Umsatzsteuersätze',
+    page: VatRatesPage,
+  },
   { path: EXPORT_HOME, ...EXPORTER, title: 'Export', page: ExportPage },
 ];
 

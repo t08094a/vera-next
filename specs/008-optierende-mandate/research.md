@@ -110,6 +110,28 @@ Satz, umgerechnet), Gesamtsumme vorher/nachher, Hinweistext zur Situation, Kennz
 „Vorschau – noch nicht gespeichert“. Keine IBAN, Kontaktdaten, Bemerkungen (FR-009): Das Blatt
 kann beim Mitglied bleiben oder herumliegen.
 
+## R9 Pflege der Sätze durch Administratoren
+
+**Entscheidung** (Jochen, 2026-12-10): Administratoren pflegen die Liste (FR-012, FR-013).
+Gespeichert wird sie als eigenes Dokument `_id: "vat_rates"` in der bestehenden Sammlung
+`organisation`; der Verlauf nutzt `organisation_history` mit dem Feld `VAT_RATES`, das
+Sicherheitsereignis ist `ORGANISATION_CHANGED` mit Art `VAT_RATES`. Damit braucht die
+Datenbankrolle `veraApp` keine neuen Rechte (sie hat auf beiden Sammlungen schon `find`,
+`insert`, `update`). Gibt es das Dokument nicht, gelten die ausgelieferten Sätze mit Version 0;
+die erste Änderung legt es an (gleichzeitige erste Änderungen: eine gewinnt, die andere erhält
+„inzwischen geändert“).
+
+Lesen: `GET /api/organisation/vat-rates` für alle angemeldeten Vertrauenspersonen (die Vorschau
+braucht es); ändern: `GET`/`PUT /api/admin/organisation/vat-rates` nur Administratoren, mit
+erneuter Anmeldung wie bei der Organisation (006). Prüfung am Server nach Positivliste: Satz als
+Text `^(0|[1-9][0-9]?)(\.[0-9])?$` (kein Gleitkomma, kein Exponent), mindestens 0,1;
+Texte in NFC aus Buchstaben, Ziffern, einfachen Leerzeichen und `. , ; : - – & ( ) / ' ’ " „ “ ” % §`.
+Höchstens 6 Sätze halten die Auswahl auf dem Handy übersichtlich.
+
+**Verworfen**: Sätze in der Konfiguration (Umgebungsvariable) – braucht Betrieb statt
+Verwaltung; eigene Sammlung – neue Rechte der Rolle `veraApp` in Atlas nötig; Sätze mit
+Gültigkeitsdatum – mehr Aufwand, Änderungen sind selten und der Admin kann zum Stichtag ändern.
+
 ## Quellen
 
 - § 24 UStG, aktuelle Fassung: https://lxgesetze.de/ustg/24 und

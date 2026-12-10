@@ -9,7 +9,10 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 ### Vor dem Einspielen
 
-Nichts zu tun: keine Datenbankänderung, keine neue Einstellung, kein neuer Endpunkt.
+Nichts zu tun: keine neue Sammlung, keine neuen Rechte der Rolle `veraApp`, keine neue
+Einstellung. Die Umsatzsteuersätze liegen als Dokument `vat_rates` in der bestehenden Sammlung
+`organisation`; bis zur ersten Änderung gelten die ausgelieferten Sätze (19 % vorausgewählt,
+7 %). OpenAPI 1.10.0 mit drei neuen Endpunkten.
 
 ### Sichtbare Änderungen
 
@@ -26,8 +29,11 @@ Nichts zu tun: keine Datenbankänderung, keine neue Einstellung, kein neuer Endp
   Situation, keine Bankverbindung, Kontaktdaten oder Bemerkungen.
 - Bei der Umstellung von „Ja“ auf einen anderen Wert erscheint nur ein Hinweis; die Summen
   werden nicht umgerechnet.
-- Ändert der Gesetzgeber die Umsatzsteuersätze, ist eine neue Version nötig
-  (`frontend/src/features/mandates/vatConversion.ts`, Liste `VAT_RATE_CHOICES`).
+- Neue Verwaltungsseite „Umsatzsteuersätze“: Administratoren pflegen die Sätze, die die
+  Vorschau anbietet (bis 6, mit Bezeichnung, Erläuterung und einem vorausgewählten). Speichern
+  verlangt eine erneute Anmeldung; jede Änderung steht mit altem und neuem Stand im
+  Änderungsverlauf der Seite „Organisation“. Ändert der Gesetzgeber die Sätze, ist keine neue
+  Version nötig.
 
 ## Feature 007 – IBAN-Prüfung und Bankanzeige
 
