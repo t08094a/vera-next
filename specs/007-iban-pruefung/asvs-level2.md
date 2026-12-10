@@ -18,7 +18,7 @@ nachzuprüfen. Den Nachweis liefern die genannten Tests.
 | V14 Datenschutz: keine Weitergabe an Dritte, Datenminimierung | externe IBAN-Dienste üblich | lokale Prüfung, keine Bankleitzahl in Anfragen, BIC nicht gespeichert (FR-008, FR-010, FR-012) |
 | V12 Sichere Kommunikation: ausgehende Verbindungen | neuer Abruf von der Bundesbank | nur HTTPS mit Zertifikatsprüfung der JVM, festes Präfix, keine Weiterleitungen (R12) |
 | V15/V1 SSRF, Ressourcengrenzen | Adresse der Datei stammt aus fremdem Seiteninhalt | Präfixprüfung für Konfiguration und Link, Größen- und Zeitgrenzen, keine ZIP-Verarbeitung (R12) |
-| V15 Sichere Programmierung: Herkunft von Fremddaten | Bundesbank-Datei ohne Signatur | Feldregeln, Plausibilität, Ablehnung mit Ereignis, Restrisiko R-20 (R4, R12) |
+| V15 Sichere Programmierung: Herkunft von Fremddaten | Bundesbank-Datei ohne Signatur | Feldregeln, Plausibilität, Ablehnung mit Ereignis, Hinweis an Administratoren (FR-017), Restrisiko R-20 abgemildert (R4, R12) |
 | V16 Protokollierung ohne sensible Daten | neue Fehlercodes, Ablaufwarnung | keine IBAN, keine Bankleitzahl in Antworten und Logs (FR-011) |
 | V16 Protokollierung sicherheitsrelevanter Vorgänge | Übernahme und Ablehnung einer Fassung ändern angezeigte Daten | Ereignisse `BANK_DIRECTORY_UPDATED`/`_REJECTED` (FR-015) |
 

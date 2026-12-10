@@ -56,6 +56,10 @@ const collections = {
   // Feature 007 (research R4): downloaded versions of the bank sort code directory are stored
   // once and never changed; versions older than the previous one are removed.
   bank_directory_versions: ['find', 'insert', 'remove'],
+  // Notices to the administrators about conspicuous changes (R-20): inserted and counted up, never
+  // removed by the application (TTL index); confirmations per administrator are kept.
+  bank_directory_notices: noRemove,
+  bank_directory_reviews: noRemove,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

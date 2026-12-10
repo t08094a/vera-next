@@ -11,7 +11,9 @@ ADR 0013; specs/007-iban-pruefung).
 
 **Eigene Daten**: Sammlung `bank_directory_versions` (heruntergeladene Fassungen, je Fassung ein
 Dokument mit dem SHA-256 der Datei als `_id`, höchstens zwei; Rolle `veraApp`: `find`, `insert`,
-`remove`, kein `update`). Ressourcen: `iban/sepa-countries.json`, `banking/blz.txt`,
+`remove`, kein `update`); `bank_directory_notices` (Hinweise an die Administratoren bei
+auffälligen Änderungen, R-20, TTL 100 Tage) und `bank_directory_reviews` (je Administrator der
+neueste bestätigte Hinweis); Rolle `veraApp` dort `find`, `insert`, `update`. Ressourcen: `iban/sepa-countries.json`, `banking/blz.txt`,
 `banking/blz.properties`.
 
 ## Länderregeln
@@ -59,12 +61,16 @@ Einstellungen: `VERA_BANK_DIRECTORY_DOWNLOAD` (Vorgabe `true`), `VERA_BANK_DIREC
 - `internal.download`: `BankDirectoryUpdate`, `BundesbankPage`, `BoundedDownload`, `Origins`,
   `Plausibility`, `RejectionReason`. Einziger Ort des Moduls mit HTTP-Client
   (`ModuleStructureTest`).
+- `internal.notice`: `DirectoryChanges` (geänderte Angaben bekannter Bankleitzahlen),
+  `BankDirectoryNotices` (Hinweise an die Administratoren, R-20; legt die Indizes an).
 - `internal.web`: `BankDirectoryController` (`GET /api/bank-directory`, nur Vertrauensperson; ETag
-  = SHA-256 der Fassung, `Cache-Control: private, no-cache`, gzip).
+  = SHA-256 der Fassung, `Cache-Control: private, no-cache`, gzip),
+  `AdminBankDirectoryNoticeController` (`/api/admin/bank-directory/notices`, `/review`, nur
+  Administratoren).
 
 ## Tests
 
-`IbanRulesTest`, `CountryRuleTableTest`, `BankDirectoryParserTest`, `ShippedBankDirectoryTest`,
+`IbanRulesTest`, `CountryRuleTableTest`, `DirectoryChangesTest`, `BankDirectoryNoticeIT`, `BankDirectoryParserTest`, `ShippedBankDirectoryTest`,
 `BankDirectoryActivationTest`, `BankDirectoryExpiryTest`, `BundesbankPageTest`,
 `BoundedDownloadTest`, `PlausibilityTest`, `BankDirectoryUpdateTest` (lokaler Testserver, nie
 Internet), `BankDirectoryEndpointIT`; dazu `MandateIbanIT`, `IbanValueLeakIT`,

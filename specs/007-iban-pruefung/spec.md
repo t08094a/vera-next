@@ -35,6 +35,15 @@
   2026-12-09): VERA lädt sie selbst von der Bundesbank herunter, ohne PR und ohne Release
   (FR-013 bis FR-016). Verworfen: Erneuerung per PR, Upload durch einen Administrator.
 
+### Session 2026-12-10
+
+- Q: Restrisiko R-20 (Datei nicht signiert) annehmen oder abmildern? → A (Jochen, 2026-12-10):
+  abmildern durch einen Hinweis an die Administratoren bei auffälligen Änderungen (FR-017).
+  Auffällig ist (Auslegung, analog R-19): eine neue Fassung ändert Bankname, Ort oder BIC einer
+  schon bekannten Bankleitzahl, oder VERA lehnt eine Fassung ab, außer wenn die Bundesbank nur
+  nicht erreichbar war. Neue und weggefallene Bankleitzahlen sind üblich und lösen keinen Hinweis
+  aus.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Fehlerhafte IBAN schon bei der Eingabe erkennen (Priority: P1)
@@ -128,6 +137,10 @@ keine Anfrage an Dritte.
   (Merkmal „bankleitzahlführender Zahlungsdienstleister“).
 - Prüfziffer gültig, aber Kontonummer innerhalb der deutschen IBAN nach dem
   Prüfzifferverfahren der Bank ungültig: wird in diesem Feature nicht erkannt (Out of Scope).
+- Ein Administrator kommt neu hinzu: er sieht die noch nicht abgelaufenen Hinweise der letzten
+  100 Tage, bis er sie bestätigt (FR-017).
+- Die Bundesbank ist tagelang nicht erreichbar: kein Hinweis; läuft die Fassung in Gebrauch ab,
+  meldet das Betriebsprotokoll `BANK_DIRECTORY_EXPIRED` (FR-009).
 
 ## Requirements *(mandatory)*
 
@@ -182,6 +195,13 @@ keine Anfrage an Dritte.
 - **FR-016**: Der automatische Abruf MUSS sich im Betrieb abschalten lassen (z. B. für
   Umgebungen ohne Internetzugang). Dann und vor dem ersten erfolgreichen Abruf gilt die mit VERA
   ausgelieferte Fassung.
+- **FR-017** (R-20): Bei einer auffälligen Änderung MUSS jeder Administrator in der Verwaltung
+  einen Hinweis sehen, bis er ihn bestätigt. Auffällig ist eine übernommene Fassung, die
+  Bankname, Ort oder BIC einer bekannten Bankleitzahl ändert (der Hinweis nennt diese Änderungen
+  mit altem und neuem Wert, höchstens 20, und ihre Zahl), und jede abgelehnte Fassung außer
+  wegen fehlender Erreichbarkeit (der Hinweis nennt den Grund). Wiederholt sich dieselbe
+  Ablehnung, entsteht kein neuer Hinweis. Der Hinweis enthält keine IBAN und keine Daten von
+  Mandaten.
 
 ### Key Entities
 
@@ -191,6 +211,9 @@ keine Anfrage an Dritte.
 - **Fassung des Verzeichnisses**: eine übernommene Ausgabe mit Gültigkeit, Herkunft (ausgeliefert
   oder heruntergeladen), Prüfsumme und Zeitpunkt der Übernahme; genau eine ist in Gebrauch.
 - **Länderregeln**: je SEPA-Land Länge und Aufbau der IBAN nach dem IBAN-Register.
+- **Hinweis zum Verzeichnis** (R-20): Zeitpunkt, Art (geänderte Angaben oder Ablehnung), Grund
+  oder Gültigkeit der Fassung, die geänderten Einträge; dazu je Administrator der Zeitpunkt
+  des zuletzt bestätigten Hinweises.
 - **Bankverbindung** (bestehend, 001): Kontoinhaber und IBAN; unverändert.
 
 ## Success Criteria *(mandatory)*

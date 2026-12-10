@@ -950,6 +950,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/bank-directory/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offene Hinweise zum Bankleitzahlenverzeichnis für den Administrator (007 FR-017, R-20)
+         * @description Hinweise, die dieser Administrator noch nicht bestätigt hat, neueste zuerst, höchstens 10.
+         *     Ohne Abruf von der Bundesbank (VERA_BANK_DIRECTORY_DOWNLOAD=false) immer leer.
+         */
+        get: operations["getBankDirectoryNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/bank-directory/notices/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hinweise zum Bankleitzahlenverzeichnis bis einschließlich eines Hinweises bestätigen (R-20) */
+        post: operations["reviewBankDirectoryNotices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/organisation": {
         parameters: {
             query?: never;
@@ -1395,6 +1433,50 @@ export interface components {
             banks: {
                 [key: string]: components["schemas"]["Bank"];
             };
+        };
+        BankDirectoryNotices: {
+            notices: components["schemas"]["BankDirectoryNotice"][];
+        };
+        /** @description Hinweis auf eine auffällige Änderung des Verzeichnisses (007 FR-017, R-20) */
+        BankDirectoryNotice: {
+            id: string;
+            /** @enum {string} */
+            kind: "CHANGED" | "REJECTED";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastOccurredAt: string;
+            occurrences: number;
+            /**
+             * @description nur bei REJECTED
+             * @enum {string|null}
+             */
+            reason: "PAGE_CHANGED" | "TOO_LARGE" | "INVALID_FILE" | "TOO_FEW_BANKS" | "TOO_MANY_REMOVED" | "UNUSUAL_VALIDITY_START" | "UNUSUAL_VALIDITY_LENGTH" | "OLDER_THAN_IN_USE" | null;
+            /**
+             * Format: date
+             * @description nur bei CHANGED
+             */
+            validFrom: string | null;
+            /**
+             * Format: date
+             * @description nur bei CHANGED
+             */
+            validUntil: string | null;
+            /** @description nur bei CHANGED */
+            changedCount: number | null;
+            /** @description bei CHANGED die ersten 20 Änderungen nach Bankleitzahl, sonst leer */
+            changes: components["schemas"]["BankDirectoryChange"][];
+        };
+        BankDirectoryChange: {
+            bankCode: string;
+            /** @enum {string} */
+            field: "NAME" | "PLACE" | "BIC";
+            before: string;
+            after: string;
+        };
+        /** @description Bestätigung bis einschließlich dieses Hinweises */
+        BankDirectoryNoticeReview: {
+            upTo: string;
         };
         MandateSummary: {
             id: components["schemas"]["RandomId"];
@@ -3523,6 +3605,54 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getBankDirectoryNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description offene Hinweise */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankDirectoryNotices"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    reviewBankDirectoryNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankDirectoryNoticeReview"];
+            };
+        };
+        responses: {
+            /** @description Bestätigt; dieser und ältere Hinweise entfallen für diesen Administrator */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
         };
     };
     getAdminOrganisation: {

@@ -149,6 +149,28 @@ Bundesbank; VERA hält das Verzeichnis selbst aktuell.
 
 ---
 
+## Phase 6: Hinweis bei auffälligen Änderungen (R-20 abmildern, FR-017, Entscheidung Jochen 2026-12-10)
+
+**Ziel**: Jeder Administrator sieht in der Verwaltung, wenn eine übernommene Fassung Angaben
+bekannter Banken ändert oder VERA eine Fassung ablehnt (außer bei fehlender Erreichbarkeit),
+bis er den Hinweis bestätigt. Vorbild: Hinweis zu R-19 (006).
+
+### Tests
+
+- [x] T050 [P] `…/banking/internal/notice/DirectoryChangesTest.java`: Änderungen von Name, Ort, BIC bekannter Bankleitzahlen; neue und weggefallene Bankleitzahlen zählen nicht; höchstens 20, sortiert, Gesamtzahl
+- [x] T051 [P] `…/banking/internal/download/BankDirectoryUpdateTest.java` erweitern: übernommene Fassung mit geänderten Einträgen erzeugt einen Hinweis `CHANGED`, ohne Änderungen keinen; Ablehnung erzeugt `REJECTED`, `UNREACHABLE` keinen; dieselbe Ablehnung erneut zählt hoch statt eines neuen Hinweises; ein Fehler beim Speichern des Hinweises verhindert die Übernahme nicht
+- [x] T052 [P] `…/banking/BankDirectoryNoticeIT.java`: `GET /api/admin/bank-directory/notices` zeigt offene Hinweise je Administrator, neueste zuerst, höchstens 10; `POST …/review` bestätigt bis einschließlich, kleinere Bestätigung senkt nicht; 404 für unbekannte ID, 422 für falsches Format; TTL- und Zeitindex vorhanden
+- [x] T053 [P] `AuthorizationMatrixIT` (nur ADMINISTRATOR mit beiden Faktoren) und `DatabaseRoleIT` (Hinweise: einfügen und ändern ja, entfernen nein; Bestätigungen wie `organisation_reviews`)
+- [x] T054 [P] `frontend/src/features/admin/BankDirectoryNotice.test.tsx` und `AdminNav.test.tsx`: Texte nach contracts/ui.md, Bestätigung, kein Hinweis bei Fehler
+
+### Umsetzung
+
+- [x] T055 `…/banking/internal/notice/` (`DirectoryChanges`, `BankDirectoryNotices` mit Indizes); Aufruf in `BankDirectoryUpdate`; T050, T051 werden grün
+- [x] T056 `…/banking/internal/web/AdminBankDirectoryNoticeController.java`; `deploy/mongodb/app-role.js`; T052, T053 werden grün
+- [x] T057 Frontend: `bankDirectoryNoticeApi.ts`, `BankDirectoryNotice.tsx`, in `AdminNav`; `schema.d.ts` neu erzeugen; T054 wird grün
+- [x] T058 Dokumentation: R-20 „abgemildert“ in `docs/risk-acceptance.md`; plan.md (T-B5), security-review.md, asvs-level2.md, data-model, quickstart, ADR 0013, `…/banking/README.md`, `docs/data-retention.md`, `docs/operations/security-inventory.md`, `docs/operations/maintenance.md`, `docs/release-notes.md`
+- [x] T059 `./gradlew -p backend check`, `npm --prefix frontend run check`
+
 ## Dependencies & Execution Order
 
 - Phase 1 und 2 vor den Stories; T004 vor T005; T006 und T007 vor T008 und T010.

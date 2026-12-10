@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -17,6 +18,10 @@ import de.vera.next.banking.internal.BankDirectoryVersions;
 import de.vera.next.banking.internal.BankingProperties;
 import de.vera.next.banking.internal.DirectoryVersion;
 import de.vera.next.banking.internal.TestRecords;
+import de.vera.next.banking.internal.notice.BankDirectoryNotices;
+import de.vera.next.banking.internal.notice.DirectoryChanges;
+import de.vera.next.banking.internal.notice.DirectoryChanges.Change;
+import de.vera.next.banking.internal.notice.DirectoryChanges.Field;
 import de.vera.next.support.TestClock;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -40,6 +45,7 @@ class BankDirectoryUpdateTest {
   private final LocalServer server = new LocalServer();
   private final BankDirectoryVersions versions = mock(BankDirectoryVersions.class);
   private final SecurityEventLog events = mock(SecurityEventLog.class);
+  private final BankDirectoryNotices notices = mock(BankDirectoryNotices.class);
   private final List<DirectoryVersion> stored = new ArrayList<>();
   private TestClock clock;
   private ActiveBankDirectory directory;
@@ -60,7 +66,7 @@ class BankDirectoryUpdateTest {
             new BankingProperties(false, server.at("/page"), "banking/test-blz"), versions, clock);
     update =
         new BankDirectoryUpdate(
-            server.origin(), server.at("/page"), versions, directory, events, clock);
+            server.origin(), server.at("/page"), versions, directory, events, notices, clock);
   }
 
   /** Stops the local server. */
@@ -190,6 +196,74 @@ class BankDirectoryUpdateTest {
         .containsExactly("UNREACHABLE");
   }
 
+  /** Fassung ohne geänderte bekannte Einträge: Hinweis ohne Änderungen (R-20). */
+  @Test
+  @DisplayName("Fassung ohne geänderte bekannte Einträge: Hinweis ohne Änderungen")
+  void noNoticeWithoutChanges() {
+    page(FILE, "08.03.2027 bis 06.06.2027");
+    server.serve(FILE, TestRecords.plausibleFile(3_100));
+
+    update.run();
+
+    ArgumentCaptor<DirectoryChanges> changes = ArgumentCaptor.forClass(DirectoryChanges.class);
+    verify(notices).changed(any(), changes.capture());
+    assertThat(changes.getValue().count()).isZero();
+  }
+
+  /** Fassung mit geänderter BIC einer bekannten Bank wird übernommen und gemeldet (R-20). */
+  @Test
+  @DisplayName("geänderte BIC einer bekannten Bank: übernommen und als Hinweis gemeldet")
+  void noticeForChangedBank() {
+    page(FILE, "08.03.2027 bis 06.06.2027");
+    server.serve(FILE, fileWithForgedBic());
+
+    assertThat(update.run()).isEqualTo(1);
+
+    ArgumentCaptor<DirectoryVersion> version = ArgumentCaptor.forClass(DirectoryVersion.class);
+    ArgumentCaptor<DirectoryChanges> changes = ArgumentCaptor.forClass(DirectoryChanges.class);
+    verify(notices).changed(version.capture(), changes.capture());
+    assertThat(version.getValue().validFrom()).isEqualTo(java.time.LocalDate.of(2027, 3, 8));
+    assertThat(changes.getValue().first())
+        .containsExactly(new Change("10000000", Field.BIC, "MARKDEF1100", "EVILDEFFXXX"));
+  }
+
+  /** Fehler beim Speichern des Hinweises verhindert die Übernahme nicht. */
+  @Test
+  @DisplayName("Fehler beim Speichern des Hinweises verhindert die Übernahme nicht")
+  void noticeFailureKeepsUpdate() {
+    page(FILE, "08.03.2027 bis 06.06.2027");
+    server.serve(FILE, fileWithForgedBic());
+    doThrow(new IllegalStateException("database")).when(notices).changed(any(), any());
+
+    assertThat(update.run()).isEqualTo(1);
+    assertThat(stored).hasSize(1);
+  }
+
+  /** Jede Ablehnung geht mit Grund an die Hinweise, auch UNREACHABLE (dort ausgefiltert). */
+  @Test
+  @DisplayName("Ablehnungen gehen mit Grund an die Hinweise")
+  void rejectionsReachNotices() {
+    update.run();
+    page(FILE, "08.03.2027 bis 06.06.2027");
+    server.serve(FILE, TestRecords.plausibleFile(10));
+    doThrow(new IllegalStateException("database")).when(notices).rejected("TOO_FEW_BANKS");
+    update.run();
+
+    verify(notices).rejected("UNREACHABLE");
+    verify(notices).rejected("TOO_FEW_BANKS");
+    assertThat(recorded()).hasSize(2);
+  }
+
+  /**
+   * Builds a plausible file in which the Bundesbank Berlin has another BIC.
+   *
+   * @return the bytes
+   */
+  private static byte[] fileWithForgedBic() {
+    String text = new String(TestRecords.plausibleFile(3_100), StandardCharsets.ISO_8859_1);
+    return text.replace("MARKDEF1100", "EVILDEFFXXX").getBytes(StandardCharsets.ISO_8859_1);
+  }
+
   /** Seitenadresse außerhalb des erlaubten Ursprungs verhindert den Start. */
   @Test
   @DisplayName("Seitenadresse außerhalb des erlaubten Ursprungs verhindert den Start")
@@ -201,6 +275,7 @@ class BankDirectoryUpdateTest {
                 versions,
                 directory,
                 events,
+                notices,
                 clock))
         .isInstanceOf(IllegalStateException.class);
     assertThatThrownBy(() ->
@@ -210,6 +285,7 @@ class BankDirectoryUpdateTest {
                 versions,
                 directory,
                 events,
+                notices,
                 clock))
         .isInstanceOf(IllegalStateException.class);
   }

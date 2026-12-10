@@ -12,6 +12,8 @@ import de.vera.next.banking.internal.DirectoryVersion;
 import de.vera.next.banking.internal.DirectoryVersion.Origin;
 import de.vera.next.banking.internal.InvalidDirectoryException;
 import de.vera.next.banking.internal.download.BundesbankPage.FileLink;
+import de.vera.next.banking.internal.notice.BankDirectoryNotices;
+import de.vera.next.banking.internal.notice.DirectoryChanges;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -38,7 +40,8 @@ import org.springframework.stereotype.Component;
  * expired. Only versions newer than the newest known one are fetched; each is checked (record
  * rules, plausibility) and stored once. A stored version is used from its first day of validity.
  * Every refusal keeps the version in use and is recorded with its reason, never with content.
- * Switched off with {@code VERA_BANK_DIRECTORY_DOWNLOAD=false}.
+ * Conspicuous changes and refusals become a notice to the administrators (FR-017, R-20). Switched
+ * off with {@code VERA_BANK_DIRECTORY_DOWNLOAD=false}.
  */
 @Component
 @ConditionalOnWebApplication
@@ -73,6 +76,7 @@ public class BankDirectoryUpdate {
   private final BankDirectoryVersions versions;
   private final ActiveBankDirectory directory;
   private final SecurityEventLog events;
+  private final BankDirectoryNotices notices;
   private final Clock clock;
 
   /**
@@ -82,6 +86,7 @@ public class BankDirectoryUpdate {
    * @param versions the stored versions
    * @param directory the version in use
    * @param events the security events
+   * @param notices the notices to the administrators
    * @param clock the clock
    * @throws IllegalStateException if the page address is not on {@code https://www.bundesbank.de/}
    *     (stops the start)
@@ -92,8 +97,9 @@ public class BankDirectoryUpdate {
       BankDirectoryVersions versions,
       ActiveBankDirectory directory,
       SecurityEventLog events,
+      BankDirectoryNotices notices,
       Clock clock) {
-    this(BUNDESBANK, properties.pageUrl(), versions, directory, events, clock);
+    this(BUNDESBANK, properties.pageUrl(), versions, directory, events, notices, clock);
   }
 
   /**
@@ -104,6 +110,7 @@ public class BankDirectoryUpdate {
    * @param versions the stored versions
    * @param directory the version in use
    * @param events the security events
+   * @param notices the notices to the administrators
    * @param clock the clock
    * @throws IllegalStateException if the page address is not on the origin
    */
@@ -113,6 +120,7 @@ public class BankDirectoryUpdate {
       BankDirectoryVersions versions,
       ActiveBankDirectory directory,
       SecurityEventLog events,
+      BankDirectoryNotices notices,
       Clock clock) {
     if (!Origins.sameOrigin(pageUrl, origin)
         || pageUrl.getRawPath() == null
@@ -125,6 +133,7 @@ public class BankDirectoryUpdate {
     this.versions = versions;
     this.directory = directory;
     this.events = events;
+    this.notices = notices;
     this.clock = clock;
   }
 
@@ -227,7 +236,23 @@ public class BankDirectoryUpdate {
         candidate.validFrom(),
         candidate.validUntil(),
         candidate.banks().size());
+    notifyChanges(candidate, newest);
     return true;
+  }
+
+  /**
+   * Adds a notice if the stored version changes known bank codes (FR-017, R-20); a failure there
+   * never undoes the update.
+   *
+   * @param candidate the stored version
+   * @param newest the newest version known before
+   */
+  private void notifyChanges(DirectoryVersion candidate, DirectoryVersion newest) {
+    try {
+      notices.changed(candidate, DirectoryChanges.between(newest.banks(), candidate.banks()));
+    } catch (RuntimeException e) {
+      LOG.error("Notice about the changed bank directory not stored");
+    }
   }
 
   /**
@@ -245,6 +270,11 @@ public class BankDirectoryUpdate {
                   SecurityEvent.DETAIL_ACTOR, SYSTEM, SecurityEvent.DETAIL_REASON, reason.name())));
     } catch (RuntimeException e) {
       LOG.error("Refusal of the bank directory download not recorded");
+    }
+    try {
+      notices.rejected(reason.name());
+    } catch (RuntimeException e) {
+      LOG.error("Notice about the refused bank directory not stored");
     }
   }
 

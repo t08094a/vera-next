@@ -241,6 +241,15 @@ werden genutzt).
 | `TOO_LARGE`, `INVALID_FILE` | Datei zu groß oder Satzaufbau verletzt | Entwicklung informieren; ggf. Formatänderung der Bundesbank |
 | `TOO_FEW_BANKS`, `TOO_MANY_REMOVED`, `UNUSUAL_VALIDITY_START`, `UNUSUAL_VALIDITY_LENGTH`, `OLDER_THAN_IN_USE` | Fassung unplausibel | Fassung auf der Bundesbank-Seite prüfen; bei Verdacht auf Manipulation als Sicherheitsvorfall behandeln (R-20) |
 
+**Hinweis an die Administratoren (R-20)**: Jede Ablehnung außer `UNREACHABLE` und jede übernommene
+Fassung, die Bankname, Ort oder BIC einer bekannten Bankleitzahl ändert, erscheint in der
+Verwaltung als Hinweis, bis jeder Administrator ihn bestätigt (Sammlungen
+`bank_directory_notices`, 100 Tage, und `bank_directory_reviews`). Melden Administratoren eine
+Änderung als falsch: Werte mit der Bankleitzahlendatei auf der Bundesbank-Seite vergleichen; bei
+Abweichung `VERA_BANK_DIRECTORY_DOWNLOAD=false` setzen, die heruntergeladene Fassung aus
+`bank_directory_versions` entfernen (Administrator der Datenbank) und als Sicherheitsvorfall
+behandeln.
+
 ### Ausgelieferte Fassung je Release
 
 `backend/src/main/resources/banking/blz.txt` ist die Textdatei der Bundesbank, **unverändert**

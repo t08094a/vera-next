@@ -178,5 +178,6 @@ Neues Modul `banking` (nutzt `shared`, `audit`); `mandate` nutzt zusätzlich `ba
 `banking` veröffentlicht `IbanRules`, `IbanViolation`, `BankDirectory` und `Bank`; `mandate`
 prüft die IBAN damit und nennt die Bank im Antwortfeld `bank`. Neue Ereignistypen
 `BANK_DIRECTORY_UPDATED`, `BANK_DIRECTORY_REJECTED` in `audit`. `GET /api/bank-directory` nur
-für Vertrauenspersonen. Einzelheiten:
+für Vertrauenspersonen; `/api/admin/bank-directory/notices/**` (Hinweis zu R-20) nur für
+Administratoren. Einzelheiten:
 [007 contracts/modules.md](../../007-iban-pruefung/contracts/modules.md).

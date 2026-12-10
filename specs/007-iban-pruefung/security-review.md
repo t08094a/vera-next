@@ -20,7 +20,7 @@ Bundesbank (abgerufen am 2026-12-09) wurden gegen Parser und Seitenleser geprüf
 | T-B2 | Bankleitzahl in URL oder Zugriffsprotokoll | kein Endpunkt mit Bankleitzahl; `lookupBank` rein lokal | E2E `us28` (keine Anfrage enthält IBAN oder Bankleitzahl), `BankDirectoryEndpointIT` | erfüllt |
 | T-B3 | Umgehung der Prüfung | `MandateInputValidator` prüft jede Speicherung mit `IbanRules.sepa()` | `MandateIbanIT` (422 je Code über die Schnittstelle), E2E `us27` (manipulierte Anfrage) | erfüllt |
 | T-B4 | Formular und Server weichen ab | eine Tabelle, erzeugte Frontend-Regeln, `check:iban` in `npm run check` (CI), gemeinsame Fälle | `ibanRules.test.ts` liest `cases.json` des Backends | erfüllt |
-| T-B5 | Manipulierte oder fehlerhafte Datei | nur Ursprung `https://www.bundesbank.de` (Seite und Datei), Pfad `/resource/blob/…/blz-*-txt-data.txt`; feste Satzlänge, Merkmal, Positivliste der Zeichen; Plausibilität; ganze Datei verworfen bei einem Fehler; Ereignis mit Grund; Anzeige nur als Text | `BankDirectoryParserTest`, `PlausibilityTest`, `BankDirectoryUpdateTest`, `ShippedBankDirectoryTest` | erfüllt; R-20 vorgelegt |
+| T-B5 | Manipulierte oder fehlerhafte Datei | nur Ursprung `https://www.bundesbank.de` (Seite und Datei), Pfad `/resource/blob/…/blz-*-txt-data.txt`; feste Satzlänge, Merkmal, Positivliste der Zeichen; Plausibilität; ganze Datei verworfen bei einem Fehler; Ereignis mit Grund; Anzeige nur als Text | `BankDirectoryParserTest`, `PlausibilityTest`, `BankDirectoryUpdateTest`, `ShippedBankDirectoryTest`; Hinweis an Administratoren (FR-017): `DirectoryChangesTest`, `BankDirectoryNoticeIT`, `BankDirectoryNotice.test.tsx` | erfüllt; R-20 abgemildert |
 | T-B6 | XSS über Bankname oder Ort | Positivliste ohne `<`, `>`, `"`, `;`, `=`, `\`, Steuerzeichen; React gibt Text aus; gespeicherte Fassungen werden beim Lesen erneut geprüft | `BankDirectoryParserTest.rejectsBadName`, `BankDirectoryVersionsIT.keepsTwoAndSkipsDamaged`, `BankInfo.test.tsx` | erfüllt |
 | T-B7 | Unberechtigte lesen das Verzeichnis | `/api/**` verlangt in der Filterkette die Rolle Vertrauensperson mit beiden Faktoren | `AuthorizationMatrixIT` (`getBankDirectory`) | erfüllt |
 | T-B8 | Veraltetes Verzeichnis | täglicher Abruf, Wechsel ab erstem Gültigkeitstag ohne Neustart, Warnung `BANK_DIRECTORY_EXPIRED` | `BankDirectoryActivationTest.switchesOnFirstDay`, `BankDirectoryExpiryTest` | erfüllt |
@@ -45,6 +45,8 @@ Bundesbank (abgerufen am 2026-12-09) wurden gegen Parser und Seitenleser geprüf
 
 ## Offene Punkte
 
-- R-20 (nicht signierte Datei) ist in `docs/risk-acceptance.md` vorgelegt; Annahme durch den
-  Verantwortlichen steht aus.
+- R-20 (nicht signierte Datei): abgemildert (Jochen, 2026-12-10) durch den Hinweis an alle
+  Administratoren bei geänderten Angaben bekannter Bankleitzahlen und bei Ablehnungen (FR-017).
+  Rest: eine gefälschte Fassung, die nur neue Bankleitzahlen enthält, löst keinen Hinweis aus; der
+  Hinweis erreicht Administratoren erst beim nächsten Besuch der Verwaltung.
 - Die ausgelieferte Datei muss mit jedem Release ersetzt werden (maintenance.md).

@@ -251,6 +251,8 @@ nennen (z. B. „Geschäftsstelle“), keine private Adresse einer Person.
 | Daten | Dauer | Grundlage |
 |-------|-------|-----------|
 | Heruntergeladene Fassungen des Bankleitzahlenverzeichnisses `bank_directory_versions` (öffentliche Daten der Bundesbank, keine personenbezogenen Daten) | aktuelle und vorige Fassung; ältere entfernt der Abruf | 007 FR-015, data-model.md |
+| Hinweise zum Verzeichnis `bank_directory_notices` (geänderte Einträge mit altem und neuem Wert oder Grund der Ablehnung; keine personenbezogenen Daten) | 100 Tage (TTL-Index auf `expiresAt`) | 007 FR-017, R-20 |
+| Bestätigte Hinweise je Administrator `bank_directory_reviews` (Konto-ID, Zeitpunkt des neuesten bestätigten Hinweises) | solange die Instanz besteht; wenige Bytes je Administrator | R-20, wie `organisation_reviews` |
 | Sicherheitsereignisse `BANK_DIRECTORY_UPDATED`, `BANK_DIRECTORY_REJECTED` (Anzahl, Gültigkeit, Prüfsumme oder Grund; keine Inhalte) | 731 Tage wie alle Sicherheitsereignisse | 007 FR-015 |
 
 Bankname, Ort und BIC zur IBAN werden nicht gespeichert, sondern bei jeder Antwort ermittelt

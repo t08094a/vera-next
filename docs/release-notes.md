@@ -10,7 +10,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 ### Vor dem Einspielen
 
 - Datenbankrolle `veraApp` neu einspielen (`deploy/mongodb/app-role.js`): Rechte `find`, `insert`,
-  `remove` auf die neue Sammlung `bank_directory_versions`.
+  `remove` auf die neue Sammlung `bank_directory_versions`; `find`, `insert`, `update` auf die
+  neuen Sammlungen `bank_directory_notices` und `bank_directory_reviews` (Hinweis zu R-20).
 - **Netzwerkfreigabe**: ausgehend HTTPS zu `www.bundesbank.de:443`. VERA lädt damit täglich um
   05:30 Uhr neue Fassungen des Bankleitzahlenverzeichnisses. Ohne Freigabe arbeitet VERA mit der
   ausgelieferten Fassung weiter und meldet jeden Fehlschlag als Sicherheitsereignis
@@ -40,7 +41,11 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 ### Restrisiko
 
-- R-20 (nicht signierte Bundesbank-Datei) ist vorgelegt (docs/risk-acceptance.md).
+- R-20 (nicht signierte Bundesbank-Datei) ist abgemildert (Entscheidung Jochen 2026-12-10):
+  Ändert eine neue Fassung Bankname, Ort oder BIC einer bekannten Bankleitzahl, oder lehnt VERA
+  eine Fassung ab (außer bei fehlender Erreichbarkeit), sehen alle Administratoren in der
+  Verwaltung einen Hinweis mit den Änderungen oder dem Grund, bis sie ihn bestätigen. Neue
+  Endpunkte `GET /api/admin/bank-directory/notices` und `POST …/notices/review` (OpenAPI 1.9.0).
 
 ## Feature 006 – Organisation
 

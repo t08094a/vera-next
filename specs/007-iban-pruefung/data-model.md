@@ -79,6 +79,37 @@ Rechte der Rolle `veraApp` (`deploy/mongodb/app-role.js`): `find`, `insert`, `re
 **Fassung in Gebrauch**: die mit dem spätesten `validFrom ≤ heute` aus ausgelieferter Fassung und
 Sammlung, bei Gleichstand die heruntergeladene.
 
+## Sammlung `bank_directory_notices` (neu, R-20, FR-017)
+
+Ein Dokument je Hinweis an die Administratoren.
+
+| Feld | Typ | Regel |
+|------|-----|-------|
+| `_id` | ObjectId | vom Server vergeben |
+| `kind` | Zeichenkette | `CHANGED` (übernommene Fassung ändert bekannte Einträge) oder `REJECTED` |
+| `createdAt` | Zeitpunkt | Entstehung; bestimmt, ob ein Administrator den Hinweis schon bestätigt hat |
+| `lastOccurredAt` | Zeitpunkt | letzte Wiederholung derselben Ablehnung |
+| `occurrences` | Zahl | ≥ 1; Wiederholungen derselben Ablehnung zählen hoch statt eines neuen Hinweises |
+| `reason` | Zeichenkette | nur bei `REJECTED`: Wert aus `RejectionReason` außer `UNREACHABLE` |
+| `validFrom`, `validUntil` | Datum (ISO) | nur bei `CHANGED`: Gültigkeit der neuen Fassung |
+| `changedCount` | Zahl | nur bei `CHANGED`: Zahl der geänderten Felder bekannter Bankleitzahlen, ≥ 1 |
+| `changes` | Liste von `{ bankCode, field, before, after }` | nur bei `CHANGED`: höchstens 20, nach Bankleitzahl sortiert; `field` ∈ `NAME`, `PLACE`, `BIC`; `before`/`after` nach den Feldregeln des Bankeintrags, BIC auch leer |
+| `expiresAt` | Zeitpunkt | `createdAt` + 100 Tage, TTL-Index |
+
+Index auf `createdAt`. Keine personenbezogenen Daten (öffentliche Angaben der Bundesbank).
+Rechte der Rolle `veraApp`: `find`, `insert`, `update`; kein `remove` (Ablauf nur per TTL).
+
+## Sammlung `bank_directory_reviews` (neu, R-20)
+
+| Feld | Typ | Regel |
+|------|-----|-------|
+| `_id` | Zeichenkette | Konto-ID des Administrators |
+| `confirmedUpTo` | Zeitpunkt | `createdAt` des neuesten bestätigten Hinweises; nur per `$max` erhöht |
+| `confirmedAt` | Zeitpunkt | Zeitpunkt der letzten Bestätigung |
+
+Offen für einen Administrator sind alle Hinweise mit `createdAt > confirmedUpTo` (ohne Dokument:
+alle noch vorhandenen). Rechte wie `organisation_reviews`: `find`, `insert`, `update`.
+
 ## Sicherheitsereignisse (Modul `audit`, neu)
 
 | Typ | Angaben | Anlass |

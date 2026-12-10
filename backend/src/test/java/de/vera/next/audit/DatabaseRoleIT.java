@@ -189,6 +189,28 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> reviews.deleteOne(new Document("_id", "admin-1")));
   }
 
+  /** 007 R-20: notices are inserted and counted up, never removed; confirmations kept. */
+  @Test
+  @DisplayName("007 R-20: Hinweise anlegen und hochzählen ja, entfernen nein")
+  void applicationOnBankDirectoryNotices() {
+    MongoCollection<Document> notices = database.getCollection("bank_directory_notices");
+    notices.insertOne(new Document("_id", "n-1").append("occurrences", 1));
+    notices.updateOne(
+        new Document("_id", "n-1"), new Document("$inc", new Document("occurrences", 1)));
+    assertThat(notices.find(new Document("_id", "n-1")).first().getInteger("occurrences"))
+        .isEqualTo(2);
+    assertUnauthorized(() -> notices.deleteOne(new Document("_id", "n-1")));
+
+    MongoCollection<Document> reviews = database.getCollection("bank_directory_reviews");
+    reviews.updateOne(
+        new Document("_id", "admin-1"),
+        new Document(
+            "$max", new Document("confirmedUpTo", java.util.Date.from(java.time.Instant.EPOCH))),
+        new com.mongodb.client.model.UpdateOptions().upsert(true));
+    assertThat(reviews.countDocuments()).isEqualTo(1);
+    assertUnauthorized(() -> reviews.deleteOne(new Document("_id", "admin-1")));
+  }
+
   /** 007: versions of the bank directory are inserted and removed, never changed (research R4). */
   @Test
   @DisplayName("007: Bankverzeichnis-Fassungen anlegen und entfernen ja, ändern nein")

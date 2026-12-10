@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.8.0
+  version: 1.9.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1200,6 +1200,38 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/admin/bank-directory/notices:
+    get:
+      tags: [banking]
+      operationId: getBankDirectoryNotices
+      summary: Offene Hinweise zum Bankleitzahlenverzeichnis für den Administrator (007 FR-017, R-20)
+      description: |
+        Hinweise, die dieser Administrator noch nicht bestätigt hat, neueste zuerst, höchstens 10.
+        Ohne Abruf von der Bundesbank (VERA_BANK_DIRECTORY_DOWNLOAD=false) immer leer.
+      responses:
+        "200":
+          description: offene Hinweise
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankDirectoryNotices" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/bank-directory/notices/review:
+    post:
+      tags: [banking]
+      operationId: reviewBankDirectoryNotices
+      summary: Hinweise zum Bankleitzahlenverzeichnis bis einschließlich eines Hinweises bestätigen (R-20)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankDirectoryNoticeReview" }
+      responses:
+        "204": { description: Bestätigt; dieser und ältere Hinweise entfallen für diesen Administrator }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+
   /api/admin/organisation:
     get:
       tags: [organisation]
@@ -1872,6 +1904,58 @@ components:
           description: Schlüssel ist die Bankleitzahl (8 Ziffern)
           propertyNames: { pattern: "^[0-9]{8}$" }
           additionalProperties: { $ref: "#/components/schemas/Bank" }
+
+    BankDirectoryNotices:
+      type: object
+      additionalProperties: false
+      required: [notices]
+      properties:
+        notices:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/BankDirectoryNotice" }
+
+    BankDirectoryNotice:
+      description: Hinweis auf eine auffällige Änderung des Verzeichnisses (007 FR-017, R-20)
+      type: object
+      additionalProperties: false
+      required: [id, kind, createdAt, lastOccurredAt, occurrences, reason, validFrom, validUntil, changedCount, changes]
+      properties:
+        id: { type: string, pattern: "^[0-9a-f]{24}$" }
+        kind: { type: string, enum: [CHANGED, REJECTED] }
+        createdAt: { type: string, format: date-time }
+        lastOccurredAt: { type: string, format: date-time }
+        occurrences: { type: integer, minimum: 1 }
+        reason:
+          description: nur bei REJECTED
+          type: [string, "null"]
+          enum: [PAGE_CHANGED, TOO_LARGE, INVALID_FILE, TOO_FEW_BANKS, TOO_MANY_REMOVED, UNUSUAL_VALIDITY_START, UNUSUAL_VALIDITY_LENGTH, OLDER_THAN_IN_USE, null]
+        validFrom: { type: [string, "null"], format: date, description: nur bei CHANGED }
+        validUntil: { type: [string, "null"], format: date, description: nur bei CHANGED }
+        changedCount: { type: [integer, "null"], minimum: 1, description: nur bei CHANGED }
+        changes:
+          description: bei CHANGED die ersten 20 Änderungen nach Bankleitzahl, sonst leer
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/BankDirectoryChange" }
+
+    BankDirectoryChange:
+      type: object
+      additionalProperties: false
+      required: [bankCode, field, before, after]
+      properties:
+        bankCode: { type: string, pattern: "^[0-9]{8}$" }
+        field: { type: string, enum: [NAME, PLACE, BIC] }
+        before: { type: string, maxLength: 35 }
+        after: { type: string, maxLength: 35 }
+
+    BankDirectoryNoticeReview:
+      description: Bestätigung bis einschließlich dieses Hinweises
+      type: object
+      additionalProperties: false
+      required: [upTo]
+      properties:
+        upTo: { type: string, pattern: "^[0-9a-f]{24}$" }
 
     MandateSummary:
       type: object
