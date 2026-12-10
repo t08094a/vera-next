@@ -66,6 +66,7 @@ const HISTORY_FIELDS: Readonly<
   ACCESS_CONTACT_LABEL: 'Kontakt: Bezeichnung',
   ACCESS_CONTACT_EMAIL: 'Kontakt: E-Mail',
   ACCESS_CONTACT_PHONE: 'Kontakt: Telefon',
+  VAT_RATES: 'Umsatzsteuersätze',
 };
 
 /** Messages of this page that replace the general ones. */

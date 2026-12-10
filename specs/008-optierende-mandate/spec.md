@@ -55,6 +55,10 @@ PDF), Hinweis auf die Situation. Die Umrechnung bezieht sich nicht auf häuslich
   (19 % allgemein, vorausgewählt; 7 % ermäßigt) mit Erläuterung, wann welcher gilt; der gewählte
   Satz gilt für alle Summen außer Häuslichem Inventar (FR-005). Verworfen: Satz je Summe fest
   vorgegeben (Vorschlag 7 %/19 %).
+- Q: Sollen Administratoren die möglichen Steuersätze verwalten können? → A (Jochen,
+  2026-12-10): „Ja, Admin pflegt die Sätze.“ Umsetzung: Verwaltungsseite „Umsatzsteuersätze“
+  (FR-012, FR-013); ausgeliefert wird mit den Sätzen des geltenden Rechts (19 % vorausgewählt,
+  7 %). Eine Gesetzesänderung braucht damit keine neue Version.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -195,8 +199,10 @@ Desktop-Browser und einem Mobiltelefon prüfen (nur das Blatt, keine Navigation,
   umgerechneter Betrag; Häusliches Inventar unverändert mit Begründung; Gesamtsumme vorher und
   nachher.
 - **FR-005**: Umgerechnet wird je Summe: Betrag ÷ (1 + Satz), kaufmännisch gerundet auf Cent,
-  ohne Gleitkommarechnung. Die Vorschau MUSS die Umsatzsteuersätze des geltenden Rechts zur
-  Auswahl anbieten und erläutern, wann welcher gilt (Stand 2026-12-10: 19 % allgemeiner Satz,
+  ohne Gleitkommarechnung. Die Vorschau MUSS die von Administratoren gepflegten Sätze (FR-012)
+  zur Auswahl anbieten, mit Bezeichnung und Erläuterung, wann welcher gilt; der als
+  vorausgewählt markierte ist gewählt. Ausgeliefert wird mit den Sätzen des geltenden Rechts
+  (Stand 2026-12-10: 19 % allgemeiner Satz,
   § 12 Abs. 1 UStG, vorausgewählt; 7 % ermäßigter Satz, § 12 Abs. 2 Nr. 1 UStG mit Anlage 2,
   z. B. Getreide, Kartoffeln, Gemüse, Futterpflanzen, Stroh, Nutztiere ohne Pferde). Der gewählte
   Satz gilt für alle Summen außer Häuslichem Inventar.
@@ -213,10 +219,24 @@ Desktop-Browser und einem Mobiltelefon prüfen (nur das Blatt, keine Navigation,
 - **FR-011**: Wechselt „Optierend“ bei der Bearbeitung von „Ja“ auf einen anderen Wert, MUSS ein
   Hinweis erscheinen, dass die Summen außer Häuslichem Inventar wieder mit Umsatzsteuer
   anzusetzen sind; eine Umrechnung findet nicht statt.
+- **FR-012**: Administratoren MÜSSEN unter „Verwaltung → Umsatzsteuersätze“ die Liste der Sätze
+  pflegen können: 1 bis 6 Sätze, je Satz Prozent (0,1 bis 99,9, höchstens eine
+  Nachkommastelle, jeder Satz einmal), Bezeichnung (3 bis 100 Zeichen), freiwillige Erläuterung
+  (bis 300 Zeichen), genau einer vorausgewählt. Solange niemand die Liste geändert hat, gelten
+  die ausgelieferten Sätze nach FR-005. Alle angemeldeten Vertrauenspersonen dürfen die Liste
+  lesen; nur Administratoren ändern sie.
+- **FR-013**: Eine Änderung der Sätze MUSS eine erneute Anmeldung (höchstens 5 Minuten alt)
+  verlangen, die zuvor gelesene Version mitsenden (sonst „inzwischen geändert“ und Neuladen),
+  im Änderungsverlauf der Organisation mit altem und neuem Stand erscheinen und als
+  Sicherheitsereignis protokolliert werden. Ungültige Angaben werden je Feld abgewiesen, nie
+  still korrigiert. Bereits gespeicherte Mandate ändern sich durch eine Änderung der Sätze nicht.
 
 ### Key Entities
 
 - **Mandat** (bestehend, 001): unverändert; `vatDeductible` = „Optierend“.
+- **Umsatzsteuersätze** (neu, Dokument `vat_rates` in der Sammlung `organisation`): Liste aus
+  Satz, Bezeichnung, Erläuterung, vorausgewählt; Version, letzte Änderung mit Zeitpunkt und
+  Person. Verlauf in `organisation_history` (Feld `VAT_RATES`).
 - **Umrechnungsvorschau** (nur im Browser, nicht gespeichert): gewählter Satz; je Summe bisheriger Betrag, Satz,
   umgerechneter Betrag; Gesamtsummen; Zeitpunkt; Stand „Vorschau“.
 
@@ -230,8 +250,11 @@ Desktop-Browser und einem Mobiltelefon prüfen (nur das Blatt, keine Navigation,
   ohne selbst zu rechnen.
 - **SC-003**: Das Druckbild passt auf eine Seite A4 und enthält keine Angaben außer den in
   FR-009 genannten.
-- **SC-004**: Beim Öffnen, Umrechnen und Drucken gehen keine Anfragen an Hosts außerhalb von VERA
-  und keine zusätzlichen Anfragen an den Server (Ende-zu-Ende-Prüfung).
+- **SC-004**: Beim Öffnen, Umrechnen und Drucken gehen keine Anfragen an Hosts außerhalb von VERA;
+  an den Server geht außer dem einmaligen Laden der Sätze beim Öffnen der Vorschau keine
+  zusätzliche Anfrage (Ende-zu-Ende-Prüfung).
+- **SC-005**: Ein Administrator ändert die Sätze ohne neue Version von VERA; die nächste
+  geöffnete Vorschau zeigt den neuen Stand.
 
 ## Assumptions
 
@@ -249,3 +272,5 @@ Desktop-Browser und einem Mobiltelefon prüfen (nur das Blatt, keine Navigation,
 - Prüfung beim Finanzamt, ob das Mitglied wirklich optiert hat.
 - Beitragsberechnung.
 - Speichern des Druckblatts in VERA.
+- Sätze mit Gültigkeitsdatum („ab 1. Januar“); die Liste gilt ab dem Speichern.
+- Neuberechnung gespeicherter Mandate nach einer Änderung der Sätze.

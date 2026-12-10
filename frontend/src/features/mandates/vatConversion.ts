@@ -6,43 +6,17 @@
  * without VAT. Each amount is divided by (1 + rate) in whole cents with `BigInt` and rounded
  * half up to the cent; floating point is never used (contracts/ui.md 001: Formulare).
  * Household contents are private and never converted. One rate applies to all other sums; the
- * user chooses it from the rates of the current law.
+ * user chooses it from the rates the administrators keep (008 FR-012), at most one decimal.
  */
 import { parseAmount } from '../../shared/format/amount';
+import type { components } from '../../shared/api/schema';
 import { SUM_FIELDS, type SumField } from './mandateFormValues';
 
-/** A VAT rate the user can choose, with the note shown to explain it. */
-export interface VatRateChoice {
-  /** Rate in percent. */
-  readonly rate: number;
-  /** Name and legal basis. */
-  readonly label: string;
-  /** When the rate applies. */
-  readonly note: string;
-}
+/** A VAT rate the administrators offer, from `GET /api/organisation/vat-rates` (008 FR-012). */
+export type VatRate = components['schemas']['VatRate'];
 
-/**
- * The VAT rates of the current law, the first is the default (decision of the product owner
- * 2026-12-10: rate after current law, today 19 %, user informed about the possible rates and
- * chooses; research R4). A change of the law is a change of this list.
- */
-export const VAT_RATE_CHOICES: readonly VatRateChoice[] = [
-  {
-    rate: 19,
-    label: '19 % – allgemeiner Steuersatz (§ 12 Abs. 1 UStG)',
-    note: 'Regelfall: Gebäudeteile, Maschinen, Geräte, Vorräte, Leistungen wie Aufräumung.',
-  },
-  {
-    rate: 7,
-    label: '7 % – ermäßigter Steuersatz (§ 12 Abs. 2 Nr. 1 UStG, Anlage 2)',
-    note:
-      'Nur für bestimmte Gegenstände, z. B. Getreide, Kartoffeln, Gemüse, Futterpflanzen, ' +
-      'Stroh, Hausrinder, Hausschweine, Hausschafe, Hausziegen, Hausgeflügel; nicht für Pferde.',
-  },
-];
-
-/** The rate preselected in the preview. */
-export const DEFAULT_VAT_RATE = 19;
+/** A rate in percent as the API carries it: 0.1 to 99.9, at most one decimal. */
+const RATE_FORMAT = /^(\d{1,2})(?:\.(\d))?$/;
 
 /** Sums that are never converted: household contents are private (008 FR-006). */
 const NEVER_CONVERTED: ReadonlySet<SumField> = new Set<SumField>(['householdContents']);
@@ -51,8 +25,8 @@ const NEVER_CONVERTED: ReadonlySet<SumField> = new Set<SumField>(['householdCont
 export interface ConvertedSum {
   readonly field: SumField;
   readonly before: string | undefined;
-  /** Rate in percent, or `null` if the sum is not converted. */
-  readonly rate: number | null;
+  /** Rate in percent as the API carries it, or `null` if the sum is not converted. */
+  readonly rate: string | null;
   readonly after: string | undefined;
 }
 
@@ -66,31 +40,57 @@ const CENTS = 100n;
  * Takes the VAT out of an amount.
  *
  * @param gross amount with VAT in API format, for example `"119000.00"`
- * @param ratePercent the VAT rate in percent
+ * @param rate the VAT rate in percent as the API carries it, for example `"19"` or `"5.5"`
  * @returns the amount without VAT in API format with two decimals, rounded half up to the cent
- * @throws {RangeError} if the amount is not in API format
+ * @throws {RangeError} if the amount or the rate is not in API format
  */
-export function netAmount(gross: string, ratePercent: number): string {
-  // net cents = gross cents * 100 / (100 + rate), rounded half up by adding half the divisor.
-  const divisor = BigInt(100 + ratePercent);
-  const scaled = toCents(gross) * CENTS * 2n;
+export function netAmount(gross: string, rate: string): string {
+  // net cents = gross cents * 1000 / (1000 + rate in tenths of a percent), rounded half up by
+  // adding half the divisor.
+  const divisor = 1000n + toTenths(rate);
+  const scaled = toCents(gross) * 1000n * 2n;
   return fromCents((scaled + divisor) / (divisor * 2n));
+}
+
+/**
+ * Shows a rate in German format.
+ *
+ * @param rate the rate as the API carries it, for example `"5.5"`
+ * @returns for example `"5,5 %"`
+ */
+export function formatRate(rate: string): string {
+  return `${rate.replace('.', ',')} %`;
+}
+
+/**
+ * Reads a rate in tenths of a percent.
+ *
+ * @param rate the rate, for example `"19"` or `"5.5"`
+ * @returns for example `190n` or `55n`
+ * @throws {RangeError} if the rate is not in API format
+ */
+function toTenths(rate: string): bigint {
+  const match = RATE_FORMAT.exec(rate);
+  if (match === null) {
+    throw new RangeError('Not a rate of the API');
+  }
+  return BigInt(match[1] ?? '0') * 10n + BigInt(match[2] ?? '0');
 }
 
 /**
  * Converts the sums of the form.
  *
  * @param sums the sums as typed in the form (German format)
- * @param ratePercent the chosen VAT rate in percent
+ * @param chosenRate the chosen VAT rate as the API carries it
  * @returns one row per sum in contract order
  */
 export function convertSums(
   sums: Readonly<Record<SumField, string>>,
-  ratePercent: number,
+  chosenRate: string,
 ): readonly ConvertedSum[] {
   return SUM_FIELDS.map((field) => {
     const parsed = parseAmount(sums[field]);
-    const rate = NEVER_CONVERTED.has(field) ? null : ratePercent;
+    const rate = NEVER_CONVERTED.has(field) ? null : chosenRate;
     if (!parsed.ok) {
       return { field, before: undefined, rate, after: undefined };
     }

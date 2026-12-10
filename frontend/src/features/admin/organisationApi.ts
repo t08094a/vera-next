@@ -64,3 +64,29 @@ export function getOrganisationHistory(): Promise<OrganisationHistoryEntry[]> {
 export async function confirmOrganisationReview(version: number): Promise<void> {
   await apiRequest('POST', '/api/admin/organisation/review', { version });
 }
+
+/** VAT rates with version and last change for administrators (AdminVatRates, 008 FR-012). */
+export type AdminVatRates = components['schemas']['AdminVatRates'];
+
+/** Body of a change of the VAT rates with the version read before (VatRatesChange). */
+export type VatRatesChange = components['schemas']['VatRatesChange'];
+
+/**
+ * Loads the VAT rates for the conversion preview with version and last change.
+ *
+ * @returns the rates; version 0 means the legal defaults were never changed
+ */
+export function getAdminVatRates(): Promise<AdminVatRates> {
+  return apiRequest<AdminVatRates>('GET', '/api/admin/organisation/vat-rates');
+}
+
+/**
+ * Changes the VAT rates (008 FR-012, FR-013); needs a renewed login and fails with
+ * `STALE_VERSION` if someone changed them in the meantime.
+ *
+ * @param change the rates with the version read before
+ * @returns the changed rates
+ */
+export function changeVatRates(change: VatRatesChange): Promise<AdminVatRates> {
+  return apiRequest<AdminVatRates>('PUT', '/api/admin/organisation/vat-rates', change);
+}

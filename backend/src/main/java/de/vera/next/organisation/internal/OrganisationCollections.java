@@ -12,6 +12,12 @@ public final class OrganisationCollections {
   /** Fixed ID of the organisation document; enforces at most one organisation (FR-001). */
   public static final String ID = "organisation";
 
+  /**
+   * Fixed ID of the document with the VAT rates in the collection {@link #ORGANISATION} (008
+   * research R9); kept there so that the database role needs no new collection.
+   */
+  public static final String VAT_RATES_ID = "vat_rates";
+
   /** Which version of the organisation each administrator has reviewed (plan R-19). */
   public static final String REVIEWS = "organisation_reviews";
 

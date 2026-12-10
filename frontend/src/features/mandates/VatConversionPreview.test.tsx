@@ -2,12 +2,12 @@
  * Tests of the explanation of "Optierend" and of the conversion preview in the edit form
  * (008 US1 to US3; FR-002 to FR-011; plan.md T-O3, T-O5, T-O6).
  */
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
-import { stubServer } from '../../test/session';
+import { stubServer, type StubAnswer } from '../../test/session';
 import { MandateCreatePage } from './MandateCreatePage';
 import { MandateEditPage } from './MandateEditPage';
 import type { Mandate } from './mandateFormValues';
@@ -48,16 +48,37 @@ function farm(vatDeductible: boolean | null, name = 'Hof Mustermann'): Mandate {
   };
 }
 
+/** The rates the administrators offer (here the legal defaults with notes). */
+const RATES: StubAnswer = {
+  status: 200,
+  body: {
+    rates: [
+      { rate: '19', label: 'Allgemeiner Steuersatz (§ 12 Abs. 1 UStG)', preselected: true },
+      {
+        rate: '7',
+        label: 'Ermäßigter Steuersatz (§ 12 Abs. 2 UStG)',
+        note: 'Nur für Gegenstände nach Anlage 2 UStG, zum Beispiel bestimmte Tiere.',
+        preselected: false,
+      },
+    ],
+  },
+};
+
 /**
  * Renders the edit page for a stored mandate.
  *
  * @param mandate the stored mandate
+ * @param rates the answer to the request of the VAT rates
  * @returns the recorded requests
  */
-async function renderEdit(mandate: Mandate): Promise<ReturnType<typeof stubServer>> {
+async function renderEdit(
+  mandate: Mandate,
+  rates: StubAnswer = RATES,
+): Promise<ReturnType<typeof stubServer>> {
   const requests = stubServer({
     [`GET ${PATH}`]: { status: 200, body: mandate },
     [`PUT ${PATH}`]: { status: 200, body: mandate },
+    'GET /api/organisation/vat-rates': rates,
   });
   const router = createMemoryRouter(
     [
@@ -88,6 +109,14 @@ function field(label: string): HTMLElement {
  */
 async function chooseVat(option: 'Ja' | 'Nein' | 'keine Angabe'): Promise<void> {
   await userEvent.selectOptions(field('Optierend'), option);
+}
+
+/**
+ * Chooses „Ja“ on the edit page and waits until the rates are loaded and the preview is shown.
+ */
+async function chooseYesWithPreview(): Promise<void> {
+  await chooseVat('Ja');
+  await screen.findByRole('radio', { name: /^19 %/ });
 }
 
 /**
@@ -153,7 +182,7 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
     expect(sheet()).toBeNull();
 
-    await chooseVat('Ja');
+    await chooseYesWithPreview();
 
     const rows = within(preview()).getAllByRole('row');
     const deadStock = rows.find((row) => row.textContent.startsWith('Totes Inventar1'));
@@ -170,8 +199,8 @@ describe('Vorschau beim Wechsel auf optierend', () => {
 
   it('informiert über 7 % und rechnet nach Auswahl damit', async () => {
     await renderEdit(farm(false));
-    await chooseVat('Ja');
-    expect(within(preview()).getByText(/Getreide, Kartoffeln/)).toBeVisible();
+    await chooseYesWithPreview();
+    expect(within(preview()).getByText(/bestimmte Tiere/)).toBeVisible();
     await userEvent.click(within(preview()).getByRole('radio', { name: /^7 %/ }));
     const harvest = within(preview())
       .getAllByRole('row')
@@ -181,7 +210,7 @@ describe('Vorschau beim Wechsel auf optierend', () => {
 
   it('übernimmt die Beträge, macht es rückgängig und rechnet nie doppelt', async () => {
     const requests = await renderEdit(farm(null));
-    await chooseVat('Ja');
+    await chooseYesWithPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Umgerechnete Beträge übernehmen' }));
     expect(field('Totes Inventar')).toHaveValue('100.000,00');
     expect(field('Häusliches Inventar')).toHaveValue('50.000,00');
@@ -210,7 +239,7 @@ describe('Vorschau beim Wechsel auf optierend', () => {
 
   it('speichert ohne Übernahme die Beträge des Formulars', async () => {
     const requests = await renderEdit(farm(null));
-    await chooseVat('Ja');
+    await chooseYesWithPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
     await waitFor(() => {
       expect(requests.some((r) => r.call === `PUT ${PATH}`)).toBe(true);
@@ -223,7 +252,7 @@ describe('Vorschau beim Wechsel auf optierend', () => {
 
   it('lässt nach Zurückstellen die Rücknahme der Übernahme zu', async () => {
     await renderEdit(farm(null));
-    await chooseVat('Ja');
+    await chooseYesWithPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Umgerechnete Beträge übernehmen' }));
     await chooseVat('keine Angabe');
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
@@ -241,10 +270,35 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
   });
 
+  it('bietet die von Administratoren gepflegten Sätze an und meldet, wenn sie fehlen', async () => {
+    await renderEdit(farm(null), {
+      status: 200,
+      body: {
+        rates: [
+          { rate: '7', label: 'Ermäßigter Steuersatz', preselected: false },
+          { rate: '5.5', label: 'Übergangssatz', note: 'Nur bis Jahresende.', preselected: true },
+        ],
+      },
+    });
+    await chooseVat('Ja');
+    expect(await screen.findByRole('radio', { name: '5,5 %: Übergangssatz' })).toBeChecked();
+    expect(within(preview()).queryByRole('radio', { name: /^19 %/ })).toBeNull();
+    expect(within(preview()).getByText('Nur bis Jahresende.')).toBeVisible();
+    cleanup();
+    vi.unstubAllGlobals();
+
+    await renderEdit(farm(null), { status: 500, body: { status: 500, code: 'INTERNAL' } });
+    await chooseVat('Ja');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die Umsatzsteuersätze konnten nicht geladen werden.',
+    );
+    expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
+  });
+
   it('markiert nicht lesbare Beträge', async () => {
     await renderEdit(farm(null));
     fireEvent.change(field('Totes Inventar'), { target: { value: '12,3,4' } });
-    await chooseVat('Ja');
+    await chooseYesWithPreview();
     expect(within(preview()).getAllByText('nicht umrechenbar').length).toBeGreaterThan(0);
   });
 });
@@ -258,7 +312,7 @@ describe('Druckblatt', () => {
     const print = vi.fn();
     vi.stubGlobal('print', print);
     await renderEdit(farm(null, '<script>alert(1)</script>'));
-    await chooseVat('Ja');
+    await chooseYesWithPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Drucken / als PDF sichern' }));
     expect(print).toHaveBeenCalledOnce();
 

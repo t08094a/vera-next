@@ -11,7 +11,7 @@
 import { createPortal } from 'react-dom';
 import { formatAmount } from '../../shared/format/amount';
 import { SUM_LABELS } from './mandateFormValues';
-import { sumOf, VAT_RATE_CHOICES, type ConvertedSum } from './vatConversion';
+import { formatRate, sumOf, type ConvertedSum, type VatRate } from './vatConversion';
 
 /** Properties of the preview. */
 export interface VatConversionPreviewProps {
@@ -21,14 +21,16 @@ export interface VatConversionPreviewProps {
   readonly policyholderName: string;
   /** Rows computed from the sums before any conversion was applied. */
   readonly rows: readonly ConvertedSum[];
-  /** The chosen VAT rate in percent. */
-  readonly rate: number;
+  /** The rates the administrators offer (008 FR-012). */
+  readonly rates: readonly VatRate[];
+  /** The chosen VAT rate as the API carries it. */
+  readonly rate: string;
   /**
    * Chooses another rate.
    *
-   * @param rate the rate in percent
+   * @param rate the rate as the API carries it
    */
-  readonly onRateChange: (rate: number) => void;
+  readonly onRateChange: (rate: string) => void;
   /** Whether the converted amounts are in the form. */
   readonly applied: boolean;
   /** Day shown on the sheet. */
@@ -72,7 +74,7 @@ export function VatConversionPreview(props: VatConversionPreviewProps): React.JS
           Es gilt der Satz, mit dem die versicherten Sachen wiederbeschafft würden. Meist ist das
           der allgemeine Satz. Häusliches Inventar wird nie umgerechnet.
         </p>
-        {VAT_RATE_CHOICES.map((choice) => (
+        {props.rates.map((choice) => (
           <div key={choice.rate}>
             <label>
               <input
@@ -84,9 +86,9 @@ export function VatConversionPreview(props: VatConversionPreviewProps): React.JS
                   props.onRateChange(choice.rate);
                 }}
               />{' '}
-              {choice.label}
+              {formatRate(choice.rate)}: {choice.label}
             </label>
-            <p className="hint">{choice.note}</p>
+            {choice.note !== undefined && <p className="hint">{choice.note}</p>}
           </div>
         ))}
       </fieldset>
@@ -122,11 +124,11 @@ export function VatConversionPreview(props: VatConversionPreviewProps): React.JS
 /**
  * Note on the rate used.
  *
- * @param rate the rate in percent
+ * @param rate the rate as the API carries it
  * @returns the note
  */
-function rateNote(rate: number): string {
-  return `Herausgerechnet: ${String(rate)} % Umsatzsteuer aus allen Summen außer Häuslichem Inventar, gerundet auf volle Cent.`;
+function rateNote(rate: string): string {
+  return `Herausgerechnet: ${formatRate(rate)} Umsatzsteuer aus allen Summen außer Häuslichem Inventar, gerundet auf volle Cent.`;
 }
 
 /**
@@ -162,7 +164,7 @@ function ConversionTable(props: { readonly rows: readonly ConvertedSum[] }): Rea
           <tr key={row.field}>
             <th scope="row">{SUM_LABELS[row.field]}</th>
             <td>{amountText(row.before)}</td>
-            <td>{row.rate === null ? 'unverändert (privat)' : `${String(row.rate)} %`}</td>
+            <td>{row.rate === null ? 'unverändert (privat)' : formatRate(row.rate)}</td>
             <td>{amountText(row.after)}</td>
           </tr>
         ))}

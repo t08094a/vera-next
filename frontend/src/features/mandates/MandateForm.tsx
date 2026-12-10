@@ -11,6 +11,7 @@
  * a preview offers the sums without VAT (008 FR-002 to FR-011).
  */
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -18,14 +19,15 @@ import {
   type ReactNode,
   type SyntheticEvent,
 } from 'react';
-import type { FieldError } from '../../shared/api/client';
+import { SessionEndedError, type FieldError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { checkIban, formatIbanInput, normalizeIban } from '../../shared/format/iban';
 import { fieldMessage, ibanMessage } from './fieldMessages';
 import { BankInfo } from '../../shared/banking/BankInfo';
 import { lookupBank } from '../../shared/banking/bankDirectoryApi';
 import { useBankDirectory } from '../../shared/banking/useBankDirectory';
-import { convertSums, DEFAULT_VAT_RATE } from './vatConversion';
+import { convertSums, type VatRate } from './vatConversion';
+import { getVatRates } from './vatRatesApi';
 import { VatConversionPreview } from './VatConversionPreview';
 import { VatExplanation } from './VatExplanation';
 import {
@@ -170,22 +172,49 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const [sumsBeforeConversion, setSumsBeforeConversion] = useState<
     MandateFormValues['sums'] | undefined
   >(undefined);
-  const [vatRate, setVatRate] = useState(DEFAULT_VAT_RATE);
+  const [vatRates, setVatRates] = useState<readonly VatRate[] | undefined>(undefined);
+  const [vatRatesFailed, setVatRatesFailed] = useState(false);
+  const [vatRate, setVatRate] = useState<string | undefined>(undefined);
   const storedVat = props.initial?.vatDeductible;
   const optierend = values.vatDeductible === 'true';
   const conversionOffered = props.stored !== undefined && storedVat !== 'true' && optierend;
   const optionRevoked = props.stored !== undefined && storedVat === 'true' && !optierend;
-  const conversionRows = conversionOffered
-    ? convertSums(sumsBeforeConversion ?? values.sums, vatRate)
-    : [];
+  const conversionRows =
+    conversionOffered && vatRate !== undefined
+      ? convertSums(sumsBeforeConversion ?? values.sums, vatRate)
+      : [];
+
+  useEffect(() => {
+    // The rates are loaded once, when the preview is needed (008 FR-012).
+    if (!conversionOffered || vatRates !== undefined) {
+      return undefined;
+    }
+    let active = true;
+    getVatRates().then(
+      (loaded) => {
+        if (active) {
+          setVatRates(loaded.rates);
+          setVatRate((loaded.rates.find((rate) => rate.preselected) ?? loaded.rates[0])?.rate);
+        }
+      },
+      (error: unknown) => {
+        if (active && !(error instanceof SessionEndedError)) {
+          setVatRatesFailed(true);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [conversionOffered, vatRates]);
 
   /**
    * Puts the converted amounts into the sum fields (008 FR-007); unreadable ones stay. The base
    * is always the sums before the first conversion, so applying twice does not convert twice.
    *
-   * @param rate the VAT rate in percent
+   * @param rate the VAT rate as the API carries it
    */
-  function applyConversion(rate: number): void {
+  function applyConversion(rate: string): void {
     const base = sumsBeforeConversion ?? values.sums;
     const converted = { ...base };
     for (const row of convertSums(base, rate)) {
@@ -200,9 +229,9 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   /**
    * Chooses another rate; converted amounts already in the form follow it.
    *
-   * @param rate the VAT rate in percent
+   * @param rate the VAT rate as the API carries it
    */
-  function changeVatRate(rate: number): void {
+  function changeVatRate(rate: string): void {
     setVatRate(rate);
     if (sumsBeforeConversion !== undefined) {
       applyConversion(rate);
@@ -503,11 +532,19 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           )}
         </Field>
       </fieldset>
-      {conversionOffered && (
+      {conversionOffered && vatRates === undefined && (
+        <p role={vatRatesFailed ? 'alert' : 'status'}>
+          {vatRatesFailed
+            ? 'Die Umsatzsteuersätze konnten nicht geladen werden. Die Vorschau ist nicht möglich; bitte später erneut versuchen.'
+            : 'Umsatzsteuersätze werden geladen …'}
+        </p>
+      )}
+      {conversionOffered && vatRates !== undefined && vatRate !== undefined && (
         <VatConversionPreview
           mandateNumber={props.stored.mandateNumber}
           policyholderName={props.stored.policyholderName}
           rows={conversionRows}
+          rates={vatRates}
           rate={vatRate}
           onRateChange={changeVatRate}
           applied={sumsBeforeConversion !== undefined}
