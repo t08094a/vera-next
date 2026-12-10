@@ -9,7 +9,7 @@ import de.vera.next.organisation.internal.OrganisationService.ReauthenticationRe
 import de.vera.next.organisation.internal.OrganisationStore;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationValidation;
-import de.vera.next.organisation.internal.VatRate;
+import de.vera.next.organisation.internal.VatRateKind;
 import de.vera.next.organisation.internal.VatRateValidation;
 import de.vera.next.organisation.internal.VatRatesInput;
 import de.vera.next.shared.CorrelationIds;
@@ -160,7 +160,7 @@ class AdminOrganisationController {
   }
 
   /**
-   * Returns the VAT rates with version and last change (008 FR-012).
+   * Returns all kinds of VAT rates with their periods, version and last change (008 FR-012).
    *
    * @return 200 with the rates; the legal defaults with version 0 until rates are stored
    */
@@ -178,9 +178,9 @@ class AdminOrganisationController {
    */
   @PutMapping(path = "/vat-rates", consumes = MediaType.APPLICATION_JSON_VALUE)
   Map<String, Object> changeVatRates(@RequestBody VatRatesInput input, HttpServletRequest request) {
-    List<VatRate> rates = VatRateValidation.forChange(input);
+    List<VatRateKind> kinds = VatRateValidation.forChange(input);
     long version = Objects.requireNonNull(input.version());
-    return OrganisationViews.adminVatRates(service.changeVatRates(rates, version, request));
+    return OrganisationViews.adminVatRates(service.changeVatRates(kinds, version, request));
   }
 
   /**

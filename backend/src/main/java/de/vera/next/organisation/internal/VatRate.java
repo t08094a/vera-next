@@ -1,66 +1,41 @@
 package de.vera.next.organisation.internal;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A VAT rate trusted persons can choose when a mandate becomes "optierend" (008 FR-005, FR-012;
- * research R9). Checked by {@link VatRateValidation}.
+ * A VAT rate that applies on a day and that trusted persons can choose when a mandate becomes
+ * "optierend" (008 FR-005, FR-012). Derived from a {@link VatRateKind} and its period of that day.
  *
- * @param rate the rate in percent as plain decimal text with at most one decimal, for example
- *     {@code "19"} or {@code "5.5"}
- * @param label name and legal basis, in NFC
- * @param note when the rate applies, in NFC; {@code null} if none
- * @param preselected whether the rate is preselected; exactly one rate of a list is
+ * @param rate the rate in percent, for example {@code "19"} or {@code "5.5"}
+ * @param label name and legal basis of the kind
+ * @param note when the kind applies; {@code null} if none
+ * @param preselected whether the preview preselects the rate
+ * @param validFrom first day of the period
+ * @param validUntil last day of the period, or {@code null} for an open end
  */
-public record VatRate(String rate, String label, @Nullable String note, boolean preselected) {
+public record VatRate(
+    String rate,
+    String label,
+    @Nullable String note,
+    boolean preselected,
+    LocalDate validFrom,
+    @Nullable LocalDate validUntil) {
 
   /**
-   * The rates of the law in force on 2026-12-10, used until an administrator stores own rates
-   * (decision of the product owner 2026-12-10).
-   */
-  public static final List<VatRate> LEGAL_DEFAULTS =
-      List.of(
-          new VatRate(
-              "19",
-              "Allgemeiner Steuersatz (§ 12 Abs. 1 UStG)",
-              "Regelfall: Gebäudeteile, Maschinen, Geräte, Vorräte, Leistungen wie Aufräumung.",
-              true),
-          new VatRate(
-              "7",
-              "Ermäßigter Steuersatz (§ 12 Abs. 2 Nr. 1 UStG, Anlage 2)",
-              "Nur für bestimmte Gegenstände, z. B. Getreide, Kartoffeln, Gemüse, Futterpflanzen, "
-                  + "Stroh, Hausrinder, Hausschweine, Hausschafe, Hausziegen, Hausgeflügel; nicht "
-                  + "für Pferde.",
-              false));
-
-  /**
-   * Describes a list of rates as one text for the change history (006 data-model.md:
-   * organisation_history.changes); contains no personal data.
+   * Builds the rate of a kind in one of its periods.
    *
-   * @param rates the rates
-   * @return for example {@code "19 % (vorausgewählt): …; 7 %: …"}
+   * @param kind the kind
+   * @param period the period
+   * @param preselected whether the preview preselects the rate
    */
-  public static String summary(List<VatRate> rates) {
-    return rates.stream()
-        .map(r ->
-            r.rate().replace('.', ',')
-                + " %"
-                + (r.preselected() ? " (vorausgewählt)" : "")
-                + ": "
-                + r.label()
-                + (r.note() == null ? "" : " – " + r.note()))
-        .collect(Collectors.joining("; "));
-  }
-
-  /**
-   * Reads the rate as number.
-   *
-   * @return the rate in percent
-   */
-  public BigDecimal percent() {
-    return new BigDecimal(rate);
+  VatRate(VatRateKind kind, VatRatePeriod period, boolean preselected) {
+    this(
+        period.rate(),
+        kind.label(),
+        kind.note(),
+        preselected,
+        period.validFrom(),
+        period.validUntil());
   }
 }
