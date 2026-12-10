@@ -13,8 +13,9 @@ Modul nicht.
 **Veröffentlicht**: `OrganisationDirectory` (`current()`), `PublicOrganisation`, `AccessContact`.
 
 **Eigene Daten**: `organisation` (ein Dokument mit fester `_id: "organisation"` und `version`;
-dazu das Dokument `_id: "vat_rates"` mit Liste, `version` und letzter Änderung, das erst die erste
-Änderung anlegt, vorher gelten `VatRate.LEGAL_DEFAULTS` mit Version 0),
+dazu das Dokument `_id: "vat_rates"` mit Satzarten und ihren Zeiträumen, `version` und letzter
+Änderung, das erst die erste Änderung anlegt, vorher gelten `VatRateKind.LEGAL_DEFAULTS` mit
+Version 0),
 `organisation_history` (nur anhängen, alte und neue Werte, TTL 731 Tage auf `expiresAt`, Index
 auf `occurredAt`), `organisation_reviews` (je Administrator die zuletzt bestätigte Version, für
 den Hinweis nach Änderungen, R-19). Die Indizes legt nur die Webanwendung an; der Löschprozess hat keine Rechte
@@ -26,7 +27,8 @@ auf diese Sammlungen.
   Verlauf und Ereignis, mit Wiederholung bei vorübergehenden Transaktionsfehlern),
   `OrganisationValidation` und `OrganisationInput` (Positivliste, NFC, Fehler je Feld ohne Wert),
   `OrganisationStore` (Lesen, setzt `OrganisationDirectory` um), `OrganisationHistory`,
-  `VatRate`, `VatRatesInput` und `VatRateValidation` (Umsatzsteuersätze, Positivliste),
+  `VatRateKind`, `VatRatePeriod`, `VatRate` (heute gültiger Satz), `VatRatesInput` und
+  `VatRateValidation` (Umsatzsteuersätze mit Zeiträumen, Positivliste, keine Überschneidung),
   `OrganisationPresence` (`InvitationPrerequisite`), `OrganisationReviews` (Hinweis an die anderen
   Administratoren nach einer Änderung, R-19), `ContextWords` (`ContextWordSource`, mit
   `organisation/filler-words.txt`), `OrganisationIndexes`, `Administrator`.

@@ -53,12 +53,18 @@ const RATES: StubAnswer = {
   status: 200,
   body: {
     rates: [
-      { rate: '19', label: 'Allgemeiner Steuersatz (§ 12 Abs. 1 UStG)', preselected: true },
+      {
+        rate: '19',
+        label: 'Allgemeiner Steuersatz (§ 12 Abs. 1 UStG)',
+        preselected: true,
+        validFrom: '2021-01-01',
+      },
       {
         rate: '7',
         label: 'Ermäßigter Steuersatz (§ 12 Abs. 2 UStG)',
         note: 'Nur für Gegenstände nach Anlage 2 UStG, zum Beispiel bestimmte Tiere.',
         preselected: false,
+        validFrom: '2021-01-01',
       },
     ],
   },
@@ -270,20 +276,44 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
   });
 
-  it('bietet die von Administratoren gepflegten Sätze an und meldet, wenn sie fehlen', async () => {
+  it('bietet die heute gültigen gepflegten Sätze mit Zeitraum an und meldet, wenn sie fehlen', async () => {
     await renderEdit(farm(null), {
       status: 200,
       body: {
         rates: [
-          { rate: '7', label: 'Ermäßigter Steuersatz', preselected: false },
-          { rate: '5.5', label: 'Übergangssatz', note: 'Nur bis Jahresende.', preselected: true },
+          {
+            rate: '7',
+            label: 'Ermäßigter Steuersatz',
+            preselected: false,
+            validFrom: '2021-01-01',
+          },
+          {
+            rate: '5.5',
+            label: 'Übergangssatz',
+            note: 'Nur bis Jahresende.',
+            preselected: true,
+            validFrom: '2026-07-01',
+            validUntil: '2026-12-31',
+          },
         ],
       },
     });
     await chooseVat('Ja');
     expect(await screen.findByRole('radio', { name: '5,5 %: Übergangssatz' })).toBeChecked();
     expect(within(preview()).queryByRole('radio', { name: /^19 %/ })).toBeNull();
-    expect(within(preview()).getByText('Nur bis Jahresende.')).toBeVisible();
+    expect(
+      within(preview()).getByText('Gilt vom 01.07.2026 bis 31.12.2026. Nur bis Jahresende.'),
+    ).toBeVisible();
+    expect(within(preview()).getByText('Gilt seit 01.01.2021.')).toBeVisible();
+    cleanup();
+    vi.unstubAllGlobals();
+
+    await renderEdit(farm(null), { status: 200, body: { rates: [] } });
+    await chooseVat('Ja');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Für heute ist kein Umsatzsteuersatz hinterlegt.',
+    );
+    expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
 

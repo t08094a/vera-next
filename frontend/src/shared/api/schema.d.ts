@@ -937,7 +937,9 @@ export interface paths {
         };
         /**
          * Umsatzsteuersätze für die Umrechnung bei „optierend“ (008 FR-005, FR-012)
-         * @description Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Ohne gespeicherte Sätze gelten 19 % (vorausgewählt) und 7 %.
+         * @description Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Nur die Sätze, deren Zeitraum den heutigen
+         *     Tag (Europe/Berlin) enthält, je Satzart einer. Ohne gespeicherte Sätze gelten die
+         *     gesetzlichen (heute 19 % vorausgewählt und 7 %).
          */
         get: operations["getVatRates"];
         put?: never;
@@ -1054,15 +1056,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Umsatzsteuersätze mit Version und letzter Änderung (008 FR-012) */
+        /** Satzarten mit allen Zeiträumen, Version und letzter Änderung (008 FR-012) */
         get: operations["getAdminVatRates"];
         /**
          * Umsatzsteuersätze ersetzen (erneute Anmeldung ≤ 5 min; 008 FR-012, FR-013)
          * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld VAT_RATES, alte und
          *     neue Sätze als Text) und Sicherheitsereignis ORGANISATION_CHANGED mit kind VAT_RATES.
-         *     Fehlercodes je Feld: rates REQUIRED, TOO_MANY, ONE_PRESELECTED_REQUIRED;
-         *     rates[i].rate REQUIRED, INVALID_FORMAT, OUT_OF_RANGE, DUPLICATE; rates[i].label und
-         *     rates[i].note REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS, INVALID_SPACES.
+         *     Fehlercodes je Feld: kinds REQUIRED, TOO_MANY, ONE_PRESELECTED_REQUIRED;
+         *     kinds[i].label REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS, INVALID_SPACES, DUPLICATE;
+         *     kinds[i].note TOO_SHORT, TOO_LONG, INVALID_CHARACTERS, INVALID_SPACES;
+         *     kinds[i].preselected REQUIRED; kinds[i].periods REQUIRED, TOO_MANY;
+         *     kinds[i].periods[j].rate REQUIRED, INVALID_FORMAT, OUT_OF_RANGE;
+         *     kinds[i].periods[j].validFrom REQUIRED, INVALID_FORMAT, OUT_OF_RANGE, OVERLAP (Zeitraum
+         *     überschneidet sich mit einem früher beginnenden derselben Satzart; ein offenes Ende gilt
+         *     für immer); kinds[i].periods[j].validUntil INVALID_FORMAT, OUT_OF_RANGE, BEFORE_VALID_FROM.
          */
         put: operations["changeVatRates"];
         post?: never;
@@ -1232,18 +1239,49 @@ export interface components {
             /** @description true, solange ein anderer Administrator die Angaben geändert hat und der angemeldete Administrator die Prüfung nicht bestätigt hat (Hinweis zu R-19) */
             reviewPending: boolean;
         };
+        /** @description Ein heute gültiger Satz mit dem Zeitraum, aus dem er stammt */
         VatRate: {
-            /** @description Satz in Prozent, 0.1 bis 99.9, höchstens eine Nachkommastelle, z. B. "19" oder "5.5" */
-            rate: string;
+            rate: components["schemas"]["VatRatePercent"];
             label: string;
             note?: string;
             preselected: boolean;
+            /** Format: date */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description fehlt bei offenem Ende
+             */
+            validUntil?: string;
+        };
+        /** @description Satz in Prozent, 0.1 bis 99.9, höchstens eine Nachkommastelle, z. B. "19" oder "5.5" */
+        VatRatePercent: string;
+        /** @description Zeitraum einer Satzart, erster und letzter Tag eingeschlossen */
+        VatRatePeriod: {
+            rate: components["schemas"]["VatRatePercent"];
+            /**
+             * Format: date
+             * @description 1968-01-01 bis 2199-12-31
+             */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description fehlt bei offenem Ende (gilt, bis ein Ende eingetragen wird)
+             */
+            validUntil?: string;
+        };
+        /** @description Satzart (z. B. allgemeiner Satz) mit Zeiträumen ohne Überschneidung */
+        VatRateKind: {
+            label: string;
+            note?: string;
+            preselected: boolean;
+            /** @description nach erstem Tag geordnet */
+            periods: components["schemas"]["VatRatePeriod"][];
         };
         VatRates: {
             rates: components["schemas"]["VatRate"][];
         };
         AdminVatRates: {
-            rates: components["schemas"]["VatRate"][];
+            kinds: components["schemas"]["VatRateKind"][];
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -1251,11 +1289,15 @@ export interface components {
             lastChangedBy?: string;
         };
         VatRatesChange: {
-            rates: {
-                rate: string;
+            kinds: {
                 label: string;
                 note?: string | null;
                 preselected: boolean;
+                periods: {
+                    rate: string;
+                    validFrom: string;
+                    validUntil?: string | null;
+                }[];
             }[];
             /** Format: int64 */
             version: number;
@@ -3657,7 +3699,10 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sätze in der Reihenfolge des Administrators, genau einer vorausgewählt */
+            /**
+             * @description Heute gültige Sätze in der Reihenfolge des Administrators; genau einer vorausgewählt
+             *     (gilt die vorausgewählte Satzart heute nicht, der erste); leer, wenn heute keiner gilt
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3901,7 +3946,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sätze; Version 0 und ohne lastChangedAt, solange die gesetzlichen Vorgaben gelten */
+            /** @description Satzarten; Version 0 und ohne lastChangedAt, solange die gesetzlichen Vorgaben gelten */
             200: {
                 headers: {
                     [name: string]: unknown;

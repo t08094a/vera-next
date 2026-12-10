@@ -126,11 +126,23 @@ braucht es); ändern: `GET`/`PUT /api/admin/organisation/vat-rates` nur Administ
 erneuter Anmeldung wie bei der Organisation (006). Prüfung am Server nach Positivliste: Satz als
 Text `^(0|[1-9][0-9]?)(\.[0-9])?$` (kein Gleitkomma, kein Exponent), mindestens 0,1;
 Texte in NFC aus Buchstaben, Ziffern, einfachen Leerzeichen und `. , ; : - – & ( ) / ' ’ " „ “ ” % §`.
-Höchstens 6 Sätze halten die Auswahl auf dem Handy übersichtlich.
+Höchstens 6 Satzarten halten die Auswahl auf dem Handy übersichtlich.
+
+**Zeiträume** (Jochen, 2026-12-10): Jede Satzart trägt Zeiträume `{rate, validFrom,
+validUntil?}`; Tage als Text `yyyy-MM-dd` (keine Zeitzonenfragen beim Speichern), streng
+gelesen (z. B. 30.02. abgewiesen). Überschneidung wird nach Sortierung nach Beginn zwischen
+Nachbarn geprüft; ein offenes Ende überschneidet jeden späteren Beginn. Gemeldet wird
+`OVERLAP` am Beginn des später beginnenden Zeitraums. Verschiedene Satzarten überschneiden sich
+zwangsläufig (19 % und 7 % gelten gleichzeitig) und werden nicht verglichen. Der heutige Tag
+wird am Server in Europe/Berlin bestimmt; Vertrauenspersonen erhalten nur die heute gültigen
+Sätze mit ihrem Zeitraum. Die ausgelieferten Sätze bilden die Rechtslage seit Einführung der
+heutigen Sätze ab: allgemein 19 % seit 01.01.2007, ermäßigt 7 % seit 01.07.1983, befristet 16 %
+und 5 % vom 01.07. bis 31.12.2020 (Zweites Corona-Steuerhilfegesetz), danach wieder 19 % und 7 %.
 
 **Verworfen**: Sätze in der Konfiguration (Umgebungsvariable) – braucht Betrieb statt
 Verwaltung; eigene Sammlung – neue Rechte der Rolle `veraApp` in Atlas nötig; Sätze mit
-Gültigkeitsdatum – mehr Aufwand, Änderungen sind selten und der Admin kann zum Stichtag ändern.
+Gültigkeitsdatum zunächst verworfen, dann auf Wunsch von Jochen umgesetzt (siehe Zeiträume);
+Zeiträume ohne Satzart (Überschneidungsregel wäre zwischen 19 % und 7 % nicht erfüllbar).
 
 ## Quellen
 
@@ -141,3 +153,9 @@ Gültigkeitsdatum – mehr Aufwand, Änderungen sind selten und der Admin kann z
 - Anlage 2 UStG (ermäßigter Satz): https://lxgesetze.de/ustg/AL-2
 - AFB 2010 (Musterbedingungen, Fassung 2014, hier aus Unterlagen eines Versicherers):
   https://www.valuta-sv.de/site/assets/files/1541/0100-allgemeine-bedingungen-fuer-die-feuerversicherung-afb-2010_2014.pdf
+- Entwicklung der Umsatzsteuersätze (19 % seit 2007, 7 % seit 1983): Bundesministerium der
+  Finanzen, Monatsbericht 12/2019 „100 Jahre Umsatzsteuer“:
+  https://www.bundesfinanzministerium.de/Monatsberichte/2019/12/Inhalte/Kapitel-3-Analysen/3-4-100-jahre-umsatzsteuer.html
+- Befristete Senkung 01.07.–31.12.2020 auf 16 % und 5 %: Bayerisches Landesamt für Steuern,
+  Kurzinfo Steuersenkung:
+  https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Steuerarten/Umsatzsteuer/Kurzinfo_Steuersenkung.pdf

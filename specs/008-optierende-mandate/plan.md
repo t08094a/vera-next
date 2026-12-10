@@ -120,7 +120,7 @@ frontend/src/features/admin/
     ├── organisationApi.ts, AdminNav.tsx      # Endpunkte, Link
     └── OrganisationPage.tsx                  # Verlauf zeigt VAT_RATES
 backend/src/main/java/de/vera/next/organisation/internal/
-    ├── VatRate.java, VatRatesInput.java      # neu: Satz, ausgelieferte Sätze, Eingabe
+    ├── VatRateKind/Period/VatRate, …Input    # neu: Satzarten mit Zeiträumen, ausgelieferte Sätze
     ├── VatRateValidation.java                # neu: Positivliste (R9)
     ├── OrganisationService/Store/Collections # Speichern, Version, Verlauf, Ereignis
     └── web/…Controller, OrganisationViews    # GET/PUT
