@@ -928,6 +928,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/vat-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Umsatzsteuersätze für die Umrechnung bei „optierend“ (008 FR-005, FR-012)
+         * @description Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Ohne gespeicherte Sätze gelten 19 % (vorausgewählt) und 7 %.
+         */
+        get: operations["getVatRates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-directory": {
         parameters: {
             query?: never;
@@ -1020,6 +1040,31 @@ export interface paths {
         /** Änderungsverlauf mit alten und neuen Werten, neueste zuerst (006 FR-013) */
         get: operations["getOrganisationHistory"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/vat-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Umsatzsteuersätze mit Version und letzter Änderung (008 FR-012) */
+        get: operations["getAdminVatRates"];
+        /**
+         * Umsatzsteuersätze ersetzen (erneute Anmeldung ≤ 5 min; 008 FR-012, FR-013)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld VAT_RATES, alte und
+         *     neue Sätze als Text) und Sicherheitsereignis ORGANISATION_CHANGED mit kind VAT_RATES.
+         *     Fehlercodes je Feld: rates REQUIRED, TOO_MANY, ONE_PRESELECTED_REQUIRED;
+         *     rates[i].rate REQUIRED, INVALID_FORMAT, OUT_OF_RANGE, DUPLICATE; rates[i].label und
+         *     rates[i].note REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS, INVALID_SPACES.
+         */
+        put: operations["changeVatRates"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1187,6 +1232,34 @@ export interface components {
             /** @description true, solange ein anderer Administrator die Angaben geändert hat und der angemeldete Administrator die Prüfung nicht bestätigt hat (Hinweis zu R-19) */
             reviewPending: boolean;
         };
+        VatRate: {
+            /** @description Satz in Prozent, 0.1 bis 99.9, höchstens eine Nachkommastelle, z. B. "19" oder "5.5" */
+            rate: string;
+            label: string;
+            note?: string;
+            preselected: boolean;
+        };
+        VatRates: {
+            rates: components["schemas"]["VatRate"][];
+        };
+        AdminVatRates: {
+            rates: components["schemas"]["VatRate"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        VatRatesChange: {
+            rates: {
+                rate: string;
+                label: string;
+                note?: string | null;
+                preselected: boolean;
+            }[];
+            /** Format: int64 */
+            version: number;
+        };
         /** @description Bestätigung der Prüfung nach einer Änderung (Hinweis zu R-19) */
         OrganisationReview: {
             /** Format: int64 */
@@ -1202,7 +1275,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -3575,6 +3648,28 @@ export interface operations {
             };
         };
     };
+    getVatRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sätze in der Reihenfolge des Administrators, genau einer vorausgewählt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VatRates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getBankDirectory: {
         parameters: {
             query?: never;
@@ -3795,6 +3890,73 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getAdminVatRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sätze; Version 0 und ohne lastChangedAt, solange die gesetzlichen Vorgaben gelten */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVatRates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeVatRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VatRatesChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVatRates"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
         };
     };
     reviewOrganisation: {

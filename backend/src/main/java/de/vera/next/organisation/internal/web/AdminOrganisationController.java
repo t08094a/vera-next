@@ -9,6 +9,9 @@ import de.vera.next.organisation.internal.OrganisationService.ReauthenticationRe
 import de.vera.next.organisation.internal.OrganisationStore;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationValidation;
+import de.vera.next.organisation.internal.VatRate;
+import de.vera.next.organisation.internal.VatRateValidation;
+import de.vera.next.organisation.internal.VatRatesInput;
 import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
@@ -31,9 +34,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Administration of the organisation (006 US1, US3; contracts/openapi.yaml). The filter chain lets
- * only administrators with both factors through ({@code /api/admin/**}, FR-002); the service checks
- * the renewed login. Input is checked here, at the module boundary, before any business logic.
+ * Administration of the organisation (006 US1, US3; contracts/openapi.yaml) and of the VAT rates
+ * for the conversion of "optierend" mandates (008 FR-012). The filter chain lets only
+ * administrators with both factors through ({@code /api/admin/**}, FR-002); the service checks the
+ * renewed login. Input is checked here, at the module boundary, before any business logic.
  */
 @RestController
 @RequestMapping("/api/admin/organisation")
@@ -153,6 +157,30 @@ class AdminOrganisationController {
   @GetMapping("/history")
   List<Map<String, Object>> history() {
     return history.newest();
+  }
+
+  /**
+   * Returns the VAT rates with version and last change (008 FR-012).
+   *
+   * @return 200 with the rates; the legal defaults with version 0 until rates are stored
+   */
+  @GetMapping("/vat-rates")
+  Map<String, Object> vatRates() {
+    return OrganisationViews.adminVatRates(store.vatRates());
+  }
+
+  /**
+   * Replaces the VAT rates (008 FR-012, FR-013).
+   *
+   * @param input the rates with the version read before
+   * @param request the request
+   * @return 200 with the stored rates
+   */
+  @PutMapping(path = "/vat-rates", consumes = MediaType.APPLICATION_JSON_VALUE)
+  Map<String, Object> changeVatRates(@RequestBody VatRatesInput input, HttpServletRequest request) {
+    List<VatRate> rates = VatRateValidation.forChange(input);
+    long version = Objects.requireNonNull(input.version());
+    return OrganisationViews.adminVatRates(service.changeVatRates(rates, version, request));
   }
 
   /**

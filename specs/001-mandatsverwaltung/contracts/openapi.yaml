@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.9.0
+  version: 1.10.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1176,6 +1176,19 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/PublicOrganisation" } } }
         "204": { description: Noch keine Organisation angelegt }
 
+  /api/organisation/vat-rates:
+    get:
+      tags: [organisation]
+      operationId: getVatRates
+      summary: Umsatzsteuersätze für die Umrechnung bei „optierend“ (008 FR-005, FR-012)
+      description: Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Ohne gespeicherte Sätze gelten 19 % (vorausgewählt) und 7 %.
+      responses:
+        "200":
+          description: Sätze in der Reihenfolge des Administrators, genau einer vorausgewählt
+          content: { application/json: { schema: { $ref: "#/components/schemas/VatRates" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/bank-directory:
     get:
       tags: [banking]
@@ -1303,6 +1316,44 @@ paths:
                 items: { $ref: "#/components/schemas/OrganisationHistoryEntry" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/organisation/vat-rates:
+    get:
+      tags: [organisation]
+      operationId: getAdminVatRates
+      summary: Umsatzsteuersätze mit Version und letzter Änderung (008 FR-012)
+      responses:
+        "200":
+          description: Sätze; Version 0 und ohne lastChangedAt, solange die gesetzlichen Vorgaben gelten
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminVatRates" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeVatRates
+      summary: Umsatzsteuersätze ersetzen (erneute Anmeldung ≤ 5 min; 008 FR-012, FR-013)
+      description: |
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld VAT_RATES, alte und
+        neue Sätze als Text) und Sicherheitsereignis ORGANISATION_CHANGED mit kind VAT_RATES.
+        Fehlercodes je Feld: rates REQUIRED, TOO_MANY, ONE_PRESELECTED_REQUIRED;
+        rates[i].rate REQUIRED, INVALID_FORMAT, OUT_OF_RANGE, DUPLICATE; rates[i].label und
+        rates[i].note REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS, INVALID_SPACES.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/VatRatesChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminVatRates" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
 
   /api/admin/organisation/review:
     post:
@@ -1559,6 +1610,60 @@ components:
           description: >-
             true, solange ein anderer Administrator die Angaben geändert hat und der angemeldete
             Administrator die Prüfung nicht bestätigt hat (Hinweis zu R-19)
+    VatRate:
+      type: object
+      additionalProperties: false
+      required: [rate, label, preselected]
+      properties:
+        rate:
+          type: string
+          pattern: "^(0|[1-9][0-9]?)(\\.[0-9])?$"
+          description: Satz in Prozent, 0.1 bis 99.9, höchstens eine Nachkommastelle, z. B. "19" oder "5.5"
+        label: { type: string, minLength: 3, maxLength: 100 }
+        note: { type: string, minLength: 1, maxLength: 300 }
+        preselected: { type: boolean }
+    VatRates:
+      type: object
+      additionalProperties: false
+      required: [rates]
+      properties:
+        rates:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items: { $ref: "#/components/schemas/VatRate" }
+    AdminVatRates:
+      type: object
+      additionalProperties: false
+      required: [rates, version]
+      properties:
+        rates:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items: { $ref: "#/components/schemas/VatRate" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    VatRatesChange:
+      type: object
+      additionalProperties: false
+      required: [rates, version]
+      properties:
+        rates:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            required: [rate, label, preselected]
+            properties:
+              rate: { type: string, maxLength: 4 }
+              label: { type: string, maxLength: 100 }
+              note: { type: [string, "null"], maxLength: 300 }
+              preselected: { type: boolean }
+        version: { type: integer, format: int64, minimum: 0 }
     OrganisationReview:
       description: Bestätigung der Prüfung nach einer Änderung (Hinweis zu R-19)
       type: object
@@ -1582,7 +1687,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:

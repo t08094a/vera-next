@@ -1,6 +1,6 @@
 /**
  * Navigation between the pages of the administration (002 contracts/ui.md: Routen; 004
- * contracts/ui.md: Routen; 006 contracts/ui.md).
+ * contracts/ui.md: Routen; 006 contracts/ui.md; 008 contracts/ui.md).
  */
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
@@ -86,7 +86,8 @@ export function AdminNav({
       <NavLink to="/verwaltung/aufbewahrung">
         Aufbewahrung
         {attention && <ActionMark />}
-      </NavLink>
+      </NavLink>{' '}
+      <NavLink to="/verwaltung/steuersaetze">Umsatzsteuersätze</NavLink>
       {review !== undefined && (
         <p role="note" className="notice">
           Die Angaben der Organisation wurden am {formatDateTime(review.lastChangedAt)} von{' '}
