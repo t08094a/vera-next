@@ -52,7 +52,7 @@ Frontend `frontend/src/`, E2E `frontend/e2e/`; Backend unverändert.
 - [X] T013 [P] `docs/release-notes.md`
 - [X] T014 [P] `asvs-level2.md`, `security-review.md`
 - [X] T015 `npm run check` (Typen, Lint, Format, Unit mit Abdeckung) grün; E2E 008 grün
-- [ ] T016 Abnahme der Erklärtexte durch Jochen (T-O7)
+- [X] T016 Abnahme der Erklärtexte durch Jochen (T-O7): am 2026-12-10 abgenommen („Erklärtext passt“)
 
 ## Phase 7: Pflege der Sätze durch Administratoren (FR-012, FR-013, Entscheidung 2026-12-10)
 
