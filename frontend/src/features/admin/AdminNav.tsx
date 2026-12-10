@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { useOrganisation } from '../../app/OrganisationContext';
 import { formatDateTime } from '../../shared/format/date';
+import { BankDirectoryNotice } from './BankDirectoryNotice';
 import { getAdminOrganisation, type AdminOrganisation } from './organisationApi';
 import { getRetentionOverview, needsAttention } from './retentionApi';
 
@@ -14,6 +15,7 @@ import { getRetentionOverview, needsAttention } from './retentionApi';
  * no organisation is created (006 US1). „Aufbewahrung“ carries a mark with text for screen
  * readers when an approval, a confirmation after a restore or a requested lifting waits. After
  * another administrator changed the organisation, a notice asks to check it until confirmed (R-19).
+ * Conspicuous changes of the bank sort code directory show a notice until confirmed (R-20).
  *
  * @param props the properties
  * @param props.attention the state from the page „Aufbewahrung“, which knows it after each of its
@@ -92,6 +94,7 @@ export function AdminNav({
           zum Zugang. <Link to="/verwaltung/organisation">Angaben prüfen</Link>
         </p>
       )}
+      <BankDirectoryNotice />
     </nav>
   );
 }

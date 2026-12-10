@@ -84,7 +84,7 @@ Umfang:
 | T-B2 | Bankleitzahl landet in URL oder Zugriffsprotokoll | lokale Ermittlung im Formular (R5); kein Endpunkt mit Bankleitzahl als Parameter | `BankDirectoryEndpointIT` (nur ganzes Verzeichnis), E2E (keine Anfrage mit Bankleitzahl) |
 | T-B3 | Umgehung der Prüfung durch eigene Anfragen | Server prüft jede Speicherung vollständig mit `IbanRules` (FR-002) | `IbanRulesTest` (gemeinsame Fälle), `MandateIbanIT` |
 | T-B4 | Formular und Server weichen voneinander ab (Formular lässt durch, Server weist ab, oder umgekehrt) | eine Ländertabelle, erzeugte Frontend-Regeln mit `check:iban` in CI, gemeinsame Testfälle | `ibanRules.test.ts`, `IbanRulesTest`, CI-Schritt |
-| T-B5 | Manipulierte oder fehlerhafte Datei (kompromittierte Seite, TLS-Angriff, Formatänderung) zeigt falsche Banken oder bringt Schadcode | nur HTTPS zur Bundesbank mit JVM-Vertrauensbasis; Feldregeln; Plausibilität (Zahl, Wegfall ≤ 5 %, Gültigkeit); Ablehnung mit Ereignis; Ausgabe nur als Text; Folge auf Anzeige begrenzt (FR-008); Restrisiko R-20 | `BankDirectoryParserTest` (bösartige Sätze), `BankDirectoryPlausibilityTest`, `BankDirectoryDownloadIT` |
+| T-B5 | Manipulierte oder fehlerhafte Datei (kompromittierte Seite, TLS-Angriff, Formatänderung) zeigt falsche Banken oder bringt Schadcode | nur HTTPS zur Bundesbank mit JVM-Vertrauensbasis; Feldregeln; Plausibilität (Zahl, Wegfall ≤ 5 %, Gültigkeit); Ablehnung mit Ereignis; Hinweis an alle Administratoren bei geänderten bekannten Einträgen und Ablehnungen (FR-017); Ausgabe nur als Text; Folge auf Anzeige begrenzt (FR-008); Restrisiko R-20 | `BankDirectoryParserTest` (bösartige Sätze), `BankDirectoryPlausibilityTest`, `BankDirectoryDownloadIT` |
 | T-B6 | XSS über Bankname oder Ort | Feldregeln ohne `<`, `>` und Steuerzeichen; React-Textausgabe; CSP | `BankDirectoryLoaderTest`, `BankInfo.test.tsx` |
 | T-B7 | Unangemeldete oder andere Rollen lesen das Verzeichnis | `/api/bank-directory` fällt unter die bestehende Regel `/api/**` → nur Vertrauensperson (Daten öffentlich, aber Verweigern als Standard) | `AuthorizationMatrixIT` |
 | T-B8 | Veraltetes Verzeichnis zeigt eine nicht mehr gültige Bank | täglicher Abruf (FR-013); Warnung bei Ablauf (FR-009); Ereignis bei Ablehnung | `BankDirectoryExpiryTest`, `BankDirectoryActivationTest` (feste Uhr) |
@@ -113,8 +113,9 @@ Umfang:
   angezeigte Bankname hilft nur bei Verwechslung der Bank.
 - Die Bundesbank signiert die Datei nicht. Eine plausible, aber gefälschte Fassung (über eine
   kompromittierte Bundesbank-Seite oder TLS) zeigt falsche Bankangaben an; gespeicherte Daten,
-  Prüfung und Export sind nicht betroffen. Vorschlag: als R-20 in `docs/risk-acceptance.md`
-  vorlegen.
+  Prüfung und Export sind nicht betroffen. R-20 in `docs/risk-acceptance.md`; abgemildert
+  (Jochen, 2026-12-10) durch einen Hinweis an alle Administratoren bei geänderten Angaben
+  bekannter Bankleitzahlen und bei Ablehnungen (FR-017).
 - Ändert die Bundesbank den Aufbau ihrer Seite, findet der Abruf keine neue Fassung mehr
   (`PAGE_CHANGED`); bis zur Anpassung von VERA gilt die alte Fassung, neue Bankleitzahlen sind
   „unbekannt“ (nur Hinweis, FR-007).

@@ -53,3 +53,14 @@ Erwartet: alle grün.
 3. `VERA_BANK_DIRECTORY_PAGE_URL=https://example.org/` setzen: Start schlägt fehl (Präfix).
 4. Netzwerk zur Bundesbank sperren: Ereignis `BANK_DIRECTORY_REJECTED` mit `UNREACHABLE`,
    Anzeige arbeitet mit der bisherigen Fassung weiter.
+
+## Von Hand: Hinweis an die Administratoren (FR-017, R-20)
+
+1. Lokal mit `VERA_BANK_DIRECTORY_DOWNLOAD=false` starten und als Administrator mit beiden
+   Faktoren anmelden: keine Hinweise (`GET /api/admin/bank-directory/notices` → `{"notices":[]}`).
+2. Als Administrator der Datenbank einen Hinweis einfügen, z. B.
+   `db.bank_directory_notices.insertOne({kind: "REJECTED", reason: "PAGE_CHANGED", occurrences: 1,
+   createdAt: new Date(), lastOccurredAt: new Date(), expiresAt: new Date(Date.now() + 864e5)})`.
+3. Erwartet: auf jeder Seite der Verwaltung „Hinweis zum Bankleitzahlenverzeichnis der
+   Bundesbank“ mit dem Grund; „Zur Kenntnis genommen“ blendet ihn aus, ein zweiter Administrator
+   sieht ihn weiter, bis er ihn ebenfalls bestätigt.

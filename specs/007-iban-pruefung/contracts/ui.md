@@ -1,6 +1,6 @@
 # Oberfläche – Ergänzung zu 001
 
-Keine neue Route, keine neue Seite.
+Keine neue Route, keine neue Seite. Neu in der Verwaltung: Hinweis zum Verzeichnis (R-20, unten).
 
 | Stelle | Änderung | Anforderung |
 |--------|----------|-------------|
@@ -22,3 +22,32 @@ Keine neue Route, keine neue Seite.
 
 `{Land}` ist der deutsche Ländername aus `Intl.DisplayNames`, `{n}` stammt aus den Regeln,
 `{m}` aus dem Feld. Die Serverantwort enthält diese Werte nicht.
+
+## Hinweis zum Verzeichnis in der Verwaltung (FR-017, R-20)
+
+In der Navigation der Verwaltung (`AdminNav`, auf jeder Seite der Verwaltung) ein Hinweis mit
+`role="note"`, solange offene Hinweise da sind; keine Markierung an einem Menüpunkt, weil es
+keine eigene Seite gibt. Fehler beim Laden: kein Hinweis, die Navigation funktioniert wie bisher.
+
+| Art | Text |
+|-----|------|
+| Überschrift | Hinweis zum Bankleitzahlenverzeichnis der Bundesbank |
+| `CHANGED` | Am {Datum} hat VERA eine neue Fassung (gültig ab {validFrom}) übernommen, die Angaben bekannter Banken ändert ({changedCount} Änderungen). Darunter je Änderung: „{BLZ}: {Bankname/Ort/BIC} {alt} → {neu}“; bei mehr als 20: „und {n} weitere“. |
+| `REJECTED` | Am {Datum} hat VERA eine neue Fassung abgelehnt: {Grund}. Die bisherige Fassung bleibt in Gebrauch. Bei Wiederholung: „Seitdem {n}-mal, zuletzt am {Datum}.“ |
+| Handlungshinweis | Erscheint Ihnen eine Änderung falsch oder häufen sich Ablehnungen, informieren Sie den Betrieb. Er kann den Abruf abschalten. |
+| Schaltfläche | „Zur Kenntnis genommen“ bestätigt alle angezeigten Hinweise; danach „Danke. Der Hinweis wird bis zur nächsten auffälligen Änderung nicht mehr angezeigt.“ |
+
+Gründe:
+
+| Code | Text |
+|------|------|
+| `PAGE_CHANGED` | die Download-Seite der Bundesbank hat sich verändert |
+| `TOO_LARGE` | die Datei ist zu groß |
+| `INVALID_FILE` | die Datei verletzt die Feldregeln |
+| `TOO_FEW_BANKS` | die Datei enthält zu wenige Banken |
+| `TOO_MANY_REMOVED` | zu viele Bankleitzahlen sind weggefallen |
+| `UNUSUAL_VALIDITY_START` | die Gültigkeit beginnt an einem ungewöhnlichen Tag |
+| `UNUSUAL_VALIDITY_LENGTH` | die Gültigkeit ist ungewöhnlich lang oder kurz |
+| `OLDER_THAN_IN_USE` | die Bundesbank bietet eine ältere Fassung an als die in Gebrauch |
+
+Bankname, Ort und BIC erscheinen nur als Text (React escapt), nie als HTML oder Link.
