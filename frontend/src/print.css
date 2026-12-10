@@ -1,0 +1,71 @@
+/*
+ * Printing of the conversion preview (008 FR-009, research R7).
+ *
+ * On screen the print sheet is hidden. When a sheet is present, printing shows only the sheet and
+ * hides the application. Bundled as a file, so the CSP "style-src 'self'" allows it.
+ */
+@media screen {
+  body > .print-sheet {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  body:has(> .print-sheet) > #root {
+    display: none;
+  }
+
+  .print-sheet {
+    font-family: sans-serif;
+    font-size: 10pt;
+    color: #000;
+  }
+
+  .print-sheet h1 {
+    font-size: 14pt;
+  }
+
+  .print-sheet h2 {
+    font-size: 11pt;
+  }
+
+  .print-sheet .print-mark {
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+
+  .print-sheet dl {
+    display: grid;
+    grid-template-columns: max-content auto;
+    gap: 0 1em;
+  }
+
+  .print-sheet dd {
+    margin: 0;
+  }
+
+  .print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-sheet th,
+  .print-sheet td {
+    border-bottom: 1px solid #999;
+    padding: 2pt 4pt;
+    text-align: left;
+  }
+
+  .print-sheet td {
+    text-align: right;
+  }
+
+  .print-sheet tr {
+    break-inside: avoid;
+  }
+}
