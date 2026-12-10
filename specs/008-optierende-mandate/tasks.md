@@ -62,6 +62,7 @@ Frontend `frontend/src/`, E2E `frontend/e2e/`; Backend unverändert.
 - [X] T020 Test und Seite `VatRatesPage.tsx`, Link in `AdminNav`, Route; Verlauf in `OrganisationPage`
 - [X] T021 Vorschau lädt die Sätze (`vatRatesApi.ts`), Lade- und Fehlerzustand; Tests angepasst (T-O10)
 - [X] T022 Doku: spec, research R9, plan, contracts/ui.md, asvs, security-review, release-notes
+- [X] T023 Zeiträume je Satzart (Entscheidung Jochen 2026-12-10): `VatRateKind`, `VatRatePeriod`, Prüfung auf Überschneidung, heute gültige Sätze für Vertrauenspersonen, Seite mit Zeiträumen, Vorschau zeigt Zeitraum; Tests
 
 ## Dependencies & Execution Order
 

@@ -22,8 +22,9 @@ Versicherungssummen (FR-004):
 
 1. Kurztext: noch nichts geändert, übernehmen und speichern.
 2. Auswahl „Umsatzsteuersatz zum Herausrechnen“ (Radio, Name `vatRate`, Beschriftung
-   „19 %: Bezeichnung“) mit Erläuterung je Satz aus der gepflegten Liste; der vorausgewählte
-   ist gewählt (FR-005, FR-012). Während des Ladens „Umsatzsteuersätze werden geladen …“
+   „19 %: Bezeichnung“) mit Zeitraum („Gilt seit 01.01.2021.“) und Erläuterung je heute
+   gültigem Satz; der vorausgewählte ist gewählt (FR-005, FR-012). Gilt heute kein Satz,
+   `alert` „Für heute ist kein Umsatzsteuersatz hinterlegt …“ und keine Vorschau. Während des Ladens „Umsatzsteuersätze werden geladen …“
    (`status`); scheitert es, `alert` und keine Vorschau.
 3. Tabelle: Summe | bisher | Umsatzsteuer | ohne Umsatzsteuer; Häusliches Inventar „unverändert
    (privat)“; nicht lesbare Beträge „nicht umrechenbar“; Fußzeile Gesamte Versicherungssumme.
@@ -51,9 +52,13 @@ Anschrift oder Bemerkungen.
 - Text: wofür die Sätze dienen, Rechtsgrundlage § 12 UStG, nur bei Gesetzesänderung ändern.
 - Letzte Änderung mit Verweis auf den Verlauf der Seite „Organisation“; vor der ersten Änderung
   Hinweis „Es gelten die gesetzlichen Sätze …“.
-- Je Satz eine Gruppe „Satz N: 19 %“ mit „Satz in Prozent“ (Dezimalkomma erlaubt, gesendet mit
-  Punkt), „Bezeichnung“, „Erläuterung (freiwillig)“, Radio „In der Vorschau vorausgewählt“ und
-  „Satz N entfernen“ (nicht beim letzten). „Satz hinzufügen“ bis 6 Sätze.
+- Je Satzart eine Gruppe „Satzart N: Bezeichnung“ mit „Bezeichnung“, „Erläuterung
+  (freiwillig)“, Radio „In der Vorschau vorausgewählt“, darin je Zeitraum eine Gruppe
+  „Zeitraum M: 19 % (gilt heute)“ mit „Satz in Prozent“ (Dezimalkomma erlaubt, gesendet mit
+  Punkt), „Gültig ab“ und „Gültig bis (leer lassen für offenes Ende)“ (Datumsfelder) und
+  „Zeitraum M entfernen“ (nicht beim letzten); „Zeitraum zu Satzart N hinzufügen“ (bis 20,
+  offen ab heute), „Satzart N entfernen“ (nicht bei der letzten). „Satzart hinzufügen“ bis 6.
 - Erneute Anmeldung (Komponente `Renewal`) vor „Umsatzsteuersätze speichern“; Fehler je Feld
-  (`rates[i].rate|label|note`) an der Gruppe, Fehler der Liste (`ONE_PRESELECTED_REQUIRED`,
-  `TOO_MANY`) als `alert`; `STALE_VERSION` lädt neu.
+  (`kinds[i].label|note`, `kinds[i].periods[j].rate|validFrom|validUntil`, z. B. `OVERLAP`,
+  `BEFORE_VALID_FROM`) am Feld, Fehler der Liste (`kinds`, `kinds[i].periods`) als `alert`;
+  `STALE_VERSION` lädt neu.

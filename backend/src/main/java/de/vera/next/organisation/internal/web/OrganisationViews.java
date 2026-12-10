@@ -5,6 +5,7 @@ import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.VatRate;
+import de.vera.next.organisation.internal.VatRateKind;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,9 +55,9 @@ final class OrganisationViews {
   }
 
   /**
-   * Builds the answer with the VAT rates (008 contracts/openapi.yaml: VatRates).
+   * Builds the answer with the VAT rates of one day (008 contracts/openapi.yaml: VatRates).
    *
-   * @param rates the rates
+   * @param rates the rates that apply on the day
    * @return the answer
    */
   static Map<String, Object> vatRates(List<VatRate> rates) {
@@ -72,6 +73,10 @@ final class OrganisationViews {
                 item.put("note", rate.note());
               }
               item.put("preselected", rate.preselected());
+              item.put("validFrom", rate.validFrom().toString());
+              if (rate.validUntil() != null) {
+                item.put("validUntil", rate.validUntil().toString());
+              }
               return item;
             })
             .toList());
@@ -79,13 +84,44 @@ final class OrganisationViews {
   }
 
   /**
-   * Builds the answer for administrators with version and last change (AdminVatRates).
+   * Builds one kind of rates with its periods (AdminVatRates).
+   *
+   * @param kind the kind
+   * @return the view
+   */
+  private static Map<String, Object> kind(VatRateKind kind) {
+    Map<String, Object> item = new LinkedHashMap<>();
+    item.put("label", kind.label());
+    if (kind.note() != null) {
+      item.put("note", kind.note());
+    }
+    item.put("preselected", kind.preselected());
+    item.put(
+        "periods",
+        kind.periods().stream()
+            .map(period -> {
+              Map<String, Object> view = new LinkedHashMap<>();
+              view.put("rate", period.rate());
+              view.put("validFrom", period.validFrom().toString());
+              if (period.validUntil() != null) {
+                view.put("validUntil", period.validUntil().toString());
+              }
+              return view;
+            })
+            .toList());
+    return item;
+  }
+
+  /**
+   * Builds the answer for administrators: all kinds with their periods, version and last change
+   * (AdminVatRates).
    *
    * @param stored the rates
    * @return the answer
    */
   static Map<String, Object> adminVatRates(StoredVatRates stored) {
-    Map<String, Object> view = vatRates(stored.rates());
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("kinds", stored.kinds().stream().map(OrganisationViews::kind).toList());
     view.put("version", stored.version());
     if (stored.lastChangedAt() != null) {
       view.put("lastChangedAt", stored.lastChangedAt().toInstant().toString());

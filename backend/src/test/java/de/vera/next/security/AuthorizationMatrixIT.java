@@ -435,8 +435,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "changeVatRates",
               HttpMethod.PUT,
               "/api/admin/organisation/vat-rates",
-              "{\"version\":0,\"rates\":[{\"rate\":\"19\",\"label\":\"Satz\","
-                  + "\"preselected\":true}]}",
+              "{\"version\":0,\"kinds\":[{\"label\":\"Satz\",\"preselected\":true,"
+                  + "\"periods\":[{\"rate\":\"19\",\"validFrom\":\"2021-01-01\"}]}]}",
               ADMINS),
           new Operation(
               "getAdminOrganisation", HttpMethod.GET, "/api/admin/organisation", null, ADMINS),

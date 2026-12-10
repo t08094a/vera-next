@@ -9,6 +9,8 @@ import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.MongoTestSupport;
 import de.vera.next.support.SoftwarePasskey;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -40,17 +42,62 @@ class VatRatesIT extends IdentityIntegrationTest {
     admin = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
   }
 
-  /** ohne gespeicherte Sätze gelten 19 % (vorausgewählt) und 7 % mit Version 0. */
+  /** ohne gespeicherte Sätze gelten die gesetzlichen Sätze mit Zeiträumen und Version 0. */
   @Test
-  @DisplayName("ohne gespeicherte Sätze gelten 19 % (vorausgewählt) und 7 % mit Version 0")
+  @DisplayName("ohne gespeicherte Sätze gelten die gesetzlichen Sätze mit Zeiträumen, Version 0")
   void legalDefaults() throws Exception {
     JsonNode view = json(admin.browser().send(get(ADMIN)));
 
     assertThat(view.path("version").asLong()).isZero();
     assertThat(view.has("lastChangedAt")).isFalse();
-    assertThat(view.path("rates").get(0).path("rate").asString()).isEqualTo("19");
-    assertThat(view.path("rates").get(0).path("preselected").asBoolean()).isTrue();
-    assertThat(view.path("rates").get(1).path("rate").asString()).isEqualTo("7");
+    JsonNode general = view.path("kinds").get(0);
+    assertThat(general.path("preselected").asBoolean()).isTrue();
+    assertThat(general.path("periods").get(1).path("rate").asString()).isEqualTo("16");
+    assertThat(general.path("periods").get(1).path("validUntil").asString())
+        .isEqualTo("2020-12-31");
+    assertThat(general.path("periods").get(2).path("rate").asString()).isEqualTo("19");
+    assertThat(general.path("periods").get(2).has("validUntil")).isFalse();
+    assertThat(view.path("kinds").get(1).path("periods").get(2).path("rate").asString())
+        .isEqualTo("7");
+
+    JsonNode today = json(trustedPerson().send(get(TRUSTED))).path("rates");
+    assertThat(today).hasSize(2);
+    assertThat(today.get(0).path("rate").asString()).isEqualTo("19");
+    assertThat(today.get(0).path("validFrom").asString()).isEqualTo("2021-01-01");
+    assertThat(today.get(1).path("rate").asString()).isEqualTo("7");
+  }
+
+  /** Vertrauenspersonen erhalten nur die heute gültigen Sätze; Vorauswahl rückt nach. */
+  @Test
+  @DisplayName("Vertrauenspersonen erhalten nur die heute gültigen Sätze; Vorauswahl rückt nach")
+  void onlyRatesOfToday() throws Exception {
+    admin.reauthenticate();
+    LocalDate today = LocalDate.now(clock.withZone(ZoneId.of("Europe/Berlin")));
+    ObjectNode body = JSON.createObjectNode().put("version", 0);
+    ArrayNode kinds = body.putArray("kinds");
+    ObjectNode ended = kinds.addObject().put("label", "Beendet").put("preselected", true);
+    ended
+        .putArray("periods")
+        .addObject()
+        .put("rate", "16")
+        .put("validFrom", "2020-07-01")
+        .put("validUntil", today.minusDays(1).toString());
+    ObjectNode future = kinds.addObject().put("label", "Künftig").put("preselected", false);
+    ArrayNode futurePeriods = future.putArray("periods");
+    futurePeriods
+        .addObject()
+        .put("rate", "7")
+        .put("validFrom", "2000-01-01")
+        .put("validUntil", today.toString());
+    futurePeriods.addObject().put("rate", "9").put("validFrom", today.plusDays(1).toString());
+    assertThat(change(body).getResponse().getStatus()).isEqualTo(200);
+
+    JsonNode rates = json(trustedPerson().send(get(TRUSTED))).path("rates");
+
+    assertThat(rates).hasSize(1);
+    assertThat(rates.get(0).path("rate").asString()).isEqualTo("7");
+    assertThat(rates.get(0).path("preselected").asBoolean()).isTrue();
+    assertThat(rates.get(0).path("validUntil").asString()).isEqualTo(today.toString());
   }
 
   /** Änderung schreibt Dokument, Verlauf und Ereignis; Vertrauensperson liest die neuen Sätze. */
@@ -69,8 +116,9 @@ class VatRatesIT extends IdentityIntegrationTest {
     assertThat(entry).isNotNull();
     Document change = entry.getList("changes", Document.class).getFirst();
     assertThat(change.getString("field")).isEqualTo("VAT_RATES");
-    assertThat(change.getString("before")).startsWith("19 % (vorausgewählt)");
-    assertThat(change.getString("after")).startsWith("16 % (vorausgewählt): Satz 16");
+    assertThat(change.getString("before"))
+        .startsWith("Allgemeiner Steuersatz (§ 12 Abs. 1 UStG) (vorausgewählt): 19 % 01.01.2007");
+    assertThat(change.getString("after")).startsWith("Satz 16 (vorausgewählt): 16 % ab 01.01.2000");
     Document event =
         mongo
             .getCollection("security_events")
@@ -109,12 +157,20 @@ class VatRatesIT extends IdentityIntegrationTest {
     assertThat(json(stale).path("code").asString()).isEqualTo("STALE_VERSION");
 
     ObjectNode markup = body(0, "16", "5");
-    ((ObjectNode) markup.withArray("rates").get(0)).put("label", "<b>16</b>");
+    ((ObjectNode) markup.withArray("kinds").get(0)).put("label", "<b>16</b>");
     MvcResult invalid = change(markup);
     assertThat(invalid.getResponse().getStatus()).isEqualTo(422);
     assertThat(invalid.getResponse().getContentAsString())
-        .contains("rates[0].label")
+        .contains("kinds[0].label")
         .doesNotContain("<b>");
+
+    ObjectNode overlap = body(0, "16", "5");
+    firstPeriods(overlap).addObject().put("rate", "19").put("validFrom", "2010-01-01");
+    MvcResult overlapping = change(overlap);
+    assertThat(overlapping.getResponse().getStatus()).isEqualTo(422);
+    assertThat(overlapping.getResponse().getContentAsString())
+        .contains("kinds[0].periods[1].validFrom")
+        .contains("OVERLAP");
 
     MvcResult unknownField = change(body(0, "16", "5").put("owner", "x"));
     assertThat(unknownField.getResponse().getStatus()).isEqualTo(400);
@@ -168,7 +224,17 @@ class VatRatesIT extends IdentityIntegrationTest {
   }
 
   /**
-   * A valid body with two rates, the first preselected.
+   * The periods of the first kind of a body.
+   *
+   * @param body the body
+   * @return the periods
+   */
+  private static ArrayNode firstPeriods(ObjectNode body) {
+    return (ArrayNode) body.withArray("kinds").get(0).path("periods");
+  }
+
+  /**
+   * A valid body with two kinds, each with one open period from 2000-01-01, the first preselected.
    *
    * @param version the version
    * @param first the first rate
@@ -177,14 +243,24 @@ class VatRatesIT extends IdentityIntegrationTest {
    */
   private static ObjectNode body(long version, String first, String second) {
     ObjectNode body = JSON.createObjectNode().put("version", version);
-    ArrayNode rates = body.putArray("rates");
-    rates
+    ArrayNode kinds = body.putArray("kinds");
+    kinds
         .addObject()
-        .put("rate", first)
         .put("label", "Satz " + first)
         .put("note", "Regelfall.")
-        .put("preselected", true);
-    rates.addObject().put("rate", second).put("label", "Satz " + second).put("preselected", false);
+        .put("preselected", true)
+        .putArray("periods")
+        .addObject()
+        .put("rate", first)
+        .put("validFrom", "2000-01-01");
+    kinds
+        .addObject()
+        .put("label", "Satz " + second)
+        .put("preselected", false)
+        .putArray("periods")
+        .addObject()
+        .put("rate", second)
+        .put("validFrom", "2000-01-01");
     return body;
   }
 

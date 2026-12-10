@@ -539,6 +539,12 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
             : 'Umsatzsteuersätze werden geladen …'}
         </p>
       )}
+      {conversionOffered && vatRates?.length === 0 && (
+        <p role="alert">
+          Für heute ist kein Umsatzsteuersatz hinterlegt. Die Vorschau ist nicht möglich; bitte
+          einen Administrator bitten, die Umsatzsteuersätze zu pflegen.
+        </p>
+      )}
       {conversionOffered && vatRates !== undefined && vatRate !== undefined && (
         <VatConversionPreview
           mandateNumber={props.stored.mandateNumber}

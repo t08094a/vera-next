@@ -10,6 +10,7 @@
  */
 import { createPortal } from 'react-dom';
 import { formatAmount } from '../../shared/format/amount';
+import { formatDate } from '../../shared/format/date';
 import { SUM_LABELS } from './mandateFormValues';
 import { formatRate, sumOf, type ConvertedSum, type VatRate } from './vatConversion';
 
@@ -75,7 +76,7 @@ export function VatConversionPreview(props: VatConversionPreviewProps): React.JS
           der allgemeine Satz. Häusliches Inventar wird nie umgerechnet.
         </p>
         {props.rates.map((choice) => (
-          <div key={choice.rate}>
+          <div key={choice.label}>
             <label>
               <input
                 type="radio"
@@ -88,7 +89,10 @@ export function VatConversionPreview(props: VatConversionPreviewProps): React.JS
               />{' '}
               {formatRate(choice.rate)}: {choice.label}
             </label>
-            {choice.note !== undefined && <p className="hint">{choice.note}</p>}
+            <p className="hint">
+              {validity(choice)}
+              {choice.note === undefined ? '' : ` ${choice.note}`}
+            </p>
           </div>
         ))}
       </fieldset>
@@ -207,4 +211,16 @@ function PrintSheet(props: VatConversionPreviewProps): React.JSX.Element {
       <p>{DISCLAIMER}</p>
     </article>
   );
+}
+
+/**
+ * Describes the period of a rate (008 FR-012).
+ *
+ * @param rate the rate of today
+ * @returns for example „Gilt seit 01.01.2021.“ or „Gilt vom 01.07.2020 bis 31.12.2020.“
+ */
+function validity(rate: VatRate): string {
+  return rate.validUntil === undefined
+    ? `Gilt seit ${formatDate(rate.validFrom)}.`
+    : `Gilt vom ${formatDate(rate.validFrom)} bis ${formatDate(rate.validUntil)}.`;
 }

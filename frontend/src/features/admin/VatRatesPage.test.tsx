@@ -1,5 +1,5 @@
 /**
- * Tests of the page of the VAT rates (008 FR-012, FR-013; contracts/ui.md).
+ * Tests of the page of the VAT rates with kinds and periods (008 FR-012, FR-013; contracts/ui.md).
  */
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,13 +9,21 @@ import { VatRatesPage } from './VatRatesPage';
 
 /** The legal defaults, never changed. */
 const DEFAULTS = {
-  rates: [
-    { rate: '19', label: 'Allgemeiner Steuersatz (§ 12 Abs. 1 UStG)', preselected: true },
+  kinds: [
     {
-      rate: '7',
+      label: 'Allgemeiner Steuersatz (§ 12 Abs. 1 UStG)',
+      preselected: true,
+      periods: [
+        { rate: '19', validFrom: '2007-01-01', validUntil: '2020-06-30' },
+        { rate: '16', validFrom: '2020-07-01', validUntil: '2020-12-31' },
+        { rate: '19', validFrom: '2021-01-01' },
+      ],
+    },
+    {
       label: 'Ermäßigter Steuersatz (§ 12 Abs. 2 UStG)',
       note: 'Nur für Gegenstände nach Anlage 2 UStG.',
       preselected: false,
+      periods: [{ rate: '7', validFrom: '2021-01-01' }],
     },
   ],
   version: 0,
@@ -44,28 +52,38 @@ function server(
   };
 }
 
+/**
+ * The group of a kind.
+ *
+ * @param name the start of the legend, for example „Satzart 1“
+ * @returns the group
+ */
+function kind(name: string): HTMLElement {
+  return screen.getByRole('group', { name: new RegExp(`^${name}`) });
+}
+
 describe('VatRatesPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it('zeigt die gesetzlichen Sätze, solange niemand sie geändert hat', async () => {
+  it('zeigt Satzarten mit Zeiträumen; offenes Ende ist leer, heute gültiger markiert', async () => {
     stubServer(server());
 
     await renderPage(<VatRatesPage />, 'Umsatzsteuersätze');
 
     expect(await screen.findByText(/Es gelten die gesetzlichen Sätze/)).toBeVisible();
-    expect(screen.getByRole('group', { name: 'Satz 1: 19 %' })).toBeVisible();
-    const second = screen.getByRole('group', { name: 'Satz 2: 7 %' });
-    expect(within(second).getByLabelText(/Erläuterung/)).toHaveValue(
+    const general = kind('Satzart 1: Allgemeiner Steuersatz');
+    expect(within(general).getByLabelText('In der Vorschau vorausgewählt')).toBeChecked();
+    const second = within(general).getByRole('group', { name: 'Zeitraum 2: 16 %' });
+    expect(within(second).getByLabelText('Gültig ab')).toHaveValue('2020-07-01');
+    expect(within(second).getByLabelText(/Gültig bis/)).toHaveValue('2020-12-31');
+    const third = within(general).getByRole('group', { name: 'Zeitraum 3: 19 % (gilt heute)' });
+    expect(within(third).getByLabelText(/Gültig bis/)).toHaveValue('');
+    expect(within(kind('Satzart 2')).getByLabelText(/Erläuterung/)).toHaveValue(
       'Nur für Gegenstände nach Anlage 2 UStG.',
     );
-    expect(
-      within(screen.getByRole('group', { name: 'Satz 1: 19 %' })).getByLabelText(
-        'In der Vorschau vorausgewählt',
-      ),
-    ).toBeChecked();
   });
 
   it('verlangt vor dem Speichern die erneute Anmeldung', async () => {
@@ -79,16 +97,12 @@ describe('VatRatesPage', () => {
     ).toBeDisabled();
   });
 
-  it('fügt einen Satz mit Dezimalkomma hinzu, wählt ihn vor und speichert mit Version', async () => {
+  it('beendet einen Zeitraum, legt einen neuen an und speichert mit Version', async () => {
     const answers = server();
     answers['PUT /api/admin/organisation/vat-rates'] = {
       status: 200,
       body: {
-        rates: [
-          { ...DEFAULTS.rates[0], preselected: false },
-          DEFAULTS.rates[1],
-          { rate: '5.5', label: 'Testsatz für Übergang', preselected: true },
-        ],
+        ...DEFAULTS,
         version: 1,
         lastChangedAt: '2030-01-02T10:00:00Z',
         lastChangedBy: 'admin.a',
@@ -97,25 +111,38 @@ describe('VatRatesPage', () => {
     const requests = stubServer(answers);
 
     await renderPage(<VatRatesPage />, 'Umsatzsteuersätze');
-    await userEvent.click(await screen.findByRole('button', { name: 'Satz hinzufügen' }));
-    const third = screen.getByRole('group', { name: 'Satz 3' });
-    await userEvent.type(within(third).getByLabelText(/Satz in Prozent/), '5,5');
-    await userEvent.type(within(third).getByLabelText(/Bezeichnung/), ' Testsatz für Übergang ');
-    await userEvent.click(within(third).getByLabelText('In der Vorschau vorausgewählt'));
+    const reduced = await screen.findByRole('group', { name: /^Satzart 2/ });
+    const current = within(reduced).getByRole('group', { name: /^Zeitraum 1/ });
+    await userEvent.type(within(current).getByLabelText(/Gültig bis/), '2030-12-31');
+    await userEvent.click(
+      within(reduced).getByRole('button', { name: 'Zeitraum zu Satzart 2 hinzufügen' }),
+    );
+    const added = within(reduced).getByRole('group', { name: /^Zeitraum 2/ });
+    await userEvent.type(within(added).getByLabelText(/Satz in Prozent/), '5,5');
+    const from = within(added).getByLabelText('Gültig ab');
+    await userEvent.clear(from);
+    await userEvent.type(from, '2031-01-01');
     await userEvent.click(screen.getByRole('button', { name: 'Umsatzsteuersätze speichern' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Die Umsatzsteuersätze wurden gespeichert.',
     );
     const saved = requests.find((r) => r.call === 'PUT /api/admin/organisation/vat-rates');
-    expect(saved?.body).toEqual({
-      version: 0,
-      rates: [
-        { ...DEFAULTS.rates[0], note: null, preselected: false },
-        DEFAULTS.rates[1],
-        { rate: '5.5', label: 'Testsatz für Übergang', note: null, preselected: true },
-      ],
+    const body = saved?.body as {
+      version: number;
+      kinds: { note: string | null; periods: unknown[] }[];
+    };
+    expect(body.version).toBe(0);
+    expect(body.kinds[0]?.note).toBeNull();
+    expect(body.kinds[0]?.periods[2]).toEqual({
+      rate: '19',
+      validFrom: '2021-01-01',
+      validUntil: null,
     });
+    expect(body.kinds[1]?.periods).toEqual([
+      { rate: '7', validFrom: '2021-01-01', validUntil: '2030-12-31' },
+      { rate: '5.5', validFrom: '2031-01-01', validUntil: null },
+    ]);
     const changed = screen.getByText(/Zuletzt geändert am 02.01.2030, 11:00 von admin.a/);
     expect(within(changed).getByRole('link', { name: 'Organisation' })).toHaveAttribute(
       'href',
@@ -123,22 +150,30 @@ describe('VatRatesPage', () => {
     );
   });
 
-  it('entfernt einen Satz; der letzte bleibt', async () => {
-    const answers = server();
-    stubServer(answers);
-
-    await renderPage(<VatRatesPage />, 'Umsatzsteuersätze');
-    await userEvent.click(await screen.findByRole('button', { name: 'Satz 2 entfernen' }));
-
-    expect(screen.queryByRole('group', { name: /Satz 2/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Satz 1 entfernen' })).toBeNull();
-  });
-
-  it('bietet höchstens sechs Sätze an', async () => {
+  it('legt eine Satzart mit offenem Zeitraum an, entfernt Zeiträume und Satzarten', async () => {
     stubServer(server());
 
     await renderPage(<VatRatesPage />, 'Umsatzsteuersätze');
-    const add = await screen.findByRole('button', { name: 'Satz hinzufügen' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Satzart hinzufügen' }));
+    const third = kind('Satzart 3');
+    expect(within(third).getAllByRole('group')).toHaveLength(1);
+    expect(within(third).getByLabelText(/Gültig bis/)).toHaveValue('');
+    expect(within(third).queryByRole('button', { name: 'Zeitraum 1 entfernen' })).toBeNull();
+
+    await userEvent.click(
+      within(kind('Satzart 1')).getByRole('button', { name: 'Zeitraum 2 entfernen' }),
+    );
+    expect(within(kind('Satzart 1')).getAllByRole('group')).toHaveLength(2);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Satzart 3 entfernen' }));
+    expect(screen.queryByRole('group', { name: /^Satzart 3/ })).toBeNull();
+  });
+
+  it('bietet höchstens sechs Satzarten an', async () => {
+    stubServer(server());
+
+    await renderPage(<VatRatesPage />, 'Umsatzsteuersätze');
+    const add = await screen.findByRole('button', { name: 'Satzart hinzufügen' });
     for (let count = 2; count < 6; count++) {
       await userEvent.click(add);
     }
@@ -146,7 +181,7 @@ describe('VatRatesPage', () => {
     expect(add).toBeDisabled();
   });
 
-  it('zeigt Fehler je Satz und für die Liste', async () => {
+  it('zeigt Überschneidung, falsches Ende und Fehler der Liste am richtigen Feld', async () => {
     const answers = server();
     answers['PUT /api/admin/organisation/vat-rates'] = {
       status: 422,
@@ -154,9 +189,10 @@ describe('VatRatesPage', () => {
         status: 422,
         code: 'VALIDATION_FAILED',
         errors: [
-          { field: 'rates[1].rate', code: 'DUPLICATE' },
-          { field: 'rates[1].label', code: 'INVALID_CHARACTERS' },
-          { field: 'rates', code: 'ONE_PRESELECTED_REQUIRED' },
+          { field: 'kinds[0].periods[1].validFrom', code: 'OVERLAP' },
+          { field: 'kinds[0].periods[0].validUntil', code: 'BEFORE_VALID_FROM' },
+          { field: 'kinds[1].label', code: 'DUPLICATE' },
+          { field: 'kinds', code: 'ONE_PRESELECTED_REQUIRED' },
         ],
       },
     };
@@ -167,11 +203,14 @@ describe('VatRatesPage', () => {
       await screen.findByRole('button', { name: 'Umsatzsteuersätze speichern' }),
     );
 
-    const second = screen.getByRole('group', { name: 'Satz 2: 7 %' });
-    expect(await within(second).findByText('Dieser Satz steht schon in der Liste.')).toBeVisible();
-    expect(within(second).getByLabelText(/Bezeichnung/)).toHaveAttribute('aria-invalid', 'true');
-    expect(within(second).getByText(/Erlaubt sind Buchstaben/)).toBeVisible();
-    expect(screen.getByRole('alert')).toHaveTextContent('genau einen Satz als vorausgewählt');
+    const general = kind('Satzart 1');
+    const second = within(general).getByRole('group', { name: /^Zeitraum 2/ });
+    expect(await within(second).findByText(/überschneidet sich/)).toBeVisible();
+    expect(within(second).getByLabelText('Gültig ab')).toHaveAttribute('aria-invalid', 'true');
+    const first = within(general).getByRole('group', { name: /^Zeitraum 1/ });
+    expect(within(first).getByText('Das Ende darf nicht vor dem Beginn liegen.')).toBeVisible();
+    expect(within(kind('Satzart 2')).getByText(/hat schon eine andere Satzart/)).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('genau eine Satzart als vorausgewählt');
     expect(screen.getByRole('status')).toHaveTextContent('Bitte die markierten Angaben prüfen.');
   });
 

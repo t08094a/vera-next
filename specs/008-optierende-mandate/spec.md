@@ -59,6 +59,12 @@ PDF), Hinweis auf die Situation. Die Umrechnung bezieht sich nicht auf häuslich
   2026-12-10): „Ja, Admin pflegt die Sätze.“ Umsetzung: Verwaltungsseite „Umsatzsteuersätze“
   (FR-012, FR-013); ausgeliefert wird mit den Sätzen des geltenden Rechts (19 % vorausgewählt,
   7 %). Eine Gesetzesänderung braucht damit keine neue Version.
+- Q: Kann der Steuersatz mit einer Periode versehen werden? → A (Jochen, 2026-12-10): „Offenes
+  Ende bedeutet bis in alle Ewigkeit, bis ein Ende der Periode eingetragen wird. Überschneidungen
+  sind nicht erlaubt.“ Umsetzung: Jede Satzart (z. B. allgemeiner Satz) hat Zeiträume mit
+  Beginn, optionalem Ende und Satz; Zeiträume derselben Satzart dürfen sich nicht überschneiden
+  (verschiedene Satzarten gelten nebeneinander). Die Vorschau bietet je Satzart den Satz des
+  heutigen Tages an (FR-012).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -219,12 +225,19 @@ Desktop-Browser und einem Mobiltelefon prüfen (nur das Blatt, keine Navigation,
 - **FR-011**: Wechselt „Optierend“ bei der Bearbeitung von „Ja“ auf einen anderen Wert, MUSS ein
   Hinweis erscheinen, dass die Summen außer Häuslichem Inventar wieder mit Umsatzsteuer
   anzusetzen sind; eine Umrechnung findet nicht statt.
-- **FR-012**: Administratoren MÜSSEN unter „Verwaltung → Umsatzsteuersätze“ die Liste der Sätze
-  pflegen können: 1 bis 6 Sätze, je Satz Prozent (0,1 bis 99,9, höchstens eine
-  Nachkommastelle, jeder Satz einmal), Bezeichnung (3 bis 100 Zeichen), freiwillige Erläuterung
-  (bis 300 Zeichen), genau einer vorausgewählt. Solange niemand die Liste geändert hat, gelten
-  die ausgelieferten Sätze nach FR-005. Alle angemeldeten Vertrauenspersonen dürfen die Liste
-  lesen; nur Administratoren ändern sie.
+- **FR-012**: Administratoren MÜSSEN unter „Verwaltung → Umsatzsteuersätze“ die Sätze pflegen
+  können: 1 bis 6 Satzarten, je Satzart Bezeichnung (3 bis 100 Zeichen, eindeutig), freiwillige
+  Erläuterung (bis 300 Zeichen), genau eine vorausgewählt, und 1 bis 20 Zeiträume. Ein Zeitraum
+  hat einen Satz in Prozent (0,1 bis 99,9, höchstens eine Nachkommastelle), einen ersten Tag und
+  einen optionalen letzten Tag (beide eingeschlossen, 01.01.1968 bis 31.12.2199, Ende nicht vor
+  Beginn). Ohne Ende gilt der Zeitraum, bis ein Ende eingetragen wird. Zeiträume derselben
+  Satzart DÜRFEN sich NICHT überschneiden. Die Vorschau bietet je Satzart den Satz an, dessen
+  Zeitraum den heutigen Tag (Europe/Berlin) enthält; gilt die vorausgewählte Satzart heute nicht,
+  ist die erste geltende vorausgewählt; gilt heute keine, ist keine Vorschau möglich und das
+  Formular sagt es. Solange niemand die Sätze geändert hat, gelten die ausgelieferten nach
+  FR-005 mit ihren Zeiträumen seit 2007 bzw. 1983 (einschließlich 16 % und 5 % vom 01.07. bis
+  31.12.2020). Alle angemeldeten Vertrauenspersonen dürfen die heute gültigen Sätze lesen; nur
+  Administratoren sehen und ändern alle Zeiträume.
 - **FR-013**: Eine Änderung der Sätze MUSS eine erneute Anmeldung (höchstens 5 Minuten alt)
   verlangen, die zuvor gelesene Version mitsenden (sonst „inzwischen geändert“ und Neuladen),
   im Änderungsverlauf der Organisation mit altem und neuem Stand erscheinen und als
@@ -234,9 +247,9 @@ Desktop-Browser und einem Mobiltelefon prüfen (nur das Blatt, keine Navigation,
 ### Key Entities
 
 - **Mandat** (bestehend, 001): unverändert; `vatDeductible` = „Optierend“.
-- **Umsatzsteuersätze** (neu, Dokument `vat_rates` in der Sammlung `organisation`): Liste aus
-  Satz, Bezeichnung, Erläuterung, vorausgewählt; Version, letzte Änderung mit Zeitpunkt und
-  Person. Verlauf in `organisation_history` (Feld `VAT_RATES`).
+- **Umsatzsteuersätze** (neu, Dokument `vat_rates` in der Sammlung `organisation`): Satzarten
+  aus Bezeichnung, Erläuterung, vorausgewählt und Zeiträumen (Satz, gültig ab, gültig bis oder
+  offen); Version, letzte Änderung mit Zeitpunkt und Person. Verlauf in `organisation_history` (Feld `VAT_RATES`).
 - **Umrechnungsvorschau** (nur im Browser, nicht gespeichert): gewählter Satz; je Summe bisheriger Betrag, Satz,
   umgerechneter Betrag; Gesamtsummen; Zeitpunkt; Stand „Vorschau“.
 
@@ -272,5 +285,4 @@ Desktop-Browser und einem Mobiltelefon prüfen (nur das Blatt, keine Navigation,
 - Prüfung beim Finanzamt, ob das Mitglied wirklich optiert hat.
 - Beitragsberechnung.
 - Speichern des Druckblatts in VERA.
-- Sätze mit Gültigkeitsdatum („ab 1. Januar“); die Liste gilt ab dem Speichern.
 - Neuberechnung gespeicherter Mandate nach einer Änderung der Sätze.
