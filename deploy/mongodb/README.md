@@ -31,8 +31,10 @@ Passwörter aus `MONGO_APP_PASSWORD`, `MONGO_MAINTENANCE_PASSWORD` und `MONGO_RE
 2. **Custom Roles** in *Database Access* nach der Tabelle oben anlegen: `veraApp` mit den
    Aktionen je Collection der Datenbank `vera`; `veraMaintenance` erbt `veraApp` und erhält
    zusätzlich `find` und `update` auf `vera.change_log`; `veraRetention` nach der Tabelle oben.
-   Alternativ `app-role.js`, `maintenance-role.js` und `retention-role.js` mit `mongosh` als
-   Administrator ausführen (ohne Passwortvariablen).
+   Die Skripte `app-role.js`, `maintenance-role.js` und `retention-role.js` gehen in Atlas
+   **nicht** mit `mongosh` (Atlas unterstützt `createRole`/`updateRole` nicht und setzt solche
+   Änderungen zurück); sie sind dort nur die Vorlage. Schritt für Schritt für `veraApp`:
+   docs/operations/atlas-rolle-veraapp.md.
 3. Benutzer `vera_app`, `vera_maintenance` und `vera_retention` mit **X.509-Authentifizierung** (von Atlas
    verwaltete Zertifikate oder eigene CA) anlegen, je mit genau ihrer Rolle; keine Passwörter
    (FR-058). Das Zertifikat des Wartungsbenutzers bleibt außerhalb der Laufzeitumgebung der
