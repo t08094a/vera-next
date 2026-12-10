@@ -90,7 +90,9 @@ export function VatConversionPreview(props: VatConversionPreviewProps): React.JS
           </div>
         ))}
       </fieldset>
-      <ConversionTable rows={props.rows} />
+      <div className="table-scroll">
+        <ConversionTable rows={props.rows} />
+      </div>
       <p className="hint">{rateNote(props.rate)}</p>
       {props.applied ? (
         <p>

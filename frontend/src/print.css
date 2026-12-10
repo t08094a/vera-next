@@ -1,5 +1,5 @@
 /*
- * Printing of the conversion preview (008 FR-009, research R7).
+ * Printing of the conversion preview (008 FR-009, research R7), and its table on small screens.
  *
  * On screen the print sheet is hidden. When a sheet is present, printing shows only the sheet and
  * hides the application. Bundled as a file, so the CSP "style-src 'self'" allows it.
@@ -7,6 +7,11 @@
 @media screen {
   body > .print-sheet {
     display: none;
+  }
+
+  /* The preview table is wider than a phone; it scrolls instead of cutting off columns. */
+  .table-scroll {
+    overflow-x: auto;
   }
 }
 
