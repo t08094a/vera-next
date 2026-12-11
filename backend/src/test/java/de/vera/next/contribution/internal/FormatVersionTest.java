@@ -42,6 +42,11 @@ class FormatVersionTest {
         .isEqualTo("urn:iso:std:iso:20022:tech:xsd:pain.008.001.02");
   }
 
+  /**
+   * The validity VERA ships with.
+   *
+   * @return per version its period
+   */
   private static Map<FormatVersion, DatedPeriod> shippedValidity() {
     Map<FormatVersion, DatedPeriod> validity = new EnumMap<>(FormatVersion.class);
     for (FormatVersion version : FormatVersion.values()) {

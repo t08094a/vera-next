@@ -9,7 +9,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Creditor identifier (009 FR-002). */
 class CreditorIdTest {
 
-  /** gültige Gläubiger-IDs werden angenommen. */
+  /**
+   * gültige Gläubiger-IDs werden angenommen.
+   *
+   * @param id the identifier
+   */
   @ParameterizedTest
   @DisplayName("gültige Gläubiger-IDs werden angenommen")
   @ValueSource(strings = {"DE98ZZZ09999999999", "DE98ABC09999999999", "AT61ZZZ01234567890"})
@@ -17,7 +21,11 @@ class CreditorIdTest {
     assertThat(CreditorId.valid(id)).isTrue();
   }
 
-  /** falsche Prüfziffer, Form oder Schreibweise wird abgewiesen. */
+  /**
+   * falsche Prüfziffer, Form oder Schreibweise wird abgewiesen.
+   *
+   * @param id the identifier
+   */
   @ParameterizedTest
   @DisplayName("falsche Prüfziffer, Form oder Schreibweise wird abgewiesen")
   @ValueSource(

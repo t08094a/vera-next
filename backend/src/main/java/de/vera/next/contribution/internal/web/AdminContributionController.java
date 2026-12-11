@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Settings of the contribution collection for administrators (009 US3; FR-002 to FR-007, FR-011).
  * The filter chain lets only administrators with both factors through ({@code /api/admin/**}).
  */
+@ConditionalOnWebApplication
 @RestController
 @RequestMapping("/api/admin/contribution")
 class AdminContributionController {
