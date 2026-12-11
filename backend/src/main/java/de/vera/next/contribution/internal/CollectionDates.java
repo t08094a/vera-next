@@ -17,6 +17,51 @@ public final class CollectionDates {
   /** Most days between creation and due date. */
   static final int LATEST_DAYS = 30;
 
+  /** Years of the lunar cycle (Golden Number). */
+  private static final int METONIC = 19;
+
+  /** Years of a century. */
+  private static final int CENTURY = 100;
+
+  /** Years of a leap cycle and centuries of a Gregorian cycle. */
+  private static final int FOUR = 4;
+
+  /** Offset of the lunar correction. */
+  private static final int LUNAR_OFFSET = 8;
+
+  /** Centuries of the lunar correction. */
+  private static final int LUNAR_CENTURIES = 25;
+
+  /** Divisor of the lunar correction. */
+  private static final int LUNAR_DIVISOR = 3;
+
+  /** Offset of the epact. */
+  private static final int EPACT_OFFSET = 15;
+
+  /** Days of a lunar month, rounded. */
+  private static final int LUNAR_MONTH = 30;
+
+  /** Offset of the weekday correction. */
+  private static final int WEEKDAY_OFFSET = 32;
+
+  /** Days of a week. */
+  private static final int WEEK = 7;
+
+  /** Factor of the epact in the final correction. */
+  private static final int EPACT_FACTOR = 11;
+
+  /** Factor of the weekday in the final correction. */
+  private static final int WEEKDAY_FACTOR = 22;
+
+  /** Divisor of the final correction. */
+  private static final int FINAL_DIVISOR = 451;
+
+  /** Offset of month and day. */
+  private static final int MONTH_OFFSET = 114;
+
+  /** Divisor of month and day. */
+  private static final int MONTH_DIVISOR = 31;
+
   /** Fixed TARGET2 holidays. */
   private static final Set<MonthDay> FIXED =
       Set.of(MonthDay.of(1, 1), MonthDay.of(5, 1), MonthDay.of(12, 25), MonthDay.of(12, 26));
@@ -84,26 +129,21 @@ public final class CollectionDates {
   }
 
   /**
-   * Computes Easter Sunday with the anonymous Gregorian algorithm.
+   * Computes Easter Sunday with the anonymous Gregorian algorithm (Meeus/Jones/Butcher).
    *
    * @param year the year
    * @return Easter Sunday of the year
    */
   static LocalDate easterSunday(int year) {
-    int a = year % 19;
-    int b = year / 100;
-    int c = year % 100;
-    int d = b / 4;
-    int e = b % 4;
-    int f = (b + 8) / 25;
-    int g = (b - f + 1) / 3;
-    int h = (19 * a + b - d - g + 15) % 30;
-    int i = c / 4;
-    int k = c % 4;
-    int l = (32 + 2 * e + 2 * i - h - k) % 7;
-    int m = (a + 11 * h + 22 * l) / 451;
-    int month = (h + l - 7 * m + 114) / 31;
-    int day = (h + l - 7 * m + 114) % 31 + 1;
-    return LocalDate.of(year, month, day);
+    int a = year % METONIC;
+    int b = year / CENTURY;
+    int c = year % CENTURY;
+    int f = (b + LUNAR_OFFSET) / LUNAR_CENTURIES;
+    int g = (b - f + 1) / LUNAR_DIVISOR;
+    int h = (METONIC * a + b - b / FOUR - g + EPACT_OFFSET) % LUNAR_MONTH;
+    int l = (WEEKDAY_OFFSET + 2 * (b % FOUR) + 2 * (c / FOUR) - h - c % FOUR) % WEEK;
+    int m = (a + EPACT_FACTOR * h + WEEKDAY_FACTOR * l) / FINAL_DIVISOR;
+    int n = h + l - WEEK * m + MONTH_OFFSET;
+    return LocalDate.of(year, n / MONTH_DIVISOR, n % MONTH_DIVISOR + 1);
   }
 }

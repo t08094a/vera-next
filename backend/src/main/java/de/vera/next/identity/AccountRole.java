@@ -18,7 +18,12 @@ public enum AccountRole {
   ADMINISTRATOR(Authorities.ADMINISTRATOR_ROLE),
 
   /** Export of mandate data for a tax audit or a change of system; nothing else (005 FR-001). */
-  EXPORT(Authorities.EXPORT_ROLE);
+  EXPORT(Authorities.EXPORT_ROLE),
+
+  /**
+   * Creation of the SEPA direct debit file of the yearly contribution; nothing else (009 FR-001).
+   */
+  DIRECT_DEBIT(Authorities.DIRECT_DEBIT_ROLE);
 
   private final String authority;
 

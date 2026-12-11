@@ -10,6 +10,9 @@ import java.time.MonthDay;
  */
 public record FiscalYear(LocalDate start) {
 
+  /** Years of a century, for the two-digit end year. */
+  private static final int CENTURY = 100;
+
   /**
    * Returns the fiscal year that contains a day.
    *
@@ -49,7 +52,7 @@ public record FiscalYear(LocalDate start) {
     if (start.getDayOfYear() == 1) {
       return Integer.toString(start.getYear());
     }
-    return start.getYear() + "/" + String.format("%02d", (start.getYear() + 1) % 100);
+    return start.getYear() + "/" + String.format("%02d", (start.getYear() + 1) % CENTURY);
   }
 
   /**
