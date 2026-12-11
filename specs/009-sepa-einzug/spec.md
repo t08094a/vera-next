@@ -54,6 +54,8 @@ Aktuell 60 Cent je 1000 €."
   gültige SEPA-Versionen geben; gemeint sind die Formatversionen der Lastschriftdatei (pain.008),
   die die Banken für einen Zeitraum annehmen. VERA zeigt die gültigen an, man wählt eine.
   (FR-010, FR-011)
+- Q: Wie viele Versionen werden angezeigt? → A (Jochen, 2026-12-11): „Zeige maximal die 2
+  neuesten Versionen an.“ (FR-012)
 - Q: Wer darf die Einzugsdatei erzeugen? → A (Jochen): Eine neue Rolle „Lastschrift“, die
   Administratoren vergeben; sie erlaubt nur die Einzugsdatei, keinen Mandatszugriff in der
   Oberfläche. (FR-001)
@@ -96,7 +98,8 @@ Summen von Hand nachrechnen.
    (124.000 € × 0,6 ‰), Mandatsreferenz = Mandatsnummer, Unterschriftsdatum = „gültig ab“,
    Name des Kontoinhabers und IBAN.
 2. **Given** die Seite „Beitragseinzug“, **Then** sind nur die Formatversionen wählbar, die an
-   mindestens einem Tag des Wirtschaftsjahres gelten und heute noch gelten.
+   mindestens einem Tag des Wirtschaftsjahres gelten und heute noch gelten, höchstens die zwei
+   neuesten.
 3. **Given** eine Vorschau, **When** der Geschäftsführer bestätigt, **Then** verlangt VERA eine
    erneute Anmeldung mit beiden Faktoren (höchstens 5 Minuten alt) und liefert die Datei danach
    sofort zum Download.
@@ -268,9 +271,10 @@ und verlangt eine ausdrückliche Bestätigung, dass keine doppelte Abbuchung ent
 - **FR-011**: Administratoren MÜSSEN für jede unterstützte Formatversion ersten und letzten
   gültigen Tag pflegen können (letzter Tag optional). Neue Formatversionen kommen nur mit einer
   neuen Version von VERA hinzu.
-- **FR-012**: Die Seite „Beitragseinzug“ MUSS die Formatversionen anzeigen, die an mindestens
-  einem Tag des gewählten Wirtschaftsjahres und am Tag der Erzeugung gelten; genau eine davon
-  wird für die Datei gewählt. Gilt keine, ist keine Erzeugung möglich.
+- **FR-012**: Die Seite „Beitragseinzug“ MUSS von den Formatversionen, die an mindestens einem
+  Tag des gewählten Wirtschaftsjahres und am Tag der Erzeugung gelten, höchstens die zwei
+  neuesten anzeigen (neueste zuerst und vorausgewählt); genau eine davon wird für die Datei
+  gewählt. Gilt keine, ist keine Erzeugung möglich.
 
 #### Erzeugung
 
