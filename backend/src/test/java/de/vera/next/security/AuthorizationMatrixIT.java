@@ -92,6 +92,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     ADMINISTRATOR("AUTHENTICATED"),
     BOTH_ROLES("AUTHENTICATED"),
     EXPORTER("AUTHENTICATED"),
+    DIRECT_DEBITOR("AUTHENTICATED"),
     RESET_PASSWORD("RESET_PASSWORD"),
     RESET_PASSKEY("RESET_PASSKEY"),
     LOCKED_SECOND_FACTOR("SECOND_FACTOR"),
@@ -130,7 +131,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
 
   /** Complete logins of any role, without pending accounts (003 contracts/openapi.yaml). */
   private static final Set<Step> COMPLETE =
-      EnumSet.of(Step.AUTHENTICATED, Step.ADMINISTRATOR, Step.BOTH_ROLES, Step.EXPORTER);
+      EnumSet.of(
+          Step.AUTHENTICATED,
+          Step.ADMINISTRATOR,
+          Step.BOTH_ROLES,
+          Step.EXPORTER,
+          Step.DIRECT_DEBITOR);
 
   /** Both steps of a reset of the own access (003 research R6). */
   private static final Set<Step> RESET = EnumSet.of(Step.RESET_PASSWORD, Step.RESET_PASSKEY);
@@ -144,6 +150,11 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   /** Complete logins with the role „Export“ (005 FR-001); administrators alone are not enough. */
   private static final Set<Step> EXPORTERS = EnumSet.of(Step.EXPORTER);
 
+  /**
+   * Complete logins with the role „Lastschrift“ (009 FR-002); administrators alone are not enough.
+   */
+  private static final Set<Step> DIRECT_DEBITORS = EnumSet.of(Step.DIRECT_DEBITOR);
+
   /** Complete logins of any role and pending accounts: management of the own access. */
   private static final Set<Step> OWN_ACCESS =
       EnumSet.of(
@@ -151,11 +162,17 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
           Step.ADMINISTRATOR,
           Step.BOTH_ROLES,
           Step.EXPORTER,
+          Step.DIRECT_DEBITOR,
           Step.AWAITING_APPROVAL);
 
   /** Passkey and recovery codes of the initial setup, the account creation and a reset. */
   private static final Set<Step> ENROLLMENT =
       EnumSet.of(Step.PASSKEY_ENROLLMENT, Step.REGISTRATION_PASSKEY, Step.RESET_PASSKEY);
+
+  /** A choice of a contribution file (009). */
+  private static final String CONTRIBUTION_CHOICE =
+      "{\"fiscalYear\":\"2026-01-01\",\"formatVersion\":\"pain.008.001.08\","
+          + "\"dueDate\":\"2026-12-01\",\"confirmRepeat\":false}";
 
   /** An invented ID of an account or code. */
   private static final String SOME_ID = "6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11";
@@ -487,7 +504,51 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.GET,
               "/api/exports/" + SOME_ID + "/file",
               null,
-              EXPORTERS));
+              EXPORTERS),
+          new Operation(
+              "getContribution", HttpMethod.GET, "/api/contribution", null, DIRECT_DEBITORS),
+          new Operation(
+              "previewContribution",
+              HttpMethod.POST,
+              "/api/contribution/preview",
+              CONTRIBUTION_CHOICE,
+              DIRECT_DEBITORS),
+          new Operation(
+              "createContributionFile",
+              HttpMethod.POST,
+              "/api/contribution/file",
+              CONTRIBUTION_CHOICE,
+              DIRECT_DEBITORS),
+          new Operation(
+              "reviewCreditor",
+              HttpMethod.POST,
+              "/api/contribution/creditor-review",
+              "{\"creditorVersion\":1}",
+              DIRECT_DEBITORS),
+          new Operation(
+              "getContributionSettings",
+              HttpMethod.GET,
+              "/api/admin/contribution/settings",
+              null,
+              ADMINS),
+          new Operation(
+              "changeContributionSettings",
+              HttpMethod.PUT,
+              "/api/admin/contribution/settings",
+              "{\"version\":0,\"fiscalYearStart\":\"01-01\"}",
+              ADMINS),
+          new Operation(
+              "getContributionHistory",
+              HttpMethod.GET,
+              "/api/admin/contribution/history",
+              null,
+              ADMINS),
+          new Operation(
+              "reviewCreditorAsAdministrator",
+              HttpMethod.POST,
+              "/api/admin/contribution/creditor-review",
+              "{\"creditorVersion\":1}",
+              ADMINS));
 
   /**
    * A valid creation body.
@@ -530,6 +591,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     if (step == Step.ADMINISTRATOR
         || step == Step.BOTH_ROLES
         || step == Step.EXPORTER
+        || step == Step.DIRECT_DEBITOR
         || step == Step.AWAITING_APPROVAL) {
       TrustedPerson person = loggedIn();
       Document change =
@@ -537,6 +599,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
             case ADMINISTRATOR -> new Document("roles", List.of("ADMINISTRATOR"));
             case BOTH_ROLES -> new Document("roles", List.of("ADMINISTRATOR", "TRUSTED_PERSON"));
             case EXPORTER -> new Document("roles", List.of("EXPORT"));
+            case DIRECT_DEBITOR -> new Document("roles", List.of("DIRECT_DEBIT"));
             default -> new Document("status", "PENDING_APPROVAL");
           };
       // Roles and status are read at every request, so the session reflects the change at once.

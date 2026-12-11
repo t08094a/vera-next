@@ -187,6 +187,46 @@ class RoleManagementIT extends RegistrationIntegrationTest {
   }
 
   /**
+   * The role „Lastschrift“: given and taken like „Export“, also as the only role and at the own
+   * account; it opens {@code /api/contribution} and nothing else (009 FR-002, FR-003).
+   */
+  @Test
+  @DisplayName(
+      "009: Rolle Lastschrift vergeben und entziehen, auch als einzige und am eigenen Konto")
+  void directDebitRole() throws Exception {
+    Person person = person();
+    admin.reauthenticate();
+    assertThat(person.browser().send(get("/api/contribution")).getResponse().getStatus())
+        .isEqualTo(403);
+
+    assertThat(change(person.id(), "[\"DIRECT_DEBIT\"]").getResponse().getStatus()).isEqualTo(204);
+    assertThat(roleEvents("ROLE_GRANTED", "DIRECT_DEBIT")).isEqualTo(1);
+    assertThat(person.browser().send(get("/api/contribution")).getResponse().getStatus())
+        .isNotIn(401, 403);
+    assertThat(person.browser().send(get("/api/mandates")).getResponse().getStatus())
+        .isEqualTo(403);
+    assertThat(person.browser().send(get("/api/exports")).getResponse().getStatus()).isEqualTo(403);
+
+    assertThat(change(person.id(), "[\"TRUSTED_PERSON\"]").getResponse().getStatus())
+        .isEqualTo(204);
+    assertThat(roleEvents("ROLE_REVOKED", "DIRECT_DEBIT")).isEqualTo(1);
+    assertThat(person.browser().send(get("/api/contribution")).getResponse().getStatus())
+        .isEqualTo(403);
+
+    String adminId = account(admin.username()).get("_id").toString();
+    assertThat(
+            change(adminId, "[\"ADMINISTRATOR\",\"EXPORT\",\"DIRECT_DEBIT\"]")
+                .getResponse()
+                .getStatus())
+        .isEqualTo(204);
+    assertThat(admin.browser().send(get("/api/contribution")).getResponse().getStatus())
+        .isNotIn(401, 403);
+    MvcResult swap = change(adminId, "[\"DIRECT_DEBIT\"]");
+    assertThat(json(swap).path("code").asString()).isEqualTo("OWN_ACCOUNT");
+    assertThat(change(adminId, "[\"ADMINISTRATOR\"]").getResponse().getStatus()).isEqualTo(204);
+  }
+
+  /**
    * Counts granted or taken roles of one kind.
    *
    * @param type {@code ROLE_GRANTED} or {@code ROLE_REVOKED}
