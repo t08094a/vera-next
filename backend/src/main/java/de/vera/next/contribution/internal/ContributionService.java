@@ -303,7 +303,7 @@ public class ContributionService {
             repeat);
     runs.add(run, actor.id().value().toString());
     Map<String, String> details = new java.util.HashMap<>();
-    details.put(SecurityEvent.DETAIL_KIND, choice.version().name());
+    details.put(SecurityEvent.DETAIL_VERSION, Integer.toString(choice.version().variant()));
     details.put(SecurityEvent.DETAIL_COUNT, Integer.toString(collection.debits().size()));
     details.put(SecurityEvent.DETAIL_FROM, COMPACT.format(choice.year().start()));
     details.put(SecurityEvent.DETAIL_TO, COMPACT.format(choice.dueDate()));
