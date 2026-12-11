@@ -26,6 +26,12 @@ public final class Authorities {
   /** Granted authority of the role „Export“. */
   public static final String EXPORT_ROLE = "ROLE_" + EXPORT;
 
+  /** Role name of a person who may create the direct debit file, without prefix (009 FR-001). */
+  public static final String DIRECT_DEBIT = "DIRECT_DEBIT";
+
+  /** Granted authority of the role „Lastschrift“. */
+  public static final String DIRECT_DEBIT_ROLE = "ROLE_" + DIRECT_DEBIT;
+
   /** Granted authority of an accepted password (first factor). */
   public static final String PASSWORD_FACTOR = "FACTOR_PASSWORD";
 

@@ -226,6 +226,9 @@ class SecurityConfiguration {
                 // 005 FR-001: exports only with the role EXPORT, never through another role.
                 .requestMatchers("/api/exports", "/api/exports/**")
                 .access(authenticatedWithRole(steps, Authorities.EXPORT_ROLE))
+                // 009 FR-001: the contribution file only with the role DIRECT_DEBIT.
+                .requestMatchers("/api/contribution", "/api/contribution/**")
+                .access(authenticatedWithRole(steps, Authorities.DIRECT_DEBIT_ROLE))
                 .requestMatchers("/api/**")
                 .access(authenticatedWithRole(steps, Authorities.TRUSTED_PERSON_ROLE))
                 .requestMatchers(HttpMethod.GET, PAGES)

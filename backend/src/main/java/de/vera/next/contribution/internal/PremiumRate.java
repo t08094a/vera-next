@@ -14,13 +14,16 @@ import org.jspecify.annotations.Nullable;
  */
 public record PremiumRate(String perMille, DatedPeriod period, @Nullable String note) {
 
+  /** Decimal places of a thousandth. */
+  private static final int MILLI_DIGITS = 3;
+
   /**
    * Returns the rate in thousandths of a per mille.
    *
    * @return for example 600 for 0.6 ‰
    */
   public int milli() {
-    return new BigDecimal(perMille).movePointRight(3).intValueExact();
+    return new BigDecimal(perMille).movePointRight(MILLI_DIGITS).intValueExact();
   }
 
   /**

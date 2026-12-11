@@ -49,6 +49,9 @@ class RestoreFilter extends OncePerRequestFilter {
   /** Exports read every mandate and would bypass pending deletions (005 FR-015, research R9). */
   private static final String EXPORTS = "/api/exports";
 
+  /** The contribution reads every running mandate, like an export (009). */
+  private static final String CONTRIBUTION = "/api/contribution";
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final RestoreState state;
@@ -67,7 +70,7 @@ class RestoreFilter extends OncePerRequestFilter {
   }
 
   /**
-   * Filters only the mandate and export endpoints.
+   * Filters only the mandate, export and contribution endpoints.
    *
    * @param request the request
    * @return whether the request is neither a mandate nor an export request
@@ -75,7 +78,7 @@ class RestoreFilter extends OncePerRequestFilter {
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
-    return !(within(path, MANDATES) || within(path, EXPORTS));
+    return !(within(path, MANDATES) || within(path, EXPORTS) || within(path, CONTRIBUTION));
   }
 
   /**

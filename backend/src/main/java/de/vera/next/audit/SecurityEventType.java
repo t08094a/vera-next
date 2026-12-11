@@ -244,5 +244,34 @@ public enum SecurityEventType {
    * A downloaded version of the bank sort code directory was refused or could not be fetched (007
    * FR-014, FR-015): actor {@code SYSTEM} and the reason as constant; the version in use stays.
    */
-  BANK_DIRECTORY_REJECTED
+  BANK_DIRECTORY_REJECTED,
+
+  /**
+   * The settings of the contribution collection were changed (009 FR-006): changed groups as kind,
+   * the entry of the change history among the subjects; never the values.
+   */
+  CONTRIBUTION_SETTINGS_CHANGED,
+
+  /**
+   * A person confirmed that they checked changed creditor details (009 FR-007): the confirmed
+   * version as count.
+   */
+  CREDITOR_CHANGE_CONFIRMED,
+
+  /**
+   * A preview of the contribution collection with the list of mandates without direct debit was
+   * read (009 FR-017; read access log): first day of the fiscal year, number of mandates; never
+   * contents.
+   */
+  CONTRIBUTION_PREVIEWED,
+
+  /**
+   * A direct debit file was created (009 FR-021): the run among the subjects; format version as
+   * kind, number of debits, first day of the fiscal year, due date, SHA-256 of the file and, for a
+   * repeated file, the action {@code REPEAT_CONFIRMED}; never names, IBANs or mandate numbers.
+   */
+  CONTRIBUTION_FILE_CREATED,
+
+  /** A preview or file was refused; the reason as constant (009 FR-021). */
+  CONTRIBUTION_REJECTED
 }

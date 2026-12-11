@@ -14,6 +14,12 @@ public final class ContributionAmount {
   /** One thousand euros. */
   private static final BigDecimal THOUSAND = BigDecimal.valueOf(1000);
 
+  /** Tenths of a cent per cent. */
+  private static final long TENTHS = 10;
+
+  /** Half a cent in tenths. */
+  private static final long HALF = 5;
+
   /** Utility class. */
   private ContributionAmount() {}
 
@@ -30,7 +36,7 @@ public final class ContributionAmount {
     }
     long thousands = totalInsuredSum.divide(THOUSAND, 0, RoundingMode.CEILING).longValueExact();
     long tenthCents = Math.multiplyExact(thousands, (long) rateMilli);
-    return tenthCents / 10 + (tenthCents % 10 >= 5 ? 1 : 0);
+    return tenthCents / TENTHS + (tenthCents % TENTHS >= HALF ? 1 : 0);
   }
 
   /**
