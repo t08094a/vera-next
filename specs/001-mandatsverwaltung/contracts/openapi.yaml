@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.10.0
+  version: 1.11.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -20,6 +20,9 @@ info:
     Alle Endpunkte unter /api/exports verlangen die Rolle EXPORT und beide Faktoren; die Rolle
     ADMINISTRATOR allein genügt nicht. Fremde, unbekannte und abgelaufene Exporte antworten gleich
     mit 404 (005).
+    Alle Endpunkte unter /api/contribution verlangen die Rolle DIRECT_DEBIT („Lastschrift“) und
+    beide Faktoren; die Rolle ADMINISTRATOR allein genügt nicht (009). Nach einer
+    Wiederherstellung antworten sie wie /api/mandates mit 503 RESTORE_IN_PROGRESS.
 servers:
   - url: /
 security:
@@ -43,6 +46,8 @@ tags:
     description: Organisation der Instanz (006); öffentliche Angaben ohne Anmeldung, Verwaltung nur Rolle ADMINISTRATOR
   - name: banking
     description: Bankleitzahlenverzeichnis der Bundesbank (007) für die Bankanzeige zur IBAN
+  - name: contribution
+    description: SEPA-Lastschriftdatei für den Jahresbeitrag (009), Rolle DIRECT_DEBIT; Einstellungen nur Administratoren
 
 paths:
   /api/auth/session:
@@ -670,7 +675,7 @@ paths:
     put:
       tags: [admin]
       operationId: changeRoles
-      summary: Rollen eines freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min); am eigenen Konto nur EXPORT (005 FR-018)
+      summary: Rollen eines freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min); am eigenen Konto nur EXPORT und DIRECT_DEBIT (005 FR-018, 009 FR-003)
       requestBody:
         required: true
         content:
@@ -685,7 +690,7 @@ paths:
                   minItems: 1
                   maxItems: 3
                   uniqueItems: true
-                  items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
+                  items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT] }
       responses:
         "204": { description: Geändert; wirkt mit der nächsten Anfrage des Kontos }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1485,6 +1490,178 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/RestoreInProgress" }
 
+  /api/contribution:
+    get:
+      tags: [contribution]
+      operationId: getContribution
+      summary: Auswahl für die Lastschriftdatei (009 FR-008 bis FR-012)
+      description: |
+        Laufendes und vorheriges Wirtschaftsjahr mit dem Prämiensatz, den höchstens zwei neuesten
+        gültigen Formatversionen und den bisher erzeugten Dateien; dazu der früheste und späteste
+        Fälligkeitstag und die maskierten Gläubigerdaten. Ein offener Hinweis auf geänderte
+        Gläubigerdaten sperrt die Erzeugung, bis eine andere Person als die ändernde ihn bestätigt.
+      responses:
+        "200":
+          description: Auswahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContributionOverview" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/contribution/preview:
+    post:
+      tags: [contribution]
+      operationId: previewContribution
+      summary: Vorschau mit Summen und Liste der Mandate ohne Lastschrift (009 FR-013 bis FR-016)
+      description: Erzeugt das Sicherheitsereignis CONTRIBUTION_PREVIEWED; speichert nichts sonst.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContributionChoice" } } }
+      responses:
+        "200":
+          description: Vorschau
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContributionPreview" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: |
+            NO_CREDITOR, CREDITOR_NOT_CHECKED, FISCAL_YEAR_NOT_ALLOWED, NO_PREMIUM_RATE,
+            FORMAT_VERSION_NOT_ALLOWED, DUE_DATE_NOT_ALLOWED; jeweils CONTRIBUTION_REJECTED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/contribution/file:
+    post:
+      tags: [contribution]
+      operationId: createContributionFile
+      summary: Lastschriftdatei erzeugen (erneute Anmeldung ≤ 5 min; 009 FR-017 bis FR-022)
+      description: |
+        Liefert die Datei direkt; VERA speichert sie nicht, nur Zeitpunkt, Person, Version,
+        Fälligkeit, Anzahl, Summe und SHA-256 (3 Jahre). Eine weitere Datei für dasselbe
+        Wirtschaftsjahr braucht confirmRepeat true. Ereignis CONTRIBUTION_FILE_CREATED.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContributionChoice" } } }
+      responses:
+        "200":
+          description: pain.008-Datei; Kopfzeile X-Vera-Checksum mit dem SHA-256
+          headers:
+            X-Vera-Checksum: { schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+          content:
+            application/xml:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: |
+            wie bei der Vorschau, dazu REPEAT_NOT_CONFIRMED (Datei für das Jahr existiert) und
+            NO_DEBITS (kein Mandat mit Lastschrift)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/contribution/creditor-review:
+    post:
+      tags: [contribution]
+      operationId: reviewCreditor
+      summary: Geänderte Gläubigerdaten geprüft (vier Augen; 009 FR-007)
+      description: Nicht durch die Person, die geändert hat. Ereignis CREDITOR_CHANGE_CONFIRMED.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CreditorReview" } } }
+      responses:
+        "204": { description: Bestätigt }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: STALE_VERSION, die Gläubigerdaten wurden inzwischen erneut geändert
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/contribution/settings:
+    get:
+      tags: [contribution]
+      operationId: getContributionSettings
+      summary: Beitragseinstellungen mit vollständiger IBAN (009 FR-004 bis FR-006)
+      responses:
+        "200":
+          description: Einstellungen; Version 0 und ohne Gläubiger, solange nichts gespeichert ist
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContributionSettings" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [contribution]
+      operationId: changeContributionSettings
+      summary: Beitragseinstellungen ersetzen (erneute Anmeldung ≤ 5 min; 009 FR-004 bis FR-007)
+      description: |
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag und Ereignis
+        CONTRIBUTION_SETTINGS_CHANGED (kind CREDITOR bei geänderter Gläubiger-ID oder IBAN, sonst
+        SETTINGS). Eine geänderte Gläubiger-ID oder IBAN sperrt die Erzeugung, bis eine andere
+        Person bestätigt. Fehlercodes je Feld: version REQUIRED, OUT_OF_RANGE;
+        creditor.id REQUIRED, INVALID; creditor.name REQUIRED, TOO_LONG, INVALID_CHARACTERS;
+        creditor.iban REQUIRED und die Codes der IBAN-Prüfung (007); creditor.bic INVALID;
+        fiscalYearStart REQUIRED, INVALID; remittance REQUIRED, TOO_LONG, INVALID_CHARACTERS;
+        premiumRates REQUIRED, TOO_MANY; premiumRates[i] REQUIRED; premiumRates[i].perMille
+        REQUIRED, INVALID, OUT_OF_RANGE; premiumRates[i].note TOO_LONG, INVALID_CHARACTERS;
+        premiumRates[i].validFrom REQUIRED, INVALID, OUT_OF_RANGE, OVERLAP;
+        premiumRates[i].validUntil INVALID, OUT_OF_RANGE, BEFORE_START; formatVersions REQUIRED,
+        INCOMPLETE; formatVersions[i].code REQUIRED, UNKNOWN, DUPLICATE.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContributionSettingsChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContributionSettings" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/contribution/history:
+    get:
+      tags: [contribution]
+      operationId: getContributionHistory
+      summary: Änderungsverlauf der Beitragseinstellungen, neueste zuerst (009 FR-006)
+      responses:
+        "200":
+          description: Höchstens 100 Einträge; IBAN nur maskiert
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 100
+                items: { $ref: "#/components/schemas/ContributionHistoryEntry" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/contribution/creditor-review:
+    post:
+      tags: [contribution]
+      operationId: reviewCreditorAsAdministrator
+      summary: Geänderte Gläubigerdaten als Administrator geprüft (vier Augen; 009 FR-007)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CreditorReview" } } }
+      responses:
+        "204": { description: Bestätigt }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
 components:
   securitySchemes:
     session:
@@ -1716,6 +1893,233 @@ components:
                     validFrom: { type: string, maxLength: 10 }
                     validUntil: { type: [string, "null"], maxLength: 10 }
         version: { type: integer, format: int64, minimum: 0 }
+    ContributionDate:
+      type: string
+      format: date
+    ContributionPeriod:
+      type: object
+      required: [validFrom, validUntil]
+      properties:
+        validFrom: { type: string, format: date }
+        validUntil: { type: [string, "null"], format: date, description: null bei offenem Ende }
+    PremiumRate:
+      description: Prämie in Promille der auf volle 1.000 € aufgerundeten Gesamtsumme neu
+      allOf:
+        - $ref: "#/components/schemas/ContributionPeriod"
+        - type: object
+          required: [perMille, note]
+          properties:
+            perMille: { type: string, pattern: "^[0-9]{1,2}(\\.[0-9]{1,3})?$", description: z. B. "0.6" }
+            note: { type: [string, "null"], maxLength: 200 }
+    MaskedCreditor:
+      type: object
+      additionalProperties: false
+      required: [id, name, iban, bic]
+      properties:
+        id: { type: string, description: Gläubiger-Identifikationsnummer }
+        name: { type: string }
+        iban: { type: string, description: bis auf die letzten vier Stellen maskiert }
+        bic: { type: [string, "null"] }
+    CreditorNotice:
+      description: Offener Hinweis auf geänderte Gläubigerdaten (vier Augen)
+      type: object
+      additionalProperties: false
+      required: [creditorVersion, changedAt, changedBy, before, after]
+      properties:
+        creditorVersion: { type: integer, format: int64 }
+        changedAt: { type: [string, "null"], format: date-time }
+        changedBy: { type: [string, "null"] }
+        before: { oneOf: [{ $ref: "#/components/schemas/MaskedCreditor" }, { type: "null" }] }
+        after: { oneOf: [{ $ref: "#/components/schemas/MaskedCreditor" }, { type: "null" }] }
+    FiscalYear:
+      type: object
+      required: [start, end, label]
+      properties:
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+        label: { type: string, description: z. B. "2026" oder "2026/27" }
+    ContributionRun:
+      description: Eine erzeugte Datei (die Datei selbst wird nicht gespeichert)
+      type: object
+      additionalProperties: false
+      required: [createdAt, createdBy, formatVersion, dueDate, debitCount, debitSum, listCount, perMille, sha256, repeatConfirmed]
+      properties:
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        formatVersion: { type: string }
+        dueDate: { type: string, format: date }
+        debitCount: { type: integer }
+        debitSum: { type: string, description: Euro mit zwei Nachkommastellen, z. B. "1234.20" }
+        listCount: { type: integer }
+        perMille: { type: string }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        repeatConfirmed: { type: boolean }
+    ContributionYear:
+      allOf:
+        - $ref: "#/components/schemas/FiscalYear"
+        - type: object
+          required: [premiumRate, formatVersions, runs]
+          properties:
+            premiumRate: { oneOf: [{ $ref: "#/components/schemas/PremiumRate" }, { type: "null" }] }
+            formatVersions:
+              type: array
+              maxItems: 2
+              description: höchstens die zwei neuesten im Jahr und heute gültigen, neueste zuerst
+              items: { type: string, example: pain.008.001.08 }
+            runs: { type: array, items: { $ref: "#/components/schemas/ContributionRun" } }
+    ContributionOverview:
+      type: object
+      additionalProperties: false
+      required: [today, earliestDueDate, latestDueDate, creditor, remittanceExample, creditorNotice, creditorChecked, fiscalYears]
+      properties:
+        today: { type: string, format: date }
+        earliestDueDate: { type: string, format: date, description: zweiter TARGET-Geschäftstag ab heute }
+        latestDueDate: { type: string, format: date, description: heute plus 30 Tage }
+        creditor: { oneOf: [{ $ref: "#/components/schemas/MaskedCreditor" }, { type: "null" }] }
+        remittanceExample: { type: string }
+        creditorNotice: { oneOf: [{ $ref: "#/components/schemas/CreditorNotice" }, { type: "null" }] }
+        creditorChecked: { type: boolean }
+        fiscalYears:
+          type: array
+          minItems: 1
+          maxItems: 2
+          description: laufendes, dann vorheriges Wirtschaftsjahr
+          items: { $ref: "#/components/schemas/ContributionYear" }
+    ContributionChoice:
+      type: object
+      additionalProperties: false
+      required: [fiscalYear, formatVersion, dueDate]
+      properties:
+        fiscalYear: { type: string, maxLength: 10, description: erster Tag des Wirtschaftsjahres }
+        formatVersion: { type: string, maxLength: 20 }
+        dueDate: { type: string, maxLength: 10 }
+        confirmRepeat: { type: boolean, default: false }
+    ContributionListEntry:
+      description: Mandat ohne Lastschrift; der Beitrag wird in Rechnung gestellt
+      type: object
+      additionalProperties: false
+      required: [mandateNumber, policyholder, street, houseNumber, postalCode, city, totalInsuredSum, contribution, reason]
+      properties:
+        mandateNumber: { type: integer }
+        policyholder: { type: string }
+        street: { type: string }
+        houseNumber: { type: string }
+        postalCode: { type: string }
+        city: { type: string }
+        totalInsuredSum: { type: string }
+        contribution: { type: string }
+        reason: { type: string, enum: [NO_DIRECT_DEBIT, INVALID_BANK_ACCOUNT, ZERO_AMOUNT] }
+    ContributionPreview:
+      type: object
+      additionalProperties: false
+      required: [fiscalYear, premiumRate, formatVersion, dueDate, creditor, debitCount, debitSum, listCount, listSum, changedNames, list, previousRuns]
+      properties:
+        fiscalYear: { $ref: "#/components/schemas/FiscalYear" }
+        premiumRate: { $ref: "#/components/schemas/PremiumRate" }
+        formatVersion: { type: string }
+        dueDate: { type: string, format: date }
+        creditor: { $ref: "#/components/schemas/MaskedCreditor" }
+        debitCount: { type: integer }
+        debitSum: { type: string }
+        listCount: { type: integer }
+        listSum: { type: string }
+        changedNames: { type: integer, description: Namen, die für den SEPA-Zeichensatz umgeschrieben wurden }
+        list: { type: array, items: { $ref: "#/components/schemas/ContributionListEntry" } }
+        previousRuns: { type: array, items: { $ref: "#/components/schemas/ContributionRun" } }
+    CreditorReview:
+      type: object
+      additionalProperties: false
+      required: [creditorVersion]
+      properties:
+        creditorVersion: { type: integer, format: int64, minimum: 1 }
+    FormatValidity:
+      allOf:
+        - $ref: "#/components/schemas/ContributionPeriod"
+        - type: object
+          required: [code]
+          properties:
+            code: { type: string, enum: [pain.008.001.02, pain.008.001.08] }
+    ContributionSettings:
+      type: object
+      additionalProperties: false
+      required: [version, creditor, fiscalYearStart, remittance, premiumRates, formatVersions, lastChangedAt, lastChangedBy, creditorNotice]
+      properties:
+        version: { type: integer, format: int64, minimum: 0 }
+        creditor:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [id, name, iban, bic]
+              properties:
+                id: { type: string }
+                name: { type: string }
+                iban: { type: string, description: vollständig, nur für Administratoren }
+                bic: { type: [string, "null"] }
+            - type: "null"
+        fiscalYearStart: { type: string, pattern: "^[0-9]{2}-[0-9]{2}$", description: MM-TT }
+        remittance: { type: string, description: "Vorlage mit {Wirtschaftsjahr} und {Mandatsnummer}" }
+        premiumRates: { type: array, items: { $ref: "#/components/schemas/PremiumRate" } }
+        formatVersions: { type: array, items: { $ref: "#/components/schemas/FormatValidity" } }
+        lastChangedAt: { type: [string, "null"], format: date-time }
+        lastChangedBy: { type: [string, "null"] }
+        creditorNotice: { oneOf: [{ $ref: "#/components/schemas/CreditorNotice" }, { type: "null" }] }
+    ContributionSettingsChange:
+      type: object
+      additionalProperties: false
+      required: [version, creditor, fiscalYearStart, remittance, premiumRates, formatVersions]
+      properties:
+        version: { type: integer, format: int64, minimum: 0 }
+        creditor:
+          type: object
+          additionalProperties: false
+          required: [id, name, iban]
+          properties:
+            id: { type: string, maxLength: 35 }
+            name: { type: string, maxLength: 70 }
+            iban: { type: string, maxLength: 42 }
+            bic: { type: [string, "null"], maxLength: 11 }
+        fiscalYearStart: { type: string, maxLength: 5 }
+        remittance: { type: string, maxLength: 140 }
+        premiumRates:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [perMille, validFrom]
+            properties:
+              perMille: { type: string, maxLength: 6 }
+              validFrom: { type: string, maxLength: 10 }
+              validUntil: { type: [string, "null"], maxLength: 10 }
+              note: { type: [string, "null"], maxLength: 200 }
+        formatVersions:
+          type: array
+          maxItems: 2
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, validFrom]
+            properties:
+              code: { type: string, maxLength: 20 }
+              validFrom: { type: string, maxLength: 10 }
+              validUntil: { type: [string, "null"], maxLength: 10 }
+    ContributionHistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [occurredAt, userName, changes]
+      properties:
+        occurredAt: { type: string, format: date-time }
+        userName: { type: string }
+        changes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, before, after]
+            properties:
+              field: { type: string, enum: [CREDITOR, FISCAL_YEAR, REMITTANCE, PREMIUM_RATES, FORMAT_VERSIONS] }
+              before: { type: [string, "null"] }
+              after: { type: [string, "null"] }
     OrganisationReview:
       description: Bestätigung der Prüfung nach einer Änderung (Hinweis zu R-19)
       type: object
@@ -1764,7 +2168,7 @@ components:
         roles:
           type: array
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT] }
           description: Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer
         username: { type: string }
         registrationExpiresAt:
@@ -1815,7 +2219,7 @@ components:
           type: array
           minItems: 1
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT] }
 
     AccessHistory:
       type: object
@@ -1842,7 +2246,7 @@ components:
           type: array
           minItems: 1
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT] }
         status: { type: string, enum: [ACTIVE, RESET_PENDING] }
         locked: { type: boolean }
         lockedAt: { type: [string, "null"], format: date-time }

@@ -193,20 +193,32 @@ export interface DownloadedFile {
  * Downloads a file from the backend with the same error handling as {@link apiRequest}.
  *
  * @param path absolute path on the own origin
+ * @param body request body; if given, the file is requested with `POST`, the body as JSON and the
+ *     CSRF token (009: the SEPA file is created by the request)
  * @returns the content and the file name
  * @throws {TypeError} if the path does not point to the own origin
  * @throws {SessionEndedError} on `401`, after starting the navigation to the login page
  * @throws {ApiProblem} on any other error status
  */
-export async function apiDownload(path: string): Promise<DownloadedFile> {
+export async function apiDownload(path: string, body?: unknown): Promise<DownloadedFile> {
   if (!path.startsWith('/') || path.startsWith('//')) {
     throw new TypeError('Only absolute paths on the own origin are allowed');
   }
+  const headers = new Headers();
+  const token = csrfToken();
+  if (body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    if (token !== undefined) {
+      headers.set(CSRF_HEADER, token);
+    }
+  }
   const response = await fetch(path, {
-    method: 'GET',
+    method: body === undefined ? 'GET' : 'POST',
+    headers,
     credentials: 'same-origin',
     redirect: 'error',
     cache: 'no-store',
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (response.status === UNAUTHORIZED) {
     navigation.toLogin();

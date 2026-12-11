@@ -87,7 +87,8 @@ export function AdminNav({
         Aufbewahrung
         {attention && <ActionMark />}
       </NavLink>{' '}
-      <NavLink to="/verwaltung/steuersaetze">Umsatzsteuersätze</NavLink>
+      <NavLink to="/verwaltung/steuersaetze">Umsatzsteuersätze</NavLink>{' '}
+      <NavLink to="/verwaltung/beitragseinzug">Beitragseinzug</NavLink>
       {review !== undefined && (
         <p role="note" className="notice">
           Die Angaben der Organisation wurden am {formatDateTime(review.lastChangedAt)} von{' '}
