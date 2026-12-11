@@ -595,7 +595,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Rollen eines freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min); am eigenen Konto nur EXPORT (005 FR-018) */
+        /** Rollen eines freigeschalteten Kontos setzen (erneute Anmeldung ≤ 5 min); am eigenen Konto nur EXPORT und DIRECT_DEBIT (005 FR-018, 009 FR-003) */
         put: operations["changeRoles"];
         post?: never;
         delete?: never;
@@ -1193,6 +1193,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Auswahl für die Lastschriftdatei (009 FR-008 bis FR-012)
+         * @description Laufendes und vorheriges Wirtschaftsjahr mit dem Prämiensatz, den höchstens zwei neuesten
+         *     gültigen Formatversionen und den bisher erzeugten Dateien; dazu der früheste und späteste
+         *     Fälligkeitstag und die maskierten Gläubigerdaten. Ein offener Hinweis auf geänderte
+         *     Gläubigerdaten sperrt die Erzeugung, bis eine andere Person als die ändernde ihn bestätigt.
+         */
+        get: operations["getContribution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contribution/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vorschau mit Summen und Liste der Mandate ohne Lastschrift (009 FR-013 bis FR-016)
+         * @description Erzeugt das Sicherheitsereignis CONTRIBUTION_PREVIEWED; speichert nichts sonst.
+         */
+        post: operations["previewContribution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contribution/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lastschriftdatei erzeugen (erneute Anmeldung ≤ 5 min; 009 FR-017 bis FR-022)
+         * @description Liefert die Datei direkt; VERA speichert sie nicht, nur Zeitpunkt, Person, Version,
+         *     Fälligkeit, Anzahl, Summe und SHA-256 (3 Jahre). Eine weitere Datei für dasselbe
+         *     Wirtschaftsjahr braucht confirmRepeat true. Ereignis CONTRIBUTION_FILE_CREATED.
+         */
+        post: operations["createContributionFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contribution/creditor-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Geänderte Gläubigerdaten geprüft (vier Augen; 009 FR-007)
+         * @description Nicht durch die Person, die geändert hat. Ereignis CREDITOR_CHANGE_CONFIRMED.
+         */
+        post: operations["reviewCreditor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/contribution/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Beitragseinstellungen mit vollständiger IBAN (009 FR-004 bis FR-006) */
+        get: operations["getContributionSettings"];
+        /**
+         * Beitragseinstellungen ersetzen (erneute Anmeldung ≤ 5 min; 009 FR-004 bis FR-007)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag und Ereignis
+         *     CONTRIBUTION_SETTINGS_CHANGED (kind CREDITOR bei geänderter Gläubiger-ID oder IBAN, sonst
+         *     SETTINGS). Eine geänderte Gläubiger-ID oder IBAN sperrt die Erzeugung, bis eine andere
+         *     Person bestätigt. Fehlercodes je Feld: version REQUIRED, OUT_OF_RANGE;
+         *     creditor.id REQUIRED, INVALID; creditor.name REQUIRED, TOO_LONG, INVALID_CHARACTERS;
+         *     creditor.iban REQUIRED und die Codes der IBAN-Prüfung (007); creditor.bic INVALID;
+         *     fiscalYearStart REQUIRED, INVALID; remittance REQUIRED, TOO_LONG, INVALID_CHARACTERS;
+         *     premiumRates REQUIRED, TOO_MANY; premiumRates[i] REQUIRED; premiumRates[i].perMille
+         *     REQUIRED, INVALID, OUT_OF_RANGE; premiumRates[i].note TOO_LONG, INVALID_CHARACTERS;
+         *     premiumRates[i].validFrom REQUIRED, INVALID, OUT_OF_RANGE, OVERLAP;
+         *     premiumRates[i].validUntil INVALID, OUT_OF_RANGE, BEFORE_START; formatVersions REQUIRED,
+         *     INCOMPLETE; formatVersions[i].code REQUIRED, UNKNOWN, DUPLICATE.
+         */
+        put: operations["changeContributionSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/contribution/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Änderungsverlauf der Beitragseinstellungen, neueste zuerst (009 FR-006) */
+        get: operations["getContributionHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/contribution/creditor-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Geänderte Gläubigerdaten als Administrator geprüft (vier Augen; 009 FR-007) */
+        post: operations["reviewCreditorAsAdministrator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1302,6 +1453,191 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** Format: date */
+        ContributionDate: string;
+        ContributionPeriod: {
+            /** Format: date */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description null bei offenem Ende
+             */
+            validUntil: string | null;
+        };
+        /** @description Prämie in Promille der auf volle 1.000 € aufgerundeten Gesamtsumme neu */
+        PremiumRate: components["schemas"]["ContributionPeriod"] & {
+            /** @description z. B. "0.6" */
+            perMille: string;
+            note: string | null;
+        };
+        MaskedCreditor: {
+            /** @description Gläubiger-Identifikationsnummer */
+            id: string;
+            name: string;
+            /** @description bis auf die letzten vier Stellen maskiert */
+            iban: string;
+            bic: string | null;
+        };
+        /** @description Offener Hinweis auf geänderte Gläubigerdaten (vier Augen) */
+        CreditorNotice: {
+            /** Format: int64 */
+            creditorVersion: number;
+            /** Format: date-time */
+            changedAt: string | null;
+            changedBy: string | null;
+            before: components["schemas"]["MaskedCreditor"] | null;
+            after: components["schemas"]["MaskedCreditor"] | null;
+        };
+        FiscalYear: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** @description z. B. "2026" oder "2026/27" */
+            label: string;
+        };
+        /** @description Eine erzeugte Datei (die Datei selbst wird nicht gespeichert) */
+        ContributionRun: {
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: string;
+            formatVersion: string;
+            /** Format: date */
+            dueDate: string;
+            debitCount: number;
+            /** @description Euro mit zwei Nachkommastellen */
+            debitSum: string;
+            listCount: number;
+            perMille: string;
+            sha256: string;
+            repeatConfirmed: boolean;
+        };
+        ContributionYear: components["schemas"]["FiscalYear"] & {
+            premiumRate: components["schemas"]["PremiumRate"] | null;
+            /** @description höchstens die zwei neuesten im Jahr und heute gültigen, neueste zuerst */
+            formatVersions: string[];
+            runs: components["schemas"]["ContributionRun"][];
+        };
+        ContributionOverview: {
+            /** Format: date */
+            today: string;
+            /**
+             * Format: date
+             * @description zweiter TARGET-Geschäftstag ab heute
+             */
+            earliestDueDate: string;
+            /**
+             * Format: date
+             * @description heute plus 30 Tage
+             */
+            latestDueDate: string;
+            creditor: components["schemas"]["MaskedCreditor"] | null;
+            remittanceExample: string;
+            creditorNotice: components["schemas"]["CreditorNotice"] | null;
+            creditorChecked: boolean;
+            /** @description laufendes, dann vorheriges Wirtschaftsjahr */
+            fiscalYears: components["schemas"]["ContributionYear"][];
+        };
+        ContributionChoice: {
+            /** @description erster Tag des Wirtschaftsjahres */
+            fiscalYear: string;
+            formatVersion: string;
+            dueDate: string;
+            /** @default false */
+            confirmRepeat: boolean;
+        };
+        /** @description Mandat ohne Lastschrift; der Beitrag wird in Rechnung gestellt */
+        ContributionListEntry: {
+            mandateNumber: number;
+            policyholder: string;
+            street: string;
+            houseNumber: string;
+            postalCode: string;
+            city: string;
+            totalInsuredSum: string;
+            contribution: string;
+            /** @enum {string} */
+            reason: "NO_DIRECT_DEBIT" | "INVALID_BANK_ACCOUNT" | "ZERO_AMOUNT";
+        };
+        ContributionPreview: {
+            fiscalYear: components["schemas"]["FiscalYear"];
+            premiumRate: components["schemas"]["PremiumRate"];
+            formatVersion: string;
+            /** Format: date */
+            dueDate: string;
+            creditor: components["schemas"]["MaskedCreditor"];
+            debitCount: number;
+            debitSum: string;
+            listCount: number;
+            listSum: string;
+            /** @description Namen */
+            changedNames: number;
+            list: components["schemas"]["ContributionListEntry"][];
+            previousRuns: components["schemas"]["ContributionRun"][];
+        };
+        CreditorReview: {
+            /** Format: int64 */
+            creditorVersion: number;
+        };
+        FormatValidity: components["schemas"]["ContributionPeriod"] & {
+            /** @enum {string} */
+            code: "pain.008.001.02" | "pain.008.001.08";
+        };
+        ContributionSettings: {
+            /** Format: int64 */
+            version: number;
+            creditor: {
+                id: string;
+                name: string;
+                /** @description vollständig */
+                iban: string;
+                bic: string | null;
+            } | null;
+            /** @description MM-TT */
+            fiscalYearStart: string;
+            /** @description Vorlage mit {Wirtschaftsjahr} und {Mandatsnummer} */
+            remittance: string;
+            premiumRates: components["schemas"]["PremiumRate"][];
+            formatVersions: components["schemas"]["FormatValidity"][];
+            /** Format: date-time */
+            lastChangedAt: string | null;
+            lastChangedBy: string | null;
+            creditorNotice: components["schemas"]["CreditorNotice"] | null;
+        };
+        ContributionSettingsChange: {
+            /** Format: int64 */
+            version: number;
+            creditor: {
+                id: string;
+                name: string;
+                iban: string;
+                bic?: string | null;
+            };
+            fiscalYearStart: string;
+            remittance: string;
+            premiumRates: {
+                perMille: string;
+                validFrom: string;
+                validUntil?: string | null;
+                note?: string | null;
+            }[];
+            formatVersions: {
+                code: string;
+                validFrom: string;
+                validUntil?: string | null;
+            }[];
+        };
+        ContributionHistoryEntry: {
+            /** Format: date-time */
+            occurredAt: string;
+            userName: string;
+            changes: {
+                /** @enum {string} */
+                field: "CREDITOR" | "FISCAL_YEAR" | "REMITTANCE" | "PREMIUM_RATES" | "FORMAT_VERSIONS";
+                before: string | null;
+                after: string | null;
+            }[];
+        };
         /** @description Bestätigung der Prüfung nach einer Änderung (Hinweis zu R-19) */
         OrganisationReview: {
             /** Format: int64 */
@@ -1327,7 +1663,7 @@ export interface components {
             /** @enum {string} */
             step: "ANONYMOUS" | "PASSWORD_CHANGE" | "PASSKEY_ENROLLMENT" | "SECOND_FACTOR" | "REGISTRATION_PASSWORD" | "REGISTRATION_PASSKEY" | "RESET_PASSWORD" | "RESET_PASSKEY" | "AWAITING_APPROVAL" | "AUTHENTICATED";
             /** @description Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer */
-            roles?: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT")[];
+            roles?: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT")[];
             username?: string;
             /**
              * Format: date-time
@@ -1371,7 +1707,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             username: string;
-            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT")[];
+            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT")[];
         };
         /** @description Ohne Vermerk und ohne handelnden Administrator (FR-020) */
         AccessHistory: {
@@ -1388,7 +1724,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             username: string;
-            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT")[];
+            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT")[];
             /** @enum {string} */
             status: "ACTIVE" | "RESET_PENDING";
             locked: boolean;
@@ -2835,7 +3171,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT")[];
+                    roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT")[];
                 };
             };
         };
@@ -4210,6 +4546,277 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getContribution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Auswahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    previewContribution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributionChoice"];
+            };
+        };
+        responses: {
+            /** @description Vorschau */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /**
+             * @description NO_CREDITOR, CREDITOR_NOT_CHECKED, FISCAL_YEAR_NOT_ALLOWED, NO_PREMIUM_RATE,
+             *     FORMAT_VERSION_NOT_ALLOWED, DUE_DATE_NOT_ALLOWED; jeweils CONTRIBUTION_REJECTED
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    createContributionFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributionChoice"];
+            };
+        };
+        responses: {
+            /** @description pain.008-Datei; Kopfzeile X-Vera-Checksum mit dem SHA-256 */
+            200: {
+                headers: {
+                    "X-Vera-Checksum"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description wie bei der Vorschau, dazu REPEAT_NOT_CONFIRMED (Datei für das Jahr existiert) und
+             *     NO_DEBITS (kein Mandat mit Lastschrift)
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    reviewCreditor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditorReview"];
+            };
+        };
+        responses: {
+            /** @description Bestätigt */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description STALE_VERSION, die Gläubigerdaten wurden inzwischen erneut geändert */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getContributionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Einstellungen; Version 0 und ohne Gläubiger, solange nichts gespeichert ist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeContributionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributionSettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getContributionHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Höchstens 100 Einträge; IBAN nur maskiert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionHistoryEntry"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    reviewCreditorAsAdministrator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditorReview"];
+            };
+        };
+        responses: {
+            /** @description Bestätigt */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
         };
     };
 }

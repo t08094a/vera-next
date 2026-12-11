@@ -67,6 +67,11 @@ export function Layout(): React.JSX.Element {
                   <Link to="/export">Export</Link>{' '}
                 </>
               )}
+              {state.step === 'AUTHENTICATED' && hasRole(state, 'DIRECT_DEBIT') && (
+                <>
+                  <Link to="/beitragseinzug">Beitragseinzug</Link>{' '}
+                </>
+              )}
               <Link to="/konto">Zugang verwalten</Link>
             </nav>
           )}

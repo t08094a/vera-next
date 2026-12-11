@@ -77,6 +77,7 @@ class SecurityConfiguration {
     "/verwaltung",
     "/verwaltung/**",
     "/export",
+    "/beitragseinzug",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/**"
   };

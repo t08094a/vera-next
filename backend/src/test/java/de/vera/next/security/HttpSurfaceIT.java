@@ -67,21 +67,24 @@ class HttpSurfaceIT extends MandateIntegrationTest {
 
   /**
    * The routes of the retention administration (004), of the export (005) and of the organisation
-   * (006) and of the VAT rates (008) open the application without login, also on a reload; the page
-   * contains no data.
+   * (006), of the VAT rates (008) and of the contribution (009) open the application without login,
+   * also on a reload; the page contains no data.
    *
    * @throws Exception if a request fails
    */
   @Test
   @DisplayName(
-      "Seiten „Aufbewahrung“, „Export“, „Organisation“ und „Umsatzsteuersätze“ öffnen die Anwendung")
-  void servesPagesOfFeatures004To008() throws Exception {
+      "Seiten „Aufbewahrung“, „Export“, „Organisation“, „Umsatzsteuersätze“ und „Beitragseinzug“"
+          + " öffnen die Anwendung")
+  void servesPagesOfFeatures004To009() throws Exception {
     for (String path :
         List.of(
             "/verwaltung/aufbewahrung",
             "/export",
             "/verwaltung/organisation",
-            "/verwaltung/steuersaetze")) {
+            "/verwaltung/steuersaetze",
+            "/verwaltung/beitragseinzug",
+            "/beitragseinzug")) {
       MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
       assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);
       assertThat(result.getResponse().getForwardedUrl()).as(path).isEqualTo("/index.html");

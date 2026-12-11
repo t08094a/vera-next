@@ -15,7 +15,7 @@ import { SessionProvider } from './SessionContext';
 type Step = keyof typeof HOME_BY_STEP;
 
 /** Role of an account as used by the session endpoint. */
-type Role = 'TRUSTED_PERSON' | 'ADMINISTRATOR' | 'EXPORT';
+type Role = 'TRUSTED_PERSON' | 'ADMINISTRATOR' | 'EXPORT' | 'DIRECT_DEBIT';
 
 /**
  * Lets the session endpoint answer with the given step and records all requests.
@@ -41,6 +41,16 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
             status: 200,
             headers: { 'Content-Type': 'application/json' },
           }),
+        );
+      }
+      if (url === '/api/contribution') {
+        return Promise.resolve(
+          new Response(
+            '{"today":"2026-12-11","earliestDueDate":"2026-12-15","latestDueDate":"2027-01-10",' +
+              '"creditor":null,"remittanceExample":"","creditorNotice":null,' +
+              '"creditorChecked":false,"fiscalYears":[]}',
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
         );
       }
       if (url === '/api/exports/options') {
@@ -159,6 +169,11 @@ describe('Router', () => {
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/export', '/mandate'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/export', '/verwaltung/freigaben'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'EXPORT'], '/anmelden', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['DIRECT_DEBIT'], '/anmelden', '/beitragseinzug'],
+    ['AUTHENTICATED', ['DIRECT_DEBIT'], '/export', '/beitragseinzug'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/beitragseinzug', '/mandate'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/beitragseinzug', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['DIRECT_DEBIT'], '/verwaltung/beitragseinzug', '/beitragseinzug'],
   ] as const)(
     'leitet im Schritt %s mit Rollen %j von %s nach %s um',
     async (step, roles, from, to) => {
