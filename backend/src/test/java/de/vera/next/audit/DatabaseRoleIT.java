@@ -211,6 +211,36 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> reviews.deleteOne(new Document("_id", "admin-1")));
   }
 
+  /** 009: settings are changed, never removed; history and runs are append-only (R6, R7). */
+  @Test
+  @DisplayName(
+      "009: Beitragseinstellungen ändern ja, entfernen nein; Verlauf und Läufe nur anhängen")
+  void applicationOnContribution() {
+    MongoCollection<Document> settings = database.getCollection("contribution_settings");
+    settings.insertOne(new Document("_id", "settings").append("version", 1L));
+    settings.updateOne(
+        new Document("_id", "settings"), new Document("$inc", new Document("version", 1L)));
+    assertUnauthorized(() -> settings.deleteOne(new Document("_id", "settings")));
+
+    for (String name : java.util.List.of("contribution_history", "contribution_runs")) {
+      MongoCollection<Document> appendOnly = database.getCollection(name);
+      appendOnly.insertOne(new Document("_id", name + "-1").append("count", 1));
+      assertThat(appendOnly.find(new Document("_id", name + "-1")).first()).isNotNull();
+      assertUnauthorized(() ->
+          appendOnly.updateOne(
+              new Document("_id", name + "-1"), new Document("$set", new Document("count", 2))));
+      assertUnauthorized(() -> appendOnly.deleteOne(new Document("_id", name + "-1")));
+    }
+
+    MongoCollection<Document> reviews = database.getCollection("contribution_reviews");
+    reviews.updateOne(
+        new Document("_id", "person-1"),
+        new Document("$max", new Document("version", 1L)),
+        new com.mongodb.client.model.UpdateOptions().upsert(true));
+    assertThat(reviews.countDocuments()).isEqualTo(1);
+    assertUnauthorized(() -> reviews.deleteOne(new Document("_id", "person-1")));
+  }
+
   /** 007: versions of the bank directory are inserted and removed, never changed (research R4). */
   @Test
   @DisplayName("007: Bankverzeichnis-Fassungen anlegen und entfernen ja, ändern nein")

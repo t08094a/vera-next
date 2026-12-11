@@ -77,6 +77,9 @@ public record SecurityEvent(
   /** Detail key: SHA-256 of an export file, 64 lower-case hexadecimal digits (005 FR-011). */
   public static final String DETAIL_CHECKSUM = "sha256";
 
+  /** Detail key: the variant of a SEPA message version, {@code 8} for pain.008.001.08 (009). */
+  public static final String DETAIL_VERSION = "version";
+
   private static final Set<String> DETAIL_KEYS =
       Set.of(
           DETAIL_ACTOR,
@@ -90,7 +93,8 @@ public record SecurityEvent(
           DETAIL_HISTORY_COUNT,
           DETAIL_FROM,
           DETAIL_TO,
-          DETAIL_CHECKSUM);
+          DETAIL_CHECKSUM,
+          DETAIL_VERSION);
 
   /** Plain values only: constants or numbers, never free text. */
   private static final Pattern DETAIL_VALUE = Pattern.compile("[A-Z][A-Z_]{0,39}|[0-9]{1,12}");

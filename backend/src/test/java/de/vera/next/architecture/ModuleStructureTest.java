@@ -48,7 +48,8 @@ class ModuleStructureTest {
           Map.entry("maintenance", Set.of("shared", "identity", "mandate", "audit")),
           Map.entry("retention", Set.of("shared", "audit", "identity", "mandate")),
           Map.entry("export", Set.of("shared", "audit", "identity", "mandate")),
-          Map.entry("organisation", Set.of("shared", "audit", "identity")));
+          Map.entry("organisation", Set.of("shared", "audit", "identity")),
+          Map.entry("contribution", Set.of("shared", "audit", "identity", "mandate", "banking")));
 
   /**
    * Published interface of {@code mandate} for the retention run only (004 contracts/modules.md).
@@ -364,6 +365,24 @@ class ModuleStructureTest {
               .collect(Collectors.toSet());
       assertThat(declared).as(name).isEqualTo(ALLOWED.get(name));
     }
+  }
+
+  /** The running mandates for the contribution file are read by {@code contribution} only (009). */
+  @Test
+  @DisplayName("009: Beitragsschnittstelle des Mandatsmoduls nur für contribution")
+  void contributionInterfaceHasOneUser() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("de.vera.next");
+
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackages("de.vera.next.contribution..", "de.vera.next.mandate..")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("de.vera.next.mandate.ContributionMandates")
+        .check(classes);
   }
 
   /**

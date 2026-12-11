@@ -60,6 +60,13 @@ const collections = {
   // removed by the application (TTL index); confirmations per administrator are kept.
   bank_directory_notices: noRemove,
   bank_directory_reviews: noRemove,
+  // Feature 009 (research R6, R7): the settings document is created and changed, never removed;
+  // its change history and the record of created files are append-only and removed only by TTL
+  // indexes; checks of the creditor details per person are kept.
+  contribution_settings: noRemove,
+  contribution_history: appendOnly,
+  contribution_reviews: noRemove,
+  contribution_runs: appendOnly,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

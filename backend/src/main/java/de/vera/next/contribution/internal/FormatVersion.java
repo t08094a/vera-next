@@ -45,6 +45,15 @@ public enum FormatVersion {
   }
 
   /**
+   * Returns the variant of the message, the last part of its name.
+   *
+   * @return for example {@code 8} for {@code pain.008.001.08}
+   */
+  public int variant() {
+    return Integer.parseInt(code.substring(code.lastIndexOf('.') + 1));
+  }
+
+  /**
    * Returns the XML namespace.
    *
    * @return {@code urn:iso:std:iso:20022:tech:xsd:} and the message name
