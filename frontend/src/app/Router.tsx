@@ -13,6 +13,8 @@ import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { VatRatesPage } from '../features/admin/VatRatesPage';
 import { ExportPage } from '../features/export/ExportPage';
+import { ContributionPage } from '../features/contribution/ContributionPage';
+import { ContributionSettingsPage } from '../features/admin/ContributionSettingsPage';
 import { ApprovalsPage } from '../features/admin/ApprovalsPage';
 import { InvitationsPage } from '../features/admin/InvitationsPage';
 import { AccountPage } from '../features/auth/AccountPage';
@@ -58,6 +60,9 @@ const ADMINISTRATION_HOME = '/verwaltung/freigaben';
 /** Start page of an account with the role „Export“ only (005 contracts/ui.md). */
 const EXPORT_HOME = '/export';
 
+/** Start page of an account with the role „Lastschrift“ only (009 contracts/ui.md). */
+const CONTRIBUTION_HOME = '/beitragseinzug';
+
 /**
  * Tells whether the session has a role.
  *
@@ -77,9 +82,13 @@ export function hasRole(state: AuthState, role: Role): boolean {
  */
 export function homeOf(state: AuthState): string {
   if (state.step === 'AUTHENTICATED' && !hasRole(state, 'TRUSTED_PERSON')) {
-    return hasRole(state, 'ADMINISTRATOR') || !hasRole(state, 'EXPORT')
-      ? ADMINISTRATION_HOME
-      : EXPORT_HOME;
+    if (hasRole(state, 'ADMINISTRATOR')) {
+      return ADMINISTRATION_HOME;
+    }
+    if (hasRole(state, 'EXPORT')) {
+      return EXPORT_HOME;
+    }
+    return hasRole(state, 'DIRECT_DEBIT') ? CONTRIBUTION_HOME : ADMINISTRATION_HOME;
   }
   return HOME_BY_STEP[state.step];
 }
@@ -106,6 +115,9 @@ const ADMIN = { steps: ['AUTHENTICATED'], role: 'ADMINISTRATOR' } as const;
 
 /** Pages of an account with the role „Export“ after a complete login (005). */
 const EXPORTER = { steps: ['AUTHENTICATED'], role: 'EXPORT' } as const;
+
+/** Pages of an account with the role „Lastschrift“ after a complete login (009). */
+const DIRECT_DEBITOR = { steps: ['AUTHENTICATED'], role: 'DIRECT_DEBIT' } as const;
 
 /** All pages of contracts/ui.md. */
 const PAGES: readonly PageRoute[] = [
@@ -201,7 +213,19 @@ const PAGES: readonly PageRoute[] = [
     title: 'Umsatzsteuersätze',
     page: VatRatesPage,
   },
+  {
+    path: '/verwaltung/beitragseinzug',
+    ...ADMIN,
+    title: 'Beitragseinzug',
+    page: ContributionSettingsPage,
+  },
   { path: EXPORT_HOME, ...EXPORTER, title: 'Export', page: ExportPage },
+  {
+    path: CONTRIBUTION_HOME,
+    ...DIRECT_DEBITOR,
+    title: 'Beitragseinzug',
+    page: ContributionPage,
+  },
 ];
 
 /**

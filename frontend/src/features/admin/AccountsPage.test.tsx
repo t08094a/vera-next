@@ -106,7 +106,7 @@ describe('AccountsPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('listet Konten mit Rollen; am eigenen Konto ist nur „Export“ änderbar', async () => {
+  it('listet Konten mit Rollen; am eigenen Konto sind nur „Export“ und „Lastschrift“ änderbar', async () => {
     stubServer(server('2099-01-01T09:05:00Z'));
 
     await renderPage(<AccountsPage />, 'Konten und Rollen');
@@ -116,15 +116,17 @@ describe('AccountsPage', () => {
     expect(within(own).getByRole('checkbox', { name: 'Administrator' })).toBeDisabled();
     expect(within(own).getByRole('checkbox', { name: 'Vertrauensperson' })).toBeDisabled();
     expect(within(own).getByRole('checkbox', { name: 'Export' })).toBeEnabled();
+    expect(within(own).getByRole('checkbox', { name: 'Lastschrift' })).toBeEnabled();
     expect(
       within(own).getByText(
-        'Eigene Rollen außer Export kann nur ein anderer Administrator ändern.',
+        'Eigene Rollen außer Export und Lastschrift kann nur ein anderer Administrator ändern.',
       ),
     ).toBeVisible();
     const other = screen.getByText('vp-abcdefgh').closest('tr') as HTMLElement;
     expect(within(other).getByRole('checkbox', { name: 'Vertrauensperson' })).toBeChecked();
     expect(within(other).getByRole('checkbox', { name: 'Administrator' })).not.toBeChecked();
     expect(within(other).getByRole('checkbox', { name: 'Export' })).not.toBeChecked();
+    expect(within(other).getByRole('checkbox', { name: 'Lastschrift' })).not.toBeChecked();
   });
 
   it('zeigt den Zustand je Konto, bei gesperrten Konten den Vermerk', async () => {
@@ -468,6 +470,32 @@ describe('AccountsPage', () => {
     await waitFor(() => {
       expect(requests.find((r) => r.call === 'PUT /api/admin/accounts/id-vp/roles')?.body).toEqual({
         roles: ['TRUSTED_PERSON', 'ADMINISTRATOR', 'EXPORT'],
+      });
+    });
+  });
+
+  it('fragt beim Vergeben von „Lastschrift“ nach und speichert sie als einzige Rolle', async () => {
+    const requests = stubServer({
+      ...server('2099-01-01T09:05:00Z'),
+      'PUT /api/admin/accounts/id-vp/roles': { status: 204 },
+    });
+
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+    const other = await row('vp-abcdefgh');
+    await userEvent.click(within(other).getByRole('checkbox', { name: 'Lastschrift' }));
+    await userEvent.click(within(other).getByRole('checkbox', { name: 'Vertrauensperson' }));
+    await userEvent.click(within(other).getByRole('button', { name: 'Rollen ändern' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(
+      within(dialog).getByText(
+        'Mit der Rolle Lastschrift kann vp-abcdefgh die SEPA-Lastschriftdatei für den Jahresbeitrag mit Namen, IBAN und Beträgen aller Mandate erzeugen. Vergeben?',
+      ),
+    ).toBeVisible();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rollen speichern' }));
+
+    await waitFor(() => {
+      expect(requests.find((r) => r.call === 'PUT /api/admin/accounts/id-vp/roles')?.body).toEqual({
+        roles: ['DIRECT_DEBIT'],
       });
     });
   });

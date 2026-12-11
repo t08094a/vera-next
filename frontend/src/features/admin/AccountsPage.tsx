@@ -115,15 +115,24 @@ const ROLES: readonly (readonly [Role, string])[] = [
   ['TRUSTED_PERSON', 'Vertrauensperson'],
   ['ADMINISTRATOR', 'Administrator'],
   ['EXPORT', 'Export'],
+  ['DIRECT_DEBIT', 'Lastschrift'],
 ];
+
+/** Roles an administrator may add or remove at the own account (005 FR-018, 009 FR-003). */
+const SELF_GRANTABLE: readonly Role[] = ['EXPORT', 'DIRECT_DEBIT'];
+
+/** Hint at the own account. */
+const OWN_HINT =
+  'Eigene Rollen außer Export und Lastschrift kann nur ein anderer Administrator ändern.';
 
 /** Messages of a failed change of roles that replace the general ones (005 FR-018). */
 const ROLE_PROBLEMS: Readonly<Record<string, string>> = {
-  OWN_ACCOUNT: 'Eigene Rollen außer Export kann nur ein anderer Administrator ändern.',
+  OWN_ACCOUNT: OWN_HINT,
 };
 
 /**
- * Tells whether a role can be switched in a row: at the own account only „Export“ (005 FR-018).
+ * Tells whether a role can be switched in a row: at the own account only „Export“ and „Lastschrift“
+ * (005 FR-018, 009 FR-003).
  *
  * @param account the account
  * @param role the role
@@ -131,7 +140,7 @@ const ROLE_PROBLEMS: Readonly<Record<string, string>> = {
  * @returns true if the checkbox is enabled
  */
 function roleSwitchable(account: ManagedAccount, role: Role, own: boolean): boolean {
-  return rolesChangeable(account) && (!own || role === 'EXPORT');
+  return rolesChangeable(account) && (!own || SELF_GRANTABLE.includes(role));
 }
 
 /**
@@ -424,10 +433,7 @@ export function AccountsPage(): React.JSX.Element {
                   <td>
                     {own ? (
                       <>
-                        <span>eigenes Konto</span>{' '}
-                        <span className="hint">
-                          Eigene Rollen außer Export kann nur ein anderer Administrator ändern.
-                        </span>{' '}
+                        <span>eigenes Konto</span> <span className="hint">{OWN_HINT}</span>{' '}
                         {changeable && (
                           <button
                             type="button"
@@ -610,6 +616,12 @@ export function AccountsPage(): React.JSX.Element {
             !confirming.roles.includes('EXPORT')
               ? [
                   `Mit der Rolle Export kann ${confirming.username} alle Mandatsdaten exportieren. Vergeben?`,
+                ]
+              : []),
+            ...((drafts[confirming.id] ?? []).includes('DIRECT_DEBIT') &&
+            !confirming.roles.includes('DIRECT_DEBIT')
+              ? [
+                  `Mit der Rolle Lastschrift kann ${confirming.username} die SEPA-Lastschriftdatei für den Jahresbeitrag mit Namen, IBAN und Beträgen aller Mandate erzeugen. Vergeben?`,
                 ]
               : []),
           ]}
