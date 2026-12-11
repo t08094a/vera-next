@@ -3,6 +3,39 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 009 – SEPA-Lastschriftdatei für den Jahresbeitrag
+
+**Grundlage**: specs/009-sepa-einzug, ADR 0014
+
+### Vor dem Einspielen
+
+- **Rolle `veraApp` in Atlas ändern** (docs/operations/atlas-rolle-veraapp.md): find, insert,
+  update auf `contribution_settings` und `contribution_reviews`; find, insert auf
+  `contribution_history` und `contribution_runs`; jeweils mit createCollection, createIndex,
+  listIndexes. Ohne diese Rechte startet die neue Version nicht.
+- OpenAPI 1.11.0 mit acht neuen Endpunkten und der Rolle `DIRECT_DEBIT`.
+
+### Nach dem Einspielen
+
+1. Ein Administrator trägt unter „Verwaltung“ → „Beitragseinzug“ Gläubiger-ID, Name und IBAN des
+   Vereinskontos, den Prämiensatz (derzeit 0,6 ‰) und bei Bedarf den Beginn des
+   Wirtschaftsjahres ein (Vorgabe 01.01.).
+2. Ein Administrator vergibt unter „Konten und Rollen“ die Rolle „Lastschrift“ (auch an sich
+   selbst möglich).
+3. Eine andere Person als die ändernde bestätigt die Gläubigerdaten; erst dann ist eine Datei
+   möglich.
+
+### Sichtbare Änderungen
+
+- Neue Rolle „Lastschrift“ mit der Seite „Beitragseinzug“: Wirtschaftsjahr, Version (höchstens
+  die zwei neuesten gültigen) und Fälligkeitstag wählen, Vorschau mit Summen und der Liste der
+  Mandate ohne Einzugsermächtigung (druckbar), Datei nach erneuter Anmeldung herunterladen.
+- Wurde für das Wirtschaftsjahr schon eine Datei erzeugt, warnt die Seite und verlangt eine
+  Bestätigung.
+- Neue Verwaltungsseite „Beitragseinzug“ mit Änderungsverlauf; ein Punkt in der Navigation
+  zeigt geänderte Gläubigerdaten an, die noch zu prüfen sind.
+- Ausgeliefert: pain.008.001.08 gültig ab 17.11.2023, pain.008.001.02 bis 14.11.2026.
+
 ## Feature 008 – Optierende Mandate
 
 **Grundlage**: specs/008-optierende-mandate

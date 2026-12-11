@@ -21,6 +21,7 @@ import java.util.Objects;
 import java.util.UUID;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -39,6 +40,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * creditor ID or IBAN, including the first entry, counts up {@code creditorVersion}, keeps the
  * previous creditor for the notice and makes the notice pending for everyone else.
  */
+@ConditionalOnWebApplication
 @Service
 public class ContributionSettingsService {
 

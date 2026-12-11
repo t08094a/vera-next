@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.UUID;
 import javax.xml.stream.XMLStreamException;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Service;
 
 /**
@@ -42,6 +43,7 @@ import org.springframework.stereotype.Service;
  * (Europe/Berlin) and computes the collection anew. The file needs a renewed login, is returned at
  * once and never stored; only its record without contents is kept.
  */
+@ConditionalOnWebApplication
 @Service
 public class ContributionService {
 

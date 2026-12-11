@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -16,6 +17,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * Security events of the contribution module (009 FR-006, FR-021). Never with names, IBANs, mandate
  * numbers or amounts; only constants, counts, days and the checksum.
  */
+@ConditionalOnWebApplication
 @Component
 public class ContributionEvents {
 

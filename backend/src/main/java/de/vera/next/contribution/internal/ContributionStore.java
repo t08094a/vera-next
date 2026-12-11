@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  * Reads and builds the stored form of the settings (009 research R6). Read on every call, so a
  * change applies at once on all instances.
  */
+@ConditionalOnWebApplication
 @Component
 public class ContributionStore {
 

@@ -54,7 +54,12 @@ class Pain008WriterTest {
               null,
               "Beitrag 2026 Mandat 10002"));
 
-  /** Datei ist gültig gegen das Schema der Version. */
+  /**
+   * Datei ist gültig gegen das Schema der Version.
+   *
+   * @param version the version
+   * @throws Exception if writing or validating fails
+   */
   @ParameterizedTest
   @EnumSource(FormatVersion.class)
   @DisplayName("Datei ist gültig gegen das Schema der Version")
@@ -104,6 +109,14 @@ class Pain008WriterTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
+  /**
+   * Writes a file of 2026 for a fixed creditor.
+   *
+   * @param version the version
+   * @param debits the debits
+   * @return the file
+   * @throws Exception if writing fails
+   */
   private static byte[] write(FormatVersion version, List<Debit> debits) throws Exception {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     Pain008Writer.write(version, HEADER, debits, out);

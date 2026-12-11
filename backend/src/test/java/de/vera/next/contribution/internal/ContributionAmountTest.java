@@ -12,7 +12,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 /** Contribution per mandate (009 FR-015, research R4, SC-002). */
 class ContributionAmountTest {
 
-  /** Aufrunden auf volle Tausender, Satz in Promille, kaufmännisch auf Cent. */
+  /**
+   * Aufrunden auf volle Tausender, Satz in Promille, kaufmännisch auf Cent.
+   *
+   * @param sum the total sum
+   * @param milli the rate in thousandths of per mille
+   * @param cents the expected contribution in cents
+   */
   @ParameterizedTest(name = "{0} € × {1} (milli) = {2} Cent")
   @DisplayName("Aufrunden auf volle Tausender, Satz in Promille, kaufmännisch auf Cent")
   @CsvSource({

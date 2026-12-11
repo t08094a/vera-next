@@ -185,12 +185,16 @@ class ContributionIT extends MandateIntegrationTest {
         restricted,
         new Document("retention", new Document("restrictedAt", Date.from(clock.instant()))));
     createMandate(owner, startingIn2027());
+    String endingThisYear = createMandate(owner);
+    storeDirectly(endingThisYear, new Document("termination", termination("2026-12-31")));
+    String ended = createMandate(owner);
+    storeDirectly(ended, new Document("termination", termination("2026-06-30")));
 
     MvcResult previewed = debit.browser().sendJson(post(OVERVIEW + "/preview"), choice(false));
     assertThat(previewed.getResponse().getStatus()).isEqualTo(200);
     JsonNode preview = json(previewed);
-    assertThat(preview.path("debitCount").asInt()).isEqualTo(1);
-    assertThat(preview.path("debitSum").asString()).isEqualTo("2.40");
+    assertThat(preview.path("debitCount").asInt()).isEqualTo(2);
+    assertThat(preview.path("debitSum").asString()).isEqualTo("4.80");
     assertThat(preview.path("listCount").asInt()).isEqualTo(1);
     JsonNode entry = preview.path("list").get(0);
     assertThat(entry.path("reason").asString()).isEqualTo("NO_DIRECT_DEBIT");
@@ -215,7 +219,7 @@ class ContributionIT extends MandateIntegrationTest {
         .validate(new StreamSource(new ByteArrayInputStream(xml)));
     String text = new String(xml, java.nio.charset.StandardCharsets.UTF_8);
     assertThat(text)
-        .contains("<NbOfTxs>1</NbOfTxs><CtrlSum>2.40</CtrlSum>")
+        .contains("<NbOfTxs>2</NbOfTxs><CtrlSum>4.80</CtrlSum>")
         .contains("<DtOfSgntr>2026-01-01</DtOfSgntr>")
         .contains("<IBAN>" + MandateTestData.IBAN + "</IBAN>")
         .contains("<Ustrd>Beitrag 2026 Mandat ");
@@ -227,7 +231,7 @@ class ContributionIT extends MandateIntegrationTest {
             .first();
     assertThat(event).isNotNull();
     Document details = event.get("details", Document.class);
-    assertThat(details.getString("count")).isEqualTo("1");
+    assertThat(details.getString("count")).isEqualTo("2");
     assertThat(details.getString("version")).isEqualTo("8");
     assertThat(details.getString("sha256")).hasSize(64);
     assertThat(event.toJson()).doesNotContain(MandateTestData.IBAN).doesNotContain("Mustermann");
@@ -421,6 +425,18 @@ class ContributionIT extends MandateIntegrationTest {
             .put("formatVersion", "pain.008.001.08")
             .put("dueDate", "2026-12-01")
             .put("confirmRepeat", confirmRepeat));
+  }
+
+  /**
+   * An ordinary termination.
+   *
+   * @param endsOn the last day of the mandate
+   * @return the stored termination
+   */
+  private static Document termination(String endsOn) {
+    return new Document("kind", "ORDINARY")
+        .append("endsOn", endsOn)
+        .append("receivedOn", "2026-03-01");
   }
 
   /**
