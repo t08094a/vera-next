@@ -7,6 +7,7 @@ import { Link, NavLink } from 'react-router';
 import { useOrganisation } from '../../app/OrganisationContext';
 import { formatDateTime } from '../../shared/format/date';
 import { BankDirectoryNotice } from './BankDirectoryNotice';
+import { getContributionSettings } from './contributionSettingsApi';
 import { getAdminOrganisation, type AdminOrganisation } from './organisationApi';
 import { getRetentionOverview, needsAttention } from './retentionApi';
 
@@ -35,6 +36,7 @@ export function AdminNav({
   const attention = known ?? loaded;
   const { organisation } = useOrganisation();
   const [changed, setChanged] = useState<AdminOrganisation | undefined>(undefined);
+  const [creditorChanged, setCreditorChanged] = useState(false);
   const review = reviewed === true || changed?.reviewPending !== true ? undefined : changed;
 
   useEffect(() => {
@@ -47,6 +49,23 @@ export function AdminNav({
       },
       () => {
         // The notice is a hint only; without an answer the navigation works as before.
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getContributionSettings().then(
+      (settings) => {
+        if (active) {
+          setCreditorChanged(settings.creditorNotice !== null);
+        }
+      },
+      () => {
+        // The mark is a hint only; without an answer the navigation works as before.
       },
     );
     return () => {
@@ -88,7 +107,10 @@ export function AdminNav({
         {attention && <ActionMark />}
       </NavLink>{' '}
       <NavLink to="/verwaltung/steuersaetze">Umsatzsteuersätze</NavLink>{' '}
-      <NavLink to="/verwaltung/beitragseinzug">Beitragseinzug</NavLink>
+      <NavLink to="/verwaltung/beitragseinzug">
+        Beitragseinzug
+        {creditorChanged && <ActionMark />}
+      </NavLink>
       {review !== undefined && (
         <p role="note" className="notice">
           Die Angaben der Organisation wurden am {formatDateTime(review.lastChangedAt)} von{' '}

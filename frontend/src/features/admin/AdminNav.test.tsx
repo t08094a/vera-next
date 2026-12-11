@@ -59,6 +59,41 @@ describe('AdminNav', () => {
     ).toBeVisible();
   });
 
+  it('markiert den Beitragseinzug bei geänderten Gläubigerdaten (vier Augen, 009)', async () => {
+    stubServer({
+      'GET /api/admin/contribution/settings': {
+        status: 200,
+        body: {
+          version: 2,
+          creditor: null,
+          fiscalYearStart: '01-01',
+          remittance: 'Beitrag',
+          premiumRates: [],
+          formatVersions: [],
+          lastChangedAt: null,
+          lastChangedBy: null,
+          creditorNotice: {
+            creditorVersion: 2,
+            changedAt: null,
+            changedBy: 'admin.b',
+            before: null,
+            after: null,
+          },
+        },
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <AdminNav />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole('link', { name: /Beitragseinzug.*Aktion erforderlich/ }),
+    ).toHaveAttribute('href', '/verwaltung/beitragseinzug');
+  });
+
   it('führt zuerst zur Organisation und markiert sie, solange sie fehlt', async () => {
     stubServer({ 'GET /api/organisation': { status: 204 } });
 

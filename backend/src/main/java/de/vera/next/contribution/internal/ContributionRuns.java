@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import org.bson.Document;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
  * Records of the created files, without contents (009 FR-018, FR-021; research R6). They serve the
  * warning before a second file for the same fiscal year and are removed after {@link #LIFETIME}.
  */
+@ConditionalOnWebApplication
 @Component
 public class ContributionRuns {
 

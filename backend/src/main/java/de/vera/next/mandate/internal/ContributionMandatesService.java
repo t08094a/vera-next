@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.bson.Document;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
  * <p>Reads only stored active mandates, decrypts each once and hands out the fields of {@link
  * RunningMandate}. Restricted and archived mandates are left out through the effective status.
  */
+@ConditionalOnWebApplication
 @Service
 class ContributionMandatesService implements ContributionMandates {
 

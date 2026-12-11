@@ -12,6 +12,7 @@ import de.vera.next.contribution.internal.web.ContributionRequests.ReviewInput;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
  * FR-012 to FR-021). The filter chain lets only this role with both factors through ({@code
  * /api/contribution/**}); the service checks the role once more.
  */
+@ConditionalOnWebApplication
 @RestController
 @RequestMapping("/api/contribution")
 class ContributionController {

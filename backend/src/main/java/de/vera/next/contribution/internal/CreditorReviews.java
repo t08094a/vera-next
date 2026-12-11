@@ -6,6 +6,7 @@ import de.vera.next.shared.UserId;
 import java.time.Clock;
 import java.util.Date;
 import org.bson.Document;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
  * sees it until they confirm that they checked the details. A file can only be created once the
  * current details were confirmed by someone other than the person who changed them.
  */
+@ConditionalOnWebApplication
 @Component
 public class CreditorReviews {
 

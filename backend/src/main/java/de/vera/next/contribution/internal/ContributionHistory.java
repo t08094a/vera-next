@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.bson.Document;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
  * Reads the change history of the settings for administrators (009 FR-006). It holds old and new
  * values, including the IBAN of the club account; it is never shown without the role administrator.
  */
+@ConditionalOnWebApplication
 @Component
 public class ContributionHistory {
 
