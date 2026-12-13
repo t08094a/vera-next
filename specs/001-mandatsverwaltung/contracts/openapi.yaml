@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.11.0
+  version: 1.12.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
     __Host-XSRF-TOKEN, lokal XSRF-TOKEN). Unbekannte Felder, Typumwandlungen und doppelte JSON-Schlüssel werden mit 400
-    abgewiesen. Anfragen über 64 KB werden mit 413 abgewiesen. Alle Antworten tragen
+    abgewiesen. Anfragen über 64 KB werden mit 413 abgewiesen (Foto-Upload einer Position: 10 MB, 010). Alle Antworten tragen
     "Cache-Control: no-store". Fehlerantworten enthalten nie Eingabewerte.
     Zugriff ist standardmäßig verweigert.
     Mit Abschluss einer vollständigen Anmeldung wird das Cookie __Host-VERA_DEVICE gesetzt
@@ -48,6 +48,8 @@ tags:
     description: Bankleitzahlenverzeichnis der Bundesbank (007) für die Bankanzeige zur IBAN
   - name: contribution
     description: SEPA-Lastschriftdatei für den Jahresbeitrag (009), Rolle DIRECT_DEBIT; Einstellungen nur Administratoren
+  - name: positions
+    description: Versicherungspositionen und ihre Fotos (010), nur die zuständige Vertrauensperson
 
 paths:
   /api/auth/session:
@@ -1168,6 +1170,149 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
+  /api/mandates/{mandateId}/positions:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [positions]
+      operationId: createPosition
+      summary: Position anlegen; die zugehörige Versicherungssumme wird aus den Positionen berechnet (010 FR-005)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, position]
+              properties:
+                version: { type: integer, minimum: 0 }
+                position: { $ref: "#/components/schemas/PositionInput" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Gespeichert; Mandat mit neuer Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/positions/{positionId}:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - { $ref: "#/components/parameters/PositionId" }
+    put:
+      tags: [positions]
+      operationId: updatePosition
+      summary: Position ändern; ein Wechsel der Art, der Angaben entfernt, braucht die Bestätigung (010 FR-012)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, position]
+              properties:
+                version: { type: integer, minimum: 0 }
+                position: { $ref: "#/components/schemas/PositionInput" }
+                confirmDetailsRemoval: { type: [boolean, "null"], description: "Bestätigt das Entfernen der Fahrzeugangaben; sonst 422 CONFIRMATION_REQUIRED am Feld kind" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Gespeichert; ohne inhaltliche Änderung bleibt die Version gleich
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+    delete:
+      tags: [positions]
+      operationId: deletePosition
+      summary: Position und ihr Foto entfernen; ohne Positionen ist die Summe wieder frei erfassbar
+      parameters:
+        - { $ref: "#/components/parameters/Version" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Entfernt; Mandat mit neuer Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/positions/{positionId}/photo:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - { $ref: "#/components/parameters/PositionId" }
+    get:
+      tags: [positions]
+      operationId: getPositionPhoto
+      summary: Foto als JPEG ohne Metadaten (010 FR-021)
+      parameters:
+        - name: size
+          in: query
+          required: false
+          schema: { type: string, enum: [FULL, THUMBNAIL], default: FULL }
+      responses:
+        "200":
+          description: Das Foto (höchstens 2.000 Pixel) oder das Vorschaubild (höchstens 320 Pixel)
+          content: { image/jpeg: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [positions]
+      operationId: uploadPositionPhoto
+      summary: Foto hochladen oder ersetzen; JPEG oder PNG bis 10 MB und 40 Megapixel, gespeichert neu geschrieben als JPEG ohne Metadaten (010 FR-020, FR-022)
+      parameters:
+        - { $ref: "#/components/parameters/Version" }
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Gespeichert; Mandat mit neuer Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { description: Größer als 10 MB }
+        "415": { description: Weder image/jpeg noch image/png }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+    delete:
+      tags: [positions]
+      operationId: deletePositionPhoto
+      parameters:
+        - { $ref: "#/components/parameters/Version" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Entfernt; Mandat mit neuer Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
   /api/organisation:
     get:
       tags: [organisation]
@@ -1691,6 +1836,17 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/RandomId" }
+    PositionId:
+      name: positionId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/RandomId" }
+    Version:
+      name: version
+      in: query
+      required: true
+      description: Version des Mandats, auf der die Änderung beruht
+      schema: { type: integer, minimum: 0 }
 
   responses:
     WebAuthnMessage:
@@ -2442,6 +2598,64 @@ components:
           description: Bank der deutschen IBAN aus dem Verzeichnis in Gebrauch, je Antwort ermittelt und nie gespeichert (007 FR-008); null ohne IBAN, bei ausländischer IBAN oder unbekannter Bankleitzahl
           oneOf:
             - { $ref: "#/components/schemas/Bank" }
+            - { type: "null" }
+        positions:
+          type: array
+          maxItems: 200
+          description: "Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Eine Versicherungssumme mit Positionen ist die Summe von Betrag × Anzahl (FR-005)."
+          items: { $ref: "#/components/schemas/Position" }
+
+    PositionInput:
+      type: object
+      additionalProperties: false
+      description: Eingabe einer Position (010 FR-002, FR-011); Fehlerpfade relativ zur Position, z. B. title oder vehicle.vin
+      properties:
+        kind: { type: [string, "null"], enum: [GENERAL, VEHICLE, null] }
+        insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts, null] }
+        title: { type: [string, "null"], maxLength: 200 }
+        amount: { type: [string, "null"], description: Betrag je Stück wie Amount }
+        quantity: { type: [string, "null"], description: "Ganze Zahl 1 bis 9999; fehlt = 1" }
+        sortOrder: { type: [string, "null"], description: Ganze Zahl 0 bis 9999 }
+        description: { type: [string, "null"], maxLength: 2000 }
+        internalNote: { type: [string, "null"], maxLength: 2000 }
+        publicNote: { type: [string, "null"], maxLength: 2000, description: Für den Versicherungsnehmer bestimmt }
+        vehicle:
+          oneOf:
+            - { $ref: "#/components/schemas/VehicleInput" }
+            - { type: "null" }
+
+    VehicleInput:
+      type: object
+      additionalProperties: false
+      description: Fahrzeugangaben, nur bei kind VEHICLE; Kennzeichen oder FIN ist Pflicht
+      properties:
+        registrationPlate: { type: [string, "null"], maxLength: 15 }
+        manufacturer: { type: [string, "null"], maxLength: 100 }
+        model: { type: [string, "null"], maxLength: 100 }
+        vehicleType: { type: [string, "null"], enum: [CAR, TRUCK, TRACTOR, TRAILER, SELF_PROPELLED_MACHINE, MOTORCYCLE, OTHER, null] }
+        firstRegistration: { type: [string, "null"], format: date }
+        vin: { type: [string, "null"], maxLength: 17 }
+
+    Position:
+      type: object
+      additionalProperties: false
+      required: [id, kind, insuredSum, title, amount, quantity, value, hasPhoto]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        kind: { type: string, enum: [GENERAL, VEHICLE] }
+        insuredSum: { type: string }
+        title: { type: string }
+        amount: { $ref: "#/components/schemas/TotalAmount" }
+        quantity: { type: string }
+        value: { $ref: "#/components/schemas/TotalAmount" }
+        sortOrder: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+        internalNote: { type: [string, "null"] }
+        publicNote: { type: [string, "null"] }
+        hasPhoto: { type: boolean }
+        vehicle:
+          oneOf:
+            - { $ref: "#/components/schemas/VehicleInput" }
             - { type: "null" }
 
     Bank:

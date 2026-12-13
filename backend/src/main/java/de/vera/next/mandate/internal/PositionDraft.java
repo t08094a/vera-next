@@ -1,0 +1,68 @@
+package de.vera.next.mandate.internal;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The checked fields of a position as entered (spec 010 FR-002, FR-011), without the values kept by
+ * the system.
+ *
+ * @param kind the kind
+ * @param insuredSum the field name of the insured sum
+ * @param title the title
+ * @param amount the amount per piece
+ * @param quantity the number of pieces
+ * @param sortOrder the sort order, optional
+ * @param description the description, optional
+ * @param internalNote the internal remark, optional
+ * @param publicNote the remark for the policyholder, optional
+ * @param vehicle the vehicle details, exactly for kind {@code VEHICLE}
+ */
+public record PositionDraft(
+    PositionKind kind,
+    String insuredSum,
+    String title,
+    BigDecimal amount,
+    int quantity,
+    @Nullable Integer sortOrder,
+    @Nullable String description,
+    @Nullable String internalNote,
+    @Nullable String publicNote,
+    @Nullable VehicleDetails vehicle) {
+
+  /**
+   * Builds the stored position.
+   *
+   * @param id the position ID
+   * @param photoId the photo ID, if any
+   * @param createdAt time of creation
+   * @return the position
+   */
+  public Position toPosition(String id, @Nullable String photoId, Instant createdAt) {
+    return new Position(
+        id,
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        photoId,
+        vehicle,
+        createdAt);
+  }
+
+  /**
+   * Hides all values.
+   *
+   * @return the type name only
+   */
+  @Override
+  public String toString() {
+    return "PositionDraft[redacted]";
+  }
+}

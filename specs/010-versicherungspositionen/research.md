@@ -83,10 +83,12 @@ Aufruf. Summen ohne Positionen übernimmt das Formular wie bisher.
 
 ## R8 Arten erweiterbar
 
-`PositionKind` als geschlossene Aufzählung (`GENERAL`, `VEHICLE`) und `details` als versiegelte
-Schnittstelle mit einem Datensatz je Art (`VehicleDetails`). Eine neue Art ist eine neue
-Konstante, ein neuer Datensatz, Prüfregeln und ein Formularteil; bestehende Positionen bleiben
-unverändert. Im JSON trägt `details` das Feld `kind` als Unterscheidung.
+`PositionKind` als geschlossene Aufzählung (`GENERAL`, `VEHICLE`) und je Art ein eigenes
+optionales Feld mit einem Datensatz (`vehicle` → `VehicleDetails`). Eine neue Art ist eine neue
+Konstante, ein neues Feld mit Datensatz, Prüfregeln und ein Formularteil; bestehende Positionen
+bleiben unverändert. Umgesetzt wurde das eigene Feld statt einer versiegelten Schnittstelle
+`details` mit Unterscheidungsfeld, weil Protokollpfade (`positions.<id>.vehicle.*`),
+Aufbewahrungsklassen und OpenAPI damit ohne Polymorphie auskommen.
 
 ## R9 Fahrzeug-Identnummer
 

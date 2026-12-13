@@ -1,0 +1,355 @@
+/**
+ * Positions of a mandate on its detail page (spec 010 US1 to US4, contracts/ui.md).
+ *
+ * Positions are grouped by their insured sum and ordered as the server sends them (sort order,
+ * then title). Each shows amount × quantity, notes, vehicle details and a thumbnail of its photo.
+ * Archived mandates show the positions without any change actions (FR-028 of 001).
+ */
+import { useState } from 'react';
+import { formatAmount } from '../../shared/format/amount';
+import { formatDate } from '../../shared/format/date';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { SUM_FIELDS, SUM_LABELS, type Mandate } from './mandateFormValues';
+import { MAX_PHOTO_BYTES, PHOTO_TYPES, shrinkPhoto } from './photoResize';
+import { PositionForm } from './PositionForm';
+import {
+  deletePhoto,
+  deletePosition,
+  KIND_LABELS,
+  photoUrl,
+  positionProblemText,
+  uploadPhoto,
+  VEHICLE_TYPES,
+  type Position,
+} from './positionsApi';
+
+/** Properties of the section. */
+export interface PositionsSectionProps {
+  /** The mandate with its positions. */
+  readonly mandate: Mandate;
+  /** Whether changes are possible. */
+  readonly editable: boolean;
+  /** Whether values without retention duty were deleted (004 FR-003). */
+  readonly reduced: boolean;
+  /**
+   * Called with the mandate after a change.
+   *
+   * @param mandate the changed mandate
+   */
+  readonly onChanged: (mandate: Mandate) => void;
+}
+
+/** Open dialog of the section. */
+type Dialog =
+  | { readonly kind: 'form'; readonly position?: Position }
+  | { readonly kind: 'delete'; readonly position: Position }
+  | { readonly kind: 'deletePhoto'; readonly position: Position }
+  | undefined;
+
+/**
+ * The label of a vehicle type.
+ *
+ * @param value the type
+ * @returns the label
+ */
+function vehicleTypeLabel(value: string | null | undefined): string | undefined {
+  return VEHICLE_TYPES.find((type) => type.value === value)?.label;
+}
+
+/**
+ * The positions section.
+ *
+ * @param props the properties
+ * @returns the section
+ */
+export function PositionsSection(props: PositionsSectionProps): React.JSX.Element {
+  const { mandate, editable, reduced, onChanged } = props;
+  const [dialog, setDialog] = useState<Dialog>(undefined);
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const [busy, setBusy] = useState<string | undefined>(undefined);
+  const positions = mandate.positions ?? [];
+
+  /**
+   * Shows the mandate after a change.
+   *
+   * @param changed the changed mandate
+   */
+  function done(changed: Mandate): void {
+    setDialog(undefined);
+    setProblem(undefined);
+    onChanged(changed);
+  }
+
+  /**
+   * Runs a change and shows its problem.
+   *
+   * @param positionId the position
+   * @param change the change
+   */
+  async function run(positionId: string, change: () => Promise<Mandate>): Promise<void> {
+    setBusy(positionId);
+    try {
+      done(await change());
+    } catch (error: unknown) {
+      setDialog(undefined);
+      setProblem(positionProblemText(error));
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  /**
+   * Uploads a chosen photo.
+   *
+   * @param position the position
+   * @param file the chosen file
+   */
+  function choosePhoto(position: Position, file: File): void {
+    if (!(PHOTO_TYPES as readonly string[]).includes(file.type)) {
+      setProblem('Bitte ein Foto im Format JPEG oder PNG wählen.');
+      return;
+    }
+    setBusy(position.id);
+    void shrinkPhoto(file).then((image) => {
+      if (image.size > MAX_PHOTO_BYTES) {
+        setBusy(undefined);
+        setProblem('Das Foto ist größer als 10 MB.');
+        return;
+      }
+      void run(position.id, () => uploadPhoto(mandate, position.id, image));
+    });
+  }
+
+  return (
+    <section aria-label="Positionen">
+      <h2>Positionen</h2>
+      <p className="hint">
+        Hat eine Versicherungssumme Positionen, ergibt sie sich aus Betrag × Anzahl aller ihrer
+        Positionen.
+      </p>
+      {problem !== undefined && <p role="alert">{problem}</p>}
+      {editable && (
+        <div className="actions">
+          <button
+            type="button"
+            onClick={() => {
+              setDialog({ kind: 'form' });
+            }}
+          >
+            Position hinzufügen
+          </button>
+        </div>
+      )}
+      {positions.length === 0 && <p>Keine Positionen erfasst.</p>}
+      {SUM_FIELDS.map((field) => {
+        const group = positions.filter((position) => position.insuredSum === field);
+        if (group.length === 0) {
+          return null;
+        }
+        return (
+          <section key={field} aria-label={SUM_LABELS[field]} className="position-group">
+            <h3>
+              {SUM_LABELS[field]}: {formatAmount(mandate.content.insuredSums[field])} €
+            </h3>
+            <ul className="positions">
+              {group.map((position) => (
+                <li key={position.id} className="position">
+                  <PositionView mandate={mandate} position={position} reduced={reduced} />
+                  {editable && (
+                    <div className="actions">
+                      <button
+                        type="button"
+                        disabled={busy === position.id}
+                        onClick={() => {
+                          setDialog({ kind: 'form', position });
+                        }}
+                      >
+                        Ändern
+                      </button>
+                      <label>
+                        {position.hasPhoto ? 'Foto ersetzen' : 'Foto hinzufügen'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png"
+                          disabled={busy === position.id}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = '';
+                            if (file !== undefined) {
+                              choosePhoto(position, file);
+                            }
+                          }}
+                        />
+                      </label>
+                      {position.hasPhoto && (
+                        <button
+                          type="button"
+                          disabled={busy === position.id}
+                          onClick={() => {
+                            setDialog({ kind: 'deletePhoto', position });
+                          }}
+                        >
+                          Foto entfernen
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busy === position.id}
+                        onClick={() => {
+                          setDialog({ kind: 'delete', position });
+                        }}
+                      >
+                        Löschen
+                      </button>
+                    </div>
+                  )}
+                  {busy === position.id && <p aria-busy="true">Wird gespeichert …</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+      {dialog?.kind === 'form' && (
+        <PositionForm
+          mandate={mandate}
+          position={dialog.position}
+          onDone={done}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog?.kind === 'delete' && (
+        <ConfirmDialog
+          title="Position löschen"
+          mandateNumber={String(mandate.mandateNumber)}
+          policyholder={mandate.content.policyholder.name}
+          subject={dialog.position.title}
+          consequences={[
+            'Die Position und ihr Foto werden gelöscht.',
+            'Die Versicherungssumme wird neu berechnet.',
+          ]}
+          confirmLabel="Position löschen"
+          onConfirm={() =>
+            void run(dialog.position.id, () => deletePosition(mandate, dialog.position.id))
+          }
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog?.kind === 'deletePhoto' && (
+        <ConfirmDialog
+          title="Foto entfernen"
+          mandateNumber={String(mandate.mandateNumber)}
+          policyholder={mandate.content.policyholder.name}
+          subject={dialog.position.title}
+          consequences={['Das Foto der Position wird gelöscht.']}
+          confirmLabel="Foto entfernen"
+          onConfirm={() =>
+            void run(dialog.position.id, () => deletePhoto(mandate, dialog.position.id))
+          }
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+/**
+ * One position.
+ *
+ * @param props mandate, position and whether reduced
+ * @param props.mandate the mandate
+ * @param props.position the position
+ * @param props.reduced whether values without retention duty were deleted
+ * @returns the position
+ */
+function PositionView(props: {
+  readonly mandate: Mandate;
+  readonly position: Position;
+  readonly reduced: boolean;
+}): React.JSX.Element {
+  const { mandate, position, reduced } = props;
+  const vehicle = position.vehicle;
+  return (
+    <article aria-label={position.title}>
+      <h4>
+        {position.title}
+        {position.kind === 'VEHICLE' && <span className="badge"> {KIND_LABELS.VEHICLE}</span>}
+      </h4>
+      {position.hasPhoto && (
+        <a href={photoUrl(mandate, position.id, false)} target="_blank" rel="noopener noreferrer">
+          <img
+            src={photoUrl(mandate, position.id, true)}
+            alt={`Foto: ${position.title}`}
+            className="position-photo"
+            loading="lazy"
+          />
+        </a>
+      )}
+      <dl>
+        <div className="entry">
+          <dt>Betrag</dt>
+          <dd>
+            {position.quantity === '1'
+              ? `${formatAmount(position.amount)} €`
+              : `${position.quantity} × ${formatAmount(position.amount)} € = ${formatAmount(position.value)} €`}
+          </dd>
+        </div>
+        {vehicle !== null && vehicle !== undefined && (
+          <>
+            {vehicle.registrationPlate !== null && vehicle.registrationPlate !== undefined && (
+              <Line label="Kennzeichen" value={vehicle.registrationPlate} />
+            )}
+            {vehicle.vin !== null && vehicle.vin !== undefined && (
+              <Line label="FIN" value={vehicle.vin} />
+            )}
+            <Line
+              label="Fahrzeug"
+              value={[vehicle.manufacturer, vehicle.model, vehicleTypeLabel(vehicle.vehicleType)]
+                .filter((part) => part !== null && part !== undefined && part !== '')
+                .join(', ')}
+            />
+            {vehicle.firstRegistration !== null && vehicle.firstRegistration !== undefined && (
+              <Line label="Erstzulassung" value={formatDate(vehicle.firstRegistration)} />
+            )}
+          </>
+        )}
+        {!reduced && (
+          <>
+            <Line label="Beschreibung" value={position.description} />
+            <Line label="Bemerkung extern" value={position.publicNote} />
+            <Line label="Bemerkung intern" value={position.internalNote} />
+          </>
+        )}
+      </dl>
+    </article>
+  );
+}
+
+/**
+ * One entry, left out if empty.
+ *
+ * @param props label and value
+ * @param props.label the label
+ * @param props.value the value
+ * @returns the entry, or nothing
+ */
+function Line(props: {
+  readonly label: string;
+  readonly value: string | null | undefined;
+}): React.JSX.Element | null {
+  if (props.value === null || props.value === undefined || props.value === '') {
+    return null;
+  }
+  return (
+    <div className="entry">
+      <dt>{props.label}</dt>
+      <dd className="preserve-lines">{props.value}</dd>
+    </div>
+  );
+}

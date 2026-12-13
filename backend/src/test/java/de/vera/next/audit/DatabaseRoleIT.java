@@ -211,6 +211,19 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> reviews.deleteOne(new Document("_id", "admin-1")));
   }
 
+  /** 010: photos are inserted, replaced and removed by the application (research R2). */
+  @Test
+  @DisplayName("010: Fotos anlegen, ändern und entfernen ja")
+  void applicationOnMandatePhotos() {
+    MongoCollection<Document> photos = database.getCollection("mandate_photos");
+    photos.insertOne(new Document("_id", "photo-1").append("mandateId", "m-1"));
+    photos.updateOne(
+        new Document("_id", "photo-1"), new Document("$set", new Document("bytes", 1)));
+    assertThat(photos.find(new Document("_id", "photo-1")).first()).isNotNull();
+    photos.deleteOne(new Document("_id", "photo-1"));
+    assertThat(photos.countDocuments(new Document("_id", "photo-1"))).isZero();
+  }
+
   /** 009: settings are changed, never removed; history and runs are append-only (R6, R7). */
   @Test
   @DisplayName(

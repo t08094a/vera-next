@@ -908,6 +908,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Position anlegen; die zugehörige Versicherungssumme wird aus den Positionen berechnet (010 FR-005) */
+        post: operations["createPosition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/positions/{positionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Position ändern; ein Wechsel der Art, der Angaben entfernt, braucht die Bestätigung (010 FR-012) */
+        put: operations["updatePosition"];
+        post?: never;
+        /** Position und ihr Foto entfernen; ohne Positionen ist die Summe wieder frei erfassbar */
+        delete: operations["deletePosition"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/positions/{positionId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        /** Foto als JPEG ohne Metadaten (010 FR-021) */
+        get: operations["getPositionPhoto"];
+        /** Foto hochladen oder ersetzen; JPEG oder PNG bis 10 MB und 40 Megapixel, gespeichert neu geschrieben als JPEG ohne Metadaten (010 FR-020, FR-022) */
+        put: operations["uploadPositionPhoto"];
+        post?: never;
+        delete: operations["deletePositionPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organisation": {
         parameters: {
             query?: never;
@@ -1869,6 +1930,54 @@ export interface components {
             totalSumPrevious: components["schemas"]["TotalAmount"];
             /** @description Bank der deutschen IBAN aus dem Verzeichnis in Gebrauch, je Antwort ermittelt und nie gespeichert (007 FR-008); null ohne IBAN, bei ausländischer IBAN oder unbekannter Bankleitzahl */
             bank?: components["schemas"]["Bank"] | null;
+            /** @description Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Eine Versicherungssumme mit Positionen ist die Summe von Betrag × Anzahl (FR-005). */
+            positions?: components["schemas"]["Position"][];
+        };
+        /** @description Eingabe einer Position (010 FR-002, FR-011); Fehlerpfade relativ zur Position, z. B. title oder vehicle.vin */
+        PositionInput: {
+            /** @enum {string|null} */
+            kind?: "GENERAL" | "VEHICLE" | null;
+            /** @enum {string|null} */
+            insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | "precautionaryCover" | "fireBrigadeCosts" | "clearanceAndSalvageCosts" | null;
+            title?: string | null;
+            /** @description Betrag je Stück wie Amount */
+            amount?: string | null;
+            /** @description Ganze Zahl 1 bis 9999; fehlt = 1 */
+            quantity?: string | null;
+            /** @description Ganze Zahl 0 bis 9999 */
+            sortOrder?: string | null;
+            description?: string | null;
+            internalNote?: string | null;
+            /** @description Für den Versicherungsnehmer bestimmt */
+            publicNote?: string | null;
+            vehicle?: components["schemas"]["VehicleInput"] | null;
+        };
+        /** @description Fahrzeugangaben, nur bei kind VEHICLE; Kennzeichen oder FIN ist Pflicht */
+        VehicleInput: {
+            registrationPlate?: string | null;
+            manufacturer?: string | null;
+            model?: string | null;
+            /** @enum {string|null} */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER" | null;
+            /** Format: date */
+            firstRegistration?: string | null;
+            vin?: string | null;
+        };
+        Position: {
+            id: components["schemas"]["RandomId"];
+            /** @enum {string} */
+            kind: "GENERAL" | "VEHICLE";
+            insuredSum: string;
+            title: string;
+            amount: components["schemas"]["TotalAmount"];
+            quantity: string;
+            value: components["schemas"]["TotalAmount"];
+            sortOrder?: string | null;
+            description?: string | null;
+            internalNote?: string | null;
+            publicNote?: string | null;
+            hasPhoto: boolean;
+            vehicle?: components["schemas"]["VehicleInput"] | null;
         };
         Bank: {
             name: string;
@@ -2203,6 +2312,9 @@ export interface components {
         /** @description INSTANCE oder M-<Mandatsnummer> */
         HoldId: string;
         MandateId: components["schemas"]["RandomId"];
+        PositionId: components["schemas"]["RandomId"];
+        /** @description Version des Mandats, auf der die Änderung beruht */
+        Version: number;
     };
     requestBodies: {
         WebAuthnMessage: {
@@ -3995,6 +4107,230 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    createPosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    position: components["schemas"]["PositionInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Gespeichert; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    updatePosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    position: components["schemas"]["PositionInput"];
+                    /** @description Bestätigt das Entfernen der Fahrzeugangaben; sonst 422 CONFIRMATION_REQUIRED am Feld kind */
+                    confirmDetailsRemoval?: boolean | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Gespeichert; ohne inhaltliche Änderung bleibt die Version gleich */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    deletePosition: {
+        parameters: {
+            query: {
+                /** @description Version des Mandats, auf der die Änderung beruht */
+                version: components["parameters"]["Version"];
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getPositionPhoto: {
+        parameters: {
+            query?: {
+                size?: "FULL" | "THUMBNAIL";
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das Foto (höchstens 2.000 Pixel) oder das Vorschaubild (höchstens 320 Pixel) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadPositionPhoto: {
+        parameters: {
+            query: {
+                /** @description Version des Mandats, auf der die Änderung beruht */
+                version: components["parameters"]["Version"];
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Gespeichert; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Größer als 10 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Weder image/jpeg noch image/png */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    deletePositionPhoto: {
+        parameters: {
+            query: {
+                /** @description Version des Mandats, auf der die Änderung beruht */
+                version: components["parameters"]["Version"];
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };

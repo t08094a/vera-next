@@ -296,6 +296,44 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0,\"confirmed\":true,\"receivedOn\":\"2026-11-25\"}",
               TRUSTED),
           new Operation(
+              "createPosition",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/positions",
+              "{\"version\":0,\"position\":{\"title\":\"Mähwerk\",\"kind\":\"GENERAL\","
+                  + "\"insuredSum\":\"deadStock\",\"amount\":\"1\"}}",
+              TRUSTED),
+          new Operation(
+              "updatePosition",
+              HttpMethod.PUT,
+              "/api/mandates/" + MANDATE + "/positions/" + MANDATE,
+              "{\"version\":0,\"position\":{\"title\":\"Mähwerk\",\"kind\":\"GENERAL\","
+                  + "\"insuredSum\":\"deadStock\",\"amount\":\"1\"}}",
+              TRUSTED),
+          new Operation(
+              "deletePosition",
+              HttpMethod.DELETE,
+              "/api/mandates/" + MANDATE + "/positions/" + MANDATE + "?version=0",
+              null,
+              TRUSTED),
+          new Operation(
+              "getPositionPhoto",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/positions/" + MANDATE + "/photo",
+              null,
+              TRUSTED),
+          new Operation(
+              "uploadPositionPhoto",
+              HttpMethod.PUT,
+              "/api/mandates/" + MANDATE + "/positions/" + MANDATE + "/photo?version=0",
+              null,
+              TRUSTED),
+          new Operation(
+              "deletePositionPhoto",
+              HttpMethod.DELETE,
+              "/api/mandates/" + MANDATE + "/positions/" + MANDATE + "/photo?version=0",
+              null,
+              TRUSTED),
+          new Operation(
               "redeemInvitation",
               HttpMethod.POST,
               "/api/registration/invitation",

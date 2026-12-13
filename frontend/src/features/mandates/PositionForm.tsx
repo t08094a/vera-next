@@ -1,0 +1,413 @@
+/**
+ * Dialog to add or change a position (spec 010 US1, US2, FR-001 to FR-012).
+ *
+ * A position belongs to one insured sum. Kfz positions also take the vehicle details; plate or VIN
+ * is required. Changing a Kfz position to "Allgemein" removes the vehicle details only after an
+ * explicit confirmation (FR-012). The server checks everything again and answers with the mandate.
+ */
+import { useId, useState } from 'react';
+import { ApiProblem } from '../../shared/api/client';
+import { formatAmount, parseAmount } from '../../shared/format/amount';
+import { Field } from './MandateForm';
+import { SUM_FIELDS, SUM_LABELS, type Mandate, type SumField } from './mandateFormValues';
+import {
+  createPosition,
+  FIELD_MESSAGES,
+  KIND_LABELS,
+  positionProblemText,
+  updatePosition,
+  VEHICLE_TYPES,
+  type Position,
+  type PositionInput,
+  type PositionKind,
+  type VehicleInput,
+} from './positionsApi';
+
+/** Properties of the dialog. */
+export interface PositionFormProps {
+  /** The mandate with its current version. */
+  readonly mandate: Mandate;
+  /** The position to change; missing for a new position. */
+  readonly position?: Position | undefined;
+  /**
+   * Called with the mandate after saving.
+   *
+   * @param mandate the changed mandate
+   */
+  readonly onDone: (mandate: Mandate) => void;
+  /** Called on cancel; nothing has been changed. */
+  readonly onCancel: () => void;
+}
+
+/** Values of the form as typed. */
+interface Values {
+  kind: PositionKind;
+  insuredSum: SumField;
+  title: string;
+  amount: string;
+  quantity: string;
+  sortOrder: string;
+  description: string;
+  internalNote: string;
+  publicNote: string;
+  registrationPlate: string;
+  manufacturer: string;
+  model: string;
+  vehicleType: string;
+  firstRegistration: string;
+  vin: string;
+}
+
+/** Messages of amount errors of the client. */
+const AMOUNT_MESSAGES: Readonly<Record<string, string>> = {
+  REQUIRED: 'Bitte einen Betrag eingeben, auch 0.',
+  INVALID: 'Kein gültiger Betrag. Beispiel: 1.234,50',
+  AMBIGUOUS: 'Der Betrag ist mehrdeutig. Bitte im Format 1.234,50 eingeben.',
+};
+
+/**
+ * The values of a stored position, or of a new one.
+ *
+ * @param position the position, if any
+ * @returns the values
+ */
+function initialValues(position: Position | undefined): Values {
+  const vehicle = position?.vehicle;
+  return {
+    kind: position?.kind ?? 'GENERAL',
+    insuredSum: (position?.insuredSum as SumField | undefined) ?? 'deadStock',
+    title: position?.title ?? '',
+    amount: position === undefined ? '' : formatAmount(position.amount),
+    quantity: position?.quantity ?? '1',
+    sortOrder: position?.sortOrder ?? '',
+    description: position?.description ?? '',
+    internalNote: position?.internalNote ?? '',
+    publicNote: position?.publicNote ?? '',
+    registrationPlate: vehicle?.registrationPlate ?? '',
+    manufacturer: vehicle?.manufacturer ?? '',
+    model: vehicle?.model ?? '',
+    vehicleType: vehicle?.vehicleType ?? '',
+    firstRegistration: vehicle?.firstRegistration ?? '',
+    vin: vehicle?.vin ?? '',
+  };
+}
+
+/**
+ * An optional text: empty means missing.
+ *
+ * @param text the text
+ * @returns the trimmed text, or null
+ */
+function optionalText(text: string): string | null {
+  const trimmed = text.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+/**
+ * The input for the server.
+ *
+ * @param values the typed values
+ * @param amount the amount in API format
+ * @returns the input
+ */
+function toInput(values: Values, amount: string): PositionInput {
+  const vehicle: VehicleInput | null =
+    values.kind === 'VEHICLE'
+      ? {
+          registrationPlate: optionalText(values.registrationPlate),
+          manufacturer: optionalText(values.manufacturer),
+          model: optionalText(values.model),
+          vehicleType: (optionalText(values.vehicleType) as VehicleInput['vehicleType']) ?? null,
+          firstRegistration: optionalText(values.firstRegistration),
+          vin: optionalText(values.vin),
+        }
+      : null;
+  return {
+    kind: values.kind,
+    insuredSum: values.insuredSum,
+    title: values.title.trim(),
+    amount,
+    quantity: optionalText(values.quantity) ?? '1',
+    sortOrder: optionalText(values.sortOrder),
+    description: optionalText(values.description),
+    internalNote: optionalText(values.internalNote),
+    publicNote: optionalText(values.publicNote),
+    vehicle,
+  };
+}
+
+/**
+ * The position dialog.
+ *
+ * @param props the properties
+ * @returns the dialog
+ */
+export function PositionForm(props: PositionFormProps): React.JSX.Element {
+  const { mandate, position, onDone, onCancel } = props;
+  const titleId = useId();
+  const [values, setValues] = useState<Values>(() => initialValues(position));
+  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  const [failure, setFailure] = useState<string | undefined>(undefined);
+  const [sending, setSending] = useState(false);
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const removesDetails = position?.kind === 'VEHICLE' && values.kind === 'GENERAL';
+
+  /**
+   * Changes one value.
+   *
+   * @param key the value
+   * @param value the new text
+   */
+  function set<K extends keyof Values>(key: K, value: Values[K]): void {
+    setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  /** Checks the amount, then saves. */
+  async function save(): Promise<void> {
+    const amount = parseAmount(values.amount);
+    const local: Record<string, string> = {};
+    if (values.title.trim() === '') {
+      local.title = FIELD_MESSAGES.REQUIRED ?? '';
+    }
+    if (!amount.ok) {
+      local.amount = AMOUNT_MESSAGES[amount.error] ?? '';
+    }
+    if (removesDetails && !confirmRemoval) {
+      local.kind = 'Bitte bestätigen, dass die Fahrzeugangaben entfernt werden.';
+    }
+    setErrors(local);
+    if (!amount.ok || Object.keys(local).length > 0) {
+      return;
+    }
+    setSending(true);
+    setFailure(undefined);
+    try {
+      const input = toInput(values, amount.value);
+      onDone(
+        position === undefined
+          ? await createPosition(mandate, input)
+          : await updatePosition(mandate, position.id, input, confirmRemoval),
+      );
+    } catch (error: unknown) {
+      if (error instanceof ApiProblem && error.fieldErrors.length > 0) {
+        const fromServer: Record<string, string> = {};
+        for (const fieldError of error.fieldErrors) {
+          fromServer[fieldError.field] =
+            FIELD_MESSAGES[fieldError.code] ?? positionProblemText(error);
+        }
+        setErrors(fromServer);
+      }
+      setFailure(positionProblemText(error));
+      setSending(false);
+    }
+  }
+
+  /**
+   * A text field of the form.
+   *
+   * @param key the value
+   * @param label the label
+   * @param options whether required, a hint, the error key and input attributes
+   * @param options.required whether the field is required
+   * @param options.hint the hint
+   * @param options.errorKey field path of server errors, if not the key
+   * @param options.inputMode the input mode
+   * @param options.type the input type
+   * @returns the field
+   */
+  function textField(
+    key: keyof Values,
+    label: string,
+    options: {
+      readonly required?: boolean;
+      readonly hint?: string;
+      readonly errorKey?: string;
+      readonly inputMode?: 'decimal' | 'numeric';
+      readonly type?: 'text' | 'date';
+    } = {},
+  ): React.JSX.Element {
+    return (
+      <Field
+        label={label}
+        required={options.required}
+        hint={options.hint}
+        error={errors[options.errorKey ?? key]}
+      >
+        {(id, describedBy) => (
+          <input
+            id={id}
+            type={options.type ?? 'text'}
+            inputMode={options.inputMode}
+            autoComplete="off"
+            aria-describedby={describedBy === '' ? undefined : describedBy}
+            aria-invalid={errors[options.errorKey ?? key] === undefined ? undefined : true}
+            value={values[key]}
+            onChange={(event) => {
+              set(key, event.target.value);
+            }}
+          />
+        )}
+      </Field>
+    );
+  }
+
+  /**
+   * A long text field of the form.
+   *
+   * @param key the value
+   * @param label the label
+   * @param hint the hint
+   * @returns the field
+   */
+  function longField(key: keyof Values, label: string, hint?: string): React.JSX.Element {
+    return (
+      <Field label={label} hint={hint} error={errors[key]}>
+        {(id, describedBy) => (
+          <textarea
+            id={id}
+            rows={3}
+            aria-describedby={describedBy === '' ? undefined : describedBy}
+            value={values[key]}
+            onChange={(event) => {
+              set(key, event.target.value);
+            }}
+          />
+        )}
+      </Field>
+    );
+  }
+
+  return (
+    <div className="dialog-backdrop">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
+        <h2 id={titleId}>{position === undefined ? 'Position hinzufügen' : 'Position ändern'}</h2>
+        <p>
+          Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
+          <strong>{mandate.content.policyholder.name}</strong>
+        </p>
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <Field label="Art" required error={errors.kind}>
+            {(id, describedBy) => (
+              <select
+                id={id}
+                aria-describedby={describedBy === '' ? undefined : describedBy}
+                value={values.kind}
+                onChange={(event) => {
+                  set('kind', event.target.value === 'VEHICLE' ? 'VEHICLE' : 'GENERAL');
+                }}
+              >
+                {(Object.keys(KIND_LABELS) as PositionKind[]).map((kind) => (
+                  <option key={kind} value={kind}>
+                    {KIND_LABELS[kind]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {removesDetails && (
+            <label className="warning">
+              <input
+                type="checkbox"
+                checked={confirmRemoval}
+                onChange={(event) => {
+                  setConfirmRemoval(event.target.checked);
+                }}
+              />
+              Fahrzeugangaben (Kennzeichen, Hersteller, Erstzulassung …) beim Speichern entfernen
+            </label>
+          )}
+          <Field
+            label="Versicherungssumme"
+            required
+            hint="Die Summe ergibt sich aus Betrag × Anzahl aller ihrer Positionen."
+            error={errors.insuredSum}
+          >
+            {(id, describedBy) => (
+              <select
+                id={id}
+                aria-describedby={describedBy === '' ? undefined : describedBy}
+                value={values.insuredSum}
+                onChange={(event) => {
+                  const chosen = SUM_FIELDS.find((field) => field === event.target.value);
+                  if (chosen !== undefined) {
+                    set('insuredSum', chosen);
+                  }
+                }}
+              >
+                {SUM_FIELDS.map((field) => (
+                  <option key={field} value={field}>
+                    {SUM_LABELS[field]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {textField('title', 'Titel', { required: true })}
+          {textField('amount', 'Betrag je Stück in Euro', {
+            required: true,
+            inputMode: 'decimal',
+            hint: 'Beispiel: 1.234,50',
+          })}
+          {textField('quantity', 'Anzahl', { inputMode: 'numeric', hint: 'leer = 1' })}
+          {textField('sortOrder', 'Sortierreihenfolge', {
+            inputMode: 'numeric',
+            hint: 'optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben',
+          })}
+          {longField('description', 'Beschreibung')}
+          {longField('publicNote', 'Bemerkung extern', 'für den Versicherungsnehmer bestimmt')}
+          {longField('internalNote', 'Bemerkung intern', 'nur für die Vertrauensperson')}
+          {values.kind === 'VEHICLE' && (
+            <fieldset>
+              <legend>Fahrzeug</legend>
+              {textField('registrationPlate', 'Amtliches Kennzeichen', {
+                errorKey: 'vehicle.registrationPlate',
+                hint: 'Kennzeichen oder Fahrzeug-Identnummer ist Pflicht',
+              })}
+              {textField('vin', 'Fahrzeug-Identnummer (FIN)', { errorKey: 'vehicle.vin' })}
+              {textField('manufacturer', 'Hersteller', { errorKey: 'vehicle.manufacturer' })}
+              {textField('model', 'Typ / Modell', { errorKey: 'vehicle.model' })}
+              <Field label="Fahrzeugart" error={errors['vehicle.vehicleType']}>
+                {(id, describedBy) => (
+                  <select
+                    id={id}
+                    aria-describedby={describedBy === '' ? undefined : describedBy}
+                    value={values.vehicleType}
+                    onChange={(event) => {
+                      set('vehicleType', event.target.value);
+                    }}
+                  >
+                    <option value="">keine Angabe</option>
+                    {VEHICLE_TYPES.map((type) => (
+                      <option key={type.value} value={type.value}>
+                        {type.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              {textField('firstRegistration', 'Erstzulassung', {
+                type: 'date',
+                errorKey: 'vehicle.firstRegistration',
+              })}
+            </fieldset>
+          )}
+          {failure !== undefined && <p role="alert">{failure}</p>}
+          <div className="dialog-actions">
+            <button type="button" onClick={onCancel}>
+              Abbrechen
+            </button>
+            <button type="submit" disabled={sending}>
+              Speichern
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -67,6 +67,9 @@ const collections = {
   contribution_history: appendOnly,
   contribution_reviews: noRemove,
   contribution_runs: appendOnly,
+  // Feature 010 (research R2): photos of positions are replaced and removed with their position or
+  // mandate; the mandate itself is never removed.
+  mandate_photos: full,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

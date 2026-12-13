@@ -21,6 +21,8 @@ import { ObjectionDialog } from './ObjectionDialog';
 import { revokeTermination, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
 import { RESTORE_PROBLEMS } from './restoreProblem';
+import { PositionsSection } from './PositionsSection';
+import { computedSums } from './positionsApi';
 
 /** Open dialog of the page. */
 type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
@@ -145,6 +147,7 @@ export function MandateDetailPage(): React.JSX.Element {
   }
 
   const archived = mandate.status === 'ARCHIVED';
+  const computed = computedSums(mandate);
   const vat =
     content.vatDeductible === null || content.vatDeductible === undefined
       ? 'keine Angabe'
@@ -356,6 +359,7 @@ export function MandateDetailPage(): React.JSX.Element {
         {SUM_FIELDS.map((field) => (
           <Entry key={field} label={SUM_LABELS[field]}>
             {formatAmount(content.insuredSums[field])}
+            {computed.has(field) && <span className="hint"> (aus Positionen)</span>}
           </Entry>
         ))}
         <Entry label="Gesamte Versicherungssumme neu">{formatAmount(mandate.totalSumNew)}</Entry>
@@ -363,6 +367,12 @@ export function MandateDetailPage(): React.JSX.Element {
           {formatAmount(mandate.totalSumPrevious)}
         </Entry>
       </Group>
+      <PositionsSection
+        mandate={mandate}
+        editable={!archived}
+        reduced={reduced}
+        onChanged={changed}
+      />
       <Link to="/mandate">Zur Mandatsliste</Link>
     </section>
   );

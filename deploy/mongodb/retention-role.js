@@ -27,6 +27,8 @@ const retentionCollections = {
   retention_observations: ['find', 'insert', 'update', 'remove'],
   retention_runs: ['find', 'insert', 'update', 'remove'],
   deletion_records: ['find', 'insert', 'remove'],
+  // Feature 010 (FR-031): photos are removed when a mandate is reduced or erased.
+  mandate_photos: ['find', 'remove'],
 };
 
 // The retention process starts the same application context as the web application without web
