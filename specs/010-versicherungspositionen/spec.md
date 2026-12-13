@@ -30,10 +30,10 @@ diesem soll es möglich sein, auch das Kennzeichen, den Hersteller, Zulassung et
 
 ### Session 2026-12-13
 
-- Q: Wie hängen Positionen mit den neun Versicherungssummen zusammen? → A: *offen, Karte an
-  Jochen.* Diese Spec nimmt bis zur Antwort an: Jede Position gehört zu genau einer der neun
-  Summen; hat eine Summe mindestens eine Position, berechnet VERA sie als Summe von Betrag ×
-  Anzahl ihrer Positionen, sonst bleibt sie frei erfassbar. (FR-004, FR-005)
+- Q: Wie hängen Positionen mit den neun Versicherungssummen zusammen? → A (Jochen): Positionen
+  bilden die Summe. Jede Position gehört zu genau einer der neun Summen; hat eine Summe
+  mindestens eine Position, berechnet VERA sie als Summe von Betrag × Anzahl ihrer Positionen,
+  sonst bleibt sie frei erfassbar. (FR-004, FR-005)
 - Q: Welche Sonderarten außer Kfz, mit welchen Feldern? → A: *offen.* Annahme: zunächst nur
   „Allgemein“ und „Kfz“; Kfz mit Kennzeichen, Hersteller, Modell/Typ, Fahrzeugart,
   Erstzulassung und Fahrzeug-Identnummer. Weitere Arten kommen mit einer neuen Version von
