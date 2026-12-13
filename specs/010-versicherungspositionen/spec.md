@@ -34,13 +34,13 @@ diesem soll es möglich sein, auch das Kennzeichen, den Hersteller, Zulassung et
   bilden die Summe. Jede Position gehört zu genau einer der neun Summen; hat eine Summe
   mindestens eine Position, berechnet VERA sie als Summe von Betrag × Anzahl ihrer Positionen,
   sonst bleibt sie frei erfassbar. (FR-004, FR-005)
-- Q: Welche Sonderarten außer Kfz, mit welchen Feldern? → A: *offen.* Annahme: zunächst nur
-  „Allgemein“ und „Kfz“; Kfz mit Kennzeichen, Hersteller, Modell/Typ, Fahrzeugart,
-  Erstzulassung und Fahrzeug-Identnummer. Weitere Arten kommen mit einer neuen Version von
-  VERA hinzu. (FR-010, FR-011)
-- Q: Wo erscheint die Bemerkung extern? → A: *offen.* Annahme: wie die öffentliche Bemerkung
-  am Mandat; sie ist für den Versicherungsnehmer bestimmt (später im Versicherungsschein), die
-  interne nie. (FR-003)
+- Q: Welche Sonderarten außer Kfz, mit welchen Feldern? → A (Jochen): „Es kommen zukünftig noch
+  weitere hinzu. Aktuell bleibt es dabei.“ Also jetzt „Allgemein“ und „Kfz“ mit Kennzeichen,
+  Hersteller, Modell/Typ, Fahrzeugart, Erstzulassung und Fahrzeug-Identnummer; das Modell muss
+  weitere Arten ohne Umbau aufnehmen. (FR-010, FR-011)
+- Q: Erscheint die Bemerkung extern wie die öffentliche Bemerkung am Mandat, also für den
+  Versicherungsnehmer (später im Versicherungsschein)? → A (Jochen): Ja; die interne nie.
+  (FR-003)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -115,7 +115,7 @@ Standortdaten nicht gespeichert sind.
 1. **Given** eine Position, **When** ein JPEG- oder PNG-Foto bis 10 MB gewählt wird, **Then**
    speichert VERA es verkleinert (längste Seite höchstens 2.000 Pixel) als JPEG ohne
    Metadaten (kein Standort, kein Gerät).
-2. **Given** eine Datei, die kein JPEG, PNG oder HEIC ist oder sich nicht als Bild lesen lässt,
+2. **Given** eine Datei, die kein JPEG oder PNG ist oder sich nicht als Bild lesen lässt,
    **Then** wird sie abgewiesen und als Sicherheitsereignis protokolliert.
 3. **Given** ein Foto, **Then** sieht es nur die zuständige Vertrauensperson; die Adresse des
    Bildes ist ohne Anmeldung und für andere Konten nicht abrufbar.
@@ -183,8 +183,9 @@ Standortdaten nicht gespeichert sind.
 
 #### Foto
 
-- **FR-020**: Je Position MUSS ein Foto möglich sein: JPEG, PNG oder HEIC bis 10 MB, über die
-  Kamera des Mobiltelefons oder aus Dateien. Der Server prüft den Inhalt (nicht nur Endung oder
+- **FR-020**: Je Position MUSS ein Foto möglich sein: JPEG oder PNG bis 10 MB und höchstens
+  40 Megapixel, über die Kamera des Mobiltelefons oder aus Dateien (iPhones liefern beim
+  Hochladen im Browser JPEG, research R4). Der Server prüft den Inhalt (nicht nur Endung oder
   Typangabe), verkleinert auf höchstens 2.000 Pixel an der längsten Seite, speichert als JPEG
   ohne Metadaten und erzeugt ein Vorschaubild.
 - **FR-021**: Fotos MÜSSEN mit dem Schlüssel des Mandats verschlüsselt gespeichert werden
@@ -200,8 +201,11 @@ Standortdaten nicht gespeichert sind.
 - **FR-030**: 008: Die Vorschau „auf optierend wechseln“ MUSS die Beträge der Positionen
   mit umrechnen (außer unter Häuslichem Inventar); übernommen werden die umgerechneten
   Positionsbeträge, die Summen ergeben sich nach FR-005.
-- **FR-031**: 004: Fristen und Löschung von Positionen und Fotos folgen dem Mandat; Kfz-Angaben,
-  Bemerkungen und Fotos werden dort gelöscht, wo 004 die Inhalte des Mandats löscht.
+- **FR-031**: 004: Fristen und Löschung von Positionen und Fotos folgen dem Mandat. Art,
+  Zuordnung, Titel, Betrag, Anzahl und Kfz-Angaben belegen die Versicherungssumme und gelten
+  als aufbewahrungspflichtig (004 FR-002, bis X+10); Beschreibung, Bemerkungen,
+  Sortierreihenfolge und Foto nicht (004 FR-003, Löschung ab X+4). Bei Löschung des Mandats
+  (Fehlanlage, Widerspruch, X+11) werden Positionen und Fotos mit entfernt.
 - **FR-032**: 005: Der Export enthält die Positionen ohne Fotos und ohne Bemerkung intern.
 - **FR-033**: 009: unverändert; der Beitrag folgt der Gesamtsumme.
 
@@ -239,7 +243,7 @@ Standortdaten nicht gespeichert sind.
 
 ## Out of Scope
 
-- Weitere Arten außer „Allgemein“ und „Kfz“ (sobald Jochen sie nennt, kommen sie hier hinzu).
+- Weitere Arten außer „Allgemein“ und „Kfz“ (kommen später je als eigenes Feature).
 - Mehrere Fotos oder Dokumente (PDF) je Position.
 - Abfrage von Fahrzeugdaten bei externen Diensten (z. B. aus Kennzeichen oder FIN).
 - Versicherungsschein und andere Ausgaben an den Versicherungsnehmer.
