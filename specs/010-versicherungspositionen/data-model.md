@@ -14,11 +14,11 @@
 | Beschreibung | `description` |
 | Bemerkung intern / extern | `internalNote` / `publicNote` |
 | Foto | `photoId` → Sammlung `mandate_photos` |
-| Kfz-Angaben | `details` (`kind: VEHICLE`) |
-| Kennzeichen, Hersteller, Modell/Typ | `details.registrationPlate`, `.manufacturer`, `.model` |
-| Fahrzeugart | `details.vehicleType` (`CAR`, `TRUCK`, `TRACTOR`, `TRAILER`, `SELF_PROPELLED_MACHINE`, `MOTORCYCLE`, `OTHER`) |
-| Erstzulassung | `details.firstRegistration` |
-| Fahrzeug-Identnummer | `details.vin` |
+| Kfz-Angaben | `vehicle` (`kind: VEHICLE`) |
+| Kennzeichen, Hersteller, Modell/Typ | `vehicle.registrationPlate`, `.manufacturer`, `.model` |
+| Fahrzeugart | `vehicle.vehicleType` (`CAR`, `TRUCK`, `TRACTOR`, `TRAILER`, `SELF_PROPELLED_MACHINE`, `MOTORCYCLE`, `OTHER`) |
+| Erstzulassung | `vehicle.firstRegistration` |
+| Fahrzeug-Identnummer | `vehicle.vin` |
 
 ## `Position` (im verschlüsselten `MandateContent`)
 
@@ -34,13 +34,13 @@
 | `description` | nein | ≤ 2.000, Zeilenumbrüche erlaubt |
 | `internalNote`, `publicNote` | nein | ≤ 2.000, Zeilenumbrüche erlaubt |
 | `photoId` | System | gesetzt nur über den Foto-Endpunkt |
-| `details` | genau bei `VEHICLE` | siehe unten |
+| `vehicle` | genau bei `VEHICLE` | siehe unten |
 | `createdAt` | System | Instant, für die Reihenfolge bei Gleichstand |
 
 Höchstens 200 Positionen je Mandat. `amount × quantity` und die Summe je Versicherungssumme
 ≤ 999999999.99. Textregeln wie 001.
 
-### `details` bei `VEHICLE`
+### `vehicle` bei `VEHICLE`
 
 | Feld | Pflicht | Regel |
 |------|---------|-------|
@@ -62,16 +62,17 @@ danach Gesamtsummen nach 001 (totalSumNew / totalSumPrevious)
 
 ## Änderungsprotokoll
 
-Feldpfade: `positions.<id>.<feld>` bzw. `positions.<id>.details.<feld>`; Anlage und Entfernen
+Feldpfade: `positions.<id>.<feld>` bzw. `positions.<id>.vehicle.<feld>`; Anlage und Entfernen
 einer Position: alle Werte mit `oldValue` bzw. `newValue = null`. Foto: Feld
-`positions.<id>.photo` mit Werten `ADDED`, `REPLACED`, `REMOVED`, nie Bildinhalt. Die betroffene
+`positions.<id>.photo` mit der zufälligen Kennung des Fotos (Hinzufügen: nur neuer Wert,
+Ersetzen: alter und neuer, Entfernen: nur alter), nie Bildinhalt. Die betroffene
 Versicherungssumme und die Gesamtsummen erscheinen wie bei jeder Änderung.
 
 ## Aufbewahrung (004)
 
 | Klasse | Felder |
 |--------|--------|
-| MANDATORY (bis X+10) | `positions.*.kind`, `.insuredSum`, `.title`, `.amount`, `.quantity`, `.details.*` |
+| MANDATORY (bis X+10) | `positions.*.kind`, `.insuredSum`, `.title`, `.amount`, `.quantity`, `.vehicle.*` |
 | NOT_MANDATORY (ab X+4) | `positions.*.description`, `.internalNote`, `.publicNote`, `.sortOrder`, `.photo` (Foto wird gelöscht) |
 | TECHNICAL | `positions.*.id`, `.createdAt`, `.photoId` |
 
@@ -88,4 +89,6 @@ Versicherungssumme und die Gesamtsummen erscheinen wie bei jeder Änderung.
 | `createdAt` | Instant | |
 
 **Indizes**: (`mandateId`). Ein Foto je Position; Ersetzen löscht das alte Dokument.
-Verwaiste Fotos (Position oder Mandat fehlt) entfernt ein täglicher Lauf.
+Verwaiste Fotos (die Position verweist nicht mehr darauf, älter als eine Stunde) entfernt ein
+täglicher Lauf; Ersetzen, Entfernen der Position und jede Löschung des Mandats entfernen die
+Dokumente sofort.

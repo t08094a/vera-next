@@ -75,6 +75,15 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Exports per person and calendar day (005 FR-015). */
   private static final int EXPORTS_PER_DAY = 10;
 
+  /**
+   * Changes of positions per day and person (010 FR-001): enough to enter the inventory of a large
+   * farm on one day, few enough to stop a runaway script.
+   */
+  private static final int POSITION_CHANGES_PER_DAY = 500;
+
+  /** Photo uploads per day and person (010 FR-022). */
+  private static final int PHOTO_UPLOADS_PER_DAY = 200;
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -178,6 +187,8 @@ class MongoUsageLimiter implements UsageLimiter {
       case RESET_CODE_CREATE -> RESET_CODES_PER_DAY;
       case ACCOUNT_LOCK -> LOCKS_PER_DAY;
       case EXPORT -> EXPORTS_PER_DAY;
+      case POSITION_CHANGE -> POSITION_CHANGES_PER_DAY;
+      case PHOTO_UPLOAD -> PHOTO_UPLOADS_PER_DAY;
     };
   }
 

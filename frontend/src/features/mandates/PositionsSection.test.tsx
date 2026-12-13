@@ -1,0 +1,283 @@
+/**
+ * Tests of the positions on the detail page and of the position dialog (spec 010 T017, T018).
+ */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { stubServer } from '../../test/session';
+import type { Mandate } from './mandateFormValues';
+import { PositionsSection } from './PositionsSection';
+import type { Position } from './positionsApi';
+
+/** Path of the positions. */
+const POSITIONS = `/api/mandates/${MANDATE_ID}/positions`;
+
+/** ID of the test position. */
+const POSITION_ID = 'p'.repeat(22);
+
+/**
+ * A Kfz position.
+ *
+ * @param extra changed fields
+ * @returns the position
+ */
+function tractor(extra: Partial<Position> = {}): Position {
+  return {
+    id: POSITION_ID,
+    kind: 'VEHICLE',
+    insuredSum: 'deadStock',
+    title: 'Traktor',
+    amount: '25000.00',
+    quantity: '2',
+    value: '50000.00',
+    sortOrder: null,
+    description: null,
+    internalNote: 'nur intern',
+    publicNote: 'für den VN',
+    hasPhoto: false,
+    vehicle: {
+      registrationPlate: 'AN-XY 123',
+      manufacturer: 'Fendt',
+      model: '724 Vario',
+      vehicleType: 'TRACTOR',
+      firstRegistration: '2019-04-01',
+      vin: null,
+    },
+    ...extra,
+  };
+}
+
+/**
+ * A mandate with the given positions.
+ *
+ * @param positions the positions
+ * @param version the version
+ * @returns the mandate
+ */
+function withPositions(positions: Position[], version = 2): Mandate {
+  const mandate = testMandate({ version });
+  return {
+    ...mandate,
+    positions,
+    content: {
+      ...mandate.content,
+      insuredSums: { ...mandate.content.insuredSums, deadStock: '50000.00' },
+    },
+  };
+}
+
+describe('PositionsSection', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('zeigt Positionen gruppiert nach Summe mit Betrag × Anzahl und Kfz-Angaben', () => {
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor()])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    const group = screen.getByRole('region', { name: 'Totes Inventar' });
+    expect(within(group).getByText(/50\.000,00 €/, { selector: 'h3' })).toBeVisible();
+    expect(within(group).getByText('2 × 25.000,00 € = 50.000,00 €')).toBeVisible();
+    expect(within(group).getByText('AN-XY 123')).toBeVisible();
+    expect(within(group).getByText('Fendt, 724 Vario, Traktor / Zugmaschine')).toBeVisible();
+    expect(within(group).getByText('01.04.2019')).toBeVisible();
+    expect(within(group).getByText('nur intern')).toBeVisible();
+  });
+
+  it('bietet bei archivierten Mandaten keine Änderung an', () => {
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor()])}
+        editable={false}
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Position hinzufügen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ändern' })).toBeNull();
+  });
+
+  it('legt eine Kfz-Position an und sendet Betrag im API-Format', async () => {
+    const changed = vi.fn();
+    const requests = stubServer({
+      [`POST ${POSITIONS}`]: { status: 200, body: withPositions([tractor()], 3) },
+    });
+    render(
+      <PositionsSection mandate={withPositions([])} editable reduced={false} onChanged={changed} />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+    await userEvent.selectOptions(screen.getByLabelText(/^Art/), 'VEHICLE');
+    await userEvent.type(screen.getByLabelText(/^Titel/), 'Traktor');
+    await userEvent.type(screen.getByLabelText(/^Betrag je Stück/), '25.000,00');
+    await userEvent.type(screen.getByLabelText('Anzahl'), '{Backspace}2');
+    await userEvent.type(screen.getByLabelText('Amtliches Kennzeichen'), 'AN-XY 123');
+    await userEvent.selectOptions(screen.getByLabelText('Fahrzeugart'), 'TRACTOR');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    await waitFor(() => {
+      expect(changed).toHaveBeenCalledOnce();
+    });
+    const body = requests.find((r) => r.call === `POST ${POSITIONS}`)?.body as {
+      version: number;
+      position: Record<string, unknown>;
+    };
+    expect(body.version).toBe(2);
+    expect(body.position).toMatchObject({
+      kind: 'VEHICLE',
+      insuredSum: 'deadStock',
+      title: 'Traktor',
+      amount: '25000.00',
+      quantity: '2',
+      vehicle: { registrationPlate: 'AN-XY 123', vehicleType: 'TRACTOR', vin: null },
+    });
+  });
+
+  it('prüft Titel und Betrag vor dem Senden', async () => {
+    const requests = stubServer({});
+    render(
+      <PositionsSection mandate={withPositions([])} editable reduced={false} onChanged={vi.fn()} />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+    await userEvent.type(screen.getByLabelText(/^Betrag je Stück/), '1.5');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    expect(screen.getByText('Bitte ausfüllen.')).toBeVisible();
+    expect(screen.getByText(/Der Betrag ist mehrdeutig/)).toBeVisible();
+    expect(requests).toHaveLength(0);
+  });
+
+  it('verlangt die Bestätigung, bevor Fahrzeugangaben entfernt werden', async () => {
+    const requests = stubServer({
+      [`PUT ${POSITIONS}/${POSITION_ID}`]: {
+        status: 200,
+        body: withPositions([tractor({ kind: 'GENERAL', vehicle: null })], 3),
+      },
+    });
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor()])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ändern' }));
+    await userEvent.selectOptions(screen.getByLabelText(/^Art/), 'GENERAL');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(
+      screen.getByText('Bitte bestätigen, dass die Fahrzeugangaben entfernt werden.'),
+    ).toBeVisible();
+    expect(requests).toHaveLength(0);
+
+    await userEvent.click(screen.getByLabelText(/Fahrzeugangaben .* entfernen/));
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    await waitFor(() => {
+      expect(requests).toHaveLength(1);
+    });
+    expect(requests[0]?.body).toMatchObject({
+      version: 2,
+      confirmDetailsRemoval: true,
+      position: { kind: 'GENERAL', vehicle: null },
+    });
+  });
+
+  it('zeigt Fehler des Servers am Feld', async () => {
+    stubServer({
+      [`POST ${POSITIONS}`]: {
+        status: 422,
+        body: {
+          code: 'VALIDATION_FAILED',
+          fieldErrors: [{ field: 'vehicle.registrationPlate', code: 'PLATE_OR_VIN_REQUIRED' }],
+        },
+      },
+    });
+    render(
+      <PositionsSection mandate={withPositions([])} editable reduced={false} onChanged={vi.fn()} />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+    await userEvent.selectOptions(screen.getByLabelText(/^Art/), 'VEHICLE');
+    await userEvent.type(screen.getByLabelText(/^Titel/), 'Anhänger');
+    await userEvent.type(screen.getByLabelText(/^Betrag je Stück/), '500');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    expect(await screen.findAllByText(/Kennzeichen oder Fahrzeug-Identnummer/)).not.toHaveLength(0);
+  });
+
+  it('lehnt Fotos in anderen Formaten ab, ohne zu senden', () => {
+    const requests = stubServer({});
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor()])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Foto hinzufügen'), {
+      target: { files: [new File(['<svg/>'], 'bild.svg', { type: 'image/svg+xml' })] },
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('JPEG oder PNG');
+    expect(requests).toHaveLength(0);
+  });
+
+  it('lädt ein Foto hoch und zeigt das Vorschaubild', async () => {
+    const changed = vi.fn();
+    const requests = stubServer({
+      [`PUT ${POSITIONS}/${POSITION_ID}/photo?version=2`]: {
+        status: 200,
+        body: withPositions([tractor({ hasPhoto: true })], 3),
+      },
+    });
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor()])}
+        editable
+        reduced={false}
+        onChanged={changed}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Foto hinzufügen'), {
+      target: {
+        files: [new File([new Uint8Array([0xff, 0xd8, 0xff])], 'a.jpg', { type: 'image/jpeg' })],
+      },
+    });
+
+    await waitFor(() => {
+      expect(changed).toHaveBeenCalledOnce();
+    });
+    expect(requests[0]?.call).toBe(`PUT ${POSITIONS}/${POSITION_ID}/photo?version=2`);
+  });
+
+  it('zeigt Bemerkungen nach Ablauf der Aufbewahrung nicht mehr', () => {
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor({ hasPhoto: true })])}
+        editable={false}
+        reduced
+        onChanged={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('nur intern')).toBeNull();
+    expect(screen.getByRole('img', { name: 'Foto: Traktor' })).toHaveAttribute(
+      'src',
+      `${POSITIONS}/${POSITION_ID}/photo?size=THUMBNAIL&v=2`,
+    );
+  });
+});

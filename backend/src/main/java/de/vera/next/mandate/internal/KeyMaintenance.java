@@ -33,6 +33,7 @@ class KeyMaintenance implements MandateKeyMaintenance {
   private final ContentProtection protection;
   private final ChangeLogMaintenance changeLog;
   private final TransactionTemplate transactions;
+  private final MandatePhotoStore photos;
 
   /**
    * Creates the component.
@@ -42,14 +43,17 @@ class KeyMaintenance implements MandateKeyMaintenance {
    * @param protection encryption of the content
    * @param changeLog re-encryption of the change log
    * @param transactionManager the MongoDB transaction manager
+   * @param photos the photos, encrypted with the same data key (spec 010 FR-021)
    */
   KeyMaintenance(
       MongoTemplate mongo,
       MandateRepository mandates,
       ContentProtection protection,
       ChangeLogMaintenance changeLog,
-      PlatformTransactionManager transactionManager) {
+      PlatformTransactionManager transactionManager,
+      MandatePhotoStore photos) {
     this.mongo = mongo;
+    this.photos = photos;
     this.mandates = mandates;
     this.protection = protection;
     this.changeLog = changeLog;
@@ -107,6 +111,7 @@ class KeyMaintenance implements MandateKeyMaintenance {
       throw new IllegalStateException("Mandate content differs after re-encryption");
     }
     int entries = changeLog.reencryptValues(current.id(), current.dataKey(), key);
+    photos.reencrypt(current.id(), current.dataKey(), key);
     if (!mandates.replaceKey(current, key, content)) {
       throw new ConcurrentChange();
     }

@@ -82,15 +82,18 @@ function toTenths(rate: string): bigint {
  *
  * @param sums the sums as typed in the form (German format)
  * @param chosenRate the chosen VAT rate as the API carries it
+ * @param computed sums computed from positions (010 FR-030); they stay as they are, because their
+ *   positions carry the amounts
  * @returns one row per sum in contract order
  */
 export function convertSums(
   sums: Readonly<Record<SumField, string>>,
   chosenRate: string,
+  computed: ReadonlySet<SumField> = new Set<SumField>(),
 ): readonly ConvertedSum[] {
   return SUM_FIELDS.map((field) => {
     const parsed = parseAmount(sums[field]);
-    const rate = NEVER_CONVERTED.has(field) ? null : chosenRate;
+    const rate = NEVER_CONVERTED.has(field) || computed.has(field) ? null : chosenRate;
     if (!parsed.ok) {
       return { field, before: undefined, rate, after: undefined };
     }

@@ -133,3 +133,18 @@ describe('sumOf', () => {
     expect(sumOf(['1.00', undefined])).toBeUndefined();
   });
 });
+
+describe('sums computed from positions (010 FR-030)', () => {
+  it('leaves computed sums as they are', () => {
+    const sums = Object.fromEntries(SUM_FIELDS.map((field) => [field, '119,00'])) as Record<
+      (typeof SUM_FIELDS)[number],
+      string
+    >;
+    const rows = convertSums(sums, '19', new Set(['deadStock']));
+    expect(rows.find((row) => row.field === 'deadStock')).toMatchObject({
+      rate: null,
+      after: '119.00',
+    });
+    expect(rows.find((row) => row.field === 'harvestValue')?.after).toBe('100.00');
+  });
+});

@@ -3,6 +3,7 @@ package de.vera.next.mandate.internal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -22,7 +23,9 @@ import org.jspecify.annotations.Nullable;
  * @param publicNote public remark, optional
  * @param internalNote internal remark, optional
  * @param vatDeductible whether VAT is deductible; {@code null} means no statement
- * @param insuredSums the nine insured sums
+ * @param insuredSums the nine insured sums; a sum with positions is their total (010 FR-005)
+ * @param positions the insurance positions (spec 010), empty if none; missing in content stored
+ *     before 010
  */
 public record MandateContent(
     Policyholder policyholder,
@@ -34,10 +37,14 @@ public record MandateContent(
     @Nullable String publicNote,
     @Nullable String internalNote,
     @Nullable Boolean vatDeductible,
-    InsuredSums insuredSums) {
+    InsuredSums insuredSums,
+    @Nullable List<Position> positions) {
+
+  /** Most positions of a mandate (010 FR-007). */
+  public static final int MAX_POSITIONS = 200;
 
   /**
-   * Checks the bank account rule.
+   * Checks the bank account rule and keeps the positions as unmodifiable list.
    *
    * @throws IllegalArgumentException if bank account and direct debit do not match
    */
@@ -45,6 +52,78 @@ public record MandateContent(
     if (directDebit != (bankAccount != null)) {
       throw new IllegalArgumentException("Bank account exactly with direct debit (FR-070)");
     }
+    positions = positions == null ? List.of() : List.copyOf(positions);
+  }
+
+  /**
+   * Content without positions, as entered in the mandate form.
+   *
+   * @param policyholder the insured person
+   * @param address the address of the policyholder
+   * @param directDebit whether a direct debit mandate exists
+   * @param bankAccount the bank account, exactly when {@code directDebit}
+   * @param validFrom start of the insurance
+   * @param memberSince membership date, optional
+   * @param publicNote public remark, optional
+   * @param internalNote internal remark, optional
+   * @param vatDeductible whether VAT is deductible; {@code null} means no statement
+   * @param insuredSums the nine insured sums
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of the mandate form
+  public MandateContent(
+      Policyholder policyholder,
+      Address address,
+      boolean directDebit,
+      @Nullable BankAccount bankAccount,
+      LocalDate validFrom,
+      @Nullable LocalDate memberSince,
+      @Nullable String publicNote,
+      @Nullable String internalNote,
+      @Nullable Boolean vatDeductible,
+      InsuredSums insuredSums) {
+    this(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        insuredSums,
+        List.of());
+  }
+
+  /**
+   * The positions; never null after construction.
+   *
+   * @return the positions, possibly empty
+   */
+  @Override
+  public List<Position> positions() {
+    return positions == null ? List.of() : positions;
+  }
+
+  /**
+   * Returns the content with other positions and the sums that follow from them (010 FR-005).
+   *
+   * @param newPositions the positions
+   * @return the changed content
+   */
+  public MandateContent withPositions(List<Position> newPositions) {
+    return new MandateContent(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        PositionSums.apply(insuredSums, newPositions),
+        newPositions);
   }
 
   /**
@@ -77,6 +156,7 @@ public record MandateContent(
     putIfPresent(values, "internalNote", internalNote);
     putIfPresent(values, "vatDeductible", vatDeductible == null ? null : vatDeductible.toString());
     insuredSums.byField().forEach((field, sum) -> values.put("insuredSums." + field, plain(sum)));
+    positions().forEach(position -> position.putValues(values));
     return values;
   }
 
@@ -234,6 +314,54 @@ public record MandateContent(
       sums.put("fireBrigadeCosts", fireBrigadeCosts);
       sums.put("clearanceAndSalvageCosts", clearanceAndSalvageCosts);
       return sums;
+    }
+
+    /** Field names of the nine sums, in contract order. */
+    public static final List<String> FIELDS =
+        List.of(
+            "harvestValue",
+            "deadStock",
+            "deadStockCommercial",
+            "deadStockSingleItems",
+            "livestock",
+            "householdContents",
+            "precautionaryCover",
+            "fireBrigadeCosts",
+            "clearanceAndSalvageCosts");
+
+    /**
+     * Builds the sums from a map by field name.
+     *
+     * @param byField amount per field name of {@link #FIELDS}
+     * @return the sums
+     * @throws IllegalArgumentException if a field is missing
+     */
+    public static InsuredSums of(Map<String, BigDecimal> byField) {
+      return new InsuredSums(
+          get(byField, "harvestValue"),
+          get(byField, "deadStock"),
+          get(byField, "deadStockCommercial"),
+          get(byField, "deadStockSingleItems"),
+          get(byField, "livestock"),
+          get(byField, "householdContents"),
+          get(byField, "precautionaryCover"),
+          get(byField, "fireBrigadeCosts"),
+          get(byField, "clearanceAndSalvageCosts"));
+    }
+
+    /**
+     * Reads a required amount from the map.
+     *
+     * @param byField the map
+     * @param field the field name
+     * @return the amount
+     */
+    private static BigDecimal get(Map<String, BigDecimal> byField, String field) {
+      BigDecimal amount = byField.get(field);
+      if (amount == null) {
+        throw new IllegalArgumentException("Missing insured sum " + field);
+      }
+      return amount;
     }
 
     /**

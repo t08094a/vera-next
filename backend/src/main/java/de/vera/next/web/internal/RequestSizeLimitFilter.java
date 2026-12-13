@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Limits request bodies to 64 KB (FR-044, research R10).
+ * Limits request bodies to 64 KB (FR-044, research R10); only the upload of a photo of a position
+ * may have 10 MB (spec 010 FR-022, research R5).
  *
  * <p>A declared length above the limit is rejected before anything is read. Without declared length
  * the body is counted while being read and reading stops with {@link RequestTooLargeException},
@@ -30,6 +31,26 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
   /** Maximum size of a request body. */
   public static final int MAX_BYTES = 64 * 1024;
 
+  /** Maximum size of a photo upload (spec 010 FR-022). */
+  public static final int MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+  /** Path of a photo upload: {@code PUT /api/mandates/{id}/positions/{id}/photo}. */
+  private static final java.util.regex.Pattern PHOTO_PATH =
+      java.util.regex.Pattern.compile(
+          "/api/mandates/[A-Za-z0-9_-]{22}/positions/[A-Za-z0-9_-]{22}/photo");
+
+  /**
+   * The limit of a request.
+   *
+   * @param request the request
+   * @return 10 MB for a photo upload, otherwise 64 KB
+   */
+  static long limitOf(HttpServletRequest request) {
+    boolean photo =
+        "PUT".equals(request.getMethod()) && PHOTO_PATH.matcher(request.getRequestURI()).matches();
+    return photo ? MAX_PHOTO_BYTES : MAX_BYTES;
+  }
+
   /**
    * Rejects or wraps the request.
    *
@@ -43,27 +64,31 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    if (request.getContentLengthLong() > MAX_BYTES) {
+    long limit = limitOf(request);
+    if (request.getContentLengthLong() > limit) {
       ProblemResponses.writeDirectly(response, HttpStatus.CONTENT_TOO_LARGE, "PAYLOAD_TOO_LARGE");
       return;
     }
-    chain.doFilter(new LimitedRequest(request), response);
+    chain.doFilter(new LimitedRequest(request, limit), response);
   }
 
-  /** Request whose body stream stops after {@link #MAX_BYTES}. */
+  /** Request whose body stream stops after its limit. */
   private static final class LimitedRequest extends HttpServletRequestWrapper {
 
     private @org.jspecify.annotations.Nullable LimitedInputStream stream;
     private java.io.@org.jspecify.annotations.Nullable BufferedReader reader;
     private boolean streamHandedOut;
+    private final long limit;
 
     /**
      * Wraps the request.
      *
      * @param request the original request
+     * @param limit the maximum size of the body
      */
-    LimitedRequest(HttpServletRequest request) {
+    LimitedRequest(HttpServletRequest request, long limit) {
       super(request);
+      this.limit = limit;
     }
 
     /**
@@ -92,7 +117,7 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
     private LimitedInputStream limitedStream() throws IOException {
       LimitedInputStream current = stream;
       if (current == null) {
-        current = new LimitedInputStream(super.getInputStream());
+        current = new LimitedInputStream(super.getInputStream(), limit);
         stream = current;
       }
       return current;
@@ -151,15 +176,18 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
   private static final class LimitedInputStream extends ServletInputStream {
 
     private final ServletInputStream delegate;
+    private final long limit;
     private long count;
 
     /**
      * Wraps the original stream.
      *
      * @param delegate the original stream
+     * @param limit the maximum number of bytes
      */
-    LimitedInputStream(ServletInputStream delegate) {
+    LimitedInputStream(ServletInputStream delegate, long limit) {
       this.delegate = delegate;
+      this.limit = limit;
     }
 
     /**
@@ -233,7 +261,7 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
      */
     private void count(int bytes) throws RequestTooLargeException {
       count += bytes;
-      if (count > MAX_BYTES) {
+      if (count > limit) {
         throw new RequestTooLargeException();
       }
     }

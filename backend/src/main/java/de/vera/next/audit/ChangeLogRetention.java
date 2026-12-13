@@ -1,7 +1,7 @@
 package de.vera.next.audit;
 
 import de.vera.next.protection.WrappedDataKey;
-import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Retention of the change log (spec 004 FR-003, FR-006, FR-012; contracts/modules.md), used only by
@@ -25,9 +25,10 @@ public interface ChangeLogRetention {
    * change loses its values. Actor, time, action and field names stay (FR-003, 001 FR-067).
    *
    * @param subjectId the mandate ID
-   * @param fields the field paths without retention duty
+   * @param fields tells the field paths without retention duty; a predicate, because positions have
+   *     field paths with their ID (spec 010 FR-031)
    * @param key the data key of the mandate
    * @return the number of changed entries
    */
-  int stripValues(String subjectId, Set<String> fields, WrappedDataKey key);
+  int stripValues(String subjectId, Predicate<String> fields, WrappedDataKey key);
 }

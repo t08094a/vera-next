@@ -49,6 +49,14 @@ class MandateIndexes implements SmartLifecycle {
     indexes.createIndex(
         new Index().on("status", Sort.Direction.ASC).on("deletedAt", Sort.Direction.ASC));
     indexes.createIndex(new Index().on(RetentionMarks.REDUCED_AT, Sort.Direction.ASC).sparse());
+    // Feature 010 (data-model.md: mandate_photos): photos by mandate; the collection exists before
+    // the first transaction writes to it.
+    if (!mongo.collectionExists(MandatePhotoStore.COLLECTION)) {
+      mongo.createCollection(MandatePhotoStore.COLLECTION);
+    }
+    mongo
+        .indexOps(MandatePhotoStore.COLLECTION)
+        .createIndex(new Index().on("mandateId", Sort.Direction.ASC));
     if (!mongo.collectionExists(MandateNumberAllocator.COLLECTION)) {
       mongo.createCollection(MandateNumberAllocator.COLLECTION);
     }

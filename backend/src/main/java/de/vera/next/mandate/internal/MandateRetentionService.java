@@ -51,6 +51,7 @@ class MandateRetentionService implements MandateRetention {
   private final MongoTemplate mongo;
   private final ChangeLogRetention changeLog;
   private final ContentProtection protection;
+  private final MandatePhotoStore photos;
 
   /**
    * Creates the service.
@@ -58,12 +59,17 @@ class MandateRetentionService implements MandateRetention {
    * @param mongo database access
    * @param changeLog retention of change log entries
    * @param protection encryption of the content
+   * @param photos the photos of the positions (spec 010 FR-031)
    */
   MandateRetentionService(
-      MongoTemplate mongo, ChangeLogRetention changeLog, ContentProtection protection) {
+      MongoTemplate mongo,
+      ChangeLogRetention changeLog,
+      ContentProtection protection,
+      MandatePhotoStore photos) {
     this.mongo = mongo;
     this.changeLog = changeLog;
     this.protection = protection;
+    this.photos = photos;
   }
 
   @Override
@@ -133,7 +139,8 @@ class MandateRetentionService implements MandateRetention {
         != 1) {
       return false;
     }
-    changeLog.stripValues(mandateId, RetentionFields.notMandatory(), mandate.dataKey());
+    changeLog.stripValues(mandateId, RetentionFields::isNotMandatory, mandate.dataKey());
+    photos.removeAllOf(mandateId);
     return true;
   }
 
@@ -207,7 +214,31 @@ class MandateRetentionService implements MandateRetention {
         null,
         null,
         null,
-        content.insuredSums());
+        content.insuredSums(),
+        content.positions().stream().map(MandateRetentionService::withoutNotMandatory).toList());
+  }
+
+  /**
+   * A position without the values that have no retention duty (spec 010 FR-031).
+   *
+   * @param position the position
+   * @return the position with kind, sum, title, amount, quantity and vehicle details only
+   */
+  private static Position withoutNotMandatory(Position position) {
+    return new Position(
+        position.id(),
+        position.kind(),
+        position.insuredSum(),
+        position.title(),
+        position.amount(),
+        position.quantity(),
+        null,
+        null,
+        null,
+        null,
+        null,
+        position.vehicle(),
+        position.createdAt());
   }
 
   /**
@@ -252,6 +283,7 @@ class MandateRetentionService implements MandateRetention {
       return false;
     }
     changeLog.removeAll(mandateId);
+    photos.removeAllOf(mandateId);
     return true;
   }
 

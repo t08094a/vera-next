@@ -3,6 +3,33 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 010 – Versicherungspositionen
+
+**Grundlage**: specs/010-versicherungspositionen, ADR 0015
+
+### Vor dem Einspielen
+
+- **Rolle `veraApp` in Atlas ändern** (docs/operations/atlas-rolle-veraapp.md): find, insert,
+  update, **remove** auf `mandate_photos`, mit createCollection, createIndex, listIndexes. Ohne
+  diese Rechte startet die neue Version nicht. Die Löschrolle braucht find und remove auf
+  `mandate_photos` (deploy/mongodb/retention-role.js).
+- OpenAPI 1.12.0 mit sechs neuen Endpunkten unter `/api/mandates/{id}/positions`.
+- Anfragen bis 10 MB nur für `PUT …/positions/{positionId}/photo`; ein vorgeschalteter Proxy
+  muss diese Größe für den Pfad durchlassen.
+
+### Sichtbare Änderungen
+
+- Auf der Mandatsseite gibt es den Bereich „Positionen“: Positionen je Versicherungssumme mit
+  Titel, Betrag × Anzahl, Sortierreihenfolge, Beschreibung, Bemerkung extern (für den
+  Versicherungsnehmer) und intern, Foto mit Vorschaubild.
+- Art „Kfz“ mit amtlichem Kennzeichen, Fahrzeug-Identnummer, Hersteller, Typ, Fahrzeugart und
+  Erstzulassung; Kennzeichen oder Identnummer ist Pflicht.
+- Hat eine Versicherungssumme Positionen, ergibt sie sich aus Betrag × Anzahl und ist im
+  Formular „Bearbeiten“ nur lesbar. Bei der Umrechnung auf optierend (008) bleiben solche Summen
+  unverändert; ihre Positionen werden einzeln angepasst.
+- Fotos werden im Browser verkleinert; angenommen werden JPEG und PNG (iPhone liefert JPEG).
+- Der Export enthält die Positionen ohne Fotos und ohne Bemerkung intern.
+
 ## Feature 009 – SEPA-Lastschriftdatei für den Jahresbeitrag
 
 **Grundlage**: specs/009-sepa-einzug, ADR 0014

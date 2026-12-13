@@ -25,5 +25,11 @@ public enum UsageKind {
   ACCOUNT_LOCK,
 
   /** Creation of an export (005 FR-015). */
-  EXPORT
+  EXPORT,
+
+  /** Creation, change or removal of a position, or of its photo (010 FR-001). */
+  POSITION_CHANGE,
+
+  /** Upload of a photo (010 FR-022). */
+  PHOTO_UPLOAD
 }

@@ -207,6 +207,28 @@ class MandateRepository {
   }
 
   /**
+   * Finds a mandate that is neither deleted nor erased, whoever owns it; for maintenance runs that
+   * never show the content (010 orphan photos).
+   *
+   * @param id the public ID
+   * @return the mandate, if it still has content
+   */
+  Optional<MandateDocument> findWithContent(String id) {
+    Document found =
+        mongo.findOne(
+            Query.query(
+                where("_id")
+                    .is(id)
+                    .and("status")
+                    .ne(MandateStatus.DELETED.name())
+                    .and("erased")
+                    .exists(false)),
+            Document.class,
+            COLLECTION);
+    return Optional.ofNullable(found).map(MandateDocument::fromBson);
+  }
+
+  /**
    * Reads one page of own mandates with an effective status, sorted by mandate number (FR-023).
    *
    * @param owner the trusted person

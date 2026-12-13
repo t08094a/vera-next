@@ -19,6 +19,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import javax.crypto.Cipher;
 import javax.crypto.CipherInputStream;
@@ -155,6 +156,10 @@ final class ExportWriter implements AutoCloseable {
       if (raw != null) {
         put(tree, field.name(), converted(field.type(), raw));
       }
+    }
+    List<Map<String, Object>> positions = ExportPositions.of(values, kind);
+    if (!positions.isEmpty()) {
+      tree.put("positionen", positions);
     }
     String total = values.get("insuredSums.total");
     if (total != null) {
@@ -366,6 +371,13 @@ final class ExportWriter implements AutoCloseable {
       generator.writeName(entry.getKey());
       switch (entry.getValue()) {
         case Map<?, ?> group -> writeTree(generator, (Map<String, Object>) group);
+        case List<?> items -> {
+          generator.writeStartArray();
+          for (Object item : items) {
+            writeTree(generator, (Map<String, Object>) item);
+          }
+          generator.writeEndArray();
+        }
         case Boolean flag -> generator.writeBoolean(flag);
         case Integer number -> generator.writeNumber(number);
         default -> generator.writeString(entry.getValue().toString());
