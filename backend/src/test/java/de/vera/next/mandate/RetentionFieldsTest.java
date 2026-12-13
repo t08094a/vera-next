@@ -9,10 +9,15 @@ import de.vera.next.mandate.internal.MandateContent.Contact;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.MandateContent.Policyholder;
 import de.vera.next.mandate.internal.MandateDocument;
+import de.vera.next.mandate.internal.Position;
+import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.RetentionFields;
 import de.vera.next.mandate.internal.RetentionFields.Kind;
+import de.vera.next.mandate.internal.VehicleDetails;
+import de.vera.next.mandate.internal.VehicleType;
 import java.lang.reflect.RecordComponent;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -73,7 +78,26 @@ class RetentionFieldsTest {
             "internalNote",
             "memberSince",
             "vatDeductible",
-            "documentsHandedOverOn");
+            "documentsHandedOverOn",
+            "positions.*.description",
+            "positions.*.internalNote",
+            "positions.*.publicNote",
+            "positions.*.sortOrder",
+            "positions.*.photo");
+  }
+
+  /** Felder von Positionen: Wert und Fahrzeug pflichtig, Texte und Foto nicht (010 FR-031). */
+  @Test
+  @DisplayName("Positionen: Wert und Fahrzeug pflichtig, Beschreibung, Bemerkungen, Foto nicht")
+  void positionFields() {
+    assertThat(RetentionFields.of("positions.AAAAAAAAAAAAAAAAAAAAAA.amount"))
+        .contains(Kind.MANDATORY);
+    assertThat(RetentionFields.of("positions.AAAAAAAAAAAAAAAAAAAAAA.vehicle.vin"))
+        .contains(Kind.MANDATORY);
+    assertThat(RetentionFields.isNotMandatory("positions.AAAAAAAAAAAAAAAAAAAAAA.publicNote"))
+        .isTrue();
+    assertThat(RetentionFields.isNotMandatory("positions.AAAAAAAAAAAAAAAAAAAAAA.title")).isFalse();
+    assertThat(RetentionFields.isNotMandatory("publicNote")).isTrue();
   }
 
   /** Name, Anschrift, Summen, Nummer, Bankverbindung und Auslegung nach R4 sind pflichtig. */
@@ -118,6 +142,27 @@ class RetentionFieldsTest {
         "öffentlich",
         "intern",
         Boolean.TRUE,
-        new InsuredSums(one, one, one, one, one, one, one, one, one));
+        new InsuredSums(one, one, one, one, one, one, one, one, one),
+        List.of(
+            new Position(
+                "AAAAAAAAAAAAAAAAAAAAAA",
+                PositionKind.VEHICLE,
+                "deadStock",
+                "Traktor",
+                one,
+                1,
+                1,
+                "Beschreibung",
+                "intern",
+                "extern",
+                "BBBBBBBBBBBBBBBBBBBBBB",
+                new VehicleDetails(
+                    "A-B 1",
+                    "Fendt",
+                    "Vario",
+                    VehicleType.TRACTOR,
+                    LocalDate.of(2019, 1, 1),
+                    "WDB1234561A123456"),
+                Instant.EPOCH)));
   }
 }

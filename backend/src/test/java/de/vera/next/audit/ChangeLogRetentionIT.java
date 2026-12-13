@@ -92,7 +92,7 @@ class ChangeLogRetentionIT {
     byte[] otherBefore = ciphertext(other);
 
     Integer changed =
-        transactions.execute(status -> retention.stripValues("m-1", NOT_MANDATORY, key));
+        transactions.execute(status -> retention.stripValues("m-1", NOT_MANDATORY::contains, key));
 
     assertThat(changed).isEqualTo(2);
     assertThat(values(mixed))
@@ -122,10 +122,10 @@ class ChangeLogRetentionIT {
   @DisplayName("wiederholter Aufruf ändert nichts mehr")
   void idempotent() {
     insert("m-1", List.of(change("internalNote", "alt", "neu")));
-    transactions.execute(status -> retention.stripValues("m-1", NOT_MANDATORY, key));
+    transactions.execute(status -> retention.stripValues("m-1", NOT_MANDATORY::contains, key));
 
     Integer again =
-        transactions.execute(status -> retention.stripValues("m-1", NOT_MANDATORY, key));
+        transactions.execute(status -> retention.stripValues("m-1", NOT_MANDATORY::contains, key));
 
     assertThat(again).isZero();
   }
@@ -136,7 +136,7 @@ class ChangeLogRetentionIT {
   void requiresTransaction() {
     UUID id = insert("m-1", List.of(change("internalNote", "alt", "neu")));
 
-    assertThatThrownBy(() -> retention.stripValues("m-1", NOT_MANDATORY, key))
+    assertThatThrownBy(() -> retention.stripValues("m-1", NOT_MANDATORY::contains, key))
         .isInstanceOf(IllegalTransactionStateException.class);
     assertThat(entry(id)).containsKey("changes");
   }

@@ -1,6 +1,6 @@
 # Datenbankrolle `veraApp` in MongoDB Atlas aktualisieren
 
-**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) brauchen Rechte auf neue
+**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) und 010 (Versicherungspositionen mit Fotos) brauchen Rechte auf neue
 Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 
 > **Wichtig**: In Atlas lässt sich `app-role.js` **nicht** mit `mongosh` einspielen. Atlas
@@ -10,7 +10,7 @@ Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 > Weboberfläche; sie funktioniert auch im Handy-Browser (Ansicht „Desktop-Website“ hilft).
 
 **Reihenfolge**: Rolle zuerst ändern, dann die neue Version von VERA ausrollen. Fehlen die
-Rechte auf `bank_directory_notices` oder `contribution_history`, scheitert schon das Anlegen der
+Rechte auf `bank_directory_notices`, `contribution_history` oder `mandate_photos`, scheitert schon das Anlegen der
 Indizes beim Start.
 
 Benötigt: Atlas-Zugang als *Organization Owner*, *Project Owner* oder *Project Database Access
@@ -32,6 +32,7 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 | `contribution_reviews` | find, insert, update | 009 |
 | `contribution_history` | find, insert | 009 |
 | `contribution_runs` | find, insert | 009 |
+| `mandate_photos` | find, insert, update, **remove** | 010 |
 
 `veraMaintenance` erbt `veraApp` und bekommt die neuen Rechte automatisch mit.
 
@@ -56,12 +57,18 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 7. **Zeile C** – *Add an action or role*:
    - Aktionen `find`, `insert`, `remove`, `createCollection`, `createIndex`, `listIndexes`
    - *Database* `vera` · *Collection* `bank_directory_versions`
-8. Nichts auf *Apply to any database/collection* stellen; kein `remove` bei Zeile A oder B.
-9. **Update Custom Role** tippen.
+8. **Zeile D** – *Add an action or role*:
+   - Aktionen `find`, `insert`, `update`, `remove`, `createCollection`, `createIndex`,
+     `listIndexes`
+   - *Database* `vera` · *Collection* `mandate_photos`
+   - Hinweis: die Rolle `veraRetention` (Löschlauf) braucht zusätzlich `find`, `remove` auf
+     `mandate_photos`; sie wird genauso unter *Custom Roles* geändert.
+9. Nichts auf *Apply to any database/collection* stellen; kein `remove` bei Zeile A oder B.
+10. **Update Custom Role** tippen.
 
 ## Erfolg prüfen
 
-1. **Rolle**: Reiter *Custom Roles* zeigt bei `veraApp` die drei neuen Zeilen (Zeile A mit sechs, Zeile B mit drei Sammlungen) mit genau den
+1. **Rolle**: Reiter *Custom Roles* zeigt bei `veraApp` die vier neuen Zeilen (Zeile A mit sechs, Zeile B mit drei Sammlungen) mit genau den
    Aktionen oben. Im Projekt unter **Activity Feed** steht die Änderung der Rolle mit
    Zeitpunkt und Bearbeiter (für den Nachweis).
 2. **Benutzer**: Reiter *Database Users* → `vera_app` hat weiterhin nur `veraApp@vera`.
@@ -81,9 +88,12 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
    `contribution_runs` an. Fehlen die Rechte, startet VERA nicht. Nach dem Speichern der
    Beitragseinstellungen („Verwaltung“ → „Beitragseinzug“) zeigt der Data Explorer
    `contribution_settings` und `contribution_history`.
-7. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
+7. **Positionen (010)**: VERA legt beim Start den Index von `mandate_photos` an; fehlen die
+   Rechte, startet VERA nicht. Nach dem ersten Foto an einer Position zeigt der Data Explorer
+   die Sammlung mit einem Dokument (Bild verschlüsselt, nicht lesbar).
+8. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
    `not authorized on vera to execute command` mit der betroffenen Sammlung. Dann die Zeile
-   für diese Sammlung in Schritt 5–7 prüfen.
+   für diese Sammlung in Schritt 5–8 prüfen.
 
 ## Sollzustand der ganzen Rolle
 
@@ -95,7 +105,7 @@ unter **Database Actions and Roles**).
 |----------|------------|
 | find, insert | `change_log`, `security_events`, `organisation_history`, `contribution_history`, `contribution_runs` |
 | find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews` |
-| find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions` |
+| find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`, `mandate_photos` |
 | find, update | `retention_approvals` |
 | find | `retention_runs` |
 | find, insert, remove | `bank_directory_versions` |

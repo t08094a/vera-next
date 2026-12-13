@@ -64,6 +64,27 @@ Archivs: `vera-export-<JJJJ-MM-TT>-finanzbehoerde.zip` bzw. `…-vollexport.zip`
 Fehlt eine Angabe, weil sie nach 004 gelöscht ist, wird das Feld weggelassen, nicht mit `null`
 gefüllt (FR-022).
 
+### Position (seit 010, im Feld `positionen` eines Mandats)
+
+`positionen` fehlt, wenn das Mandat keine Positionen hat. Fotos und die Bemerkung intern der
+Positionen werden nie exportiert (010 FR-032).
+
+| Feld | Typ | Pflicht | Bedeutung |
+|------|-----|---------|-----------|
+| `art` | Text | ja | `ALLGEMEIN` oder `KFZ` |
+| `versicherungssumme` | Text | ja | Name der Summe wie in `versicherungssummen` (z. B. `totesInventar`) |
+| `titel` | Text | ja | |
+| `betrag` | Betrag (Text) | ja | Betrag je Stück |
+| `anzahl` | Ganzzahl | ja | |
+| `fahrzeug.kennzeichen`, `.fin`, `.hersteller`, `.modell` | Text? | | nur bei `KFZ` |
+| `fahrzeug.art` | Text? | | `PKW`, `LKW`, `ZUGMASCHINE`, `ANHAENGER`, `ARBEITSMASCHINE`, `KRAFTRAD`, `SONSTIGES` |
+| `fahrzeug.erstzulassung` | Datum? | | |
+| `sortierung` | Ganzzahl? | | nur im Vollexport |
+| `beschreibung`, `bemerkungExtern` | Text? | | nur im Vollexport |
+
+Änderungen an Positionen erscheinen nicht im `verlauf`; sie stehen im Änderungsprotokoll von
+VERA.
+
 ### Verlaufseintrag
 
 | Feld | Typ | Bedeutung |

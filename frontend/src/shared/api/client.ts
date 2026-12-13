@@ -233,6 +233,43 @@ export async function apiDownload(path: string, body?: unknown): Promise<Downloa
 }
 
 /**
+ * Sends a binary body with `PUT`, for the photo of a position (010 FR-022); same rules as
+ * {@link apiRequest}.
+ *
+ * @param path absolute path on the own origin
+ * @param body the image
+ * @returns the JSON answer
+ * @throws {SessionEndedError} on `401`, after starting the navigation to the login page
+ * @throws {ApiProblem} on any other error status
+ */
+export async function apiUpload<T>(path: string, body: Blob): Promise<T> {
+  if (!path.startsWith('/') || path.startsWith('//')) {
+    throw new TypeError('Only absolute paths on the own origin are allowed');
+  }
+  const headers = new Headers({ Accept: 'application/json', 'Content-Type': body.type });
+  const token = csrfToken();
+  if (token !== undefined) {
+    headers.set(CSRF_HEADER, token);
+  }
+  const response = await fetch(path, {
+    method: 'PUT',
+    headers,
+    credentials: 'same-origin',
+    redirect: 'error',
+    cache: 'no-store',
+    body,
+  });
+  if (response.status === UNAUTHORIZED) {
+    navigation.toLogin();
+    throw new SessionEndedError();
+  }
+  if (!response.ok) {
+    throw await problemOf(response);
+  }
+  return (await response.json()) as T;
+}
+
+/**
  * Reads the CSRF token from its cookie.
  *
  * @returns the token, or `undefined` if the server has not set it yet

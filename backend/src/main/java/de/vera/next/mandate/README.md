@@ -55,3 +55,21 @@ Verlauf kommt aus `audit.ChangeLogExport`, ebenso gefiltert, beim Zeitraum bis z
 letzten Tages.
 
 **Tests zusätzlich**: `MandateExportIT`.
+
+## Ergänzung Feature 010
+
+**HTTP zusätzlich**: `/api/mandates/{id}/positions` (anlegen, ändern, entfernen) und
+`…/positions/{positionId}/photo` (hochladen bis 10 MB, abrufen als Bild oder Vorschau,
+entfernen); Antwort jeder Änderung ist das Mandat mit neuer Version.
+
+**Daten zusätzlich**: `positions` im verschlüsselten Inhalt (höchstens 200);
+`mandate_photos` (Bild und Vorschau, mit dem Datenschlüssel des Mandats verschlüsselt).
+
+**Regeln zusätzlich**: Hat eine Versicherungssumme Positionen, rechnet der Server sie als
+Σ Betrag × Anzahl (`PositionSums`); eine abweichende Eingabe ist `COMPUTED_FROM_POSITIONS`.
+Fotos werden nur als JPEG/PNG angenommen, vor dem Dekodieren auf 40 MP begrenzt und ohne
+Metadaten neu geschrieben (`PhotoProcessing`). Ersetzen, Entfernen, Fehlanlage, Widerspruch,
+`REDUCE` und Grabstein entfernen die Fotos; Schlüsselwechsel verschlüsselt sie um.
+
+**Tests zusätzlich**: `PositionValidationTest`, `PositionSumsTest`, `PhotoProcessingTest`,
+`MandatePositionsIT`.

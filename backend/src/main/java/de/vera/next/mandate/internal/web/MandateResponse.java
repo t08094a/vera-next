@@ -13,6 +13,7 @@ import de.vera.next.mandate.internal.web.MandateInput.InsuredSumsInput;
 import de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -37,6 +38,7 @@ import org.jspecify.annotations.Nullable;
  * @param bank the bank of a German IBAN from the bank sort code directory in use; looked up for
  *     each answer and never stored (007 FR-008); null without IBAN, for a foreign IBAN or an
  *     unknown bank code
+ * @param positions the positions in display order (spec 010 FR-006)
  */
 public record MandateResponse(
     String id,
@@ -51,7 +53,8 @@ public record MandateResponse(
     MandateInput content,
     String totalSumNew,
     String totalSumPrevious,
-    @Nullable BankResponse bank) {
+    @Nullable BankResponse bank,
+    List<PositionResponse> positions) {
 
   /**
    * Builds the answer.
@@ -78,7 +81,8 @@ public record MandateResponse(
         MandateContent.plain(view.stored().totals().totalSumPrevious()),
         account == null
             ? null
-            : banks.findForIban(account.iban()).map(BankResponse::of).orElse(null));
+            : banks.findForIban(account.iban()).map(BankResponse::of).orElse(null),
+        PositionResponse.of(content.positions()));
   }
 
   /**

@@ -71,6 +71,9 @@ final class ExportFormat {
       boolean fullOnly,
       String description) {}
 
+  /** Prefix of the insured sums in the file. */
+  private static final String SUMS = "versicherungssummen.";
+
   /** Groups that are left out entirely when none of their fields is present. */
   private static final Set<String> OPTIONAL_GROUPS = Set.of("bankverbindung", "beendigung");
 
@@ -275,6 +278,33 @@ final class ExportFormat {
   }
 
   /**
+   * The name of an insured sum in the file.
+   *
+   * @param source the name within {@code insuredSums}, for example {@code harvestValue}
+   * @return the name within {@code versicherungssummen}, for example {@code erntewert}
+   */
+  static String sumName(String source) {
+    for (Field field : FIELDS) {
+      if (field.source().equals("insuredSums." + source)) {
+        return field.name().substring(SUMS.length());
+      }
+    }
+    throw new IllegalArgumentException("unknown insured sum");
+  }
+
+  /**
+   * The names of the nine insured sums in the file, without the total.
+   *
+   * @return the names in the order of the file
+   */
+  static List<String> sumNames() {
+    return FIELDS.stream()
+        .filter(f -> f.name().startsWith(SUMS) && !f.source().equals("insuredSums.total"))
+        .map(f -> f.name().substring(SUMS.length()))
+        .toList();
+  }
+
+  /**
    * Names the kind of export in the file.
    *
    * @param kind the kind
@@ -320,6 +350,7 @@ final class ExportFormat {
     ObjectNode defs = schema.putObject("$defs");
     defs.set("mandat", mandate(mapper, kind));
     defs.set("verlaufseintrag", history(mapper, kind));
+    defs.set("position", ExportPositions.schema(mapper, kind));
     return schema;
   }
 
@@ -419,6 +450,7 @@ final class ExportFormat {
       }
       value(target, name, field);
     }
+    array(properties, "positionen", "#/$defs/position", "Positionen (010), ohne Fotos");
     required(mandate, required.toArray(String[]::new));
     return mandate;
   }
@@ -500,7 +532,7 @@ final class ExportFormat {
    */
   private static Field sum(String name, String source, String description) {
     return new Field(
-        "versicherungssummen." + name,
+        SUMS + name,
         "insuredSums." + source,
         Type.AMOUNT,
         true,

@@ -57,7 +57,19 @@ public final class RetentionFields {
           "termination.kind",
           "termination.endsOn",
           "termination.receivedOn",
-          "receivedOn");
+          "receivedOn",
+          // Feature 010 (FR-031): what a position is and is worth, as part of the insured sums.
+          "positions.*.kind",
+          "positions.*.insuredSum",
+          "positions.*.title",
+          "positions.*.amount",
+          "positions.*.quantity",
+          "positions.*.vehicle.registrationPlate",
+          "positions.*.vehicle.manufacturer",
+          "positions.*.vehicle.model",
+          "positions.*.vehicle.vehicleType",
+          "positions.*.vehicle.firstRegistration",
+          "positions.*.vehicle.vin");
 
   /** Field paths of the content, of the document and of the change log without retention duty. */
   private static final Set<String> NOT_MANDATORY =
@@ -69,7 +81,13 @@ public final class RetentionFields {
           "publicNote",
           "internalNote",
           "vatDeductible",
-          "documentsHandedOverOn");
+          "documentsHandedOverOn",
+          // Feature 010 (FR-031): descriptions, remarks, order and photo of the positions.
+          "positions.*.description",
+          "positions.*.internalNote",
+          "positions.*.publicNote",
+          "positions.*.sortOrder",
+          "positions.*.photo");
 
   /** Technical fields of the stored document. */
   private static final Set<String> TECHNICAL =
@@ -104,7 +122,32 @@ public final class RetentionFields {
    * @return the class, or empty for an unknown field
    */
   public static Optional<Kind> of(String field) {
-    return Optional.ofNullable(BY_FIELD.get(field));
+    return Optional.ofNullable(BY_FIELD.get(generic(field)));
+  }
+
+  /**
+   * Whether a field path of content or change log has no retention duty.
+   *
+   * @param field the field path, also of a position with its ID
+   * @return true if deleted from 1.1. X+4
+   */
+  public static boolean isNotMandatory(String field) {
+    return NOT_MANDATORY.contains(generic(field));
+  }
+
+  /**
+   * Replaces the ID of a position by {@code *}: {@code positions.<id>.title} becomes {@code
+   * positions.*.title}.
+   *
+   * @param field the field path
+   * @return the generic field path
+   */
+  private static String generic(String field) {
+    if (!field.startsWith("positions.")) {
+      return field;
+    }
+    int end = field.indexOf('.', "positions.".length());
+    return end < 0 ? field : "positions.*" + field.substring(end);
   }
 
   /**

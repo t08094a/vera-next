@@ -21,8 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.springframework.data.domain.Sort;
@@ -157,13 +157,13 @@ class MongoChangeLog
    * Removes the changes of fields without retention duty from the values (spec 004 FR-003).
    *
    * @param subjectId the mandate ID
-   * @param fields the field paths to remove
+   * @param fields tells the field paths to remove
    * @param key the data key of the mandate
    * @return the number of changed entries
    */
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
-  public int stripValues(String subjectId, Set<String> fields, WrappedDataKey key) {
+  public int stripValues(String subjectId, Predicate<String> fields, WrappedDataKey key) {
     int count = 0;
     for (Document entry :
         mongo.find(
@@ -177,7 +177,9 @@ class MongoChangeLog
               protector.decrypt(entry.get("changes", Binary.class).getData(), key, context),
               new TypeReference<List<Map<String, Object>>>() {});
       List<Map<String, Object>> kept =
-          changes.stream().filter(change -> !fields.contains(change.get("field"))).toList();
+          changes.stream()
+              .filter(change -> !(change.get("field") instanceof String f && fields.test(f)))
+              .toList();
       if (kept.size() == changes.size()) {
         continue;
       }

@@ -70,7 +70,12 @@ export interface StoredMandate {
   readonly policyholderName: string;
   /** Day shown on the print sheet; today if missing. */
   readonly today?: Date;
+  /** Sums computed from positions (010 FR-005); they are shown but not typed. */
+  readonly computedSums?: ReadonlySet<SumField>;
 }
+
+/** No sum computed from positions. */
+const NO_COMPUTED_SUMS: ReadonlySet<SumField> = new Set<SumField>();
 
 /** Text fields of the form with label, API path and limits. */
 interface TextField {
@@ -177,11 +182,12 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const [vatRate, setVatRate] = useState<string | undefined>(undefined);
   const storedVat = props.initial?.vatDeductible;
   const optierend = values.vatDeductible === 'true';
+  const computed = props.stored?.computedSums ?? NO_COMPUTED_SUMS;
   const conversionOffered = props.stored !== undefined && storedVat !== 'true' && optierend;
   const optionRevoked = props.stored !== undefined && storedVat === 'true' && !optierend;
   const conversionRows =
     conversionOffered && vatRate !== undefined
-      ? convertSums(sumsBeforeConversion ?? values.sums, vatRate)
+      ? convertSums(sumsBeforeConversion ?? values.sums, vatRate, computed)
       : [];
 
   useEffect(() => {
@@ -217,7 +223,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   function applyConversion(rate: string): void {
     const base = sumsBeforeConversion ?? values.sums;
     const converted = { ...base };
-    for (const row of convertSums(base, rate)) {
+    for (const row of convertSums(base, rate, computed)) {
       if (row.after !== undefined) {
         converted[row.field] = formatAmount(row.after);
       }
@@ -577,11 +583,18 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
             Häusliches Inventar mit Umsatzsteuer.
           </p>
         )}
+        {computed.size > 0 && (
+          <p className="hint">
+            Summen mit Positionen ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf
+            der Mandatsseite über die Positionen geändert, auch bei einer Umrechnung auf netto.
+          </p>
+        )}
         {SUM_FIELDS.map((field) => (
           <Field
             key={field}
             label={SUM_LABELS[field]}
             required
+            hint={computed.has(field) ? 'aus Positionen berechnet' : undefined}
             error={errorOf(errors, `insuredSums.${field}`)}
           >
             {(id, describedBy) => (
@@ -593,6 +606,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
                 aria-required
                 aria-invalid={describedBy.includes('error')}
                 aria-describedby={describedBy}
+                readOnly={computed.has(field)}
                 value={values.sums[field]}
                 onChange={(event) => {
                   setSum(field, event.target.value);
@@ -625,7 +639,7 @@ function errorOf(errors: readonly FieldError[], path: string): string | undefine
 }
 
 /** Properties of {@link Field}. */
-interface FieldProps {
+export interface FieldProps {
   readonly label: string;
   readonly required?: boolean | undefined;
   readonly hint?: string | undefined;
@@ -641,7 +655,7 @@ interface FieldProps {
  * @param props the properties
  * @returns the field
  */
-function Field(props: FieldProps): React.JSX.Element {
+export function Field(props: FieldProps): React.JSX.Element {
   const id = useId();
   const described = [
     props.hint === undefined ? undefined : `${id}-hint`,

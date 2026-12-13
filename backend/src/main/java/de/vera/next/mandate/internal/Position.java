@@ -1,0 +1,157 @@
+package de.vera.next.mandate.internal;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * An insurance position of a mandate (spec 010 FR-002, data-model.md: Position), part of the
+ * encrypted content.
+ *
+ * <p>Texts are trimmed and non-empty; optional values are {@code null} when missing. The vehicle
+ * details are present exactly for kind {@link PositionKind#VEHICLE}. {@link #toString()} names no
+ * values.
+ *
+ * @param id the ID, 22 characters Base64url
+ * @param kind the kind
+ * @param insuredSum the field name of the insured sum the position belongs to
+ * @param title the title
+ * @param amount the amount per piece, two decimal places
+ * @param quantity the number of pieces, at least 1
+ * @param sortOrder the sort order, optional
+ * @param description the description, optional
+ * @param internalNote the internal remark, optional
+ * @param publicNote the remark for the policyholder, optional
+ * @param photoId the ID of the photo, if one is attached
+ * @param vehicle the vehicle details, exactly for kind {@code VEHICLE}
+ * @param createdAt time of creation, for the order on equal sort keys
+ */
+public record Position(
+    String id,
+    PositionKind kind,
+    String insuredSum,
+    String title,
+    BigDecimal amount,
+    int quantity,
+    @Nullable Integer sortOrder,
+    @Nullable String description,
+    @Nullable String internalNote,
+    @Nullable String publicNote,
+    @Nullable String photoId,
+    @Nullable VehicleDetails vehicle,
+    Instant createdAt) {
+
+  /**
+   * Checks the kind rule and normalizes the amount.
+   *
+   * @throws IllegalArgumentException if kind and details do not match or the quantity is below 1
+   */
+  public Position {
+    if ((kind == PositionKind.VEHICLE) != (vehicle != null)) {
+      throw new IllegalArgumentException("Vehicle details exactly for kind VEHICLE");
+    }
+    if (quantity < 1) {
+      throw new IllegalArgumentException("Quantity at least 1");
+    }
+    amount = amount.setScale(2);
+  }
+
+  /**
+   * The value of the position: amount times quantity (FR-005).
+   *
+   * @return the value with two decimal places
+   */
+  public BigDecimal value() {
+    return amount.multiply(BigDecimal.valueOf(quantity)).setScale(2);
+  }
+
+  /**
+   * Returns the position with another photo.
+   *
+   * @param newPhotoId the photo ID, or null to remove it
+   * @return the changed position
+   */
+  public Position withPhoto(@Nullable String newPhotoId) {
+    return new Position(
+        id,
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        newPhotoId,
+        vehicle,
+        createdAt);
+  }
+
+  /**
+   * Returns the position with another amount.
+   *
+   * @param newAmount the amount per piece
+   * @return the changed position
+   */
+  public Position withAmount(BigDecimal newAmount) {
+    return new Position(
+        id,
+        kind,
+        insuredSum,
+        title,
+        newAmount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        photoId,
+        vehicle,
+        createdAt);
+  }
+
+  /**
+   * Adds the values for the change log (data-model.md: Änderungsprotokoll); the photo appears only
+   * as {@code PRESENT}.
+   *
+   * @param values the target
+   */
+  void putValues(Map<String, String> values) {
+    String prefix = "positions." + id + ".";
+    values.put(prefix + "kind", kind.name());
+    values.put(prefix + "insuredSum", insuredSum);
+    values.put(prefix + "title", title);
+    values.put(prefix + "amount", MandateContent.plain(amount));
+    values.put(prefix + "quantity", Integer.toString(quantity));
+    if (sortOrder != null) {
+      values.put(prefix + "sortOrder", sortOrder.toString());
+    }
+    if (description != null) {
+      values.put(prefix + "description", description);
+    }
+    if (internalNote != null) {
+      values.put(prefix + "internalNote", internalNote);
+    }
+    if (publicNote != null) {
+      values.put(prefix + "publicNote", publicNote);
+    }
+    if (photoId != null) {
+      values.put(prefix + "photo", photoId);
+    }
+    if (vehicle != null) {
+      vehicle.putValues(values, prefix + "vehicle.");
+    }
+  }
+
+  /**
+   * Hides all values.
+   *
+   * @return the ID only
+   */
+  @Override
+  public String toString() {
+    return "Position[id=" + id + "]";
+  }
+}

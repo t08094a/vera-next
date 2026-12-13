@@ -21,6 +21,7 @@ import de.vera.next.shared.UsageLimiter;
 import de.vera.next.shared.UserId;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
@@ -90,6 +91,7 @@ public class MandateService {
   private final SecurityEventLog events;
   private final UsageLimiter limiter;
   private final TransactionTemplate transactions;
+  private final MandatePhotoStore photos;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
@@ -105,6 +107,7 @@ public class MandateService {
    * @param events the security event log
    * @param limiter usage limits
    * @param transactionManager the MongoDB transaction manager
+   * @param photos the photos of the positions, removed with the mandate (spec 010 FR-031)
    * @param clock time source
    */
   @SuppressWarnings("TooManyParameters") // each dependency is one concern of the operation
@@ -118,6 +121,7 @@ public class MandateService {
       SecurityEventLog events,
       UsageLimiter limiter,
       PlatformTransactionManager transactionManager,
+      MandatePhotoStore photos,
       Clock clock) {
     this.trustedPersons = trustedPersons;
     this.validator = validator;
@@ -128,6 +132,7 @@ public class MandateService {
     this.events = events;
     this.limiter = limiter;
     this.transactions = new TransactionTemplate(transactionManager);
+    this.photos = photos;
     this.clock = clock;
   }
 
@@ -286,13 +291,133 @@ public class MandateService {
     ValidatedMandate checked = validator.validate(input, current.createdAt());
     requireHandoverChangeable(current, checked, now);
     StoredContent before = protection.decrypt(current);
+    List<Position> positions = before.content().positions();
+    requireSumsOfPositions(checked.content().insuredSums(), positions);
+    return storeContent(
+        owner,
+        current,
+        before,
+        checked.content().withPositions(positions),
+        checked.documentsHandedOverOn(),
+        UsageKind.MANDATE_CHANGE,
+        now);
+  }
+
+  /**
+   * Changes the content of an own active mandate by a function, for the positions (spec 010 FR-001,
+   * FR-005, FR-008). The same checks, limits, version and change log apply as for {@link #update}.
+   *
+   * @param id the public ID
+   * @param version the version the change is based on
+   * @param change computes the new content from the stored one; may throw {@link
+   *     ValidationFailedException}
+   * @return the mandate after the change
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED} or {@code STALE_VERSION}
+   */
+  MandateView changeContent(String id, long version, ContentChange change) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    requireChangeable(owner, current, version, now);
+    StoredContent before = protection.decrypt(current);
+    MandateContent after = change.apply(before.content(), current, now);
+    return storeContent(
+        owner,
+        current,
+        before,
+        after,
+        current.documentsHandedOverOn(),
+        UsageKind.POSITION_CHANGE,
+        now);
+  }
+
+  /**
+   * Reads an own mandate for a related resource, such as a photo, without recording a read of the
+   * content.
+   *
+   * @param id the public ID
+   * @return the stored mandate and its decrypted content
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   */
+  MandateView findOwn(String id) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    return MandateDeadlines.view(current, protection.decrypt(current), now);
+  }
+
+  /**
+   * Computes a content change of a mandate.
+   *
+   * <p>Used by the positions (spec 010).
+   */
+  @FunctionalInterface
+  interface ContentChange {
+
+    /**
+     * Computes the new content.
+     *
+     * @param content the stored content
+     * @param document the stored mandate
+     * @param now the time of the change
+     * @return the new content
+     */
+    MandateContent apply(MandateContent content, MandateDocument document, Instant now);
+  }
+
+  /**
+   * Rejects an entered sum that differs from the total of its positions (spec 010 FR-005).
+   *
+   * @param entered the entered sums
+   * @param positions the stored positions
+   * @throws ValidationFailedException with {@code COMPUTED_FROM_POSITIONS}
+   */
+  private static void requireSumsOfPositions(
+      MandateContent.InsuredSums entered, List<Position> positions) {
+    Map<String, BigDecimal> enteredByField = entered.byField();
+    List<FieldError> errors = new ArrayList<>();
+    PositionSums.totals(positions)
+        .forEach((field, total) -> {
+          BigDecimal value = enteredByField.get(field);
+          if (value == null || value.compareTo(total) != 0) {
+            errors.add(new FieldError("insuredSums." + field, "COMPUTED_FROM_POSITIONS"));
+          }
+        });
+    if (!errors.isEmpty()) {
+      throw new ValidationFailedException(errors);
+    }
+  }
+
+  /**
+   * Stores a changed content with new totals, version and change log entry; without effective
+   * change nothing is counted, stored or logged (research R8).
+   *
+   * @param owner the trusted person
+   * @param current the stored mandate
+   * @param before the stored content and totals
+   * @param content the new content
+   * @param documentsHandedOverOn the handover date after the change
+   * @param usage the usage limit the change counts against
+   * @param now the time of the change
+   * @return the mandate after the change
+   */
+  @SuppressWarnings("TooManyParameters") // the parts of one content change
+  private MandateView storeContent(
+      UserId owner,
+      MandateDocument current,
+      StoredContent before,
+      MandateContent content,
+      @Nullable LocalDate documentsHandedOverOn,
+      UsageKind usage,
+      Instant now) {
+    String id = current.id();
     StoredContent after =
-        new StoredContent(
-            checked.content(), before.totals().afterChange(checked.content().insuredSums()));
+        new StoredContent(content, before.totals().afterChange(content.insuredSums()));
     List<FieldChange> changes =
         MandateChanges.between(
             MandateChanges.values(before, current.documentsHandedOverOn()),
-            MandateChanges.values(after, checked.documentsHandedOverOn()));
+            MandateChanges.values(after, documentsHandedOverOn));
     if (changes.isEmpty()) {
       recordRead(owner, id);
       return MandateDeadlines.view(current, before, now);
@@ -301,8 +426,8 @@ public class MandateService {
     for (int attempt = 1; updated == null; attempt++) {
       try {
         updated =
-            transactions.execute(
-                status -> storeChange(owner, current, checked, after, changes, now));
+            transactions.execute(status ->
+                storeChange(owner, current, documentsHandedOverOn, after, changes, usage, now));
       } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
         if (attempt == MAX_ATTEMPTS) {
           throw conflict;
@@ -568,6 +693,7 @@ public class MandateService {
           if (!mandates.markDeleted(current, now)) {
             throw new StateConflictException("STALE_VERSION");
           }
+          photos.removeAllOf(current.id());
           changeLog.record(
               new ChangeRecord(
                   ChangeActor.user(owner),
@@ -802,28 +928,31 @@ public class MandateService {
    *
    * @param owner the trusted person
    * @param current the mandate the change is based on
-   * @param checked the checked input
+   * @param documentsHandedOverOn the handover date after the change
    * @param after content and totals after the change
    * @param changes the changed fields
+   * @param usage the usage limit the change counts against
    * @param now time of the change
    * @return the stored mandate
    * @throws StateConflictException {@code STALE_VERSION} if changed concurrently
    */
+  @SuppressWarnings("TooManyParameters") // the parts of one content change
   private MandateDocument storeChange(
       UserId owner,
       MandateDocument current,
-      ValidatedMandate checked,
+      @Nullable LocalDate documentsHandedOverOn,
       StoredContent after,
       List<FieldChange> changes,
+      UsageKind usage,
       Instant now) {
-    limiter.consume(owner, UsageKind.MANDATE_CHANGE);
+    limiter.consume(owner, usage);
     MandateDocument updated =
         new MandateDocument(
             current.id(),
             current.mandateNumber(),
             current.ownerId(),
             current.status(),
-            checked.documentsHandedOverOn(),
+            documentsHandedOverOn,
             current.termination(),
             current.dataKey(),
             current.version() + 1,

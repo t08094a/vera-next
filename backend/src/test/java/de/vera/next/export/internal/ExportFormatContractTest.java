@@ -133,6 +133,30 @@ class ExportFormatContractTest {
     }
   }
 
+  /**
+   * Positions are exported without photo and internal note; the export for the tax authority holds
+   * only the fields with retention duty (010 FR-031, FR-032).
+   *
+   * @throws IOException if writing fails
+   */
+  @Test
+  @DisplayName("Positionen ohne Foto und interne Bemerkung")
+  void positions() throws IOException {
+    for (ExportKind kind : ExportKind.values()) {
+      String data = write(kind).get(ExportWriter.DATA);
+      JsonNode position = JSON.readTree(data).path("mandate").get(0).path("positionen").get(0);
+
+      assertThat(position.path("art").asString()).isEqualTo("KFZ");
+      assertThat(position.path("versicherungssumme").asString()).isEqualTo("totesInventar");
+      assertThat(position.path("betrag").asString()).isEqualTo("25000.00");
+      assertThat(position.path("anzahl").asInt()).isEqualTo(2);
+      assertThat(position.path("fahrzeug").path("kennzeichen").asString()).isEqualTo("AN-XY 123");
+      assertThat(position.path("fahrzeug").path("art").asString()).isEqualTo("ZUGMASCHINE");
+      assertThat(position.has("sortierung")).isEqualTo(kind == ExportKind.FULL);
+      assertThat(data).doesNotContain("geheim").doesNotContain("BBBBBBBBBBBBBBBBBBBBBB");
+    }
+  }
+
   /** An amount with more than two decimals would need rounding and is refused. */
   @Test
   @DisplayName("keine Rundung von Beträgen")
@@ -275,6 +299,19 @@ class ExportFormatContractTest {
     values.put("termination.endsOn", "2026-12-31");
     values.put("termination.receivedOn", "2026-03-01");
     values.put("documentsHandedOverOn", "2026-02-01");
+    String position = "positions.AAAAAAAAAAAAAAAAAAAAAA.";
+    values.put(position + "kind", "VEHICLE");
+    values.put(position + "insuredSum", "deadStock");
+    values.put(position + "title", "Traktor");
+    values.put(position + "amount", "25000.00");
+    values.put(position + "quantity", "2");
+    values.put(position + "sortOrder", "10");
+    values.put(position + "publicNote", "für den VN");
+    values.put(position + "internalNote", "geheim");
+    values.put(position + "photo", "BBBBBBBBBBBBBBBBBBBBBB");
+    values.put(position + "vehicle.registrationPlate", "AN-XY 123");
+    values.put(position + "vehicle.vehicleType", "TRACTOR");
+    values.put(position + "vehicle.firstRegistration", "2019-04-01");
     return values;
   }
 }
