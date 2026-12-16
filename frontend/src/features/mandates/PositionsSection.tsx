@@ -15,7 +15,6 @@ import {
   DEAD_STOCK_GROUP,
   deadStockSubtotal,
   isDeadStock,
-  isSingleValue,
   sumLabel,
 } from './sumGroups';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, shrinkPhoto } from './photoResize';
@@ -171,7 +170,6 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           DEAD_STOCK_FIELDS.find((part) =>
             positions.some((position) => position.insuredSum === part),
           ) === field;
-        const singleValue = isSingleValue(field);
         return (
           <Fragment key={field}>
             {firstOfDeadStock && (
@@ -187,12 +185,6 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
               <h3>
                 {sumLabel(field)}: {formatAmount(mandate.content.insuredSums[field])} €
               </h3>
-              {singleValue && editable && (
-                <p className="hint">
-                  Einzelwerte haben keine Positionen. Bitte diese Positionen einer anderen
-                  Versicherungssumme zuordnen oder löschen.
-                </p>
-              )}
               <ul className="positions">
                 {group.map((position) => (
                   <li key={position.id} className="position">
@@ -208,23 +200,21 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
                         >
                           Ändern
                         </button>
-                        {!singleValue && (
-                          <label>
-                            {position.hasPhoto ? 'Foto ersetzen' : 'Foto hinzufügen'}
-                            <input
-                              type="file"
-                              accept="image/jpeg,image/png"
-                              disabled={busy === position.id}
-                              onChange={(event) => {
-                                const file = event.target.files?.[0];
-                                event.target.value = '';
-                                if (file !== undefined) {
-                                  choosePhoto(position, file);
-                                }
-                              }}
-                            />
-                          </label>
-                        )}
+                        <label>
+                          {position.hasPhoto ? 'Foto ersetzen' : 'Foto hinzufügen'}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png"
+                            disabled={busy === position.id}
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              event.target.value = '';
+                              if (file !== undefined) {
+                                choosePhoto(position, file);
+                              }
+                            }}
+                          />
+                        </label>
                         {position.hasPhoto && (
                           <button
                             type="button"

@@ -29,6 +29,8 @@ Einzelstücke; 3. Lebendes Inventar; 4. Häusliches Inventar; 5. Vorsorgeversich
 - Q: Was heißt „Einzelwert“ bei Vorsorgeversicherung und Feuerwehrkosten? → A (Jochen): nur
   ein von Hand erfasster Betrag, keine Positionen. „7. Aufräumungs- und Rettungskosten“ ist
   ebenfalls ein Einzelwert. (FR-001, FR-005)
+- Q: Was geschieht mit bestehenden Positionen unter einem Einzelwert? → A (Jochen): Es gibt
+  keine; eine Sonderbehandlung entfällt. (FR-006)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -79,9 +81,8 @@ einen Betrag; Positionen gibt es dort nicht.
 
 ### Edge Cases
 
-- Bestehende Positionen unter einem Einzelwert (angelegt vor 012): sie bleiben
-  sichtbar mit Hinweis; sie lassen sich entfernen oder einer anderen Summe zuordnen, aber nicht
-  anders ändern. Solange es sie gibt, berechnet VERA die Summe weiter aus ihnen (010 FR-005).
+- Positionen unter einem Einzelwert aus der Zeit vor 012 gibt es nicht (Jochen 2026-12-16);
+  eine Sonderbehandlung entfällt.
 - Zwischensumme von Gruppe 2 bei Summen ohne Wert: fehlende Werte zählen als 0.
 - Archivierte und reduzierte Mandate (004): gleiche Gliederung, nur lesend.
 - Umrechnung auf optierend (008): Vorschau in derselben Gliederung; Rechenregeln unverändert.
@@ -105,8 +106,7 @@ einen Betrag; Positionen gibt es dort nicht.
   MÜSSEN Einzelwerte sein: Der Server weist
   neue Positionen darunter ab, ebenso das Zuordnen einer Position zu ihnen; der Betrag bleibt
   von Hand erfassbar.
-- **FR-006**: Bestehende Positionen unter einem Einzelwert MÜSSEN lesbar bleiben und sich
-  entfernen oder einer anderen Summe zuordnen lassen.
+- **FR-006**: entfällt (es gibt keine Positionen unter Einzelwerten, Jochen 2026-12-16).
 - **FR-007**: Die Schnittstelle MUSS die Gliederung (Nummer, Name, Obergruppe, Einzelwert) nicht
   übertragen; sie ist fest in der Oberfläche. Feldnamen der Summen bleiben unverändert.
 

@@ -1938,7 +1938,7 @@ export interface components {
             /** @enum {string|null} */
             kind?: "GENERAL" | "VEHICLE" | "MACHINE" | null;
             /**
-             * @description precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts sind Einzelwerte ohne Positionen (012 FR-005): 422 SINGLE_VALUE am Feld insuredSum, auch beim Ändern und beim Foto-Upload einer älteren Position darunter
+             * @description precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts sind Einzelwerte ohne Positionen (012 FR-005): 422 SINGLE_VALUE am Feld insuredSum, beim Anlegen und Ändern
              * @enum {string|null}
              */
             insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | "precautionaryCover" | "fireBrigadeCosts" | "clearanceAndSalvageCosts" | null;

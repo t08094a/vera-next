@@ -422,7 +422,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
                   }
                 }}
               >
-                {sumOptions(values.insuredSum)}
+                {sumOptions()}
               </select>
             )}
           </Field>
@@ -558,14 +558,12 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
 }
 
 /**
- * Options of the insured sum: all sums that take positions, 2a to 2c under group 2 (012 FR-001,
- * FR-005). A position stored under a single value before 012 shows that sum, but it cannot be
- * chosen again (FR-006).
+ * Options of the insured sum: all sums except the single values, 2a to 2c under group 2 (012
+ * FR-001, FR-005).
  *
- * @param current the sum of the position
  * @returns the options
  */
-function sumOptions(current: SumField): React.JSX.Element[] {
+function sumOptions(): React.JSX.Element[] {
   const options: React.JSX.Element[] = [];
   for (const field of SUM_FIELDS) {
     if (field === DEAD_STOCK_FIELDS[0]) {
@@ -574,7 +572,7 @@ function sumOptions(current: SumField): React.JSX.Element[] {
           {DEAD_STOCK_FIELDS.map((part) => sumOption(part))}
         </optgroup>,
       );
-    } else if (!isDeadStock(field) && (!isSingleValue(field) || field === current)) {
+    } else if (!isDeadStock(field) && !isSingleValue(field)) {
       options.push(sumOption(field));
     }
   }
@@ -582,14 +580,14 @@ function sumOptions(current: SumField): React.JSX.Element[] {
 }
 
 /**
- * One option of the insured sum; single values cannot be chosen.
+ * One option of the insured sum.
  *
  * @param field the sum
  * @returns the option
  */
 function sumOption(field: SumField): React.JSX.Element {
   return (
-    <option key={field} value={field} disabled={isSingleValue(field)}>
+    <option key={field} value={field}>
       {sumLabel(field)}
     </option>
   );
