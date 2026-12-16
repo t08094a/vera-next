@@ -1015,7 +1015,7 @@ paths:
                     010 FR-030: Wird das Mandat optierend und hat die Vertrauensperson der
                     Umrechnung zugestimmt, der heute gültige Umsatzsteuersatz (z. B. "19"). Die
                     Beträge aller Positionen außer Häuslichem Inventar werden je Stück netto
-                    gerechnet (kaufmännisch auf Cent); die Summen in content müssen dazu passen.
+                    gerechnet und auf volle 50 € aufgerundet; die Summen in content müssen dazu passen.
                     Sonst 422 am Feld positionsVatRate (NOT_ALLOWED, FORMAT).
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }

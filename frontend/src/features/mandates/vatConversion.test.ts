@@ -2,7 +2,14 @@
  * Tests of the conversion to amounts without VAT (008 FR-005, FR-006, SC-001, research R4, R5).
  */
 import { describe, expect, it } from 'vitest';
-import { convertSums, formatRate, netAmount, sumOf, timesQuantity } from './vatConversion';
+import {
+  convertSums,
+  formatRate,
+  netAmount,
+  positionNetAmount,
+  sumOf,
+  timesQuantity,
+} from './vatConversion';
 import { SUM_FIELDS } from './mandateFormValues';
 
 describe('netAmount', () => {
@@ -143,20 +150,32 @@ describe('sums computed from positions (010 FR-030)', () => {
     sums.deadStock = '2,00';
     sums.householdContents = '1,00';
     const rows = convertSums(sums, '19', [
-      // 1.00 / 1.19 = 0.84 per piece, × 2 = 1.68 (not 2.00 / 1.19 = 1.68 by chance)
+      // 1.00 / 1.19 = 0.84 per piece, rounded up to 50.00, × 2 = 100.00
       { insuredSum: 'deadStock', amount: '1.00', quantity: '2' },
       { insuredSum: 'householdContents', amount: '1.00', quantity: '1' },
     ]);
     expect(rows.find((row) => row.field === 'deadStock')).toMatchObject({
       before: '2.00',
       rate: '19',
-      after: '1.68',
+      after: '100.00',
     });
     expect(rows.find((row) => row.field === 'householdContents')).toMatchObject({
       rate: null,
       after: '1.00',
     });
     expect(rows.find((row) => row.field === 'harvestValue')?.after).toBe('100.00');
+  });
+
+  it('rounds each position up to full 50 € (same cases as PositionVatConversionTest)', () => {
+    expect(positionNetAmount('119.00', '19')).toBe('100.00');
+    expect(positionNetAmount('10700.00', '7')).toBe('10000.00');
+    expect(positionNetAmount('0.00', '19')).toBe('0.00');
+    expect(positionNetAmount('1.00', '19')).toBe('50.00');
+    expect(positionNetAmount('100.00', '19')).toBe('100.00');
+    expect(positionNetAmount('119.01', '19')).toBe('150.00');
+    expect(positionNetAmount('10701.00', '7')).toBe('10050.00');
+    expect(positionNetAmount('59.50', '19')).toBe('50.00');
+    expect(positionNetAmount('999999999.99', '19')).toBe('840336150.00');
   });
 
   it('multiplies exactly', () => {

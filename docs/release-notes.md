@@ -27,8 +27,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   Erstzulassung; Kennzeichen oder Identnummer ist Pflicht.
 - Hat eine Versicherungssumme Positionen, ergibt sie sich aus Betrag × Anzahl und ist im
   Formular „Bearbeiten“ nur lesbar. Bei der Umrechnung auf optierend (008) werden mit der
-  Übernahme auch die Beträge der Positionen auf netto umgerechnet, außer bei Häuslichem
-  Inventar.
+  Übernahme auch die Beträge der Positionen je Stück auf netto umgerechnet und auf volle 50 €
+  aufgerundet, außer bei Häuslichem Inventar.
 - Fotos werden im Browser verkleinert; angenommen werden JPEG und PNG (iPhone liefert JPEG).
 - Der Export enthält die Positionen ohne Fotos und ohne Bemerkung intern.
 

@@ -8,9 +8,9 @@ import java.util.regex.Pattern;
 
 /**
  * Converts the amounts of positions to amounts without VAT when a mandate becomes VAT-deductible
- * (010 FR-030, research R7). The same rule as the conversion of the sums in the browser (008
- * FR-006, {@code vatConversion.ts}): net = gross × 100 / (100 + rate), half up to the cent, per
- * piece. Häusliches Inventar is never converted.
+ * (010 FR-030, research R7): net = gross × 100 / (100 + rate) per piece, rounded up to full 50 €
+ * (Jochen 2026-12-16), exactly as {@code positionNetAmount} in {@code vatConversion.ts}. Häusliches
+ * Inventar is never converted.
  */
 final class PositionVatConversion {
 
@@ -22,6 +22,9 @@ final class PositionVatConversion {
 
   /** Tenths in one percent. */
   private static final long TENTHS_PER_PERCENT = 10;
+
+  /** Positions are rounded up to multiples of this amount in euros. */
+  private static final BigDecimal ROUNDING_STEP = BigDecimal.valueOf(50);
 
   /** One hundred percent in tenths of a percent. */
   private static final BigDecimal HUNDRED_PERCENT = BigDecimal.valueOf(1000);
@@ -43,21 +46,23 @@ final class PositionVatConversion {
         .map(position ->
             NEVER_CONVERTED.equals(position.insuredSum())
                 ? position
-                : position.withAmount(net(position.amount(), tenths)))
+                : position.withAmount(roundedNet(position.amount(), tenths)))
         .toList();
   }
 
   /**
-   * The amount without VAT.
+   * The amount of a position without VAT, rounded up to full 50 €.
    *
-   * @param gross the amount with VAT
+   * @param gross the amount per piece with VAT
    * @param tenths the rate in tenths of a percent
-   * @return the amount without VAT, half up to the cent
+   * @return the amount without VAT, a multiple of 50 € with two decimals
    */
-  static BigDecimal net(BigDecimal gross, BigDecimal tenths) {
+  static BigDecimal roundedNet(BigDecimal gross, BigDecimal tenths) {
     return gross
         .multiply(HUNDRED_PERCENT)
-        .divide(HUNDRED_PERCENT.add(tenths), 2, RoundingMode.HALF_UP);
+        .divide(HUNDRED_PERCENT.add(tenths).multiply(ROUNDING_STEP), 0, RoundingMode.CEILING)
+        .multiply(ROUNDING_STEP)
+        .setScale(2, RoundingMode.UNNECESSARY);
   }
 
   /**
