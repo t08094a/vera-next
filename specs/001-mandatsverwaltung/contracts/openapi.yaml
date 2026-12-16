@@ -2620,7 +2620,7 @@ components:
       description: Eingabe einer Position (010 FR-002, FR-011; 011 FR-002, FR-020); Fehlerpfade relativ zur Position, z. B. title, vehicle.vin oder measure.unit
       properties:
         kind: { type: [string, "null"], enum: [GENERAL, VEHICLE, MACHINE, null] }
-        insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts, null], description: "precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts sind Einzelwerte ohne Positionen (012 FR-005): 422 SINGLE_VALUE am Feld insuredSum, auch beim Ändern und beim Foto-Upload einer älteren Position darunter" }
+        insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts, null], description: "precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts sind Einzelwerte ohne Positionen (012 FR-005): 422 SINGLE_VALUE am Feld insuredSum, beim Anlegen und Ändern" }
         title: { type: [string, "null"], maxLength: 200 }
         amount: { type: [string, "null"], description: Betrag je Stück wie Amount }
         quantity: { type: [string, "null"], description: "Ganze Zahl 1 bis 9999; fehlt = 1" }

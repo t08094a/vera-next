@@ -12,24 +12,23 @@ Keine neuen Daten, keine neuen Endpunkte, keine neue Sammlung. OpenAPI 1.15.0 (n
 ## Technical Context
 
 Wie 010/011: Spring Boot 4.2 (Java 25), React 19, MongoDB. Betroffen sind im Modul `mandate`
-`MandateContent.InsuredSums`, `MandatePositions` und `MandatePhotos`, im Frontend Detailseite,
+`MandateContent.InsuredSums` und `MandatePositions`, im Frontend Detailseite,
 Formular, Positionsliste, Positionsdialog und Umrechnungsvorschau.
 
 ## Constitution Check
 
 | Grundsatz | Erfüllt durch |
 |-----------|---------------|
-| Prüfung auf dem Server | Einzelwerte werden in `MandatePositions` abgewiesen (Anlegen, Ändern, Foto), nicht nur im Dialog ausgeblendet |
+| Prüfung auf dem Server | Einzelwerte werden in `MandatePositions` abgewiesen (Anlegen, Ändern), nicht nur im Dialog ausgeblendet |
 | Datenschutz, Verschlüsselung | Unverändert; keine neuen Felder |
 | Nachvollziehbarkeit | Unverändert; Umhängen einer Position steht wie bisher im Änderungsprotokoll (`positions.<id>.insuredSum`) |
-| Abwärtskompatibilität | Gespeicherte Positionen unter Einzelwerten bleiben lesbar und berechnen die Summe weiter (FR-006) |
+| Abwärtskompatibilität | Unverändert; Positionen unter Einzelwerten gibt es nicht (FR-006 entfällt) |
 
 ## Entscheidungen
 
 - **Einzelwert = Betrag ohne Positionen** (Jochen 2026-12-16), auch für 7.
-- **Ändern einer älteren Position unter einem Einzelwert** ist nur als Umhängen auf eine andere
-  Summe möglich: jede Änderung mit `insuredSum` eines Einzelwerts wird abgewiesen. Löschen geht
-  immer. Ein neues Foto wird abgewiesen, Entfernen eines Fotos geht.
+- **Keine Sonderbehandlung älterer Positionen**: es gibt keine unter Einzelwerten (Jochen
+  2026-12-16). Der Server prüft beim Anlegen und Ändern.
 - **Fehlercode** `SINGLE_VALUE` am Feld `insuredSum` (422), wie die übrigen Feldfehler.
 - **Zwischensumme von Gruppe 2** nur in der Oberfläche, in Cent mit `BigInt` (wie 008); leere
   Felder zählen als 0, unlesbare Eingaben ergeben im Formular „noch nicht berechenbar“.
@@ -41,8 +40,7 @@ Formular, Positionsliste, Positionsdialog und Umrechnungsvorschau.
 ```text
 backend/src/main/java/de/vera/next/mandate/internal/
   MandateContent.java      InsuredSums.SINGLE_VALUES
-  MandatePositions.java    requireNoSingleValue (add, update, setPhoto)
-  MandatePhotos.java       Prüfung vor dem Upload
+  MandatePositions.java    requireNoSingleValue (add, update)
 frontend/src/features/mandates/
   sumGroups.ts (neu), mandateFormValues.ts („Erntewerte“), MandateDetailPage.tsx,
   MandateForm.tsx, PositionsSection.tsx, PositionForm.tsx, VatConversionPreview.tsx,

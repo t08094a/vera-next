@@ -13,7 +13,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   SEPA-Datei bleiben unverändert.
 - OpenAPI 1.15.0: Positionen unter `precautionaryCover`, `fireBrigadeCosts` und
   `clearanceAndSalvageCosts` werden mit 422 `SINGLE_VALUE` am Feld `insuredSum` abgewiesen
-  (Anlegen, Ändern, Foto-Upload).
+  (Anlegen, Ändern).
 
 ### Sichtbare Änderungen
 
@@ -21,8 +21,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   3. Lebendes Inventar, 4. Häusliches Inventar, 5. Vorsorgeversicherung, 6. Feuerwehrkosten,
   7. Aufräumungs- und Rettungskosten. „2. Totes Inventar“ zeigt die Zwischensumme aus 2a bis 2c
   (nur Anzeige, geht nicht zusätzlich in die Gesamtsumme ein).
-- 5, 6 und 7 sind Einzelwerte: nur ein Betrag, keine Positionen. Ältere Positionen darunter
-  bleiben sichtbar mit Hinweis und lassen sich einer anderen Summe zuordnen oder löschen.
+- 5, 6 und 7 sind Einzelwerte: nur ein Betrag, keine Positionen.
 
 ## Feature 011 – Positionsarten Maschine und Menge mit Einheit
 

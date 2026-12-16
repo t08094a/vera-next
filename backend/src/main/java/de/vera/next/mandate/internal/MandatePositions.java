@@ -72,8 +72,7 @@ public class MandatePositions {
 
   /**
    * Changes a position. A change of the kind that removes details needs the confirmation (FR-012).
-   * A position cannot be assigned to a single value (012 FR-005); a position stored under one
-   * before 012 can therefore only be moved to another sum or removed (012 FR-006).
+   * A position cannot be assigned to a single value (012 FR-005).
    *
    * @param mandateId the public ID of the mandate
    * @param positionId the ID of the position
@@ -154,9 +153,6 @@ public class MandatePositions {
             (content, document, now) -> {
               List<Position> positions = new ArrayList<>(content.positions());
               int index = indexOf(positions, positionId);
-              if (photoId != null) {
-                requireNoSingleValue(positions.get(index).insuredSum());
-              }
               replaced.value = positions.get(index).photoId();
               positions.set(index, positions.get(index).withPhoto(photoId));
               return content.withPositions(positions);
@@ -199,7 +195,7 @@ public class MandatePositions {
    * @param insuredSum the field name of the sum
    * @throws ValidationFailedException field {@code insuredSum} with {@code SINGLE_VALUE}
    */
-  static void requireNoSingleValue(String insuredSum) {
+  private static void requireNoSingleValue(String insuredSum) {
     if (InsuredSums.SINGLE_VALUES.contains(insuredSum)) {
       throw new ValidationFailedException(List.of(new FieldError("insuredSum", "SINGLE_VALUE")));
     }
