@@ -5,14 +5,15 @@
  * marked clearly and offer no editing (FR-028). Active mandates offer termination, exclusion and,
  * once terminated, the revocation of the termination (US5, FR-027, FR-064, FR-069).
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
 import { checkIban, formatIban } from '../../shared/format/iban';
 import { BankInfo } from '../../shared/banking/BankInfo';
-import { SUM_FIELDS, SUM_LABELS, type Mandate } from './mandateFormValues';
+import { SUM_FIELDS, type Mandate } from './mandateFormValues';
+import { DEAD_STOCK_FIELDS, DEAD_STOCK_GROUP, deadStockSubtotal, sumLabel } from './sumGroups';
 import { statusText } from './mandateStatus';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DeletionDialog } from './DeletionDialog';
@@ -357,10 +358,17 @@ export function MandateDetailPage(): React.JSX.Element {
       )}
       <Group title="Versicherungssummen in Euro">
         {SUM_FIELDS.map((field) => (
-          <Entry key={field} label={SUM_LABELS[field]}>
-            {formatAmount(content.insuredSums[field])}
-            {computed.has(field) && <span className="hint"> (aus Positionen)</span>}
-          </Entry>
+          <Fragment key={field}>
+            {field === DEAD_STOCK_FIELDS[0] && (
+              <Entry label={`${DEAD_STOCK_GROUP} (Zwischensumme 2a bis 2c)`}>
+                {formatAmount(deadStockSubtotal((part) => content.insuredSums[part]) ?? '0')}
+              </Entry>
+            )}
+            <Entry label={sumLabel(field)}>
+              {formatAmount(content.insuredSums[field])}
+              {computed.has(field) && <span className="hint"> (aus Positionen)</span>}
+            </Entry>
+          </Fragment>
         ))}
         <Entry label="Gesamte Versicherungssumme neu">{formatAmount(mandate.totalSumNew)}</Entry>
         <Entry label="Gesamte Versicherungssumme alt">

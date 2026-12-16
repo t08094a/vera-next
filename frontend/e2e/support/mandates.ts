@@ -19,7 +19,7 @@ export interface PageAnswer {
  * @returns the field
  */
 export function field(page: Page, label: string): ReturnType<Page['getByLabel']> {
-  return page.getByLabel(new RegExp(`^${label}( \\*)?$`));
+  return page.getByLabel(new RegExp(`^(\\d[a-c]?[.)] )?${label}( \\(Einzelwert\\))?( \\*)?$`));
 }
 
 /**

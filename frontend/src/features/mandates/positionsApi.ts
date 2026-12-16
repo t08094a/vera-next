@@ -228,6 +228,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'positions:TOO_MANY': 'Ein Mandat kann höchstens 200 Positionen haben.',
   'amount:SUM_TOO_LARGE':
     'Die Summe der Positionen wäre größer als 999.999.999,99 €. Bitte Betrag oder Anzahl prüfen.',
+  'insuredSum:SINGLE_VALUE':
+    'Vorsorge, Feuerwehrkosten sowie Aufräumungs- und Rettungskosten sind Einzelwerte ohne Positionen. Bitte eine andere Versicherungssumme wählen.',
   'photo:SIZE': 'Das Foto ist leer oder größer als 10 MB.',
   'photo:FORMAT': 'Bitte ein Foto im Format JPEG oder PNG wählen.',
   'photo:DIMENSIONS': 'Das Foto hat zu viele Bildpunkte (höchstens 40 Megapixel).',
@@ -263,4 +265,5 @@ export const FIELD_MESSAGES: Readonly<Record<string, string>> = {
   DATE_RANGE: 'Das Datum darf nicht in der Zukunft und nicht vor 1900 liegen.',
   PLATE_OR_VIN_REQUIRED: 'Bitte Kennzeichen oder Fahrzeug-Identnummer angeben.',
   SUM_TOO_LARGE: 'Die Summe der Positionen wäre zu groß.',
+  SINGLE_VALUE: 'Einzelwerte haben keine Positionen. Bitte eine andere Versicherungssumme wählen.',
 };

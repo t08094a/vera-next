@@ -8,7 +8,7 @@ import { loggedInAs } from './support/session';
 
 /** Labels of the nine insured sums. */
 const SUMS = [
-  'Erntewert',
+  'Erntewerte',
   'Totes Inventar',
   'Totes Inventar Gewerbebetrieb',
   'Totes Inventar Einzelstücke',
@@ -27,7 +27,7 @@ const SUMS = [
  * @returns the field
  */
 function field(page: Page, label: string): ReturnType<Page['getByLabel']> {
-  return page.getByLabel(new RegExp(`^${label}( \\*)?$`));
+  return page.getByLabel(new RegExp(`^(\\d[a-c]?[.)] )?${label}( \\(Einzelwert\\))?( \\*)?$`));
 }
 
 /**

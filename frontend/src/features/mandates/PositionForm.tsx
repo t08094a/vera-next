@@ -11,7 +11,14 @@ import { useId, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
 import { Field } from './MandateForm';
-import { SUM_FIELDS, SUM_LABELS, type Mandate, type SumField } from './mandateFormValues';
+import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
+import {
+  DEAD_STOCK_FIELDS,
+  DEAD_STOCK_GROUP,
+  isDeadStock,
+  isSingleValue,
+  sumLabel,
+} from './sumGroups';
 import {
   createPosition,
   FIELD_MESSAGES,
@@ -415,11 +422,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
                   }
                 }}
               >
-                {SUM_FIELDS.map((field) => (
-                  <option key={field} value={field}>
-                    {SUM_LABELS[field]}
-                  </option>
-                ))}
+                {sumOptions(values.insuredSum)}
               </select>
             )}
           </Field>
@@ -551,5 +554,43 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
         </form>
       </div>
     </div>
+  );
+}
+
+/**
+ * Options of the insured sum: all sums that take positions, 2a to 2c under group 2 (012 FR-001,
+ * FR-005). A position stored under a single value before 012 shows that sum, but it cannot be
+ * chosen again (FR-006).
+ *
+ * @param current the sum of the position
+ * @returns the options
+ */
+function sumOptions(current: SumField): React.JSX.Element[] {
+  const options: React.JSX.Element[] = [];
+  for (const field of SUM_FIELDS) {
+    if (field === DEAD_STOCK_FIELDS[0]) {
+      options.push(
+        <optgroup key="deadStock" label={DEAD_STOCK_GROUP}>
+          {DEAD_STOCK_FIELDS.map((part) => sumOption(part))}
+        </optgroup>,
+      );
+    } else if (!isDeadStock(field) && (!isSingleValue(field) || field === current)) {
+      options.push(sumOption(field));
+    }
+  }
+  return options;
+}
+
+/**
+ * One option of the insured sum; single values cannot be chosen.
+ *
+ * @param field the sum
+ * @returns the option
+ */
+function sumOption(field: SumField): React.JSX.Element {
+  return (
+    <option key={field} value={field} disabled={isSingleValue(field)}>
+      {sumLabel(field)}
+    </option>
   );
 }

@@ -95,6 +95,30 @@ describe('MandateDetailPage', () => {
     );
   });
 
+  it('zeigt die Summen in der Gliederung 1 bis 7 mit Zwischensumme von Gruppe 2 (012)', async () => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate() });
+
+    renderView();
+
+    const sums = await screen.findByRole('region', { name: 'Versicherungssummen in Euro' });
+    const labels = within(sums)
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+    expect(labels.slice(0, 10)).toEqual([
+      '1. Erntewerte',
+      '2. Totes Inventar (Zwischensumme 2a bis 2c)',
+      '2a) Totes Inventar',
+      '2b) Totes Inventar Gewerbebetrieb',
+      '2c) Totes Inventar Einzelstücke',
+      '3. Lebendes Inventar',
+      '4. Häusliches Inventar',
+      '5. Vorsorgeversicherung (Einzelwert)',
+      '6. Feuerwehrkosten (Einzelwert)',
+      '7. Aufräumungs- und Rettungskosten (Einzelwert)',
+    ]);
+    expect(within(sums).getByText('2.000,10')).toBeVisible();
+  });
+
   it('weist auf eine gespeicherte IBAN hin, die die Länderregeln verletzt (007 R8)', async () => {
     const stored = mandate();
     const body = stored.body as { content: { bankAccount: { iban: string } } };

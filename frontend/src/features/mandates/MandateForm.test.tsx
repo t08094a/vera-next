@@ -38,7 +38,9 @@ function renderPage(): ReturnType<typeof createMemoryRouter> {
  * @returns the field
  */
 function field(label: string): HTMLElement {
-  return screen.getByLabelText(new RegExp(`^${label}( \\*)?$`));
+  return screen.getByLabelText(
+    new RegExp(`^(\\d[a-c]?[.)] )?${label}( \\(Einzelwert\\))?( \\*)?$`),
+  );
 }
 
 /**
@@ -96,7 +98,7 @@ describe('MandateCreatePage', () => {
     for (const label of ['Name', 'Straße', 'Hausnummer', 'Postleitzahl', 'Ort', 'Gültig ab']) {
       expect(screen.getByLabelText(`${label} *`)).toBeInTheDocument();
     }
-    expect(screen.getByLabelText('Erntewert *')).toBeInTheDocument();
+    expect(screen.getByLabelText('1. Erntewerte *')).toBeInTheDocument();
     expect(screen.getByLabelText('Telefon')).toBeInTheDocument();
   });
 
@@ -133,7 +135,7 @@ describe('MandateCreatePage', () => {
     const requests = stubServer({ 'POST /api/mandates': CREATED });
     renderPage();
     fillRequired();
-    fill('Erntewert', '1.234,5');
+    fill('Erntewerte', '1.234,5');
     await userEvent.selectOptions(field('Optierend'), 'Ja');
 
     await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));

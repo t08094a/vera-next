@@ -32,9 +32,9 @@ export const SUM_FIELDS = [
 /** Name of one insured sum. */
 export type SumField = (typeof SUM_FIELDS)[number];
 
-/** Labels of the insured sums (data-model.md: Begriffe). */
+/** Labels of the insured sums (data-model.md: Begriffe; 012 FR-003), without numbers. */
 export const SUM_LABELS: Readonly<Record<SumField, string>> = {
-  harvestValue: 'Erntewert',
+  harvestValue: 'Erntewerte',
   deadStock: 'Totes Inventar',
   deadStockCommercial: 'Totes Inventar Gewerbebetrieb',
   deadStockSingleItems: 'Totes Inventar Einzelstücke',
