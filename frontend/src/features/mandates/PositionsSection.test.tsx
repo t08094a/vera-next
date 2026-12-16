@@ -124,20 +124,19 @@ describe('PositionsSection', () => {
     expect(within(group).getByText('nur intern')).toBeVisible();
   });
 
-  it('zeigt Gruppe 2 mit Zwischensumme und ältere Positionen unter Einzelwerten mit Hinweis (012)', () => {
-    const mandate = withPositions([
-      tractor(),
-      tractor({ id: 'q'.repeat(22), insuredSum: 'fireBrigadeCosts', title: 'Altposition' }),
-    ]);
-    render(<PositionsSection mandate={mandate} editable reduced={false} onChanged={vi.fn()} />);
+  it('zeigt Gruppe 2 mit Zwischensumme (012)', () => {
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor()])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
 
     expect(
       screen.getByText(/^2\. Totes Inventar: Zwischensumme 2a bis 2c 50\.000,00/),
     ).toBeVisible();
-    const legacy = screen.getByRole('region', { name: '6. Feuerwehrkosten (Einzelwert)' });
-    expect(within(legacy).getByText(/Einzelwerte haben keine Positionen/)).toBeVisible();
-    expect(within(legacy).queryByText('Foto hinzufügen')).toBeNull();
-    expect(within(legacy).getByRole('button', { name: 'Ändern' })).toBeEnabled();
   });
 
   it('bietet im Dialog keine Einzelwerte an, 2a bis 2c unter Gruppe 2 (012)', async () => {

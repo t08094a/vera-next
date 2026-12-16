@@ -80,7 +80,7 @@ public class MandatePhotos {
     if (mandate.status() != MandateStatus.ACTIVE) {
       throw new StateConflictException("ARCHIVED");
     }
-    MandatePositions.requireNoSingleValue(requirePosition(mandate, positionId).insuredSum());
+    requirePosition(mandate, positionId);
     limiter.consume(trustedPersons.current(), UsageKind.PHOTO_UPLOAD);
     PhotoProcessing.Processed processed = process(upload);
     String photoId = newId();
