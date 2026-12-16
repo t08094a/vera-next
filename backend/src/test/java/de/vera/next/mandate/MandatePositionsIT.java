@@ -368,6 +368,42 @@ class MandatePositionsIT extends MandateIntegrationTest {
     assertThat(body(confirmed)).doesNotContain("Kotte");
   }
 
+  /**
+   * Vorsorge, Feuerwehrkosten sowie Aufräumungs- und Rettungskosten sind Einzelwerte: keine neue
+   * Position darunter und kein Zuordnen einer Position zu ihnen (012 FR-005, SC-002).
+   */
+  @Test
+  @DisplayName("Einzelwerte nehmen keine Positionen an")
+  void singleValuesTakeNoPositions() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    for (String sum :
+        List.of("precautionaryCover", "fireBrigadeCosts", "clearanceAndSalvageCosts")) {
+      MvcResult rejected = add(a, id, 0, underSum(sum));
+      assertThat(rejected.getResponse().getStatus()).isEqualTo(422);
+      assertThat(body(rejected)).contains("insuredSum").contains("SINGLE_VALUE");
+    }
+    String positionId = text(add(a, id, 0, general("Pflug", "3000", "1")), "$.positions[0].id");
+    MvcResult moved = change(a, id, positionId, 1, underSum("fireBrigadeCosts"), false);
+    assertThat(moved.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(moved)).contains("SINGLE_VALUE");
+    MvcResult removed =
+        a.browser()
+            .send(delete("/api/mandates/" + id + "/positions/" + positionId).param("version", "1"));
+    assertThat(removed.getResponse().getStatus()).isEqualTo(200);
+  }
+
+  /**
+   * A general position under the given sum.
+   *
+   * @param sum the field name of the sum
+   * @return the input
+   */
+  private static PositionInput underSum(String sum) {
+    return new PositionInput(
+        "GENERAL", sum, "Betrag", "1000", "1", null, null, null, null, null, null, null);
+  }
+
   /** Veraltete Version, ungültige Eingabe und Summe über dem Höchstbetrag. */
   @Test
   @DisplayName("Veraltete Version, ungültige Eingabe und Summe über dem Höchstbetrag")

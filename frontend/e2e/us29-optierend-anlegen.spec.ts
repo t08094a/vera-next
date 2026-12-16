@@ -31,7 +31,7 @@ test('1–3: Erklärung, Hinweis auf Netto-Summen, Anlage ohne Umrechnung', asyn
   ).toBeVisible();
   await expect(page.getByRole('region', { name: /Vorschau/ })).toHaveCount(0);
   for (const label of [
-    'Erntewert',
+    'Erntewerte',
     'Totes Inventar',
     'Totes Inventar Gewerbebetrieb',
     'Totes Inventar Einzelstücke',

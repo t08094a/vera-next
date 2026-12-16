@@ -1,15 +1,23 @@
 /**
  * Positions of a mandate on its detail page (spec 010 US1 to US4, contracts/ui.md).
  *
- * Positions are grouped by their insured sum and ordered as the server sends them (sort order,
- * then title). Each shows amount × quantity, notes, vehicle details and a thumbnail of its photo.
+ * Positions are grouped by their insured sum in the grouping 1 to 7 of spec 012, with the
+ * subtotal of group 2, and ordered as the server sends them (sort order, then title). Each shows amount × quantity, notes, vehicle details and a thumbnail of its photo.
  * Archived mandates show the positions without any change actions (FR-028 of 001).
  */
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
-import { SUM_FIELDS, SUM_LABELS, type Mandate } from './mandateFormValues';
+import { SUM_FIELDS, type Mandate } from './mandateFormValues';
+import {
+  DEAD_STOCK_FIELDS,
+  DEAD_STOCK_GROUP,
+  deadStockSubtotal,
+  isDeadStock,
+  isSingleValue,
+  sumLabel,
+} from './sumGroups';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, shrinkPhoto } from './photoResize';
 import { PositionForm } from './PositionForm';
 import {
@@ -158,68 +166,93 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         if (group.length === 0) {
           return null;
         }
+        const firstOfDeadStock =
+          isDeadStock(field) &&
+          DEAD_STOCK_FIELDS.find((part) =>
+            positions.some((position) => position.insuredSum === part),
+          ) === field;
+        const singleValue = isSingleValue(field);
         return (
-          <section key={field} aria-label={SUM_LABELS[field]} className="position-group">
-            <h3>
-              {SUM_LABELS[field]}: {formatAmount(mandate.content.insuredSums[field])} €
-            </h3>
-            <ul className="positions">
-              {group.map((position) => (
-                <li key={position.id} className="position">
-                  <PositionView mandate={mandate} position={position} reduced={reduced} />
-                  {editable && (
-                    <div className="actions">
-                      <button
-                        type="button"
-                        disabled={busy === position.id}
-                        onClick={() => {
-                          setDialog({ kind: 'form', position });
-                        }}
-                      >
-                        Ändern
-                      </button>
-                      <label>
-                        {position.hasPhoto ? 'Foto ersetzen' : 'Foto hinzufügen'}
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png"
-                          disabled={busy === position.id}
-                          onChange={(event) => {
-                            const file = event.target.files?.[0];
-                            event.target.value = '';
-                            if (file !== undefined) {
-                              choosePhoto(position, file);
-                            }
-                          }}
-                        />
-                      </label>
-                      {position.hasPhoto && (
+          <Fragment key={field}>
+            {firstOfDeadStock && (
+              <p className="group-subtotal">
+                {DEAD_STOCK_GROUP}: Zwischensumme 2a bis 2c{' '}
+                {formatAmount(
+                  deadStockSubtotal((part) => mandate.content.insuredSums[part]) ?? '0',
+                )}{' '}
+                €
+              </p>
+            )}
+            <section aria-label={sumLabel(field)} className="position-group">
+              <h3>
+                {sumLabel(field)}: {formatAmount(mandate.content.insuredSums[field])} €
+              </h3>
+              {singleValue && editable && (
+                <p className="hint">
+                  Einzelwerte haben keine Positionen. Bitte diese Positionen einer anderen
+                  Versicherungssumme zuordnen oder löschen.
+                </p>
+              )}
+              <ul className="positions">
+                {group.map((position) => (
+                  <li key={position.id} className="position">
+                    <PositionView mandate={mandate} position={position} reduced={reduced} />
+                    {editable && (
+                      <div className="actions">
                         <button
                           type="button"
                           disabled={busy === position.id}
                           onClick={() => {
-                            setDialog({ kind: 'deletePhoto', position });
+                            setDialog({ kind: 'form', position });
                           }}
                         >
-                          Foto entfernen
+                          Ändern
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={busy === position.id}
-                        onClick={() => {
-                          setDialog({ kind: 'delete', position });
-                        }}
-                      >
-                        Löschen
-                      </button>
-                    </div>
-                  )}
-                  {busy === position.id && <p aria-busy="true">Wird gespeichert …</p>}
-                </li>
-              ))}
-            </ul>
-          </section>
+                        {!singleValue && (
+                          <label>
+                            {position.hasPhoto ? 'Foto ersetzen' : 'Foto hinzufügen'}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png"
+                              disabled={busy === position.id}
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                event.target.value = '';
+                                if (file !== undefined) {
+                                  choosePhoto(position, file);
+                                }
+                              }}
+                            />
+                          </label>
+                        )}
+                        {position.hasPhoto && (
+                          <button
+                            type="button"
+                            disabled={busy === position.id}
+                            onClick={() => {
+                              setDialog({ kind: 'deletePhoto', position });
+                            }}
+                          >
+                            Foto entfernen
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy === position.id}
+                          onClick={() => {
+                            setDialog({ kind: 'delete', position });
+                          }}
+                        >
+                          Löschen
+                        </button>
+                      </div>
+                    )}
+                    {busy === position.id && <p aria-busy="true">Wird gespeichert …</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </Fragment>
         );
       })}
       {dialog?.kind === 'form' && (

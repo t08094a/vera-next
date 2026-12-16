@@ -105,7 +105,9 @@ async function renderEdit(
  * @returns the field
  */
 function field(label: string): HTMLElement {
-  return screen.getByLabelText(new RegExp(`^${label}( \\*)?$`));
+  return screen.getByLabelText(
+    new RegExp(`^(\\d[a-c]?[.)] )?${label}( \\(Einzelwert\\))?( \\*)?$`),
+  );
 }
 
 /**
@@ -168,13 +170,13 @@ describe('Erklärung „Optierend“', () => {
     stubServer({});
     const router = createMemoryRouter([{ path: '/', element: <MandateCreatePage /> }]);
     render(<RouterProvider router={router} />);
-    fireEvent.change(field('Erntewert'), { target: { value: '119' } });
+    fireEvent.change(field('Erntewerte'), { target: { value: '119' } });
     await chooseVat('Ja');
     expect(
       screen.getByText(/Alle Summen außer Häuslichem Inventar ohne Umsatzsteuer \(netto\)/),
     ).toBeVisible();
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
-    expect(field('Erntewert')).toHaveValue('119');
+    expect(field('Erntewerte')).toHaveValue('119');
   });
 });
 
@@ -191,9 +193,9 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     await chooseYesWithPreview();
 
     const rows = within(preview()).getAllByRole('row');
-    const deadStock = rows.find((row) => row.textContent.startsWith('Totes Inventar1'));
+    const deadStock = rows.find((row) => row.textContent.startsWith('2a) Totes Inventar1'));
     expect(deadStock).toHaveTextContent('119.000,00 €19 %100.000,00 €');
-    const household = rows.find((row) => row.textContent.startsWith('Häusliches Inventar'));
+    const household = rows.find((row) => row.textContent.startsWith('4. Häusliches Inventar'));
     expect(household).toHaveTextContent('50.000,00 €unverändert (privat)50.000,00 €');
     expect(within(preview()).getByRole('radio', { name: /^19 %/ })).toBeChecked();
     // 224.920,00 € before; 50.000 + 174.920 / 1,19 = 50.000 + 146.991,60 after
@@ -210,7 +212,7 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     await userEvent.click(within(preview()).getByRole('radio', { name: /^7 %/ }));
     const harvest = within(preview())
       .getAllByRole('row')
-      .find((row) => row.textContent.startsWith('Erntewert'));
+      .find((row) => row.textContent.startsWith('1. Erntewerte'));
     expect(harvest).toHaveTextContent('10.700,00 €7 %10.000,00 €');
   });
 

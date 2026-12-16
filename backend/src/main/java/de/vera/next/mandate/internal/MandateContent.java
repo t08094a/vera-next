@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -328,6 +329,13 @@ public record MandateContent(
             "precautionaryCover",
             "fireBrigadeCosts",
             "clearanceAndSalvageCosts");
+
+    /**
+     * Field names of the sums that are single values: only a manually entered amount, no positions
+     * (spec 012 FR-005).
+     */
+    public static final Set<String> SINGLE_VALUES =
+        Set.of("precautionaryCover", "fireBrigadeCosts", "clearanceAndSalvageCosts");
 
     /**
      * Builds the sums from a map by field name.

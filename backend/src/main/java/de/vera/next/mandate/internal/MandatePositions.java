@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal;
 
+import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.validation.PositionValidator;
 import de.vera.next.mandate.internal.web.PositionInput;
 import de.vera.next.shared.ResourceNotAccessibleException;
@@ -55,6 +56,7 @@ public class MandatePositions {
    */
   public MandateView add(String mandateId, long version, PositionInput input) {
     PositionDraft draft = validator.validate(input);
+    requireNoSingleValue(draft.insuredSum());
     return mandates.changeContent(
         mandateId,
         version,
@@ -70,6 +72,8 @@ public class MandatePositions {
 
   /**
    * Changes a position. A change of the kind that removes details needs the confirmation (FR-012).
+   * A position cannot be assigned to a single value (012 FR-005); a position stored under one
+   * before 012 can therefore only be moved to another sum or removed (012 FR-006).
    *
    * @param mandateId the public ID of the mandate
    * @param positionId the ID of the position
@@ -86,6 +90,7 @@ public class MandatePositions {
       PositionInput input,
       boolean detailsRemovalConfirmed) {
     PositionDraft draft = validator.validate(input);
+    requireNoSingleValue(draft.insuredSum());
     return mandates.changeContent(
         mandateId,
         version,
@@ -149,6 +154,9 @@ public class MandatePositions {
             (content, document, now) -> {
               List<Position> positions = new ArrayList<>(content.positions());
               int index = indexOf(positions, positionId);
+              if (photoId != null) {
+                requireNoSingleValue(positions.get(index).insuredSum());
+              }
               replaced.value = positions.get(index).photoId();
               positions.set(index, positions.get(index).withPhoto(photoId));
               return content.withPositions(positions);
@@ -183,6 +191,18 @@ public class MandatePositions {
       throw new ValidationFailedException(List.of(new FieldError("amount", "SUM_TOO_LARGE")));
     }
     return content.withPositions(positions);
+  }
+
+  /**
+   * Rejects a position under a sum that is a single value (012 FR-005).
+   *
+   * @param insuredSum the field name of the sum
+   * @throws ValidationFailedException field {@code insuredSum} with {@code SINGLE_VALUE}
+   */
+  static void requireNoSingleValue(String insuredSum) {
+    if (InsuredSums.SINGLE_VALUES.contains(insuredSum)) {
+      throw new ValidationFailedException(List.of(new FieldError("insuredSum", "SINGLE_VALUE")));
+    }
   }
 
   /**

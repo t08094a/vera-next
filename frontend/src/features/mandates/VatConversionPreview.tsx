@@ -8,10 +8,11 @@
  * so the browser's print dialog can print it or save it as PDF. The sheet carries only mandate
  * number, name of the policyholder and the sums (FR-009); React writes all values as text.
  */
+import { Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
-import { SUM_LABELS } from './mandateFormValues';
+import { DEAD_STOCK_FIELDS, DEAD_STOCK_GROUP, isDeadStock, sumLabel } from './sumGroups';
 import { formatRate, sumOf, type ConvertedSum, type VatRate } from './vatConversion';
 
 /** Properties of the preview. */
@@ -153,6 +154,7 @@ function amountText(amount: string | undefined): string {
  * @returns the table
  */
 function ConversionTable(props: { readonly rows: readonly ConvertedSum[] }): React.JSX.Element {
+  const deadStock = props.rows.filter((row) => isDeadStock(row.field));
   return (
     <table className="vat-table">
       <thead>
@@ -165,12 +167,22 @@ function ConversionTable(props: { readonly rows: readonly ConvertedSum[] }): Rea
       </thead>
       <tbody>
         {props.rows.map((row) => (
-          <tr key={row.field}>
-            <th scope="row">{SUM_LABELS[row.field]}</th>
-            <td>{amountText(row.before)}</td>
-            <td>{row.rate === null ? 'unverändert (privat)' : formatRate(row.rate)}</td>
-            <td>{amountText(row.after)}</td>
-          </tr>
+          <Fragment key={row.field}>
+            {row.field === DEAD_STOCK_FIELDS[0] && (
+              <tr className="subtotal">
+                <th scope="row">{DEAD_STOCK_GROUP} (Zwischensumme)</th>
+                <td>{amountText(sumOf(deadStock.map((part) => part.before)))}</td>
+                <td />
+                <td>{amountText(sumOf(deadStock.map((part) => part.after)))}</td>
+              </tr>
+            )}
+            <tr>
+              <th scope="row">{sumLabel(row.field)}</th>
+              <td>{amountText(row.before)}</td>
+              <td>{row.rate === null ? 'unverändert (privat)' : formatRate(row.rate)}</td>
+              <td>{amountText(row.after)}</td>
+            </tr>
+          </Fragment>
         ))}
       </tbody>
       <tfoot>
