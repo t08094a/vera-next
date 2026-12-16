@@ -166,6 +166,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       # Anonymous pulls from Docker Hub share the limit of the runner's IP and were refused
       # (PR #40, toomanyrequests). With the secrets set, pulls count for the account instead;
       # docker run, docker compose, image builds and Testcontainers read the stored login.
@@ -180,8 +182,6 @@ jobs:
           else
             echo "No Docker Hub secrets; pulling anonymously."
           fi
-        with:
-          fetch-depth: 0
       - name: Semgrep (SAST)
         run: >-
           docker run --rm -v "$PWD:/src" -w /src
