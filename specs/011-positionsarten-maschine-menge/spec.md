@@ -26,8 +26,8 @@ Jochen: „ok“.
 
 - Q: Welche Arten als Nächstes? → A (Jochen): „ok“ zum Vorschlag „Maschine“ und „Menge mit
   Einheit“.
-- Q: Ist „Menge mit Einheit“ eine eigene Art oder ein Zusatz? → offen (Entscheidungskarte im
-  Projekt). Diese Fassung folgt der Empfehlung: Zusatz bei „Allgemein“ und „Maschine“ (FR-020).
+- Q: Ist „Menge mit Einheit“ eine eigene Art oder ein Zusatz? → A (Jochen): Zusatz bei
+  „Allgemein“ und „Maschine“ (FR-020).
 
 ## User Scenarios & Testing *(mandatory)*
 
