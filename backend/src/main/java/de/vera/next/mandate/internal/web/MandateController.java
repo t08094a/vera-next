@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -114,7 +115,8 @@ class MandateController {
   @PutMapping(path = "/{mandateId}", consumes = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse update(
       @PathVariable String mandateId, @Valid @RequestBody UpdateMandateRequest body) {
-    return MandateResponse.of(service.update(mandateId, body.version(), body.content()), banks);
+    return MandateResponse.of(
+        service.update(mandateId, body.version(), body.content(), body.positionsVatRate()), banks);
   }
 
   /**
@@ -235,6 +237,11 @@ class MandateController {
    *
    * @param version the version the change is based on (FR-026)
    * @param content the content
+   * @param positionsVatRate the rate the positions are converted with when the mandate becomes
+   *     VAT-deductible (spec 010 FR-030); missing keeps the amounts
    */
-  record UpdateMandateRequest(@NotNull @Min(0) Long version, @NotNull MandateInput content) {}
+  record UpdateMandateRequest(
+      @NotNull @Min(0) Long version,
+      @NotNull MandateInput content,
+      @Nullable String positionsVatRate) {}
 }

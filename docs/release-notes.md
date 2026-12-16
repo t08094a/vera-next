@@ -13,7 +13,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   update, **remove** auf `mandate_photos`, mit createCollection, createIndex, listIndexes. Ohne
   diese Rechte startet die neue Version nicht. Die Löschrolle braucht find und remove auf
   `mandate_photos` (deploy/mongodb/retention-role.js).
-- OpenAPI 1.12.0 mit sechs neuen Endpunkten unter `/api/mandates/{id}/positions`.
+- OpenAPI 1.13.0: sechs neue Endpunkte unter `/api/mandates/{id}/positions`; die
+  Mandatsänderung nimmt optional `positionsVatRate` an.
 - Anfragen bis 10 MB nur für `PUT …/positions/{positionId}/photo`; ein vorgeschalteter Proxy
   muss diese Größe für den Pfad durchlassen.
 
@@ -25,8 +26,9 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Art „Kfz“ mit amtlichem Kennzeichen, Fahrzeug-Identnummer, Hersteller, Typ, Fahrzeugart und
   Erstzulassung; Kennzeichen oder Identnummer ist Pflicht.
 - Hat eine Versicherungssumme Positionen, ergibt sie sich aus Betrag × Anzahl und ist im
-  Formular „Bearbeiten“ nur lesbar. Bei der Umrechnung auf optierend (008) bleiben solche Summen
-  unverändert; ihre Positionen werden einzeln angepasst.
+  Formular „Bearbeiten“ nur lesbar. Bei der Umrechnung auf optierend (008) werden mit der
+  Übernahme auch die Beträge der Positionen auf netto umgerechnet, außer bei Häuslichem
+  Inventar.
 - Fotos werden im Browser verkleinert; angenommen werden JPEG und PNG (iPhone liefert JPEG).
 - Der Export enthält die Positionen ohne Fotos und ohne Bemerkung intern.
 

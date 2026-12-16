@@ -41,8 +41,8 @@ Sonderarten kommen später hinzu.
   Löschrolle `find`, `remove` (docs/operations/atlas-rolle-veraapp.md). Ohne die Rechte startet
   die neue Version nicht, weil sie den Index anlegt.
 - Schlüsselwechsel (001 R20) verschlüsselt die Fotos eines Mandats mit um.
-- Die Umrechnung „auf optierend wechseln“ (008) rechnet Summen mit Positionen noch nicht um; das
-  Formular zeigt sie unverändert mit Hinweis. Die Umrechnung der Positionsbeträge (FR-030,
-  T022/T023) folgt in einem eigenen Schritt.
+- Die Umrechnung „auf optierend wechseln“ (008) rechnet nach Zustimmung der Vertrauensperson
+  auch die Positionsbeträge um (außer Häuslichem Inventar), in derselben Speicherung über
+  `positionsVatRate` (FR-030, R7, Jochen 2026-12-16).
 - Der Export (005) enthält die Positionen im Feld `positionen`, ohne Fotos und ohne Bemerkung
   intern; Positionsänderungen erscheinen nicht im `verlauf` des Exports.

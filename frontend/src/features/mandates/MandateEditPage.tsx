@@ -92,13 +92,19 @@ export function MandateEditPage(): React.JSX.Element {
    *
    * @param mandate the mandate the change is based on
    * @param content the changed content
+   * @param positionsVatRate the rate the positions are converted with (010 FR-030)
    */
-  async function save(mandate: Mandate, content: MandateInput): Promise<void> {
+  async function save(
+    mandate: Mandate,
+    content: MandateInput,
+    positionsVatRate?: string,
+  ): Promise<void> {
     setMessage(undefined);
     try {
       await apiRequest<Mandate>('PUT', `/api/mandates/${encodeURIComponent(mandate.id)}`, {
         version: mandate.version,
         content,
+        ...(positionsVatRate === undefined ? {} : { positionsVatRate }),
       });
       void navigate(`/mandate/${mandate.id}`);
     } catch (error: unknown) {
@@ -159,11 +165,12 @@ export function MandateEditPage(): React.JSX.Element {
         documentsHandoverEditable={mandate.documentsHandoverEditable === true}
         submitLabel="Änderungen speichern"
         serverErrors={fieldErrors}
-        onSubmit={(content) => save(mandate, content)}
+        onSubmit={(content, positionsVatRate) => save(mandate, content, positionsVatRate)}
         stored={{
           mandateNumber: mandate.mandateNumber,
           policyholderName: mandate.content.policyholder.name,
           computedSums: computedSums(mandate),
+          positions: mandate.positions ?? [],
         }}
       />
       <Link to={`/mandate/${mandate.id}`}>Abbrechen</Link>

@@ -42,7 +42,7 @@ class ModuleStructureTest {
           Map.entry("protection", Set.of("shared")),
           Map.entry("audit", Set.of("shared", "protection")),
           Map.entry("identity", Set.of("shared", "audit")),
-          Map.entry("mandate", Set.of("shared", "protection", "audit", "banking")),
+          Map.entry("mandate", Set.of("shared", "protection", "audit", "banking", "organisation")),
           Map.entry("banking", Set.of("shared", "audit")),
           Map.entry("web", Set.of("shared", "audit")),
           Map.entry("maintenance", Set.of("shared", "identity", "mandate", "audit")),

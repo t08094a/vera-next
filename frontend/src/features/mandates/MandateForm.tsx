@@ -26,7 +26,7 @@ import { fieldMessage, ibanMessage } from './fieldMessages';
 import { BankInfo } from '../../shared/banking/BankInfo';
 import { lookupBank } from '../../shared/banking/bankDirectoryApi';
 import { useBankDirectory } from '../../shared/banking/useBankDirectory';
-import { convertSums, type VatRate } from './vatConversion';
+import { convertSums, type PositionAmount, type VatRate } from './vatConversion';
 import { getVatRates } from './vatRatesApi';
 import { VatConversionPreview } from './VatConversionPreview';
 import { VatExplanation } from './VatExplanation';
@@ -55,8 +55,10 @@ export interface MandateFormProps {
    * Sends the input; the form is locked until the promise settles.
    *
    * @param input the converted input
+   * @param positionsVatRate the rate the positions are converted with, if the user applied the
+   *   conversion to optierend and the mandate has positions (010 FR-030)
    */
-  readonly onSubmit: (input: MandateInput) => Promise<void>;
+  readonly onSubmit: (input: MandateInput, positionsVatRate?: string) => Promise<void>;
   /**
    * The stored mandate when changing it; enables the conversion preview (008 FR-004). Missing
    * on creation.
@@ -72,7 +74,12 @@ export interface StoredMandate {
   readonly today?: Date;
   /** Sums computed from positions (010 FR-005); they are shown but not typed. */
   readonly computedSums?: ReadonlySet<SumField>;
+  /** The stored positions; their amounts are converted with the sums (010 FR-030). */
+  readonly positions?: readonly PositionAmount[];
 }
+
+/** No positions. */
+const NO_POSITIONS: readonly PositionAmount[] = [];
 
 /** No sum computed from positions. */
 const NO_COMPUTED_SUMS: ReadonlySet<SumField> = new Set<SumField>();
@@ -183,11 +190,12 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const storedVat = props.initial?.vatDeductible;
   const optierend = values.vatDeductible === 'true';
   const computed = props.stored?.computedSums ?? NO_COMPUTED_SUMS;
+  const positions = props.stored?.positions ?? NO_POSITIONS;
   const conversionOffered = props.stored !== undefined && storedVat !== 'true' && optierend;
   const optionRevoked = props.stored !== undefined && storedVat === 'true' && !optierend;
   const conversionRows =
     conversionOffered && vatRate !== undefined
-      ? convertSums(sumsBeforeConversion ?? values.sums, vatRate, computed)
+      ? convertSums(sumsBeforeConversion ?? values.sums, vatRate, positions)
       : [];
 
   useEffect(() => {
@@ -223,7 +231,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   function applyConversion(rate: string): void {
     const base = sumsBeforeConversion ?? values.sums;
     const converted = { ...base };
-    for (const row of convertSums(base, rate, computed)) {
+    for (const row of convertSums(base, rate, positions)) {
       if (row.after !== undefined) {
         converted[row.field] = formatAmount(row.after);
       }
@@ -315,7 +323,9 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
     setLocalErrors([]);
     setSending(true);
     try {
-      await props.onSubmit(conversion.input);
+      const convertsPositions =
+        conversionOffered && sumsBeforeConversion !== undefined && computed.size > 0;
+      await props.onSubmit(conversion.input, convertsPositions ? vatRate : undefined);
     } finally {
       setSending(false);
     }
@@ -586,7 +596,8 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         {computed.size > 0 && (
           <p className="hint">
             Summen mit Positionen ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf
-            der Mandatsseite über die Positionen geändert, auch bei einer Umrechnung auf netto.
+            der Mandatsseite über die Positionen geändert. Bei der Übernahme der Umrechnung auf
+            netto werden die Beträge der Positionen mit umgerechnet (außer Häuslichem Inventar).
           </p>
         )}
         {SUM_FIELDS.map((field) => (

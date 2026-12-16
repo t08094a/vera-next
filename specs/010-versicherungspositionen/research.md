@@ -75,11 +75,17 @@ mit 422 an diesem Feld; die Oberfläche sendet sie gar nicht erst als eigene Ein
 
 ## R7 Umrechnung bei „optierend“ (008)
 
-**Entscheidung**: Ein Endpunkt `POST /api/mandates/{id}/positions/vat-conversion` mit Satz und
-`expectedVersion` rechnet alle Positionsbeträge außer unter Häuslichem Inventar mit derselben
-Ganzzahlrechnung wie 008 (`vatConversion.ts`, auf Java übertragen und mit denselben Fällen
-getestet) um. Die Vorschau im Browser zeigt die Werte vorher; übernommen wird erst mit diesem
-Aufruf. Summen ohne Positionen übernimmt das Formular wie bisher.
+**Entscheidung** (umgesetzt 2026-12-16, Jochen: „Wenn der Anwender zugestimmt hat, werden alle
+Positionen, bei denen eine Umsatzsteuer abgezogen werden darf, automatisch umgerechnet.
+Häusliches Inventar ist davon nie betroffen.“): Kein eigener Endpunkt. Die Mandatsänderung
+(`PUT /api/mandates/{id}`) nimmt optional `positionsVatRate` an. Wird das Mandat damit optierend
+und gilt der Satz heute, rechnet der Server in derselben Speicherung alle Positionsbeträge außer
+unter Häuslichem Inventar je Stück netto (dieselbe Ganzzahlrechnung wie `vatConversion.ts`,
+`PositionVatConversion` mit denselben Fällen getestet); die Summen ergeben sich daraus. Das
+Formular sendet den Satz nur, wenn die Vertrauensperson die Umrechnung übernommen hat; die
+Vorschau zeigt Summen mit Positionen schon so, wie der Server sie rechnet (je Stück gerundet,
+dann × Anzahl). So bleibt der Ablauf von 008 (Vorschau → Übernehmen → Speichern) unverändert
+und alles geschieht in einer Version.
 
 ## R8 Arten erweiterbar
 
