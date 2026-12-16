@@ -49,3 +49,9 @@ auf allen Instanzen gilt.
 **Tests**: `OrganisationIT`, `VatRatesIT`, `VatRateValidationTest`, `OrganisationModuleTest`, `OrganisationInputTest`,
 `ContextWordsTest`; außerdem `AuthorizationMatrixIT`, `DatabaseRoleIT`, `SecurityEventLogIT`,
 `PasswordPolicyTest`, `HttpSurfaceIT`.
+
+## Ergänzung Feature 010
+
+**Veröffentlicht zusätzlich**: `TodayVatRates` (heute gültige Umsatzsteuersätze), genutzt von
+`mandate` zur Prüfung des Satzes, mit dem Positionsbeträge beim Wechsel auf optierend
+umgerechnet werden (010 FR-030).

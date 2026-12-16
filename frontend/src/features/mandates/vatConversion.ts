@@ -77,25 +77,47 @@ function toTenths(rate: string): bigint {
   return BigInt(match[1] ?? '0') * 10n + BigInt(match[2] ?? '0');
 }
 
+/** A position as far as the conversion needs it (010 FR-030). */
+export interface PositionAmount {
+  readonly insuredSum: string;
+  /** Amount per piece in API format. */
+  readonly amount: string;
+  /** Whole number. */
+  readonly quantity: string;
+}
+
 /**
  * Converts the sums of the form.
  *
+ * A sum with positions (010 FR-030) is the total of its positions, each converted per piece and
+ * multiplied by its quantity, exactly as the server converts them when the change is saved.
+ *
  * @param sums the sums as typed in the form (German format)
  * @param chosenRate the chosen VAT rate as the API carries it
- * @param computed sums computed from positions (010 FR-030); they stay as they are, because their
- *   positions carry the amounts
+ * @param positions the stored positions; sums that have some are computed from them
  * @returns one row per sum in contract order
  */
 export function convertSums(
   sums: Readonly<Record<SumField, string>>,
   chosenRate: string,
-  computed: ReadonlySet<SumField> = new Set<SumField>(),
+  positions: readonly PositionAmount[] = [],
 ): readonly ConvertedSum[] {
   return SUM_FIELDS.map((field) => {
     const parsed = parseAmount(sums[field]);
-    const rate = NEVER_CONVERTED.has(field) || computed.has(field) ? null : chosenRate;
+    const rate = NEVER_CONVERTED.has(field) ? null : chosenRate;
+    const own = positions.filter((position) => position.insuredSum === field);
     if (!parsed.ok) {
       return { field, before: undefined, rate, after: undefined };
+    }
+    if (own.length > 0 && rate !== null) {
+      return {
+        field,
+        before: parsed.value,
+        rate,
+        after: sumOf(
+          own.map((position) => timesQuantity(netAmount(position.amount, rate), position.quantity)),
+        ),
+      };
     }
     return {
       field,
@@ -104,6 +126,21 @@ export function convertSums(
       after: rate === null ? parsed.value : netAmount(parsed.value, rate),
     };
   });
+}
+
+/**
+ * Multiplies an amount by a quantity exactly.
+ *
+ * @param amount amount in API format
+ * @param quantity whole number
+ * @returns the product in API format
+ * @throws {RangeError} if the amount is not in API format or the quantity no whole number
+ */
+export function timesQuantity(amount: string, quantity: string): string {
+  if (!/^\d+$/.test(quantity)) {
+    throw new RangeError('Not a quantity');
+  }
+  return fromCents(toCents(amount) * BigInt(quantity));
 }
 
 /**

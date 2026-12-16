@@ -243,6 +243,39 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     expect(sent.content.insuredSums.householdContents).toBe('50000.00');
   });
 
+  it('rechnet bei Übernahme auch die Positionen um und sendet den Satz (010 FR-030)', async () => {
+    const stored: Mandate = {
+      ...farm(null),
+      positions: [
+        {
+          id: 'p'.repeat(22),
+          kind: 'GENERAL',
+          insuredSum: 'deadStock',
+          title: 'Mähwerk',
+          amount: '59500.00',
+          quantity: '2',
+          value: '119000.00',
+          hasPhoto: false,
+        },
+      ],
+    };
+    const requests = await renderEdit(stored);
+    expect(field('Totes Inventar')).toHaveAttribute('readonly');
+    await chooseYesWithPreview();
+    await userEvent.click(screen.getByRole('button', { name: 'Umgerechnete Beträge übernehmen' }));
+    expect(field('Totes Inventar')).toHaveValue('100.000,00');
+    await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
+    await waitFor(() => {
+      expect(requests.some((r) => r.call === `PUT ${PATH}`)).toBe(true);
+    });
+    const sent = requests.find((r) => r.call === `PUT ${PATH}`)?.body as {
+      positionsVatRate?: string;
+      content: { insuredSums: Record<string, string> };
+    };
+    expect(sent.positionsVatRate).toBe('19');
+    expect(sent.content.insuredSums.deadStock).toBe('100000.00');
+  });
+
   it('speichert ohne Übernahme die Beträge des Formulars', async () => {
     const requests = await renderEdit(farm(null));
     await chooseYesWithPreview();
@@ -251,9 +284,11 @@ describe('Vorschau beim Wechsel auf optierend', () => {
       expect(requests.some((r) => r.call === `PUT ${PATH}`)).toBe(true);
     });
     const sent = requests.find((r) => r.call === `PUT ${PATH}`)?.body as {
+      positionsVatRate?: string;
       content: { insuredSums: Record<string, string> };
     };
     expect(sent.content.insuredSums.deadStock).toBe('119000.00');
+    expect(sent.positionsVatRate).toBeUndefined();
   });
 
   it('lässt nach Zurückstellen die Rücknahme der Übernahme zu', async () => {

@@ -507,4 +507,85 @@ class MandatePositionsIT extends MandateIntegrationTest {
     assertThat(count("mandate_photos", new Document("_id", "orphan-old"))).isZero();
     assertThat(count("mandate_photos", new Document("_id", "orphan-gone"))).isZero();
   }
+
+  /**
+   * Sends {@code updateMandate} with the valid test data, VAT-deductible and the given sums.
+   *
+   * @param person the trusted person
+   * @param id the mandate
+   * @param version the version
+   * @param deadStock Totes Inventar
+   * @param household Häusliches Inventar
+   * @param rate the rate for the positions, or {@code null}
+   * @return the response
+   * @throws Exception if the request fails
+   */
+  private static MvcResult becomeDeductible(
+      TrustedPerson person,
+      String id,
+      long version,
+      String deadStock,
+      String household,
+      @org.jspecify.annotations.Nullable String rate)
+      throws Exception {
+    MandateInput v = MandateTestData.valid();
+    MandateInput deductible =
+        new MandateInput(
+            v.policyholder(),
+            v.address(),
+            v.directDebit(),
+            v.bankAccount(),
+            v.validFrom(),
+            v.memberSince(),
+            v.documentsHandedOverOn(),
+            v.publicNote(),
+            v.internalNote(),
+            true,
+            MandateTestData.sums(
+                "1000.50", deadStock, "0", "0.10", "0.20", household, "0", "0", "99.20"));
+    ObjectNode body = JSON.createObjectNode();
+    body.put("version", version);
+    body.set("content", JSON.valueToTree(deductible));
+    if (rate != null) {
+      body.put("positionsVatRate", rate);
+    }
+    return person
+        .browser()
+        .send(
+            put("/api/mandates/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(body)));
+  }
+
+  /** Becoming VAT-deductible with the conversion accepted converts the positions (FR-030). */
+  @Test
+  @DisplayName("Umstellung auf optierend rechnet Positionen um, Häusliches Inventar nie")
+  void vatConversionOfPositions() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    add(a, id, 0, general("Mähwerk", "119.00", "2"));
+    PositionInput household =
+        new PositionInput(
+            "GENERAL", "householdContents", "Küche", "119.00", "1", null, null, null, null, null);
+    add(a, id, 1, household);
+
+    MvcResult notToday = becomeDeductible(a, id, 2, "200.00", "119.00", "18");
+    assertThat(notToday.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(notToday)).contains("positionsVatRate").contains("FORMAT");
+    MvcResult unconverted = becomeDeductible(a, id, 2, "200.00", "119.00", null);
+    assertThat(unconverted.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(unconverted)).contains("COMPUTED_FROM_POSITIONS");
+
+    MvcResult converted = becomeDeductible(a, id, 2, "200.00", "119.00", "19");
+    assertThat(converted.getResponse().getStatus()).isEqualTo(200);
+    String json = body(converted);
+    assertThat(text(converted, "$.content.insuredSums.deadStock")).isEqualTo("200.00");
+    assertThat(text(converted, "$.content.insuredSums.householdContents")).isEqualTo("119.00");
+    List<String> amounts = JsonPath.read(json, "$.positions[*].amount");
+    assertThat(amounts).containsExactlyInAnyOrder("100.00", "119.00");
+
+    MvcResult again = becomeDeductible(a, id, 3, "200.00", "119.00", "19");
+    assertThat(again.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(again)).contains("positionsVatRate").contains("NOT_ALLOWED");
+  }
 }
