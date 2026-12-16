@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.13.0
+  version: 1.14.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -2617,9 +2617,9 @@ components:
     PositionInput:
       type: object
       additionalProperties: false
-      description: Eingabe einer Position (010 FR-002, FR-011); Fehlerpfade relativ zur Position, z. B. title oder vehicle.vin
+      description: Eingabe einer Position (010 FR-002, FR-011; 011 FR-002, FR-020); Fehlerpfade relativ zur Position, z. B. title, vehicle.vin oder measure.unit
       properties:
-        kind: { type: [string, "null"], enum: [GENERAL, VEHICLE, null] }
+        kind: { type: [string, "null"], enum: [GENERAL, VEHICLE, MACHINE, null] }
         insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts, null] }
         title: { type: [string, "null"], maxLength: 200 }
         amount: { type: [string, "null"], description: Betrag je Stück wie Amount }
@@ -2631,6 +2631,14 @@ components:
         vehicle:
           oneOf:
             - { $ref: "#/components/schemas/VehicleInput" }
+            - { type: "null" }
+        machine:
+          oneOf:
+            - { $ref: "#/components/schemas/MachineInput" }
+            - { type: "null" }
+        measure:
+          oneOf:
+            - { $ref: "#/components/schemas/MeasureInput" }
             - { type: "null" }
 
     VehicleInput:
@@ -2645,13 +2653,33 @@ components:
         firstRegistration: { type: [string, "null"], format: date }
         vin: { type: [string, "null"], maxLength: 17 }
 
+    MachineInput:
+      type: object
+      additionalProperties: false
+      description: Maschinenangaben, nur bei kind MACHINE (011 FR-002); Fabrikat ist Pflicht
+      properties:
+        manufacturer: { type: [string, "null"], maxLength: 100 }
+        model: { type: [string, "null"], maxLength: 100 }
+        serialNumber: { type: [string, "null"], maxLength: 30, description: "Fahrgestell- oder Seriennummer; Buchstaben, Ziffern, - / . und Leerzeichen; gespeichert in Großbuchstaben" }
+        yearOfManufacture: { type: [string, "null"], description: "Baujahr, ganze Zahl von 1900 bis zum laufenden Jahr" }
+        variant: { type: [string, "null"], maxLength: 200, description: Ausführung }
+        machineType: { type: [string, "null"], enum: [SOIL_AND_CROP_CARE, HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER, null] }
+
+    MeasureInput:
+      type: object
+      additionalProperties: false
+      description: "Menge mit Einheit, nur bei kind GENERAL und MACHINE (011 FR-020 bis FR-023); beide oder keines. Ändert weder Betrag noch Summe."
+      properties:
+        value: { type: [string, "null"], description: "Größer 0, höchstens 999999999, höchstens drei Nachkommastellen; Antwort ohne nachgestellte Nullen" }
+        unit: { type: [string, "null"], enum: [TONNE, QUINTAL, KILOGRAM, CUBIC_METRE, LITRE, SQUARE_METRE, METRE, KILOWATT, null] }
+
     Position:
       type: object
       additionalProperties: false
       required: [id, kind, insuredSum, title, amount, quantity, value, hasPhoto]
       properties:
         id: { $ref: "#/components/schemas/RandomId" }
-        kind: { type: string, enum: [GENERAL, VEHICLE] }
+        kind: { type: string, enum: [GENERAL, VEHICLE, MACHINE] }
         insuredSum: { type: string }
         title: { type: string }
         amount: { $ref: "#/components/schemas/TotalAmount" }
@@ -2665,6 +2693,14 @@ components:
         vehicle:
           oneOf:
             - { $ref: "#/components/schemas/VehicleInput" }
+            - { type: "null" }
+        machine:
+          oneOf:
+            - { $ref: "#/components/schemas/MachineInput" }
+            - { type: "null" }
+        measure:
+          oneOf:
+            - { $ref: "#/components/schemas/MeasureInput" }
             - { type: "null" }
 
     Bank:

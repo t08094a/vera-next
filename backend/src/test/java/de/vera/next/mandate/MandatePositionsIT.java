@@ -9,6 +9,8 @@ import com.jayway.jsonpath.JsonPath;
 import de.vera.next.mandate.internal.OrphanPhotoCleanup;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.PositionInput;
+import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
+import de.vera.next.mandate.internal.web.PositionInput.MeasureInput;
 import de.vera.next.mandate.internal.web.PositionInput.VehicleInput;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -53,6 +55,8 @@ class MandatePositionsIT extends MandateIntegrationTest {
         "Beschreibung",
         "intern",
         "extern",
+        null,
+        null,
         null);
   }
 
@@ -72,7 +76,9 @@ class MandatePositionsIT extends MandateIntegrationTest {
         null,
         null,
         null,
-        new VehicleInput("a-bc 123", "Fendt", "Vario", "TRACTOR", "2019-04-01", null));
+        new VehicleInput("a-bc 123", "Fendt", "Vario", "TRACTOR", "2019-04-01", null),
+        null,
+        null);
   }
 
   /**
@@ -318,6 +324,48 @@ class MandatePositionsIT extends MandateIntegrationTest {
     assertThat((List<?>) JsonPath.read(body(removed), "$.positions")).isEmpty();
     // The sum keeps its last value and can be entered again.
     assertThat(text(removed, "$.content.insuredSums.deadStock")).isEqualTo("45000.00");
+  }
+
+  /**
+   * Maschine mit Menge wird gespeichert und angezeigt; Wechsel zu Kfz entfernt Maschinenangaben und
+   * Menge nur mit Bestätigung (011 FR-030).
+   */
+  @Test
+  @DisplayName("Maschine mit Menge; Wechsel zu Kfz nur mit Bestätigung")
+  void machineWithMeasure() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    PositionInput barrel =
+        new PositionInput(
+            "MACHINE",
+            "deadStock",
+            "Güllefass",
+            "12000",
+            "1",
+            null,
+            null,
+            null,
+            null,
+            null,
+            new MachineInput("Kotte", "PT 18.500", "k-123", "2015", null, "LOADING_AND_TRANSPORT"),
+            new MeasureInput("18.500", "CUBIC_METRE"));
+    MvcResult added = add(a, id, 0, barrel);
+    String positionId = text(added, "$.positions[0].id");
+    assertThat(text(added, "$.positions[0].kind")).isEqualTo("MACHINE");
+    assertThat(text(added, "$.positions[0].machine.manufacturer")).isEqualTo("Kotte");
+    assertThat(text(added, "$.positions[0].machine.serialNumber")).isEqualTo("K-123");
+    assertThat(text(added, "$.positions[0].machine.yearOfManufacture")).isEqualTo("2015");
+    assertThat(text(added, "$.positions[0].measure.value")).isEqualTo("18.5");
+    assertThat(text(added, "$.positions[0].measure.unit")).isEqualTo("CUBIC_METRE");
+    assertThat(text(added, "$.content.insuredSums.deadStock")).isEqualTo("12000.00");
+
+    MvcResult unconfirmed = change(a, id, positionId, 1, tractor(), false);
+    assertThat(unconfirmed.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(unconfirmed)).contains("CONFIRMATION_REQUIRED");
+    MvcResult confirmed = change(a, id, positionId, 1, tractor(), true);
+    assertThat(confirmed.getResponse().getStatus()).isEqualTo(200);
+    assertThat(text(confirmed, "$.positions[0].kind")).isEqualTo("VEHICLE");
+    assertThat(body(confirmed)).doesNotContain("Kotte");
   }
 
   /** Veraltete Version, ungültige Eingabe und Summe über dem Höchstbetrag. */
@@ -566,7 +614,18 @@ class MandatePositionsIT extends MandateIntegrationTest {
     add(a, id, 0, general("Mähwerk", "119.00", "2"));
     PositionInput household =
         new PositionInput(
-            "GENERAL", "householdContents", "Küche", "119.00", "1", null, null, null, null, null);
+            "GENERAL",
+            "householdContents",
+            "Küche",
+            "119.00",
+            "1",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
     add(a, id, 1, household);
 
     MvcResult notToday = becomeDeductible(a, id, 2, "200.00", "119.00", "18");

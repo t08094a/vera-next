@@ -10,8 +10,9 @@ import org.jspecify.annotations.Nullable;
  * encrypted content.
  *
  * <p>Texts are trimmed and non-empty; optional values are {@code null} when missing. The vehicle
- * details are present exactly for kind {@link PositionKind#VEHICLE}. {@link #toString()} names no
- * values.
+ * details are present exactly for kind {@link PositionKind#VEHICLE}, the machine details exactly
+ * for {@link PositionKind#MACHINE}; a measure only for {@code GENERAL} and {@code MACHINE} (spec
+ * 011). {@link #toString()} names no values.
  *
  * @param id the ID, 22 characters Base64url
  * @param kind the kind
@@ -25,6 +26,8 @@ import org.jspecify.annotations.Nullable;
  * @param publicNote the remark for the policyholder, optional
  * @param photoId the ID of the photo, if one is attached
  * @param vehicle the vehicle details, exactly for kind {@code VEHICLE}
+ * @param machine the machine details, exactly for kind {@code MACHINE}
+ * @param measure the measure with unit, optional, not for kind {@code VEHICLE}
  * @param createdAt time of creation, for the order on equal sort keys
  */
 public record Position(
@@ -40,16 +43,25 @@ public record Position(
     @Nullable String publicNote,
     @Nullable String photoId,
     @Nullable VehicleDetails vehicle,
+    @Nullable MachineDetails machine,
+    @Nullable Measure measure,
     Instant createdAt) {
 
   /**
    * Checks the kind rule and normalizes the amount.
    *
-   * @throws IllegalArgumentException if kind and details do not match or the quantity is below 1
+   * @throws IllegalArgumentException if kind and details or measure do not match or the quantity is
+   *     below 1
    */
   public Position {
     if ((kind == PositionKind.VEHICLE) != (vehicle != null)) {
       throw new IllegalArgumentException("Vehicle details exactly for kind VEHICLE");
+    }
+    if ((kind == PositionKind.MACHINE) != (machine != null)) {
+      throw new IllegalArgumentException("Machine details exactly for kind MACHINE");
+    }
+    if (kind == PositionKind.VEHICLE && measure != null) {
+      throw new IllegalArgumentException("No measure for kind VEHICLE");
     }
     if (quantity < 1) {
       throw new IllegalArgumentException("Quantity at least 1");
@@ -86,6 +98,8 @@ public record Position(
         publicNote,
         newPhotoId,
         vehicle,
+        machine,
+        measure,
         createdAt);
   }
 
@@ -109,6 +123,8 @@ public record Position(
         publicNote,
         photoId,
         vehicle,
+        machine,
+        measure,
         createdAt);
   }
 
@@ -142,6 +158,12 @@ public record Position(
     }
     if (vehicle != null) {
       vehicle.putValues(values, prefix + "vehicle.");
+    }
+    if (machine != null) {
+      machine.putValues(values, prefix + "machine.");
+    }
+    if (measure != null) {
+      measure.putValues(values, prefix + "measure.");
     }
   }
 

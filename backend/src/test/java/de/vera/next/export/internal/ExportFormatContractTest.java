@@ -135,7 +135,8 @@ class ExportFormatContractTest {
 
   /**
    * Positions are exported without photo and internal note; the export for the tax authority holds
-   * only the fields with retention duty (010 FR-031, FR-032).
+   * only the fields with retention duty (010 FR-031, FR-032); machines and measures as in 011
+   * FR-033.
    *
    * @throws IOException if writing fails
    */
@@ -144,7 +145,8 @@ class ExportFormatContractTest {
   void positions() throws IOException {
     for (ExportKind kind : ExportKind.values()) {
       String data = write(kind).get(ExportWriter.DATA);
-      JsonNode position = JSON.readTree(data).path("mandate").get(0).path("positionen").get(0);
+      JsonNode positions = JSON.readTree(data).path("mandate").get(0).path("positionen");
+      JsonNode position = byKind(positions, "KFZ");
 
       assertThat(position.path("art").asString()).isEqualTo("KFZ");
       assertThat(position.path("versicherungssumme").asString()).isEqualTo("totesInventar");
@@ -154,7 +156,30 @@ class ExportFormatContractTest {
       assertThat(position.path("fahrzeug").path("art").asString()).isEqualTo("ZUGMASCHINE");
       assertThat(position.has("sortierung")).isEqualTo(kind == ExportKind.FULL);
       assertThat(data).doesNotContain("geheim").doesNotContain("BBBBBBBBBBBBBBBBBBBBBB");
+
+      JsonNode machine = byKind(positions, "MASCHINE");
+      assertThat(machine.path("maschine").path("fabrikat").asString()).isEqualTo("Kotte");
+      assertThat(machine.path("maschine").path("baujahr").asInt()).isEqualTo(2015);
+      assertThat(machine.path("maschine").path("art").asString()).isEqualTo("LADE_TRANSPORTGERAET");
+      assertThat(machine.path("menge").path("wert").asString()).isEqualTo("18.5");
+      assertThat(machine.path("menge").path("einheit").asString()).isEqualTo("M3");
     }
+  }
+
+  /**
+   * The position of a kind.
+   *
+   * @param positions the positions of the file
+   * @param kind the kind
+   * @return the first position of that kind
+   */
+  private static JsonNode byKind(JsonNode positions, String kind) {
+    for (JsonNode position : positions) {
+      if (kind.equals(position.path("art").asString())) {
+        return position;
+      }
+    }
+    throw new AssertionError("No position of kind " + kind);
   }
 
   /** An amount with more than two decimals would need rounding and is refused. */
@@ -312,6 +337,17 @@ class ExportFormatContractTest {
     values.put(position + "vehicle.registrationPlate", "AN-XY 123");
     values.put(position + "vehicle.vehicleType", "TRACTOR");
     values.put(position + "vehicle.firstRegistration", "2019-04-01");
+    String machine = "positions.CCCCCCCCCCCCCCCCCCCCCC.";
+    values.put(machine + "kind", "MACHINE");
+    values.put(machine + "insuredSum", "deadStock");
+    values.put(machine + "title", "Güllefass");
+    values.put(machine + "amount", "12000.00");
+    values.put(machine + "quantity", "1");
+    values.put(machine + "machine.manufacturer", "Kotte");
+    values.put(machine + "machine.yearOfManufacture", "2015");
+    values.put(machine + "machine.machineType", "LOADING_AND_TRANSPORT");
+    values.put(machine + "measure.value", "18.5");
+    values.put(machine + "measure.unit", "CUBIC_METRE");
     return values;
   }
 }
