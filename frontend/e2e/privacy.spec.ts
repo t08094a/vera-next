@@ -36,7 +36,8 @@ test('keine Mandatsdaten nach Abmelden und „Zurück“, kein Browser-Speicher,
   await page.goto(`/mandate/${id}`);
   await expect(page.getByText('Datenschutz Testhof').first()).toBeVisible();
   await page.getByRole('button', { name: 'Abmelden' }).click();
-  await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+  await expect(page).toHaveURL(/\/anmelden$/);
+  await expect(page.getByRole('heading', { name: 'Anmelden', exact: true })).toBeVisible();
   await goBackAfterLogout(page);
 
   await expect(page).toHaveURL(/\/anmelden$/);

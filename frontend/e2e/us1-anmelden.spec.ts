@@ -83,7 +83,9 @@ async function logIn(page: Page, username: string): Promise<void> {
  */
 async function logOut(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Abmelden' }).click();
-  await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+  // Exact name: the account page shows the heading "Erneut anmelden" before the logout ends.
+  await expect(page).toHaveURL(/\/anmelden$/);
+  await expect(page.getByRole('heading', { name: 'Anmelden', exact: true })).toBeVisible();
 }
 
 /**
