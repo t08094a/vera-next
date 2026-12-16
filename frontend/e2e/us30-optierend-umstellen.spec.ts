@@ -37,10 +37,10 @@ test('US2: Vorschau mit 19 %, Übernahme, Speichern; keine Anfrage außer dem Sp
 
   const preview = page.getByRole('region', { name: 'Vorschau: Summen ohne Umsatzsteuer' });
   await expect(
-    preview.getByRole('row', { name: /^Totes Inventar 119\.000,00 € 19 % 100\.000,00 €$/ }),
+    preview.getByRole('row', { name: /^2a\) Totes Inventar 119\.000,00 € 19 % 100\.000,00 €$/ }),
   ).toBeVisible();
   await expect(
-    preview.getByRole('row', { name: /^Häusliches Inventar 50\.000,00 € unverändert/ }),
+    preview.getByRole('row', { name: /^4\. Häusliches Inventar 50\.000,00 € unverändert/ }),
   ).toBeVisible();
   await expect(preview.getByRole('radio', { name: /^19 %/ })).toBeChecked();
   await expect(field(page, 'Totes Inventar')).toHaveValue('119.000,00');
