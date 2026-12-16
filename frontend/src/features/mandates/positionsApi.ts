@@ -16,8 +16,77 @@ export type PositionInput = components['schemas']['PositionInput'];
 /** The vehicle details of a position. */
 export type VehicleInput = components['schemas']['VehicleInput'];
 
-/** Kinds of a position (010 FR-010). */
-export type PositionKind = 'GENERAL' | 'VEHICLE';
+/** The machine details of a position. */
+export type MachineInput = components['schemas']['MachineInput'];
+
+/** The measure with unit of a position. */
+export type MeasureInput = components['schemas']['MeasureInput'];
+
+/** Kinds of a position (010 FR-010, 011 FR-001). */
+export type PositionKind = 'GENERAL' | 'VEHICLE' | 'MACHINE';
+
+/** Machine types with their German labels (011 FR-002). */
+export const MACHINE_TYPES: readonly { readonly value: string; readonly label: string }[] = [
+  { value: 'SOIL_AND_CROP_CARE', label: 'Bodenbearbeitung, Saat und Pflege' },
+  { value: 'HARVESTER', label: 'Erntemaschine' },
+  { value: 'LOADING_AND_TRANSPORT', label: 'Lade- und Transportgerät' },
+  { value: 'INDOOR_AND_INSTALLATIONS', label: 'Innenwirtschaft und Anlagen' },
+  { value: 'WORKSHOP', label: 'Werkstatt' },
+  { value: 'OTHER', label: 'Sonstiges' },
+];
+
+/** Units of a measure with their German symbols and names (011 FR-022). */
+export const MEASURE_UNITS: readonly {
+  readonly value: string;
+  readonly symbol: string;
+  readonly label: string;
+}[] = [
+  { value: 'TONNE', symbol: 't', label: 'Tonnen (t)' },
+  { value: 'QUINTAL', symbol: 'dt', label: 'Doppelzentner (dt)' },
+  { value: 'KILOGRAM', symbol: 'kg', label: 'Kilogramm (kg)' },
+  { value: 'CUBIC_METRE', symbol: 'm³', label: 'Kubikmeter (m³)' },
+  { value: 'LITRE', symbol: 'l', label: 'Liter (l)' },
+  { value: 'SQUARE_METRE', symbol: 'm²', label: 'Quadratmeter (m²)' },
+  { value: 'METRE', symbol: 'm', label: 'Meter (m)' },
+  { value: 'KILOWATT', symbol: 'kW', label: 'Kilowatt (kW)' },
+];
+
+/**
+ * A measure in German notation with its unit symbol, e.g. "3.000 l".
+ *
+ * @param measure the measure as the server returns it
+ * @returns the text
+ */
+export function formatMeasure(measure: MeasureInput): string {
+  const number = Number(measure.value ?? '');
+  const text = Number.isFinite(number)
+    ? new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 }).format(number)
+    : (measure.value ?? '');
+  const symbol = MEASURE_UNITS.find((unit) => unit.value === measure.unit)?.symbol ?? '';
+  return `${text} ${symbol}`.trim();
+}
+
+/**
+ * A measure as typed in German notation, for the server: comma is the decimal separator, a point
+ * groups thousands ("3.000" = 3000, "18,5" = 18.5); a single point with up to two or more than
+ * three digits after it is read as decimal point ("18.5").
+ *
+ * @param text the typed text
+ * @returns the measure in API notation, or null if empty
+ */
+export function parseMeasure(text: string): string | null {
+  const compact = text.replace(/\s/g, '');
+  if (compact === '') {
+    return null;
+  }
+  if (compact.includes(',')) {
+    return compact.replace(/\./g, '').replace(',', '.');
+  }
+  if (/^\d{1,3}(\.\d{3})+$/.test(compact)) {
+    return compact.replace(/\./g, '');
+  }
+  return compact;
+}
 
 /** Vehicle types with their German labels (010 FR-011). */
 export const VEHICLE_TYPES: readonly { readonly value: string; readonly label: string }[] = [
@@ -34,6 +103,7 @@ export const VEHICLE_TYPES: readonly { readonly value: string; readonly label: s
 export const KIND_LABELS: Readonly<Record<PositionKind, string>> = {
   GENERAL: 'Allgemein',
   VEHICLE: 'Kfz',
+  MACHINE: 'Maschine',
 };
 
 /**

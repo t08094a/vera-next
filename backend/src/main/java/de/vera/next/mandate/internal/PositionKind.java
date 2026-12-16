@@ -9,5 +9,7 @@ public enum PositionKind {
   /** A position without further details. */
   GENERAL,
   /** A vehicle with its registration details ({@link VehicleDetails}). */
-  VEHICLE
+  VEHICLE,
+  /** A machine with its manufacturer details ({@link MachineDetails}), spec 011. */
+  MACHINE
 }

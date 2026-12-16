@@ -163,6 +163,8 @@ class RetentionFieldsTest {
                     VehicleType.TRACTOR,
                     LocalDate.of(2019, 1, 1),
                     "WDB1234561A123456"),
+                null,
+                null,
                 Instant.EPOCH)));
   }
 }

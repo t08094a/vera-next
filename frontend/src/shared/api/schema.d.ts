@@ -1933,10 +1933,10 @@ export interface components {
             /** @description Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Eine Versicherungssumme mit Positionen ist die Summe von Betrag × Anzahl (FR-005). */
             positions?: components["schemas"]["Position"][];
         };
-        /** @description Eingabe einer Position (010 FR-002, FR-011); Fehlerpfade relativ zur Position, z. B. title oder vehicle.vin */
+        /** @description Eingabe einer Position (010 FR-002, FR-011; 011 FR-002, FR-020); Fehlerpfade relativ zur Position, z. B. title, vehicle.vin oder measure.unit */
         PositionInput: {
             /** @enum {string|null} */
-            kind?: "GENERAL" | "VEHICLE" | null;
+            kind?: "GENERAL" | "VEHICLE" | "MACHINE" | null;
             /** @enum {string|null} */
             insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | "precautionaryCover" | "fireBrigadeCosts" | "clearanceAndSalvageCosts" | null;
             title?: string | null;
@@ -1951,6 +1951,8 @@ export interface components {
             /** @description Für den Versicherungsnehmer bestimmt */
             publicNote?: string | null;
             vehicle?: components["schemas"]["VehicleInput"] | null;
+            machine?: components["schemas"]["MachineInput"] | null;
+            measure?: components["schemas"]["MeasureInput"] | null;
         };
         /** @description Fahrzeugangaben, nur bei kind VEHICLE; Kennzeichen oder FIN ist Pflicht */
         VehicleInput: {
@@ -1963,10 +1965,30 @@ export interface components {
             firstRegistration?: string | null;
             vin?: string | null;
         };
+        /** @description Maschinenangaben, nur bei kind MACHINE (011 FR-002); Fabrikat ist Pflicht */
+        MachineInput: {
+            manufacturer?: string | null;
+            model?: string | null;
+            /** @description Fahrgestell- oder Seriennummer; Buchstaben, Ziffern, - / . und Leerzeichen; gespeichert in Großbuchstaben */
+            serialNumber?: string | null;
+            /** @description Baujahr, ganze Zahl von 1900 bis zum laufenden Jahr */
+            yearOfManufacture?: string | null;
+            /** @description Ausführung */
+            variant?: string | null;
+            /** @enum {string|null} */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER" | null;
+        };
+        /** @description Menge mit Einheit, nur bei kind GENERAL und MACHINE (011 FR-020 bis FR-023); beide oder keines. Ändert weder Betrag noch Summe. */
+        MeasureInput: {
+            /** @description Größer 0, höchstens 999999999, höchstens drei Nachkommastellen; Antwort ohne nachgestellte Nullen */
+            value?: string | null;
+            /** @enum {string|null} */
+            unit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT" | null;
+        };
         Position: {
             id: components["schemas"]["RandomId"];
             /** @enum {string} */
-            kind: "GENERAL" | "VEHICLE";
+            kind: "GENERAL" | "VEHICLE" | "MACHINE";
             insuredSum: string;
             title: string;
             amount: components["schemas"]["TotalAmount"];
@@ -1978,6 +2000,8 @@ export interface components {
             publicNote?: string | null;
             hasPhoto: boolean;
             vehicle?: components["schemas"]["VehicleInput"] | null;
+            machine?: components["schemas"]["MachineInput"] | null;
+            measure?: components["schemas"]["MeasureInput"] | null;
         };
         Bank: {
             name: string;

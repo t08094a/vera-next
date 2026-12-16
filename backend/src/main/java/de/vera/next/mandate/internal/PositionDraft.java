@@ -18,6 +18,8 @@ import org.jspecify.annotations.Nullable;
  * @param internalNote the internal remark, optional
  * @param publicNote the remark for the policyholder, optional
  * @param vehicle the vehicle details, exactly for kind {@code VEHICLE}
+ * @param machine the machine details, exactly for kind {@code MACHINE}
+ * @param measure the measure with unit, optional, not for kind {@code VEHICLE}
  */
 public record PositionDraft(
     PositionKind kind,
@@ -29,7 +31,9 @@ public record PositionDraft(
     @Nullable String description,
     @Nullable String internalNote,
     @Nullable String publicNote,
-    @Nullable VehicleDetails vehicle) {
+    @Nullable VehicleDetails vehicle,
+    @Nullable MachineDetails machine,
+    @Nullable Measure measure) {
 
   /**
    * Builds the stored position.
@@ -53,6 +57,8 @@ public record PositionDraft(
         publicNote,
         photoId,
         vehicle,
+        machine,
+        measure,
         createdAt);
   }
 

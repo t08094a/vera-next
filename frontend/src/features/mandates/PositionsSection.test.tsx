@@ -1,5 +1,6 @@
 /**
- * Tests of the positions on the detail page and of the position dialog (spec 010 T017, T018).
+ * Tests of the positions on the detail page and of the position dialog (spec 010 T017, T018; spec
+ * 011).
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -45,6 +46,38 @@ function tractor(extra: Partial<Position> = {}): Position {
       vin: null,
     },
     ...extra,
+  };
+}
+
+/**
+ * A machine position with a measure.
+ *
+ * @returns the position
+ */
+function machine(): Position {
+  return {
+    id: 'm'.repeat(22),
+    kind: 'MACHINE',
+    insuredSum: 'deadStock',
+    title: 'Güllefass',
+    amount: '12000.00',
+    quantity: '1',
+    value: '12000.00',
+    sortOrder: null,
+    description: null,
+    internalNote: null,
+    publicNote: null,
+    hasPhoto: false,
+    vehicle: null,
+    machine: {
+      manufacturer: 'Kotte',
+      model: 'PT 18.500',
+      serialNumber: 'K-123',
+      yearOfManufacture: '2015',
+      variant: null,
+      machineType: 'LOADING_AND_TRANSPORT',
+    },
+    measure: { value: '18.5', unit: 'CUBIC_METRE' },
   };
 }
 
@@ -176,7 +209,7 @@ describe('PositionsSection', () => {
     await userEvent.selectOptions(screen.getByLabelText(/^Art/), 'GENERAL');
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     expect(
-      screen.getByText('Bitte bestätigen, dass die Fahrzeugangaben entfernt werden.'),
+      screen.getByText(/^Bitte bestätigen, dass Fahrzeugangaben .* entfernt werden\.$/),
     ).toBeVisible();
     expect(requests).toHaveLength(0);
 
@@ -191,6 +224,82 @@ describe('PositionsSection', () => {
       confirmDetailsRemoval: true,
       position: { kind: 'GENERAL', vehicle: null },
     });
+  });
+
+  it('zeigt Maschinenangaben und Menge, mit Hinweis auf doppelte Seriennummer', () => {
+    const barrel = machine();
+    render(
+      <PositionsSection
+        mandate={withPositions([barrel, { ...barrel, id: 'q'.repeat(22), title: 'Zweites Fass' }])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    const article = screen.getByRole('article', { name: 'Güllefass' });
+    expect(within(article).getByText('Maschine', { selector: '.badge' })).toBeTruthy();
+    expect(within(article).getByText('Kotte, PT 18.500, Lade- und Transportgerät')).toBeVisible();
+    expect(within(article).getByText('K-123')).toBeVisible();
+    expect(within(article).getByText('2015')).toBeVisible();
+    expect(within(article).getByText('18,5 m³')).toBeVisible();
+    expect(
+      within(article).getByText('Diese Seriennummer kommt im Mandat mehrfach vor.'),
+    ).toBeVisible();
+  });
+
+  it('legt eine Maschine mit Menge an', async () => {
+    const requests = stubServer({
+      [`POST ${POSITIONS}`]: { status: 200, body: withPositions([machine()], 3) },
+    });
+    render(
+      <PositionsSection mandate={withPositions([])} editable reduced={false} onChanged={vi.fn()} />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+    await userEvent.selectOptions(screen.getByLabelText(/^Art/), 'MACHINE');
+    await userEvent.type(screen.getByLabelText(/^Titel/), 'Güllefass');
+    await userEvent.type(screen.getByLabelText(/^Betrag je Stück/), '12.000,00');
+    await userEvent.type(screen.getByLabelText(/^Fabrikat/), 'Kotte');
+    await userEvent.type(screen.getByLabelText('Baujahr'), '2015');
+    await userEvent.type(screen.getByLabelText('Menge'), '18,5');
+    await userEvent.selectOptions(screen.getByLabelText('Einheit'), 'CUBIC_METRE');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    await waitFor(() => {
+      expect(requests).toHaveLength(1);
+    });
+    expect(requests[0]?.body).toMatchObject({
+      position: {
+        kind: 'MACHINE',
+        amount: '12000.00',
+        vehicle: null,
+        machine: { manufacturer: 'Kotte', yearOfManufacture: '2015', serialNumber: null },
+        measure: { value: '18.5', unit: 'CUBIC_METRE' },
+      },
+    });
+  });
+
+  it('bietet bei Kfz keine Menge an und fragt vor dem Entfernen der Maschinenangaben', async () => {
+    const requests = stubServer({});
+    render(
+      <PositionsSection
+        mandate={withPositions([machine()])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ändern' }));
+    expect(screen.getByLabelText('Menge')).toHaveValue('18,5');
+    await userEvent.selectOptions(screen.getByLabelText(/^Art/), 'VEHICLE');
+    expect(screen.queryByLabelText('Menge')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(
+      screen.getByText(/^Bitte bestätigen, dass Maschinenangaben .* und Menge entfernt werden\.$/),
+    ).toBeVisible();
+    expect(requests).toHaveLength(0);
   });
 
   it('zeigt Fehler des Servers am Feld', async () => {

@@ -3,11 +3,15 @@ package de.vera.next.mandate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.vera.next.mandate.internal.MachineType;
+import de.vera.next.mandate.internal.MeasureUnit;
 import de.vera.next.mandate.internal.PositionDraft;
 import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.VehicleType;
 import de.vera.next.mandate.internal.validation.PositionValidator;
 import de.vera.next.mandate.internal.web.PositionInput;
+import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
+import de.vera.next.mandate.internal.web.PositionInput.MeasureInput;
 import de.vera.next.mandate.internal.web.PositionInput.VehicleInput;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
@@ -20,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Checks of a position (spec 010 FR-002, FR-011; tasks.md T002, T003). */
+/** Checks of a position (spec 010 FR-002, FR-011; spec 011 FR-002, FR-020 to FR-022). */
 class PositionValidationTest {
 
   private final PositionValidator validator =
@@ -35,7 +39,18 @@ class PositionValidationTest {
    */
   static PositionInput general(String amount, @Nullable String quantity) {
     return new PositionInput(
-        "GENERAL", "deadStock", "Mähwerk", amount, quantity, null, null, null, null, null);
+        "GENERAL",
+        "deadStock",
+        "Mähwerk",
+        amount,
+        quantity,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
   }
 
   /**
@@ -46,7 +61,18 @@ class PositionValidationTest {
    */
   static PositionInput vehicle(@Nullable VehicleInput vehicle) {
     return new PositionInput(
-        "VEHICLE", "deadStock", "Traktor", "45000", "1", "1", null, null, null, vehicle);
+        "VEHICLE",
+        "deadStock",
+        "Traktor",
+        "45000",
+        "1",
+        "1",
+        null,
+        null,
+        null,
+        vehicle,
+        null,
+        null);
   }
 
   /**
@@ -80,7 +106,8 @@ class PositionValidationTest {
   @DisplayName("Pflichtfelder, Format und Grenzen werden je Feld abgewiesen")
   void fieldErrors() {
     PositionInput input =
-        new PositionInput(null, "unknownSum", " ", "-1", "0", "10000", null, null, null, null);
+        new PositionInput(
+            null, "unknownSum", " ", "-1", "0", "10000", null, null, null, null, null, null);
     assertThat(errors(input))
         .extracting(FieldError::field, FieldError::code)
         .containsExactlyInAnyOrder(
@@ -107,6 +134,8 @@ class PositionValidationTest {
             "x".repeat(2001),
             null,
             "Zeile 1\nZeile 2",
+            null,
+            null,
             null);
     assertThat(errors(input))
         .extracting(FieldError::field, FieldError::code)
@@ -192,7 +221,138 @@ class PositionValidationTest {
             null,
             null,
             null,
-            new VehicleInput("A-B 1", null, null, null, null, null));
+            new VehicleInput("A-B 1", null, null, null, null, null),
+            null,
+            null);
     assertThat(errors(input)).extracting(FieldError::field).containsExactly("vehicle");
+  }
+
+  /**
+   * A machine position.
+   *
+   * @param machine the details
+   * @param measure the measure
+   * @return the input
+   */
+  static PositionInput machine(@Nullable MachineInput machine, @Nullable MeasureInput measure) {
+    return new PositionInput(
+        "MACHINE",
+        "deadStock",
+        "Mähdrescher",
+        "180000",
+        "1",
+        null,
+        null,
+        null,
+        null,
+        null,
+        machine,
+        measure);
+  }
+
+  /** Maschine mit allen Angaben und Menge; Seriennummer in Großbuchstaben. */
+  @Test
+  @DisplayName("Maschine mit allen Angaben und Menge; Seriennummer in Großbuchstaben")
+  void machinePosition() {
+    PositionDraft draft =
+        validator.validate(
+            machine(
+                new MachineInput(
+                    " Claas ", "Lexion 760", "c1-23/45.a", "2026", "Raupe", "HARVESTER"),
+                new MeasureInput("7.500", "METRE")));
+    assertThat(draft.kind()).isEqualTo(PositionKind.MACHINE);
+    assertThat(draft.machine()).isNotNull();
+    assertThat(draft.machine().manufacturer()).isEqualTo("Claas");
+    assertThat(draft.machine().serialNumber()).isEqualTo("C1-23/45.A");
+    assertThat(draft.machine().yearOfManufacture()).isEqualTo(2026);
+    assertThat(draft.machine().machineType()).isEqualTo(MachineType.HARVESTER);
+    assertThat(draft.measure()).isNotNull();
+    assertThat(draft.measure().value()).isEqualByComparingTo("7.5");
+    assertThat(draft.measure().value().toPlainString()).isEqualTo("7.5");
+    assertThat(draft.measure().unit()).isEqualTo(MeasureUnit.METRE);
+  }
+
+  /** Fabrikat ist Pflicht; Baujahr, Seriennummer und Maschinenart werden geprüft. */
+  @Test
+  @DisplayName("Fabrikat ist Pflicht; Baujahr, Seriennummer und Maschinenart werden geprüft")
+  void machineErrors() {
+    assertThat(errors(machine(null, null)))
+        .extracting(FieldError::field, FieldError::code)
+        .containsExactly(org.assertj.core.groups.Tuple.tuple("machine.manufacturer", "REQUIRED"));
+    PositionInput input = machine(new MachineInput(" ", null, "A#1", "2027", null, "PLOUGH"), null);
+    assertThat(errors(input))
+        .extracting(FieldError::field, FieldError::code)
+        .containsExactlyInAnyOrder(
+            org.assertj.core.groups.Tuple.tuple("machine.manufacturer", "REQUIRED"),
+            org.assertj.core.groups.Tuple.tuple("machine.serialNumber", "INVALID_CHARACTERS"),
+            org.assertj.core.groups.Tuple.tuple("machine.yearOfManufacture", "RANGE"),
+            org.assertj.core.groups.Tuple.tuple("machine.machineType", "FORMAT"));
+    assertThat(errors(machine(new MachineInput("Claas", null, null, "1899", null, null), null)))
+        .extracting(FieldError::code)
+        .containsExactly("RANGE");
+  }
+
+  /** Menge und Einheit nur zusammen, größer 0, höchstens drei Nachkommastellen. */
+  @Test
+  @DisplayName("Menge und Einheit nur zusammen, größer 0, höchstens drei Nachkommastellen")
+  void measureErrors() {
+    MachineInput claas = new MachineInput("Claas", null, null, null, null, null);
+    assertThat(errors(machine(claas, new MeasureInput("3000", null))))
+        .extracting(FieldError::field, FieldError::code)
+        .containsExactly(org.assertj.core.groups.Tuple.tuple("measure.unit", "REQUIRED"));
+    assertThat(errors(machine(claas, new MeasureInput(" ", "LITRE"))))
+        .extracting(FieldError::field, FieldError::code)
+        .containsExactly(org.assertj.core.groups.Tuple.tuple("measure.value", "REQUIRED"));
+    assertThat(errors(machine(claas, new MeasureInput("0", "LITRE"))))
+        .extracting(FieldError::code)
+        .containsExactly("RANGE");
+    assertThat(errors(machine(claas, new MeasureInput("1.2345", "BARREL"))))
+        .extracting(FieldError::field, FieldError::code)
+        .containsExactlyInAnyOrder(
+            org.assertj.core.groups.Tuple.tuple("measure.value", "FORMAT"),
+            org.assertj.core.groups.Tuple.tuple("measure.unit", "FORMAT"));
+    assertThat(validator.validate(machine(claas, new MeasureInput(null, " "))).measure()).isNull();
+  }
+
+  /** Menge an allgemeiner Position erlaubt, an Kfz nicht; Maschinenangaben nur bei Maschine. */
+  @Test
+  @DisplayName(
+      "Menge an allgemeiner Position erlaubt, an Kfz nicht; Maschinenangaben nur bei Maschine")
+  void measureAndMachineByKind() {
+    PositionInput oil =
+        new PositionInput(
+            "GENERAL",
+            "deadStock",
+            "Heizöl",
+            "3000",
+            "1",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            new MeasureInput("3000", "LITRE"));
+    assertThat(validator.validate(oil).measure()).isNotNull();
+
+    PositionInput car =
+        new PositionInput(
+            "VEHICLE",
+            "deadStock",
+            "Pkw",
+            "1",
+            "1",
+            null,
+            null,
+            null,
+            null,
+            new VehicleInput("A-B 1", null, null, null, null, null),
+            new MachineInput("Claas", null, null, null, null, null),
+            new MeasureInput("1", "LITRE"));
+    assertThat(errors(car))
+        .extracting(FieldError::field, FieldError::code)
+        .containsExactlyInAnyOrder(
+            org.assertj.core.groups.Tuple.tuple("machine", "NOT_ALLOWED"),
+            org.assertj.core.groups.Tuple.tuple("measure", "NOT_ALLOWED"));
   }
 }

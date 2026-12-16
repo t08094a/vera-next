@@ -69,7 +69,16 @@ public final class RetentionFields {
           "positions.*.vehicle.model",
           "positions.*.vehicle.vehicleType",
           "positions.*.vehicle.firstRegistration",
-          "positions.*.vehicle.vin");
+          "positions.*.vehicle.vin",
+          // Feature 011 (FR-032): machine details and measure, like the vehicle details.
+          "positions.*.machine.manufacturer",
+          "positions.*.machine.model",
+          "positions.*.machine.serialNumber",
+          "positions.*.machine.yearOfManufacture",
+          "positions.*.machine.variant",
+          "positions.*.machine.machineType",
+          "positions.*.measure.value",
+          "positions.*.measure.unit");
 
   /** Field paths of the content, of the document and of the change log without retention duty. */
   private static final Set<String> NOT_MANDATORY =

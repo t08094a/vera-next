@@ -19,6 +19,8 @@ import {
   photoUrl,
   positionProblemText,
   uploadPhoto,
+  formatMeasure,
+  MACHINE_TYPES,
   VEHICLE_TYPES,
   type Position,
 } from './positionsApi';
@@ -47,10 +49,20 @@ type Dialog =
   | undefined;
 
 /**
+ * The label of a machine type.
+ *
+ * @param value the constant
+ * @returns the label, or undefined
+ */
+function machineTypeLabel(value: string | null | undefined): string | undefined {
+  return MACHINE_TYPES.find((type) => type.value === value)?.label;
+}
+
+/**
  * The label of a vehicle type.
  *
- * @param value the type
- * @returns the label
+ * @param value the constant
+ * @returns the label, or undefined
  */
 function vehicleTypeLabel(value: string | null | undefined): string | undefined {
   return VEHICLE_TYPES.find((type) => type.value === value)?.label;
@@ -275,11 +287,21 @@ function PositionView(props: {
 }): React.JSX.Element {
   const { mandate, position, reduced } = props;
   const vehicle = position.vehicle;
+  const machine = position.machine;
+  const measure = position.measure;
+  const serialNumber = machine?.serialNumber;
+  const repeatedSerial =
+    serialNumber !== null &&
+    serialNumber !== undefined &&
+    (mandate.positions ?? []).filter((other) => other.machine?.serialNumber === serialNumber)
+      .length > 1;
   return (
     <article aria-label={position.title}>
       <h4>
         {position.title}
-        {position.kind === 'VEHICLE' && <span className="badge"> {KIND_LABELS.VEHICLE}</span>}
+        {position.kind !== 'GENERAL' && (
+          <span className="badge"> {KIND_LABELS[position.kind]}</span>
+        )}
       </h4>
       {position.hasPhoto && (
         <a href={photoUrl(mandate, position.id, false)} target="_blank" rel="noopener noreferrer">
@@ -318,6 +340,25 @@ function PositionView(props: {
               <Line label="Erstzulassung" value={formatDate(vehicle.firstRegistration)} />
             )}
           </>
+        )}
+        {machine !== null && machine !== undefined && (
+          <>
+            <Line
+              label="Maschine"
+              value={[machine.manufacturer, machine.model, machineTypeLabel(machine.machineType)]
+                .filter((part) => part !== null && part !== undefined && part !== '')
+                .join(', ')}
+            />
+            <Line label="Seriennummer" value={serialNumber} />
+            {repeatedSerial && (
+              <Line label="Hinweis" value="Diese Seriennummer kommt im Mandat mehrfach vor." />
+            )}
+            <Line label="Baujahr" value={machine.yearOfManufacture} />
+            <Line label="Ausführung" value={machine.variant} />
+          </>
+        )}
+        {measure !== null && measure !== undefined && (
+          <Line label="Menge" value={formatMeasure(measure)} />
         )}
         {!reduced && (
           <>
