@@ -1937,7 +1937,10 @@ export interface components {
         PositionInput: {
             /** @enum {string|null} */
             kind?: "GENERAL" | "VEHICLE" | "MACHINE" | null;
-            /** @enum {string|null} */
+            /**
+             * @description precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts sind Einzelwerte ohne Positionen (012 FR-005): 422 SINGLE_VALUE am Feld insuredSum, auch beim Ändern und beim Foto-Upload einer älteren Position darunter
+             * @enum {string|null}
+             */
             insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | "precautionaryCover" | "fireBrigadeCosts" | "clearanceAndSalvageCosts" | null;
             title?: string | null;
             /** @description Betrag je Stück wie Amount */

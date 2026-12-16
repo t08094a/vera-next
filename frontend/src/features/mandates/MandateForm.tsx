@@ -11,6 +11,7 @@
  * a preview offers the sums without VAT (008 FR-002 to FR-011).
  */
 import {
+  Fragment,
   useEffect,
   useId,
   useLayoutEffect,
@@ -20,7 +21,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { SessionEndedError, type FieldError } from '../../shared/api/client';
-import { formatAmount } from '../../shared/format/amount';
+import { formatAmount, parseAmount } from '../../shared/format/amount';
 import { checkIban, formatIbanInput, normalizeIban } from '../../shared/format/iban';
 import { fieldMessage, ibanMessage } from './fieldMessages';
 import { BankInfo } from '../../shared/banking/BankInfo';
@@ -31,9 +32,15 @@ import { getVatRates } from './vatRatesApi';
 import { VatConversionPreview } from './VatConversionPreview';
 import { VatExplanation } from './VatExplanation';
 import {
+  DEAD_STOCK_FIELDS,
+  DEAD_STOCK_GROUP,
+  deadStockSubtotal,
+  isSingleValue,
+  sumLabel,
+} from './sumGroups';
+import {
   EMPTY_VALUES,
   SUM_FIELDS,
-  SUM_LABELS,
   toInput,
   type MandateFormValues,
   type MandateInput,
@@ -602,30 +609,43 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           </p>
         )}
         {SUM_FIELDS.map((field) => (
-          <Field
-            key={field}
-            label={SUM_LABELS[field]}
-            required
-            hint={computed.has(field) ? 'aus Positionen berechnet' : undefined}
-            error={errorOf(errors, `insuredSums.${field}`)}
-          >
-            {(id, describedBy) => (
-              <input
-                id={id}
-                name={field}
-                autoComplete="off"
-                inputMode="decimal"
-                aria-required
-                aria-invalid={describedBy.includes('error')}
-                aria-describedby={describedBy}
-                readOnly={computed.has(field)}
-                value={values.sums[field]}
-                onChange={(event) => {
-                  setSum(field, event.target.value);
-                }}
-              />
+          <Fragment key={field}>
+            {field === DEAD_STOCK_FIELDS[0] && (
+              <p className="subtotal">
+                {DEAD_STOCK_GROUP}: Zwischensumme 2a bis 2c{' '}
+                {subtotalText(deadStockSubtotal((part) => typedAmount(values.sums[part])))}
+              </p>
             )}
-          </Field>
+            <Field
+              label={sumLabel(field)}
+              required
+              hint={
+                computed.has(field)
+                  ? 'aus Positionen berechnet'
+                  : isSingleValue(field)
+                    ? 'nur ein Betrag, keine Positionen'
+                    : undefined
+              }
+              error={errorOf(errors, `insuredSums.${field}`)}
+            >
+              {(id, describedBy) => (
+                <input
+                  id={id}
+                  name={field}
+                  autoComplete="off"
+                  inputMode="decimal"
+                  aria-required
+                  aria-invalid={describedBy.includes('error')}
+                  aria-describedby={describedBy}
+                  readOnly={computed.has(field)}
+                  value={values.sums[field]}
+                  onChange={(event) => {
+                    setSum(field, event.target.value);
+                  }}
+                />
+              )}
+            </Field>
+          </Fragment>
         ))}
       </fieldset>
       {errors.length > 0 && (
@@ -695,4 +715,28 @@ export function Field(props: FieldProps): React.JSX.Element {
       {props.after}
     </div>
   );
+}
+
+/**
+ * Reads a typed amount for the subtotal of group 2.
+ *
+ * @param text the text of the field
+ * @returns the amount in API format, null if empty, undefined if unreadable
+ */
+function typedAmount(text: string): string | null | undefined {
+  if (text.trim() === '') {
+    return null;
+  }
+  const result = parseAmount(text);
+  return result.ok ? result.value : undefined;
+}
+
+/**
+ * Text of the subtotal of group 2 in the form.
+ *
+ * @param subtotal the subtotal, or undefined if an amount is unreadable
+ * @returns the text
+ */
+function subtotalText(subtotal: string | undefined): string {
+  return subtotal === undefined ? '(noch nicht berechenbar)' : `${formatAmount(subtotal)} €`;
 }

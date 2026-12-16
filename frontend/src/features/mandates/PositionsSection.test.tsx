@@ -115,13 +115,50 @@ describe('PositionsSection', () => {
       />,
     );
 
-    const group = screen.getByRole('region', { name: 'Totes Inventar' });
+    const group = screen.getByRole('region', { name: '2a) Totes Inventar' });
     expect(within(group).getByText(/50\.000,00 €/, { selector: 'h3' })).toBeVisible();
     expect(within(group).getByText('2 × 25.000,00 € = 50.000,00 €')).toBeVisible();
     expect(within(group).getByText('AN-XY 123')).toBeVisible();
     expect(within(group).getByText('Fendt, 724 Vario, Traktor / Zugmaschine')).toBeVisible();
     expect(within(group).getByText('01.04.2019')).toBeVisible();
     expect(within(group).getByText('nur intern')).toBeVisible();
+  });
+
+  it('zeigt Gruppe 2 mit Zwischensumme und ältere Positionen unter Einzelwerten mit Hinweis (012)', () => {
+    const mandate = withPositions([
+      tractor(),
+      tractor({ id: 'q'.repeat(22), insuredSum: 'fireBrigadeCosts', title: 'Altposition' }),
+    ]);
+    render(<PositionsSection mandate={mandate} editable reduced={false} onChanged={vi.fn()} />);
+
+    expect(
+      screen.getByText(/^2\. Totes Inventar: Zwischensumme 2a bis 2c 50\.000,00/),
+    ).toBeVisible();
+    const legacy = screen.getByRole('region', { name: '6. Feuerwehrkosten (Einzelwert)' });
+    expect(within(legacy).getByText(/Einzelwerte haben keine Positionen/)).toBeVisible();
+    expect(within(legacy).queryByText('Foto hinzufügen')).toBeNull();
+    expect(within(legacy).getByRole('button', { name: 'Ändern' })).toBeEnabled();
+  });
+
+  it('bietet im Dialog keine Einzelwerte an, 2a bis 2c unter Gruppe 2 (012)', async () => {
+    render(
+      <PositionsSection mandate={withPositions([])} editable reduced={false} onChanged={vi.fn()} />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+    const select = screen.getByLabelText(/^Versicherungssumme/);
+    const options = within(select)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(options).toEqual([
+      '1. Erntewerte',
+      '2a) Totes Inventar',
+      '2b) Totes Inventar Gewerbebetrieb',
+      '2c) Totes Inventar Einzelstücke',
+      '3. Lebendes Inventar',
+      '4. Häusliches Inventar',
+    ]);
+    expect(within(select).getByRole('group', { name: '2. Totes Inventar' })).toBeInTheDocument();
   });
 
   it('bietet bei archivierten Mandaten keine Änderung an', () => {

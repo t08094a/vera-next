@@ -86,7 +86,9 @@ function renderEdit(): ReturnType<typeof createMemoryRouter> {
  * @returns the field
  */
 function field(label: string): HTMLElement {
-  return screen.getByLabelText(new RegExp(`^${label}( \\*)?$`));
+  return screen.getByLabelText(
+    new RegExp(`^(\\d[a-c]?[.)] )?${label}( \\(Einzelwert\\))?( \\*)?$`),
+  );
 }
 
 describe('MandateEditPage', () => {
@@ -101,7 +103,7 @@ describe('MandateEditPage', () => {
     });
     const router = renderEdit();
     await screen.findByRole('heading', { name: 'Mandat 10042 bearbeiten' });
-    expect(field('Erntewert')).toHaveValue('100,00');
+    expect(field('Erntewerte')).toHaveValue('100,00');
     expect(field('IBAN')).toHaveValue('DE89 3704 0044 0532 0130 00');
     expect(screen.queryByLabelText(/^Unterlagen ausgehändigt am/)).toBeNull();
 
