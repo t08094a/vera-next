@@ -17,19 +17,18 @@ Einzelstücke; 3. Lebendes Inventar; 4. Häusliches Inventar; 5. Vorsorgeversich
   einer davon; hat eine Summe Positionen, ist sie Betrag × Anzahl ihrer Positionen (010 FR-005).
 - VERA zeigt die neun Summen bisher als flache Liste ohne Nummern. Die drei Summen des Toten
   Inventars stehen nebeneinander, ohne gemeinsame Zwischensumme.
-- Jede Summe nimmt heute Positionen an, auch Vorsorgeversicherung und Feuerwehrkosten.
+- Jede Summe nimmt heute Positionen an, auch Vorsorge, Feuerwehrkosten und Aufräumungskosten.
 - Im Altsystem sind die Summen genauso nummeriert (Anfang der Artikelnummer: 1, 21, 22, 23, 3, 4,
-  5, 6, 7). Vorsorge und Feuerwehrkosten haben dort keine Positionen, nur einen Betrag mit
+  5, 6, 7). Vorsorge, Feuerwehrkosten und Aufräumungskosten haben dort keine Positionen, nur einen Betrag mit
   Prüfgrenzen (Analyse „Altsystem VERA: Positionsarten mit zusätzlichen Eigenschaften“).
 
 ## Clarifications
 
 ### Session 2026-12-16
 
-- Q: Was heißt „Einzelwert“ bei Vorsorgeversicherung und Feuerwehrkosten? → offen
-  (Entscheidungskarte im Projekt). Diese Fassung folgt der Empfehlung: nur ein von Hand erfasster
-  Betrag, keine Positionen (FR-005). Aufräumungs- und Rettungskosten behalten Positionen, weil
-  sie nicht als Einzelwert genannt sind.
+- Q: Was heißt „Einzelwert“ bei Vorsorgeversicherung und Feuerwehrkosten? → A (Jochen): nur
+  ein von Hand erfasster Betrag, keine Positionen. „7. Aufräumungs- und Rettungskosten“ ist
+  ebenfalls ein Einzelwert. (FR-001, FR-005)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -59,28 +58,28 @@ Reihenfolge, Nummern und die Zwischensumme von Gruppe 2 prüfen.
 
 ### User Story 2 - Einzelwerte ohne Positionen (Priority: P1)
 
-Vorsorgeversicherung und Feuerwehrkosten sind Einzelwerte: Die Vertrauensperson erfasst nur
+Vorsorgeversicherung, Feuerwehrkosten sowie Aufräumungs- und Rettungskosten sind Einzelwerte: Die Vertrauensperson erfasst nur
 einen Betrag; Positionen gibt es dort nicht.
 
 **Why this priority**: So vorgegeben; ein Einzelwert aus Positionen wäre fachlich falsch.
 
-**Independent Test**: Versuchen, eine Position unter Vorsorge oder Feuerwehrkosten anzulegen
+**Independent Test**: Versuchen, eine Position unter einem der drei Einzelwerte anzulegen
 (Oberfläche und Schnittstelle); den Betrag von Hand ändern.
 
 **Acceptance Scenarios**:
 
-1. **Given** der Dialog „Position hinzufügen“, **Then** bietet „Versicherungssumme“ Vorsorge und
-   Feuerwehrkosten nicht an.
-2. **Given** eine Anfrage an den Server mit einer Position unter Vorsorge oder Feuerwehrkosten,
+1. **Given** der Dialog „Position hinzufügen“, **Then** bietet „Versicherungssumme“ die drei
+   Einzelwerte nicht an.
+2. **Given** eine Anfrage an den Server mit einer Position unter einem Einzelwert,
    **Then** wird sie abgewiesen.
-3. **Given** ein Mandat, **Then** bleiben Vorsorge und Feuerwehrkosten von Hand erfassbar und
-   sind mit „Einzelwert“ gekennzeichnet.
+3. **Given** ein Mandat, **Then** bleiben die drei Einzelwerte von Hand erfassbar und sind mit
+   „Einzelwert“ gekennzeichnet.
 
 ---
 
 ### Edge Cases
 
-- Bestehende Positionen unter Vorsorge oder Feuerwehrkosten (angelegt vor 012): sie bleiben
+- Bestehende Positionen unter einem Einzelwert (angelegt vor 012): sie bleiben
   sichtbar mit Hinweis; sie lassen sich entfernen oder einer anderen Summe zuordnen, aber nicht
   anders ändern. Solange es sie gibt, berechnet VERA die Summe weiter aus ihnen (010 FR-005).
 - Zwischensumme von Gruppe 2 bei Summen ohne Wert: fehlende Werte zählen als 0.
@@ -96,13 +95,14 @@ einen Betrag; Positionen gibt es dort nicht.
   zeigen: 1. Erntewerte; 2. Totes Inventar mit 2a) Totes Inventar, 2b) Totes Inventar
   Gewerbebetrieb, 2c) Totes Inventar Einzelstücke; 3. Lebendes Inventar; 4. Häusliches Inventar;
   5. Vorsorgeversicherung (Einzelwert); 6. Feuerwehrkosten (Einzelwert); 7. Aufräumungs- und
-  Rettungskosten.
+  Rettungskosten (Einzelwert).
 - **FR-002**: Gruppe 2 MUSS eine Zwischensumme aus 2a bis 2c zeigen. Sie ist nur eine Anzeige,
   wird nicht gespeichert und geht nicht zusätzlich in die Gesamtsummen ein (001 FR-018).
 - **FR-003**: Die Bezeichnung von Gruppe 1 MUSS „Erntewerte“ lauten.
 - **FR-004**: Im Bereich „Positionen“ MÜSSEN die Positionen nach dieser Gliederung gruppiert
   sein; innerhalb einer Gruppe gilt die Reihenfolge aus 010 FR-006.
-- **FR-005**: Vorsorgeversicherung und Feuerwehrkosten MÜSSEN Einzelwerte sein: Der Server weist
+- **FR-005**: Vorsorgeversicherung, Feuerwehrkosten sowie Aufräumungs- und Rettungskosten
+  MÜSSEN Einzelwerte sein: Der Server weist
   neue Positionen darunter ab, ebenso das Zuordnen einer Position zu ihnen; der Betrag bleibt
   von Hand erfassbar.
 - **FR-006**: Bestehende Positionen unter einem Einzelwert MÜSSEN lesbar bleiben und sich
@@ -119,8 +119,8 @@ einen Betrag; Positionen gibt es dort nicht.
 
 - **SC-001**: Alle Stellen mit den neun Summen zeigen dieselbe Reihenfolge und Nummern
   (automatisierte Prüfung je Seite).
-- **SC-002**: Keine Position lässt sich über die Schnittstelle unter Vorsorge oder
-  Feuerwehrkosten neu anlegen (Test je Summe).
+- **SC-002**: Keine Position lässt sich über die Schnittstelle unter einem der drei
+  Einzelwerte neu anlegen (Test je Summe).
 
 ## Assumptions
 
