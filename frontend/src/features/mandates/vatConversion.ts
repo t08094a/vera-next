@@ -52,6 +52,24 @@ export function netAmount(gross: string, rate: string): string {
   return fromCents((scaled + divisor) / (divisor * 2n));
 }
 
+/** Positions are rounded up to multiples of 50 €, in cents (Jochen 2026-12-16). */
+const POSITION_STEP = 5000n;
+
+/**
+ * Takes the VAT out of the amount of a position per piece and rounds up to full 50 € (010 FR-030).
+ *
+ * @param gross amount per piece with VAT in API format
+ * @param rate the VAT rate in percent as the API carries it
+ * @returns the amount without VAT, a multiple of 50 €, in API format
+ * @throws {RangeError} if the amount or the rate is not in API format
+ */
+export function positionNetAmount(gross: string, rate: string): string {
+  // steps = ceil(gross cents * 1000 / ((1000 + rate in tenths) * 5000))
+  const divisor = (1000n + toTenths(rate)) * POSITION_STEP;
+  const scaled = toCents(gross) * 1000n;
+  return fromCents(((scaled + divisor - 1n) / divisor) * POSITION_STEP);
+}
+
 /**
  * Shows a rate in German format.
  *
@@ -89,8 +107,9 @@ export interface PositionAmount {
 /**
  * Converts the sums of the form.
  *
- * A sum with positions (010 FR-030) is the total of its positions, each converted per piece and
- * multiplied by its quantity, exactly as the server converts them when the change is saved.
+ * A sum with positions (010 FR-030) is the total of its positions, each converted per piece,
+ * rounded up to full 50 € and multiplied by its quantity, exactly as the server converts them when
+ * the change is saved.
  *
  * @param sums the sums as typed in the form (German format)
  * @param chosenRate the chosen VAT rate as the API carries it
@@ -115,7 +134,9 @@ export function convertSums(
         before: parsed.value,
         rate,
         after: sumOf(
-          own.map((position) => timesQuantity(netAmount(position.amount, rate), position.quantity)),
+          own.map((position) =>
+            timesQuantity(positionNetAmount(position.amount, rate), position.quantity),
+          ),
         ),
       };
     }

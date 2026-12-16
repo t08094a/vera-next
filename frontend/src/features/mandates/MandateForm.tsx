@@ -597,7 +597,8 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           <p className="hint">
             Summen mit Positionen ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf
             der Mandatsseite über die Positionen geändert. Bei der Übernahme der Umrechnung auf
-            netto werden die Beträge der Positionen mit umgerechnet (außer Häuslichem Inventar).
+            netto werden die Beträge der Positionen je Stück mit umgerechnet und auf volle 50 €
+            aufgerundet (außer Häuslichem Inventar).
           </p>
         )}
         {SUM_FIELDS.map((field) => (
