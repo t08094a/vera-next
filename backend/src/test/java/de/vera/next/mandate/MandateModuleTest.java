@@ -74,6 +74,7 @@ class MandateModuleTest {
   @MockitoBean private SecurityEventLog events;
   @MockitoBean private DataProtector protector;
   @MockitoBean private UsageLimiter limiter;
+  @MockitoBean private de.vera.next.organisation.TodayVatRates vatRates;
 
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();

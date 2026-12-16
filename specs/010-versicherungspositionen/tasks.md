@@ -50,11 +50,10 @@ description: "Aufgaben für 010 Versicherungspositionen"
 
 ## Phase 6: Zusammenspiel 008
 
-Zwischenstand: Die Umrechnung lässt Summen mit Positionen unverändert und weist darauf hin
-(`convertSums` mit `computed`); T022/T023 folgen in einem eigenen PR.
+Umgesetzt über `positionsVatRate` in der Mandatsänderung statt eines eigenen Endpunkts (R7).
 
-- [ ] T022 `VatConversionTest` (Java, gleiche Fälle wie `vatConversion.test.ts`) + Endpunkt Umrechnung (R7, FR-030)
-- [ ] T023 `VatConversionPreview`: Positionen anzeigen und über den Endpunkt übernehmen
+- [X] T022 `PositionVatConversionTest` (Java, gleiche Fälle wie `vatConversion.test.ts`) + Umrechnung beim Speichern (R7, FR-030)
+- [X] T023 `VatConversionPreview`/`MandateForm`: Summen mit Positionen umgerechnet anzeigen, mit der Übernahme `positionsVatRate` senden
 
 ## Phase 7: Abschluss
 

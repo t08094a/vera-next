@@ -181,3 +181,9 @@ prüft die IBAN damit und nennt die Bank im Antwortfeld `bank`. Neue Ereignistyp
 für Vertrauenspersonen; `/api/admin/bank-directory/notices/**` (Hinweis zu R-20) nur für
 Administratoren. Einzelheiten:
 [007 contracts/modules.md](../../007-iban-pruefung/contracts/modules.md).
+
+## Ergänzung Feature 010
+
+`mandate` nutzt zusätzlich `organisation`, und zwar nur die veröffentlichte Schnittstelle
+`TodayVatRates`: Beim Wechsel auf optierend prüft `mandate` damit den Satz, mit dem die
+Positionsbeträge umgerechnet werden (010 FR-030). `organisation` hängt nicht von `mandate` ab.

@@ -2,7 +2,7 @@
  * Tests of the conversion to amounts without VAT (008 FR-005, FR-006, SC-001, research R4, R5).
  */
 import { describe, expect, it } from 'vitest';
-import { convertSums, formatRate, netAmount, sumOf } from './vatConversion';
+import { convertSums, formatRate, netAmount, sumOf, timesQuantity } from './vatConversion';
 import { SUM_FIELDS } from './mandateFormValues';
 
 describe('netAmount', () => {
@@ -135,16 +135,32 @@ describe('sumOf', () => {
 });
 
 describe('sums computed from positions (010 FR-030)', () => {
-  it('leaves computed sums as they are', () => {
+  it('converts each position per piece and multiplies by its quantity', () => {
     const sums = Object.fromEntries(SUM_FIELDS.map((field) => [field, '119,00'])) as Record<
       (typeof SUM_FIELDS)[number],
       string
     >;
-    const rows = convertSums(sums, '19', new Set(['deadStock']));
+    sums.deadStock = '2,00';
+    sums.householdContents = '1,00';
+    const rows = convertSums(sums, '19', [
+      // 1.00 / 1.19 = 0.84 per piece, × 2 = 1.68 (not 2.00 / 1.19 = 1.68 by chance)
+      { insuredSum: 'deadStock', amount: '1.00', quantity: '2' },
+      { insuredSum: 'householdContents', amount: '1.00', quantity: '1' },
+    ]);
     expect(rows.find((row) => row.field === 'deadStock')).toMatchObject({
+      before: '2.00',
+      rate: '19',
+      after: '1.68',
+    });
+    expect(rows.find((row) => row.field === 'householdContents')).toMatchObject({
       rate: null,
-      after: '119.00',
+      after: '1.00',
     });
     expect(rows.find((row) => row.field === 'harvestValue')?.after).toBe('100.00');
+  });
+
+  it('multiplies exactly', () => {
+    expect(timesQuantity('0.84', '3')).toBe('2.52');
+    expect(() => timesQuantity('1.00', '1.5')).toThrow(RangeError);
   });
 });

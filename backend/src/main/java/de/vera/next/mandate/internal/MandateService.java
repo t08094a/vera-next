@@ -11,6 +11,7 @@ import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.internal.validation.MandateInputValidator;
 import de.vera.next.mandate.internal.validation.ValidatedMandate;
 import de.vera.next.mandate.internal.web.MandateInput;
+import de.vera.next.organisation.TodayVatRates;
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
@@ -92,6 +93,7 @@ public class MandateService {
   private final UsageLimiter limiter;
   private final TransactionTemplate transactions;
   private final MandatePhotoStore photos;
+  private final TodayVatRates vatRates;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
@@ -108,6 +110,7 @@ public class MandateService {
    * @param limiter usage limits
    * @param transactionManager the MongoDB transaction manager
    * @param photos the photos of the positions, removed with the mandate (spec 010 FR-031)
+   * @param vatRates the VAT rates of today, for converting positions (spec 010 FR-030)
    * @param clock time source
    */
   @SuppressWarnings("TooManyParameters") // each dependency is one concern of the operation
@@ -122,6 +125,7 @@ public class MandateService {
       UsageLimiter limiter,
       PlatformTransactionManager transactionManager,
       MandatePhotoStore photos,
+      TodayVatRates vatRates,
       Clock clock) {
     this.trustedPersons = trustedPersons;
     this.validator = validator;
@@ -133,6 +137,7 @@ public class MandateService {
     this.limiter = limiter;
     this.transactions = new TransactionTemplate(transactionManager);
     this.photos = photos;
+    this.vatRates = vatRates;
     this.clock = clock;
   }
 
@@ -284,6 +289,26 @@ public class MandateService {
    * @throws de.vera.next.audit.SecurityEventNotRecordedException if the read is not recorded
    */
   public MandateView update(String id, long version, MandateInput input) {
+    return update(id, version, input, null);
+  }
+
+  /**
+   * Changes all fields entered by the trusted person, as {@link #update(String, long,
+   * MandateInput)}; when the mandate becomes VAT-deductible and the trusted person accepted the
+   * conversion, the amounts of the positions are converted with it (spec 010 FR-030). The sums
+   * entered must then match the converted positions.
+   *
+   * @param id the public ID
+   * @param version the version the change is based on
+   * @param input the unchecked content
+   * @param positionsVatRate the rate the positions are converted with; {@code null} keeps them
+   * @return the mandate after the change
+   * @throws de.vera.next.shared.ValidationFailedException field {@code positionsVatRate} with
+   *     {@code NOT_ALLOWED} if the mandate does not become VAT-deductible, {@code FORMAT} if the
+   *     rate does not apply today
+   */
+  public MandateView update(
+      String id, long version, MandateInput input, @Nullable String positionsVatRate) {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
@@ -292,6 +317,9 @@ public class MandateService {
     requireHandoverChangeable(current, checked, now);
     StoredContent before = protection.decrypt(current);
     List<Position> positions = before.content().positions();
+    if (positionsVatRate != null) {
+      positions = converted(before.content(), checked.content(), positions, positionsVatRate);
+    }
     requireSumsOfPositions(checked.content().insuredSums(), positions);
     return storeContent(
         owner,
@@ -364,6 +392,32 @@ public class MandateService {
      * @return the new content
      */
     MandateContent apply(MandateContent content, MandateDocument document, Instant now);
+  }
+
+  /**
+   * The positions converted to amounts without VAT (spec 010 FR-030).
+   *
+   * @param stored the stored content
+   * @param entered the checked input
+   * @param positions the stored positions
+   * @param rate the chosen rate
+   * @return the converted positions
+   * @throws ValidationFailedException if the mandate does not become VAT-deductible now or the rate
+   *     does not apply today
+   */
+  private List<Position> converted(
+      MandateContent stored, MandateContent entered, List<Position> positions, String rate) {
+    boolean becomesDeductible =
+        !Boolean.TRUE.equals(stored.vatDeductible())
+            && Boolean.TRUE.equals(entered.vatDeductible());
+    if (!becomesDeductible) {
+      throw new ValidationFailedException(
+          List.of(new FieldError("positionsVatRate", "NOT_ALLOWED")));
+    }
+    if (!vatRates.ratesToday().contains(rate)) {
+      throw new ValidationFailedException(List.of(new FieldError("positionsVatRate", "FORMAT")));
+    }
+    return PositionVatConversion.convert(positions, rate);
   }
 
   /**
