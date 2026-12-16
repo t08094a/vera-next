@@ -32,12 +32,18 @@ final class ExportPositions {
     INTEGER,
     /** {@code YYYY-MM-DD}. */
     DATE,
-    /** {@code ALLGEMEIN} or {@code KFZ}. */
+    /** Positive decimal number as text with at most three decimals. */
+    MEASURE,
+    /** {@code ALLGEMEIN}, {@code KFZ} or {@code MASCHINE}. */
     POSITION_KIND,
     /** Name of an insured sum as in {@code versicherungssummen}. */
     SUM,
     /** Kind of vehicle as a German constant. */
-    VEHICLE_TYPE
+    VEHICLE_TYPE,
+    /** Kind of machine as a German constant. */
+    MACHINE_TYPE,
+    /** Unit of a measure as a constant. */
+    UNIT
   }
 
   /**
@@ -46,7 +52,7 @@ final class ExportPositions {
    * @param name the name within the position, groups separated by a point
    * @param source the field within {@code positions.<id>.}
    * @param kind the kind of value
-   * @param required whether every position has it
+   * @param required whether every position has it, or within a group every group
    * @param fullOnly whether it is only part of the full export
    * @param description the meaning, written to {@code schema.json}
    */
@@ -61,7 +67,7 @@ final class ExportPositions {
   /** Fields in the order of the file. */
   static final List<Field> FIELDS =
       List.of(
-          new Field("art", "kind", Kind.POSITION_KIND, true, false, "ALLGEMEIN oder KFZ"),
+          new Field("art", "kind", Kind.POSITION_KIND, true, false, "ALLGEMEIN, KFZ oder MASCHINE"),
           new Field(
               "versicherungssumme",
               "insuredSum",
@@ -111,10 +117,49 @@ final class ExportPositions {
               Kind.DATE,
               false,
               false,
-              "Erstzulassung"));
+              "Erstzulassung"),
+          new Field(
+              "maschine.fabrikat", "machine.manufacturer", Kind.TEXT, true, false, "Fabrikat"),
+          new Field("maschine.typ", "machine.model", Kind.TEXT, false, false, "Typ"),
+          new Field(
+              "maschine.seriennummer",
+              "machine.serialNumber",
+              Kind.TEXT,
+              false,
+              false,
+              "Fahrgestell- oder Seriennummer"),
+          new Field(
+              "maschine.baujahr",
+              "machine.yearOfManufacture",
+              Kind.INTEGER,
+              false,
+              false,
+              "Baujahr"),
+          new Field(
+              "maschine.ausfuehrung", "machine.variant", Kind.TEXT, false, false, "Ausführung"),
+          new Field(
+              "maschine.art",
+              "machine.machineType",
+              Kind.MACHINE_TYPE,
+              false,
+              false,
+              "Maschinenart"),
+          new Field("menge.wert", "measure.value", Kind.MEASURE, true, false, "Menge"),
+          new Field("menge.einheit", "measure.unit", Kind.UNIT, true, false, "Einheit der Menge"));
+
+  /** Groups of a position in the file, with their meaning. */
+  private static final Map<String, String> GROUPS =
+      Map.of(
+          "fahrzeug", "Fahrzeugangaben, nur bei KFZ",
+          "maschine", "Maschinenangaben, nur bei MASCHINE",
+          "menge", "Menge mit Einheit, nur bei ALLGEMEIN und MASCHINE");
+
+  /** Pattern of a measure. */
+  static final String MEASURE_PATTERN = "^(0|[1-9][0-9]{0,8})(\\.[0-9]{1,3})?$";
 
   /** Kinds of a position in the file. */
-  private static final Map<String, String> KINDS = Map.of("GENERAL", "ALLGEMEIN", "VEHICLE", "KFZ");
+  private static final Map<String, String> KINDS =
+      Map.of("GENERAL", "ALLGEMEIN", "VEHICLE", "KFZ", "MACHINE", "MASCHINE");
 
   /** Kinds of a vehicle in the file. */
   private static final Map<String, String> VEHICLE_TYPES =
@@ -126,6 +171,28 @@ final class ExportPositions {
           "SELF_PROPELLED_MACHINE", "ARBEITSMASCHINE",
           "MOTORCYCLE", "KRAFTRAD",
           "OTHER", "SONSTIGES");
+
+  /** Kinds of a machine in the file. */
+  private static final Map<String, String> MACHINE_TYPES =
+      Map.of(
+          "SOIL_AND_CROP_CARE", "BODENBEARBEITUNG_SAAT_PFLEGE",
+          "HARVESTER", "ERNTEMASCHINE",
+          "LOADING_AND_TRANSPORT", "LADE_TRANSPORTGERAET",
+          "INDOOR_AND_INSTALLATIONS", "INNENWIRTSCHAFT_ANLAGEN",
+          "WORKSHOP", "WERKSTATT",
+          "OTHER", "SONSTIGES");
+
+  /** Units of a measure in the file. */
+  private static final Map<String, String> UNITS =
+      Map.of(
+          "TONNE", "T",
+          "QUINTAL", "DT",
+          "KILOGRAM", "KG",
+          "CUBIC_METRE", "M3",
+          "LITRE", "L",
+          "SQUARE_METRE", "M2",
+          "METRE", "M",
+          "KILOWATT", "KW");
 
   /** Not instantiated. */
   private ExportPositions() {}
@@ -174,26 +241,45 @@ final class ExportPositions {
   static ObjectNode schema(JsonMapper mapper, ExportKind kind) {
     ObjectNode position = object(mapper, "Eine Position (Einzelstück) einer Versicherungssumme");
     ObjectNode properties = (ObjectNode) position.get("properties");
-    ObjectNode vehicle = object(mapper, "Fahrzeugangaben, nur bei KFZ");
     ArrayNode required = position.putArray("required");
+    Map<String, ObjectNode> groups = new LinkedHashMap<>();
     for (Field field : FIELDS) {
       if (field.fullOnly() && kind != ExportKind.FULL) {
         continue;
       }
-      if (field.name().startsWith("fahrzeug.")) {
-        value(
-            (ObjectNode) vehicle.get("properties"),
-            field.name().substring("fahrzeug.".length()),
-            field);
-      } else {
+      int point = field.name().indexOf('.');
+      if (point < 0) {
         value(properties, field.name(), field);
         if (field.required()) {
           required.add(field.name());
         }
+        continue;
+      }
+      String name = field.name().substring(0, point);
+      ObjectNode group = groups.computeIfAbsent(name, g -> object(mapper, groupDescription(g)));
+      value((ObjectNode) group.get("properties"), field.name().substring(point + 1), field);
+      if (field.required()) {
+        ArrayNode groupRequired =
+            group.has("required") ? (ArrayNode) group.get("required") : group.putArray("required");
+        groupRequired.add(field.name().substring(point + 1));
       }
     }
-    properties.set("fahrzeug", vehicle);
+    groups.forEach(properties::set);
     return position;
+  }
+
+  /**
+   * The meaning of a group.
+   *
+   * @param name the name of the group
+   * @return the description
+   */
+  private static String groupDescription(String name) {
+    String description = GROUPS.get(name);
+    if (description == null) {
+      throw new IllegalStateException("group without description");
+    }
+    return description;
   }
 
   /**
@@ -221,12 +307,14 @@ final class ExportPositions {
    */
   private static Object converted(Kind kind, String raw) {
     return switch (kind) {
-      case TEXT, DATE -> raw;
+      case TEXT, DATE, MEASURE -> raw;
       case AMOUNT -> new BigDecimal(raw).setScale(2, RoundingMode.UNNECESSARY).toPlainString();
       case INTEGER -> Integer.valueOf(raw);
       case POSITION_KIND -> constant(KINDS, raw);
       case SUM -> ExportFormat.sumName(raw);
       case VEHICLE_TYPE -> constant(VEHICLE_TYPES, raw);
+      case MACHINE_TYPE -> constant(MACHINE_TYPES, raw);
+      case UNIT -> constant(UNITS, raw);
     };
   }
 
@@ -298,19 +386,23 @@ final class ExportPositions {
         switch (field.kind()) {
           case POSITION_KIND -> KINDS.values().stream().sorted().toList();
           case VEHICLE_TYPE -> VEHICLE_TYPES.values().stream().sorted().toList();
+          case MACHINE_TYPE -> MACHINE_TYPES.values().stream().sorted().toList();
+          case UNIT -> UNITS.values().stream().sorted().toList();
           case SUM -> ExportFormat.sumNames();
-          case TEXT, AMOUNT, INTEGER, DATE -> List.of();
+          case TEXT, AMOUNT, INTEGER, DATE, MEASURE -> List.of();
         };
     if (!constants.isEmpty()) {
       ArrayNode values = value.putArray("enum");
       constants.forEach(values::add);
     }
-    if (field.kind() == Kind.AMOUNT) {
-      value.put("pattern", ExportFormat.AMOUNT_PATTERN);
-    } else if (field.kind() == Kind.DATE) {
-      value.put("pattern", ExportFormat.DATE_PATTERN);
-    } else if (field.kind() == Kind.INTEGER) {
-      value.put("minimum", 0);
+    switch (field.kind()) {
+      case AMOUNT -> value.put("pattern", ExportFormat.AMOUNT_PATTERN);
+      case MEASURE -> value.put("pattern", MEASURE_PATTERN);
+      case DATE -> value.put("pattern", ExportFormat.DATE_PATTERN);
+      case INTEGER -> value.put("minimum", 0);
+      default -> {
+        // text and constants: no further restriction
+      }
     }
     value.put("description", field.description());
   }

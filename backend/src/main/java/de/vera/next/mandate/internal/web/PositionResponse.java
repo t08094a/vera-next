@@ -1,8 +1,12 @@
 package de.vera.next.mandate.internal.web;
 
+import de.vera.next.mandate.internal.MachineDetails;
 import de.vera.next.mandate.internal.MandateContent;
+import de.vera.next.mandate.internal.Measure;
 import de.vera.next.mandate.internal.Position;
 import de.vera.next.mandate.internal.VehicleDetails;
+import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
+import de.vera.next.mandate.internal.web.PositionInput.MeasureInput;
 import de.vera.next.mandate.internal.web.PositionInput.VehicleInput;
 import java.util.Comparator;
 import java.util.List;
@@ -27,6 +31,8 @@ import org.jspecify.annotations.Nullable;
  * @param publicNote the remark for the policyholder
  * @param hasPhoto whether a photo is attached
  * @param vehicle the vehicle details
+ * @param machine the machine details
+ * @param measure the measure with unit
  */
 public record PositionResponse(
     String id,
@@ -41,7 +47,9 @@ public record PositionResponse(
     @Nullable String internalNote,
     @Nullable String publicNote,
     boolean hasPhoto,
-    @Nullable VehicleInput vehicle) {
+    @Nullable VehicleInput vehicle,
+    @Nullable MachineInput machine,
+    @Nullable MeasureInput measure) {
 
   /** Order of FR-006: with sort order first, ascending; then by title; then by creation. */
   private static final Comparator<Position> ORDER =
@@ -68,6 +76,8 @@ public record PositionResponse(
    */
   static PositionResponse of(Position p) {
     VehicleDetails v = p.vehicle();
+    MachineDetails m = p.machine();
+    Measure q = p.measure();
     return new PositionResponse(
         p.id(),
         p.kind().name(),
@@ -89,7 +99,17 @@ public record PositionResponse(
                 v.model(),
                 v.vehicleType() == null ? null : v.vehicleType().name(),
                 v.firstRegistration() == null ? null : v.firstRegistration().toString(),
-                v.vin()));
+                v.vin()),
+        m == null
+            ? null
+            : new MachineInput(
+                m.manufacturer(),
+                m.model(),
+                m.serialNumber(),
+                m.yearOfManufacture() == null ? null : m.yearOfManufacture().toString(),
+                m.variant(),
+                m.machineType() == null ? null : m.machineType().name()),
+        q == null ? null : new MeasureInput(q.value().toPlainString(), q.unit().name()));
   }
 
   /**

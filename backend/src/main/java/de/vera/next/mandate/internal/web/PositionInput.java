@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
  * ID, photo and creation time are kept by the system and cannot be passed in. {@link #toString()}
  * names no values.
  *
- * @param kind {@code GENERAL} or {@code VEHICLE}
+ * @param kind {@code GENERAL}, {@code VEHICLE} or {@code MACHINE}
  * @param insuredSum the field name of the insured sum
  * @param title the title
  * @param amount the amount per piece, decimal text
@@ -19,6 +19,8 @@ import org.jspecify.annotations.Nullable;
  * @param internalNote the internal remark
  * @param publicNote the remark for the policyholder
  * @param vehicle the vehicle details, only for {@code VEHICLE}
+ * @param machine the machine details, only for {@code MACHINE}
+ * @param measure the measure with unit, only for {@code GENERAL} and {@code MACHINE}
  */
 public record PositionInput(
     @Nullable String kind,
@@ -30,7 +32,9 @@ public record PositionInput(
     @Nullable String description,
     @Nullable String internalNote,
     @Nullable String publicNote,
-    @Nullable VehicleInput vehicle) {
+    @Nullable VehicleInput vehicle,
+    @Nullable MachineInput machine,
+    @Nullable MeasureInput measure) {
 
   /**
    * Hides all values.
@@ -68,6 +72,54 @@ public record PositionInput(
     @Override
     public String toString() {
       return "VehicleInput[redacted]";
+    }
+  }
+
+  /**
+   * Machine details as sent over HTTP (spec 011 FR-002).
+   *
+   * @param manufacturer the manufacturer
+   * @param model the type
+   * @param serialNumber chassis or serial number
+   * @param yearOfManufacture year of manufacture, integer text
+   * @param variant design or version
+   * @param machineType the type of machine
+   */
+  public record MachineInput(
+      @Nullable String manufacturer,
+      @Nullable String model,
+      @Nullable String serialNumber,
+      @Nullable String yearOfManufacture,
+      @Nullable String variant,
+      @Nullable String machineType) {
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "MachineInput[redacted]";
+    }
+  }
+
+  /**
+   * Measure with unit as sent over HTTP (spec 011 FR-020 to FR-022).
+   *
+   * @param value the value, decimal text
+   * @param unit the unit
+   */
+  public record MeasureInput(@Nullable String value, @Nullable String unit) {
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "MeasureInput[redacted]";
     }
   }
 }

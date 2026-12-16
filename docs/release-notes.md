@@ -3,6 +3,26 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 011 – Positionsarten Maschine und Menge mit Einheit
+
+**Grundlage**: specs/011-positionsarten-maschine-menge
+
+### Vor dem Einspielen
+
+- Keine Handlung nötig: keine neue Sammlung, keine neuen Rechte. Bestehende Positionen bleiben
+  unverändert.
+- OpenAPI 1.14.0: Position und PositionInput haben die Art `MACHINE` und die Felder `machine`
+  und `measure`.
+
+### Sichtbare Änderungen
+
+- Neue Art „Maschine“ mit Fabrikat (Pflicht), Typ, Fahrgestell- oder Seriennummer, Baujahr,
+  Ausführung und Maschinenart. Kommt eine Seriennummer im Mandat mehrfach vor, zeigt VERA einen
+  Hinweis.
+- Positionen der Arten „Allgemein“ und „Maschine“ können eine Menge mit Einheit haben (t, dt,
+  kg, m³, l, m², m, kW). Die Menge ändert weder Betrag noch Summe.
+- Der Export enthält Maschinenangaben und Menge (Felder `maschine` und `menge`).
+
 ## Feature 010 – Versicherungspositionen
 
 **Grundlage**: specs/010-versicherungspositionen, ADR 0015

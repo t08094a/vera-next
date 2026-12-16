@@ -1,9 +1,11 @@
 /**
- * Dialog to add or change a position (spec 010 US1, US2, FR-001 to FR-012).
+ * Dialog to add or change a position (spec 010 US1, US2, FR-001 to FR-012; spec 011).
  *
  * A position belongs to one insured sum. Kfz positions also take the vehicle details; plate or VIN
- * is required. Changing a Kfz position to "Allgemein" removes the vehicle details only after an
- * explicit confirmation (FR-012). The server checks everything again and answers with the mandate.
+ * is required. Machine positions take the machine details; the manufacturer is required. General
+ * and machine positions may have a measure with unit. A change of the kind that removes details
+ * happens only after an explicit confirmation (010 FR-012, 011 FR-030). The server checks
+ * everything again and answers with the mandate.
  */
 import { useId, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
@@ -14,11 +16,16 @@ import {
   createPosition,
   FIELD_MESSAGES,
   KIND_LABELS,
+  MACHINE_TYPES,
+  MEASURE_UNITS,
+  parseMeasure,
   positionProblemText,
   updatePosition,
   VEHICLE_TYPES,
   type Position,
   type PositionInput,
+  type MachineInput,
+  type MeasureInput,
   type PositionKind,
   type VehicleInput,
 } from './positionsApi';
@@ -56,6 +63,14 @@ interface Values {
   vehicleType: string;
   firstRegistration: string;
   vin: string;
+  machineManufacturer: string;
+  machineModel: string;
+  serialNumber: string;
+  yearOfManufacture: string;
+  variant: string;
+  machineType: string;
+  measureValue: string;
+  measureUnit: string;
 }
 
 /** Messages of amount errors of the client. */
@@ -73,6 +88,8 @@ const AMOUNT_MESSAGES: Readonly<Record<string, string>> = {
  */
 function initialValues(position: Position | undefined): Values {
   const vehicle = position?.vehicle;
+  const machine = position?.machine;
+  const measure = position?.measure;
   return {
     kind: position?.kind ?? 'GENERAL',
     insuredSum: (position?.insuredSum as SumField | undefined) ?? 'deadStock',
@@ -89,7 +106,43 @@ function initialValues(position: Position | undefined): Values {
     vehicleType: vehicle?.vehicleType ?? '',
     firstRegistration: vehicle?.firstRegistration ?? '',
     vin: vehicle?.vin ?? '',
+    machineManufacturer: machine?.manufacturer ?? '',
+    machineModel: machine?.model ?? '',
+    serialNumber: machine?.serialNumber ?? '',
+    yearOfManufacture: machine?.yearOfManufacture ?? '',
+    variant: machine?.variant ?? '',
+    machineType: machine?.machineType ?? '',
+    measureValue:
+      measure?.value === null || measure?.value === undefined
+        ? ''
+        : measure.value.replace('.', ','),
+    measureUnit: measure?.unit ?? '',
   };
+}
+
+/**
+ * Whether a change of the kind removes details the new kind does not have (010 FR-012, 011
+ * FR-030).
+ *
+ * @param stored the stored position, if any
+ * @param kind the chosen kind
+ * @returns the details that would be removed, or undefined
+ */
+function removedDetails(stored: Position | undefined, kind: PositionKind): string | undefined {
+  if (stored === undefined || stored.kind === kind) {
+    return undefined;
+  }
+  const removed: string[] = [];
+  if (stored.kind === 'VEHICLE') {
+    removed.push('Fahrzeugangaben (Kennzeichen, Hersteller, Erstzulassung …)');
+  }
+  if (stored.kind === 'MACHINE') {
+    removed.push('Maschinenangaben (Fabrikat, Typ, Seriennummer …)');
+  }
+  if (kind === 'VEHICLE' && stored.measure !== null && stored.measure !== undefined) {
+    removed.push('Menge');
+  }
+  return removed.length === 0 ? undefined : removed.join(' und ');
 }
 
 /**
@@ -122,6 +175,23 @@ function toInput(values: Values, amount: string): PositionInput {
           vin: optionalText(values.vin),
         }
       : null;
+  const machine: MachineInput | null =
+    values.kind === 'MACHINE'
+      ? {
+          manufacturer: optionalText(values.machineManufacturer),
+          model: optionalText(values.machineModel),
+          serialNumber: optionalText(values.serialNumber),
+          yearOfManufacture: optionalText(values.yearOfManufacture),
+          variant: optionalText(values.variant),
+          machineType: (optionalText(values.machineType) as MachineInput['machineType']) ?? null,
+        }
+      : null;
+  const measureValue = parseMeasure(values.measureValue);
+  const measureUnit = optionalText(values.measureUnit) as MeasureInput['unit'];
+  const measure: MeasureInput | null =
+    values.kind === 'VEHICLE' || (measureValue === null && measureUnit === null)
+      ? null
+      : { value: measureValue, unit: measureUnit ?? null };
   return {
     kind: values.kind,
     insuredSum: values.insuredSum,
@@ -133,6 +203,8 @@ function toInput(values: Values, amount: string): PositionInput {
     internalNote: optionalText(values.internalNote),
     publicNote: optionalText(values.publicNote),
     vehicle,
+    machine,
+    measure,
   };
 }
 
@@ -150,7 +222,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
-  const removesDetails = position?.kind === 'VEHICLE' && values.kind === 'GENERAL';
+  const removesDetails = removedDetails(position, values.kind);
 
   /**
    * Changes one value.
@@ -172,8 +244,8 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     if (!amount.ok) {
       local.amount = AMOUNT_MESSAGES[amount.error] ?? '';
     }
-    if (removesDetails && !confirmRemoval) {
-      local.kind = 'Bitte bestätigen, dass die Fahrzeugangaben entfernt werden.';
+    if (removesDetails !== undefined && !confirmRemoval) {
+      local.kind = `Bitte bestätigen, dass ${removesDetails} entfernt werden.`;
     }
     setErrors(local);
     if (!amount.ok || Object.keys(local).length > 0) {
@@ -299,7 +371,10 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
                 aria-describedby={describedBy === '' ? undefined : describedBy}
                 value={values.kind}
                 onChange={(event) => {
-                  set('kind', event.target.value === 'VEHICLE' ? 'VEHICLE' : 'GENERAL');
+                  const chosen = (Object.keys(KIND_LABELS) as PositionKind[]).find(
+                    (kind) => kind === event.target.value,
+                  );
+                  set('kind', chosen ?? 'GENERAL');
                 }}
               >
                 {(Object.keys(KIND_LABELS) as PositionKind[]).map((kind) => (
@@ -310,7 +385,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               </select>
             )}
           </Field>
-          {removesDetails && (
+          {removesDetails !== undefined && (
             <label className="warning">
               <input
                 type="checkbox"
@@ -319,7 +394,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
                   setConfirmRemoval(event.target.checked);
                 }}
               />
-              Fahrzeugangaben (Kennzeichen, Hersteller, Erstzulassung …) beim Speichern entfernen
+              {removesDetails} beim Speichern entfernen
             </label>
           )}
           <Field
@@ -395,6 +470,73 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
                 type: 'date',
                 errorKey: 'vehicle.firstRegistration',
               })}
+            </fieldset>
+          )}
+          {values.kind === 'MACHINE' && (
+            <fieldset>
+              <legend>Maschine</legend>
+              {textField('machineManufacturer', 'Fabrikat', {
+                required: true,
+                errorKey: 'machine.manufacturer',
+              })}
+              {textField('machineModel', 'Typ', { errorKey: 'machine.model' })}
+              {textField('serialNumber', 'Fahrgestell- oder Seriennummer', {
+                errorKey: 'machine.serialNumber',
+              })}
+              {textField('yearOfManufacture', 'Baujahr', {
+                inputMode: 'numeric',
+                errorKey: 'machine.yearOfManufacture',
+                hint: 'vierstellig, z. B. 2015',
+              })}
+              {textField('variant', 'Ausführung', { errorKey: 'machine.variant' })}
+              <Field label="Maschinenart" error={errors['machine.machineType']}>
+                {(id, describedBy) => (
+                  <select
+                    id={id}
+                    aria-describedby={describedBy === '' ? undefined : describedBy}
+                    value={values.machineType}
+                    onChange={(event) => {
+                      set('machineType', event.target.value);
+                    }}
+                  >
+                    <option value="">keine Angabe</option>
+                    {MACHINE_TYPES.map((type) => (
+                      <option key={type.value} value={type.value}>
+                        {type.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            </fieldset>
+          )}
+          {values.kind !== 'VEHICLE' && (
+            <fieldset>
+              <legend>Menge</legend>
+              {textField('measureValue', 'Menge', {
+                inputMode: 'decimal',
+                errorKey: 'measure.value',
+                hint: 'optional, mit Einheit; Beispiel: 3.000 oder 18,5',
+              })}
+              <Field label="Einheit" error={errors['measure.unit']}>
+                {(id, describedBy) => (
+                  <select
+                    id={id}
+                    aria-describedby={describedBy === '' ? undefined : describedBy}
+                    value={values.measureUnit}
+                    onChange={(event) => {
+                      set('measureUnit', event.target.value);
+                    }}
+                  >
+                    <option value="">keine Angabe</option>
+                    {MEASURE_UNITS.map((unit) => (
+                      <option key={unit.value} value={unit.value}>
+                        {unit.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
             </fieldset>
           )}
           {failure !== undefined && <p role="alert">{failure}</p>}

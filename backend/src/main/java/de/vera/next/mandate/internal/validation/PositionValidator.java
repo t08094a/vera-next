@@ -1,11 +1,17 @@
 package de.vera.next.mandate.internal.validation;
 
+import de.vera.next.mandate.internal.MachineDetails;
+import de.vera.next.mandate.internal.MachineType;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
+import de.vera.next.mandate.internal.Measure;
+import de.vera.next.mandate.internal.MeasureUnit;
 import de.vera.next.mandate.internal.PositionDraft;
 import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.VehicleType;
 import de.vera.next.mandate.internal.web.PositionInput;
+import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
+import de.vera.next.mandate.internal.web.PositionInput.MeasureInput;
 import de.vera.next.mandate.internal.web.PositionInput.VehicleInput;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
@@ -22,7 +28,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * Checks the input of a position (spec 010 FR-002, FR-011; data-model.md: Position).
+ * Checks the input of a position (spec 010 FR-002, FR-011; spec 011 FR-002, FR-020 to FR-022;
+ * data-model.md: Position).
  *
  * <p>All field errors are collected; field paths are relative to the position, for example {@code
  * title} or {@code vehicle.vin}. Texts follow the rules of the mandate fields (allowlist of
@@ -48,6 +55,15 @@ public class PositionValidator {
   /** Largest quantity. */
   private static final int MAX_QUANTITY = 9999;
 
+  /** Longest serial number of a machine. */
+  private static final int SERIAL_NUMBER = 30;
+
+  /** Longest design or version of a machine. */
+  private static final int VARIANT = 200;
+
+  /** Earliest year of manufacture. */
+  private static final int EARLIEST_YEAR = 1900;
+
   /** Largest sort order. */
   private static final int MAX_SORT_ORDER = 9999;
 
@@ -63,6 +79,8 @@ public class PositionValidator {
   private static final Pattern PLATE_CHARACTERS = Pattern.compile("[\\p{L}0-9 \\-]+");
   private static final Pattern ISO_VIN = Pattern.compile("[A-HJ-NPR-Z0-9]{17}");
   private static final Pattern OLD_VIN = Pattern.compile("[A-Z0-9]{1,17}");
+  private static final Pattern SERIAL_CHARACTERS = Pattern.compile("[\\p{L}0-9 \\-/.]+");
+  private static final Pattern MEASURE = Pattern.compile("(0|[1-9][0-9]{0,8})(\\.[0-9]{1,3})?");
 
   private final Clock clock;
 
@@ -96,8 +114,20 @@ public class PositionValidator {
     VehicleDetails vehicle = null;
     if (kind == PositionKind.VEHICLE) {
       vehicle = vehicle(input.vehicle(), errors);
-    } else if (kind == PositionKind.GENERAL && input.vehicle() != null) {
+    } else if (kind != null && input.vehicle() != null) {
       errors.add(new FieldError("vehicle", "NOT_ALLOWED"));
+    }
+    MachineDetails machine = null;
+    if (kind == PositionKind.MACHINE) {
+      machine = machine(input.machine(), errors);
+    } else if (kind != null && input.machine() != null) {
+      errors.add(new FieldError("machine", "NOT_ALLOWED"));
+    }
+    Measure measure = null;
+    if (kind == PositionKind.VEHICLE && input.measure() != null) {
+      errors.add(new FieldError("measure", "NOT_ALLOWED"));
+    } else if (kind != null) {
+      measure = measure(input.measure(), errors);
     }
     if (!errors.isEmpty()) {
       throw new ValidationFailedException(errors);
@@ -112,7 +142,9 @@ public class PositionValidator {
         description,
         internalNote,
         publicNote,
-        vehicle);
+        vehicle,
+        machine,
+        measure);
   }
 
   /**
@@ -245,6 +277,119 @@ public class PositionValidator {
       return null;
     }
     return new VehicleDetails(plate, manufacturer, model, type, firstRegistration, vin);
+  }
+
+  /**
+   * Checks the machine details (spec 011 FR-002): the manufacturer is required.
+   *
+   * @param input the input
+   * @param errors collected errors
+   * @return the details, or null if invalid
+   */
+  private @Nullable MachineDetails machine(@Nullable MachineInput input, List<FieldError> errors) {
+    if (input == null) {
+      errors.add(new FieldError("machine.manufacturer", "REQUIRED"));
+      return null;
+    }
+    int before = errors.size();
+    String manufacturer =
+        text("machine.manufacturer", input.manufacturer(), VEHICLE_TEXT, true, false, errors);
+    String model = text("machine.model", input.model(), VEHICLE_TEXT, false, false, errors);
+    String serialNumber = serialNumber(input.serialNumber(), errors);
+    LocalDate today = LocalDate.ofInstant(clock.instant(), BERLIN);
+    Integer year =
+        wholeNumber(
+            "machine.yearOfManufacture",
+            input.yearOfManufacture(),
+            EARLIEST_YEAR,
+            today.getYear(),
+            errors);
+    String variant = text("machine.variant", input.variant(), VARIANT, false, false, errors);
+    MachineType type =
+        constant("machine.machineType", input.machineType(), MachineType.class, errors);
+    if (errors.size() > before) {
+      return null;
+    }
+    return new MachineDetails(required(manufacturer), model, serialNumber, year, variant, type);
+  }
+
+  /**
+   * Checks the serial number of a machine and writes it in upper case.
+   *
+   * @param value the value
+   * @param errors collected errors
+   * @return the serial number, or null
+   */
+  private static @Nullable String serialNumber(@Nullable String value, List<FieldError> errors) {
+    String text = strip(value);
+    if (text == null) {
+      return null;
+    }
+    if (!SERIAL_CHARACTERS.matcher(text).matches()) {
+      errors.add(new FieldError("machine.serialNumber", "INVALID_CHARACTERS"));
+      return null;
+    }
+    if (text.codePointCount(0, text.length()) > SERIAL_NUMBER) {
+      errors.add(new FieldError("machine.serialNumber", "LENGTH"));
+      return null;
+    }
+    return text.toUpperCase(Locale.GERMAN);
+  }
+
+  /**
+   * Checks the measure with unit (spec 011 FR-021, FR-022): both or neither.
+   *
+   * @param input the input
+   * @param errors collected errors
+   * @return the measure, or null if missing or invalid
+   */
+  private static @Nullable Measure measure(@Nullable MeasureInput input, List<FieldError> errors) {
+    String text = input == null ? null : strip(input.value());
+    String unitText = input == null ? null : strip(input.unit());
+    if (text == null && unitText == null) {
+      return null;
+    }
+    BigDecimal value = null;
+    if (text == null) {
+      errors.add(new FieldError("measure.value", "REQUIRED"));
+    } else if (!MEASURE.matcher(text).matches()) {
+      errors.add(new FieldError("measure.value", "FORMAT"));
+    } else if (new BigDecimal(text).signum() == 0) {
+      errors.add(new FieldError("measure.value", "RANGE"));
+    } else {
+      value = new BigDecimal(text);
+    }
+    MeasureUnit unit = null;
+    if (unitText == null) {
+      errors.add(new FieldError("measure.unit", "REQUIRED"));
+    } else {
+      unit = constant("measure.unit", unitText, MeasureUnit.class, errors);
+    }
+    return value == null || unit == null ? null : new Measure(value, unit);
+  }
+
+  /**
+   * Checks an optional constant of an enumeration.
+   *
+   * @param <E> the enumeration
+   * @param field the field path
+   * @param value the value
+   * @param type the enumeration class
+   * @param errors collected errors
+   * @return the constant, or null
+   */
+  private static <E extends Enum<E>> @Nullable E constant(
+      String field, @Nullable String value, Class<E> type, List<FieldError> errors) {
+    if (value == null) {
+      return null;
+    }
+    for (E constant : type.getEnumConstants()) {
+      if (constant.name().equals(value)) {
+        return constant;
+      }
+    }
+    errors.add(new FieldError(field, "FORMAT"));
+    return null;
   }
 
   /**

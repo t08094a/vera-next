@@ -93,7 +93,7 @@ public class MandatePositions {
           List<Position> positions = new ArrayList<>(content.positions());
           int index = indexOf(positions, positionId);
           Position old = positions.get(index);
-          if (old.vehicle() != null && draft.vehicle() == null && !detailsRemovalConfirmed) {
+          if (removesDetails(old, draft) && !detailsRemovalConfirmed) {
             throw new ValidationFailedException(
                 List.of(new FieldError("kind", "CONFIRMATION_REQUIRED")));
           }
@@ -183,6 +183,20 @@ public class MandatePositions {
       throw new ValidationFailedException(List.of(new FieldError("amount", "SUM_TOO_LARGE")));
     }
     return content.withPositions(positions);
+  }
+
+  /**
+   * Whether a change of the kind removes details that the new kind does not have (010 FR-012, 011
+   * FR-030): vehicle or machine details, or a measure when the new kind is a vehicle.
+   *
+   * @param old the stored position
+   * @param draft the change
+   * @return true if details would be removed
+   */
+  private static boolean removesDetails(Position old, PositionDraft draft) {
+    return (old.vehicle() != null && draft.vehicle() == null)
+        || (old.machine() != null && draft.machine() == null)
+        || (old.measure() != null && draft.kind() == PositionKind.VEHICLE);
   }
 
   /**

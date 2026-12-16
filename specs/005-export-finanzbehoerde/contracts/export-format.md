@@ -71,7 +71,7 @@ Positionen werden nie exportiert (010 FR-032).
 
 | Feld | Typ | Pflicht | Bedeutung |
 |------|-----|---------|-----------|
-| `art` | Text | ja | `ALLGEMEIN` oder `KFZ` |
+| `art` | Text | ja | `ALLGEMEIN`, `KFZ` oder `MASCHINE` (seit 011) |
 | `versicherungssumme` | Text | ja | Name der Summe wie in `versicherungssummen` (z. B. `totesInventar`) |
 | `titel` | Text | ja | |
 | `betrag` | Betrag (Text) | ja | Betrag je Stück |
@@ -79,6 +79,12 @@ Positionen werden nie exportiert (010 FR-032).
 | `fahrzeug.kennzeichen`, `.fin`, `.hersteller`, `.modell` | Text? | | nur bei `KFZ` |
 | `fahrzeug.art` | Text? | | `PKW`, `LKW`, `ZUGMASCHINE`, `ANHAENGER`, `ARBEITSMASCHINE`, `KRAFTRAD`, `SONSTIGES` |
 | `fahrzeug.erstzulassung` | Datum? | | |
+| `maschine.fabrikat` | Text | ja bei `MASCHINE` | seit 011, nur bei `MASCHINE` |
+| `maschine.typ`, `.seriennummer`, `.ausfuehrung` | Text? | | nur bei `MASCHINE` |
+| `maschine.baujahr` | Ganzzahl? | | nur bei `MASCHINE` |
+| `maschine.art` | Text? | | `BODENBEARBEITUNG_SAAT_PFLEGE`, `ERNTEMASCHINE`, `LADE_TRANSPORTGERAET`, `INNENWIRTSCHAFT_ANLAGEN`, `WERKSTATT`, `SONSTIGES` |
+| `menge.wert` | Text? | ja mit `menge` | seit 011, bei `ALLGEMEIN` und `MASCHINE`; Dezimalzahl mit Punkt, höchstens drei Nachkommastellen |
+| `menge.einheit` | Text? | ja mit `menge` | `T`, `DT`, `KG`, `M3`, `L`, `M2`, `M`, `KW` |
 | `sortierung` | Ganzzahl? | | nur im Vollexport |
 | `beschreibung`, `bemerkungExtern` | Text? | | nur im Vollexport |
 
