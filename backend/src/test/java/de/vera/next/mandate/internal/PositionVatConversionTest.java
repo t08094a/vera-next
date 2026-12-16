@@ -14,40 +14,31 @@ import org.junit.jupiter.api.Test;
 class PositionVatConversionTest {
 
   /**
-   * Converts like the browser.
+   * Converts like {@code positionNetAmount} in the browser.
    *
-   * @param gross the amount with VAT
+   * @param gross the amount per piece with VAT
    * @param rate the rate
    * @return the amount without VAT as text
    */
   private static String net(String gross, String rate) {
-    return PositionVatConversion.net(new BigDecimal(gross), PositionVatConversion.tenths(rate))
+    return PositionVatConversion.roundedNet(
+            new BigDecimal(gross), PositionVatConversion.tenths(rate))
         .toPlainString();
   }
 
-  /** 19 % and 7 % are taken out exactly. */
+  /** Exact results stay, all others are rounded up to full 50 € (Jochen 2026-12-16). */
   @Test
-  @DisplayName("19 % und 7 % werden herausgerechnet")
-  void wholeRates() {
-    assertThat(net("119000.00", "19")).isEqualTo("100000.00");
+  @DisplayName("Netto je Stück, aufgerundet auf volle 50 €")
+  void roundsUpToFifty() {
+    assertThat(net("119.00", "19")).isEqualTo("100.00");
     assertThat(net("10700.00", "7")).isEqualTo("10000.00");
     assertThat(net("0.00", "19")).isEqualTo("0.00");
-  }
-
-  /** Rounding to the cent is half up. */
-  @Test
-  @DisplayName("Rundung kaufmännisch auf Cent")
-  void rounding() {
-    assertThat(net("1.00", "19")).isEqualTo("0.84");
-    assertThat(net("0.01", "7")).isEqualTo("0.01");
-    assertThat(net("0.01", "19")).isEqualTo("0.01");
-    assertThat(net("2.38", "19")).isEqualTo("2.00");
-    assertThat(net("0.06", "19")).isEqualTo("0.05");
-    assertThat(net("0.03", "19")).isEqualTo("0.03");
-    assertThat(net("0.08", "7")).isEqualTo("0.07");
-    assertThat(net("16.05", "7")).isEqualTo("15.00");
-    assertThat(net("999999999.99", "19")).isEqualTo("840336134.45");
-    assertThat(net("999999999.99", "7")).isEqualTo("934579439.24");
+    assertThat(net("1.00", "19")).isEqualTo("50.00");
+    assertThat(net("100.00", "19")).isEqualTo("100.00");
+    assertThat(net("119.01", "19")).isEqualTo("150.00");
+    assertThat(net("10701.00", "7")).isEqualTo("10050.00");
+    assertThat(net("59.50", "19")).isEqualTo("50.00");
+    assertThat(net("999999999.99", "19")).isEqualTo("840336150.00");
   }
 
   /** Rates with one decimal, and rates not in API format. */

@@ -42,7 +42,8 @@ Sonderarten kommen später hinzu.
   die neue Version nicht, weil sie den Index anlegt.
 - Schlüsselwechsel (001 R20) verschlüsselt die Fotos eines Mandats mit um.
 - Die Umrechnung „auf optierend wechseln“ (008) rechnet nach Zustimmung der Vertrauensperson
-  auch die Positionsbeträge um (außer Häuslichem Inventar), in derselben Speicherung über
+  auch die Positionsbeträge je Stück um, aufgerundet auf volle 50 € (außer Häuslichem Inventar),
+  in derselben Speicherung über
   `positionsVatRate` (FR-030, R7, Jochen 2026-12-16).
 - Der Export (005) enthält die Positionen im Feld `positionen`, ohne Fotos und ohne Bemerkung
   intern; Positionsänderungen erscheinen nicht im `verlauf` des Exports.

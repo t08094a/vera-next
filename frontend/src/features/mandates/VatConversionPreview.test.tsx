@@ -252,9 +252,9 @@ describe('Vorschau beim Wechsel auf optierend', () => {
           kind: 'GENERAL',
           insuredSum: 'deadStock',
           title: 'Mähwerk',
-          amount: '59500.00',
+          amount: '59501.00',
           quantity: '2',
-          value: '119000.00',
+          value: '119002.00',
           hasPhoto: false,
         },
       ],
@@ -263,7 +263,8 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     expect(field('Totes Inventar')).toHaveAttribute('readonly');
     await chooseYesWithPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Umgerechnete Beträge übernehmen' }));
-    expect(field('Totes Inventar')).toHaveValue('100.000,00');
+    // 59.501,00 / 1,19 = 50.000,84 per piece, rounded up to 50.050,00, × 2
+    expect(field('Totes Inventar')).toHaveValue('100.100,00');
     await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
     await waitFor(() => {
       expect(requests.some((r) => r.call === `PUT ${PATH}`)).toBe(true);
@@ -273,7 +274,7 @@ describe('Vorschau beim Wechsel auf optierend', () => {
       content: { insuredSums: Record<string, string> };
     };
     expect(sent.positionsVatRate).toBe('19');
-    expect(sent.content.insuredSums.deadStock).toBe('100000.00');
+    expect(sent.content.insuredSums.deadStock).toBe('100100.00');
   });
 
   it('speichert ohne Übernahme die Beträge des Formulars', async () => {
