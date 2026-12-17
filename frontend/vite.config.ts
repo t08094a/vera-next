@@ -36,6 +36,8 @@ export default defineConfig({
     passWithNoTests: true,
     coverage: {
       provider: 'v8',
+      // Vitest defaults plus lcov for SonarQube, with paths relative to the repository root.
+      reporter: ['text', 'html', 'clover', 'json', ['lcovonly', { projectRoot: '..' }]],
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/**/*.test.{ts,tsx}',
