@@ -1,0 +1,160 @@
+# Feature Specification: Erntewert-Berechnung
+
+**Feature Branch**: `014-erntewert-berechnung`
+
+**Created**: 2026-12-17
+
+**Status**: Draft
+
+**Input**: User description: "Erntewert-Berechnung aus Fläche, Ertrag und Preis (in 012
+ausgeklammert)"
+
+## Ausgangslage
+
+- Seit 010 bilden Positionen die Versicherungssumme; seit 012 heißt Summe 1 „Erntewerte“. Ein
+  Erntewert ist heute eine Position „Allgemein“ mit Betrag von Hand.
+- Das Altsystem hat für Summe 1 ein eigenes Formular mit festen Zeilen (gelesen im
+  Xojo-Quelltext, `Calculate1Erntewerte`, und in 50 Mandatsdateien einer Sicherung):
+
+  | Zeile | Eingaben | Betrag |
+  |---|---|---|
+  | Getreide | ha, dt je ha, € je dt | ha × dt × € |
+  | Stroh | ha, dt je ha, € je dt | ha × dt × € |
+  | Futter | Text, ha, dt je ha, € je dt | ha × dt × € |
+  | Futterzukauf | Text, dt (gesamt), € je dt | dt × € |
+  | Silomais | m³, € je m³ | m³ × € |
+  | Hackfrüchte (2 Zeilen) | Text, ha, dt je ha, € je dt | ha × dt × € |
+  | Vorräte aus alter Ernte | Betrag | Betrag |
+  | Aufräumarbeiten | Betrag | Betrag |
+
+  Summe 1 ist die Summe aller Zeilen. Jede Zeile gibt es genau einmal (Hackfrüchte zweimal).
+  Es gibt keine Vorgabewerte für Erträge oder Preise. Beträge sind ganze Euro.
+- Hinweis im Altsystem: Liegen die Aufräumarbeiten über 30 % oder unter 7,5 % der Summe 1
+  (einschließlich der Aufräumarbeiten), erscheint „Bitte überprüfen Sie die Aufräumarbeiten.
+  Diese sollten in der Regel zwischen 7,5% bis 30% liegen.“ Gesperrt wird nichts.
+- Auf dem Antrag stehen unter „1. Erntewert“ zusätzlich „darunter Vorräte aus alter Ernte“ und
+  „darunter Aufräumungsarbeiten“.
+- In der Sicherung haben 10 von 50 Mandaten einen Erntewert; alle Eingaben sind ganze Zahlen
+  (z. B. 70 ha × 80 dt × 20 € = 112.000 €).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Erntewert aus Fläche, Ertrag und Preis berechnen (Priority: P1)
+
+Die Vertrauensperson legt unter „1. Erntewerte“ eine Position an, wählt die Fruchtart und gibt
+Fläche, Ertrag und Preis ein. VERA berechnet den Betrag und daraus Summe 1.
+
+**Why this priority**: Die Rechnung von Hand ist fehleranfällig; im Altsystem ist sie der
+übliche Weg zum Erntewert.
+
+**Independent Test**: Eine Position „Getreide“ mit 70 ha, 80 dt je ha und 20 € je dt anlegen
+und Betrag und Summe 1 prüfen.
+
+**Acceptance Scenarios**:
+
+1. **Given** Fruchtart Getreide, 70 ha, 80 dt je ha, 20 € je dt, **Then** ist der Betrag
+   112.000,00 €, und Summe 1 enthält ihn.
+2. **Given** Fruchtart Futterzukauf, 150 dt, 25 € je dt, **Then** ist der Betrag 3.750,00 €.
+3. **Given** Fruchtart Silomais, 400 m³, 30 € je m³, **Then** ist der Betrag 12.000,00 €.
+4. **Given** Fläche 12,5 ha, 65,5 dt je ha, 18,40 € je dt, **Then** ist der Betrag 15.065,00 €
+   (auf Cent gerundet).
+5. **Given** eine berechnete Position, **When** eine Eingabe geändert wird, **Then** rechnet
+   VERA Betrag und Summe 1 neu; der Betrag ist nicht von Hand änderbar.
+
+---
+
+### User Story 2 - Vorräte und Aufräumarbeiten mit Hinweis (Priority: P1)
+
+Die Vertrauensperson erfasst „Vorräte aus alter Ernte“ und „Aufräumarbeiten“ als Betrag. VERA
+weist auf auffällige Aufräumarbeiten hin und nennt beide gesondert unter Summe 1.
+
+**Why this priority**: Die Aufräumarbeiten sind Teil fast jedes Erntewerts (8 von 10 in der
+Sicherung); der Hinweis verhindert Fehleingaben.
+
+**Independent Test**: Erntewert-Positionen mit Summe 1 = 100.000 € anlegen und die
+Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
+
+**Acceptance Scenarios**:
+
+1. **Given** Aufräumarbeiten unter 7,5 % oder über 30 % der Summe 1, **Then** zeigt VERA bei
+   Summe 1 den Hinweis „in der Regel zwischen 7,5 % und 30 %“ mit dem aktuellen Anteil;
+   Speichern bleibt möglich.
+2. **Given** Aufräumarbeiten zwischen 7,5 % und 30 % (einschließlich), **Then** erscheint kein
+   Hinweis.
+3. **Given** Vorräte und Aufräumarbeiten, **Then** zeigt die Detailseite unter „1. Erntewerte“
+   „darunter Vorräte aus alter Ernte“ und „darunter Aufräumarbeiten“ mit ihren Beträgen.
+
+---
+
+### Edge Cases
+
+- Summe 1 ist 0 € oder es gibt keine Aufräumarbeiten: kein Prozentwert. Gibt es Erntewerte,
+  aber keine Aufräumarbeiten, zeigt VERA den Hinweis „unter 7,5 %“ (Altsystem: 0 € zählt als
+  unter 7,5 %).
+- Mehrere Positionen derselben Fruchtart (z. B. zwei Getreideschläge) sind erlaubt.
+- Fläche, Ertrag, Menge oder Preis 0: Betrag 0 €.
+- Ergebnis über 999.999.999,99 €: abgewiesen wie jeder zu große Betrag (010).
+- Umrechnung auf optierend (008, 010 FR-030): [NEEDS CLARIFICATION: Wird bei berechneten
+  Erntewerten der Preis je dt/m³ netto umgerechnet (Betrag folgt, auf Cent), oder wie bei anderen
+  Positionen der Betrag auf volle 50 € aufgerundet?]
+- Export (005): Erntewert-Positionen erscheinen mit Fruchtart und Eingaben.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Es MUSS die Positionsart „Erntewert“ geben; sie gehört immer zu Summe 1
+  (Erntewerte). [NEEDS CLARIFICATION: Soll Summe 1 nur noch Erntewert-Positionen annehmen,
+  oder bleiben dort auch Positionen „Allgemein“ mit Betrag von Hand möglich?]
+- **FR-002**: Eine Erntewert-Position MUSS eine Fruchtart haben: Getreide, Stroh, Futter,
+  Futterzukauf, Silomais, Hackfrüchte, Vorräte aus alter Ernte, Aufräumarbeiten.
+- **FR-003**: Je Fruchtart MÜSSEN diese Angaben Pflicht sein und so gerechnet werden:
+  - Getreide, Stroh, Futter, Hackfrüchte: Fläche in ha, Ertrag in dt je ha, Preis in € je dt;
+    Betrag = Fläche × Ertrag × Preis.
+  - Futterzukauf: Menge in dt, Preis in € je dt; Betrag = Menge × Preis.
+  - Silomais: Menge in m³, Preis in € je m³; Betrag = Menge × Preis.
+  - Vorräte aus alter Ernte, Aufräumarbeiten: nur Betrag.
+- **FR-004**: Fläche, Ertrag und Menge MÜSSEN größer oder gleich 0 sein, höchstens zwei
+  Nachkommastellen; Preise höchstens zwei Nachkommastellen. Der berechnete Betrag MUSS auf Cent
+  kaufmännisch gerundet werden, ohne Gleitkommarundungsfehler.
+- **FR-005**: Der Betrag einer berechneten Erntewert-Position MUSS vom Server berechnet werden;
+  ein mitgesendeter Betrag wird nicht übernommen.
+- **FR-006**: Der Titel MUSS sich ohne Eingabe aus der Fruchtart ergeben und darf geändert
+  werden (z. B. „Winterweizen“ statt „Getreide“); Anzahl ist bei Erntewerten immer 1.
+- **FR-007**: VERA MUSS einen Hinweis zeigen, wenn die Aufräumarbeiten unter 7,5 % oder über
+  30 % der Summe 1 liegen (Summe 1 einschließlich der Aufräumarbeiten); Speichern bleibt
+  möglich.
+- **FR-008**: Detailseite und Positionsliste MÜSSEN unter „1. Erntewerte“ „darunter Vorräte aus
+  alter Ernte“ und „darunter Aufräumarbeiten“ zeigen, sobald es solche Positionen gibt.
+- **FR-009**: Die Eingaben (Fruchtart, Fläche, Ertrag, Menge, Preis) MÜSSEN wie andere
+  Positionsangaben verschlüsselt gespeichert, im Änderungsprotokoll nachvollziehbar und im
+  Export enthalten sein; sie sind aufbewahrungspflichtig wie Betrag und Titel (010).
+
+### Key Entities
+
+- **Erntewert-Angaben** einer Position: Fruchtart, Fläche (ha), Ertrag (dt je ha), Menge (dt
+  oder m³), Preis (€ je dt oder € je m³). Welche Angaben es gibt, hängt von der Fruchtart ab.
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Für die Beispiele aus US1 und alle Erntewerte der Sicherung (10 Mandate) ergibt
+  VERA dieselben Beträge wie das Altsystem.
+- **SC-002**: Eine Vertrauensperson erfasst einen Erntewert mit drei Fruchtarten in unter zwei
+  Minuten, ohne selbst zu rechnen.
+- **SC-003**: Der Hinweis zu den Aufräumarbeiten erscheint genau außerhalb von 7,5 % bis 30 %
+  (Tests an beiden Grenzen und je einen Cent daneben).
+
+## Assumptions
+
+- Erntewerte sind Positionen (010) und keine festen Formularzeilen; mehrere Schläge einer
+  Fruchtart sind dadurch möglich. „Hackfrüchte 2“ entfällt.
+- Text wie bei Futter und Hackfrüchte im Altsystem steht im Titel oder in der Beschreibung.
+- Keine Vorgabewerte für Erträge und Preise (wie im Altsystem).
+- Die Gesamtsumme wird nicht auf volle 1.000 € gerundet (das macht nur der
+  Vorsorge-Vorschlag aus 013).
+
+## Out of Scope
+
+- Vorgabewerte oder Preislisten für Erträge und Preise.
+- Räume und Ställe als Untergruppen (eigenes Feature).
+- Gesonderte Ausweisung von Mähdreschern und Schleppern über 50.000 € (2a).
