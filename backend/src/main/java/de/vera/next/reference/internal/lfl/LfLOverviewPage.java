@@ -33,7 +33,7 @@ public final class LfLOverviewPage {
   private static final Pattern TEXT =
       Pattern.compile(
           "LfL[- ]Preistelegramm,?\\s+(?:für\\s+)?([A-Za-zäÄ]{3,9})\\s+(20[0-9]{2})",
-          Pattern.CASE_INSENSITIVE);
+          Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
   /** Tags inside a link text. */
   private static final Pattern TAG = Pattern.compile("<[^>]{0,300}>");
