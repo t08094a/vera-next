@@ -66,7 +66,7 @@
 - [X] T025 E2E `us34-raeume-staelle.spec.ts` (Konto e2e.88) in frontend/e2e/ und Konten in .github/workflows/ci.yml bis 88
 - [X] T026 [P] docs/release-notes.md (Feature 015), Modul-README mandate falls vorhanden
 - [X] T027 security-review.md (T-G1 bis T-G6) in specs/015-raeume-staelle/
-- [ ] T028 Abgleich Raum- und Stallarten mit den Vorlagen und einem Mandat der Sicherung auf „buero“ (SC-001)
+- [X] T028 Abgleich Raum- und Stallarten mit den Vorlagen und einem Mandat der Sicherung auf „buero“ (SC-001)
 - [X] T029 Volle Prüfung: `../gradlew check`, `npm run check`, quickstart.md
 
 ## Dependencies & Execution Order

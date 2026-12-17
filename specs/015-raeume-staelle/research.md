@@ -15,8 +15,9 @@
 
 - **Decision**: Aufzählung `GroupKind` mit Summe je Wert.
   - Räume (`householdContents`): `LIVING_ROOM` Wohnzimmer, `DINING_ROOM` Esszimmer, `KITCHEN`
-    Küche, `BEDROOM` Schlafzimmer, `CHILDRENS_ROOM` Kinderzimmer, `BATHROOM` Bad/WC, `HALLWAY`
-    Flur/Diele, `STUDY` Arbeitszimmer, `CELLAR` Keller, `ATTIC` Dachboden, `GARAGE` Garage,
+    Küche, `BEDROOM` Schlafzimmer, `CHILDRENS_ROOM` Kinderzimmer, `YOUTH_ROOM` Jugendzimmer, `GUEST_ROOM` Fremdenzimmer,
+    `SEWING_ROOM` Näh- und Bügelzimmer, `BATHROOM` Bad/WC, `HALLWAY`
+    Flur/Diele, `STUDY` Arbeitszimmer/Büro, `CELLAR` Keller, `ATTIC` Dachboden, `GARAGE` Garage,
     `OTHER_ROOM` sonstiger Raum.
   - Ställe (`deadStock`): `CATTLE_STABLE` Rinderstall, `PIG_STABLE` Schweinestall,
     `OTHER_STABLE` sonstiger Stall.

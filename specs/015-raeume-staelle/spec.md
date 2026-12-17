@@ -139,7 +139,8 @@ bleiben und „ohne Raum“ stehen.
 - **FR-002**: Eine Gruppe MUSS haben: Art, Bezeichnung (Pflicht, 1 bis 100 Zeichen, eindeutig
   innerhalb der Summe des Mandats ohne Groß-/Kleinschreibung), optional eine
   Sortierreihenfolge (wie bei Positionen, 010).
-  - Raumarten: Wohnzimmer, Esszimmer, Küche, Schlafzimmer, Kinderzimmer, Bad/WC, Flur/Diele,
+  - Raumarten: Wohnzimmer, Esszimmer, Küche, Schlafzimmer, Kinderzimmer, Jugendzimmer, Fremdenzimmer,
+    Näh- und Bügelzimmer, Bad/WC, Flur/Diele,
     Arbeitszimmer, Keller, Dachboden, Garage, sonstiger Raum.
   - Stallarten: Rinder, Schweine, sonstiger Stall.
   - Unter jeder Summe mit Positionen zusätzlich die freie Art „Gruppe“ (nur Bezeichnung).

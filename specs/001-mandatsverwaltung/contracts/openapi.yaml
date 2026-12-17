@@ -2898,7 +2898,7 @@ components:
 
     GroupKind:
       type: string
-      enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL]
+      enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL]
       description: "Art einer Gruppe (015 FR-002): Räume nur unter householdContents, Ställe nur unter deadStock, GENERAL unter jeder Summe mit Positionen"
 
     PositionGroupInput:
@@ -2907,7 +2907,7 @@ components:
       description: Eingabe einer Gruppe (015 FR-002); Fehlerpfade relativ zur Gruppe
       properties:
         insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts, null], description: "Einzelwerte (precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts): 422 GROUPS_NOT_ALLOWED" }
-        kind: { type: [string, "null"], enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, null], description: "Muss zur Summe passen, sonst 422 KIND_NOT_ALLOWED" }
+        kind: { type: [string, "null"], enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, null], description: "Muss zur Summe passen, sonst 422 KIND_NOT_ALLOWED" }
         name: { type: [string, "null"], maxLength: 100 }
         sortOrder: { type: [string, "null"], description: Ganze Zahl 0 bis 9999 }
 
