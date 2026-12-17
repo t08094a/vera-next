@@ -18,7 +18,7 @@ test('US1/US2: Erntewert berechnen, nur Erntewert unter Summe 1, Hinweis Aufräu
   await page.goto(`/mandate/${id}`);
 
   await page.getByRole('button', { name: 'Position hinzufügen' }).click();
-  await page.getByLabel(/^Versicherungssumme/).selectOption('harvestValue');
+  await page.getByRole('combobox', { name: /^Versicherungssumme/ }).selectOption('harvestValue');
   await expect(page.getByLabel(/^Art/)).toHaveCount(0);
   await expect(page.getByText('Erntewert', { exact: true })).toBeVisible();
   await page.getByLabel(/^Fruchtart/).selectOption('GRAIN');
@@ -37,7 +37,7 @@ test('US1/US2: Erntewert berechnen, nur Erntewert unter Summe 1, Hinweis Aufräu
   await expect(page.locator('.limit-hint')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Position hinzufügen' }).click();
-  await page.getByLabel(/^Versicherungssumme/).selectOption('harvestValue');
+  await page.getByRole('combobox', { name: /^Versicherungssumme/ }).selectOption('harvestValue');
   await page.getByLabel(/^Fruchtart/).selectOption('CLEARANCE_WORK');
   await page.getByLabel(/^Betrag \(€\)/).fill('5.000');
   await page.getByRole('button', { name: 'Speichern' }).click();
