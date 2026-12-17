@@ -194,44 +194,40 @@ public class AccountResets {
       UserId target,
       @Nullable UserId actor,
       @Nullable HttpServletRequest request) {
-    CreateOutcome outcome =
-        transactions.execute(status -> {
-          roles.lockAdministrators();
-          invitations.lockOpenResets();
-          if (!actorCapable(actor)) {
-            return CreateOutcome.ACTOR_NOT_ACTIVE;
-          }
-          Account account = accounts.findById(target);
-          if (account == null || !approved(account)) {
-            return CreateOutcome.NOT_FOUND;
-          }
-          if (actor != null
-              && account.capableAdministrator()
-              && roles.activeAdministrators() <= 1) {
-            return CreateOutcome.LAST_ADMINISTRATOR;
-          }
-          Instant now = code.createdAt();
-          Optional<Invitation> replaced = invitations.replaceOpenReset(target, now);
-          if (invitations.countOpenResets(now) >= MAX_OPEN) {
-            status.setRollbackOnly();
-            return CreateOutcome.TOO_MANY_OPEN;
-          }
-          invitations.insertReset(code, hash);
-          accounts.startReset(target);
-          List<String> subjects = new ArrayList<>();
-          subjects.add(target.value().toString());
-          subjects.add(code.id().toString());
-          replaced.ifPresent(old -> subjects.add(old.id().toString()));
-          events.requireInTransaction(
-              SecurityEventType.RESET_CODE_CREATED,
-              actor,
-              subjects,
-              operatorDetails(actor),
-              null,
-              request);
-          return CreateOutcome.CREATED;
-        });
-    return outcome == null ? CreateOutcome.NOT_FOUND : outcome;
+    return transactions.execute(status -> {
+      roles.lockAdministrators();
+      invitations.lockOpenResets();
+      if (!actorCapable(actor)) {
+        return CreateOutcome.ACTOR_NOT_ACTIVE;
+      }
+      Account account = accounts.findById(target);
+      if (account == null || !approved(account)) {
+        return CreateOutcome.NOT_FOUND;
+      }
+      if (actor != null && account.capableAdministrator() && roles.activeAdministrators() <= 1) {
+        return CreateOutcome.LAST_ADMINISTRATOR;
+      }
+      Instant now = code.createdAt();
+      Optional<Invitation> replaced = invitations.replaceOpenReset(target, now);
+      if (invitations.countOpenResets(now) >= MAX_OPEN) {
+        status.setRollbackOnly();
+        return CreateOutcome.TOO_MANY_OPEN;
+      }
+      invitations.insertReset(code, hash);
+      accounts.startReset(target);
+      List<String> subjects = new ArrayList<>();
+      subjects.add(target.value().toString());
+      subjects.add(code.id().toString());
+      replaced.ifPresent(old -> subjects.add(old.id().toString()));
+      events.requireInTransaction(
+          SecurityEventType.RESET_CODE_CREATED,
+          actor,
+          subjects,
+          operatorDetails(actor),
+          null,
+          request);
+      return CreateOutcome.CREATED;
+    });
   }
 
   /**
@@ -244,36 +240,34 @@ public class AccountResets {
    */
   private RevokeOutcome revokeOnce(
       UserId target, @Nullable UserId actor, @Nullable HttpServletRequest request) {
-    RevokeOutcome outcome =
-        transactions.execute(status -> {
-          roles.lockAdministrators();
-          invitations.lockOpenResets();
-          if (!actorCapable(actor)) {
-            return RevokeOutcome.ACTOR_NOT_ACTIVE;
-          }
-          Account account = accounts.findById(target);
-          if (account == null || !approved(account)) {
-            return RevokeOutcome.NOT_FOUND;
-          }
-          if (account.status() != AccountStatus.RESET_PENDING) {
-            return RevokeOutcome.NOT_RESET_PENDING;
-          }
-          Instant now = clock.instant();
-          Optional<Invitation> code = invitations.revokeCurrentReset(target, actor, now);
-          accounts.revokeReset(target);
-          List<String> subjects = new ArrayList<>();
-          subjects.add(target.value().toString());
-          code.ifPresent(found -> subjects.add(found.id().toString()));
-          events.requireInTransaction(
-              SecurityEventType.RESET_CODE_REVOKED,
-              actor,
-              subjects,
-              operatorDetails(actor),
-              null,
-              request);
-          return RevokeOutcome.REVOKED;
-        });
-    return outcome == null ? RevokeOutcome.NOT_FOUND : outcome;
+    return transactions.execute(status -> {
+      roles.lockAdministrators();
+      invitations.lockOpenResets();
+      if (!actorCapable(actor)) {
+        return RevokeOutcome.ACTOR_NOT_ACTIVE;
+      }
+      Account account = accounts.findById(target);
+      if (account == null || !approved(account)) {
+        return RevokeOutcome.NOT_FOUND;
+      }
+      if (account.status() != AccountStatus.RESET_PENDING) {
+        return RevokeOutcome.NOT_RESET_PENDING;
+      }
+      Instant now = clock.instant();
+      Optional<Invitation> code = invitations.revokeCurrentReset(target, actor, now);
+      accounts.revokeReset(target);
+      List<String> subjects = new ArrayList<>();
+      subjects.add(target.value().toString());
+      code.ifPresent(found -> subjects.add(found.id().toString()));
+      events.requireInTransaction(
+          SecurityEventType.RESET_CODE_REVOKED,
+          actor,
+          subjects,
+          operatorDetails(actor),
+          null,
+          request);
+      return RevokeOutcome.REVOKED;
+    });
   }
 
   /**
