@@ -12,8 +12,11 @@ public final class StateConflictException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 
-  /** Codes are upper case words joined by underscores, as in the contract. */
-  private static final Pattern CODE = Pattern.compile("[A-Z][A-Z0-9]*(_[A-Z0-9]+)*");
+  /**
+   * Codes are upper case words joined by underscores, as in the contract. The possessive {@code *+}
+   * keeps long input from overflowing the stack.
+   */
+  private static final Pattern CODE = Pattern.compile("[A-Z][A-Z0-9]*(_[A-Z0-9]+)*+");
 
   /** The conflict code. */
   private final String code;

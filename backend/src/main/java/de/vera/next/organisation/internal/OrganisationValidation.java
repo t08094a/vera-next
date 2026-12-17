@@ -47,10 +47,13 @@ public final class OrganisationValidation {
   /** Letters, decimal digits, space and the documented punctuation. */
   private static final Pattern TEXT = Pattern.compile("[\\p{L}\\p{Nd} .,\\-&()/'’\"„“”]+");
 
-  /** Local part in ASCII, domain of labels with at least one dot; no IP literals. */
+  /**
+   * Local part in ASCII, domain of labels with at least one dot; no IP literals. The possessive
+   * {@code ++} keeps long input from overflowing the stack.
+   */
   private static final Pattern EMAIL =
       Pattern.compile(
-          "[A-Za-z0-9._%+\\-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)+"
+          "[A-Za-z0-9._%+\\-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)++"
               + "[A-Za-z]{2,63}");
 
   /** Digits with optional leading plus and separators. */

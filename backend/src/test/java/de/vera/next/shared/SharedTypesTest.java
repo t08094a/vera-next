@@ -67,6 +67,17 @@ class SharedTypesTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
+  /** The format check needs no stack per part of the code, so a long code cannot overflow it. */
+  @Test
+  @DisplayName("sehr langer Konfliktcode ohne Stapelüberlauf")
+  void checksLongConflictCode() {
+    String code = "A" + "_B".repeat(50_000);
+
+    assertThat(new StateConflictException(code).code()).isEqualTo(code);
+    assertThatThrownBy(() -> new StateConflictException(code + "_"))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
   /** Field errors name field and code, never the rejected value. */
   @Test
   @DisplayName("Feldfehler nennen Feld und Code, nie den Wert")

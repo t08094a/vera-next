@@ -158,47 +158,45 @@ public class RoleChanges {
    */
   private Result setOnce(
       UserId account, UnaryOperator<Set<AccountRole>> change, Listener listener) {
-    Result result =
-        transactions.execute(status -> {
-          lockAdministrators();
-          Document current =
-              mongo.findOne(
-                  Query.query(
-                      where("_id")
-                          .is(account.value())
-                          .and("status")
-                          .is(AccountStatus.ACTIVE.name())
-                          .and("lock")
-                          .exists(false)),
-                  Document.class,
-                  AccountRepository.COLLECTION);
-          if (current == null) {
-            return Result.NOT_ACTIVE;
-          }
-          Set<AccountRole> before = roles(current);
-          Set<AccountRole> stored = EnumSet.noneOf(AccountRole.class);
-          stored.addAll(before);
-          Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
-          roles.addAll(change.apply(stored));
-          if (roles.isEmpty()) {
-            return Result.NO_ROLE;
-          }
-          if (before.equals(roles)) {
-            return Result.UNCHANGED;
-          }
-          if (before.contains(AccountRole.ADMINISTRATOR)
-              && !roles.contains(AccountRole.ADMINISTRATOR)
-              && activeAdministrators() <= 1) {
-            return Result.LAST_ADMINISTRATOR;
-          }
-          mongo.updateFirst(
-              Query.query(where("_id").is(account.value())),
-              new Update().set("roles", roles.stream().map(Enum::name).sorted().toList()),
+    return transactions.execute(status -> {
+      lockAdministrators();
+      Document current =
+          mongo.findOne(
+              Query.query(
+                  where("_id")
+                      .is(account.value())
+                      .and("status")
+                      .is(AccountStatus.ACTIVE.name())
+                      .and("lock")
+                      .exists(false)),
+              Document.class,
               AccountRepository.COLLECTION);
-          listener.changed(before, roles);
-          return Result.CHANGED;
-        });
-    return result == null ? Result.NOT_ACTIVE : result;
+      if (current == null) {
+        return Result.NOT_ACTIVE;
+      }
+      Set<AccountRole> before = roles(current);
+      Set<AccountRole> stored = EnumSet.noneOf(AccountRole.class);
+      stored.addAll(before);
+      Set<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
+      roles.addAll(change.apply(stored));
+      if (roles.isEmpty()) {
+        return Result.NO_ROLE;
+      }
+      if (before.equals(roles)) {
+        return Result.UNCHANGED;
+      }
+      if (before.contains(AccountRole.ADMINISTRATOR)
+          && !roles.contains(AccountRole.ADMINISTRATOR)
+          && activeAdministrators() <= 1) {
+        return Result.LAST_ADMINISTRATOR;
+      }
+      mongo.updateFirst(
+          Query.query(where("_id").is(account.value())),
+          new Update().set("roles", roles.stream().map(Enum::name).sorted().toList()),
+          AccountRepository.COLLECTION);
+      listener.changed(before, roles);
+      return Result.CHANGED;
+    });
   }
 
   /**

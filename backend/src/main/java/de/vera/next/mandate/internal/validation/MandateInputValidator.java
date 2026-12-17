@@ -84,8 +84,11 @@ public class MandateInputValidator {
   /** Five digit German postal code. */
   private static final Pattern POSTAL_CODE = Pattern.compile("[0-9]{5}");
 
-  /** Plausible e-mail address: one {@code @}, a domain with a dot, no spaces. */
-  private static final Pattern EMAIL_FORMAT = Pattern.compile("[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+");
+  /**
+   * Plausible e-mail address: one {@code @}, a domain with a dot, no spaces. The possessive {@code
+   * ++} keeps long input from overflowing the stack.
+   */
+  private static final Pattern EMAIL_FORMAT = Pattern.compile("[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)++");
 
   /** Stand-in if no sums were sent at all, so each sum is reported as missing. */
   private static final InsuredSumsInput NO_SUMS =
