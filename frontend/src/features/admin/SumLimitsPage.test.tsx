@@ -35,6 +35,31 @@ function server(
         version: 0,
       },
     },
+    'GET /api/admin/reference-values': {
+      status: 200,
+      body: {
+        current: { yields: [], prices: null },
+        status: [
+          {
+            source: 'YIELDS',
+            lastOutcome: 'NOT_CONFIGURED',
+            lastAttemptAt: null,
+            lastAdoptedAt: null,
+            lastRejection: null,
+            stale: false,
+          },
+          {
+            source: 'PRICES',
+            lastOutcome: 'NOT_CONFIGURED',
+            lastAttemptAt: null,
+            lastAdoptedAt: null,
+            lastRejection: null,
+            stale: false,
+          },
+        ],
+        priceHistory: [],
+      },
+    },
   };
 }
 
@@ -151,5 +176,80 @@ describe('SumLimitsPage', () => {
     expect(
       requests.filter((r) => r.call === 'GET /api/admin/organisation/sum-limits'),
     ).toHaveLength(2);
+  });
+  it('zeigt Stand, Ablehnung, Hervorhebung und Verlauf der Referenzwerte', async () => {
+    const issue = {
+      issueMonth: '2026-09',
+      calendarWeek: 39,
+      editedOn: '2026-10-01',
+      adoptedAt: '2026-10-03T05:15:00Z',
+      prices: {
+        WHEAT_BREAD: '18.40',
+        MALTING_BARLEY: '21.00',
+        FEED_BARLEY: '15.60',
+        GRAIN_MAIZE: '17.90',
+        RAPESEED: '46.20',
+        SOYBEANS: '39.00',
+      },
+    };
+    stubServer({
+      ...server(),
+      'GET /api/admin/reference-values': {
+        status: 200,
+        body: {
+          current: {
+            yields: [{ culture: 'GRAIN', harvestYear: 2026, yieldPerHectare: '69.9' }],
+            prices: issue,
+          },
+          status: [
+            {
+              source: 'YIELDS',
+              lastOutcome: 'ADOPTED',
+              lastAttemptAt: '2026-12-03T05:15:00Z',
+              lastAdoptedAt: '2026-12-03T05:15:00Z',
+              lastRejection: null,
+              stale: false,
+            },
+            {
+              source: 'PRICES',
+              lastOutcome: 'REJECTED',
+              lastAttemptAt: '2026-12-03T05:15:00Z',
+              lastAdoptedAt: '2026-10-03T05:15:00Z',
+              lastRejection: { at: '2026-12-03T05:15:00Z', reason: 'ROW_MISSING', detail: null },
+              stale: true,
+            },
+          ],
+          priceHistory: [issue],
+        },
+      },
+    });
+
+    await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
+
+    expect(
+      await screen.findByText('Referenzerträge: Erntejahr 2026, übernommen am 03.12.2026.'),
+    ).toBeVisible();
+    expect(screen.getByText('Letzter Versuch 03.12.2026, Ergebnis: übernommen.')).toBeVisible();
+    expect(
+      screen.getByText('Referenzpreise: LfL-Preistelegramm 09/2026, übernommen am 03.10.2026.'),
+    ).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Seit mehr als zwei Monaten keine neue Ausgabe übernommen.',
+    );
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Ausgabe abgelehnt am 03.12.2026: eine erwartete Zeile fehlt.',
+    );
+    const table = screen.getByRole('table', { name: /Verlauf der Referenzpreise/ });
+    expect(table).toHaveTextContent('09/2026');
+    expect(table).toHaveTextContent('18,40');
+  });
+
+  it('zeigt ausgeschaltete Abrufe', async () => {
+    stubServer(server());
+
+    await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
+
+    expect(await screen.findAllByText('Abruf ausgeschaltet.')).toHaveLength(2);
+    expect(screen.getByText('Referenzpreise: noch keine Ausgabe übernommen.')).toBeVisible();
   });
 });

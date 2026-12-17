@@ -9,7 +9,7 @@
  * amount the server will calculate (014 FR-001 to FR-011, contracts/ui.md). The server checks
  * everything again and answers with the mandate.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
 import {
@@ -24,6 +24,8 @@ import {
   type HarvestYieldUnit,
 } from './harvest';
 import { Field } from './MandateForm';
+import { priceHint, yieldHint } from './reference';
+import { getReferenceValues, type ReferenceValues } from './referenceApi';
 import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
 import {
   DEAD_STOCK_FIELDS,
@@ -407,6 +409,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [references, setReferences] = useState<ReferenceValues | undefined>(undefined);
   const removesDetails = removedDetails(position, values.kind);
   const vatDeductible = mandate.content.vatDeductible === true;
   const harvest = checkHarvest(values);
@@ -415,6 +418,26 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const factors = calculated ? harvest.factors : undefined;
   const unrounded = factors === undefined ? undefined : harvestValue(factors);
   const shownAmount = factors === undefined ? undefined : harvestAmount(factors, vatDeductible);
+
+  useEffect(() => {
+    if (!isHarvest || references !== undefined) {
+      return undefined;
+    }
+    let active = true;
+    getReferenceValues().then(
+      (loaded) => {
+        if (active) {
+          setReferences(loaded);
+        }
+      },
+      () => {
+        // Reference values are only orientation; without them the form shows none (FR-015).
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [isHarvest, references]);
 
   /**
    * Changes one value.
@@ -661,6 +684,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               inputMode: 'decimal',
               errorKey: 'harvest.yieldPerHectare',
             })}
+            {referenceHint(yieldHint(crop.code, references))}
           </>
         )}
         {crop?.inputs === 'quantity' &&
@@ -669,6 +693,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
             inputMode: 'decimal',
             errorKey: 'harvest.quantity',
           })}
+        {crop?.inputs === 'quantity' && referenceHint(yieldHint(crop.code, references))}
         {crop !== undefined &&
           crop.inputs !== 'amount' &&
           textField('price', priceLabel, {
@@ -676,6 +701,9 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
             inputMode: 'decimal',
             errorKey: 'harvest.price',
           })}
+        {crop !== undefined &&
+          crop.inputs !== 'amount' &&
+          referenceHint(priceHint(crop.code, references))}
         {crop?.inputs === 'amount' &&
           textField('amount', 'Betrag (€)', {
             required: true,
@@ -904,6 +932,16 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
       </div>
     </div>
   );
+}
+
+/**
+ * A hint with reference values; nothing without a text (014 FR-014, FR-020).
+ *
+ * @param text the hint, or undefined
+ * @returns the paragraph, or null
+ */
+function referenceHint(text: string | undefined): React.JSX.Element | null {
+  return text === undefined ? null : <p className="hint reference-hint">{text}</p>;
 }
 
 /**
