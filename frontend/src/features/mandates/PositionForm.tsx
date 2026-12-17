@@ -4,12 +4,25 @@
  * A position belongs to one insured sum. Kfz positions also take the vehicle details; plate or VIN
  * is required. Machine positions take the machine details; the manufacturer is required. General
  * and machine positions may have a measure with unit. A change of the kind that removes details
- * happens only after an explicit confirmation (010 FR-012, 011 FR-030). The server checks
+ * happens only after an explicit confirmation (010 FR-012, 011 FR-030). Under „1. Erntewerte“
+ * new positions are harvest values: the crop type decides the inputs, and the browser shows the
+ * amount the server will calculate (014 FR-001 to FR-011, contracts/ui.md). The server checks
  * everything again and answers with the mandate.
  */
 import { useId, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
+import {
+  CROP_TYPES,
+  harvestAmount,
+  harvestValue,
+  vatHint,
+  YIELD_UNITS,
+  yieldUnitLabel,
+  type CropType,
+  type CropTypeInfo,
+  type HarvestYieldUnit,
+} from './harvest';
 import { Field } from './MandateForm';
 import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
 import {
@@ -31,6 +44,7 @@ import {
   VEHICLE_TYPES,
   type Position,
   type PositionInput,
+  type HarvestInput,
   type MachineInput,
   type MeasureInput,
   type PositionKind,
@@ -78,7 +92,19 @@ interface Values {
   machineType: string;
   measureValue: string;
   measureUnit: string;
+  cropType: string;
+  area: string;
+  yieldPerHectare: string;
+  yieldUnit: string;
+  harvestQuantity: string;
+  price: string;
 }
+
+/** The sum of the harvest values (014 FR-001). */
+const HARVEST_SUM: SumField = 'harvestValue';
+
+/** Kinds the user can choose; harvest values follow from the sum. */
+const CHOOSABLE_KINDS: readonly PositionKind[] = ['GENERAL', 'VEHICLE', 'MACHINE'];
 
 /** Messages of amount errors of the client. */
 const AMOUNT_MESSAGES: Readonly<Record<string, string>> = {
@@ -124,8 +150,117 @@ function initialValues(position: Position | undefined): Values {
         ? ''
         : measure.value.replace('.', ','),
     measureUnit: measure?.unit ?? '',
+    cropType: position?.harvest?.cropType ?? '',
+    area: germanNumber(position?.harvest?.area),
+    yieldPerHectare: germanNumber(position?.harvest?.yieldPerHectare),
+    yieldUnit: position?.harvest?.yieldUnit ?? '',
+    harvestQuantity: germanNumber(position?.harvest?.quantity),
+    price: storedPrice(position),
   };
 }
+
+/**
+ * The stored price of a harvest value as the user types it.
+ *
+ * @param position the position, if any
+ * @returns for example `"18,40"`
+ */
+function storedPrice(position: Position | undefined): string {
+  const price = position?.harvest?.price;
+  return price === null || price === undefined ? '' : formatAmount(price);
+}
+
+/**
+ * A stored number of a harvest value as the user types it.
+ *
+ * @param value in API format, if any
+ * @returns for example `"12,5"`
+ */
+function germanNumber(value: string | null | undefined): string {
+  return value === null || value === undefined ? '' : value.replace('.', ',');
+}
+
+/** The checked numbers of a harvest value in API format, with the errors of the client. */
+interface HarvestCheck {
+  readonly crop: CropTypeInfo | undefined;
+  readonly values: Readonly<
+    Record<'area' | 'yieldPerHectare' | 'harvestQuantity' | 'price', string>
+  >;
+  readonly errors: Readonly<Record<string, string>>;
+  /** The factors of the calculation, if all are readable. */
+  readonly factors: readonly string[] | undefined;
+}
+
+/** The number inputs of a harvest value with their server field paths. */
+const HARVEST_NUMBERS = [
+  ['area', 'harvest.area'],
+  ['yieldPerHectare', 'harvest.yieldPerHectare'],
+  ['harvestQuantity', 'harvest.quantity'],
+  ['price', 'harvest.price'],
+] as const;
+
+/**
+ * Checks the inputs of a harvest value in the browser (014 FR-002 to FR-004).
+ *
+ * @param values the typed values
+ * @returns the numbers in API format, the errors and the factors
+ */
+function checkHarvest(values: Values): HarvestCheck {
+  const crop = CROP_TYPES.find((type) => type.code === values.cropType);
+  const errors: Record<string, string> = {};
+  const parsed: Record<string, string> = {};
+  if (crop === undefined) {
+    errors['harvest.cropType'] = FIELD_MESSAGES.REQUIRED ?? '';
+    return {
+      crop,
+      values: { area: '', yieldPerHectare: '', harvestQuantity: '', price: '' },
+      errors,
+      factors: undefined,
+    };
+  }
+  const needed: Record<string, boolean> = {
+    area: crop.inputs === 'area',
+    yieldPerHectare: crop.inputs === 'area',
+    harvestQuantity: crop.inputs === 'quantity',
+    price: crop.inputs !== 'amount',
+  };
+  for (const [key, field] of HARVEST_NUMBERS) {
+    if (!needed[key]) {
+      continue;
+    }
+    const result = parseAmount(values[key]);
+    if (result.ok) {
+      parsed[key] = result.value;
+    } else {
+      errors[field] =
+        result.error === 'REQUIRED' ? (FIELD_MESSAGES.REQUIRED ?? '') : NUMBER_MESSAGE;
+    }
+  }
+  if (crop.code === 'SPECIAL_CROP' && values.yieldUnit === '') {
+    errors['harvest.yieldUnit'] = FIELD_MESSAGES.REQUIRED ?? '';
+  }
+  const wanted =
+    crop.inputs === 'area'
+      ? [parsed.area, parsed.yieldPerHectare, parsed.price]
+      : [parsed.harvestQuantity, parsed.price];
+  const readable = wanted.filter((factor): factor is string => factor !== undefined);
+  const factors =
+    crop.inputs !== 'amount' && readable.length === wanted.length ? readable : undefined;
+  return {
+    crop,
+    values: {
+      area: parsed.area ?? '',
+      yieldPerHectare: parsed.yieldPerHectare ?? '',
+      harvestQuantity: parsed.harvestQuantity ?? '',
+      price: parsed.price ?? '',
+    },
+    errors,
+    factors,
+  };
+}
+
+/** Message of an unreadable number of a harvest value. */
+const NUMBER_MESSAGE = 'Keine gültige Zahl. Beispiel: 12,5 oder 1.500';
 
 /**
  * Whether a change of the kind removes details the new kind does not have (010 FR-012, 011
@@ -146,7 +281,14 @@ function removedDetails(stored: Position | undefined, kind: PositionKind): strin
   if (stored.kind === 'MACHINE') {
     removed.push('Maschinenangaben (Fabrikat, Typ, Seriennummer …)');
   }
-  if (kind === 'VEHICLE' && stored.measure !== null && stored.measure !== undefined) {
+  if (stored.kind === 'HARVEST') {
+    removed.push('Erntewert-Angaben (Fruchtart, Fläche, Ertrag, Preis …)');
+  }
+  if (
+    (kind === 'VEHICLE' || kind === 'HARVEST') &&
+    stored.measure !== null &&
+    stored.measure !== undefined
+  ) {
     removed.push('Menge');
   }
   return removed.length === 0 ? undefined : removed.join(' und ');
@@ -168,9 +310,10 @@ function optionalText(text: string): string | null {
  *
  * @param values the typed values
  * @param amount the amount in API format
+ * @param harvest the checked harvest inputs
  * @returns the input
  */
-function toInput(values: Values, amount: string): PositionInput {
+function toInput(values: Values, amount: string, harvest: HarvestCheck): PositionInput {
   const vehicle: VehicleInput | null =
     values.kind === 'VEHICLE'
       ? {
@@ -196,7 +339,9 @@ function toInput(values: Values, amount: string): PositionInput {
   const measureValue = parseMeasure(values.measureValue);
   const measureUnit = optionalText(values.measureUnit) as MeasureInput['unit'];
   const measure: MeasureInput | null =
-    values.kind === 'VEHICLE' || (measureValue === null && measureUnit === null)
+    values.kind === 'VEHICLE' ||
+    values.kind === 'HARVEST' ||
+    (measureValue === null && measureUnit === null)
       ? null
       : { value: measureValue, unit: measureUnit ?? null };
   return {
@@ -212,6 +357,39 @@ function toInput(values: Values, amount: string): PositionInput {
     vehicle,
     machine,
     measure,
+    harvest: values.kind === 'HARVEST' ? harvestInput(values, harvest) : null,
+  };
+}
+
+/**
+ * The harvest inputs for the server; inputs the crop type does not have are left out.
+ *
+ * @param values the typed values
+ * @param harvest the checked numbers
+ * @returns the input
+ */
+function harvestInput(values: Values, harvest: HarvestCheck): HarvestInput {
+  const crop = harvest.crop;
+  const byArea = crop?.inputs === 'area';
+  /**
+   * A checked number, if the crop type has it.
+   *
+   * @param key the input
+   * @param wanted whether the crop type has it
+   * @returns the number, or null
+   */
+  const value = (key: keyof HarvestCheck['values'], wanted: boolean): string | null =>
+    wanted && harvest.values[key] !== '' ? harvest.values[key] : null;
+  return {
+    cropType: values.cropType as CropType,
+    area: value('area', byArea),
+    yieldPerHectare: value('yieldPerHectare', byArea),
+    yieldUnit:
+      crop?.code === 'SPECIAL_CROP' && values.yieldUnit !== ''
+        ? (values.yieldUnit as HarvestYieldUnit)
+        : null,
+    quantity: value('harvestQuantity', crop?.inputs === 'quantity'),
+    price: value('price', crop !== undefined && crop.inputs !== 'amount'),
   };
 }
 
@@ -230,6 +408,13 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const [sending, setSending] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const removesDetails = removedDetails(position, values.kind);
+  const vatDeductible = mandate.content.vatDeductible === true;
+  const harvest = checkHarvest(values);
+  const isHarvest = values.kind === 'HARVEST';
+  const calculated = isHarvest && harvest.crop !== undefined && harvest.crop.inputs !== 'amount';
+  const factors = calculated ? harvest.factors : undefined;
+  const unrounded = factors === undefined ? undefined : harvestValue(factors);
+  const shownAmount = factors === undefined ? undefined : harvestAmount(factors, vatDeductible);
 
   /**
    * Changes one value.
@@ -241,15 +426,64 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     setValues((current) => ({ ...current, [key]: value }));
   }
 
+  /**
+   * Changes the sum: under „1. Erntewerte“ new positions are harvest values, elsewhere they are
+   * not (014 FR-001). A stored position of another kind under sum 1 keeps its kind.
+   *
+   * @param field the chosen sum
+   */
+  function setSum(field: SumField): void {
+    setValues((current) => {
+      const legacy =
+        position?.insuredSum === HARVEST_SUM &&
+        position.kind !== 'HARVEST' &&
+        field === HARVEST_SUM;
+      let kind = current.kind;
+      if (field === HARVEST_SUM && !legacy) {
+        kind = 'HARVEST';
+      } else if (field !== HARVEST_SUM && kind === 'HARVEST') {
+        kind = 'GENERAL';
+      } else if (legacy) {
+        kind = position.kind;
+      }
+      return { ...current, insuredSum: field, kind };
+    });
+  }
+
+  /**
+   * Changes the crop type; the title follows it unless the user changed it (014 FR-006).
+   *
+   * @param code the chosen crop type, or empty
+   */
+  function setCrop(code: string): void {
+    setValues((current) => {
+      const before = CROP_TYPES.find((type) => type.code === current.cropType);
+      const after = CROP_TYPES.find((type) => type.code === code);
+      const followsCrop =
+        current.title.trim() === '' || (before !== undefined && current.title === titleOf(before));
+      return {
+        ...current,
+        cropType: code,
+        title: followsCrop ? (after === undefined ? '' : titleOf(after)) : current.title,
+      };
+    });
+  }
+
   /** Checks the amount, then saves. */
   async function save(): Promise<void> {
-    const amount = parseAmount(values.amount);
-    const local: Record<string, string> = {};
-    if (values.title.trim() === '') {
+    const amount = calculated
+      ? ({ ok: true, value: shownAmount ?? '0.00' } as const)
+      : parseAmount(values.amount);
+    const local: Record<string, string> = isHarvest ? { ...harvest.errors } : {};
+    const titleRequired = !isHarvest || values.cropType === 'SPECIAL_CROP';
+    if (titleRequired && values.title.trim() === '') {
       local.title = FIELD_MESSAGES.REQUIRED ?? '';
     }
     if (!amount.ok) {
       local.amount = AMOUNT_MESSAGES[amount.error] ?? '';
+    }
+    if (calculated && harvest.factors !== undefined && shownAmount === undefined) {
+      local.amount = FIELD_MESSAGES.TOO_LARGE ?? '';
     }
     if (removesDetails !== undefined && !confirmRemoval) {
       local.kind = `Bitte bestätigen, dass ${removesDetails} entfernt werden.`;
@@ -261,7 +495,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     setSending(true);
     setFailure(undefined);
     try {
-      const input = toInput(values, amount.value);
+      const input = toInput(values, amount.value, harvest);
       onDone(
         position === undefined
           ? await createPosition(mandate, input)
@@ -356,6 +590,114 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     );
   }
 
+  /**
+   * The inputs of a harvest value: crop type, then only the fields of that crop type, and the
+   * amount as text (014 contracts/ui.md).
+   *
+   * @returns the fields
+   */
+  function harvestFields(): React.JSX.Element {
+    const crop = harvest.crop;
+    const unit =
+      crop?.unit ??
+      (values.yieldUnit === '' ? 'Einheit' : yieldUnitLabel(values.yieldUnit as HarvestYieldUnit));
+    const priceLabel = vatDeductible
+      ? `Preis ohne Umsatzsteuer (€ je ${unit})`
+      : `Preis (€ je ${unit})`;
+    return (
+      <>
+        <Field label="Fruchtart" required error={errors['harvest.cropType']}>
+          {(id, describedBy) => (
+            <select
+              id={id}
+              aria-describedby={describedBy === '' ? undefined : describedBy}
+              value={values.cropType}
+              onChange={(event) => {
+                setCrop(event.target.value);
+              }}
+            >
+              <option value="">bitte wählen</option>
+              {CROP_TYPES.map((type) => (
+                <option key={type.code} value={type.code}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {crop?.code === 'SPECIAL_CROP'
+          ? textField('title', 'Bezeichnung', { required: true, hint: 'z. B. Hopfen' })
+          : textField('title', 'Titel', { hint: 'vorbelegt mit der Fruchtart, änderbar' })}
+        {crop?.inputs === 'area' && (
+          <>
+            {textField('area', 'Fläche (ha)', {
+              required: true,
+              inputMode: 'decimal',
+              errorKey: 'harvest.area',
+            })}
+            {crop.code === 'SPECIAL_CROP' && (
+              <Field label="Einheit" required error={errors['harvest.yieldUnit']}>
+                {(id, describedBy) => (
+                  <select
+                    id={id}
+                    aria-describedby={describedBy === '' ? undefined : describedBy}
+                    value={values.yieldUnit}
+                    onChange={(event) => {
+                      set('yieldUnit', event.target.value);
+                    }}
+                  >
+                    <option value="">bitte wählen</option>
+                    {YIELD_UNITS.map((type) => (
+                      <option key={type.code} value={type.code}>
+                        {type.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
+            {textField('yieldPerHectare', `Ertrag (${unit} je ha)`, {
+              required: true,
+              inputMode: 'decimal',
+              errorKey: 'harvest.yieldPerHectare',
+            })}
+          </>
+        )}
+        {crop?.inputs === 'quantity' &&
+          textField('harvestQuantity', `Menge (${unit})`, {
+            required: true,
+            inputMode: 'decimal',
+            errorKey: 'harvest.quantity',
+          })}
+        {crop !== undefined &&
+          crop.inputs !== 'amount' &&
+          textField('price', priceLabel, {
+            required: true,
+            inputMode: 'decimal',
+            errorKey: 'harvest.price',
+          })}
+        {crop?.inputs === 'amount' &&
+          textField('amount', 'Betrag (€)', {
+            required: true,
+            inputMode: 'decimal',
+            hint: 'Beispiel: 1.234,50',
+          })}
+        {calculated && (
+          <p role="status">
+            Betrag: {shownAmount === undefined ? '–' : `${formatAmount(shownAmount)} €`}
+            {vatDeductible && unrounded !== undefined && (
+              <>
+                <br />
+                <span className="hint">{vatHint(unrounded)}</span>
+              </>
+            )}
+          </p>
+        )}
+        {calculated && errors.amount !== undefined && <p role="alert">{errors.amount}</p>}
+      </>
+    );
+  }
+
   return (
     <div className="dialog-backdrop">
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
@@ -371,27 +713,31 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
             void save();
           }}
         >
-          <Field label="Art" required error={errors.kind}>
-            {(id, describedBy) => (
-              <select
-                id={id}
-                aria-describedby={describedBy === '' ? undefined : describedBy}
-                value={values.kind}
-                onChange={(event) => {
-                  const chosen = (Object.keys(KIND_LABELS) as PositionKind[]).find(
-                    (kind) => kind === event.target.value,
-                  );
-                  set('kind', chosen ?? 'GENERAL');
-                }}
-              >
-                {(Object.keys(KIND_LABELS) as PositionKind[]).map((kind) => (
-                  <option key={kind} value={kind}>
-                    {KIND_LABELS[kind]}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          {isHarvest ? (
+            <p>
+              Art: <strong>{KIND_LABELS.HARVEST}</strong>
+            </p>
+          ) : (
+            <Field label="Art" required error={errors.kind}>
+              {(id, describedBy) => (
+                <select
+                  id={id}
+                  aria-describedby={describedBy === '' ? undefined : describedBy}
+                  value={values.kind}
+                  onChange={(event) => {
+                    const chosen = CHOOSABLE_KINDS.find((kind) => kind === event.target.value);
+                    set('kind', chosen ?? 'GENERAL');
+                  }}
+                >
+                  {CHOOSABLE_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {KIND_LABELS[kind]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
           {removesDetails !== undefined && (
             <label className="warning">
               <input
@@ -418,7 +764,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
                 onChange={(event) => {
                   const chosen = SUM_FIELDS.find((field) => field === event.target.value);
                   if (chosen !== undefined) {
-                    set('insuredSum', chosen);
+                    setSum(chosen);
                   }
                 }}
               >
@@ -426,13 +772,16 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               </select>
             )}
           </Field>
-          {textField('title', 'Titel', { required: true })}
-          {textField('amount', 'Betrag je Stück in Euro', {
-            required: true,
-            inputMode: 'decimal',
-            hint: 'Beispiel: 1.234,50',
-          })}
-          {textField('quantity', 'Anzahl', { inputMode: 'numeric', hint: 'leer = 1' })}
+          {isHarvest && harvestFields()}
+          {!isHarvest && textField('title', 'Titel', { required: true })}
+          {!isHarvest &&
+            textField('amount', 'Betrag je Stück in Euro', {
+              required: true,
+              inputMode: 'decimal',
+              hint: 'Beispiel: 1.234,50',
+            })}
+          {!isHarvest &&
+            textField('quantity', 'Anzahl', { inputMode: 'numeric', hint: 'leer = 1' })}
           {textField('sortOrder', 'Sortierreihenfolge', {
             inputMode: 'numeric',
             hint: 'optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben',
@@ -513,7 +862,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               </Field>
             </fieldset>
           )}
-          {values.kind !== 'VEHICLE' && (
+          {values.kind !== 'VEHICLE' && !isHarvest && (
             <fieldset>
               <legend>Menge</legend>
               {textField('measureValue', 'Menge', {
@@ -591,4 +940,14 @@ function sumOption(field: SumField): React.JSX.Element {
       {sumLabel(field)}
     </option>
   );
+}
+
+/**
+ * The title a crop type gives a position: its name, none for Sonderkultur (014 FR-006).
+ *
+ * @param crop the crop type
+ * @returns the title
+ */
+function titleOf(crop: CropTypeInfo): string {
+  return crop.code === 'SPECIAL_CROP' ? '' : crop.label;
 }

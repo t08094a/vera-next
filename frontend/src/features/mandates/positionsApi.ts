@@ -23,7 +23,10 @@ export type MachineInput = components['schemas']['MachineInput'];
 export type MeasureInput = components['schemas']['MeasureInput'];
 
 /** Kinds of a position (010 FR-010, 011 FR-001). */
-export type PositionKind = 'GENERAL' | 'VEHICLE' | 'MACHINE';
+export type PositionKind = 'GENERAL' | 'VEHICLE' | 'MACHINE' | 'HARVEST';
+
+/** Inputs of a harvest value (014). */
+export type HarvestInput = components['schemas']['HarvestInput'];
 
 /** Machine types with their German labels (011 FR-002). */
 export const MACHINE_TYPES: readonly { readonly value: string; readonly label: string }[] = [
@@ -104,6 +107,7 @@ export const KIND_LABELS: Readonly<Record<PositionKind, string>> = {
   GENERAL: 'Allgemein',
   VEHICLE: 'Kfz',
   MACHINE: 'Maschine',
+  HARVEST: 'Erntewert',
 };
 
 /**
@@ -230,6 +234,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
     'Die Summe der Positionen wäre größer als 999.999.999,99 €. Bitte Betrag oder Anzahl prüfen.',
   'insuredSum:SINGLE_VALUE':
     'Vorsorge, Feuerwehrkosten sowie Aufräumungs- und Rettungskosten sind Einzelwerte ohne Positionen. Bitte eine andere Versicherungssumme wählen.',
+  'kind:KIND_NOT_ALLOWED': 'Unter „1. Erntewerte“ sind nur Positionen der Art „Erntewert“ möglich.',
+  'insuredSum:KIND_NOT_ALLOWED': 'Erntewerte gehören immer zu „1. Erntewerte“.',
+  'amount:TOO_LARGE':
+    'Der berechnete Betrag wäre größer als 999.999.999,99 €. Bitte die Angaben prüfen.',
   'photo:SIZE': 'Das Foto ist leer oder größer als 10 MB.',
   'photo:FORMAT': 'Bitte ein Foto im Format JPEG oder PNG wählen.',
   'photo:DIMENSIONS': 'Das Foto hat zu viele Bildpunkte (höchstens 40 Megapixel).',
@@ -266,4 +274,7 @@ export const FIELD_MESSAGES: Readonly<Record<string, string>> = {
   PLATE_OR_VIN_REQUIRED: 'Bitte Kennzeichen oder Fahrzeug-Identnummer angeben.',
   SUM_TOO_LARGE: 'Die Summe der Positionen wäre zu groß.',
   SINGLE_VALUE: 'Einzelwerte haben keine Positionen. Bitte eine andere Versicherungssumme wählen.',
+  NOT_ALLOWED: 'Diese Angabe gehört nicht zur gewählten Fruchtart.',
+  KIND_NOT_ALLOWED: 'Diese Art passt nicht zur gewählten Versicherungssumme.',
+  TOO_LARGE: 'Der berechnete Betrag ist zu groß.',
 };

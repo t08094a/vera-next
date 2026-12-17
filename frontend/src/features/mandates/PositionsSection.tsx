@@ -18,6 +18,7 @@ import {
   sumLabel,
 } from './sumGroups';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, shrinkPhoto } from './photoResize';
+import { calculationText, cropType, vatHint } from './harvest';
 import { PositionForm } from './PositionForm';
 import {
   deletePhoto,
@@ -185,6 +186,12 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
               <h3>
                 {sumLabel(field)}: {formatAmount(mandate.content.insuredSums[field])} €
               </h3>
+              {field === 'harvestValue' &&
+                harvestPartLines(group).map((line) => (
+                  <p key={line} className="group-subtotal">
+                    {line}
+                  </p>
+                ))}
               <ul className="positions">
                 {group.map((position) => (
                   <li key={position.id} className="position">
@@ -312,6 +319,7 @@ function PositionView(props: {
   const vehicle = position.vehicle;
   const machine = position.machine;
   const measure = position.measure;
+  const harvest = position.harvest;
   const serialNumber = machine?.serialNumber;
   const repeatedSerial =
     serialNumber !== null &&
@@ -345,6 +353,15 @@ function PositionView(props: {
               : `${position.quantity} × ${formatAmount(position.amount)} € = ${formatAmount(position.value)} €`}
           </dd>
         </div>
+        {harvest !== null && harvest !== undefined && (
+          <>
+            <Line label="Fruchtart" value={cropType(harvest.cropType).label} />
+            <Line label="Rechnung" value={calculationText(harvest)} />
+            {harvest.unroundedAmount !== null && harvest.unroundedAmount !== undefined && (
+              <Line label="Hinweis" value={vatHint(harvest.unroundedAmount)} />
+            )}
+          </>
+        )}
         {vehicle !== null && vehicle !== undefined && (
           <>
             {vehicle.registrationPlate !== null && vehicle.registrationPlate !== undefined && (
@@ -416,4 +433,50 @@ function Line(props: {
       <dd className="preserve-lines">{props.value}</dd>
     </div>
   );
+}
+
+/** Crop types listed as „darunter“ under sum 1, with their texts (014 FR-008). */
+const HARVEST_PARTS = [
+  ['OLD_HARVEST_STOCKS', 'darunter Vorräte aus alter Ernte'],
+  ['CLEARANCE_WORK', 'darunter Aufräumarbeiten'],
+] as const;
+
+/**
+ * The „darunter“ lines of sum 1: Vorräte and Aufräumarbeiten, once there are such positions
+ * (014 FR-008).
+ *
+ * @param group the positions of sum 1
+ * @returns the lines
+ */
+export function harvestPartLines(group: readonly Position[]): string[] {
+  const lines: string[] = [];
+  for (const [code, text] of HARVEST_PARTS) {
+    const parts = group.filter((position) => position.harvest?.cropType === code);
+    if (parts.length > 0) {
+      const cents = parts.reduce((sum, position) => sum + toCents(position.value), 0n);
+      lines.push(`${text}: ${formatAmount(fromCents(cents))} €`);
+    }
+  }
+  return lines;
+}
+
+/**
+ * Cents of an amount in API format.
+ *
+ * @param value the amount
+ * @returns cents
+ */
+function toCents(value: string): bigint {
+  const [integer = '0', decimals = ''] = value.split('.');
+  return BigInt(integer) * 100n + BigInt(decimals.padEnd(2, '0').slice(0, 2));
+}
+
+/**
+ * An amount in API format.
+ *
+ * @param cents the cents
+ * @returns the amount
+ */
+function fromCents(cents: bigint): string {
+  return `${(cents / 100n).toString()}.${(cents % 100n).toString().padStart(2, '0')}`;
 }
