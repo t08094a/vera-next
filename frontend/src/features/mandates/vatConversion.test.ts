@@ -2,7 +2,9 @@
  * Tests of the conversion to amounts without VAT (008 FR-005, FR-006, SC-001, research R4, R5).
  */
 import { describe, expect, it } from 'vitest';
+import { SUM_FIELDS, type SumField } from './mandateFormValues';
 import {
+  convertHarvests,
   convertSums,
   formatRate,
   netAmount,
@@ -10,7 +12,6 @@ import {
   sumOf,
   timesQuantity,
 } from './vatConversion';
-import { SUM_FIELDS } from './mandateFormValues';
 
 describe('netAmount', () => {
   it('takes 19 % out of an amount', () => {
@@ -181,5 +182,59 @@ describe('sums computed from positions (010 FR-030)', () => {
   it('multiplies exactly', () => {
     expect(timesQuantity('0.84', '3')).toBe('2.52');
     expect(() => timesQuantity('1.00', '1.5')).toThrow(RangeError);
+  });
+});
+
+describe('Erntewerte bei der Umrechnung (014 FR-010, FR-011)', () => {
+  const grain = {
+    insuredSum: 'harvestValue',
+    amount: '15065.00',
+    quantity: '1',
+    title: 'Getreide',
+    harvest: {
+      cropType: 'GRAIN' as const,
+      area: '12.5',
+      yieldPerHectare: '65.5',
+      yieldUnit: null,
+      quantity: null,
+      price: '18.4',
+    },
+  };
+  const stocks = {
+    insuredSum: 'harvestValue',
+    amount: '10700.00',
+    quantity: '1',
+    title: 'Vorräte aus alter Ernte',
+    harvest: {
+      cropType: 'OLD_HARVEST_STOCKS' as const,
+      area: null,
+      yieldPerHectare: null,
+      yieldUnit: null,
+      quantity: null,
+      price: null,
+    },
+  };
+
+  it('rechnet den Preis netto und den Betrag neu (US1-8)', () => {
+    expect(convertHarvests([grain, stocks], '7')).toEqual([
+      {
+        title: 'Getreide',
+        priceBefore: '18.4',
+        priceAfter: '17.20',
+        unrounded: '14082.50',
+        amount: '14100.00',
+      },
+    ]);
+  });
+
+  it('bildet Summe 1 aus berechneten Erntewerten und umgerechneten Vorräten', () => {
+    const sums = Object.fromEntries(SUM_FIELDS.map((field) => [field, '0'])) as Record<
+      SumField,
+      string
+    >;
+    sums.harvestValue = '25.765,00';
+    const row = convertSums(sums, '7', [grain, stocks]).find((r) => r.field === 'harvestValue');
+    // 10,700 / 1.07 = 10,000 → 10,000.00; 14,082.50 → 14,100.00
+    expect(row?.after).toBe('24100.00');
   });
 });

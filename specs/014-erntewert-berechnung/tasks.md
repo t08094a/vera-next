@@ -31,8 +31,8 @@ Frontend `frontend/src/`, E2E `frontend/e2e/`.
 
 - [X] T004 [P] Test `backend/src/test/java/de/vera/next/mandate/internal/HarvestCalculationTest.java`: alle Beispiele aus US1-1 bis US1-6 und US1-8 (18,40 € → 17,20 €, 14.082,50 €, 14.100,00 €), Werte 0, Rundung auf Cent `HALF_UP`, 50-€-Aufrundung nur optierend, Grenze 999.999.999,99 € (research R2)
 - [X] T005 `mandate/internal/HarvestCalculation.java`, `CropType.java` (Werte aus data-model.md `HarvestDetails.cropType`), `HarvestYieldUnit.java` (data-model.md `HarvestDetails.yieldUnit`), `HarvestDetails.java` mit `area`, `yieldPerHectare`, `quantity`, `price` (data-model.md `HarvestDetails.area`, `HarvestDetails.yieldPerHectare`, `HarvestDetails.quantity`, `HarvestDetails.price`)
-- [ ] T006 [P] Test `frontend/src/features/mandates/harvest.test.ts` mit denselben Fällen wie T004 sowie Anteil der Aufräumarbeiten an Summe 1 (Grenzen einschließlich, 1 ct daneben, Summe 1 = 0, keine Aufräumarbeiten; research R5, SC-003)
-- [ ] T007 `frontend/src/features/mandates/harvest.ts` (`BigInt` in Hundertsteln; Betrag, Nettopreis, ungerundeter Wert, Anteil, Texte der Rechnung wie contracts/ui.md)
+- [X] T006 [P] Test `frontend/src/features/mandates/harvest.test.ts` mit denselben Fällen wie T004 sowie Anteil der Aufräumarbeiten an Summe 1 (Grenzen einschließlich, 1 ct daneben, Summe 1 = 0, keine Aufräumarbeiten; research R5, SC-003)
+- [X] T007 `frontend/src/features/mandates/harvest.ts` (`BigInt` in Hundertsteln; Betrag, Nettopreis, ungerundeter Wert, Anteil, Texte der Rechnung wie contracts/ui.md)
 
 ## Phase 3: User Story 1 – Erntewert berechnen (P1) 🎯 MVP
 
@@ -47,9 +47,9 @@ Frontend `frontend/src/`, E2E `frontend/e2e/`.
 - [X] T012 [US1] Antwort und Eingabe in `mandate/internal/web/` (Views mit `harvest`, `unroundedAmount` nur bei optierend)
 - [X] T013 [US1] Test und Umsetzung Umrechnung in `backend/src/test/java/de/vera/next/mandate/internal/PositionVatConversionTest.java` und `PositionVatConversion.java`: berechnete Erntewerte Preis netto auf Cent, Betrag neu und auf 50 € aufgerundet; Vorräte und Aufräumarbeiten wie bisher (FR-010)
 - [X] T014 [P] [US1] Export und Aufbewahrung: Gruppe `erntewert` in `export/internal/ExportPositions.java` und `specs/005-export-finanzbehoerde/contracts/export-format.md`; `positions.*.harvest.*` als MANDATORY in `mandate/internal/RetentionFields.java` (data-model.md „Aufbewahrung“, „Export“), Tests in den bestehenden Export- und Aufbewahrungstests
-- [ ] T015 [P] [US1] Test `frontend/src/features/mandates/PositionsSection.test.tsx`: unter Summe 1 nur „Erntewert“, Felder je Fruchtart, Betrag als Text, Titel vorbelegt, Sonderkultur mit Einheit, optierend mit Hinweis und ungerundetem Wert, Rechnungstext in der Liste (contracts/ui.md)
-- [ ] T016 [US1] `frontend/src/features/mandates/PositionForm.tsx`, `PositionsSection.tsx`, `positionsApi.ts`, `fieldMessages.ts` (`KIND_NOT_ALLOWED`, `NOT_ALLOWED`, `TOO_LARGE`)
-- [ ] T017 [US1] Vorschau der Umrechnung: `frontend/src/features/mandates/vatConversion.ts`, `VatConversionPreview.tsx` (+ Tests) mit altem/neuem Preis, ungerundetem Wert, Hinweis (FR-011)
+- [X] T015 [P] [US1] Test `frontend/src/features/mandates/PositionsSection.test.tsx`: unter Summe 1 nur „Erntewert“, Felder je Fruchtart, Betrag als Text, Titel vorbelegt, Sonderkultur mit Einheit, optierend mit Hinweis und ungerundetem Wert, Rechnungstext in der Liste (contracts/ui.md)
+- [X] T016 [US1] `frontend/src/features/mandates/PositionForm.tsx`, `PositionsSection.tsx`, `positionsApi.ts`, `fieldMessages.ts` (`KIND_NOT_ALLOWED`, `NOT_ALLOWED`, `TOO_LARGE`)
+- [X] T017 [US1] Vorschau der Umrechnung: `frontend/src/features/mandates/vatConversion.ts`, `VatConversionPreview.tsx` (+ Tests) mit altem/neuem Preis, ungerundetem Wert, Hinweis (FR-011)
 
 ## Phase 4: User Story 2 – Vorräte, Aufräumarbeiten, Spanne (P1)
 

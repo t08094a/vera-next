@@ -13,7 +13,14 @@ import { createPortal } from 'react-dom';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
 import { DEAD_STOCK_FIELDS, DEAD_STOCK_GROUP, isDeadStock, sumLabel } from './sumGroups';
-import { formatRate, sumOf, type ConvertedSum, type VatRate } from './vatConversion';
+import { vatHint } from './harvest';
+import {
+  formatRate,
+  sumOf,
+  type ConvertedHarvest,
+  type ConvertedSum,
+  type VatRate,
+} from './vatConversion';
 
 /** Properties of the preview. */
 export interface VatConversionPreviewProps {
@@ -23,6 +30,8 @@ export interface VatConversionPreviewProps {
   readonly policyholderName: string;
   /** Rows computed from the sums before any conversion was applied. */
   readonly rows: readonly ConvertedSum[];
+  /** Converted harvest values with old and new price (014 FR-011). */
+  readonly harvests?: readonly ConvertedHarvest[];
   /** The rates the administrators offer (008 FR-012). */
   readonly rates: readonly VatRate[];
   /** The chosen VAT rate as the API carries it. */
@@ -100,6 +109,7 @@ export function VatConversionPreview(props: VatConversionPreviewProps): React.JS
       <div className="table-scroll">
         <ConversionTable rows={props.rows} />
       </div>
+      <HarvestTable harvests={props.harvests ?? []} />
       <p className="hint">{rateNote(props.rate)}</p>
       {props.applied ? (
         <p>
@@ -219,6 +229,7 @@ function PrintSheet(props: VatConversionPreviewProps): React.JSX.Element {
       <h2>Hinweis zur Situation</h2>
       <p>{SITUATION}</p>
       <ConversionTable rows={props.rows} />
+      <HarvestTable harvests={props.harvests ?? []} />
       <p>{rateNote(props.rate)}</p>
       <p>{DISCLAIMER}</p>
     </article>
@@ -235,4 +246,49 @@ function validity(rate: VatRate): string {
   return rate.validUntil === undefined
     ? `Gilt seit ${formatDate(rate.validFrom)}.`
     : `Gilt vom ${formatDate(rate.validFrom)} bis ${formatDate(rate.validUntil)}.`;
+}
+
+/**
+ * Table of the calculated harvest values with old and new price (014 FR-011); nothing without
+ * such positions.
+ *
+ * @param props the rows
+ * @param props.harvests the converted harvest values
+ * @returns the table, or nothing
+ */
+function HarvestTable(props: {
+  readonly harvests: readonly ConvertedHarvest[];
+}): React.JSX.Element | null {
+  if (props.harvests.length === 0) {
+    return null;
+  }
+  return (
+    <div className="table-scroll">
+      <table className="vat-table">
+        <caption>Erntewerte</caption>
+        <thead>
+          <tr>
+            <th scope="col">Position</th>
+            <th scope="col">Preis bisher</th>
+            <th scope="col">Preis ohne Umsatzsteuer</th>
+            <th scope="col">Betrag neu</th>
+          </tr>
+        </thead>
+        <tbody>
+          {props.harvests.map((row, index) => (
+            <tr key={`${row.title}-${index.toString()}`}>
+              <th scope="row">{row.title}</th>
+              <td>{formatAmount(row.priceBefore)} €</td>
+              <td>{formatAmount(row.priceAfter)} €</td>
+              <td>
+                {amountText(row.amount)}
+                <br />
+                <span className="hint">{vatHint(row.unrounded)}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
