@@ -249,9 +249,9 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 - Datenbasis der Preise (laut Jochen): BBV-Marktberichtstelle, AMI, LfL-IBA sowie LfL-IQE. Das
   Preistelegramm bündelt diese Quellen; ein eigenes AMI-Abo ist nicht nötig. Weil fremde Daten
   (u. a. AMI) enthalten sind, klärt der Plan die Nutzung in VERA bei der LfL
-  (marktinformation@lfl.bayern.de) und zeigt die Quelle samt Datenbasis an. BayMIS (LfL) enthält
-  dieselben Preise, bietet aber keinen Export; bietet die LfL einen an, kann FR-017 darauf
-  umgestellt werden.
+  (marktinformation@lfl.bayern.de) und zeigt die Quelle samt Datenbasis an.
+- Einzige Preisquelle ist das LfL-Preistelegramm (Jochen 2026-12-17); BayMIS, AMI und KI-gestütztes
+  Auslesen sind ausgeschlossen. Das Telegramm wird ohne KI ausgelesen und geprüft.
 - Einheiten der Sonderkultur: dt, kg, t, l, Stück (Annahme; erweiterbar).
 - Die Gesamtsumme wird nicht auf volle 1.000 € gerundet (das macht nur der
   Vorsorge-Vorschlag aus 013).
