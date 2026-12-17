@@ -11,6 +11,7 @@
 import { parseAmount } from '../../shared/format/amount';
 import type { components } from '../../shared/api/schema';
 import { SUM_FIELDS, type SumField } from './mandateFormValues';
+import { cropType, harvestAmount, harvestValue, type HarvestFigures } from './harvest';
 
 /** A VAT rate the administrators offer, from `GET /api/organisation/vat-rates` (008 FR-012). */
 export type VatRate = components['schemas']['VatRate'];
@@ -102,6 +103,95 @@ export interface PositionAmount {
   readonly amount: string;
   /** Whole number. */
   readonly quantity: string;
+  /** Title, shown in the rows of the harvest values. */
+  readonly title?: string;
+  /** Inputs of a harvest value (014), if it is one. */
+  readonly harvest?: HarvestFigures | null;
+}
+
+/** A converted harvest value of the preview (014 FR-010, FR-011). */
+export interface ConvertedHarvest {
+  readonly title: string;
+  readonly priceBefore: string;
+  readonly priceAfter: string;
+  /** Value with the net price before rounding up to 50 €. */
+  readonly unrounded: string;
+  /** Amount after rounding up to 50 €, or `undefined` if too large. */
+  readonly amount: string | undefined;
+}
+
+/**
+ * The factors of a calculated harvest value with another price.
+ *
+ * @param harvest the inputs
+ * @param price the price in API format
+ * @returns the factors, or `undefined` for crop types with an entered amount
+ */
+function harvestFactors(harvest: HarvestFigures, price: string): string[] | undefined {
+  const inputs = cropType(harvest.cropType).inputs;
+  const area = harvest.area ?? undefined;
+  const yieldPerHectare = harvest.yieldPerHectare ?? undefined;
+  const quantity = harvest.quantity ?? undefined;
+  if (inputs === 'area' && area !== undefined && yieldPerHectare !== undefined) {
+    return [area, yieldPerHectare, price];
+  }
+  if (inputs === 'quantity' && quantity !== undefined) {
+    return [quantity, price];
+  }
+  return undefined;
+}
+
+/**
+ * Converts the calculated harvest values: price without VAT to the cent, amount calculated again
+ * and rounded up to full 50 € (014 FR-010), exactly as the server does.
+ *
+ * @param positions the stored positions
+ * @param rate the VAT rate as the API carries it
+ * @returns one row per calculated harvest value
+ */
+export function convertHarvests(
+  positions: readonly PositionAmount[],
+  rate: string,
+): readonly ConvertedHarvest[] {
+  const rows: ConvertedHarvest[] = [];
+  for (const position of positions) {
+    const harvest = position.harvest ?? undefined;
+    const price = harvest?.price ?? undefined;
+    if (harvest === undefined || price === undefined) {
+      continue;
+    }
+    const priceAfter = netAmount(price, rate);
+    const factors = harvestFactors(harvest, priceAfter);
+    if (factors !== undefined) {
+      rows.push({
+        title: position.title ?? '',
+        priceBefore: price,
+        priceAfter,
+        unrounded: harvestValue(factors),
+        amount: harvestAmount(factors, true),
+      });
+    }
+  }
+  return rows;
+}
+
+/**
+ * The amount of a position after the conversion (010 FR-030, 014 FR-010).
+ *
+ * @param position the position
+ * @param rate the VAT rate as the API carries it
+ * @returns the amount times quantity in API format, or `undefined` if too large
+ */
+function convertedPosition(position: PositionAmount, rate: string): string | undefined {
+  const harvest = position.harvest ?? undefined;
+  const price = harvest?.price ?? undefined;
+  if (harvest !== undefined && price !== undefined) {
+    const factors = harvestFactors(harvest, netAmount(price, rate));
+    if (factors !== undefined) {
+      return harvestAmount(factors, true);
+    }
+  }
+  return timesQuantity(positionNetAmount(position.amount, rate), position.quantity);
 }
 
 /**
@@ -133,11 +223,7 @@ export function convertSums(
         field,
         before: parsed.value,
         rate,
-        after: sumOf(
-          own.map((position) =>
-            timesQuantity(positionNetAmount(position.amount, rate), position.quantity),
-          ),
-        ),
+        after: sumOf(own.map((position) => convertedPosition(position, rate))),
       };
     }
     return {

@@ -425,4 +425,193 @@ describe('PositionsSection', () => {
       `${POSITIONS}/${POSITION_ID}/photo?size=THUMBNAIL&v=2`,
     );
   });
+
+  describe('Erntewerte (014)', () => {
+    /**
+     * A harvest value position.
+     *
+     * @param extra changed fields
+     * @returns the position
+     */
+    function harvest(extra: Partial<Position> = {}): Position {
+      return {
+        id: 'h'.repeat(22),
+        kind: 'HARVEST',
+        insuredSum: 'harvestValue',
+        title: 'Getreide',
+        amount: '14100.00',
+        quantity: '1',
+        value: '14100.00',
+        sortOrder: null,
+        description: null,
+        internalNote: null,
+        publicNote: null,
+        hasPhoto: false,
+        vehicle: null,
+        machine: null,
+        measure: null,
+        harvest: {
+          cropType: 'GRAIN',
+          area: '12.5',
+          yieldPerHectare: '65.5',
+          yieldUnit: null,
+          quantity: null,
+          price: '17.2',
+          unroundedAmount: '14082.50',
+        },
+        ...extra,
+      };
+    }
+
+    /**
+     * A mandate with positions under sum 1.
+     *
+     * @param positions the positions
+     * @param vatDeductible whether the mandate is optierend
+     * @returns the mandate
+     */
+    function harvestMandate(positions: Position[], vatDeductible = false): Mandate {
+      const mandate = withPositions(positions);
+      return { ...mandate, content: { ...mandate.content, vatDeductible } };
+    }
+
+    it('bietet unter Summe 1 nur Erntewert an und rechnet den Betrag', async () => {
+      const requests = stubServer({
+        [`POST ${POSITIONS}`]: { status: 200, body: harvestMandate([harvest()]) },
+      });
+      render(
+        <PositionsSection
+          mandate={harvestMandate([])}
+          editable
+          reduced={false}
+          onChanged={vi.fn()}
+        />,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+      await userEvent.selectOptions(screen.getByLabelText(/^Versicherungssumme/), 'harvestValue');
+      expect(screen.queryByLabelText(/^Art/)).toBeNull();
+      expect(screen.getByText('Erntewert')).toBeVisible();
+      expect(screen.queryByLabelText('Anzahl')).toBeNull();
+      expect(screen.queryByLabelText('Menge')).toBeNull();
+
+      await userEvent.selectOptions(screen.getByLabelText(/^Fruchtart/), 'GRAIN');
+      expect(screen.getByLabelText(/^Titel/)).toHaveValue('Getreide');
+      await userEvent.type(screen.getByLabelText(/^Fläche \(ha\)/), '70');
+      await userEvent.type(screen.getByLabelText(/^Ertrag \(dt je ha\)/), '80');
+      await userEvent.type(screen.getByLabelText(/^Preis \(€ je dt\)/), '20');
+      expect(screen.getByRole('status')).toHaveTextContent('Betrag: 112.000,00 €');
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+      await waitFor(() => {
+        expect(requests).toHaveLength(1);
+      });
+      expect(requests[0]?.body).toMatchObject({
+        position: {
+          kind: 'HARVEST',
+          insuredSum: 'harvestValue',
+          title: 'Getreide',
+          measure: null,
+          harvest: {
+            cropType: 'GRAIN',
+            area: '70.00',
+            yieldPerHectare: '80.00',
+            yieldUnit: null,
+            quantity: null,
+            price: '20.00',
+          },
+        },
+      });
+    });
+
+    it('verlangt bei Sonderkultur Bezeichnung und Einheit', async () => {
+      const requests = stubServer({});
+      render(
+        <PositionsSection
+          mandate={harvestMandate([])}
+          editable
+          reduced={false}
+          onChanged={vi.fn()}
+        />,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+      await userEvent.selectOptions(screen.getByLabelText(/^Versicherungssumme/), 'harvestValue');
+      await userEvent.selectOptions(screen.getByLabelText(/^Fruchtart/), 'SPECIAL_CROP');
+      expect(screen.getByLabelText(/^Bezeichnung/)).toHaveValue('');
+      await userEvent.type(screen.getByLabelText(/^Fläche/), '10');
+      await userEvent.type(screen.getByLabelText(/^Ertrag/), '2.000');
+      await userEvent.type(screen.getByLabelText(/^Preis/), '6,50');
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+      expect(screen.getAllByText('Bitte ausfüllen.')).toHaveLength(2);
+      expect(requests).toHaveLength(0);
+
+      await userEvent.selectOptions(screen.getByLabelText(/^Einheit/), 'KILOGRAM');
+      expect(screen.getByLabelText(/^Ertrag \(kg je ha\)/)).toBeVisible();
+      expect(screen.getByRole('status')).toHaveTextContent('Betrag: 130.000,00 €');
+    });
+
+    it('zeigt bei optierenden Mandaten Nettopreis und ungerundeten Wert', async () => {
+      stubServer({});
+      render(
+        <PositionsSection
+          mandate={harvestMandate([], true)}
+          editable
+          reduced={false}
+          onChanged={vi.fn()}
+        />,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+      await userEvent.selectOptions(screen.getByLabelText(/^Versicherungssumme/), 'harvestValue');
+      await userEvent.selectOptions(screen.getByLabelText(/^Fruchtart/), 'GRAIN');
+      await userEvent.type(screen.getByLabelText(/^Fläche/), '12,5');
+      await userEvent.type(screen.getByLabelText(/^Ertrag/), '65,5');
+      await userEvent.type(screen.getByLabelText(/^Preis ohne Umsatzsteuer \(€ je dt\)/), '17,20');
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent('Betrag: 14.100,00 €');
+      expect(status).toHaveTextContent(
+        'Preis ohne Umsatzsteuer, Betrag auf volle 50 € aufgerundet (ungerundet 14.082,50 €)',
+      );
+    });
+
+    it('zeigt Rechnung, Hinweis und darunter-Zeilen in der Liste', () => {
+      const stocks = harvest({
+        id: 's'.repeat(22),
+        title: 'Vorräte aus alter Ernte',
+        amount: '10000.00',
+        value: '10000.00',
+        harvest: {
+          cropType: 'OLD_HARVEST_STOCKS',
+          area: null,
+          yieldPerHectare: null,
+          yieldUnit: null,
+          quantity: null,
+          price: null,
+          unroundedAmount: null,
+        },
+      });
+      render(
+        <PositionsSection
+          mandate={harvestMandate([harvest(), stocks], true)}
+          editable={false}
+          reduced={false}
+          onChanged={vi.fn()}
+        />,
+      );
+
+      const group = screen.getByRole('region', { name: /Erntewerte/ });
+      expect(within(group).getByText('12,5 ha × 65,5 dt/ha × 17,20 €/dt')).toBeVisible();
+      expect(
+        within(group).getByText(
+          'Preis ohne Umsatzsteuer, Betrag auf volle 50 € aufgerundet (ungerundet 14.082,50 €)',
+        ),
+      ).toBeVisible();
+      expect(
+        within(group).getByText('darunter Vorräte aus alter Ernte: 10.000,00 €'),
+      ).toBeVisible();
+      expect(within(group).queryByText(/darunter Aufräumarbeiten/)).toBeNull();
+    });
+  });
 });

@@ -27,7 +27,7 @@ import { fieldMessage, ibanMessage } from './fieldMessages';
 import { BankInfo } from '../../shared/banking/BankInfo';
 import { lookupBank } from '../../shared/banking/bankDirectoryApi';
 import { useBankDirectory } from '../../shared/banking/useBankDirectory';
-import { convertSums, type PositionAmount, type VatRate } from './vatConversion';
+import { convertHarvests, convertSums, type PositionAmount, type VatRate } from './vatConversion';
 import { getVatRates } from './vatRatesApi';
 import { getSumLimits } from './sumLimitsApi';
 import {
@@ -706,6 +706,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           mandateNumber={props.stored.mandateNumber}
           policyholderName={props.stored.policyholderName}
           rows={conversionRows}
+          harvests={convertHarvests(positions, vatRate)}
           rates={vatRates}
           rate={vatRate}
           onRateChange={changeVatRate}
