@@ -165,6 +165,7 @@ class RetentionFieldsTest {
                     "WDB1234561A123456"),
                 null,
                 null,
+                null,
                 Instant.EPOCH)));
   }
 }

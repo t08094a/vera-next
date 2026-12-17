@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
  * Converts the amounts of positions to amounts without VAT when a mandate becomes VAT-deductible
  * (010 FR-030, research R7): net = gross × 100 / (100 + rate) per piece, rounded up to full 50 €
  * (Jochen 2026-12-16), exactly as {@code positionNetAmount} in {@code vatConversion.ts}. Häusliches
- * Inventar is never converted.
+ * Inventar is never converted. Calculated harvest values convert their price instead (014 FR-010).
  */
 final class PositionVatConversion {
 
@@ -42,12 +42,28 @@ final class PositionVatConversion {
    */
   static List<Position> convert(List<Position> positions, String rate) {
     BigDecimal tenths = tenths(rate);
-    return positions.stream()
-        .map(position ->
-            NEVER_CONVERTED.equals(position.insuredSum())
-                ? position
-                : position.withAmount(roundedNet(position.amount(), tenths)))
-        .toList();
+    return positions.stream().map(position -> converted(position, tenths)).toList();
+  }
+
+  /**
+   * Converts one position. A calculated harvest value gets its price without VAT on cent and its
+   * amount calculated anew, rounded up to full 50 € (014 FR-010); all other positions get their
+   * amount without VAT, rounded up to full 50 €.
+   *
+   * @param position the stored position
+   * @param tenths the rate in tenths of a percent
+   * @return the converted position; Häusliches Inventar unchanged
+   */
+  private static Position converted(Position position, BigDecimal tenths) {
+    if (NEVER_CONVERTED.equals(position.insuredSum())) {
+      return position;
+    }
+    HarvestDetails harvest = position.harvest();
+    if (harvest != null && harvest.cropType().calculated()) {
+      HarvestDetails net = HarvestCalculation.withNetPrice(harvest, tenths);
+      return position.withHarvest(net, HarvestCalculation.amount(net, true));
+    }
+    return position.withAmount(roundedNet(position.amount(), tenths));
   }
 
   /**

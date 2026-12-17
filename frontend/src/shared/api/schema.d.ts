@@ -1031,6 +1031,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reference-values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aktuelle Referenzerträge und -preise als Orientierung (014 FR-014, FR-020)
+         * @description Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Werte werden nie in Mandate übernommen.
+         */
+        get: operations["getReferenceValues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-directory": {
         parameters: {
             query?: never;
@@ -1171,11 +1191,30 @@ export interface paths {
         get: operations["getAdminSumLimits"];
         /**
          * Höchstanteil der Aufräumungskosten ändern (erneute Anmeldung ≤ 5 min; 013 FR-010, FR-011)
-         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld CLEARANCE_LIMIT, alter
-         *     und neuer Wert) und Sicherheitsereignis ORGANISATION_CHANGED mit kind CLEARANCE_LIMIT.
-         *     Fehlercodes: clearanceMaxPercent REQUIRED, INVALID_FORMAT, OUT_OF_RANGE (1 bis 50).
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag je geändertem Wert (Feld
+         *     CLEARANCE_LIMIT bzw. HARVEST_CLEARANCE_RANGE, alter und neuer Wert) und Sicherheitsereignis
+         *     ORGANISATION_CHANGED. Fehlercodes: clearanceMaxPercent REQUIRED, INVALID_FORMAT, OUT_OF_RANGE (1 bis 50);
+         *     harvestClearanceMinPercent/harvestClearanceMaxPercent REQUIRED, INVALID_FORMAT, OUT_OF_RANGE (0 bis 100;
+         *     Untergrenze nicht kleiner als Obergrenze: OUT_OF_RANGE an harvestClearanceMinPercent; 014 FR-012).
          */
         put: operations["changeSumLimits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reference-values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stand, letzte Abrufe und Verlauf der Referenzpreise (014 FR-016, FR-019, FR-021) */
+        get: operations["getAdminReferenceValues"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1512,9 +1551,15 @@ export interface components {
         LimitPercent: string;
         SumLimits: {
             clearanceMaxPercent: components["schemas"]["LimitPercent"];
+            harvestClearanceMinPercent: components["schemas"]["HarvestPercent"];
+            harvestClearanceMaxPercent: components["schemas"]["HarvestPercent"];
         };
+        /** @description Spanne der Aufräumarbeiten im Erntewert, 0 bis 100 mit höchstens einer Nachkommastelle, ohne „.0“ (014 FR-012) */
+        HarvestPercent: string;
         AdminSumLimits: {
             clearanceMaxPercent: components["schemas"]["LimitPercent"];
+            harvestClearanceMinPercent: components["schemas"]["HarvestPercent"];
+            harvestClearanceMaxPercent: components["schemas"]["HarvestPercent"];
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -1523,8 +1568,62 @@ export interface components {
         };
         SumLimitsChange: {
             clearanceMaxPercent: string;
+            harvestClearanceMinPercent: string;
+            harvestClearanceMaxPercent: string;
             /** Format: int64 */
             version: number;
+        };
+        ReferenceYield: {
+            /** @enum {string} */
+            culture: "GRAIN" | "POTATOES" | "SUGAR_BEET" | "SILAGE_MAIZE" | "FORAGE";
+            harvestYear: number;
+            /** @description dt/ha */
+            yieldPerHectare: string;
+        };
+        ReferencePriceIssue: {
+            issueMonth: string;
+            calendarWeek: number;
+            /** Format: date */
+            editedOn?: string | null;
+            /** Format: date-time */
+            adoptedAt: string;
+            /** @description €/dt netto aus dem LfL-Preistelegramm */
+            prices: {
+                WHEAT_BREAD?: string;
+                MALTING_BARLEY?: string;
+                FEED_BARLEY?: string;
+                GRAIN_MAIZE?: string;
+                RAPESEED?: string;
+                SOYBEANS?: string;
+            };
+        };
+        ReferenceValues: {
+            yields: components["schemas"]["ReferenceYield"][];
+            prices?: components["schemas"]["ReferencePriceIssue"] | null;
+        };
+        ReferenceSourceStatus: {
+            /** @enum {string} */
+            source: "YIELDS" | "PRICES";
+            /** Format: date-time */
+            lastAttemptAt?: string | null;
+            /** @enum {string} */
+            lastOutcome: "ADOPTED" | "UNCHANGED" | "REJECTED" | "UNREACHABLE" | "NOT_CONFIGURED";
+            /** Format: date-time */
+            lastAdoptedAt?: string | null;
+            /** @description nur PRICES: letzte Ausgabe mehr als zwei Monate vor dem laufenden Monat (FR-021) */
+            stale: boolean;
+            lastRejection?: {
+                /** Format: date-time */
+                at: string;
+                /** @enum {string} */
+                reason: "PAGE_CHANGED" | "ROW_MISSING" | "IMPLAUSIBLE" | "TOO_LARGE" | "NOT_PDF" | "OLDER_THAN_CURRENT";
+                detail?: string | null;
+            } | null;
+        };
+        AdminReferenceValues: {
+            current: components["schemas"]["ReferenceValues"];
+            status: components["schemas"]["ReferenceSourceStatus"][];
+            priceHistory: components["schemas"]["ReferencePriceIssue"][];
         };
         /** @description Satz in Prozent, 0.1 bis 99.9, höchstens eine Nachkommastelle, z. B. "19" oder "5.5" */
         VatRatePercent: string;
@@ -1775,7 +1874,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -1996,17 +2095,20 @@ export interface components {
         };
         /** @description Eingabe einer Position (010 FR-002, FR-011; 011 FR-002, FR-020); Fehlerpfade relativ zur Position, z. B. title, vehicle.vin oder measure.unit */
         PositionInput: {
-            /** @enum {string|null} */
-            kind?: "GENERAL" | "VEHICLE" | "MACHINE" | null;
+            /**
+             * @description HARVEST genau unter harvestValue (014 FR-001): neue Positionen anderer Art unter harvestValue 422 KIND_NOT_ALLOWED an kind; HARVEST unter anderer Summe 422 KIND_NOT_ALLOWED an insuredSum
+             * @enum {string|null}
+             */
+            kind?: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST" | null;
             /**
              * @description precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts sind Einzelwerte ohne Positionen (012 FR-005): 422 SINGLE_VALUE am Feld insuredSum, beim Anlegen und Ändern
              * @enum {string|null}
              */
             insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | "precautionaryCover" | "fireBrigadeCosts" | "clearanceAndSalvageCosts" | null;
             title?: string | null;
-            /** @description Betrag je Stück wie Amount */
+            /** @description Betrag je Stück wie Amount; bei HARVEST mit berechneter Fruchtart ignoriert, der Server rechnet (014 FR-005); berechnet über 999999999.99: 422 TOO_LARGE */
             amount?: string | null;
-            /** @description Ganze Zahl 1 bis 9999; fehlt = 1 */
+            /** @description Ganze Zahl 1 bis 9999; fehlt = 1; bei HARVEST nur 1 */
             quantity?: string | null;
             /** @description Ganze Zahl 0 bis 9999 */
             sortOrder?: string | null;
@@ -2017,6 +2119,43 @@ export interface components {
             vehicle?: components["schemas"]["VehicleInput"] | null;
             machine?: components["schemas"]["MachineInput"] | null;
             measure?: components["schemas"]["MeasureInput"] | null;
+            harvest?: components["schemas"]["HarvestInput"] | null;
+        };
+        /**
+         * @description Fruchtart (014 FR-002)
+         * @enum {string}
+         */
+        HarvestCropType: "GRAIN" | "STRAW" | "FORAGE" | "ROOT_CROPS" | "SPECIAL_CROP" | "PURCHASED_FEED" | "SILAGE_MAIZE" | "OLD_HARVEST_STOCKS" | "CLEARANCE_WORK";
+        /**
+         * @description Erntewert-Angaben, genau bei kind HARVEST (014 FR-003). Pflicht und erlaubt je Fruchtart:
+         *     GRAIN, STRAW, FORAGE, ROOT_CROPS: area, yieldPerHectare, price; SPECIAL_CROP: dazu yieldUnit
+         *     (Titel Pflicht); PURCHASED_FEED (dt), SILAGE_MAIZE (m³): quantity, price; OLD_HARVEST_STOCKS,
+         *     CLEARANCE_WORK: keine (Betrag als amount). Andere Angaben: 422 NOT_ALLOWED am Feld.
+         */
+        HarvestInput: {
+            /** @enum {string|null} */
+            cropType?: "GRAIN" | "STRAW" | "FORAGE" | "ROOT_CROPS" | "SPECIAL_CROP" | "PURCHASED_FEED" | "SILAGE_MAIZE" | "OLD_HARVEST_STOCKS" | "CLEARANCE_WORK" | null;
+            /** @description Fläche in ha; ≥ 0, ≤ 99999999.99, höchstens zwei Nachkommastellen */
+            area?: string | null;
+            /** @description Ertrag je ha; Regel wie area */
+            yieldPerHectare?: string | null;
+            /** @enum {string|null} */
+            yieldUnit?: "QUINTAL" | "KILOGRAM" | "TONNE" | "LITRE" | "PIECE" | null;
+            /** @description Menge in dt bzw. m³; Regel wie area */
+            quantity?: string | null;
+            /** @description € je Einheit; Regel wie area; bei optierenden Mandaten ohne Umsatzsteuer */
+            price?: string | null;
+        };
+        Harvest: {
+            cropType: components["schemas"]["HarvestCropType"];
+            area?: string | null;
+            yieldPerHectare?: string | null;
+            /** @enum {string|null} */
+            yieldUnit?: "QUINTAL" | "KILOGRAM" | "TONNE" | "LITRE" | "PIECE" | null;
+            quantity?: string | null;
+            price?: string | null;
+            /** @description Nur bei berechneten Erntewerten optierender Mandate: Wert vor der Aufrundung auf volle 50 € (014 FR-011) */
+            unroundedAmount?: components["schemas"]["TotalAmount"] | null;
         };
         /** @description Fahrzeugangaben, nur bei kind VEHICLE; Kennzeichen oder FIN ist Pflicht */
         VehicleInput: {
@@ -2052,7 +2191,7 @@ export interface components {
         Position: {
             id: components["schemas"]["RandomId"];
             /** @enum {string} */
-            kind: "GENERAL" | "VEHICLE" | "MACHINE";
+            kind: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST";
             insuredSum: string;
             title: string;
             amount: components["schemas"]["TotalAmount"];
@@ -2066,6 +2205,7 @@ export interface components {
             vehicle?: components["schemas"]["VehicleInput"] | null;
             machine?: components["schemas"]["MachineInput"] | null;
             measure?: components["schemas"]["MeasureInput"] | null;
+            harvest?: components["schemas"]["Harvest"] | null;
         };
         Bank: {
             name: string;
@@ -4522,6 +4662,28 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getReferenceValues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aktueller Stand; leer, solange nichts übernommen ist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceValues"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getBankDirectory: {
         parameters: {
             query?: never;
@@ -4876,6 +5038,28 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminReferenceValues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aktueller Stand, Status beider Quellen, Verlauf (neueste zuerst) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReferenceValues"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     reviewOrganisation: {

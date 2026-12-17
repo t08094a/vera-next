@@ -71,7 +71,7 @@ Positionen werden nie exportiert (010 FR-032).
 
 | Feld | Typ | Pflicht | Bedeutung |
 |------|-----|---------|-----------|
-| `art` | Text | ja | `ALLGEMEIN`, `KFZ` oder `MASCHINE` (seit 011) |
+| `art` | Text | ja | `ALLGEMEIN`, `KFZ`, `MASCHINE` (seit 011) oder `ERNTEWERT` (seit 014) |
 | `versicherungssumme` | Text | ja | Name der Summe wie in `versicherungssummen` (z. B. `totesInventar`) |
 | `titel` | Text | ja | |
 | `betrag` | Betrag (Text) | ja | Betrag je Stück |
@@ -85,6 +85,11 @@ Positionen werden nie exportiert (010 FR-032).
 | `maschine.art` | Text? | | `BODENBEARBEITUNG_SAAT_PFLEGE`, `ERNTEMASCHINE`, `LADE_TRANSPORTGERAET`, `INNENWIRTSCHAFT_ANLAGEN`, `WERKSTATT`, `SONSTIGES` |
 | `menge.wert` | Text? | ja mit `menge` | seit 011, bei `ALLGEMEIN` und `MASCHINE`; Dezimalzahl mit Punkt, höchstens drei Nachkommastellen |
 | `menge.einheit` | Text? | ja mit `menge` | `T`, `DT`, `KG`, `M3`, `L`, `M2`, `M`, `KW` |
+| `erntewert.fruchtart` | Text | ja bei `ERNTEWERT` | seit 014: `GETREIDE`, `STROH`, `FUTTER`, `HACKFRUECHTE`, `SONDERKULTUR`, `FUTTERZUKAUF`, `SILOMAIS`, `VORRAETE_ALTE_ERNTE`, `AUFRAEUMARBEITEN` |
+| `erntewert.flaeche`, `.ertragJeHa` | Text? | | Fläche in ha und Ertrag je ha; Dezimalzahl mit Punkt, höchstens zwei Nachkommastellen |
+| `erntewert.ertragseinheit` | Text? | | nur bei `SONDERKULTUR`: `DT`, `KG`, `T`, `L`, `STUECK` (sonst dt) |
+| `erntewert.menge` | Text? | | dt bei `FUTTERZUKAUF`, m³ bei `SILOMAIS`; Format wie `flaeche` |
+| `erntewert.preis` | Text? | | € je Einheit; bei optierenden Mandaten netto; Format wie `flaeche` |
 | `sortierung` | Ganzzahl? | | nur im Vollexport |
 | `beschreibung`, `bemerkungExtern` | Text? | | nur im Vollexport |
 

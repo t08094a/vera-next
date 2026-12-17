@@ -41,6 +41,7 @@ class PositionSumsTest {
         null,
         null,
         null,
+        null,
         Instant.EPOCH);
   }
 

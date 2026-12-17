@@ -82,6 +82,7 @@ dependencies {
     implementation(libs.jspecify)
     // Feature 005: AES-256-verschlüsseltes ZIP (WinZip-AES), research R4, ADR 0011
     implementation(libs.zip4j)
+    implementation(libs.pdfbox)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.webmvc.test)
