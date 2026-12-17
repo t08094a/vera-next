@@ -37,7 +37,8 @@ test('US1/US2: Erntewert berechnen, nur Erntewert unter Summe 1, Hinweis Aufräu
   const clearanceHint = page
     .locator('.limit-hint')
     .filter({ hasText: 'Aufräumarbeiten in der Regel zwischen' });
-  await expect(clearanceHint).toHaveCount(0);
+  // no clearance work yet counts as 0 %, so the hint already shows (spec, edge cases)
+  await expect(clearanceHint).toContainText('aktuell 0,0 %');
 
   await page.getByRole('button', { name: 'Position hinzufügen' }).click();
   await page.getByRole('combobox', { name: /^Versicherungssumme/ }).selectOption('harvestValue');
