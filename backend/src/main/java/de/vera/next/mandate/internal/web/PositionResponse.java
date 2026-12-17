@@ -37,6 +37,7 @@ import org.jspecify.annotations.Nullable;
  * @param machine the machine details
  * @param measure the measure with unit
  * @param harvest the harvest value inputs (014)
+ * @param groupId the ID of the group, if the position belongs to one (015)
  */
 public record PositionResponse(
     String id,
@@ -54,7 +55,8 @@ public record PositionResponse(
     @Nullable VehicleInput vehicle,
     @Nullable MachineInput machine,
     @Nullable MeasureInput measure,
-    @Nullable HarvestOutput harvest) {
+    @Nullable HarvestOutput harvest,
+    @Nullable String groupId) {
 
   /** Order of FR-006: with sort order first, ascending; then by title; then by creation. */
   private static final Comparator<Position> ORDER =
@@ -117,7 +119,8 @@ public record PositionResponse(
                 m.variant(),
                 m.machineType() == null ? null : m.machineType().name()),
         q == null ? null : new MeasureInput(q.value().toPlainString(), q.unit().name()),
-        HarvestOutput.of(p.harvest(), vatDeductible));
+        HarvestOutput.of(p.harvest(), vatDeductible),
+        p.groupId());
   }
 
   /**

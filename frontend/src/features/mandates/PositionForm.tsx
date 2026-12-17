@@ -7,7 +7,8 @@
  * happens only after an explicit confirmation (010 FR-012, 011 FR-030). Under „1. Erntewerte“
  * new positions are harvest values: the crop type decides the inputs, and the browser shows the
  * amount the server will calculate (014 FR-001 to FR-011, contracts/ui.md). The server checks
- * everything again and answers with the mandate.
+ * everything again and answers with the mandate. If the chosen sum has groups (rooms, stables,
+ * free groups of spec 015), the position may be put into one; changing the sum clears it.
  */
 import { useEffect, useId, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
@@ -24,6 +25,7 @@ import {
   type HarvestYieldUnit,
 } from './harvest';
 import { Field } from './MandateForm';
+import { groupsOf, groupWord, ungroupedLabel } from './positionGroups';
 import { priceHint, yieldHint } from './reference';
 import { getReferenceValues, type ReferenceValues } from './referenceApi';
 import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
@@ -73,6 +75,7 @@ export interface PositionFormProps {
 interface Values {
   kind: PositionKind;
   insuredSum: SumField;
+  groupId: string;
   title: string;
   amount: string;
   quantity: string;
@@ -128,6 +131,7 @@ function initialValues(position: Position | undefined): Values {
   return {
     kind: position?.kind ?? 'GENERAL',
     insuredSum: (position?.insuredSum as SumField | undefined) ?? 'deadStock',
+    groupId: position?.groupId ?? '',
     title: position?.title ?? '',
     amount: position === undefined ? '' : formatAmount(position.amount),
     quantity: position?.quantity ?? '1',
@@ -349,6 +353,7 @@ function toInput(values: Values, amount: string, harvest: HarvestCheck): Positio
   return {
     kind: values.kind,
     insuredSum: values.insuredSum,
+    groupId: optionalText(values.groupId),
     title: values.title.trim(),
     amount,
     quantity: optionalText(values.quantity) ?? '1',
@@ -469,7 +474,8 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
       } else if (legacy) {
         kind = position.kind;
       }
-      return { ...current, insuredSum: field, kind };
+      const groupId = field === current.insuredSum ? current.groupId : '';
+      return { ...current, insuredSum: field, kind, groupId };
     });
   }
 
@@ -582,6 +588,39 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               set(key, event.target.value);
             }}
           />
+        )}
+      </Field>
+    );
+  }
+
+  /**
+   * The choice of a group of the chosen sum; left out if the sum has none.
+   *
+   * @returns the field, or nothing
+   */
+  function groupField(): React.JSX.Element | null {
+    const groups = groupsOf(mandate, values.insuredSum);
+    if (groups.length === 0) {
+      return null;
+    }
+    return (
+      <Field label={groupWord(values.insuredSum)} error={errors.groupId}>
+        {(id, describedBy) => (
+          <select
+            id={id}
+            aria-describedby={describedBy === '' ? undefined : describedBy}
+            value={values.groupId}
+            onChange={(event) => {
+              set('groupId', event.target.value);
+            }}
+          >
+            <option value="">{ungroupedLabel(values.insuredSum)}</option>
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </select>
         )}
       </Field>
     );
@@ -800,6 +839,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               </select>
             )}
           </Field>
+          {groupField()}
           {isHarvest && harvestFields()}
           {!isHarvest && textField('title', 'Titel', { required: true })}
           {!isHarvest &&

@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
  * @param machine the machine details, only for {@code MACHINE}
  * @param measure the measure with unit, only for {@code GENERAL} and {@code MACHINE}
  * @param harvest the harvest value inputs, only for {@code HARVEST} (014)
+ * @param groupId the ID of a group of the same sum, optional (015)
  */
 public record PositionInput(
     @Nullable String kind,
@@ -36,7 +37,57 @@ public record PositionInput(
     @Nullable VehicleInput vehicle,
     @Nullable MachineInput machine,
     @Nullable MeasureInput measure,
-    @Nullable HarvestInput harvest) {
+    @Nullable HarvestInput harvest,
+    @Nullable String groupId) {
+
+  /**
+   * A position without a group.
+   *
+   * @param kind the kind
+   * @param insuredSum the field name of the insured sum
+   * @param title the title
+   * @param amount the amount per piece
+   * @param quantity the number of pieces
+   * @param sortOrder the sort order
+   * @param description the description
+   * @param internalNote the internal remark
+   * @param publicNote the remark for the policyholder
+   * @param vehicle the vehicle details
+   * @param machine the machine details
+   * @param measure the measure with unit
+   * @param harvest the harvest value inputs
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of a position
+  public PositionInput(
+      @Nullable String kind,
+      @Nullable String insuredSum,
+      @Nullable String title,
+      @Nullable String amount,
+      @Nullable String quantity,
+      @Nullable String sortOrder,
+      @Nullable String description,
+      @Nullable String internalNote,
+      @Nullable String publicNote,
+      @Nullable VehicleInput vehicle,
+      @Nullable MachineInput machine,
+      @Nullable MeasureInput measure,
+      @Nullable HarvestInput harvest) {
+    this(
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        vehicle,
+        machine,
+        measure,
+        harvest,
+        null);
+  }
 
   /**
    * Hides all values.

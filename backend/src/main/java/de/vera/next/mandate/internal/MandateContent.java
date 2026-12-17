@@ -27,6 +27,7 @@ import org.jspecify.annotations.Nullable;
  * @param insuredSums the nine insured sums; a sum with positions is their total (010 FR-005)
  * @param positions the insurance positions (spec 010), empty if none; missing in content stored
  *     before 010
+ * @param groups the position groups (spec 015), empty if none; missing in content stored before 015
  */
 public record MandateContent(
     Policyholder policyholder,
@@ -39,7 +40,8 @@ public record MandateContent(
     @Nullable String internalNote,
     @Nullable Boolean vatDeductible,
     InsuredSums insuredSums,
-    @Nullable List<Position> positions) {
+    @Nullable List<Position> positions,
+    @Nullable List<PositionGroup> groups) {
 
   /** Most positions of a mandate (010 FR-007). */
   public static final int MAX_POSITIONS = 200;
@@ -54,6 +56,50 @@ public record MandateContent(
       throw new IllegalArgumentException("Bank account exactly with direct debit (FR-070)");
     }
     positions = positions == null ? List.of() : List.copyOf(positions);
+    groups = groups == null ? List.of() : List.copyOf(groups);
+  }
+
+  /**
+   * Content with positions but without groups.
+   *
+   * @param policyholder the insured person
+   * @param address the address of the policyholder
+   * @param directDebit whether a direct debit mandate exists
+   * @param bankAccount the bank account, exactly when {@code directDebit}
+   * @param validFrom start of the insurance
+   * @param memberSince membership date, optional
+   * @param publicNote public remark, optional
+   * @param internalNote internal remark, optional
+   * @param vatDeductible whether VAT is deductible; {@code null} means no statement
+   * @param insuredSums the nine insured sums
+   * @param positions the positions
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of the mandate
+  public MandateContent(
+      Policyholder policyholder,
+      Address address,
+      boolean directDebit,
+      @Nullable BankAccount bankAccount,
+      LocalDate validFrom,
+      @Nullable LocalDate memberSince,
+      @Nullable String publicNote,
+      @Nullable String internalNote,
+      @Nullable Boolean vatDeductible,
+      InsuredSums insuredSums,
+      @Nullable List<Position> positions) {
+    this(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        insuredSums,
+        positions,
+        List.of());
   }
 
   /**
@@ -93,6 +139,7 @@ public record MandateContent(
         internalNote,
         vatDeductible,
         insuredSums,
+        List.of(),
         List.of());
   }
 
@@ -104,6 +151,49 @@ public record MandateContent(
   @Override
   public List<Position> positions() {
     return positions == null ? List.of() : positions;
+  }
+
+  /**
+   * The groups; never null after construction.
+   *
+   * @return the groups, possibly empty
+   */
+  @Override
+  public List<PositionGroup> groups() {
+    return groups == null ? List.of() : groups;
+  }
+
+  /**
+   * Returns the content with other groups and positions (015); the sums follow from the positions.
+   *
+   * @param newGroups the groups
+   * @param newPositions the positions
+   * @return the changed content
+   * @throws IllegalArgumentException if a position refers to a group of another sum or none
+   */
+  public MandateContent withGroups(List<PositionGroup> newGroups, List<Position> newPositions) {
+    for (Position position : newPositions) {
+      String groupId = position.groupId();
+      if (groupId != null
+          && newGroups.stream()
+              .noneMatch(
+                  g -> g.id().equals(groupId) && g.insuredSum().equals(position.insuredSum()))) {
+        throw new IllegalArgumentException("Position refers to a group of another sum or none");
+      }
+    }
+    return new MandateContent(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        PositionSums.apply(insuredSums, newPositions),
+        newPositions,
+        newGroups);
   }
 
   /**
@@ -124,7 +214,8 @@ public record MandateContent(
         internalNote,
         vatDeductible,
         PositionSums.apply(insuredSums, newPositions),
-        newPositions);
+        newPositions,
+        groups);
   }
 
   /**
@@ -158,6 +249,7 @@ public record MandateContent(
     putIfPresent(values, "vatDeductible", vatDeductible == null ? null : vatDeductible.toString());
     insuredSums.byField().forEach((field, sum) -> values.put("insuredSums." + field, plain(sum)));
     positions().forEach(position -> position.putValues(values));
+    groups().forEach(group -> group.putValues(values));
     return values;
   }
 

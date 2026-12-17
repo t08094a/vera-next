@@ -65,6 +65,7 @@ public class MandatePositions {
           if (content.positions().size() >= MandateContent.MAX_POSITIONS) {
             throw new ValidationFailedException(List.of(new FieldError("positions", "TOO_MANY")));
           }
+          requireGroup(content, draft);
           List<Position> positions = new ArrayList<>(content.positions());
           positions.add(withHarvestAmount(draft.toPosition(newId(), null, now), content));
           return withCheckedPositions(content, positions);
@@ -99,6 +100,7 @@ public class MandatePositions {
           int index = indexOf(positions, positionId);
           Position old = positions.get(index);
           requireHarvestRule(draft, old);
+          requireGroup(content, draft);
           if (removesDetails(old, draft) && !detailsRemovalConfirmed) {
             throw new ValidationFailedException(
                 List.of(new FieldError("kind", "CONFIRMATION_REQUIRED")));
@@ -192,6 +194,24 @@ public class MandatePositions {
       throw new ValidationFailedException(List.of(new FieldError("amount", "SUM_TOO_LARGE")));
     }
     return content.withPositions(positions);
+  }
+
+  /**
+   * Requires that an assigned group exists and belongs to the sum of the position (015 FR-003,
+   * FR-004; research R4).
+   *
+   * @param content the stored content
+   * @param draft the checked input
+   * @throws ValidationFailedException field {@code groupId} with {@code GROUP_NOT_IN_SUM}
+   */
+  private static void requireGroup(MandateContent content, PositionDraft draft) {
+    String groupId = draft.groupId();
+    if (groupId != null
+        && content.groups().stream()
+            .noneMatch(group ->
+                group.id().equals(groupId) && group.insuredSum().equals(draft.insuredSum()))) {
+      throw new ValidationFailedException(List.of(new FieldError("groupId", "GROUP_NOT_IN_SUM")));
+    }
   }
 
   /**

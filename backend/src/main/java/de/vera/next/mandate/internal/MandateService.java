@@ -332,7 +332,7 @@ public class MandateService {
         owner,
         current,
         before,
-        checked.content().withPositions(positions),
+        checked.content().withGroups(before.content().groups(), positions),
         checked.documentsHandedOverOn(),
         UsageKind.MANDATE_CHANGE,
         now);

@@ -161,6 +161,10 @@ final class ExportWriter implements AutoCloseable {
     if (!positions.isEmpty()) {
       tree.put("positionen", positions);
     }
+    List<Map<String, Object>> groups = ExportGroups.of(values, kind);
+    if (!groups.isEmpty()) {
+      tree.put("gruppen", groups);
+    }
     String total = values.get("insuredSums.total");
     if (total != null) {
       insuredSumTotal = insuredSumTotal.add(amount(total));

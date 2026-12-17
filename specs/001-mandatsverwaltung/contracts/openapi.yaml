@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.17.0
+  version: 1.18.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1269,6 +1269,94 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/position-groups:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [positions]
+      operationId: createPositionGroup
+      summary: "Gruppe (Raum, Stall oder freie Gruppe) unter einer Summe mit Positionen anlegen (015 FR-001, FR-002); höchstens 50 je Mandat (422 TOO_MANY an groups), Bezeichnung je Summe eindeutig ohne Groß-/Kleinschreibung (422 DUPLICATE an name)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, group]
+              properties:
+                version: { type: integer, minimum: 0 }
+                group: { $ref: "#/components/schemas/PositionGroupInput" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Gespeichert; Mandat mit neuer Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/position-groups/{groupId}:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - name: groupId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/RandomId" }
+    put:
+      tags: [positions]
+      operationId: updatePositionGroup
+      summary: "Art, Bezeichnung oder Sortierreihenfolge einer Gruppe ändern; die Summe bleibt (422 IMMUTABLE an insuredSum)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, group]
+              properties:
+                version: { type: integer, minimum: 0 }
+                group: { $ref: "#/components/schemas/PositionGroupInput" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Gespeichert; Mandat mit neuer Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+    delete:
+      tags: [positions]
+      operationId: deletePositionGroup
+      summary: "Gruppe entfernen; ihre Positionen bleiben ohne Gruppe erhalten (015 FR-007). Hat sie Positionen, ist confirmPositionsUngrouped=true nötig, sonst 422 CONFIRMATION_REQUIRED an group"
+      parameters:
+        - { $ref: "#/components/parameters/Version" }
+        - name: confirmPositionsUngrouped
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Entfernt; Mandat mit neuer Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/mandates/{mandateId}/positions/{positionId}/photo:
@@ -2802,6 +2890,37 @@ components:
           maxItems: 200
           description: "Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Eine Versicherungssumme mit Positionen ist die Summe von Betrag × Anzahl (FR-005)."
           items: { $ref: "#/components/schemas/Position" }
+        positionGroups:
+          type: array
+          maxItems: 50
+          description: "Gruppen in Anzeigereihenfolge (015 FR-005): mit Sortierreihenfolge aufsteigend, dann nach Bezeichnung. Zwischensummen sind reine Anzeige."
+          items: { $ref: "#/components/schemas/PositionGroup" }
+
+    GroupKind:
+      type: string
+      enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL]
+      description: "Art einer Gruppe (015 FR-002): Räume nur unter householdContents, Ställe nur unter deadStock, GENERAL unter jeder Summe mit Positionen"
+
+    PositionGroupInput:
+      type: object
+      additionalProperties: false
+      description: Eingabe einer Gruppe (015 FR-002); Fehlerpfade relativ zur Gruppe
+      properties:
+        insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts, null], description: "Einzelwerte (precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts): 422 GROUPS_NOT_ALLOWED" }
+        kind: { type: [string, "null"], enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, null], description: "Muss zur Summe passen, sonst 422 KIND_NOT_ALLOWED" }
+        name: { type: [string, "null"], maxLength: 100 }
+        sortOrder: { type: [string, "null"], description: Ganze Zahl 0 bis 9999 }
+
+    PositionGroup:
+      type: object
+      additionalProperties: false
+      required: [id, insuredSum, kind, name]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        insuredSum: { type: string }
+        kind: { $ref: "#/components/schemas/GroupKind" }
+        name: { type: string }
+        sortOrder: { type: [string, "null"] }
 
     PositionInput:
       type: object
@@ -2833,6 +2952,7 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/HarvestInput" }
             - { type: "null" }
+        groupId: { type: [string, "null"], description: "Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM" }
 
     HarvestCropType:
       type: string
@@ -2937,6 +3057,7 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/Harvest" }
             - { type: "null" }
+        groupId: { type: [string, "null"] }
 
     Bank:
       type: object

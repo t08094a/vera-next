@@ -25,7 +25,8 @@ Bei `updatePositionGroup` muss `insuredSum` gleich bleiben (`insuredSum`/`IMMUTA
 | `insuredSum` | `GROUPS_NOT_ALLOWED` | Gruppe unter einem Einzelwert (5–7) |
 | `insuredSum` | `IMMUTABLE` | Summe einer Gruppe geändert |
 | `kind` | `KIND_NOT_ALLOWED` | Art passt nicht zur Summe |
-| `name` | `REQUIRED`, `TOO_LONG`, `FORMAT`, `DUPLICATE` | Bezeichnung |
+| `name` | `REQUIRED`, `LENGTH`, `INVALID_CHARACTERS`, `DUPLICATE` | Bezeichnung (Textregeln wie Titel) |
+| `sortOrder` | `FORMAT`, `RANGE` | keine ganze Zahl bzw. außerhalb 0–9999 |
 | `groups` | `TOO_MANY` | mehr als 50 Gruppen |
 | `group` | `CONFIRMATION_REQUIRED` | Löschen einer Gruppe mit Positionen ohne Bestätigung |
 | `groupId` | `GROUP_NOT_IN_SUM` | Gruppe fehlt oder gehört zu anderer Summe |

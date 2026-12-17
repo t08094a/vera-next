@@ -83,7 +83,8 @@ class RetentionFieldsTest {
             "positions.*.internalNote",
             "positions.*.publicNote",
             "positions.*.sortOrder",
-            "positions.*.photo");
+            "positions.*.photo",
+            "groups.*.sortOrder");
   }
 
   /** Felder von Positionen: Wert und Fahrzeug pflichtig, Texte und Foto nicht (010 FR-031). */
@@ -98,6 +99,10 @@ class RetentionFieldsTest {
         .isTrue();
     assertThat(RetentionFields.isNotMandatory("positions.AAAAAAAAAAAAAAAAAAAAAA.title")).isFalse();
     assertThat(RetentionFields.isNotMandatory("publicNote")).isTrue();
+    assertThat(RetentionFields.of("groups.AAAAAAAAAAAAAAAAAAAAAA.name")).contains(Kind.MANDATORY);
+    assertThat(RetentionFields.isNotMandatory("groups.AAAAAAAAAAAAAAAAAAAAAA.sortOrder")).isTrue();
+    assertThat(RetentionFields.of("positions.AAAAAAAAAAAAAAAAAAAAAA.groupId"))
+        .contains(Kind.MANDATORY);
   }
 
   /** Name, Anschrift, Summen, Nummer, Bankverbindung und Auslegung nach R4 sind pflichtig. */

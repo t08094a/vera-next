@@ -351,6 +351,7 @@ final class ExportFormat {
     defs.set("mandat", mandate(mapper, kind));
     defs.set("verlaufseintrag", history(mapper, kind));
     defs.set("position", ExportPositions.schema(mapper, kind));
+    defs.set("gruppe", ExportGroups.schema(mapper, kind));
     return schema;
   }
 
@@ -451,6 +452,11 @@ final class ExportFormat {
       value(target, name, field);
     }
     array(properties, "positionen", "#/$defs/position", "Positionen (010), ohne Fotos");
+    array(
+        properties,
+        "gruppen",
+        "#/$defs/gruppe",
+        "Räume, Ställe und Gruppen der Positionen (015), auch ohne Positionen");
     required(mandate, required.toArray(String[]::new));
     return mandate;
   }
