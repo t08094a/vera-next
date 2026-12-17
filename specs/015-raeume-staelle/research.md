@@ -33,7 +33,7 @@
 ## R3 Endpunkte
 
 - **Decision**: `POST /api/mandates/{id}/position-groups`, `PUT …/{groupId}`, `DELETE
-  …/{groupId}?version=…&confirmPositionsUngrouped=…`; Antwort jeweils das ganze Mandat wie bei
+  …/{groupId}?version=…&confirmPositionsDeleted=…`; Antwort jeweils das ganze Mandat wie bei
   Positionen. Die Mandatsantwort enthält `positionGroups`.
 - **Rationale**: gleiches Muster wie `…/positions` (010): Version im Body bzw. als Parameter,
   Fehler als Problem Details mit Feldcodes.
@@ -49,11 +49,11 @@
 
 ## R5 Löschen
 
-- **Decision**: Hat die Gruppe Positionen und fehlt `confirmPositionsUngrouped=true`, antwortet
-  der Server 422 `group`/`CONFIRMATION_REQUIRED`; mit Bestätigung entfernt er die Gruppe und
-  setzt `groupId` aller ihrer Positionen in derselben Änderung auf null.
-- **Rationale**: wie die Bestätigung beim Entfernen von Details (010 FR-012); keine Position geht
-  verloren (SC-003).
+- **Decision** (geändert nach Jochens Vorgabe vom 2026-12-17): Hat die Gruppe Positionen und
+  fehlt `confirmPositionsDeleted=true`, antwortet der Server 422 `group`/`CONFIRMATION_REQUIRED`;
+  mit Bestätigung entfernt er Gruppe und Positionen in derselben Änderung, berechnet die Summe
+  neu und löscht danach die Fotos der Positionen (wie beim Löschen einer Position).
+- **Rationale**: eine Gruppe ist ein Behälter; ohne Bestätigung geht nichts verloren (SC-003).
 
 ## R6 Regeln der Bezeichnung
 

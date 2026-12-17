@@ -1,7 +1,7 @@
 /**
  * End-to-end test of 015 "Räume und Ställe": a room under „4. Häusliches Inventar“ with a
  * position and its subtotal (US1), positions without room (US1), a stable under „2a) Totes
- * Inventar“ (US2), and deleting a room that keeps its positions (US3).
+ * Inventar“ (US2), and deleting a room together with its positions (US3).
  *
  * Uses the fresh test account `e2e.88`. All data is invented.
  */
@@ -53,12 +53,12 @@ test('US1–US3: Räume und Ställe anlegen, Positionen zuordnen, Raum löschen'
 
   await page.getByRole('button', { name: 'Raum „Küche“ löschen' }).click();
   await expect(
-    page.getByText('Der Raum enthält 1 Position. Sie bleibt erhalten und steht danach ohne Raum.'),
+    page.getByText('Der Raum und seine Position werden gelöscht, auch die Fotos.'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Raum löschen' }).click();
 
   await expect(page.getByRole('region', { name: 'Küche', exact: true })).toHaveCount(0);
   const householdContents = page.getByRole('region', { name: /Häusliches Inventar/ });
-  await expect(householdContents.getByText('Einbauküche')).toBeVisible();
+  await expect(householdContents.getByText('Einbauküche')).toHaveCount(0);
   await expect(householdContents.getByText('Teppich')).toBeVisible();
 });

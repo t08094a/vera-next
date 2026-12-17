@@ -8,8 +8,11 @@ import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +31,7 @@ public class MandatePositionGroups {
 
   private final MandateService mandates;
   private final PositionValidator validator;
+  private final MandatePhotoStore photos;
   private final SecureRandom random = new SecureRandom();
 
   /**
@@ -35,10 +39,13 @@ public class MandatePositionGroups {
    *
    * @param mandates the mandate service
    * @param validator check of inputs
+   * @param photos removal of photos of removed positions
    */
-  MandatePositionGroups(MandateService mandates, PositionValidator validator) {
+  MandatePositionGroups(
+      MandateService mandates, PositionValidator validator, MandatePhotoStore photos) {
     this.mandates = mandates;
     this.validator = validator;
+    this.photos = photos;
   }
 
   /**
@@ -95,37 +102,46 @@ public class MandatePositionGroups {
   }
 
   /**
-   * Removes a group. Its positions stay and lose the assignment; that needs a confirmation (FR-007,
-   * research R5).
+   * Removes a group together with its positions and their photos (FR-007 as decided on 2026-12-17).
+   * A group with positions is removed only after the confirmation.
    *
    * @param mandateId the public ID of the mandate
    * @param groupId the ID of the group
    * @param version the version the change is based on
-   * @param positionsUngroupedConfirmed whether the user confirmed that the positions stay without
-   *     group
+   * @param positionsDeletionConfirmed whether the user confirmed that the positions of the group
+   *     are deleted too
    * @return the mandate after the change
    * @throws ResourceNotAccessibleException if the group does not exist
    */
   public MandateView remove(
-      String mandateId, String groupId, long version, boolean positionsUngroupedConfirmed) {
-    return mandates.changeContent(
-        mandateId,
-        version,
-        (content, document, now) -> {
-          List<PositionGroup> groups = new ArrayList<>(content.groups());
-          groups.remove(indexOf(groups, groupId));
-          boolean hasPositions =
-              content.positions().stream().anyMatch(p -> groupId.equals(p.groupId()));
-          if (hasPositions && !positionsUngroupedConfirmed) {
-            throw new ValidationFailedException(
-                List.of(new FieldError("group", "CONFIRMATION_REQUIRED")));
-          }
-          List<Position> positions =
-              content.positions().stream()
-                  .map(p -> groupId.equals(p.groupId()) ? p.withGroup(null) : p)
-                  .toList();
-          return content.withGroups(groups, positions);
-        });
+      String mandateId, String groupId, long version, boolean positionsDeletionConfirmed) {
+    Set<String> removedPhotos = new HashSet<>();
+    MandateView view =
+        mandates.changeContent(
+            mandateId,
+            version,
+            (content, document, now) -> {
+              List<PositionGroup> groups = new ArrayList<>(content.groups());
+              groups.remove(indexOf(groups, groupId));
+              List<Position> removed =
+                  content.positions().stream().filter(p -> groupId.equals(p.groupId())).toList();
+              if (!removed.isEmpty() && !positionsDeletionConfirmed) {
+                throw new ValidationFailedException(
+                    List.of(new FieldError("group", "CONFIRMATION_REQUIRED")));
+              }
+              removedPhotos.clear();
+              removed.stream()
+                  .map(Position::photoId)
+                  .filter(Objects::nonNull)
+                  .forEach(removedPhotos::add);
+              List<Position> positions =
+                  content.positions().stream().filter(p -> !groupId.equals(p.groupId())).toList();
+              return content.withGroups(groups, positions);
+            });
+    if (!removedPhotos.isEmpty()) {
+      photos.remove(Set.copyOf(removedPhotos));
+    }
+    return view;
   }
 
   /**

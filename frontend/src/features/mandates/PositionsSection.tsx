@@ -432,7 +432,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
 }
 
 /**
- * The consequences of deleting a group (FR-006): its positions stay without group.
+ * The consequences of deleting a group (FR-007): its positions are deleted too.
  *
  * @param group the group
  * @param positions all positions of the mandate
@@ -448,12 +448,11 @@ export function deleteGroupConsequences(
   if (count === 0) {
     return [`${subject} wird gelöscht. ${room ? 'Er' : 'Sie'} enthält keine Positionen.`];
   }
-  const what = count === 1 ? '1 Position' : `${String(count)} Positionen`;
-  const verb = count === 1 ? 'Sie bleibt' : 'Sie bleiben';
-  const stand = count === 1 ? 'steht' : 'stehen';
+  const own = room ? 'seine' : 'ihre';
+  const what = count === 1 ? `${own} Position` : `${own} ${String(count)} Positionen`;
   return [
-    `${subject} enthält ${what}. ${verb} erhalten und ${stand} danach ${room ? 'ohne Raum' : 'ohne Gruppe'}.`,
-    'Die Versicherungssumme ändert sich nicht.',
+    `${subject} und ${what} werden gelöscht, auch die Fotos.`,
+    'Die Versicherungssumme wird neu berechnet.',
   ];
 }
 

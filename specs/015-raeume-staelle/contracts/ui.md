@@ -14,8 +14,8 @@
   unter 2a, sonst nur „Gruppe“ und dann ausgeblendet), Bezeichnung (vorbelegt mit der Art,
   änderbar), Sortierreihenfolge; Fehlertexte für `DUPLICATE` („Diese Bezeichnung gibt es unter
   dieser Summe schon.“), `TOO_MANY`.
-- **Löschen mit Positionen**: Bestätigung „Die Gruppe enthält 3 Positionen. Sie bleiben erhalten
-  und stehen danach ohne Gruppe.“ (unter 4 „Der Raum … ohne Raum“).
+- **Löschen mit Positionen**: Bestätigung „Die Gruppe und ihre 3 Positionen werden gelöscht, auch
+  die Fotos.“ und „Die Versicherungssumme wird neu berechnet.“ (unter 4 „Der Raum und seine …“).
 - **Positionsformular**: bei vorhandenen Gruppen der gewählten Summe Auswahl „Gruppe“ (unter 4
   „Raum“) mit „ohne Gruppe“/„ohne Raum“; wechselt die Summe, wird die Auswahl geleert.
 - **Druckansicht**: wie Liste (Browser-Druck der Detailseite, 008).
