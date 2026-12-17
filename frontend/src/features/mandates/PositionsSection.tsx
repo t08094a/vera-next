@@ -3,13 +3,15 @@
  *
  * Positions are grouped by their insured sum in the grouping 1 to 7 of spec 012, with the
  * subtotal of group 2, and ordered as the server sends them (sort order, then title). Each shows amount × quantity, notes, vehicle details and a thumbnail of its photo.
+ * Under a sum with groups (rooms, stables, free groups of spec 015) the positions stand under
+ * their group with its subtotal, followed by the positions without group.
  * Archived mandates show the positions without any change actions (FR-028 of 001).
  */
 import { Fragment, useState } from 'react';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
-import { SUM_FIELDS, type Mandate } from './mandateFormValues';
+import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
 import {
   DEAD_STOCK_FIELDS,
   DEAD_STOCK_GROUP,
@@ -20,6 +22,16 @@ import {
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, shrinkPhoto } from './photoResize';
 import { calculationText, cropType, vatHint } from './harvest';
 import { PositionForm } from './PositionForm';
+import { PositionGroupForm } from './PositionGroupForm';
+import {
+  deleteGroup,
+  groupHeading,
+  groupProblemText,
+  groupWord,
+  partsOf,
+  ungroupedLabel,
+  type PositionGroup,
+} from './positionGroups';
 import {
   deletePhoto,
   deletePosition,
@@ -54,6 +66,8 @@ type Dialog =
   | { readonly kind: 'form'; readonly position?: Position }
   | { readonly kind: 'delete'; readonly position: Position }
   | { readonly kind: 'deletePhoto'; readonly position: Position }
+  | { readonly kind: 'group'; readonly group?: PositionGroup }
+  | { readonly kind: 'deleteGroup'; readonly group: PositionGroup }
   | undefined;
 
 /**
@@ -88,6 +102,20 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const positions = mandate.positions ?? [];
+  const groups = mandate.positionGroups ?? [];
+
+  /**
+   * Whether a sum is listed: it has positions or groups.
+   *
+   * @param field the sum
+   * @returns true if listed
+   */
+  function listed(field: string): boolean {
+    return (
+      positions.some((position) => position.insuredSum === field) ||
+      groups.some((group) => group.insuredSum === field)
+    );
+  }
 
   /**
    * Shows the mandate after a change.
@@ -112,7 +140,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
       done(await change());
     } catch (error: unknown) {
       setDialog(undefined);
-      setProblem(positionProblemText(error));
+      setProblem(groupProblemText(error) ?? positionProblemText(error));
     } finally {
       setBusy(undefined);
     }
@@ -140,6 +168,109 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
     });
   }
 
+  /**
+   * The list of positions with their actions.
+   *
+   * @param list the positions
+   * @returns the list
+   */
+  function positionList(list: readonly Position[]): React.JSX.Element {
+    return (
+      <ul className="positions">
+        {list.map((position) => (
+          <li key={position.id} className="position">
+            <PositionView mandate={mandate} position={position} reduced={reduced} />
+            {editable && (
+              <div className="actions">
+                <button
+                  type="button"
+                  disabled={busy === position.id}
+                  onClick={() => {
+                    setDialog({ kind: 'form', position });
+                  }}
+                >
+                  Ändern
+                </button>
+                <label>
+                  {position.hasPhoto ? 'Foto ersetzen' : 'Foto hinzufügen'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    disabled={busy === position.id}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (file !== undefined) {
+                        choosePhoto(position, file);
+                      }
+                    }}
+                  />
+                </label>
+                {position.hasPhoto && (
+                  <button
+                    type="button"
+                    disabled={busy === position.id}
+                    onClick={() => {
+                      setDialog({ kind: 'deletePhoto', position });
+                    }}
+                  >
+                    Foto entfernen
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busy === position.id}
+                  onClick={() => {
+                    setDialog({ kind: 'delete', position });
+                  }}
+                >
+                  Löschen
+                </button>
+              </div>
+            )}
+            {busy === position.id && <p aria-busy="true">Wird gespeichert …</p>}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  /**
+   * The actions of a group; the name is part of their accessible names.
+   *
+   * @param field the sum
+   * @param group the group
+   * @returns the actions
+   */
+  function groupActions(field: SumField, group: PositionGroup): React.JSX.Element {
+    const word = groupWord(field);
+    return (
+      <div className="actions">
+        <button
+          type="button"
+          disabled={busy === group.id}
+          aria-label={`${word} „${group.name}“ bearbeiten`}
+          onClick={() => {
+            setDialog({ kind: 'group', group });
+          }}
+        >
+          Bearbeiten
+        </button>
+        <button
+          type="button"
+          disabled={busy === group.id}
+          aria-label={`${word} „${group.name}“ löschen`}
+          onClick={() => {
+            setDialog({ kind: 'deleteGroup', group });
+          }}
+        >
+          Löschen
+        </button>
+        {busy === group.id && <p aria-busy="true">Wird gespeichert …</p>}
+      </div>
+    );
+  }
+
   return (
     <section aria-label="Positionen">
       <h2>Positionen</h2>
@@ -158,19 +289,25 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           >
             Position hinzufügen
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDialog({ kind: 'group' });
+            }}
+          >
+            Raum oder Gruppe hinzufügen
+          </button>
         </div>
       )}
       {positions.length === 0 && <p>Keine Positionen erfasst.</p>}
       {SUM_FIELDS.map((field) => {
-        const group = positions.filter((position) => position.insuredSum === field);
-        if (group.length === 0) {
+        if (!listed(field)) {
           return null;
         }
+        const group = positions.filter((position) => position.insuredSum === field);
+        const parts = partsOf(mandate, field);
         const firstOfDeadStock =
-          isDeadStock(field) &&
-          DEAD_STOCK_FIELDS.find((part) =>
-            positions.some((position) => position.insuredSum === part),
-          ) === field;
+          isDeadStock(field) && DEAD_STOCK_FIELDS.find((part) => listed(part)) === field;
         return (
           <Fragment key={field}>
             {firstOfDeadStock && (
@@ -192,62 +329,29 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
                     {line}
                   </p>
                 ))}
-              <ul className="positions">
-                {group.map((position) => (
-                  <li key={position.id} className="position">
-                    <PositionView mandate={mandate} position={position} reduced={reduced} />
-                    {editable && (
-                      <div className="actions">
-                        <button
-                          type="button"
-                          disabled={busy === position.id}
-                          onClick={() => {
-                            setDialog({ kind: 'form', position });
-                          }}
-                        >
-                          Ändern
-                        </button>
-                        <label>
-                          {position.hasPhoto ? 'Foto ersetzen' : 'Foto hinzufügen'}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png"
-                            disabled={busy === position.id}
-                            onChange={(event) => {
-                              const file = event.target.files?.[0];
-                              event.target.value = '';
-                              if (file !== undefined) {
-                                choosePhoto(position, file);
-                              }
-                            }}
-                          />
-                        </label>
-                        {position.hasPhoto && (
-                          <button
-                            type="button"
-                            disabled={busy === position.id}
-                            onClick={() => {
-                              setDialog({ kind: 'deletePhoto', position });
-                            }}
-                          >
-                            Foto entfernen
-                          </button>
+              {parts.length === 0
+                ? positionList(group)
+                : parts.map((part) => {
+                    const heading =
+                      part.group === undefined ? ungroupedLabel(field) : groupHeading(part.group);
+                    return (
+                      <section
+                        key={part.group?.id ?? 'ungrouped'}
+                        aria-label={heading}
+                        className="position-subgroup"
+                      >
+                        <h4>
+                          {heading}: Zwischensumme {formatAmount(part.subtotal ?? '0')} €
+                        </h4>
+                        {editable && part.group !== undefined && groupActions(field, part.group)}
+                        {part.positions.length === 0 ? (
+                          <p>Keine Positionen zugeordnet.</p>
+                        ) : (
+                          positionList(part.positions)
                         )}
-                        <button
-                          type="button"
-                          disabled={busy === position.id}
-                          onClick={() => {
-                            setDialog({ kind: 'delete', position });
-                          }}
-                        >
-                          Löschen
-                        </button>
-                      </div>
-                    )}
-                    {busy === position.id && <p aria-busy="true">Wird gespeichert …</p>}
-                  </li>
-                ))}
-              </ul>
+                      </section>
+                    );
+                  })}
             </section>
           </Fragment>
         );
@@ -281,6 +385,32 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           }}
         />
       )}
+      {dialog?.kind === 'group' && (
+        <PositionGroupForm
+          mandate={mandate}
+          group={dialog.group}
+          onDone={done}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog?.kind === 'deleteGroup' && (
+        <ConfirmDialog
+          title={`${groupWord(dialog.group.insuredSum as SumField)} löschen`}
+          mandateNumber={String(mandate.mandateNumber)}
+          policyholder={mandate.content.policyholder.name}
+          subject={dialog.group.name}
+          consequences={deleteGroupConsequences(dialog.group, positions)}
+          confirmLabel={`${groupWord(dialog.group.insuredSum as SumField)} löschen`}
+          onConfirm={() =>
+            void run(dialog.group.id, () => deleteGroup(mandate, dialog.group.id, true))
+          }
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
       {dialog?.kind === 'deletePhoto' && (
         <ConfirmDialog
           title="Foto entfernen"
@@ -299,6 +429,32 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
       )}
     </section>
   );
+}
+
+/**
+ * The consequences of deleting a group (FR-006): its positions stay without group.
+ *
+ * @param group the group
+ * @param positions all positions of the mandate
+ * @returns the sentences
+ */
+export function deleteGroupConsequences(
+  group: PositionGroup,
+  positions: readonly Position[],
+): string[] {
+  const count = positions.filter((position) => position.groupId === group.id).length;
+  const room = group.insuredSum === 'householdContents';
+  const subject = room ? 'Der Raum' : 'Die Gruppe';
+  if (count === 0) {
+    return [`${subject} wird gelöscht. ${room ? 'Er' : 'Sie'} enthält keine Positionen.`];
+  }
+  const what = count === 1 ? '1 Position' : `${String(count)} Positionen`;
+  const verb = count === 1 ? 'Sie bleibt' : 'Sie bleiben';
+  const stand = count === 1 ? 'steht' : 'stehen';
+  return [
+    `${subject} enthält ${what}. ${verb} erhalten und ${stand} danach ${room ? 'ohne Raum' : 'ohne Gruppe'}.`,
+    'Die Versicherungssumme ändert sich nicht.',
+  ];
 }
 
 /**

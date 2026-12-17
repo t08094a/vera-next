@@ -22,6 +22,8 @@ import org.jspecify.annotations.Nullable;
  * @param measure the measure with unit, optional, not for kind {@code VEHICLE}
  * @param harvest the harvest value inputs, exactly for kind {@code HARVEST} (014); for calculated
  *     crops the amount is the value without rounding to 50 €
+ * @param groupId the ID of the group the position is assigned to, optional (015 FR-003); checked
+ *     against the groups of the mandate when applied
  */
 public record PositionDraft(
     PositionKind kind,
@@ -36,7 +38,8 @@ public record PositionDraft(
     @Nullable VehicleDetails vehicle,
     @Nullable MachineDetails machine,
     @Nullable Measure measure,
-    @Nullable HarvestDetails harvest) {
+    @Nullable HarvestDetails harvest,
+    @Nullable String groupId) {
 
   /**
    * Builds the stored position.
@@ -63,7 +66,8 @@ public record PositionDraft(
         machine,
         measure,
         harvest,
-        createdAt);
+        createdAt,
+        groupId);
   }
 
   /**

@@ -175,6 +175,49 @@ class ExportFormatContractTest {
   }
 
   /**
+   * Groups appear in {@code gruppen}, also without positions, and positions name their group (015
+   * FR-009); the sort order only in the full export.
+   *
+   * @throws IOException if writing fails
+   */
+  @Test
+  @DisplayName("Gruppen in gruppen und an den Positionen")
+  void groups() throws IOException {
+    for (ExportKind kind : ExportKind.values()) {
+      String data = write(kind).get(ExportWriter.DATA);
+      JsonNode mandate = JSON.readTree(data).path("mandate").get(0);
+      JsonNode groups = mandate.path("gruppen");
+
+      assertThat(groups).hasSize(2);
+      JsonNode stable = groupOfKind(groups, "RINDERSTALL");
+      assertThat(stable.path("versicherungssumme").asString()).isEqualTo("totesInventar");
+      assertThat(stable.path("bezeichnung").asString()).isEqualTo("Rinderstall Nord");
+      assertThat(stable.has("sortierung")).isEqualTo(kind == ExportKind.FULL);
+      assertThat(groupOfKind(groups, "KUECHE").path("versicherungssumme").asString())
+          .isEqualTo("hausrat");
+      assertThat(byKind(mandate.path("positionen"), "KFZ").path("gruppe").asString())
+          .isEqualTo("Rinderstall Nord");
+      assertThat(byKind(mandate.path("positionen"), "MASCHINE").has("gruppe")).isFalse();
+    }
+  }
+
+  /**
+   * The group of a kind.
+   *
+   * @param groups the groups of the file
+   * @param kind the kind in the file
+   * @return the first group of that kind
+   */
+  private static JsonNode groupOfKind(JsonNode groups, String kind) {
+    for (JsonNode group : groups) {
+      if (kind.equals(group.path("art").asString())) {
+        return group;
+      }
+    }
+    throw new AssertionError("No group of kind " + kind);
+  }
+
+  /**
    * The position of a kind.
    *
    * @param positions the positions of the file
@@ -345,6 +388,14 @@ class ExportFormatContractTest {
     values.put(position + "vehicle.registrationPlate", "AN-XY 123");
     values.put(position + "vehicle.vehicleType", "TRACTOR");
     values.put(position + "vehicle.firstRegistration", "2019-04-01");
+    values.put(position + "groupId", "EEEEEEEEEEEEEEEEEEEEEE");
+    values.put("groups.EEEEEEEEEEEEEEEEEEEEEE.insuredSum", "deadStock");
+    values.put("groups.EEEEEEEEEEEEEEEEEEEEEE.kind", "CATTLE_STABLE");
+    values.put("groups.EEEEEEEEEEEEEEEEEEEEEE.name", "Rinderstall Nord");
+    values.put("groups.EEEEEEEEEEEEEEEEEEEEEE.sortOrder", "1");
+    values.put("groups.FFFFFFFFFFFFFFFFFFFFFF.insuredSum", "householdContents");
+    values.put("groups.FFFFFFFFFFFFFFFFFFFFFF.kind", "KITCHEN");
+    values.put("groups.FFFFFFFFFFFFFFFFFFFFFF.name", "Küche");
     String machine = "positions.CCCCCCCCCCCCCCCCCCCCCC.";
     values.put(machine + "kind", "MACHINE");
     values.put(machine + "insuredSum", "deadStock");

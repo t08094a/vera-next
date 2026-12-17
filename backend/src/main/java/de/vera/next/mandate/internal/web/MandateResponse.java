@@ -39,6 +39,7 @@ import org.jspecify.annotations.Nullable;
  *     each answer and never stored (007 FR-008); null without IBAN, for a foreign IBAN or an
  *     unknown bank code
  * @param positions the positions in display order (spec 010 FR-006)
+ * @param positionGroups the position groups in display order (spec 015 FR-005)
  */
 public record MandateResponse(
     String id,
@@ -54,7 +55,8 @@ public record MandateResponse(
     String totalSumNew,
     String totalSumPrevious,
     @Nullable BankResponse bank,
-    List<PositionResponse> positions) {
+    List<PositionResponse> positions,
+    List<PositionGroupResponse> positionGroups) {
 
   /**
    * Builds the answer.
@@ -82,7 +84,8 @@ public record MandateResponse(
         account == null
             ? null
             : banks.findForIban(account.iban()).map(BankResponse::of).orElse(null),
-        PositionResponse.of(content.positions(), Boolean.TRUE.equals(content.vatDeductible())));
+        PositionResponse.of(content.positions(), Boolean.TRUE.equals(content.vatDeductible())),
+        PositionGroupResponse.of(content.groups()));
   }
 
   /**

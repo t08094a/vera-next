@@ -22,6 +22,9 @@ final class ExportPositions {
   /** Prefix of the position values in {@code ExportedMandate.values()}. */
   private static final String PREFIX = "positions.";
 
+  /** Source of the group of a position; exported as the name of the group (015 FR-009). */
+  private static final String GROUP_SOURCE = "groupId";
+
   /** Kinds of a value of a position. */
   enum Kind {
     /** Text, unchanged. */
@@ -90,6 +93,13 @@ final class ExportPositions {
           new Field("titel", "title", Kind.TEXT, true, false, "Titel"),
           new Field("betrag", "amount", Kind.AMOUNT, true, false, "Betrag je Stück"),
           new Field("anzahl", "quantity", Kind.INTEGER, true, false, "Anzahl"),
+          new Field(
+              "gruppe",
+              GROUP_SOURCE,
+              Kind.TEXT,
+              false,
+              false,
+              "Bezeichnung der Gruppe, etwa Raum oder Stall, zu der die Position gehört (seit 015)"),
           new Field("sortierung", "sortOrder", Kind.INTEGER, false, true, "Sortierreihenfolge"),
           new Field("beschreibung", "description", Kind.TEXT, false, true, "Beschreibung"),
           new Field(
@@ -272,7 +282,7 @@ final class ExportPositions {
 
   /**
    * The positions of a mandate for the file. Values that are not in the field table, such as the
-   * internal note and the photo, are left out.
+   * internal note and the photo, are left out. The group of a position appears as its name.
    *
    * @param values the values of the mandate
    * @param kind the kind of export
@@ -294,7 +304,13 @@ final class ExportPositions {
         Map<String, Object> tree =
             positions.computeIfAbsent(
                 path.substring(PREFIX.length(), point), id -> new LinkedHashMap<>());
-        put(tree, field.name(), converted(field.kind(), entry.getValue()));
+        String raw =
+            GROUP_SOURCE.equals(field.source())
+                ? values.get("groups." + entry.getValue() + ".name")
+                : entry.getValue();
+        if (raw != null) {
+          put(tree, field.name(), converted(field.kind(), raw));
+        }
       }
     }
     List<Map<String, Object>> ordered = new ArrayList<>();

@@ -90,11 +90,23 @@ Positionen werden nie exportiert (010 FR-032).
 | `erntewert.ertragseinheit` | Text? | | nur bei `SONDERKULTUR`: `DT`, `KG`, `T`, `L`, `STUECK` (sonst dt) |
 | `erntewert.menge` | Text? | | dt bei `FUTTERZUKAUF`, m³ bei `SILOMAIS`; Format wie `flaeche` |
 | `erntewert.preis` | Text? | | € je Einheit; bei optierenden Mandaten netto; Format wie `flaeche` |
+| `gruppe` | Text? | | seit 015: Bezeichnung der Gruppe (Raum, Stall, Gruppe) wie in `gruppen`; fehlt ohne Gruppe |
 | `sortierung` | Ganzzahl? | | nur im Vollexport |
 | `beschreibung`, `bemerkungExtern` | Text? | | nur im Vollexport |
 
 Änderungen an Positionen erscheinen nicht im `verlauf`; sie stehen im Änderungsprotokoll von
 VERA.
+
+### Gruppe (seit 015, im Feld `gruppen` eines Mandats)
+
+`gruppen` fehlt, wenn das Mandat keine Gruppen hat. Auch Gruppen ohne Positionen erscheinen.
+
+| Feld | Typ | Pflicht | Bedeutung |
+|------|-----|---------|-----------|
+| `versicherungssumme` | Text | ja | Name der Summe wie in `versicherungssummen` |
+| `art` | Text | ja | `WOHNZIMMER`, `ESSZIMMER`, `KUECHE`, `SCHLAFZIMMER`, `KINDERZIMMER`, `BAD_WC`, `FLUR_DIELE`, `ARBEITSZIMMER`, `KELLER`, `DACHBODEN`, `GARAGE`, `SONSTIGER_RAUM` (nur `hausrat`), `RINDERSTALL`, `SCHWEINESTALL`, `SONSTIGER_STALL` (nur `totesInventar`), `GRUPPE` |
+| `bezeichnung` | Text | ja | eindeutig je Versicherungssumme; so in `positionen[].gruppe` |
+| `sortierung` | Ganzzahl? | | nur im Vollexport |
 
 ### Verlaufseintrag
 

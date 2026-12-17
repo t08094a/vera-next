@@ -215,7 +215,17 @@ class MandateRetentionService implements MandateRetention {
         null,
         null,
         content.insuredSums(),
-        content.positions().stream().map(MandateRetentionService::withoutNotMandatory).toList());
+        content.positions().stream().map(MandateRetentionService::withoutNotMandatory).toList(),
+        content.groups().stream()
+            .map(group ->
+                new PositionGroup(
+                    group.id(),
+                    group.insuredSum(),
+                    group.kind(),
+                    group.name(),
+                    null,
+                    group.createdAt()))
+            .toList());
   }
 
   /**
@@ -223,7 +233,7 @@ class MandateRetentionService implements MandateRetention {
    *
    * @param position the position
    * @return the position with kind, sum, title, amount, quantity, vehicle and machine details,
-   *     measure and harvest value inputs only
+   *     measure, harvest value inputs and group only
    */
   private static Position withoutNotMandatory(Position position) {
     return new Position(
@@ -242,7 +252,8 @@ class MandateRetentionService implements MandateRetention {
         position.machine(),
         position.measure(),
         position.harvest(),
-        position.createdAt());
+        position.createdAt(),
+        position.groupId());
   }
 
   /**

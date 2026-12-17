@@ -66,7 +66,9 @@
 - **Decision**: Werte `groups.<id>.insuredSum|kind|name|sortOrder` und
   `positions.<id>.groupId` im Änderungsprotokoll. Aufbewahrung: Art, Bezeichnung und Zuordnung
   wie Titel (X+10), Sortierreihenfolge wie die der Positionen (X+4). Export: neue Liste
-  `gruppen` (`id`, `summe`, `art`, `bezeichnung`, `sortierung`) und `positionen[].gruppe`.
+  `gruppen` (`versicherungssumme`, `art`, `bezeichnung`, `sortierung` nur im Vollexport; keine
+  IDs, wie bei den Positionen) und `positionen[].gruppe` mit der Bezeichnung, die je Summe
+  eindeutig ist. Umgesetzt in `ExportGroups` und `ExportPositions` (Modul `export`).
 
 ## R8 Anzeige
 

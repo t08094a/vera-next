@@ -230,6 +230,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   PAYLOAD_TOO_LARGE: 'Das Foto ist größer als 10 MB.',
   UNSUPPORTED_MEDIA_TYPE: 'Bitte ein Foto im Format JPEG oder PNG wählen.',
   'positions:TOO_MANY': 'Ein Mandat kann höchstens 200 Positionen haben.',
+  'groupId:GROUP_NOT_IN_SUM':
+    'Die gewählte Gruppe gehört nicht zu dieser Versicherungssumme. Bitte neu wählen.',
   'amount:SUM_TOO_LARGE':
     'Die Summe der Positionen wäre größer als 999.999.999,99 €. Bitte Betrag oder Anzahl prüfen.',
   'insuredSum:SINGLE_VALUE':
@@ -277,4 +279,5 @@ export const FIELD_MESSAGES: Readonly<Record<string, string>> = {
   NOT_ALLOWED: 'Diese Angabe gehört nicht zur gewählten Fruchtart.',
   KIND_NOT_ALLOWED: 'Diese Art passt nicht zur gewählten Versicherungssumme.',
   TOO_LARGE: 'Der berechnete Betrag ist zu groß.',
+  GROUP_NOT_IN_SUM: 'Bitte eine Gruppe dieser Versicherungssumme wählen.',
 };

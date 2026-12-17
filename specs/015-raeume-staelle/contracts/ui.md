@@ -5,9 +5,12 @@
   unterscheiden (z. B. „Rinderstall Nord (Rinderstall)“), mit „Zwischensumme: 12.345,00 €“,
   darunter ihre Positionen; danach „ohne Raum“ (Summe 4) bzw. „ohne Gruppe“. Ohne Gruppen bleibt
   die Liste wie bisher.
-- **Schaltflächen** je Summe mit Positionen: „Raum hinzufügen“ (Summe 4), sonst „Gruppe
-  hinzufügen“; je Gruppe „Bearbeiten“ und „Löschen“ (Bezeichnung im zugänglichen Namen).
-- **Dialog Gruppe**: Art (Auswahl je Summe: Raumarten + „Gruppe“ unter 4, Stallarten + „Gruppe“
+- **Schaltflächen**: neben „Position hinzufügen“ eine Schaltfläche „Raum oder Gruppe
+  hinzufügen“; der Dialog fragt zuerst die Summe (1 bis 4, ohne Einzelwerte, vorbelegt 4), damit
+  auch eine Summe ohne Positionen Gruppen bekommen kann. Je Gruppe „Bearbeiten“ und „Löschen“
+  (zugänglicher Name z. B. „Raum „Küche“ löschen“). Eine Summe erscheint in der Liste, sobald sie
+  Positionen oder Gruppen hat; eine leere Gruppe zeigt „Keine Positionen zugeordnet.“
+- **Dialog Gruppe** (Titel „Raum …“ unter 4, sonst „Gruppe …“; beim Ändern ohne Summe): Art (Auswahl je Summe: Raumarten + „Gruppe“ unter 4, Stallarten + „Gruppe“
   unter 2a, sonst nur „Gruppe“ und dann ausgeblendet), Bezeichnung (vorbelegt mit der Art,
   änderbar), Sortierreihenfolge; Fehlertexte für `DUPLICATE` („Diese Bezeichnung gibt es unter
   dieser Summe schon.“), `TOO_MANY`.

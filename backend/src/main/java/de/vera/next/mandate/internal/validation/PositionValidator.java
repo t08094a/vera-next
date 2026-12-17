@@ -1,6 +1,8 @@
 package de.vera.next.mandate.internal.validation;
 
 import de.vera.next.mandate.internal.CropType;
+import de.vera.next.mandate.internal.GroupDraft;
+import de.vera.next.mandate.internal.GroupKind;
 import de.vera.next.mandate.internal.HarvestCalculation;
 import de.vera.next.mandate.internal.HarvestDetails;
 import de.vera.next.mandate.internal.HarvestYieldUnit;
@@ -13,6 +15,7 @@ import de.vera.next.mandate.internal.PositionDraft;
 import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.VehicleType;
+import de.vera.next.mandate.internal.web.PositionGroupInput;
 import de.vera.next.mandate.internal.web.PositionInput;
 import de.vera.next.mandate.internal.web.PositionInput.HarvestInput;
 import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
@@ -68,6 +71,12 @@ public class PositionValidator {
 
   /** Earliest year of manufacture. */
   private static final int EARLIEST_YEAR = 1900;
+
+  /** Longest name of a group (015 FR-002). */
+  private static final int GROUP_NAME = 100;
+
+  /** An ID as the system creates it: 22 characters Base64url. */
+  private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{22}");
 
   /** Largest sort order. */
   private static final int MAX_SORT_ORDER = 9999;
@@ -154,6 +163,10 @@ public class PositionValidator {
     } else if (kind != null) {
       measure = measure(input.measure(), errors);
     }
+    String groupId = strip(input.groupId());
+    if (groupId != null && !ID.matcher(groupId).matches()) {
+      errors.add(new FieldError("groupId", "FORMAT"));
+    }
     if (!errors.isEmpty()) {
       throw new ValidationFailedException(errors);
     }
@@ -170,7 +183,40 @@ public class PositionValidator {
         vehicle,
         machine,
         measure,
-        harvest);
+        harvest,
+        groupId);
+  }
+
+  /**
+   * Checks a position group (spec 015 FR-001, FR-002; research R6). Uniqueness of the name and the
+   * number of groups depend on the mandate and are checked when applied.
+   *
+   * @param input the unchecked input
+   * @return the checked fields
+   * @throws ValidationFailedException with every field error found
+   */
+  public GroupDraft validateGroup(PositionGroupInput input) {
+    List<FieldError> errors = new ArrayList<>();
+    String insuredSum = insuredSum(input.insuredSum(), errors);
+    if (insuredSum != null && !GroupKind.groupsAllowed(insuredSum)) {
+      errors.add(new FieldError("insuredSum", "GROUPS_NOT_ALLOWED"));
+      insuredSum = null;
+    }
+    GroupKind kind = null;
+    if (input.kind() == null) {
+      errors.add(new FieldError("kind", "REQUIRED"));
+    } else {
+      kind = constant("kind", input.kind(), GroupKind.class, errors);
+    }
+    if (kind != null && insuredSum != null && !kind.allowedFor(insuredSum)) {
+      errors.add(new FieldError("kind", "KIND_NOT_ALLOWED"));
+    }
+    String name = text("name", input.name(), GROUP_NAME, true, false, errors);
+    Integer sortOrder = wholeNumber("sortOrder", input.sortOrder(), 0, MAX_SORT_ORDER, errors);
+    if (!errors.isEmpty()) {
+      throw new ValidationFailedException(errors);
+    }
+    return new GroupDraft(required(insuredSum), required(kind), required(name), sortOrder);
   }
 
   /**

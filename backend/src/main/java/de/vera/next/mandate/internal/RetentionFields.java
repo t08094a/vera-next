@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -85,7 +86,12 @@ public final class RetentionFields {
           "positions.*.harvest.yieldPerHectare",
           "positions.*.harvest.yieldUnit",
           "positions.*.harvest.quantity",
-          "positions.*.harvest.price");
+          "positions.*.harvest.price",
+          // Feature 015 (research R7): groups and the assignment, like the title.
+          "positions.*.groupId",
+          "groups.*.insuredSum",
+          "groups.*.kind",
+          "groups.*.name");
 
   /** Field paths of the content, of the document and of the change log without retention duty. */
   private static final Set<String> NOT_MANDATORY =
@@ -103,7 +109,9 @@ public final class RetentionFields {
           "positions.*.internalNote",
           "positions.*.publicNote",
           "positions.*.sortOrder",
-          "positions.*.photo");
+          "positions.*.photo",
+          // Feature 015 (research R7): order of the groups, like the order of the positions.
+          "groups.*.sortOrder");
 
   /** Technical fields of the stored document. */
   private static final Set<String> TECHNICAL =
@@ -152,18 +160,20 @@ public final class RetentionFields {
   }
 
   /**
-   * Replaces the ID of a position by {@code *}: {@code positions.<id>.title} becomes {@code
-   * positions.*.title}.
+   * Replaces the ID of a position or group by {@code *}: {@code positions.<id>.title} becomes
+   * {@code positions.*.title}, {@code groups.<id>.name} becomes {@code groups.*.name}.
    *
    * @param field the field path
    * @return the generic field path
    */
   private static String generic(String field) {
-    if (!field.startsWith("positions.")) {
-      return field;
+    for (String list : List.of("positions.", "groups.")) {
+      if (field.startsWith(list)) {
+        int end = field.indexOf('.', list.length());
+        return end < 0 ? field : list + "*" + field.substring(end);
+      }
     }
-    int end = field.indexOf('.', "positions.".length());
-    return end < 0 ? field : "positions.*" + field.substring(end);
+    return field;
   }
 
   /**

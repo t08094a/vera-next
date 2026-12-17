@@ -3,6 +3,31 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 015 – Räume, Ställe und Gruppen
+
+**Grundlage**: specs/015-raeume-staelle
+
+### Vor dem Einspielen
+
+- Keine Änderung an Datenbank oder Rolle `veraApp`: Gruppen stehen im verschlüsselten Inhalt des
+  Mandats.
+- OpenAPI 1.18.0: neue Endpunkte `POST/PUT/DELETE /api/mandates/{id}/position-groups`, Feld
+  `positionGroups` am Mandat und `groupId` an Positionen.
+- Export: neue Liste `gruppen` und Feld `gruppe` je Position
+  (specs/005-export-finanzbehoerde/contracts/export-format.md).
+
+### Sichtbare Änderungen
+
+- Unter jeder Summe mit Positionen (1, 2a–2c, 3, 4) lassen sich Gruppen anlegen: unter
+  „4. Häusliches Inventar“ Räume (Wohnzimmer, Küche, Bad/WC …), unter „2a) Totes Inventar“
+  Ställe (Rinder, Schweine, sonstiger Stall), überall die freie Art „Gruppe“. Jede Gruppe hat
+  eine eigene Bezeichnung (eindeutig je Summe), höchstens 50 Gruppen je Mandat.
+- Positionen lassen sich im Positionsformular einer Gruppe ihrer Summe zuordnen. Die Liste zeigt
+  je Gruppe eine Zwischensumme, danach die Positionen „ohne Raum“ bzw. „ohne Gruppe“. Die
+  Versicherungssummen ändern sich dadurch nicht.
+- Löschen einer Gruppe mit Positionen verlangt eine Bestätigung; die Positionen bleiben und
+  stehen danach ohne Gruppe.
+
 ## Feature 014 – Erntewert-Berechnung
 
 **Grundlage**: specs/014-erntewert-berechnung

@@ -948,6 +948,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/position-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gruppe (Raum, Stall oder freie Gruppe) unter einer Summe mit Positionen anlegen (015 FR-001, FR-002); höchstens 50 je Mandat (422 TOO_MANY an groups), Bezeichnung je Summe eindeutig ohne Groß-/Kleinschreibung (422 DUPLICATE an name) */
+        post: operations["createPositionGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/position-groups/{groupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                groupId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Art, Bezeichnung oder Sortierreihenfolge einer Gruppe ändern; die Summe bleibt (422 IMMUTABLE an insuredSum) */
+        put: operations["updatePositionGroup"];
+        post?: never;
+        /** Gruppe entfernen; ihre Positionen bleiben ohne Gruppe erhalten (015 FR-007). Hat sie Positionen, ist confirmPositionsUngrouped=true nötig, sonst 422 CONFIRMATION_REQUIRED an group */
+        delete: operations["deletePositionGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/positions/{positionId}/photo": {
         parameters: {
             query?: never;
@@ -2095,6 +2135,36 @@ export interface components {
             bank?: components["schemas"]["Bank"] | null;
             /** @description Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Eine Versicherungssumme mit Positionen ist die Summe von Betrag × Anzahl (FR-005). */
             positions?: components["schemas"]["Position"][];
+            /** @description Gruppen in Anzeigereihenfolge (015 FR-005): mit Sortierreihenfolge aufsteigend, dann nach Bezeichnung. Zwischensummen sind reine Anzeige. */
+            positionGroups?: components["schemas"]["PositionGroup"][];
+        };
+        /**
+         * @description Art einer Gruppe (015 FR-002): Räume nur unter householdContents, Ställe nur unter deadStock, GENERAL unter jeder Summe mit Positionen
+         * @enum {string}
+         */
+        GroupKind: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL";
+        /** @description Eingabe einer Gruppe (015 FR-002); Fehlerpfade relativ zur Gruppe */
+        PositionGroupInput: {
+            /**
+             * @description Einzelwerte (precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts): 422 GROUPS_NOT_ALLOWED
+             * @enum {string|null}
+             */
+            insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | "precautionaryCover" | "fireBrigadeCosts" | "clearanceAndSalvageCosts" | null;
+            /**
+             * @description Muss zur Summe passen, sonst 422 KIND_NOT_ALLOWED
+             * @enum {string|null}
+             */
+            kind?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | null;
+            name?: string | null;
+            /** @description Ganze Zahl 0 bis 9999 */
+            sortOrder?: string | null;
+        };
+        PositionGroup: {
+            id: components["schemas"]["RandomId"];
+            insuredSum: string;
+            kind: components["schemas"]["GroupKind"];
+            name: string;
+            sortOrder?: string | null;
         };
         /** @description Eingabe einer Position (010 FR-002, FR-011; 011 FR-002, FR-020); Fehlerpfade relativ zur Position, z. B. title, vehicle.vin oder measure.unit */
         PositionInput: {
@@ -2123,6 +2193,8 @@ export interface components {
             machine?: components["schemas"]["MachineInput"] | null;
             measure?: components["schemas"]["MeasureInput"] | null;
             harvest?: components["schemas"]["HarvestInput"] | null;
+            /** @description Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM */
+            groupId?: string | null;
         };
         /**
          * @description Fruchtart (014 FR-002)
@@ -2209,6 +2281,7 @@ export interface components {
             machine?: components["schemas"]["MachineInput"] | null;
             measure?: components["schemas"]["MeasureInput"] | null;
             harvest?: components["schemas"]["Harvest"] | null;
+            groupId?: string | null;
         };
         Bank: {
             name: string;
@@ -4473,6 +4546,116 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    createPositionGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    group: components["schemas"]["PositionGroupInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Gespeichert; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    updatePositionGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                groupId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    group: components["schemas"]["PositionGroupInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Gespeichert; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    deletePositionGroup: {
+        parameters: {
+            query: {
+                /** @description Version des Mandats, auf der die Änderung beruht */
+                version: components["parameters"]["Version"];
+                confirmPositionsUngrouped?: boolean;
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                groupId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };

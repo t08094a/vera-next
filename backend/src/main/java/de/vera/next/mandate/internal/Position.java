@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
  * @param measure the measure with unit, optional, not for kind {@code VEHICLE}
  * @param harvest the harvest value inputs, exactly for kind {@code HARVEST} (014)
  * @param createdAt time of creation, for the order on equal sort keys
+ * @param groupId the ID of the group of the same sum the position belongs to, optional (015)
  */
 public record Position(
     String id,
@@ -47,7 +48,8 @@ public record Position(
     @Nullable MachineDetails machine,
     @Nullable Measure measure,
     @Nullable HarvestDetails harvest,
-    Instant createdAt) {
+    Instant createdAt,
+    @Nullable String groupId) {
 
   /**
    * Checks the kind rule and normalizes the amount.
@@ -75,6 +77,64 @@ public record Position(
       throw new IllegalArgumentException("Quantity at least 1");
     }
     amount = amount.setScale(2);
+  }
+
+  /**
+   * A position without a group.
+   *
+   * @param id the ID
+   * @param kind the kind
+   * @param insuredSum the field name of the insured sum
+   * @param title the title
+   * @param amount the amount per piece
+   * @param quantity the number of pieces
+   * @param sortOrder the sort order, optional
+   * @param description the description, optional
+   * @param internalNote the internal remark, optional
+   * @param publicNote the remark for the policyholder, optional
+   * @param photoId the ID of the photo, optional
+   * @param vehicle the vehicle details
+   * @param machine the machine details
+   * @param measure the measure, optional
+   * @param harvest the harvest value inputs
+   * @param createdAt time of creation
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of a position
+  public Position(
+      String id,
+      PositionKind kind,
+      String insuredSum,
+      String title,
+      BigDecimal amount,
+      int quantity,
+      @Nullable Integer sortOrder,
+      @Nullable String description,
+      @Nullable String internalNote,
+      @Nullable String publicNote,
+      @Nullable String photoId,
+      @Nullable VehicleDetails vehicle,
+      @Nullable MachineDetails machine,
+      @Nullable Measure measure,
+      @Nullable HarvestDetails harvest,
+      Instant createdAt) {
+    this(
+        id,
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        photoId,
+        vehicle,
+        machine,
+        measure,
+        harvest,
+        createdAt,
+        null);
   }
 
   /**
@@ -109,7 +169,8 @@ public record Position(
         machine,
         measure,
         harvest,
-        createdAt);
+        createdAt,
+        groupId);
   }
 
   /**
@@ -135,7 +196,8 @@ public record Position(
         machine,
         measure,
         harvest,
-        createdAt);
+        createdAt,
+        groupId);
   }
 
   /**
@@ -163,7 +225,35 @@ public record Position(
         machine,
         measure,
         newHarvest,
-        createdAt);
+        createdAt,
+        groupId);
+  }
+
+  /**
+   * Returns the position in another group or without one (015 FR-007).
+   *
+   * @param newGroupId the group ID, or null
+   * @return the changed position
+   */
+  public Position withGroup(@Nullable String newGroupId) {
+    return new Position(
+        id,
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        photoId,
+        vehicle,
+        machine,
+        measure,
+        harvest,
+        createdAt,
+        newGroupId);
   }
 
   /**
@@ -205,6 +295,9 @@ public record Position(
     }
     if (harvest != null) {
       harvest.putValues(values, prefix + "harvest.");
+    }
+    if (groupId != null) {
+      values.put(prefix + "groupId", groupId);
     }
   }
 
