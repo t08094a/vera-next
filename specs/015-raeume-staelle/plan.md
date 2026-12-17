@@ -55,7 +55,7 @@ enthalten, z. B. „Kinderzimmer Anna“); Vollständigkeit der Positionen und S
 | # | Bedrohung | Maßnahme | Nachweis |
 |---|-----------|----------|----------|
 | T-G1 | Zugriff auf Gruppen fremder Mandate | gleiche Prüfung wie Positionen (`changeContent`: Eigentümer, Status, Version) | `MandatePositionGroupsIT`, `AuthorizationMatrixIT` |
-| T-G2 | Position verliert sich beim Löschen einer Gruppe | Löschen setzt `groupId` der Positionen auf null in derselben Änderung; Bestätigung nötig | `MandatePositionGroupsIT` |
+| T-G2 | Ungewolltes Löschen von Positionen mit einer Gruppe | Gruppe mit Positionen nur nach Bestätigung mit Hinweis auf das Mitlöschen; eine Änderung mit Version, Summe neu, Fotos danach gelöscht | `MandatePositionGroupsIT` |
 | T-G3 | Zuordnung zu Gruppe anderer Summe oder fremder ID | Server prüft: Gruppe existiert und gehört zur Summe der Position, sonst 422 `GROUP_NOT_IN_SUM` | `MandatePositionGroupsIT` |
 | T-G4 | Missbrauch durch viele/lange Gruppen | höchstens 50 Gruppen, Bezeichnung 1–100 Zeichen, Textregeln wie Titel | `PositionGroupValidatorTest` |
 | T-G5 | XSS über Bezeichnung | Textprüfung wie Titel, React-Escaping | `PositionGroupValidatorTest` |

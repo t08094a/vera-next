@@ -18,6 +18,9 @@ kann mehrfach angelegt werden und bekommt eine eigene Bezeichnung"
 - Q: Unter welchen Summen soll es Untergruppen geben? → A (Jochen): Freie Gruppen unter jeder
   Summe (nicht nur Räume unter 4 und Ställe unter 2a). Die Einzelwerte 5 bis 7 haben keine
   Positionen und damit keine Gruppen.
+- Q: Was geschieht mit den Positionen, wenn eine Gruppe gelöscht wird? → A (Jochen, nach dem
+  ersten Entwurf): Sie werden mitgelöscht; vorher weist VERA darauf hin, dass alle Elemente der
+  Gruppe gelöscht werden.
 
 ## Ausgangslage
 
@@ -97,8 +100,8 @@ zwischen Gruppen und löscht nicht mehr benötigte Gruppen.
 **Why this priority**: Ohne Pflege werden Gruppen nach dem ersten Anlegen schnell falsch; das
 ist aber erst nach dem Erfassen (US1, US2) nötig.
 
-**Independent Test**: Einen Raum mit Positionen löschen und prüfen, dass die Positionen erhalten
-bleiben und „ohne Raum“ stehen.
+**Independent Test**: Einen Raum mit Positionen löschen und prüfen, dass VERA vorher auf das
+Mitlöschen hinweist und danach Raum und Positionen weg sind.
 
 **Acceptance Scenarios**:
 
@@ -107,8 +110,8 @@ bleiben und „ohne Raum“ stehen.
 2. **Given** eine Position im Raum „Küche“, **When** sie dem Raum „Wohnzimmer“ zugeordnet wird,
    **Then** ändern sich beide Zwischensummen, Summe 4 bleibt gleich.
 3. **Given** ein Raum mit drei Positionen, **When** die Vertrauensperson ihn löscht und
-   bestätigt, **Then** ist der Raum weg und die drei Positionen stehen „ohne Raum“; keine
-   Position geht verloren.
+   den Hinweis bestätigt, dass auch die drei Positionen gelöscht werden, **Then** sind Raum und
+   Positionen (mit Fotos) weg und Summe 4 ist um ihre Werte kleiner; andere Positionen bleiben.
 
 ---
 
@@ -157,7 +160,9 @@ bleiben und „ohne Raum“ stehen.
   Summe aller Positionen sein; Zwischensummen der Gruppen sind reine Anzeige.
 - **FR-007**: Die Vertrauensperson MUSS eine Gruppe umbenennen, ihre Art und
   Sortierreihenfolge ändern und sie löschen können. Beim Löschen MUSS VERA nachfragen, wenn die
-  Gruppe Positionen hat; die Positionen bleiben erhalten und stehen danach ohne Gruppe.
+  Gruppe Positionen hat, und darauf hinweisen, dass alle ihre Positionen mit ihren Fotos
+  mitgelöscht werden; nach der Bestätigung werden Gruppe und Positionen gelöscht und die Summe
+  neu berechnet.
 - **FR-008**: Gruppen MÜSSEN wie die Positionen zum Inhalt des Mandats gehören: gleiche
   Berechtigungen (nur die zuständige Vertrauensperson), gleiche Verschlüsselung, gleiche
   Historie/Protokollierung und gleiche Aufbewahrung wie Titel und Betrag der Positionen (010).
@@ -180,7 +185,7 @@ bleiben und „ohne Raum“ stehen.
   Zwischensumme (Abgleich mit dem Altsystem an mindestens einem Mandat der Sicherung).
 - **SC-002**: In 100 % der Fälle ist jede Summe vor und nach dem Anlegen, Verschieben
   oder Löschen von Gruppen gleich.
-- **SC-003**: Kein Löschen einer Gruppe führt zum Verlust einer Position.
+- **SC-003**: Keine Position wird ohne ausdrückliche Bestätigung mit ihrer Gruppe gelöscht.
 - **SC-004**: Bestehende Mandate zeigen nach der Einführung dieselben Summen und Positionen wie
   vorher.
 

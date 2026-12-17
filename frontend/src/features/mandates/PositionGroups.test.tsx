@@ -226,9 +226,9 @@ describe('Räume, Ställe und Gruppen', () => {
     });
   });
 
-  it('löscht einen Raum nach Bestätigung; seine Positionen bleiben', async () => {
+  it('löscht einen Raum nach Bestätigung mit seinen Positionen', async () => {
     const changed = vi.fn();
-    const call = `DELETE ${GROUPS}/${KITCHEN.id}?version=2&confirmPositionsUngrouped=true`;
+    const call = `DELETE ${GROUPS}/${KITCHEN.id}?version=2&confirmPositionsDeleted=true`;
     stubServer({ [call]: { status: 200, body: mandateWith([], [], 3) } });
     render(
       <PositionsSection
@@ -241,9 +241,7 @@ describe('Räume, Ställe und Gruppen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Raum „Küche“ löschen' }));
     expect(
-      screen.getByText(
-        'Der Raum enthält 1 Position. Sie bleibt erhalten und steht danach ohne Raum.',
-      ),
+      screen.getByText('Der Raum und seine Position werden gelöscht, auch die Fotos.'),
     ).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Raum löschen' }));
 
@@ -277,7 +275,7 @@ describe('Räume, Ställe und Gruppen', () => {
       position('b', 'B', '1.00', STABLE.id, 'deadStock'),
     ];
     expect(deleteGroupConsequences(STABLE, positions)[0]).toBe(
-      'Die Gruppe enthält 2 Positionen. Sie bleiben erhalten und stehen danach ohne Gruppe.',
+      'Die Gruppe und ihre 2 Positionen werden gelöscht, auch die Fotos.',
     );
     expect(deleteGroupConsequences(KITCHEN, [])).toEqual([
       'Der Raum wird gelöscht. Er enthält keine Positionen.',

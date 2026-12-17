@@ -1339,10 +1339,10 @@ paths:
     delete:
       tags: [positions]
       operationId: deletePositionGroup
-      summary: "Gruppe entfernen; ihre Positionen bleiben ohne Gruppe erhalten (015 FR-007). Hat sie Positionen, ist confirmPositionsUngrouped=true nötig, sonst 422 CONFIRMATION_REQUIRED an group"
+      summary: "Gruppe mit ihren Positionen und deren Fotos entfernen (015 FR-007). Hat sie Positionen, ist confirmPositionsDeleted=true nötig, sonst 422 CONFIRMATION_REQUIRED an group"
       parameters:
         - { $ref: "#/components/parameters/Version" }
-        - name: confirmPositionsUngrouped
+        - name: confirmPositionsDeleted
           in: query
           required: false
           schema: { type: boolean, default: false }

@@ -82,7 +82,7 @@ class PositionGroupController {
    * @param mandateId the mandate
    * @param groupId the group
    * @param version the version the change is based on
-   * @param confirmPositionsUngrouped confirms that the positions stay without group (FR-007)
+   * @param confirmPositionsDeleted confirms that the positions of the group are deleted (FR-007)
    * @return the mandate after the change
    */
   @DeleteMapping(path = "/{groupId}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -90,9 +90,9 @@ class PositionGroupController {
       @PathVariable String mandateId,
       @PathVariable String groupId,
       @RequestParam @Min(0) long version,
-      @RequestParam(defaultValue = "false") boolean confirmPositionsUngrouped) {
+      @RequestParam(defaultValue = "false") boolean confirmPositionsDeleted) {
     return MandateResponse.of(
-        groups.remove(mandateId, groupId, version, confirmPositionsUngrouped), banks);
+        groups.remove(mandateId, groupId, version, confirmPositionsDeleted), banks);
   }
 
   /**

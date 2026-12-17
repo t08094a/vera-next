@@ -981,7 +981,7 @@ export interface paths {
         /** Art, Bezeichnung oder Sortierreihenfolge einer Gruppe ändern; die Summe bleibt (422 IMMUTABLE an insuredSum) */
         put: operations["updatePositionGroup"];
         post?: never;
-        /** Gruppe entfernen; ihre Positionen bleiben ohne Gruppe erhalten (015 FR-007). Hat sie Positionen, ist confirmPositionsUngrouped=true nötig, sonst 422 CONFIRMATION_REQUIRED an group */
+        /** Gruppe mit ihren Positionen und deren Fotos entfernen (015 FR-007). Hat sie Positionen, ist confirmPositionsDeleted=true nötig, sonst 422 CONFIRMATION_REQUIRED an group */
         delete: operations["deletePositionGroup"];
         options?: never;
         head?: never;
@@ -4630,7 +4630,7 @@ export interface operations {
             query: {
                 /** @description Version des Mandats, auf der die Änderung beruht */
                 version: components["parameters"]["Version"];
-                confirmPositionsUngrouped?: boolean;
+                confirmPositionsDeleted?: boolean;
             };
             header?: never;
             path: {

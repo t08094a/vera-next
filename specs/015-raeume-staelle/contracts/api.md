@@ -6,7 +6,7 @@
 |-----------|------------------|------------------|---------|
 | `createPositionGroup` | `POST /api/mandates/{mandateId}/position-groups` | `{version, group: PositionGroupInput}` | 200 `Mandate` |
 | `updatePositionGroup` | `PUT /api/mandates/{mandateId}/position-groups/{groupId}` | `{version, group: PositionGroupInput}` | 200 `Mandate` |
-| `deletePositionGroup` | `DELETE /api/mandates/{mandateId}/position-groups/{groupId}` | Query `version`, `confirmPositionsUngrouped` (bool, optional) | 200 `Mandate` |
+| `deletePositionGroup` | `DELETE /api/mandates/{mandateId}/position-groups/{groupId}` | Query `version`, `confirmPositionsDeleted` (bool, optional; löscht die Positionen der Gruppe mit) | 200 `Mandate` |
 
 `PositionGroupInput` (`additionalProperties: false`): `insuredSum` (eine Summe mit Positionen,
 nicht die Einzelwerte), `kind` (GroupKind), `name` (1–100), `sortOrder` (Integer?, wie Position).

@@ -245,21 +245,21 @@ export function updateGroup(
 }
 
 /**
- * Removes a group; its positions stay without group (FR-006).
+ * Removes a group with its positions and their photos (FR-007).
  *
  * @param mandate the mandate with its current version
  * @param groupId the group
- * @param confirmPositionsUngrouped confirms that its positions lose their group
+ * @param confirmPositionsDeleted confirms that its positions are deleted too
  * @returns the mandate after the change
  */
 export function deleteGroup(
   mandate: Mandate,
   groupId: string,
-  confirmPositionsUngrouped: boolean,
+  confirmPositionsDeleted: boolean,
 ): Promise<Mandate> {
   return apiRequest<Mandate>(
     'DELETE',
-    `${base(mandate.id)}/${encodeURIComponent(groupId)}?version=${String(mandate.version)}&confirmPositionsUngrouped=${String(confirmPositionsUngrouped)}`,
+    `${base(mandate.id)}/${encodeURIComponent(groupId)}?version=${String(mandate.version)}&confirmPositionsDeleted=${String(confirmPositionsDeleted)}`,
   );
 }
 
@@ -271,7 +271,8 @@ const GROUP_MESSAGES: Readonly<Record<string, string>> = {
     'Vorsorge, Feuerwehrkosten sowie Aufräumungs- und Rettungskosten haben keine Gruppen.',
   'kind:KIND_NOT_ALLOWED': 'Diese Art passt nicht zur gewählten Versicherungssumme.',
   'insuredSum:IMMUTABLE': 'Die Versicherungssumme einer Gruppe lässt sich nicht ändern.',
-  'group:CONFIRMATION_REQUIRED': 'Bitte bestätigen, dass die Positionen ohne Gruppe bleiben.',
+  'group:CONFIRMATION_REQUIRED':
+    'Bitte bestätigen, dass die Positionen der Gruppe mitgelöscht werden.',
   'groupId:GROUP_NOT_IN_SUM':
     'Die gewählte Gruppe gehört nicht zu dieser Versicherungssumme. Bitte neu wählen.',
 };

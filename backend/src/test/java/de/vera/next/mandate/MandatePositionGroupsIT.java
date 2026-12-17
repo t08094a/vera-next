@@ -103,7 +103,7 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
         .send(
             delete("/api/mandates/" + id + "/position-groups/" + groupId)
                 .param("version", Long.toString(version))
-                .param("confirmPositionsUngrouped", Boolean.toString(confirm)));
+                .param("confirmPositionsDeleted", Boolean.toString(confirm)));
   }
 
   /**
@@ -237,9 +237,9 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
     assertThat(body(tooMany)).contains("TOO_MANY");
   }
 
-  /** Ändern und Löschen; Positionen bleiben ohne Gruppe erhalten (US3, FR-007, SC-003). */
+  /** Ändern und Löschen; die Positionen der Gruppe werden mitgelöscht (US3, FR-007). */
   @Test
-  @DisplayName("Gruppe ändern und löschen; Positionen bleiben ohne Gruppe, Summe gleich")
+  @DisplayName("Gruppe ändern und löschen; ihre Positionen werden mitgelöscht, Summe neu")
   void changeAndRemove() throws Exception {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
@@ -260,22 +260,22 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
     assertThat(body(moved)).contains("IMMUTABLE");
 
     addPosition(a, id, 2, position(HOUSEHOLD, "Herd", "800", kitchenId));
-    MvcResult withPositions =
-        addPosition(a, id, 3, position(HOUSEHOLD, "Kühlschrank", "700", kitchenId));
-    String sum = (String) read(withPositions, "$.content.insuredSums.householdContents");
+    addPosition(a, id, 3, position(HOUSEHOLD, "Kühlschrank", "700", kitchenId));
 
-    MvcResult unconfirmed = removeGroup(a, id, kitchenId, 4, false);
+    addPosition(a, id, 4, position(HOUSEHOLD, "Sofa", "300", null));
+
+    MvcResult unconfirmed = removeGroup(a, id, kitchenId, 5, false);
     assertThat(unconfirmed.getResponse().getStatus()).isEqualTo(422);
     assertThat(body(unconfirmed)).contains("CONFIRMATION_REQUIRED");
 
-    MvcResult removed = removeGroup(a, id, kitchenId, 4, true);
+    MvcResult removed = removeGroup(a, id, kitchenId, 5, true);
     assertThat(removed.getResponse().getStatus()).isEqualTo(200);
     assertThat((List<?>) read(removed, "$.positionGroups")).isEmpty();
-    assertThat((List<?>) read(removed, "$.positions")).hasSize(2);
-    assertThat((List<?>) read(removed, "$.positions[*].groupId")).containsOnlyNulls();
-    assertThat((String) read(removed, "$.content.insuredSums.householdContents")).isEqualTo(sum);
+    assertThat(read(removed, "$.positions[*].title").toString()).isEqualTo("[\"Sofa\"]");
+    assertThat((String) read(removed, "$.content.insuredSums.householdContents"))
+        .isEqualTo("300.00");
 
-    assertThat(removeGroup(a, id, kitchenId, 5, true).getResponse().getStatus()).isEqualTo(404);
+    assertThat(removeGroup(a, id, kitchenId, 6, true).getResponse().getStatus()).isEqualTo(404);
   }
 
   /** Eine Änderung des Mandats behält die Gruppen; fremde Mandate sind nicht zugänglich. */

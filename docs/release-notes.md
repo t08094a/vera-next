@@ -25,8 +25,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Positionen lassen sich im Positionsformular einer Gruppe ihrer Summe zuordnen. Die Liste zeigt
   je Gruppe eine Zwischensumme, danach die Positionen „ohne Raum“ bzw. „ohne Gruppe“. Die
   Versicherungssummen ändern sich dadurch nicht.
-- Löschen einer Gruppe mit Positionen verlangt eine Bestätigung; die Positionen bleiben und
-  stehen danach ohne Gruppe.
+- Löschen einer Gruppe mit Positionen verlangt eine Bestätigung; dabei werden alle ihre
+  Positionen mit ihren Fotos mitgelöscht und die Summe neu berechnet.
 
 ## Feature 014 – Erntewert-Berechnung
 
