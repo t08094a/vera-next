@@ -192,6 +192,15 @@ tasks.check {
     dependsOn(tasks.jacocoTestCoverageVerification)
 }
 
+// Dependencies as JAR files, so that the Sonar scan in CI can resolve types (sonar-project.properties).
+tasks.register<Sync>("sonarLibraries") {
+    group = "verification"
+    description = "Copies the main and test dependencies to build/sonar-libraries."
+    from(configurations.testCompileClasspath, configurations.testRuntimeClasspath)
+    into(layout.buildDirectory.dir("sonar-libraries"))
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
 // Production artifact contains only the main source set (FR-059).
 tasks.bootJar {
     archiveFileName = "vera-next.jar"
