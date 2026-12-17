@@ -3,6 +3,37 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 014 – Erntewert-Berechnung
+
+**Grundlage**: specs/014-erntewert-berechnung
+
+### Vor dem Einspielen
+
+- Rolle `veraApp` in Atlas um `reference_yields`, `reference_price_issues` und
+  `reference_status` (find, insert, update) ergänzen (docs/operations/atlas-rolle-veraapp.md).
+- OpenAPI 1.17.0: Positionsart `HARVEST` mit Feld `harvest`; neue Endpunkte
+  `GET /api/reference-values` und `GET /api/admin/reference-values`; Prüfgrenzen mit der Spanne
+  der Aufräumarbeiten (`harvestClearanceMinPercent`, `harvestClearanceMaxPercent`).
+- Referenzwerte sind aus. Erträge: `VERA_REFERENCE_YIELDS_DOWNLOAD=true` und `VERA_GENESIS_TOKEN`
+  (Geheimnis) setzen, Ausgang zu `genesis.destatis.de:443` freigeben. Preise: erst nach
+  schriftlicher Einwilligung der LfL (R-21) `VERA_REFERENCE_PRICES_DOWNLOAD=true` setzen und
+  `www.lfl.bayern.de:443` freigeben (docs/operations/maintenance.md).
+- Export: neue Gruppe `erntewert` je Position (specs/005-export-finanzbehoerde/contracts/export-format.md).
+
+### Sichtbare Änderungen
+
+- Unter „1. Erntewerte“ gibt es nur noch Positionen der Art „Erntewert“ mit Fruchtart; der
+  Betrag ergibt sich aus Fläche × Ertrag × Preis bzw. Menge × Preis (Getreide, Stroh, Futter,
+  Hackfrüchte, Sonderkultur, Futterzukauf, Silomais) oder wird direkt erfasst (Vorräte alter
+  Ernte, Aufräumarbeiten). Bestehende Positionen unter Summe 1 bleiben, neue Positionen anderer
+  Art sind dort nicht mehr möglich.
+- Optierende Mandate: Preis ohne Umsatzsteuer, Betrag auf volle 50 € aufgerundet, mit Hinweis und
+  ungerundetem Wert in Formular, Liste und Vorschau der Umrechnung.
+- Hinweis bei Summe 1, wenn die Aufräumarbeiten außerhalb der Spanne (Vorgabe 7,5 bis 30 %)
+  liegen; die Spanne legen Administratoren auf der Seite „Prüfgrenzen“ fest.
+- Seite „Prüfgrenzen“: Abschnitt „Referenzwerte“ mit Stand, letztem Versuch, Ablehnung,
+  Hervorhebung nach zwei Monaten und Verlauf der Preise.
+
 ## Feature 013 – Prüfgrenzen der Einzelwerte
 
 **Grundlage**: specs/013-pruefgrenzen-einzelwerte

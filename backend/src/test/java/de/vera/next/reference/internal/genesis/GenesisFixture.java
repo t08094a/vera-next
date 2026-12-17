@@ -56,5 +56,6 @@ public final class GenesisFixture {
         .getBytes(StandardCharsets.UTF_8);
   }
 
+  /** Utility class. */
   private GenesisFixture() {}
 }

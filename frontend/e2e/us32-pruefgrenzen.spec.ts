@@ -64,12 +64,12 @@ test('US3: Administrator setzt den Höchstanteil, Verlauf zeigt die Änderung', 
   await expect(share).toHaveValue('15');
 
   await share.fill('51');
-  await page.getByRole('button', { name: 'Höchstanteil speichern' }).click();
+  await page.getByRole('button', { name: 'Prüfgrenzen speichern' }).click();
   await expect(page.getByText('Der Höchstanteil muss zwischen 1 und 50 % liegen.')).toBeVisible();
 
   await share.fill('12,5');
-  await page.getByRole('button', { name: 'Höchstanteil speichern' }).click();
-  await expect(page.getByRole('status')).toContainText('Der Höchstanteil wurde gespeichert.');
+  await page.getByRole('button', { name: 'Prüfgrenzen speichern' }).click();
+  await expect(page.getByRole('status')).toContainText('Die Prüfgrenzen wurden gespeichert.');
   await expect(page.getByText(/Zuletzt geändert am .* von e2eadmin\.18\./)).toBeVisible();
 
   await page.goto('/verwaltung/organisation');
@@ -78,6 +78,6 @@ test('US3: Administrator setzt den Höchstanteil, Verlauf zeigt die Änderung', 
   // Back to the default, so other tests see 15 %.
   await page.goto('/verwaltung/pruefgrenzen');
   await share.fill('15');
-  await page.getByRole('button', { name: 'Höchstanteil speichern' }).click();
-  await expect(page.getByRole('status')).toContainText('Der Höchstanteil wurde gespeichert.');
+  await page.getByRole('button', { name: 'Prüfgrenzen speichern' }).click();
+  await expect(page.getByRole('status')).toContainText('Die Prüfgrenzen wurden gespeichert.');
 });

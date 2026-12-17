@@ -33,6 +33,7 @@ class PriceTelegramTest {
             ReferenceRejectedException.class, e -> assertThat(e.reason()).isEqualTo(reason));
   }
 
+  /** Sechs Preise der neuesten Woche, KW, Ausgabemonat und Bearbeitungsstand. */
   @Test
   @DisplayName("Sechs Preise der neuesten Woche, KW, Ausgabemonat und Bearbeitungsstand")
   void readsSixPrices() {
@@ -53,6 +54,7 @@ class PriceTelegramTest {
         .hasSize(6);
   }
 
+  /** Fehlende Zeile: ROW_MISSING. */
   @Test
   @DisplayName("Fehlende Zeile: ROW_MISSING")
   void missingRow() {
@@ -62,6 +64,7 @@ class PriceTelegramTest {
     refused(TelegramPdf.pdf(lines, 1), RejectionReason.ROW_MISSING);
   }
 
+  /** Unplausibler Preis: IMPLAUSIBLE. */
   @Test
   @DisplayName("Unplausibler Preis: IMPLAUSIBLE")
   void implausible() {
@@ -70,6 +73,7 @@ class PriceTelegramTest {
         RejectionReason.IMPLAUSIBLE);
   }
 
+  /** Anderer Ausgabemonat als im Linktext: IMPLAUSIBLE. */
   @Test
   @DisplayName("Anderer Ausgabemonat als im Linktext: IMPLAUSIBLE")
   void otherMonth() {
@@ -77,6 +81,7 @@ class PriceTelegramTest {
         TelegramPdf.pdf(TelegramPdf.lines("Oktober 2026", "19,0"), 1), RejectionReason.IMPLAUSIBLE);
   }
 
+  /** Kein PDF: NOT_PDF; mehr als zehn Seiten: NOT_PDF. */
   @Test
   @DisplayName("Kein PDF: NOT_PDF; mehr als zehn Seiten: NOT_PDF")
   void notPdf() {
@@ -86,6 +91,7 @@ class PriceTelegramTest {
         TelegramPdf.pdf(TelegramPdf.lines("November 2026", "19,0"), 11), RejectionReason.NOT_PDF);
   }
 
+  /** Größer als 5 MB: TOO_LARGE. */
   @Test
   @DisplayName("Größer als 5 MB: TOO_LARGE")
   void tooLarge() {

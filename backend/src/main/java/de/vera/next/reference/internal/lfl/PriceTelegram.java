@@ -4,11 +4,13 @@ import de.vera.next.reference.internal.ReferenceRejectedException;
 import de.vera.next.reference.internal.RejectionReason;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +35,12 @@ public final class PriceTelegram {
 
   /** Most pages read. */
   static final int MAX_PAGES = 10;
+
+  /** Highest calendar week. */
+  private static final int MAX_WEEK = 53;
+
+  /** Start of every PDF. */
+  private static final byte[] HEADER = "%PDF-".getBytes(StandardCharsets.US_ASCII);
 
   /** Memory for the parser. */
   private static final long MAX_MEMORY = 32L * 1024 * 1024;
@@ -149,7 +157,7 @@ public final class PriceTelegram {
    * @return the text of at most {@link #MAX_PAGES} pages
    */
   static String text(byte[] pdf) {
-    if (pdf.length < 5 || pdf[0] != '%' || pdf[1] != 'P' || pdf[2] != 'D' || pdf[3] != 'F') {
+    if (pdf.length < HEADER.length || !Arrays.equals(Arrays.copyOf(pdf, HEADER.length), HEADER)) {
       throw new ReferenceRejectedException(RejectionReason.NOT_PDF, "no PDF header");
     }
     try (PDDocument document =
@@ -221,7 +229,7 @@ public final class PriceTelegram {
       throw new ReferenceRejectedException(RejectionReason.ROW_MISSING, "no weeks");
     }
     int week = found.get(WEEKS - 1);
-    if (week < 1 || week > 53) {
+    if (week < 1 || week > MAX_WEEK) {
       throw new ReferenceRejectedException(RejectionReason.IMPLAUSIBLE, "week");
     }
     return week;
