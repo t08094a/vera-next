@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.16.0
+  version: 1.17.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -50,6 +50,8 @@ tags:
     description: SEPA-Lastschriftdatei für den Jahresbeitrag (009), Rolle DIRECT_DEBIT; Einstellungen nur Administratoren
   - name: positions
     description: Versicherungspositionen und ihre Fotos (010), nur die zuständige Vertrauensperson
+  - name: reference
+    description: Referenzerträge (Destatis) und Referenzpreise (LfL-Preistelegramm) als Orientierung (014)
 
 paths:
   /api/auth/session:
@@ -1375,6 +1377,19 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/reference-values:
+    get:
+      tags: [reference]
+      operationId: getReferenceValues
+      summary: Aktuelle Referenzerträge und -preise als Orientierung (014 FR-014, FR-020)
+      description: Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Werte werden nie in Mandate übernommen.
+      responses:
+        "200":
+          description: Aktueller Stand; leer, solange nichts übernommen ist
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReferenceValues" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/bank-directory:
     get:
       tags: [banking]
@@ -1562,9 +1577,11 @@ paths:
       operationId: changeSumLimits
       summary: Höchstanteil der Aufräumungskosten ändern (erneute Anmeldung ≤ 5 min; 013 FR-010, FR-011)
       description: |
-        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld CLEARANCE_LIMIT, alter
-        und neuer Wert) und Sicherheitsereignis ORGANISATION_CHANGED mit kind CLEARANCE_LIMIT.
-        Fehlercodes: clearanceMaxPercent REQUIRED, INVALID_FORMAT, OUT_OF_RANGE (1 bis 50).
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag je geändertem Wert (Feld
+        CLEARANCE_LIMIT bzw. HARVEST_CLEARANCE_RANGE, alter und neuer Wert) und Sicherheitsereignis
+        ORGANISATION_CHANGED. Fehlercodes: clearanceMaxPercent REQUIRED, INVALID_FORMAT, OUT_OF_RANGE (1 bis 50);
+        harvestClearanceMinPercent/harvestClearanceMaxPercent REQUIRED, INVALID_FORMAT, OUT_OF_RANGE (0 bis 100;
+        Untergrenze nicht kleiner als Obergrenze: OUT_OF_RANGE an harvestClearanceMinPercent; 014 FR-012).
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SumLimitsChange" } } }
@@ -1581,6 +1598,18 @@ paths:
           description: STALE_VERSION
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/reference-values:
+    get:
+      tags: [reference]
+      operationId: getAdminReferenceValues
+      summary: Stand, letzte Abrufe und Verlauf der Referenzpreise (014 FR-016, FR-019, FR-021)
+      responses:
+        "200":
+          description: Aktueller Stand, Status beider Quellen, Verlauf (neueste zuerst)
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminReferenceValues" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /api/admin/organisation/review:
     post:
@@ -2039,25 +2068,101 @@ components:
     SumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
+        harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
+        harvestClearanceMaxPercent: { $ref: "#/components/schemas/HarvestPercent" }
+    HarvestPercent:
+      description: Spanne der Aufräumarbeiten im Erntewert, 0 bis 100 mit höchstens einer Nachkommastelle, ohne „.0“ (014 FR-012)
+      type: string
+      pattern: "^[0-9]{1,3}(\\.[0-9])?$"
     AdminSumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, version]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, version]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
+        harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
+        harvestClearanceMaxPercent: { $ref: "#/components/schemas/HarvestPercent" }
         version: { type: integer, format: int64, minimum: 0 }
         lastChangedAt: { type: string, format: date-time }
         lastChangedBy: { type: string }
     SumLimitsChange:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, version]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, version]
       properties:
         clearanceMaxPercent: { type: string, maxLength: 10 }
+        harvestClearanceMinPercent: { type: string, maxLength: 10 }
+        harvestClearanceMaxPercent: { type: string, maxLength: 10 }
         version: { type: integer, format: int64, minimum: 0 }
+    ReferenceYield:
+      type: object
+      additionalProperties: false
+      required: [culture, harvestYear, yieldPerHectare]
+      properties:
+        culture: { type: string, enum: [GRAIN, POTATOES, SUGAR_BEET, SILAGE_MAIZE, FORAGE] }
+        harvestYear: { type: integer }
+        yieldPerHectare: { type: string, description: "dt/ha" }
+    ReferencePriceIssue:
+      type: object
+      additionalProperties: false
+      required: [issueMonth, calendarWeek, prices, adoptedAt]
+      properties:
+        issueMonth: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$" }
+        calendarWeek: { type: integer, minimum: 1, maximum: 53 }
+        editedOn: { type: [string, "null"], format: date }
+        adoptedAt: { type: string, format: date-time }
+        prices:
+          type: object
+          additionalProperties: false
+          description: "€/dt netto aus dem LfL-Preistelegramm"
+          properties:
+            WHEAT_BREAD: { type: string }
+            MALTING_BARLEY: { type: string }
+            FEED_BARLEY: { type: string }
+            GRAIN_MAIZE: { type: string }
+            RAPESEED: { type: string }
+            SOYBEANS: { type: string }
+    ReferenceValues:
+      type: object
+      additionalProperties: false
+      required: [yields]
+      properties:
+        yields: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/ReferenceYield" } }
+        prices:
+          oneOf:
+            - { $ref: "#/components/schemas/ReferencePriceIssue" }
+            - { type: "null" }
+    ReferenceSourceStatus:
+      type: object
+      additionalProperties: false
+      required: [source, lastOutcome, stale]
+      properties:
+        source: { type: string, enum: [YIELDS, PRICES] }
+        lastAttemptAt: { type: [string, "null"], format: date-time }
+        lastOutcome: { type: string, enum: [ADOPTED, UNCHANGED, REJECTED, UNREACHABLE, NOT_CONFIGURED] }
+        lastAdoptedAt: { type: [string, "null"], format: date-time }
+        stale: { type: boolean, description: "nur PRICES: letzte Ausgabe mehr als zwei Monate vor dem laufenden Monat (FR-021)" }
+        lastRejection:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [at, reason]
+              properties:
+                at: { type: string, format: date-time }
+                reason: { type: string, enum: [PAGE_CHANGED, ROW_MISSING, IMPLAUSIBLE, TOO_LARGE, NOT_PDF, OLDER_THAN_CURRENT] }
+                detail: { type: [string, "null"], maxLength: 200 }
+            - { type: "null" }
+    AdminReferenceValues:
+      type: object
+      additionalProperties: false
+      required: [current, status, priceHistory]
+      properties:
+        current: { $ref: "#/components/schemas/ReferenceValues" }
+        status: { type: array, maxItems: 2, items: { $ref: "#/components/schemas/ReferenceSourceStatus" } }
+        priceHistory: { type: array, maxItems: 36, items: { $ref: "#/components/schemas/ReferencePriceIssue" } }
     VatRatePercent:
       type: string
       pattern: "^(0|[1-9][0-9]?)(\\.[0-9])?$"
@@ -2392,7 +2497,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -2703,11 +2808,11 @@ components:
       additionalProperties: false
       description: Eingabe einer Position (010 FR-002, FR-011; 011 FR-002, FR-020); Fehlerpfade relativ zur Position, z. B. title, vehicle.vin oder measure.unit
       properties:
-        kind: { type: [string, "null"], enum: [GENERAL, VEHICLE, MACHINE, null] }
+        kind: { type: [string, "null"], enum: [GENERAL, VEHICLE, MACHINE, HARVEST, null], description: "HARVEST genau unter harvestValue (014 FR-001): neue Positionen anderer Art unter harvestValue 422 KIND_NOT_ALLOWED an kind; HARVEST unter anderer Summe 422 KIND_NOT_ALLOWED an insuredSum" }
         insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts, null], description: "precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts sind Einzelwerte ohne Positionen (012 FR-005): 422 SINGLE_VALUE am Feld insuredSum, beim Anlegen und Ändern" }
         title: { type: [string, "null"], maxLength: 200 }
-        amount: { type: [string, "null"], description: Betrag je Stück wie Amount }
-        quantity: { type: [string, "null"], description: "Ganze Zahl 1 bis 9999; fehlt = 1" }
+        amount: { type: [string, "null"], description: "Betrag je Stück wie Amount; bei HARVEST mit berechneter Fruchtart ignoriert, der Server rechnet (014 FR-005); berechnet über 999999999.99: 422 TOO_LARGE" }
+        quantity: { type: [string, "null"], description: "Ganze Zahl 1 bis 9999; fehlt = 1; bei HARVEST nur 1" }
         sortOrder: { type: [string, "null"], description: Ganze Zahl 0 bis 9999 }
         description: { type: [string, "null"], maxLength: 2000 }
         internalNote: { type: [string, "null"], maxLength: 2000 }
@@ -2723,6 +2828,48 @@ components:
         measure:
           oneOf:
             - { $ref: "#/components/schemas/MeasureInput" }
+            - { type: "null" }
+        harvest:
+          oneOf:
+            - { $ref: "#/components/schemas/HarvestInput" }
+            - { type: "null" }
+
+    HarvestCropType:
+      type: string
+      enum: [GRAIN, STRAW, FORAGE, ROOT_CROPS, SPECIAL_CROP, PURCHASED_FEED, SILAGE_MAIZE, OLD_HARVEST_STOCKS, CLEARANCE_WORK]
+      description: Fruchtart (014 FR-002)
+
+    HarvestInput:
+      type: object
+      additionalProperties: false
+      description: |
+        Erntewert-Angaben, genau bei kind HARVEST (014 FR-003). Pflicht und erlaubt je Fruchtart:
+        GRAIN, STRAW, FORAGE, ROOT_CROPS: area, yieldPerHectare, price; SPECIAL_CROP: dazu yieldUnit
+        (Titel Pflicht); PURCHASED_FEED (dt), SILAGE_MAIZE (m³): quantity, price; OLD_HARVEST_STOCKS,
+        CLEARANCE_WORK: keine (Betrag als amount). Andere Angaben: 422 NOT_ALLOWED am Feld.
+      properties:
+        cropType: { type: [string, "null"], enum: [GRAIN, STRAW, FORAGE, ROOT_CROPS, SPECIAL_CROP, PURCHASED_FEED, SILAGE_MAIZE, OLD_HARVEST_STOCKS, CLEARANCE_WORK, null] }
+        area: { type: [string, "null"], description: "Fläche in ha; ≥ 0, ≤ 99999999.99, höchstens zwei Nachkommastellen" }
+        yieldPerHectare: { type: [string, "null"], description: "Ertrag je ha; Regel wie area" }
+        yieldUnit: { type: [string, "null"], enum: [QUINTAL, KILOGRAM, TONNE, LITRE, PIECE, null] }
+        quantity: { type: [string, "null"], description: "Menge in dt bzw. m³; Regel wie area" }
+        price: { type: [string, "null"], description: "€ je Einheit; Regel wie area; bei optierenden Mandaten ohne Umsatzsteuer" }
+
+    Harvest:
+      type: object
+      additionalProperties: false
+      required: [cropType]
+      properties:
+        cropType: { $ref: "#/components/schemas/HarvestCropType" }
+        area: { type: [string, "null"] }
+        yieldPerHectare: { type: [string, "null"] }
+        yieldUnit: { type: [string, "null"], enum: [QUINTAL, KILOGRAM, TONNE, LITRE, PIECE, null] }
+        quantity: { type: [string, "null"] }
+        price: { type: [string, "null"] }
+        unroundedAmount:
+          description: "Nur bei berechneten Erntewerten optierender Mandate: Wert vor der Aufrundung auf volle 50 € (014 FR-011)"
+          oneOf:
+            - { $ref: "#/components/schemas/TotalAmount" }
             - { type: "null" }
 
     VehicleInput:
@@ -2763,7 +2910,7 @@ components:
       required: [id, kind, insuredSum, title, amount, quantity, value, hasPhoto]
       properties:
         id: { $ref: "#/components/schemas/RandomId" }
-        kind: { type: string, enum: [GENERAL, VEHICLE, MACHINE] }
+        kind: { type: string, enum: [GENERAL, VEHICLE, MACHINE, HARVEST] }
         insuredSum: { type: string }
         title: { type: string }
         amount: { $ref: "#/components/schemas/TotalAmount" }
@@ -2785,6 +2932,10 @@ components:
         measure:
           oneOf:
             - { $ref: "#/components/schemas/MeasureInput" }
+            - { type: "null" }
+        harvest:
+          oneOf:
+            - { $ref: "#/components/schemas/Harvest" }
             - { type: "null" }
 
     Bank:

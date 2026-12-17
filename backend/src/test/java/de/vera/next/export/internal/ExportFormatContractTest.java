@@ -136,7 +136,7 @@ class ExportFormatContractTest {
   /**
    * Positions are exported without photo and internal note; the export for the tax authority holds
    * only the fields with retention duty (010 FR-031, FR-032); machines and measures as in 011
-   * FR-033.
+   * FR-033; harvest values as in 014 data-model.md „Export“.
    *
    * @throws IOException if writing fails
    */
@@ -163,6 +163,14 @@ class ExportFormatContractTest {
       assertThat(machine.path("maschine").path("art").asString()).isEqualTo("LADE_TRANSPORTGERAET");
       assertThat(machine.path("menge").path("wert").asString()).isEqualTo("18.5");
       assertThat(machine.path("menge").path("einheit").asString()).isEqualTo("M3");
+
+      JsonNode harvest = byKind(positions, "ERNTEWERT").path("erntewert");
+      assertThat(harvest.path("fruchtart").asString()).isEqualTo("SONDERKULTUR");
+      assertThat(harvest.path("flaeche").asString()).isEqualTo("2");
+      assertThat(harvest.path("ertragJeHa").asString()).isEqualTo("1500");
+      assertThat(harvest.path("ertragseinheit").asString()).isEqualTo("KG");
+      assertThat(harvest.path("preis").asString()).isEqualTo("7.5");
+      assertThat(harvest.has("menge")).isFalse();
     }
   }
 
@@ -348,6 +356,17 @@ class ExportFormatContractTest {
     values.put(machine + "machine.machineType", "LOADING_AND_TRANSPORT");
     values.put(machine + "measure.value", "18.5");
     values.put(machine + "measure.unit", "CUBIC_METRE");
+    String harvest = "positions.DDDDDDDDDDDDDDDDDDDDDD.";
+    values.put(harvest + "kind", "HARVEST");
+    values.put(harvest + "insuredSum", "harvestValue");
+    values.put(harvest + "title", "Hopfen");
+    values.put(harvest + "amount", "22500.00");
+    values.put(harvest + "quantity", "1");
+    values.put(harvest + "harvest.cropType", "SPECIAL_CROP");
+    values.put(harvest + "harvest.area", "2");
+    values.put(harvest + "harvest.yieldPerHectare", "1500");
+    values.put(harvest + "harvest.yieldUnit", "KILOGRAM");
+    values.put(harvest + "harvest.price", "7.5");
     return values;
   }
 }

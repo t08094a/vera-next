@@ -337,6 +337,9 @@ public record MandateContent(
     public static final Set<String> SINGLE_VALUES =
         Set.of("precautionaryCover", "fireBrigadeCosts", "clearanceAndSalvageCosts");
 
+    /** Field name of the sum Erntewerte, which takes only harvest value positions (014 FR-001). */
+    public static final String HARVEST_VALUE = "harvestValue";
+
     /**
      * Builds the sums from a map by field name.
      *

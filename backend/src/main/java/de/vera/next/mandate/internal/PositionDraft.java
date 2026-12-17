@@ -20,6 +20,8 @@ import org.jspecify.annotations.Nullable;
  * @param vehicle the vehicle details, exactly for kind {@code VEHICLE}
  * @param machine the machine details, exactly for kind {@code MACHINE}
  * @param measure the measure with unit, optional, not for kind {@code VEHICLE}
+ * @param harvest the harvest value inputs, exactly for kind {@code HARVEST} (014); for calculated
+ *     crops the amount is the value without rounding to 50 €
  */
 public record PositionDraft(
     PositionKind kind,
@@ -33,7 +35,8 @@ public record PositionDraft(
     @Nullable String publicNote,
     @Nullable VehicleDetails vehicle,
     @Nullable MachineDetails machine,
-    @Nullable Measure measure) {
+    @Nullable Measure measure,
+    @Nullable HarvestDetails harvest) {
 
   /**
    * Builds the stored position.
@@ -59,6 +62,7 @@ public record PositionDraft(
         vehicle,
         machine,
         measure,
+        harvest,
         createdAt);
   }
 

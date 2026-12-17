@@ -82,7 +82,7 @@ public record MandateResponse(
         account == null
             ? null
             : banks.findForIban(account.iban()).map(BankResponse::of).orElse(null),
-        PositionResponse.of(content.positions()));
+        PositionResponse.of(content.positions(), Boolean.TRUE.equals(content.vatDeductible())));
   }
 
   /**

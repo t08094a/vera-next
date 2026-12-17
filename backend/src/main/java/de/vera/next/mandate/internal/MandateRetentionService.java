@@ -222,8 +222,8 @@ class MandateRetentionService implements MandateRetention {
    * A position without the values that have no retention duty (spec 010 FR-031).
    *
    * @param position the position
-   * @return the position with kind, sum, title, amount, quantity, vehicle and machine details and
-   *     measure only
+   * @return the position with kind, sum, title, amount, quantity, vehicle and machine details,
+   *     measure and harvest value inputs only
    */
   private static Position withoutNotMandatory(Position position) {
     return new Position(
@@ -241,6 +241,7 @@ class MandateRetentionService implements MandateRetention {
         position.vehicle(),
         position.machine(),
         position.measure(),
+        position.harvest(),
         position.createdAt());
   }
 

@@ -11,5 +11,10 @@ public enum PositionKind {
   /** A vehicle with its registration details ({@link VehicleDetails}). */
   VEHICLE,
   /** A machine with its manufacturer details ({@link MachineDetails}), spec 011. */
-  MACHINE
+  MACHINE,
+  /**
+   * A harvest value with crop type and inputs ({@link HarvestDetails}), only under Erntewerte
+   * (014).
+   */
+  HARVEST
 }

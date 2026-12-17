@@ -34,7 +34,7 @@ final class ExportPositions {
     DATE,
     /** Positive decimal number as text with at most three decimals. */
     MEASURE,
-    /** {@code ALLGEMEIN}, {@code KFZ} or {@code MASCHINE}. */
+    /** {@code ALLGEMEIN}, {@code KFZ}, {@code MASCHINE} or {@code ERNTEWERT}. */
     POSITION_KIND,
     /** Name of an insured sum as in {@code versicherungssummen}. */
     SUM,
@@ -43,7 +43,13 @@ final class ExportPositions {
     /** Kind of machine as a German constant. */
     MACHINE_TYPE,
     /** Unit of a measure as a constant. */
-    UNIT
+    UNIT,
+    /** Number of a harvest value, at most two decimals (014). */
+    HARVEST_DECIMAL,
+    /** Crop type of a harvest value (014). */
+    CROP_TYPE,
+    /** Unit of the yield of a Sonderkultur (014). */
+    HARVEST_UNIT
   }
 
   /**
@@ -67,7 +73,13 @@ final class ExportPositions {
   /** Fields in the order of the file. */
   static final List<Field> FIELDS =
       List.of(
-          new Field("art", "kind", Kind.POSITION_KIND, true, false, "ALLGEMEIN, KFZ oder MASCHINE"),
+          new Field(
+              "art",
+              "kind",
+              Kind.POSITION_KIND,
+              true,
+              false,
+              "ALLGEMEIN, KFZ, MASCHINE oder ERNTEWERT"),
           new Field(
               "versicherungssumme",
               "insuredSum",
@@ -145,21 +157,82 @@ final class ExportPositions {
               false,
               "Maschinenart"),
           new Field("menge.wert", "measure.value", Kind.MEASURE, true, false, "Menge"),
-          new Field("menge.einheit", "measure.unit", Kind.UNIT, true, false, "Einheit der Menge"));
+          new Field("menge.einheit", "measure.unit", Kind.UNIT, true, false, "Einheit der Menge"),
+          new Field(
+              "erntewert.fruchtart", "harvest.cropType", Kind.CROP_TYPE, true, false, "Fruchtart"),
+          new Field(
+              "erntewert.flaeche",
+              "harvest.area",
+              Kind.HARVEST_DECIMAL,
+              false,
+              false,
+              "Fläche in ha"),
+          new Field(
+              "erntewert.ertragJeHa",
+              "harvest.yieldPerHectare",
+              Kind.HARVEST_DECIMAL,
+              false,
+              false,
+              "Ertrag je ha, in dt oder bei SONDERKULTUR in ertragseinheit"),
+          new Field(
+              "erntewert.ertragseinheit",
+              "harvest.yieldUnit",
+              Kind.HARVEST_UNIT,
+              false,
+              false,
+              "Einheit des Ertrags, nur bei SONDERKULTUR"),
+          new Field(
+              "erntewert.menge",
+              "harvest.quantity",
+              Kind.HARVEST_DECIMAL,
+              false,
+              false,
+              "Menge in dt (FUTTERZUKAUF) oder m³ (SILOMAIS)"),
+          new Field(
+              "erntewert.preis",
+              "harvest.price",
+              Kind.HARVEST_DECIMAL,
+              false,
+              false,
+              "Preis in € je Einheit"));
 
   /** Groups of a position in the file, with their meaning. */
   private static final Map<String, String> GROUPS =
       Map.of(
           "fahrzeug", "Fahrzeugangaben, nur bei KFZ",
           "maschine", "Maschinenangaben, nur bei MASCHINE",
-          "menge", "Menge mit Einheit, nur bei ALLGEMEIN und MASCHINE");
+          "menge", "Menge mit Einheit, nur bei ALLGEMEIN und MASCHINE",
+          "erntewert", "Angaben zur Berechnung, nur bei ERNTEWERT");
 
   /** Pattern of a measure. */
   static final String MEASURE_PATTERN = "^(0|[1-9][0-9]{0,8})(\\.[0-9]{1,3})?$";
 
   /** Kinds of a position in the file. */
+  static final String HARVEST_DECIMAL_PATTERN = "^(0|[1-9][0-9]{0,7})(\\.[0-9]{1,2})?$";
+
   private static final Map<String, String> KINDS =
-      Map.of("GENERAL", "ALLGEMEIN", "VEHICLE", "KFZ", "MACHINE", "MASCHINE");
+      Map.of(
+          "GENERAL", "ALLGEMEIN", "VEHICLE", "KFZ", "MACHINE", "MASCHINE", "HARVEST", "ERNTEWERT");
+
+  private static final Map<String, String> CROP_TYPES =
+      Map.of(
+          "GRAIN", "GETREIDE",
+          "STRAW", "STROH",
+          "FORAGE", "FUTTER",
+          "ROOT_CROPS", "HACKFRUECHTE",
+          "SPECIAL_CROP", "SONDERKULTUR",
+          "PURCHASED_FEED", "FUTTERZUKAUF",
+          "SILAGE_MAIZE", "SILOMAIS",
+          "OLD_HARVEST_STOCKS", "VORRAETE_ALTE_ERNTE",
+          "CLEARANCE_WORK", "AUFRAEUMARBEITEN");
+
+  private static final Map<String, String> HARVEST_UNITS =
+      Map.of(
+          "QUINTAL", "DT",
+          "KILOGRAM", "KG",
+          "TONNE", "T",
+          "LITRE", "L",
+          "PIECE", "STUECK");
 
   /** Kinds of a vehicle in the file. */
   private static final Map<String, String> VEHICLE_TYPES =
@@ -307,7 +380,7 @@ final class ExportPositions {
    */
   private static Object converted(Kind kind, String raw) {
     return switch (kind) {
-      case TEXT, DATE, MEASURE -> raw;
+      case TEXT, DATE, MEASURE, HARVEST_DECIMAL -> raw;
       case AMOUNT -> new BigDecimal(raw).setScale(2, RoundingMode.UNNECESSARY).toPlainString();
       case INTEGER -> Integer.valueOf(raw);
       case POSITION_KIND -> constant(KINDS, raw);
@@ -315,6 +388,8 @@ final class ExportPositions {
       case VEHICLE_TYPE -> constant(VEHICLE_TYPES, raw);
       case MACHINE_TYPE -> constant(MACHINE_TYPES, raw);
       case UNIT -> constant(UNITS, raw);
+      case CROP_TYPE -> constant(CROP_TYPES, raw);
+      case HARVEST_UNIT -> constant(HARVEST_UNITS, raw);
     };
   }
 
@@ -388,8 +463,10 @@ final class ExportPositions {
           case VEHICLE_TYPE -> VEHICLE_TYPES.values().stream().sorted().toList();
           case MACHINE_TYPE -> MACHINE_TYPES.values().stream().sorted().toList();
           case UNIT -> UNITS.values().stream().sorted().toList();
+          case CROP_TYPE -> CROP_TYPES.values().stream().sorted().toList();
+          case HARVEST_UNIT -> HARVEST_UNITS.values().stream().sorted().toList();
           case SUM -> ExportFormat.sumNames();
-          case TEXT, AMOUNT, INTEGER, DATE, MEASURE -> List.of();
+          case TEXT, AMOUNT, INTEGER, DATE, MEASURE, HARVEST_DECIMAL -> List.of();
         };
     if (!constants.isEmpty()) {
       ArrayNode values = value.putArray("enum");
@@ -398,6 +475,7 @@ final class ExportPositions {
     switch (field.kind()) {
       case AMOUNT -> value.put("pattern", ExportFormat.AMOUNT_PATTERN);
       case MEASURE -> value.put("pattern", MEASURE_PATTERN);
+      case HARVEST_DECIMAL -> value.put("pattern", HARVEST_DECIMAL_PATTERN);
       case DATE -> value.put("pattern", ExportFormat.DATE_PATTERN);
       case INTEGER -> value.put("minimum", 0);
       default -> {
