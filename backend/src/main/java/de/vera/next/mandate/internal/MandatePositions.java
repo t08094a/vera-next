@@ -57,6 +57,7 @@ public class MandatePositions {
   public MandateView add(String mandateId, long version, PositionInput input) {
     PositionDraft draft = validator.validate(input);
     requireNoSingleValue(draft.insuredSum());
+    requireHarvestRule(draft, null);
     return mandates.changeContent(
         mandateId,
         version,
@@ -65,7 +66,7 @@ public class MandatePositions {
             throw new ValidationFailedException(List.of(new FieldError("positions", "TOO_MANY")));
           }
           List<Position> positions = new ArrayList<>(content.positions());
-          positions.add(draft.toPosition(newId(), null, now));
+          positions.add(withHarvestAmount(draft.toPosition(newId(), null, now), content));
           return withCheckedPositions(content, positions);
         });
   }
@@ -97,11 +98,15 @@ public class MandatePositions {
           List<Position> positions = new ArrayList<>(content.positions());
           int index = indexOf(positions, positionId);
           Position old = positions.get(index);
+          requireHarvestRule(draft, old);
           if (removesDetails(old, draft) && !detailsRemovalConfirmed) {
             throw new ValidationFailedException(
                 List.of(new FieldError("kind", "CONFIRMATION_REQUIRED")));
           }
-          positions.set(index, draft.toPosition(old.id(), old.photoId(), old.createdAt()));
+          positions.set(
+              index,
+              withHarvestAmount(
+                  draft.toPosition(old.id(), old.photoId(), old.createdAt()), content));
           return withCheckedPositions(content, positions);
         });
   }
@@ -202,6 +207,53 @@ public class MandatePositions {
   }
 
   /**
+   * Enforces that Erntewerte take only harvest value positions and harvest values belong only there
+   * (014 FR-001; research R1). Positions of another kind stored there before 014 stay changeable as
+   * long as they keep their kind.
+   *
+   * @param draft the checked input
+   * @param old the stored position when changing, or null when adding
+   * @throws ValidationFailedException with {@code KIND_NOT_ALLOWED} at {@code kind} or {@code
+   *     insuredSum}
+   */
+  private static void requireHarvestRule(PositionDraft draft, @Nullable Position old) {
+    boolean harvestSum = InsuredSums.HARVEST_VALUE.equals(draft.insuredSum());
+    boolean harvestKind = draft.kind() == PositionKind.HARVEST;
+    if (harvestKind && !harvestSum) {
+      throw new ValidationFailedException(
+          List.of(new FieldError("insuredSum", "KIND_NOT_ALLOWED")));
+    }
+    boolean keepsOldPosition =
+        old != null
+            && InsuredSums.HARVEST_VALUE.equals(old.insuredSum())
+            && old.kind() == draft.kind();
+    if (harvestSum && !harvestKind && !keepsOldPosition) {
+      throw new ValidationFailedException(List.of(new FieldError("kind", "KIND_NOT_ALLOWED")));
+    }
+  }
+
+  /**
+   * Sets the amount of a calculated harvest value for the mandate: rounded up to full 50 € if it is
+   * VAT-deductible (014 FR-010).
+   *
+   * @param position the position with the value as amount
+   * @param content the stored content
+   * @return the position with the amount to store
+   * @throws ValidationFailedException with {@code TOO_LARGE} at {@code amount}
+   */
+  private static Position withHarvestAmount(Position position, MandateContent content) {
+    HarvestDetails harvest = position.harvest();
+    if (harvest == null || !harvest.cropType().calculated()) {
+      return position;
+    }
+    boolean vatDeductible = Boolean.TRUE.equals(content.vatDeductible());
+    if (HarvestCalculation.tooLarge(harvest, vatDeductible)) {
+      throw new ValidationFailedException(List.of(new FieldError("amount", "TOO_LARGE")));
+    }
+    return position.withHarvest(harvest, HarvestCalculation.amount(harvest, vatDeductible));
+  }
+
+  /**
    * Whether a change of the kind removes details that the new kind does not have (010 FR-012, 011
    * FR-030): vehicle or machine details, or a measure when the new kind is a vehicle.
    *
@@ -212,6 +264,7 @@ public class MandatePositions {
   private static boolean removesDetails(Position old, PositionDraft draft) {
     return (old.vehicle() != null && draft.vehicle() == null)
         || (old.machine() != null && draft.machine() == null)
+        || (old.harvest() != null && draft.harvest() == null)
         || (old.measure() != null && draft.kind() == PositionKind.VEHICLE);
   }
 

@@ -50,6 +50,7 @@ class PositionValidationTest {
         null,
         null,
         null,
+        null,
         null);
   }
 
@@ -71,6 +72,7 @@ class PositionValidationTest {
         null,
         null,
         vehicle,
+        null,
         null,
         null);
   }
@@ -107,7 +109,7 @@ class PositionValidationTest {
   void fieldErrors() {
     PositionInput input =
         new PositionInput(
-            null, "unknownSum", " ", "-1", "0", "10000", null, null, null, null, null, null);
+            null, "unknownSum", " ", "-1", "0", "10000", null, null, null, null, null, null, null);
     assertThat(errors(input))
         .extracting(FieldError::field, FieldError::code)
         .containsExactlyInAnyOrder(
@@ -134,6 +136,7 @@ class PositionValidationTest {
             "x".repeat(2001),
             null,
             "Zeile 1\nZeile 2",
+            null,
             null,
             null,
             null);
@@ -223,6 +226,7 @@ class PositionValidationTest {
             null,
             new VehicleInput("A-B 1", null, null, null, null, null),
             null,
+            null,
             null);
     assertThat(errors(input)).extracting(FieldError::field).containsExactly("vehicle");
   }
@@ -247,7 +251,8 @@ class PositionValidationTest {
         null,
         null,
         machine,
-        measure);
+        measure,
+        null);
   }
 
   /** Maschine mit allen Angaben und Menge; Seriennummer in Großbuchstaben. */
@@ -332,7 +337,8 @@ class PositionValidationTest {
             null,
             null,
             null,
-            new MeasureInput("3000", "LITRE"));
+            new MeasureInput("3000", "LITRE"),
+            null);
     assertThat(validator.validate(oil).measure()).isNotNull();
 
     PositionInput car =
@@ -348,7 +354,8 @@ class PositionValidationTest {
             null,
             new VehicleInput("A-B 1", null, null, null, null, null),
             new MachineInput("Claas", null, null, null, null, null),
-            new MeasureInput("1", "LITRE"));
+            new MeasureInput("1", "LITRE"),
+            null);
     assertThat(errors(car))
         .extracting(FieldError::field, FieldError::code)
         .containsExactlyInAnyOrder(

@@ -1,5 +1,9 @@
 package de.vera.next.mandate.internal.validation;
 
+import de.vera.next.mandate.internal.CropType;
+import de.vera.next.mandate.internal.HarvestCalculation;
+import de.vera.next.mandate.internal.HarvestDetails;
+import de.vera.next.mandate.internal.HarvestYieldUnit;
 import de.vera.next.mandate.internal.MachineDetails;
 import de.vera.next.mandate.internal.MachineType;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
@@ -10,6 +14,7 @@ import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.VehicleType;
 import de.vera.next.mandate.internal.web.PositionInput;
+import de.vera.next.mandate.internal.web.PositionInput.HarvestInput;
 import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
 import de.vera.next.mandate.internal.web.PositionInput.MeasureInput;
 import de.vera.next.mandate.internal.web.PositionInput.VehicleInput;
@@ -82,6 +87,10 @@ public class PositionValidator {
   private static final Pattern SERIAL_CHARACTERS = Pattern.compile("[\\p{L}0-9 \\-/.]+");
   private static final Pattern MEASURE = Pattern.compile("(0|[1-9][0-9]{0,8})(\\.[0-9]{1,3})?");
 
+  /** Area, yield, quantity and price of a harvest value: 0 to 99999999.99 (014 FR-004). */
+  private static final Pattern HARVEST_DECIMAL =
+      Pattern.compile("(0|[1-9][0-9]{0,7})(\\.[0-9]{1,2})?");
+
   private final Clock clock;
 
   /**
@@ -104,9 +113,25 @@ public class PositionValidator {
     List<FieldError> errors = new ArrayList<>();
     PositionKind kind = kind(input.kind(), errors);
     String insuredSum = insuredSum(input.insuredSum(), errors);
-    String title = text("title", input.title(), TITLE, true, false, errors);
-    BigDecimal amount = amount(input.amount(), errors);
-    Integer quantity = quantity(input.quantity(), errors);
+    HarvestDetails harvest = null;
+    boolean harvestFailed = false;
+    if (kind == PositionKind.HARVEST) {
+      int before = errors.size();
+      harvest = harvest(input.harvest(), errors);
+      harvestFailed = errors.size() > before;
+    } else if (kind != null && input.harvest() != null) {
+      errors.add(new FieldError("harvest", "NOT_ALLOWED"));
+    }
+    CropType crop = harvest == null ? knownCrop(input.harvest()) : harvest.cropType();
+    String title = harvestTitle(input.title(), kind, crop, harvestFailed, errors);
+    BigDecimal amount =
+        harvest != null && harvest.cropType().calculated()
+            ? calculated(harvest, errors)
+            : harvestFailed ? null : amount(input.amount(), errors);
+    Integer quantity =
+        kind == PositionKind.HARVEST
+            ? harvestQuantity(input.quantity(), errors)
+            : quantity(input.quantity(), errors);
     Integer sortOrder = wholeNumber("sortOrder", input.sortOrder(), 0, MAX_SORT_ORDER, errors);
     String description = text("description", input.description(), NOTE, false, true, errors);
     String internalNote = text("internalNote", input.internalNote(), NOTE, false, true, errors);
@@ -124,7 +149,7 @@ public class PositionValidator {
       errors.add(new FieldError("machine", "NOT_ALLOWED"));
     }
     Measure measure = null;
-    if (kind == PositionKind.VEHICLE && input.measure() != null) {
+    if ((kind == PositionKind.VEHICLE || kind == PositionKind.HARVEST) && input.measure() != null) {
       errors.add(new FieldError("measure", "NOT_ALLOWED"));
     } else if (kind != null) {
       measure = measure(input.measure(), errors);
@@ -144,7 +169,155 @@ public class PositionValidator {
         publicNote,
         vehicle,
         machine,
-        measure);
+        measure,
+        harvest);
+  }
+
+  /**
+   * Checks the title; for a harvest value it is taken from the crop type when missing (014 FR-006),
+   * except for Sonderkultur.
+   *
+   * @param value the value
+   * @param kind the checked kind, or null
+   * @param crop the checked crop type, or null
+   * @param harvestFailed whether the harvest inputs had errors
+   * @param errors collected errors
+   * @return the title, or null
+   */
+  private static @Nullable String harvestTitle(
+      @Nullable String value,
+      @Nullable PositionKind kind,
+      @Nullable CropType crop,
+      boolean harvestFailed,
+      List<FieldError> errors) {
+    if (kind != PositionKind.HARVEST) {
+      return text("title", value, TITLE, true, false, errors);
+    }
+    boolean required = crop == null ? !harvestFailed : crop.title() == null;
+    String defaultTitle = crop == null ? null : crop.title();
+    String title = text("title", value, TITLE, required, false, errors);
+    return title == null ? defaultTitle : title;
+  }
+
+  /**
+   * The crop type of harvest inputs that failed other checks, so the title rule still applies.
+   *
+   * @param input the input, or null
+   * @return the crop type, or null if missing or unknown
+   */
+  private static @Nullable CropType knownCrop(@Nullable HarvestInput input) {
+    if (input == null) {
+      return null;
+    }
+    for (CropType crop : CropType.values()) {
+      if (crop.name().equals(input.cropType())) {
+        return crop;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Calculates the amount of a harvest value; an amount sent along is ignored (014 FR-005).
+   *
+   * @param harvest the checked inputs of a calculated crop
+   * @param errors collected errors
+   * @return the value without rounding to 50 €, or null if too large
+   */
+  private static @Nullable BigDecimal calculated(HarvestDetails harvest, List<FieldError> errors) {
+    if (HarvestCalculation.tooLarge(harvest, false)) {
+      errors.add(new FieldError("amount", "TOO_LARGE"));
+      return null;
+    }
+    return HarvestCalculation.value(harvest);
+  }
+
+  /**
+   * Checks the quantity of a harvest value: missing or 1 (014 FR-006).
+   *
+   * @param value the value
+   * @param errors collected errors
+   * @return 1, or null
+   */
+  private static @Nullable Integer harvestQuantity(
+      @Nullable String value, List<FieldError> errors) {
+    String text = strip(value);
+    if (text == null || "1".equals(text)) {
+      return 1;
+    }
+    errors.add(new FieldError("quantity", "RANGE"));
+    return null;
+  }
+
+  /**
+   * Checks the harvest value inputs against the crop type (014 FR-002 to FR-004; research R3):
+   * required inputs must be present, all others must be missing.
+   *
+   * @param input the input
+   * @param errors collected errors
+   * @return the details, or null if invalid
+   */
+  private static @Nullable HarvestDetails harvest(
+      @Nullable HarvestInput input, List<FieldError> errors) {
+    if (input == null || input.cropType() == null) {
+      errors.add(new FieldError("harvest.cropType", "REQUIRED"));
+      return null;
+    }
+    CropType crop = constant("harvest.cropType", input.cropType(), CropType.class, errors);
+    if (crop == null) {
+      return null;
+    }
+    int before = errors.size();
+    BigDecimal area = harvestDecimal("harvest.area", input.area(), crop.byArea(), errors);
+    BigDecimal yieldPerHectare =
+        harvestDecimal("harvest.yieldPerHectare", input.yieldPerHectare(), crop.byArea(), errors);
+    BigDecimal quantity =
+        harvestDecimal("harvest.quantity", input.quantity(), crop.byQuantity(), errors);
+    BigDecimal price = harvestDecimal("harvest.price", input.price(), crop.calculated(), errors);
+    HarvestYieldUnit unit = null;
+    String unitText = strip(input.yieldUnit());
+    if (crop != CropType.SPECIAL_CROP) {
+      if (unitText != null) {
+        errors.add(new FieldError("harvest.yieldUnit", "NOT_ALLOWED"));
+      }
+    } else if (unitText == null) {
+      errors.add(new FieldError("harvest.yieldUnit", "REQUIRED"));
+    } else {
+      unit = constant("harvest.yieldUnit", unitText, HarvestYieldUnit.class, errors);
+    }
+    if (errors.size() > before) {
+      return null;
+    }
+    return new HarvestDetails(crop, area, yieldPerHectare, unit, quantity, price);
+  }
+
+  /**
+   * Checks a decimal of the harvest value inputs.
+   *
+   * @param field the field path
+   * @param value the value
+   * @param expected whether the crop type has this input
+   * @param errors collected errors
+   * @return the value, or null if missing, not expected or invalid
+   */
+  private static @Nullable BigDecimal harvestDecimal(
+      String field, @Nullable String value, boolean expected, List<FieldError> errors) {
+    String text = strip(value);
+    if (!expected) {
+      if (text != null) {
+        errors.add(new FieldError(field, "NOT_ALLOWED"));
+      }
+      return null;
+    }
+    if (text == null) {
+      errors.add(new FieldError(field, "REQUIRED"));
+      return null;
+    }
+    if (!HARVEST_DECIMAL.matcher(text).matches()) {
+      errors.add(new FieldError(field, "FORMAT"));
+      return null;
+    }
+    return new BigDecimal(text);
   }
 
   /**

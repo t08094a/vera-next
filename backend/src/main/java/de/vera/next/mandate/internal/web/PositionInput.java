@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
  * ID, photo and creation time are kept by the system and cannot be passed in. {@link #toString()}
  * names no values.
  *
- * @param kind {@code GENERAL}, {@code VEHICLE} or {@code MACHINE}
+ * @param kind {@code GENERAL}, {@code VEHICLE}, {@code MACHINE} or {@code HARVEST}
  * @param insuredSum the field name of the insured sum
  * @param title the title
  * @param amount the amount per piece, decimal text
@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @param vehicle the vehicle details, only for {@code VEHICLE}
  * @param machine the machine details, only for {@code MACHINE}
  * @param measure the measure with unit, only for {@code GENERAL} and {@code MACHINE}
+ * @param harvest the harvest value inputs, only for {@code HARVEST} (014)
  */
 public record PositionInput(
     @Nullable String kind,
@@ -34,7 +35,8 @@ public record PositionInput(
     @Nullable String publicNote,
     @Nullable VehicleInput vehicle,
     @Nullable MachineInput machine,
-    @Nullable MeasureInput measure) {
+    @Nullable MeasureInput measure,
+    @Nullable HarvestInput harvest) {
 
   /**
    * Hides all values.
@@ -120,6 +122,35 @@ public record PositionInput(
     @Override
     public String toString() {
       return "MeasureInput[redacted]";
+    }
+  }
+
+  /**
+   * Harvest value inputs as sent over HTTP (014 FR-002, FR-003); decimals as text with a point.
+   *
+   * @param cropType the crop type
+   * @param area the area in ha
+   * @param yieldPerHectare the yield per ha
+   * @param yieldUnit the unit of a Sonderkultur
+   * @param quantity the quantity in dt or m³
+   * @param price the price per unit
+   */
+  public record HarvestInput(
+      @Nullable String cropType,
+      @Nullable String area,
+      @Nullable String yieldPerHectare,
+      @Nullable String yieldUnit,
+      @Nullable String quantity,
+      @Nullable String price) {
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "HarvestInput[redacted]";
     }
   }
 }

@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
  * @param vehicle the vehicle details, exactly for kind {@code VEHICLE}
  * @param machine the machine details, exactly for kind {@code MACHINE}
  * @param measure the measure with unit, optional, not for kind {@code VEHICLE}
+ * @param harvest the harvest value inputs, exactly for kind {@code HARVEST} (014)
  * @param createdAt time of creation, for the order on equal sort keys
  */
 public record Position(
@@ -45,6 +46,7 @@ public record Position(
     @Nullable VehicleDetails vehicle,
     @Nullable MachineDetails machine,
     @Nullable Measure measure,
+    @Nullable HarvestDetails harvest,
     Instant createdAt) {
 
   /**
@@ -62,6 +64,12 @@ public record Position(
     }
     if (kind == PositionKind.VEHICLE && measure != null) {
       throw new IllegalArgumentException("No measure for kind VEHICLE");
+    }
+    if ((kind == PositionKind.HARVEST) != (harvest != null)) {
+      throw new IllegalArgumentException("Harvest details exactly for kind HARVEST");
+    }
+    if (kind == PositionKind.HARVEST && (measure != null || quantity != 1)) {
+      throw new IllegalArgumentException("No measure and quantity 1 for kind HARVEST (014)");
     }
     if (quantity < 1) {
       throw new IllegalArgumentException("Quantity at least 1");
@@ -100,6 +108,7 @@ public record Position(
         vehicle,
         machine,
         measure,
+        harvest,
         createdAt);
   }
 
@@ -125,6 +134,35 @@ public record Position(
         vehicle,
         machine,
         measure,
+        harvest,
+        createdAt);
+  }
+
+  /**
+   * Returns the harvest value position with other inputs and the amount that follows from them (014
+   * FR-010).
+   *
+   * @param newHarvest the inputs
+   * @param newAmount the amount
+   * @return the changed position
+   */
+  public Position withHarvest(HarvestDetails newHarvest, BigDecimal newAmount) {
+    return new Position(
+        id,
+        kind,
+        insuredSum,
+        title,
+        newAmount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        photoId,
+        vehicle,
+        machine,
+        measure,
+        newHarvest,
         createdAt);
   }
 
@@ -164,6 +202,9 @@ public record Position(
     }
     if (measure != null) {
       measure.putValues(values, prefix + "measure.");
+    }
+    if (harvest != null) {
+      harvest.putValues(values, prefix + "harvest.");
     }
   }
 

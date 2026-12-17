@@ -51,4 +51,57 @@ class PositionVatConversionTest {
     assertThatThrownBy(() -> PositionVatConversion.tenths("100"))
         .isInstanceOf(IllegalArgumentException.class);
   }
+
+  /**
+   * A position under Erntewerte.
+   *
+   * @param harvest the inputs
+   * @param amount the stored amount
+   * @return the position
+   */
+  private static Position harvestPosition(HarvestDetails harvest, String amount) {
+    return new Position(
+        "h",
+        PositionKind.HARVEST,
+        "harvestValue",
+        "Getreide",
+        new java.math.BigDecimal(amount),
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        harvest,
+        java.time.Instant.EPOCH);
+  }
+
+  /** Calculated harvest values convert their price; amount-only ones like other positions. */
+  @Test
+  @DisplayName("Erntewerte: Preis netto, Betrag neu und auf 50 € aufgerundet (014 FR-010)")
+  void harvestValues() {
+    HarvestDetails grain =
+        new HarvestDetails(
+            CropType.GRAIN,
+            new BigDecimal("12.5"),
+            new BigDecimal("65.5"),
+            null,
+            null,
+            new BigDecimal("18.40"));
+    HarvestDetails stocks =
+        new HarvestDetails(CropType.OLD_HARVEST_STOCKS, null, null, null, null, null);
+    var converted =
+        PositionVatConversion.convert(
+            java.util.List.of(
+                harvestPosition(grain, "15065.00"), harvestPosition(stocks, "10700.00")),
+            "7");
+    Position grainConverted = converted.get(0);
+    assertThat(grainConverted.amount().toPlainString()).isEqualTo("14100.00");
+    assertThat(java.util.Objects.requireNonNull(grainConverted.harvest()).price())
+        .isEqualByComparingTo("17.20");
+    assertThat(converted.get(1).amount().toPlainString()).isEqualTo("10000.00");
+  }
 }

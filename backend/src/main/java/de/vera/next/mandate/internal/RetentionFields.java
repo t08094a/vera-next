@@ -78,7 +78,14 @@ public final class RetentionFields {
           "positions.*.machine.variant",
           "positions.*.machine.machineType",
           "positions.*.measure.value",
-          "positions.*.measure.unit");
+          "positions.*.measure.unit",
+          // Feature 014 (FR-009): inputs of a harvest value, like amount and title.
+          "positions.*.harvest.cropType",
+          "positions.*.harvest.area",
+          "positions.*.harvest.yieldPerHectare",
+          "positions.*.harvest.yieldUnit",
+          "positions.*.harvest.quantity",
+          "positions.*.harvest.price");
 
   /** Field paths of the content, of the document and of the change log without retention duty. */
   private static final Set<String> NOT_MANDATORY =

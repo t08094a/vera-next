@@ -57,6 +57,7 @@ class MandatePositionsIT extends MandateIntegrationTest {
         "extern",
         null,
         null,
+        null,
         null);
   }
 
@@ -77,6 +78,7 @@ class MandatePositionsIT extends MandateIntegrationTest {
         null,
         null,
         new VehicleInput("a-bc 123", "Fendt", "Vario", "TRACTOR", "2019-04-01", null),
+        null,
         null,
         null);
   }
@@ -348,7 +350,8 @@ class MandatePositionsIT extends MandateIntegrationTest {
             null,
             null,
             new MachineInput("Kotte", "PT 18.500", "k-123", "2015", null, "LOADING_AND_TRANSPORT"),
-            new MeasureInput("18.500", "CUBIC_METRE"));
+            new MeasureInput("18.500", "CUBIC_METRE"),
+            null);
     MvcResult added = add(a, id, 0, barrel);
     String positionId = text(added, "$.positions[0].id");
     assertThat(text(added, "$.positions[0].kind")).isEqualTo("MACHINE");
@@ -401,7 +404,7 @@ class MandatePositionsIT extends MandateIntegrationTest {
    */
   private static PositionInput underSum(String sum) {
     return new PositionInput(
-        "GENERAL", sum, "Betrag", "1000", "1", null, null, null, null, null, null, null);
+        "GENERAL", sum, "Betrag", "1000", "1", null, null, null, null, null, null, null, null);
   }
 
   /** Veraltete Version, ungültige Eingabe und Summe über dem Höchstbetrag. */
@@ -655,6 +658,7 @@ class MandatePositionsIT extends MandateIntegrationTest {
             "Küche",
             "119.00",
             "1",
+            null,
             null,
             null,
             null,

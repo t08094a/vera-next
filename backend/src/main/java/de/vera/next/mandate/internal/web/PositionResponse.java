@@ -1,5 +1,7 @@
 package de.vera.next.mandate.internal.web;
 
+import de.vera.next.mandate.internal.HarvestCalculation;
+import de.vera.next.mandate.internal.HarvestDetails;
 import de.vera.next.mandate.internal.MachineDetails;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.Measure;
@@ -8,6 +10,7 @@ import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
 import de.vera.next.mandate.internal.web.PositionInput.MeasureInput;
 import de.vera.next.mandate.internal.web.PositionInput.VehicleInput;
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -33,6 +36,7 @@ import org.jspecify.annotations.Nullable;
  * @param vehicle the vehicle details
  * @param machine the machine details
  * @param measure the measure with unit
+ * @param harvest the harvest value inputs (014)
  */
 public record PositionResponse(
     String id,
@@ -49,7 +53,8 @@ public record PositionResponse(
     boolean hasPhoto,
     @Nullable VehicleInput vehicle,
     @Nullable MachineInput machine,
-    @Nullable MeasureInput measure) {
+    @Nullable MeasureInput measure,
+    @Nullable HarvestOutput harvest) {
 
   /** Order of FR-006: with sort order first, ascending; then by title; then by creation. */
   private static final Comparator<Position> ORDER =
@@ -62,19 +67,21 @@ public record PositionResponse(
    * Converts the positions in display order.
    *
    * @param positions the stored positions
+   * @param vatDeductible whether the mandate is VAT-deductible (unrounded values of harvest values)
    * @return the answers
    */
-  static List<PositionResponse> of(List<Position> positions) {
-    return positions.stream().sorted(ORDER).map(PositionResponse::of).toList();
+  static List<PositionResponse> of(List<Position> positions, boolean vatDeductible) {
+    return positions.stream().sorted(ORDER).map(p -> of(p, vatDeductible)).toList();
   }
 
   /**
    * Converts a position.
    *
    * @param p the position
+   * @param vatDeductible whether the mandate is VAT-deductible
    * @return the answer
    */
-  static PositionResponse of(Position p) {
+  static PositionResponse of(Position p, boolean vatDeductible) {
     VehicleDetails v = p.vehicle();
     MachineDetails m = p.machine();
     Measure q = p.measure();
@@ -109,7 +116,8 @@ public record PositionResponse(
                 m.yearOfManufacture() == null ? null : m.yearOfManufacture().toString(),
                 m.variant(),
                 m.machineType() == null ? null : m.machineType().name()),
-        q == null ? null : new MeasureInput(q.value().toPlainString(), q.unit().name()));
+        q == null ? null : new MeasureInput(q.value().toPlainString(), q.unit().name()),
+        HarvestOutput.of(p.harvest(), vatDeductible));
   }
 
   /**
@@ -120,5 +128,70 @@ public record PositionResponse(
   @Override
   public String toString() {
     return "PositionResponse[id=" + id + "]";
+  }
+
+  /**
+   * Harvest value inputs in the answer (contracts/openapi.yaml: Harvest, 014).
+   *
+   * @param cropType the crop type
+   * @param area the area in ha
+   * @param yieldPerHectare the yield per ha
+   * @param yieldUnit the unit of a Sonderkultur
+   * @param quantity the quantity in dt or m³
+   * @param price the price per unit
+   * @param unroundedAmount the value before rounding up to 50 €, only for calculated harvest values
+   *     of VAT-deductible mandates (FR-011)
+   */
+  public record HarvestOutput(
+      String cropType,
+      @Nullable String area,
+      @Nullable String yieldPerHectare,
+      @Nullable String yieldUnit,
+      @Nullable String quantity,
+      @Nullable String price,
+      @Nullable String unroundedAmount) {
+
+    /**
+     * Converts the stored inputs.
+     *
+     * @param h the inputs, or null
+     * @param vatDeductible whether the mandate is VAT-deductible
+     * @return the answer, or null
+     */
+    static @Nullable HarvestOutput of(@Nullable HarvestDetails h, boolean vatDeductible) {
+      if (h == null) {
+        return null;
+      }
+      return new HarvestOutput(
+          h.cropType().name(),
+          plain(h.area()),
+          plain(h.yieldPerHectare()),
+          h.yieldUnit() == null ? null : h.yieldUnit().name(),
+          plain(h.quantity()),
+          plain(h.price()),
+          vatDeductible && h.cropType().calculated()
+              ? MandateContent.plain(HarvestCalculation.value(h))
+              : null);
+    }
+
+    /**
+     * Writes a decimal without exponent.
+     *
+     * @param value the value, or null
+     * @return the text, or null
+     */
+    private static @Nullable String plain(@Nullable BigDecimal value) {
+      return value == null ? null : value.toPlainString();
+    }
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "HarvestOutput[redacted]";
+    }
   }
 }
