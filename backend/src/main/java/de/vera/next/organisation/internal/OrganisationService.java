@@ -70,6 +70,9 @@ public class OrganisationService {
   /** Field of the history and kind of the security event for the clearance share (013 FR-011). */
   static final String CLEARANCE_LIMIT = "CLEARANCE_LIMIT";
 
+  /** History field of the range of the clearance work in sum 1 (014 research R5). */
+  static final String HARVEST_CLEARANCE_RANGE = "HARVEST_CLEARANCE_RANGE";
+
   private final MongoTemplate mongo;
   private final OrganisationStore store;
   private final SecurityEventLog events;
@@ -271,29 +274,40 @@ public class OrganisationService {
   }
 
   /**
-   * Changes the highest share of the clearance costs (013 FR-010, FR-011). Without difference
-   * nothing is stored or logged.
+   * Changes the check limits: the highest share of the clearance costs (013 FR-010, FR-011) and the
+   * range of the clearance work in sum 1 (014 FR-012). Without difference nothing is stored or
+   * logged.
    *
-   * @param percent the checked share without trailing zeros
+   * @param limits the checked values without trailing zeros
    * @param version the version the change is based on; 0 while the default applies
    * @param request the request, for the renewed login and the source address
    * @return the stored share
    * @throws ReauthenticationRequiredException without renewed login
    * @throws StateConflictException {@code STALE_VERSION} if the version is outdated
    */
-  public StoredSumLimits changeSumLimits(String percent, long version, HttpServletRequest request) {
+  public StoredSumLimits changeSumLimits(
+      ClearanceLimitValidation.SumLimits limits, long version, HttpServletRequest request) {
     Administrator admin = Administrator.current();
     requireReauthentication(admin, request);
     StoredSumLimits current = store.sumLimits();
     if (current.version() != version) {
       throw new StateConflictException(STALE_VERSION);
     }
-    if (current.clearanceMaxPercent().equals(percent)) {
+    String percent = limits.clearanceMaxPercent();
+    String low = limits.harvestClearanceMinPercent();
+    String high = limits.harvestClearanceMaxPercent();
+    List<Document> changes = new ArrayList<>();
+    addChange(changes, CLEARANCE_LIMIT, current.clearanceMaxPercent(), percent);
+    addChange(
+        changes,
+        HARVEST_CLEARANCE_RANGE,
+        range(current.harvestClearanceMinPercent(), current.harvestClearanceMaxPercent()),
+        range(low, high));
+    if (changes.isEmpty()) {
       return current;
     }
     Instant now = clock.instant();
-    List<Document> changes = new ArrayList<>();
-    addChange(changes, CLEARANCE_LIMIT, current.clearanceMaxPercent(), percent);
+    String kind = changes.getFirst().getString("field");
     try {
       inTransaction(() -> {
         if (version == 0L) {
@@ -301,6 +315,8 @@ public class OrganisationService {
               new Document("_id", OrganisationCollections.SUM_LIMITS_ID)
                   .append("version", 1L)
                   .append("clearanceMaxPercent", percent)
+                  .append("harvestClearanceMinPercent", low)
+                  .append("harvestClearanceMaxPercent", high)
                   .append("lastChangedAt", Date.from(now))
                   .append("lastChangedBy", admin.id().value())
                   .append("lastChangedByName", admin.name()),
@@ -317,6 +333,8 @@ public class OrganisationService {
                       new Update()
                           .inc("version", 1L)
                           .set("clearanceMaxPercent", percent)
+                          .set("harvestClearanceMinPercent", low)
+                          .set("harvestClearanceMaxPercent", high)
                           .set("lastChangedAt", Date.from(now))
                           .set("lastChangedBy", admin.id().value())
                           .set("lastChangedByName", admin.name()),
@@ -327,12 +345,23 @@ public class OrganisationService {
           }
         }
         String entry = writeHistory(admin, now, "CHANGED", changes);
-        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, CLEARANCE_LIMIT);
+        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, kind);
       });
     } catch (DuplicateKeyException concurrent) {
       throw new StateConflictException(STALE_VERSION);
     }
     return store.sumLimits();
+  }
+
+  /**
+   * The range of the clearance work as the history shows it, for example {@code 7,5–30}.
+   *
+   * @param low the lower bound
+   * @param high the upper bound
+   * @return the text
+   */
+  private static String range(String low, String high) {
+    return low.replace('.', ',') + "–" + high.replace('.', ',');
   }
 
   /**

@@ -109,8 +109,9 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
-   * Reads the highest share of the clearance costs (013 FR-010). Until an administrator changes it,
-   * the default of 15 % applies with version 0.
+   * Reads the check limits: the highest share of the clearance costs (013 FR-010) and the range of
+   * the clearance work in sum 1 (014 FR-012). Until an administrator changes them, the defaults of
+   * 15 % and 7.5 to 30 % apply with version 0; documents from before 014 get the default range.
    *
    * @return the share with version and last change
    */
@@ -121,10 +122,20 @@ public class OrganisationStore implements OrganisationDirectory {
             Document.class,
             OrganisationCollections.ORGANISATION);
     if (document == null) {
-      return new StoredSumLimits(ClearanceLimitValidation.DEFAULT_PERCENT, 0L, null, null);
+      return new StoredSumLimits(
+          ClearanceLimitValidation.DEFAULT_PERCENT,
+          ClearanceLimitValidation.DEFAULT_HARVEST_MIN_PERCENT,
+          ClearanceLimitValidation.DEFAULT_HARVEST_MAX_PERCENT,
+          0L,
+          null,
+          null);
     }
+    String low = document.getString("harvestClearanceMinPercent");
+    String high = document.getString("harvestClearanceMaxPercent");
     return new StoredSumLimits(
         document.getString("clearanceMaxPercent"),
+        low == null ? ClearanceLimitValidation.DEFAULT_HARVEST_MIN_PERCENT : low,
+        high == null ? ClearanceLimitValidation.DEFAULT_HARVEST_MAX_PERCENT : high,
         document.get("version", Number.class).longValue(),
         document.getDate("lastChangedAt"),
         document.getString("lastChangedByName"));
@@ -186,12 +197,16 @@ public class OrganisationStore implements OrganisationDirectory {
    * The highest share of the clearance costs with version and last change (013 FR-010).
    *
    * @param clearanceMaxPercent the share in percent without trailing zeros, for example {@code 15}
+   * @param harvestClearanceMinPercent lower bound of the clearance work in sum 1 (014), default 7.5
+   * @param harvestClearanceMaxPercent upper bound of the clearance work in sum 1 (014), default 30
    * @param version version for changes; 0 while the default applies
    * @param lastChangedAt time of the last change, or {@code null} for the default
    * @param lastChangedByName user name of the administrator of the last change, or {@code null}
    */
   public record StoredSumLimits(
       String clearanceMaxPercent,
+      String harvestClearanceMinPercent,
+      String harvestClearanceMaxPercent,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}

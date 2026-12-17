@@ -50,6 +50,8 @@ class SumLimitsIT extends IdentityIntegrationTest {
     JsonNode view = json(admin.browser().send(get(ADMIN)));
 
     assertThat(view.path("clearanceMaxPercent").asString()).isEqualTo("15");
+    assertThat(view.path("harvestClearanceMinPercent").asString()).isEqualTo("7.5");
+    assertThat(view.path("harvestClearanceMaxPercent").asString()).isEqualTo("30");
     assertThat(view.path("version").asLong()).isZero();
     assertThat(view.has("lastChangedAt")).isFalse();
     assertThat(json(trustedPerson().send(get(TRUSTED))).path("clearanceMaxPercent").asString())
@@ -124,6 +126,41 @@ class SumLimitsIT extends IdentityIntegrationTest {
         .isZero();
   }
 
+  /** Spanne der Aufräumarbeiten mit eigenem Verlaufsfeld; Untergrenze ab Obergrenze abgewiesen. */
+  @Test
+  @DisplayName("Spanne der Aufräumarbeiten: Verlauf HARVEST_CLEARANCE_RANGE, Grenzen geprüft (014)")
+  void harvestClearanceRange() throws Exception {
+    admin.reauthenticate();
+
+    MvcResult reversed = change(body(0, "15", "30", "30"));
+    assertThat(reversed.getResponse().getStatus()).isEqualTo(422);
+    assertThat(reversed.getResponse().getContentAsString())
+        .contains("harvestClearanceMinPercent")
+        .contains("OUT_OF_RANGE");
+    assertThat(change(body(0, "15", "7.5", "100.1")).getResponse().getStatus()).isEqualTo(422);
+
+    MvcResult changed = change(body(0, "15", "10.0", "25"));
+    assertThat(changed.getResponse().getStatus()).isEqualTo(200);
+    JsonNode view = json(changed);
+    assertThat(view.path("harvestClearanceMinPercent").asString()).isEqualTo("10");
+    assertThat(view.path("harvestClearanceMaxPercent").asString()).isEqualTo("25");
+    assertThat(view.path("clearanceMaxPercent").asString()).isEqualTo("15");
+    Document change =
+        mongo
+            .getCollection("organisation_history")
+            .find()
+            .first()
+            .getList("changes", Document.class)
+            .getFirst();
+    assertThat(change.getString("field")).isEqualTo("HARVEST_CLEARANCE_RANGE");
+    assertThat(change.getString("before")).isEqualTo("7,5–30");
+    assertThat(change.getString("after")).isEqualTo("10–25");
+
+    JsonNode read = json(trustedPerson().send(get(TRUSTED)));
+    assertThat(read.path("harvestClearanceMinPercent").asString()).isEqualTo("10");
+    assertThat(read.path("harvestClearanceMaxPercent").asString()).isEqualTo("25");
+  }
+
   /** Vertrauensperson darf lesen, aber nicht ändern; Administrator nicht über den Lesepfad. */
   @Test
   @DisplayName("Vertrauensperson darf lesen, aber nicht ändern; ohne Anmeldung 401")
@@ -175,7 +212,24 @@ class SumLimitsIT extends IdentityIntegrationTest {
    * @return the body
    */
   private static ObjectNode body(long version, String percent) {
-    return JSON.createObjectNode().put("version", version).put("clearanceMaxPercent", percent);
+    return body(version, percent, "7.5", "30");
+  }
+
+  /**
+   * A body with the range of the clearance work (014).
+   *
+   * @param version the version
+   * @param percent the share
+   * @param low the lower bound of the range
+   * @param high the upper bound of the range
+   * @return the body
+   */
+  private static ObjectNode body(long version, String percent, String low, String high) {
+    return JSON.createObjectNode()
+        .put("version", version)
+        .put("clearanceMaxPercent", percent)
+        .put("harvestClearanceMinPercent", low)
+        .put("harvestClearanceMaxPercent", high);
   }
 
   /**

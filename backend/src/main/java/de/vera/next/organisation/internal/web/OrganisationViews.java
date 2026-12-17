@@ -140,6 +140,8 @@ final class OrganisationViews {
   static Map<String, Object> sumLimits(StoredSumLimits stored) {
     Map<String, Object> view = new LinkedHashMap<>();
     view.put("clearanceMaxPercent", stored.clearanceMaxPercent());
+    view.put("harvestClearanceMinPercent", stored.harvestClearanceMinPercent());
+    view.put("harvestClearanceMaxPercent", stored.harvestClearanceMaxPercent());
     return view;
   }
 
