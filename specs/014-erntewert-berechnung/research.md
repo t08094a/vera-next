@@ -115,9 +115,10 @@ Quelle: [GENESIS-Webservices Einführung](https://genesis.destatis.de/datenbank/
   im Header `username`, `password` bleibt leer (laut Einführung kein Passwort bei Token).
   Parameter: `name=41241-0001` (Feldfrüchte: Deutschland, Jahre, Fruchtarten; Anbaufläche,
   Hektarertrag, Erntemenge), `area=all`, `startyear` = laufendes Jahr − 2, `format=ffcsv`,
-  `language=de`, `compress=false`. Tabellenkennung und Spaltennamen prüft die erste Umsetzungsaufgabe
-  gegen eine echte Antwort und hält sie in einer Test-Fixture fest (der Host ist in der
-  Entwicklungsumgebung gesperrt, siehe R11).
+  `language=de`, `compress=false`. Ohne Token antwortet der Dienst 401 (geprüft 2026-12-17,
+  Code 15). Tabellenkennung und Spaltennamen prüft die erste Umsetzungsaufgabe
+  gegen eine echte Antwort und hält sie in einer Test-Fixture fest (dafür braucht
+  es den Token in der Entwicklungsumgebung, siehe R11).
 - Token aus der Umgebungsvariablen `VERA_GENESIS_TOKEN` (Konstitution I, nie im Repository, nie
   im Log). Ohne Token kein Abruf, Status „nicht eingerichtet“.
 - Zuordnung (FR-013): Getreide ← „Getreide zur Körnergewinnung insgesamt“; Hackfrüchte ←
@@ -153,6 +154,12 @@ Befund:
   BBV Marktberichtstelle“. Kopfzeile „LfL-Preistelegramm für <Monat> <Jahr>“,
   „Bearbeitungsstand <Datum>“.
 - **Es gibt keine Preise für Stroh, Futter, Silomais oder Hackfrüchte.**
+- Geprüft am echten PDF (Ausgabe November 2026, 1 Seite, 500 KB, Text-PDF): Kopfzeile
+  „LfL-Preistelegramm für November 2026“, „Tabelle 3: Niveau und Änderungen der Preise für
+  Getreide und Ölsaaten“ mit KW46–KW48, „Bearbeitungsstand: 01.12.2026“ in der Fußzeile. Die
+  Nummern von Tabellen und Abbildungen wechseln zwischen Ausgaben; zwischen den Zahlen einer
+  Zeile kann Fremdtext stehen („Details: …“). Der Parser sucht deshalb nach Text, nicht nach
+  Nummern, und überspringt Zeilen ohne Zahl.
 
 **Entscheidung**:
 
@@ -228,8 +235,9 @@ externen Daten).
 ## R11 Netz
 
 Produktion braucht ausgehend `genesis.destatis.de:443` und `www.lfl.bayern.de:443` (wie
-`www.bundesbank.de` für 007, `docs/operations`). In der Cloud-Entwicklungsumgebung sind beide
-gesperrt; die Tests laufen mit Fixtures und einem lokalen HTTP-Server. Die Prüfung gegen echte
+`www.bundesbank.de` für 007, `docs/operations`). Seit 2026-12-17 sind beide in der
+Cloud-Entwicklungsumgebung freigegeben (Jochen); die automatischen Tests laufen trotzdem mit
+Fixtures und einem lokalen HTTP-Server. Die Prüfung gegen echte
 Antworten ist eine eigene Aufgabe (manuell oder nach Freigabe der Hosts).
 
 ## R12 Export, Protokoll, Aufbewahrung
