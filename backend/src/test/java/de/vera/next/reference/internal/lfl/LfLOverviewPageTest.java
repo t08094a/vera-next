@@ -28,6 +28,7 @@ class LfLOverviewPageTest {
     return "<li><a class=\"pdf\" href=\"" + href + "\"><span>" + text + "</span></a></li>";
   }
 
+  /** Neueste Ausgabe nach Monat und Jahr des Linktexts, Pfade unter dateien/ und bilder/. */
   @Test
   @DisplayName(
       "Neueste Ausgabe nach Monat und Jahr des Linktexts, Pfade unter dateien/ und bilder/")
@@ -57,6 +58,7 @@ class LfLOverviewPageTest {
                 "https://www.lfl.bayern.de/mam/cms07/iba/dateien/lfl-preistelegramm_2026-11.pdf"));
   }
 
+  /** Unterstrich-Variante unter bilder/ wird erkannt. */
   @Test
   @DisplayName("Unterstrich-Variante unter bilder/ wird erkannt")
   void imagesFolder() {
@@ -70,6 +72,7 @@ class LfLOverviewPageTest {
     assertThat(issue.month()).isEqualTo(YearMonth.of(2026, 1));
   }
 
+  /** Links auf fremde Origins, andere Pfade oder mit Query zählen nicht. */
   @Test
   @DisplayName("Links auf fremde Origins, andere Pfade oder mit Query zählen nicht")
   void foreignLinksIgnored() {
@@ -89,6 +92,7 @@ class LfLOverviewPageTest {
     assertThat(LfLOverviewPage.newest(html, PAGE).month()).isEqualTo(YearMonth.of(2026, 11));
   }
 
+  /** Ohne passenden Link: PAGE_CHANGED. */
   @Test
   @DisplayName("Ohne passenden Link: PAGE_CHANGED")
   void noLinks() {

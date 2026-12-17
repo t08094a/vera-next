@@ -129,6 +129,7 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     return captor.getAllValues();
   }
 
+  /** Übernahme der neuesten Ausgabe; danach im Monat nichts mehr fällig. */
   @Test
   @DisplayName("Übernahme der neuesten Ausgabe; danach im Monat nichts mehr fällig")
   void adoptsIssue() {
@@ -159,6 +160,7 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     assertThat(server.requests()).hasSize(before);
   }
 
+  /** Dieselbe Ausgabe im Folgemonat: UNCHANGED ohne Laden des PDFs. */
   @Test
   @DisplayName("Dieselbe Ausgabe im Folgemonat: UNCHANGED ohne Laden des PDFs")
   void unchanged() {
@@ -174,6 +176,7 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     assertThat(store.issues(10)).hasSize(1);
   }
 
+  /** Fehlende Zeile: Ablehnung mit Grund, Ereignis, bisherige Werte bleiben. */
   @Test
   @DisplayName("Fehlende Zeile: Ablehnung mit Grund, Ereignis, bisherige Werte bleiben")
   void rejectsAndKeeps() {
@@ -211,6 +214,7 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     assertThat(store.status(Source.PRICES).lastRejection()).isNull();
   }
 
+  /** Ältere Ausgabe als die übernommene: OLDER_THAN_CURRENT. */
   @Test
   @DisplayName("Ältere Ausgabe als die übernommene: OLDER_THAN_CURRENT")
   void older() {
@@ -226,6 +230,7 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
         .isEqualTo(RejectionReason.OLDER_THAN_CURRENT);
   }
 
+  /** Schalter aus: kein Abruf, kein Stand; ohne Token NOT_CONFIGURED. */
   @Test
   @DisplayName("Schalter aus: kein Abruf, kein Stand; ohne Token NOT_CONFIGURED")
   void switchedOff() {
@@ -240,6 +245,7 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     verify(events, never()).record(any());
   }
 
+  /** Erträge: Token nur im Header, Übernahme, im Folgemonat UNCHANGED, Ablehnung. */
   @Test
   @DisplayName("Erträge: Token nur im Header, Übernahme, im Folgemonat UNCHANGED, Ablehnung")
   void yields() {

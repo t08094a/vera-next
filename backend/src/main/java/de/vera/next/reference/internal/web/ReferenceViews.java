@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 /** Views of the reference values with every field of the contract (014 contracts/api.md). */
 final class ReferenceViews {
 
+  /** Utility class. */
   private ReferenceViews() {}
 
   /**

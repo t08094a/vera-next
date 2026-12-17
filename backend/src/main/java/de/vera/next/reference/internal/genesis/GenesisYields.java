@@ -29,6 +29,12 @@ public final class GenesisYields {
   /** Table of the yields. */
   public static final String TABLE = "41241-0001";
 
+  /** Oldest harvest year used, in years before the current one. */
+  static final int OLDEST_YEARS = 3;
+
+  /** Read buffer for archives. */
+  private static final int BUFFER = 8192;
+
   /** Largest unpacked file. */
   static final int MAX_BYTES = 2 * 1024 * 1024;
 
@@ -98,7 +104,7 @@ public final class GenesisYields {
         throw new ReferenceRejectedException(RejectionReason.IMPLAUSIBLE, "unit");
       }
       int year = Integer.parseInt(row.get(time));
-      if (year > currentYear || year < currentYear - 3) {
+      if (year > currentYear || year < currentYear - OLDEST_YEARS) {
         continue;
       }
       Yield found =
@@ -189,7 +195,7 @@ public final class GenesisYields {
    */
   private static byte[] limited(ZipInputStream zip) throws IOException {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
-    byte[] buffer = new byte[8192];
+    byte[] buffer = new byte[BUFFER];
     int read;
     while ((read = zip.read(buffer)) > 0) {
       if (out.size() + read > MAX_BYTES) {

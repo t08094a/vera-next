@@ -262,3 +262,42 @@ von der Download-Seite laden, `blz.txt` ersetzen und in `blz.properties` `validF
 `BankDirectoryParserTest`, `ShippedBankDirectoryTest`, `BankDirectoryActivationTest`,
 `BankDirectoryExpiryTest`, `BundesbankPageTest`, `BoundedDownloadTest`, `PlausibilityTest`,
 `BankDirectoryUpdateTest`, `BankDirectoryEndpointIT`, `DatabaseRoleIT`.
+
+## Referenzwerte für Erntewerte (Feature 014)
+
+VERA zeigt im Formular der Erntewerte amtliche Hektarerträge (Destatis, GENESIS-Online, Tabelle
+41241-0001) und Erzeugerpreise des LfL-Preistelegramms als Orientierung. Die Werte werden nie in
+Mandate übernommen. Beide Abrufe sind **standardmäßig aus**.
+
+### Einstellungen
+
+| Einstellung | Standard | Bedeutung |
+|-------------|----------|-----------|
+| `vera.reference.yields-download` (`VERA_REFERENCE_YIELDS_DOWNLOAD`) | `false` | monatlicher Abruf der Erträge von Destatis |
+| `vera.reference.genesis-token` (`VERA_GENESIS_TOKEN`) | leer | persönlicher API-Token von GENESIS-Online; **Geheimnis**, nur als Umgebungsvariable, nie im Repository oder Log; ohne Token Status „nicht eingerichtet“ |
+| `vera.reference.prices-download` (`VERA_REFERENCE_PRICES_DOWNLOAD`) | `false` | monatlicher Abruf des LfL-Preistelegramms; **erst nach schriftlicher Einwilligung der LfL einschalten** (R-21) |
+| `vera.reference.page-url` (`VERA_REFERENCE_PAGE_URL`) | Übersichtsseite des Preistelegramms | muss auf `https://www.lfl.bayern.de/` liegen, sonst startet VERA nicht |
+
+Netzwerk: ausgehend HTTPS zu `genesis.destatis.de:443` und `www.lfl.bayern.de:443`.
+Datenbank: Sammlungen `reference_yields`, `reference_price_issues`, `reference_status`
+(Rolle `veraApp`: find, insert, update; siehe atlas-rolle-veraapp.md).
+
+### Verhalten
+
+- Lauf an den Tagen 3 bis 10 jedes Monats um 06:15 Uhr (Europe/Berlin), bis die Quelle im Monat
+  einmal geantwortet hat (Erträge) bzw. die Ausgabe des Vormonats übernommen ist (Preise).
+- Jede Ablehnung behält die bisherigen Werte und erscheint mit Grund auf der Seite
+  „Prüfgrenzen“, bis eine spätere Übernahme gelingt. Sicherheitsereignisse
+  `REFERENCE_VALUES_ADOPTED` (Quelle, Anzahl, beim PDF der SHA-256) und
+  `REFERENCE_VALUES_REJECTED` (Quelle, Grund).
+- Liegt die letzte Preisausgabe mehr als zwei Monate zurück, hebt die Seite „Prüfgrenzen“ das
+  hervor.
+
+### Was tun bei …
+
+| Grund | Bedeutung | Handlung |
+|-------|-----------|----------|
+| „Quelle nicht erreichbar“ | Netz, Fehlerstatus, Weiterleitung, Zeitüberschreitung; bei Destatis auch ein ungültiger Token (401) | Netzwerkfreigabe und Token prüfen; der nächste Tag versucht es erneut |
+| `PAGE_CHANGED` | Übersichtsseite ohne passenden Link oder Tabelle mit anderen Spalten | Seite ansehen, ggf. `VERA_REFERENCE_PAGE_URL` anpassen oder Entwicklung informieren |
+| `ROW_MISSING`, `NOT_PDF`, `TOO_LARGE` | Telegramm anders aufgebaut oder nicht lesbar | Entwicklung informieren |
+| `IMPLAUSIBLE`, `OLDER_THAN_CURRENT` | Werte außerhalb der Bereiche oder ältere Ausgabe | Quelle prüfen; bei Verdacht auf Manipulation Abruf ausschalten |

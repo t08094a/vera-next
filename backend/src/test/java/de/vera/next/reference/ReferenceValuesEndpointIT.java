@@ -71,6 +71,7 @@ class ReferenceValuesEndpointIT extends IdentityIntegrationTest {
     }
   }
 
+  /** Vertrauensperson sieht nur den aktuellen Stand ohne Historie. */
   @Test
   @DisplayName("Vertrauensperson sieht nur den aktuellen Stand ohne Historie")
   void trustedPersonSeesCurrent() throws Exception {
@@ -85,6 +86,7 @@ class ReferenceValuesEndpointIT extends IdentityIntegrationTest {
     assertThat(view.toString()).doesNotContain("sourceUrl", "sha256");
   }
 
+  /** Administrator sieht Stand, Ablehnung, Hervorhebung und Verlauf; Schalter aus. */
   @Test
   @DisplayName("Administrator sieht Stand, Ablehnung, Hervorhebung und Verlauf; Schalter aus")
   void administratorSeesState() throws Exception {

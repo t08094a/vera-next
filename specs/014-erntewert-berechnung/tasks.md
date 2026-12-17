@@ -81,15 +81,15 @@ Frontend `frontend/src/`, E2E `frontend/e2e/`.
 - [X] T032 [US3] Endpunkte `reference/internal/web/ReferenceController.java` (GET `/api/reference-values`) und `AdminReferenceController.java` (GET `/api/admin/reference-values`, `stale` nach FR-021); Rollen in `backend/src/test/java/de/vera/next/AuthorizationMatrixIT.java`
 - [X] T033 [P] [US3] Test und Anzeige im Formular: `frontend/src/features/mandates/referenceApi.ts`, Hinweise in `PositionForm.tsx` (+ `PositionsSection.test.tsx`): Getreide sechs Preise, Futterzukauf Futtergerste, Erträge mit Quelle und Lizenz, nichts ohne Werte, nie eingesetzt (contracts/ui.md)
 - [X] T034 [US3] Abschnitt „Referenzwerte“ mit Stand, Ablehnung, Hervorhebung nach zwei Monaten und Verlauf in `frontend/src/features/admin/SumLimitsPage.tsx` (+ Test)
-- [ ] T035 [US3] Prüfung gegen echte Quellen (manuell, nicht im CI): aktuelles Telegramm mit `PriceTelegram` auslesen und mit dem PDF vergleichen; GENESIS-Tabelle `41241-0001` mit Token abrufen, Kennung, Spalten und Zuordnung bestätigen und die Fixture aus T028 danach angleichen (research R6, R11)
+- [ ] T035 [US3] Prüfung gegen echte Quellen (manuell, nicht im CI): aktuelles Telegramm mit `PriceTelegram` auslesen und mit dem PDF vergleichen; GENESIS-Tabelle `41241-0001` mit Token abrufen, Kennung, Spalten und Zuordnung bestätigen und die Fixture aus T028 danach angleichen (research R6, R11) — LfL am 2026-12-17 geprüft (research R7); GENESIS offen, bis der Token als Geheimnis in der Umgebung liegt
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T036 [P] E2E `frontend/e2e/us33-erntewert.spec.ts` (US1-1, US1-7, US2-1 mit neuem Konto `e2e.87`), Konten in `.github/workflows/ci.yml` auf 87 erhöhen
-- [ ] T037 [P] Betrieb: Hosts, Schalter und Token in `docs/operations/maintenance.md`; Sammlungen in `docs/operations/atlas-rolle-veraapp.md`; R-21 (Einwilligung LfL, offen) in `docs/risk-acceptance.md`; `docs/release-notes.md` „Feature 014“
-- [ ] T038 [P] `specs/014-erntewert-berechnung/security-review.md` (T-E1 bis T-E11)
-- [ ] T039 SC-001: Erntewerte der Sicherung (10 Mandate) auf dem Rechner „buero“ nachrechnen und Ergebnis in `specs/014-erntewert-berechnung/security-review.md` bzw. Abnahme festhalten
-- [ ] T040 Gesamtprüfung: `../gradlew check` in `backend/`, `npm run check` und `npx vitest run` in `frontend/`
+- [X] T036 [P] E2E `frontend/e2e/us33-erntewert.spec.ts` (US1-1, US1-7, US2-1 mit neuem Konto `e2e.87`), Konten in `.github/workflows/ci.yml` auf 87 erhöhen
+- [X] T037 [P] Betrieb: Hosts, Schalter und Token in `docs/operations/maintenance.md`; Sammlungen in `docs/operations/atlas-rolle-veraapp.md`; R-21 (Einwilligung LfL, offen) in `docs/risk-acceptance.md`; `docs/release-notes.md` „Feature 014“
+- [X] T038 [P] `specs/014-erntewert-berechnung/security-review.md` (T-E1 bis T-E11)
+- [X] T039 SC-001: Erntewerte der Sicherung (10 Mandate) auf dem Rechner „buero“ nachrechnen und Ergebnis in `specs/014-erntewert-berechnung/security-review.md` bzw. Abnahme festhalten
+- [X] T040 Gesamtprüfung: `../gradlew check` in `backend/`, `npm run check` und `npx vitest run` in `frontend/`
 
 ## Dependencies & Execution Order
 

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
  */
 class GenesisYieldsTest {
 
+  /** Neuestes Erntejahr je Kultur, Zuordnung der Fruchtarten, andere Merkmale übergangen. */
   @Test
   @DisplayName(
       "Neuestes Erntejahr je Kultur, Zuordnung der Fruchtarten, andere Merkmale übergangen")
@@ -36,6 +37,7 @@ class GenesisYieldsTest {
         .doesNotContainKey(Culture.FORAGE);
   }
 
+  /** ZIP-Antwort wird entpackt. */
   @Test
   @DisplayName("ZIP-Antwort wird entpackt")
   void zipped() throws IOException {
@@ -49,6 +51,7 @@ class GenesisYieldsTest {
     assertThat(GenesisYields.read(out.toByteArray(), 2026)).containsKey(Culture.GRAIN);
   }
 
+  /** Unplausibler Ertrag: IMPLAUSIBLE; ohne Getreide: ROW_MISSING; Spalten fehlen. */
   @Test
   @DisplayName("Unplausibler Ertrag: IMPLAUSIBLE; ohne Getreide: ROW_MISSING; Spalten fehlen")
   void refusals() {
@@ -73,6 +76,7 @@ class GenesisYieldsTest {
             e -> assertThat(e.reason()).isEqualTo(RejectionReason.PAGE_CHANGED));
   }
 
+  /** Erntejahre in der Zukunft oder älter als drei Jahre zählen nicht. */
   @Test
   @DisplayName("Erntejahre in der Zukunft oder älter als drei Jahre zählen nicht")
   void years() {
@@ -99,6 +103,7 @@ class GenesisYieldsTest {
         .containsExactly(Map.entry(Culture.GRAIN, new Yield(2025, new BigDecimal("72.4"))));
   }
 
+  /** Der Token steht nur im Header, nie in toString. */
   @Test
   @DisplayName("Der Token steht nur im Header, nie in toString")
   void tokenHidden() {

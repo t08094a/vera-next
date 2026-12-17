@@ -1,6 +1,6 @@
 # Datenbankrolle `veraApp` in MongoDB Atlas aktualisieren
 
-**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) und 010 (Versicherungspositionen mit Fotos) brauchen Rechte auf neue
+**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) 010 (Versicherungspositionen mit Fotos) und 014 (Referenzwerte für Erntewerte) brauchen Rechte auf neue
 Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 
 > **Wichtig**: In Atlas lässt sich `app-role.js` **nicht** mit `mongosh` einspielen. Atlas
@@ -33,6 +33,9 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 | `contribution_history` | find, insert | 009 |
 | `contribution_runs` | find, insert | 009 |
 | `mandate_photos` | find, insert, update, **remove** | 010 |
+| `reference_yields` | find, insert, update | 014 |
+| `reference_price_issues` | find, insert, update | 014 |
+| `reference_status` | find, insert, update | 014 |
 
 `veraMaintenance` erbt `veraApp` und bekommt die neuen Rechte automatisch mit.
 
@@ -104,7 +107,7 @@ unter **Database Actions and Roles**).
 | Aktionen | Sammlungen |
 |----------|------------|
 | find, insert | `change_log`, `security_events`, `organisation_history`, `contribution_history`, `contribution_runs` |
-| find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews` |
+| find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews`, `reference_yields`, `reference_price_issues`, `reference_status` |
 | find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`, `mandate_photos` |
 | find, update | `retention_approvals` |
 | find | `retention_runs` |
