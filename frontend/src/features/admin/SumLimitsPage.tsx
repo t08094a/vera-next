@@ -15,6 +15,7 @@ import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { AdminNav } from './AdminNav';
 import { changeSumLimits, getAdminSumLimits, type AdminSumLimits } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { ReferenceValuesSection } from './ReferenceValuesSection';
 
 /** Messages of this page that replace the general ones. */
 const OVERRIDES: Readonly<Record<string, string>> = {
@@ -284,6 +285,7 @@ export function SumLimitsPage(): React.JSX.Element {
           </button>
         </form>
       )}
+      <ReferenceValuesSection />
     </section>
   );
 }
