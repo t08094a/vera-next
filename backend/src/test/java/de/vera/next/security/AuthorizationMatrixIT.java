@@ -496,6 +496,14 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
           new Operation(
               "getSumLimits", HttpMethod.GET, "/api/organisation/sum-limits", null, TRUSTED),
           new Operation(
+              "getReferenceValues", HttpMethod.GET, "/api/reference-values", null, TRUSTED),
+          new Operation(
+              "getAdminReferenceValues",
+              HttpMethod.GET,
+              "/api/admin/reference-values",
+              null,
+              ADMINS),
+          new Operation(
               "getAdminSumLimits",
               HttpMethod.GET,
               "/api/admin/organisation/sum-limits",
