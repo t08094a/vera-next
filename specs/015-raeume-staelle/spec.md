@@ -4,12 +4,20 @@
 
 **Created**: 2026-12-17
 
-**Status**: Draft
+**Status**: Draft (geklärt 2026-12-17)
 
 **Input**: User description: "Räume und Ställe als Untergruppen (aus dem Altsystem, in 012
 ausgeklammert): Positionen des Häuslichen Inventars nach Räumen (Wohnzimmer, Küche, Bad …) und
 Positionen des Toten Inventars in Ställen (Rinder, Schweine, sonstige) gruppieren; eine Gruppe
 kann mehrfach angelegt werden und bekommt eine eigene Bezeichnung"
+
+## Clarifications
+
+### Session 2026-12-17
+
+- Q: Unter welchen Summen soll es Untergruppen geben? → A (Jochen): Freie Gruppen unter jeder
+  Summe (nicht nur Räume unter 4 und Ställe unter 2a). Die Einzelwerte 5 bis 7 haben keine
+  Positionen und damit keine Gruppen.
 
 ## Ausgangslage
 
@@ -109,7 +117,8 @@ bleiben und „ohne Raum“ stehen.
 - Leere Gruppe (ohne Positionen): bleibt erhalten und wird mit Zwischensumme 0,00 € angezeigt.
 - Eine Position wird in eine andere Summe verschoben (010 erlaubt das): Die Zuordnung zur Gruppe
   entfällt, denn eine Gruppe gehört zu genau einer Summe.
-- Gruppen unter anderen Summen als 2a und 4: nicht möglich; VERA lehnt das ab.
+- Gruppen unter den Einzelwerten 5 bis 7: nicht möglich, denn dort gibt es keine Positionen
+  (012); VERA lehnt das ab.
 - Ein Mandat wird „optierend“ (008/010): Die Umrechnung der Beträge ändert an den Gruppen
   nichts; Zwischensummen ergeben sich aus den umgerechneten Positionen. Häusliches Inventar wird
   ohnehin nie umgerechnet.
@@ -120,24 +129,27 @@ bleiben und „ohne Raum“ stehen.
 
 ### Functional Requirements
 
-- **FR-001**: Die Vertrauensperson MUSS je Mandat unter Summe 4 (Häusliches Inventar) beliebig
-  viele **Räume** und unter Summe 2a (Totes Inventar) beliebig viele **Ställe** anlegen können
-  (zusammen „Gruppen“). Unter anderen Summen MUSS VERA Gruppen ablehnen.
+- **FR-001**: Die Vertrauensperson MUSS je Mandat unter jeder Summe mit Positionen (1, 2a, 2b,
+  2c, 3, 4) beliebig viele **Gruppen** anlegen können; unter Summe 4 heißen die vorgeschlagenen
+  Arten **Räume**, unter Summe 2a **Ställe**. Unter den Einzelwerten 5 bis 7 MUSS VERA Gruppen
+  ablehnen.
 - **FR-002**: Eine Gruppe MUSS haben: Art, Bezeichnung (Pflicht, 1 bis 100 Zeichen, eindeutig
   innerhalb der Summe des Mandats ohne Groß-/Kleinschreibung), optional eine
   Sortierreihenfolge (wie bei Positionen, 010).
   - Raumarten: Wohnzimmer, Esszimmer, Küche, Schlafzimmer, Kinderzimmer, Bad/WC, Flur/Diele,
     Arbeitszimmer, Keller, Dachboden, Garage, sonstiger Raum.
   - Stallarten: Rinder, Schweine, sonstiger Stall.
+  - Unter jeder Summe mit Positionen zusätzlich die freie Art „Gruppe“ (nur Bezeichnung).
   - Beim Anlegen ist die Bezeichnung mit der Art vorbelegt und änderbar.
-- **FR-003**: Eine Position der Summe 2a oder 4 MUSS optional genau einer Gruppe derselben Summe
-  zugeordnet werden können. Eine Position ohne Gruppe steht „ohne Raum“ bzw. „ohne Stall“.
+- **FR-003**: Eine Position MUSS optional genau einer Gruppe derselben Summe zugeordnet werden
+  können. Eine Position ohne Gruppe steht „ohne Gruppe“ (unter 4 „ohne Raum“, unter 2a „ohne
+  Gruppe“, weil dort Ställe und freie Gruppen gemischt sein können).
 - **FR-004**: Wechselt eine Position die Summe, MUSS ihre Gruppenzuordnung entfallen.
 - **FR-005**: Detailseite, Positionsliste und Druckansicht/Vorschau MÜSSEN die Positionen einer
   Summe mit Gruppen so zeigen: zuerst jede Gruppe (Sortierreihenfolge aufsteigend, dann
   Bezeichnung) mit Art, Bezeichnung, ihren Positionen (Ordnung wie 010) und Zwischensumme, danach
   die Positionen ohne Gruppe. Summen ohne Gruppen sehen aus wie bisher.
-- **FR-006**: Die Summe (2a, 4) und die Zwischensumme der Gruppe 2 (012) MÜSSEN unverändert die
+- **FR-006**: Jede Summe und die Zwischensumme der Gruppe 2 (012) MÜSSEN unverändert die
   Summe aller Positionen sein; Zwischensummen der Gruppen sind reine Anzeige.
 - **FR-007**: Die Vertrauensperson MUSS eine Gruppe umbenennen, ihre Art und
   Sortierreihenfolge ändern und sie löschen können. Beim Löschen MUSS VERA nachfragen, wenn die
@@ -152,7 +164,8 @@ bleiben und „ohne Raum“ stehen.
 
 ### Key Entities
 
-- **Gruppe (Raum oder Stall)**: gehört zu einem Mandat und genau einer Summe (2a oder 4); Art,
+- **Gruppe (Raum, Stall oder freie Gruppe)**: gehört zu einem Mandat und genau einer Summe mit
+  Positionen; Art,
   Bezeichnung, optional Sortierreihenfolge.
 - **Position** (010): erhält eine optionale Zuordnung zu einer Gruppe derselben Summe.
 
@@ -161,7 +174,7 @@ bleiben und „ohne Raum“ stehen.
 - **SC-001**: Ein Häusliches Inventar mit 5 Räumen und 40 Positionen lässt sich so erfassen, dass
   jede Position im richtigen Raum steht, und die Druckansicht zeigt je Raum die richtige
   Zwischensumme (Abgleich mit dem Altsystem an mindestens einem Mandat der Sicherung).
-- **SC-002**: In 100 % der Fälle ist die Summe 2a bzw. 4 vor und nach dem Anlegen, Verschieben
+- **SC-002**: In 100 % der Fälle ist jede Summe vor und nach dem Anlegen, Verschieben
   oder Löschen von Gruppen gleich.
 - **SC-003**: Kein Löschen einer Gruppe führt zum Verlust einer Position.
 - **SC-004**: Bestehende Mandate zeigen nach der Einführung dieselben Summen und Positionen wie
@@ -169,8 +182,8 @@ bleiben und „ohne Raum“ stehen.
 
 ## Assumptions
 
-- Gruppen gibt es nur unter Summe 4 (Räume) und 2a (Ställe), wie im Altsystem. 2b, 2c und die
-  übrigen Summen bleiben flach.
+- Gruppen gibt es unter allen Summen mit Positionen (Jochen 2026-12-17); Räume und Ställe sind
+  die vorgeschlagenen Arten aus dem Altsystem, sonst die freie Art „Gruppe“.
 - Positionen müssen keiner Gruppe angehören („ohne Raum“), damit bestehende Mandate und kleine
   Haushalte ohne Mehraufwand bleiben.
 - Die Listen der Raum- und Stallarten sind Vorschläge aus dem Altsystem; der Plan gleicht sie mit
@@ -184,4 +197,4 @@ bleiben und „ohne Raum“ stehen.
 
 - Vorlagen mit vorgeschlagenen Positionen je Raum oder Stall.
 - Gesonderte Ausweisung von Mähdreschern und Schleppern über 50.000 € beim Drucken.
-- Gruppen unter anderen Summen.
+- Gruppen unter den Einzelwerten 5 bis 7.
