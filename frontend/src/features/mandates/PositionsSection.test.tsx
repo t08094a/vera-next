@@ -504,9 +504,9 @@ describe('PositionsSection', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
       await waitFor(() => {
-        expect(requests).toHaveLength(1);
+        expect(requests.filter((request) => request.call.startsWith('POST'))).toHaveLength(1);
       });
-      expect(requests[0]?.body).toMatchObject({
+      expect(requests.find((request) => request.call.startsWith('POST'))?.body).toMatchObject({
         position: {
           kind: 'HARVEST',
           insuredSum: 'harvestValue',
@@ -545,7 +545,7 @@ describe('PositionsSection', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
       expect(screen.getAllByText('Bitte ausfüllen.')).toHaveLength(2);
-      expect(requests).toHaveLength(0);
+      expect(requests.filter((request) => request.call.startsWith('POST'))).toHaveLength(0);
 
       await userEvent.selectOptions(screen.getByLabelText(/^Einheit/), 'KILOGRAM');
       expect(screen.getByLabelText(/^Ertrag \(kg je ha\)/)).toBeVisible();
@@ -574,6 +574,81 @@ describe('PositionsSection', () => {
       expect(status).toHaveTextContent(
         'Preis ohne Umsatzsteuer, Betrag auf volle 50 € aufgerundet (ungerundet 14.082,50 €)',
       );
+    });
+
+    it('zeigt Referenzwerte nur als Hinweis und setzt sie nie ein', async () => {
+      stubServer({
+        'GET /api/reference-values': {
+          status: 200,
+          body: {
+            yields: [
+              { culture: 'GRAIN', harvestYear: 2026, yieldPerHectare: '69.9' },
+              { culture: 'POTATOES', harvestYear: 2026, yieldPerHectare: '421.3' },
+              { culture: 'SUGAR_BEET', harvestYear: 2025, yieldPerHectare: '793' },
+            ],
+            prices: {
+              issueMonth: '2026-11',
+              calendarWeek: 48,
+              editedOn: '2026-12-01',
+              adoptedAt: '2026-12-03T05:15:00Z',
+              prices: {
+                WHEAT_BREAD: '19.00',
+                MALTING_BARLEY: '21.40',
+                FEED_BARLEY: '15.90',
+                GRAIN_MAIZE: '18.10',
+                RAPESEED: '47.00',
+                SOYBEANS: '39.80',
+              },
+            },
+          },
+        },
+      });
+      const { container } = render(
+        <PositionsSection
+          mandate={harvestMandate([])}
+          editable
+          reduced={false}
+          onChanged={vi.fn()}
+        />,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+      await userEvent.selectOptions(screen.getByLabelText(/^Versicherungssumme/), 'harvestValue');
+      await userEvent.selectOptions(screen.getByLabelText(/^Fruchtart/), 'GRAIN');
+
+      expect(
+        await screen.findByText(
+          'Durchschnitt Deutschland 2026: 69,9 dt/ha. Quelle: Statistisches Bundesamt ' +
+            '(Destatis), GENESIS-Online 41241-0001, Datenlizenz by-2-0',
+        ),
+      ).toHaveClass('reference-hint');
+      expect(
+        screen.getByText(
+          'LfL-Preistelegramm 11/2026 (KW 48), netto (ohne Umsatzsteuer): B-Weizen 19,00 €/dt, ' +
+            'Braugerste 21,40 €/dt, Futtergerste 15,90 €/dt, Körnermais 18,10 €/dt, ' +
+            'Raps 47,00 €/dt, Sojabohnen 39,80 €/dt. Quelle: LfL Bayern; Datenbasis: ' +
+            'BBV-Marktberichtstelle, AMI, LfL-IBA, LfL-IQE',
+        ),
+      ).toBeVisible();
+      expect(screen.getByLabelText(/^Ertrag/)).toHaveValue('');
+      expect(screen.getByLabelText(/^Preis/)).toHaveValue('');
+
+      await userEvent.selectOptions(screen.getByLabelText(/^Fruchtart/), 'ROOT_CROPS');
+      expect(
+        screen.getByText(
+          /^Durchschnitt Deutschland: Kartoffeln 421,3 dt\/ha \(2026\), Zuckerrüben 793,0 dt\/ha \(2025\)\./,
+        ),
+      ).toBeVisible();
+      expect(container.querySelectorAll('.reference-hint')).toHaveLength(1);
+
+      await userEvent.selectOptions(screen.getByLabelText(/^Fruchtart/), 'PURCHASED_FEED');
+      expect(
+        screen.getByText(/netto \(ohne Umsatzsteuer\): Futtergerste 15,90 €\/dt\./),
+      ).toBeVisible();
+      expect(container.querySelectorAll('.reference-hint')).toHaveLength(1);
+
+      await userEvent.selectOptions(screen.getByLabelText(/^Fruchtart/), 'STRAW');
+      expect(container.querySelectorAll('.reference-hint')).toHaveLength(0);
     });
 
     it('zeigt Rechnung, Hinweis und darunter-Zeilen in der Liste', () => {

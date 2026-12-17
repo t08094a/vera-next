@@ -1606,8 +1606,11 @@ export interface components {
             source: "YIELDS" | "PRICES";
             /** Format: date-time */
             lastAttemptAt?: string | null;
-            /** @enum {string} */
-            lastOutcome: "ADOPTED" | "UNCHANGED" | "REJECTED" | "UNREACHABLE" | "NOT_CONFIGURED";
+            /**
+             * @description NOT_CONFIGURED, solange ausgeschaltet oder ohne Token; null vor dem ersten Versuch
+             * @enum {string|null}
+             */
+            lastOutcome: "ADOPTED" | "UNCHANGED" | "REJECTED" | "UNREACHABLE" | "NOT_CONFIGURED" | null;
             /** Format: date-time */
             lastAdoptedAt?: string | null;
             /** @description nur PRICES: letzte Ausgabe mehr als zwei Monate vor dem laufenden Monat (FR-021) */
