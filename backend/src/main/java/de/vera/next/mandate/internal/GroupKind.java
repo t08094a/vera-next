@@ -18,6 +18,12 @@ public enum GroupKind {
   BEDROOM(GroupKind.HOUSEHOLD),
   /** Children's room. */
   CHILDRENS_ROOM(GroupKind.HOUSEHOLD),
+  /** Youth room (Jugendzimmer). */
+  YOUTH_ROOM(GroupKind.HOUSEHOLD),
+  /** Guest room (Fremdenzimmer). */
+  GUEST_ROOM(GroupKind.HOUSEHOLD),
+  /** Sewing and ironing room (Näh- und Bügelzimmer). */
+  SEWING_ROOM(GroupKind.HOUSEHOLD),
   /** Bathroom and toilet. */
   BATHROOM(GroupKind.HOUSEHOLD),
   /** Hallway. */

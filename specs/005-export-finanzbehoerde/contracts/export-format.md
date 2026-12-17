@@ -104,7 +104,7 @@ VERA.
 | Feld | Typ | Pflicht | Bedeutung |
 |------|-----|---------|-----------|
 | `versicherungssumme` | Text | ja | Name der Summe wie in `versicherungssummen` |
-| `art` | Text | ja | `WOHNZIMMER`, `ESSZIMMER`, `KUECHE`, `SCHLAFZIMMER`, `KINDERZIMMER`, `BAD_WC`, `FLUR_DIELE`, `ARBEITSZIMMER`, `KELLER`, `DACHBODEN`, `GARAGE`, `SONSTIGER_RAUM` (nur `hausrat`), `RINDERSTALL`, `SCHWEINESTALL`, `SONSTIGER_STALL` (nur `totesInventar`), `GRUPPE` |
+| `art` | Text | ja | `WOHNZIMMER`, `ESSZIMMER`, `KUECHE`, `SCHLAFZIMMER`, `KINDERZIMMER`, `JUGENDZIMMER`, `FREMDENZIMMER`, `NAEH_BUEGELZIMMER`, `BAD_WC`, `FLUR_DIELE`, `ARBEITSZIMMER`, `KELLER`, `DACHBODEN`, `GARAGE`, `SONSTIGER_RAUM` (nur `hausrat`), `RINDERSTALL`, `SCHWEINESTALL`, `SONSTIGER_STALL` (nur `totesInventar`), `GRUPPE` |
 | `bezeichnung` | Text | ja | eindeutig je Versicherungssumme; so in `positionen[].gruppe` |
 | `sortierung` | Ganzzahl? | | nur im Vollexport |
 

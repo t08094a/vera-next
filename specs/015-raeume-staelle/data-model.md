@@ -14,7 +14,7 @@
 ## GroupKind (neu)
 
 Räume (Summe `householdContents`): `LIVING_ROOM`, `DINING_ROOM`, `KITCHEN`, `BEDROOM`,
-`CHILDRENS_ROOM`, `BATHROOM`, `HALLWAY`, `STUDY`, `CELLAR`, `ATTIC`, `GARAGE`, `OTHER_ROOM`.
+`CHILDRENS_ROOM`, `YOUTH_ROOM`, `GUEST_ROOM`, `SEWING_ROOM`, `BATHROOM`, `HALLWAY`, `STUDY`, `CELLAR`, `ATTIC`, `GARAGE`, `OTHER_ROOM`.
 Ställe (Summe `deadStock`): `CATTLE_STABLE`, `PIG_STABLE`, `OTHER_STABLE`.
 Jede Summe mit Positionen: `GENERAL` (freie Gruppe).
 

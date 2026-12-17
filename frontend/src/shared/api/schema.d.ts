@@ -2142,7 +2142,7 @@ export interface components {
          * @description Art einer Gruppe (015 FR-002): Räume nur unter householdContents, Ställe nur unter deadStock, GENERAL unter jeder Summe mit Positionen
          * @enum {string}
          */
-        GroupKind: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL";
+        GroupKind: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL";
         /** @description Eingabe einer Gruppe (015 FR-002); Fehlerpfade relativ zur Gruppe */
         PositionGroupInput: {
             /**
@@ -2154,7 +2154,7 @@ export interface components {
              * @description Muss zur Summe passen, sonst 422 KIND_NOT_ALLOWED
              * @enum {string|null}
              */
-            kind?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | null;
+            kind?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | null;
             name?: string | null;
             /** @description Ganze Zahl 0 bis 9999 */
             sortOrder?: string | null;
