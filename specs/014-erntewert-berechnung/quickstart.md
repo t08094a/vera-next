@@ -34,4 +34,5 @@ npx playwright test e2e/us33-erntewert.spec.ts --trace off
 5. Administrator: Spanne auf 10–25 % setzen, Verlauf prüfen; 30–20 wird abgewiesen (FR-012).
 6. Referenzwerte: mit Fixtures (`ReferenceUpdateIT`) bzw. nach echtem Abruf Anzeige im Formular
    und Stand auf „Prüfgrenzen“ (FR-013 bis FR-021).
-7. SC-001: die zehn Erntewerte der Sicherung auf „buero“ nachrechnen und vergleichen.
+7. SC-002: Erntewert mit drei Fruchtarten stoppen (unter zwei Minuten, ohne eigene Rechnung).
+8. SC-001: die zehn Erntewerte der Sicherung auf „buero“ nachrechnen und vergleichen.
