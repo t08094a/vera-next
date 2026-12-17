@@ -28,6 +28,8 @@ ausgeklammert)"
 - Q: Woher kommen Referenzpreise? → A (Jochen): Aus dem monatlichen LfL-Preistelegramm
   (Bayerische Landesanstalt für Landwirtschaft), automatisch regelmäßig ausgewertet und
   eingepflegt, mit Historie der Werte (FR-017 bis FR-020).
+- Q: Wie oft? → A (Jochen): Monatlich genügt, die Werte erscheinen nur monatlich. Im
+  Verwaltungsbereich soll ein Hinweis auf das letzte Update stehen (FR-021).
 
 ## Ausgangslage
 
@@ -188,8 +190,8 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   zuletzt übernommenen Werte weiter, mit ihrem Erntejahr; ohne Werte zeigt VERA keine.
 - **FR-016**: Die Seite „Prüfgrenzen“ MUSS Administratoren Stand, Erntejahr und letzten Ladeversuch
   der Referenzwerte zeigen; ein abgelehnter Ladeversuch MUSS dort mit Grund erscheinen.
-- **FR-017**: VERA MUSS regelmäßig (täglich prüfen, neue Ausgabe etwa monatlich) die neueste
-  Ausgabe des LfL-Preistelegramms selbst finden, laden und die Erzeugerpreise in € je dt der
+- **FR-017**: VERA MUSS einmal im Monat die neueste Ausgabe des LfL-Preistelegramms selbst
+  finden, laden und die Erzeugerpreise in € je dt der
   Fruchtarten auslesen, die es dort gibt, ohne Zutun eines Administrators.
 - **FR-018**: Ausgelesene Preise MÜSSEN vor der Übernahme plausibel sein (Zahl, Einheit €/dt bzw.
   €/t umgerechnet, Bereich je Fruchtart, Ausgabe nicht älter als die letzte übernommene, nicht in
@@ -202,6 +204,10 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   Orientierung zeigen („LfL-Preistelegramm 11/2026: 21,40 €/dt, Quelle: LfL Bayern“), bei
   optierenden Mandaten mit dem Hinweis, ob der Wert mit oder ohne Umsatzsteuer gilt. Er wird nie
   selbst eingesetzt und nie gespeichert.
+- **FR-021**: Der Verwaltungsbereich MUSS einen Hinweis auf das letzte Update der Referenzwerte
+  zeigen: Datum der Übernahme und Ausgabe (z. B. „Referenzpreise: LfL-Preistelegramm 11/2026,
+  übernommen am 03.12.2026“), ebenso für die Referenzerträge. Liegt das letzte Update der
+  Referenzpreise mehr als zwei Monate zurück, MUSS der Hinweis das hervorheben.
 
 ### Key Entities
 
@@ -229,7 +235,10 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 - Der Abruf bei GENESIS-Online braucht ein kostenloses Konto bzw. einen Token von Destatis; er wird
   wie andere Geheimnisse als Umgebungsvariable gesetzt. Der Betrieb muss den Zugriff auf den Host
   von GENESIS-Online erlauben (wie www.bundesbank.de für 007).
-- Abruf einmal täglich, wie die Bankleitzahlendatei (007); Erträge ändern sich jährlich.
+- Referenzerträge: Abruf einmal im Monat genügt ebenfalls; Erträge ändern sich jährlich.
+- Monatlicher Lauf am 3. eines Monats (das Preistelegramm erscheint zum Monatsende); ist noch
+  keine neue Ausgabe da, versucht VERA es bis zum 10. täglich erneut, danach erst im Folgemonat
+  (Annahme).
 - Preise gibt Destatis nur als Index; Referenzpreise kommen aus dem LfL-Preistelegramm (FR-017).
   Das Preistelegramm gilt für Bayern; Adresse und Dateiname wechseln von Ausgabe zu Ausgabe,
   deshalb sucht VERA die neueste Ausgabe auf der Übersichtsseite der LfL. Welche Zeile zu welcher
