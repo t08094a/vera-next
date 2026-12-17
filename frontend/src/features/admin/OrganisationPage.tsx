@@ -68,6 +68,7 @@ const HISTORY_FIELDS: Readonly<
   ACCESS_CONTACT_PHONE: 'Kontakt: Telefon',
   VAT_RATES: 'Umsatzsteuersätze',
   CLEARANCE_LIMIT: 'Höchstanteil Aufräumungskosten (%)',
+  HARVEST_CLEARANCE_RANGE: 'Spanne Aufräumarbeiten im Erntewert (%)',
 };
 
 /** Messages of this page that replace the general ones. */

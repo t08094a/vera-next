@@ -296,3 +296,55 @@ function toHundredths(value: string): bigint {
 function fromCents(cents: bigint): string {
   return `${(cents / HUNDRED).toString()}.${(cents % HUNDRED).toString().padStart(2, '0')}`;
 }
+
+/** What the hint on the clearance work needs from a mandate. */
+export interface HarvestMandate {
+  readonly content: { readonly insuredSums: { readonly harvestValue: string } };
+  readonly positions?: readonly {
+    readonly insuredSum: string;
+    readonly value: string;
+    readonly harvest?: { readonly cropType: CropType } | null;
+  }[];
+}
+
+/** What the hint needs from the check limits. */
+export interface HarvestClearanceRange {
+  readonly harvestClearanceMinPercent: string;
+  readonly harvestClearanceMaxPercent: string;
+}
+
+/**
+ * The hint at sum 1 on the share of the clearance work (014 FR-007, contracts/ui.md). Only a sum
+ * 1 made of harvest value positions shows it: a sum entered by hand does not tell the clearance
+ * work.
+ *
+ * @param mandate the mandate with its positions
+ * @param range the range of the administrators, or `undefined` while not loaded
+ * @returns the hint, or `undefined`
+ */
+export function clearanceWorkHint(
+  mandate: HarvestMandate,
+  range: Partial<HarvestClearanceRange> | undefined,
+): string | undefined {
+  const low = range?.harvestClearanceMinPercent;
+  const high = range?.harvestClearanceMaxPercent;
+  if (low === undefined || high === undefined) {
+    return undefined;
+  }
+  const harvests = (mandate.positions ?? []).filter(
+    (position) =>
+      position.insuredSum === 'harvestValue' &&
+      position.harvest !== null &&
+      position.harvest !== undefined,
+  );
+  if (harvests.length === 0) {
+    return undefined;
+  }
+  let cents = 0n;
+  for (const position of harvests) {
+    if (position.harvest?.cropType === 'CLEARANCE_WORK') {
+      cents += toHundredths(position.value);
+    }
+  }
+  return clearanceShareHint(mandate.content.insuredSums.harvestValue, fromCents(cents), low, high);
+}

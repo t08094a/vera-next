@@ -205,9 +205,9 @@ class AdminOrganisationController {
   @PutMapping(path = "/sum-limits", consumes = MediaType.APPLICATION_JSON_VALUE)
   Map<String, Object> changeSumLimits(
       @RequestBody SumLimitsInput input, HttpServletRequest request) {
-    String percent = ClearanceLimitValidation.forChange(input);
+    ClearanceLimitValidation.SumLimits limits = ClearanceLimitValidation.forChange(input);
     long version = Objects.requireNonNull(input.version());
-    return OrganisationViews.adminSumLimits(service.changeSumLimits(percent, version, request));
+    return OrganisationViews.adminSumLimits(service.changeSumLimits(limits, version, request));
   }
 
   /**

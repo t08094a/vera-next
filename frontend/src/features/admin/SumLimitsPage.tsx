@@ -2,7 +2,8 @@
  * Page "Prüfgrenzen" of the administration (013 US3, FR-010, FR-011; contracts/ui.md).
  *
  * Shows the fixed limits of the single values and lets administrators change the highest share
- * of the clearance and salvage costs. Saving needs a renewed login; the server keeps a version and
+ * of the clearance and salvage costs and the usual range of the clearance work in sum 1 (014
+ * FR-012). Saving needs a renewed login; the server keeps a version and
  * the history on the page "Organisation".
  */
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
@@ -17,18 +18,86 @@ import { adminProblemText, needsRenewal } from './problems';
 
 /** Messages of this page that replace the general ones. */
 const OVERRIDES: Readonly<Record<string, string>> = {
-  VALIDATION_FAILED: 'Bitte den Höchstanteil prüfen.',
+  VALIDATION_FAILED: 'Bitte die Prüfgrenzen prüfen.',
   STALE_VERSION:
-    'Der Höchstanteil wurde inzwischen geändert. Der aktuelle Stand wurde geladen; bitte die Änderung erneut eintragen.',
+    'Die Prüfgrenzen wurden inzwischen geändert. Der aktuelle Stand wurde geladen; bitte die Änderung erneut eintragen.',
 };
 
-/** Messages of the field errors of the share. */
-const FIELD_MESSAGES: Readonly<Record<string, string>> = {
-  REQUIRED: 'Bitte einen Prozentwert eingeben.',
-  INVALID_FORMAT:
-    'Bitte eine Zahl mit höchstens einer Nachkommastelle eingeben, zum Beispiel 15 oder 12,5.',
-  OUT_OF_RANGE: 'Der Höchstanteil muss zwischen 1 und 50 % liegen.',
+/** The three values of the page. */
+type LimitField =
+  'clearanceMaxPercent' | 'harvestClearanceMinPercent' | 'harvestClearanceMaxPercent';
+
+/** Values as typed, in German format. */
+type LimitValues = Readonly<Record<LimitField, string>>;
+
+/** Messages of the field errors, by field and code. */
+const FIELD_MESSAGES: Readonly<Record<LimitField, Readonly<Record<string, string>>>> = {
+  clearanceMaxPercent: {
+    REQUIRED: 'Bitte einen Prozentwert eingeben.',
+    INVALID_FORMAT:
+      'Bitte eine Zahl mit höchstens einer Nachkommastelle eingeben, zum Beispiel 15 oder 12,5.',
+    OUT_OF_RANGE: 'Der Höchstanteil muss zwischen 1 und 50 % liegen.',
+  },
+  harvestClearanceMinPercent: {
+    REQUIRED: 'Bitte einen Prozentwert eingeben.',
+    INVALID_FORMAT:
+      'Bitte eine Zahl mit höchstens einer Nachkommastelle eingeben, zum Beispiel 7,5.',
+    OUT_OF_RANGE: 'Die Untergrenze muss zwischen 0 und 100 % und unter der Obergrenze liegen.',
+  },
+  harvestClearanceMaxPercent: {
+    REQUIRED: 'Bitte einen Prozentwert eingeben.',
+    INVALID_FORMAT:
+      'Bitte eine Zahl mit höchstens einer Nachkommastelle eingeben, zum Beispiel 30.',
+    OUT_OF_RANGE: 'Die Obergrenze muss zwischen 0 und 100 % liegen.',
+  },
 };
+
+/** Labels and hints of the fields. */
+const FIELDS: readonly {
+  readonly field: LimitField;
+  readonly label: string;
+  readonly hint: string;
+}[] = [
+  {
+    field: 'clearanceMaxPercent',
+    label: 'Höchstanteil Aufräumungs- und Rettungskosten (%)',
+    hint: '1 bis 50, eine Nachkommastelle',
+  },
+  {
+    field: 'harvestClearanceMinPercent',
+    label: 'Aufräumarbeiten im Erntewert: Untergrenze (%)',
+    hint: '0 bis 100, eine Nachkommastelle; Vorgabe 7,5',
+  },
+  {
+    field: 'harvestClearanceMaxPercent',
+    label: 'Aufräumarbeiten im Erntewert: Obergrenze (%)',
+    hint: '0 bis 100, eine Nachkommastelle; Vorgabe 30',
+  },
+];
+
+/**
+ * The values of the server in German format.
+ *
+ * @param limits the stored limits
+ * @returns the values
+ */
+function typed(limits: AdminSumLimits): LimitValues {
+  return {
+    clearanceMaxPercent: limits.clearanceMaxPercent.replace('.', ','),
+    harvestClearanceMinPercent: limits.harvestClearanceMinPercent.replace('.', ','),
+    harvestClearanceMaxPercent: limits.harvestClearanceMaxPercent.replace('.', ','),
+  };
+}
+
+/**
+ * A typed value in API format.
+ *
+ * @param value the typed value
+ * @returns the value with a dot
+ */
+function apiPercent(value: string): string {
+  return value.trim().replace(',', '.');
+}
 
 /**
  * The page of the check limits.
@@ -40,8 +109,8 @@ export function SumLimitsPage(): React.JSX.Element {
   const id = useId();
   const [renewal, setRenewal] = useState<RenewalProgress>('none');
   const [loaded, setLoaded] = useState<AdminSumLimits | undefined>(undefined);
-  const [percent, setPercent] = useState('');
-  const [fieldError, setFieldError] = useState<string | undefined>(undefined);
+  const [values, setValues] = useState<LimitValues | undefined>(undefined);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<LimitField, string>>>({});
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [reloads, setReloads] = useState(0);
@@ -54,7 +123,7 @@ export function SumLimitsPage(): React.JSX.Element {
       (limits) => {
         if (active) {
           setLoaded(limits);
-          setPercent(limits.clearanceMaxPercent.replace('.', ','));
+          setValues(typed(limits));
         }
       },
       (error: unknown) => {
@@ -82,8 +151,15 @@ export function SumLimitsPage(): React.JSX.Element {
       void refresh();
     }
     if (error instanceof ApiProblem) {
-      const problem = error.fieldErrors.find((e) => e.field === 'clearanceMaxPercent');
-      setFieldError(problem === undefined ? undefined : FIELD_MESSAGES[problem.code]);
+      const found: Partial<Record<LimitField, string>> = {};
+      for (const { field } of FIELDS) {
+        const problem = error.fieldErrors.find((e) => e.field === field);
+        const text = problem === undefined ? undefined : FIELD_MESSAGES[field][problem.code];
+        if (text !== undefined) {
+          found[field] = text;
+        }
+      }
+      setFieldErrors(found);
       if (error.code === 'STALE_VERSION') {
         setReloads((count) => count + 1);
       }
@@ -98,21 +174,23 @@ export function SumLimitsPage(): React.JSX.Element {
    */
   async function save(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (loaded === undefined) {
+    if (loaded === undefined || values === undefined) {
       return;
     }
     setMessage(undefined);
-    setFieldError(undefined);
+    setFieldErrors({});
     setSaving(true);
     try {
       const saved = await changeSumLimits({
         version: loaded.version,
-        clearanceMaxPercent: percent.trim().replace(',', '.'),
+        clearanceMaxPercent: apiPercent(values.clearanceMaxPercent),
+        harvestClearanceMinPercent: apiPercent(values.harvestClearanceMinPercent),
+        harvestClearanceMaxPercent: apiPercent(values.harvestClearanceMaxPercent),
       });
       setLoaded(saved);
-      setPercent(saved.clearanceMaxPercent.replace('.', ','));
+      setValues(typed(saved));
       setMessage(
-        'Der Höchstanteil wurde gespeichert. Er gilt ab sofort für alle Mandate beim Anlegen und Bearbeiten.',
+        'Die Prüfgrenzen wurden gespeichert. Sie gelten ab sofort für alle Mandate beim Anlegen und Bearbeiten.',
       );
     } catch (error: unknown) {
       failed(error);
@@ -121,9 +199,6 @@ export function SumLimitsPage(): React.JSX.Element {
     }
   }
 
-  const described = [`${id}-hint`, fieldError === undefined ? undefined : `${id}-error`]
-    .filter((part) => part !== undefined)
-    .join(' ');
   return (
     <section>
       <AdminNav />
@@ -137,6 +212,10 @@ export function SumLimitsPage(): React.JSX.Element {
         Die Aufräumungs- und Rettungskosten sind gedeckelt: Liegt eine Eingabe über dem Höchstanteil
         der Gesamtsumme, setzt VERA den Höchstbetrag ein. Den Höchstanteil legen Sie hier fest.
       </p>
+      <p>
+        Bei den Erntewerten weist VERA darauf hin, wenn die Aufräumarbeiten außerhalb der üblichen
+        Spanne der Summe 1 liegen. Die Spanne legen Sie hier fest.
+      </p>
       {loaded?.lastChangedAt !== undefined && (
         <p>
           Zuletzt geändert am {formatDateTime(loaded.lastChangedAt)} von {loaded.lastChangedBy}.
@@ -145,13 +224,15 @@ export function SumLimitsPage(): React.JSX.Element {
         </p>
       )}
       {loaded !== undefined && loaded.lastChangedAt === undefined && (
-        <p className="hint">Es gilt die Vorgabe von 15 %. Sie wurde noch nicht geändert.</p>
+        <p className="hint">
+          Es gelten die Vorgaben von 15 % und 7,5 bis 30 %. Sie wurden noch nicht geändert.
+        </p>
       )}
       {message !== undefined && <p role="status">{message}</p>}
       <Renewal
         renewal={renewal}
         until={until}
-        purpose="Vor dem Speichern des Höchstanteils bitte erneut mit Passwort und Passkey anmelden."
+        purpose="Vor dem Speichern der Prüfgrenzen bitte erneut mit Passwort und Passkey anmelden."
         onPassword={() => {
           setRenewal('password');
         }}
@@ -160,34 +241,46 @@ export function SumLimitsPage(): React.JSX.Element {
           await refresh();
         }}
       />
-      {loaded !== undefined && (
+      {loaded !== undefined && values !== undefined && (
         <form method="post" autoComplete="off" onSubmit={(event) => void save(event)}>
-          <div className="field">
-            <label htmlFor={id}>Höchstanteil Aufräumungs- und Rettungskosten (%) *</label>
-            <input
-              id={id}
-              name="clearanceMaxPercent"
-              inputMode="decimal"
-              autoComplete="off"
-              aria-required
-              aria-invalid={fieldError !== undefined}
-              aria-describedby={described}
-              value={percent}
-              onChange={(event) => {
-                setPercent(event.target.value);
-              }}
-            />
-            <p id={`${id}-hint`} className="hint">
-              1 bis 50, eine Nachkommastelle
-            </p>
-            {fieldError !== undefined && (
-              <p id={`${id}-error`} className="field-error">
-                {fieldError}
-              </p>
-            )}
-          </div>
+          {FIELDS.map(({ field, label, hint }) => {
+            const fieldId = `${id}-${field}`;
+            const error = fieldErrors[field];
+            const described = [
+              `${fieldId}-hint`,
+              error === undefined ? undefined : `${fieldId}-error`,
+            ]
+              .filter((part) => part !== undefined)
+              .join(' ');
+            return (
+              <div className="field" key={field}>
+                <label htmlFor={fieldId}>{label} *</label>
+                <input
+                  id={fieldId}
+                  name={field}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-required
+                  aria-invalid={error !== undefined}
+                  aria-describedby={described}
+                  value={values[field]}
+                  onChange={(event) => {
+                    setValues({ ...values, [field]: event.target.value });
+                  }}
+                />
+                <p id={`${fieldId}-hint`} className="hint">
+                  {hint}
+                </p>
+                {error !== undefined && (
+                  <p id={`${fieldId}-error`} className="field-error">
+                    {error}
+                  </p>
+                )}
+              </div>
+            );
+          })}
           <button type="submit" disabled={!renewed || saving}>
-            Höchstanteil speichern
+            Prüfgrenzen speichern
           </button>
         </form>
       )}

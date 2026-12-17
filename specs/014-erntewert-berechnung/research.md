@@ -98,7 +98,8 @@ Version 1.17.0). Verlauf als eigenes Feld `HARVEST_CLEARANCE_RANGE` (Wert „7,5
 (FR-007) entsteht nur im Frontend wie die Hinweise aus 013 (`sumLimits.ts`): Anteil =
 Aufräumarbeiten ÷ Summe 1, Vergleich in Zehntelprozent über Kreuzmultiplikation, Grenzen
 einschließlich. Summe 1 = 0 €: kein Hinweis; Summe 1 > 0 € ohne Aufräumarbeiten: Hinweis
-„unter 7,5 %“ (Edge Case).
+„unter 7,5 %“ (Edge Case). Der Hinweis erscheint nur, wenn Summe 1 aus Erntewert-Positionen besteht; eine von Hand
+eingetragene Summe 1 sagt nichts über die Aufräumarbeiten (bei der Umsetzung ergänzt).
 
 **Verworfen**: eigenes Dokument (zweite Version, zweiter Verlauf für dieselbe Seite); Prüfung
 am Server (die Spezifikation verlangt nur einen Hinweis).
