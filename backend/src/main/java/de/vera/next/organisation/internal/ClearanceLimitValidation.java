@@ -6,11 +6,13 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Checks the highest share of the clearance costs entered by an administrator (013 FR-010; research
- * R10): plain decimal from 1 to 50 with at most one decimal after a dot. Invalid input is refused
- * with one code per field, never corrected.
+ * Checks the check limits entered by an administrator: the highest share of the clearance costs
+ * (013 FR-010; research R10), plain decimal from 1 to 50 with at most one decimal after a dot, and
+ * the usual range of the clearance work in sum 1 (014 FR-012, research R5), 0 to 100 with the lower
+ * bound below the upper one. Invalid input is refused with one code per field, never corrected.
  */
 public final class ClearanceLimitValidation {
 
@@ -26,17 +28,41 @@ public final class ClearanceLimitValidation {
   /** Digits without leading zero with an optional single decimal after a dot. */
   private static final Pattern PERCENT = Pattern.compile("(?:0|[1-9][0-9]?)(?:\\.[0-9])?");
 
+  /** Usual lower bound of the clearance work in sum 1 until an administrator changes it (014). */
+  public static final String DEFAULT_HARVEST_MIN_PERCENT = "7.5";
+
+  /** Usual upper bound of the clearance work in sum 1 until an administrator changes it (014). */
+  public static final String DEFAULT_HARVEST_MAX_PERCENT = "30";
+
+  /** Largest bound of the range. */
+  private static final BigDecimal HUNDRED = new BigDecimal(100);
+
+  /** Bounds of the range: up to three digits with an optional single decimal (014 research R5). */
+  private static final Pattern HARVEST_PERCENT = Pattern.compile("[0-9]{1,3}(?:\\.[0-9])?");
+
   /** Utility class. */
   private ClearanceLimitValidation() {}
+
+  /**
+   * The checked check limits.
+   *
+   * @param clearanceMaxPercent the highest share of the clearance costs without trailing zeros
+   * @param harvestClearanceMinPercent lower bound of the clearance work in sum 1
+   * @param harvestClearanceMaxPercent upper bound of the clearance work in sum 1
+   */
+  public record SumLimits(
+      String clearanceMaxPercent,
+      String harvestClearanceMinPercent,
+      String harvestClearanceMaxPercent) {}
 
   /**
    * Checks the input of a change.
    *
    * @param input the input
-   * @return the share without trailing zeros, for example {@code 15} for {@code 15.0}
+   * @return the values without trailing zeros, for example {@code 15} for {@code 15.0}
    * @throws ValidationFailedException with one code per invalid field
    */
-  public static String forChange(SumLimitsInput input) {
+  public static SumLimits forChange(SumLimitsInput input) {
     List<FieldError> errors = new ArrayList<>();
     Long version = input.version();
     if (version == null) {
@@ -44,23 +70,64 @@ public final class ClearanceLimitValidation {
     } else if (version < 0) {
       errors.add(new FieldError("version", "OUT_OF_RANGE"));
     }
-    String percent = input.clearanceMaxPercent();
-    String normalised = null;
-    if (percent == null || percent.isEmpty()) {
-      errors.add(new FieldError("clearanceMaxPercent", "REQUIRED"));
-    } else if (!PERCENT.matcher(percent).matches()) {
-      errors.add(new FieldError("clearanceMaxPercent", "INVALID_FORMAT"));
-    } else {
-      BigDecimal value = new BigDecimal(percent);
-      if (value.compareTo(MIN) < 0 || value.compareTo(MAX) > 0) {
-        errors.add(new FieldError("clearanceMaxPercent", "OUT_OF_RANGE"));
-      } else {
-        normalised = value.stripTrailingZeros().toPlainString();
-      }
+    String percent =
+        percent("clearanceMaxPercent", input.clearanceMaxPercent(), PERCENT, MIN, MAX, errors);
+    String low =
+        percent(
+            "harvestClearanceMinPercent",
+            input.harvestClearanceMinPercent(),
+            HARVEST_PERCENT,
+            BigDecimal.ZERO,
+            HUNDRED,
+            errors);
+    String high =
+        percent(
+            "harvestClearanceMaxPercent",
+            input.harvestClearanceMaxPercent(),
+            HARVEST_PERCENT,
+            BigDecimal.ZERO,
+            HUNDRED,
+            errors);
+    if (low != null && high != null && new BigDecimal(low).compareTo(new BigDecimal(high)) >= 0) {
+      errors.add(new FieldError("harvestClearanceMinPercent", "OUT_OF_RANGE"));
     }
-    if (!errors.isEmpty() || normalised == null) {
+    if (!errors.isEmpty() || percent == null || low == null || high == null) {
       throw new ValidationFailedException(errors);
     }
-    return normalised;
+    return new SumLimits(percent, low, high);
+  }
+
+  /**
+   * Checks one share.
+   *
+   * @param field the field name
+   * @param value the entered text
+   * @param format the allowed format
+   * @param min the smallest value
+   * @param max the largest value
+   * @param errors collected errors
+   * @return the value without trailing zeros, or {@code null} if invalid
+   */
+  private static @Nullable String percent(
+      String field,
+      @Nullable String value,
+      Pattern format,
+      BigDecimal min,
+      BigDecimal max,
+      List<FieldError> errors) {
+    if (value == null || value.isEmpty()) {
+      errors.add(new FieldError(field, "REQUIRED"));
+      return null;
+    }
+    if (!format.matcher(value).matches()) {
+      errors.add(new FieldError(field, "INVALID_FORMAT"));
+      return null;
+    }
+    BigDecimal number = new BigDecimal(value);
+    if (number.compareTo(min) < 0 || number.compareTo(max) > 0) {
+      errors.add(new FieldError(field, "OUT_OF_RANGE"));
+      return null;
+    }
+    return number.stripTrailingZeros().toPlainString();
   }
 }

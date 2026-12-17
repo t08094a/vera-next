@@ -3,11 +3,18 @@ package de.vera.next.organisation.internal;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Input of an administrator for the highest share of the clearance costs (013 contracts/api.md:
- * SumLimitsChange). Unknown fields are refused by the JSON reader; the values are checked by {@link
+ * Input of an administrator for the check limits (013 contracts/api.md: SumLimitsChange; 014
+ * research R5): the highest share of the clearance costs and the usual range of the clearance work
+ * in sum 1. Unknown fields are refused by the JSON reader; the values are checked by {@link
  * ClearanceLimitValidation} before any business logic runs.
  *
  * @param version the version the change is based on; 0 while the default applies
  * @param clearanceMaxPercent the share in percent as decimal text
+ * @param harvestClearanceMinPercent lower bound of the clearance work in sum 1, in percent
+ * @param harvestClearanceMaxPercent upper bound of the clearance work in sum 1, in percent
  */
-public record SumLimitsInput(@Nullable Long version, @Nullable String clearanceMaxPercent) {}
+public record SumLimitsInput(
+    @Nullable Long version,
+    @Nullable String clearanceMaxPercent,
+    @Nullable String harvestClearanceMinPercent,
+    @Nullable String harvestClearanceMaxPercent) {}

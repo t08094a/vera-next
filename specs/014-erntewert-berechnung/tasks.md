@@ -57,11 +57,11 @@ Frontend `frontend/src/`, E2E `frontend/e2e/`.
 
 **Independent Test**: Summe 1 = 100.000 €, Aufräumarbeiten 5.000 / 10.000 / 35.000 €; Spanne auf 10–25 % setzen.
 
-- [ ] T018 [P] [US2] Test-Erweiterung `backend/src/test/java/de/vera/next/organisation/SumLimitsIT.java` und `ClearanceLimitValidationTest.java`: Vorgaben 7,5/30 ohne gespeicherte Felder, Speichern mit Verlauf `HARVEST_CLEARANCE_RANGE`, Format und Bereich (data-model.md `sum_limits.harvestClearanceMinPercent`, `sum_limits.harvestClearanceMaxPercent`), Untergrenze ≥ Obergrenze → `OUT_OF_RANGE`
-- [ ] T019 [US2] Spanne in `organisation/internal/` (`StoredSumLimits`, `SumLimitsInput`, Validierung, `OrganisationService.changeSumLimits`, Views; data-model.md `sum_limits.harvestClearanceMinPercent`, `sum_limits.harvestClearanceMaxPercent`) und Verlaufslabel in `frontend/src/features/admin/OrganisationPage.tsx` (research R5)
-- [ ] T020 [US2] Spanne auf `frontend/src/features/admin/SumLimitsPage.tsx` (+ Test), ein Knopf „Prüfgrenzen speichern“ (contracts/ui.md)
-- [ ] T021 [P] [US2] Test `frontend/src/features/mandates/MandateDetailPage.test.tsx`: „darunter“-Zeilen und Hinweis bei Summe 1 mit eingestellter Spanne (FR-007, FR-008)
-- [ ] T022 [US2] Hinweis und „darunter“ in `MandateDetailPage.tsx`, `PositionsSection.tsx`, `sumLimits.ts`/`sumLimitsApi.ts` (Spanne lesen)
+- [X] T018 [P] [US2] Test-Erweiterung `backend/src/test/java/de/vera/next/organisation/SumLimitsIT.java` und `organisation/internal/ClearanceLimitValidationTest.java`: Vorgaben 7,5/30 ohne gespeicherte Felder, Speichern mit Verlauf `HARVEST_CLEARANCE_RANGE`, Format und Bereich (data-model.md `sum_limits.harvestClearanceMinPercent`, `sum_limits.harvestClearanceMaxPercent`), Untergrenze ≥ Obergrenze → `OUT_OF_RANGE`
+- [X] T019 [US2] Spanne in `organisation/internal/` (`StoredSumLimits`, `SumLimitsInput`, Validierung, `OrganisationService.changeSumLimits`, Views; data-model.md `sum_limits.harvestClearanceMinPercent`, `sum_limits.harvestClearanceMaxPercent`) und Verlaufslabel in `frontend/src/features/admin/OrganisationPage.tsx` (research R5)
+- [X] T020 [US2] Spanne auf `frontend/src/features/admin/SumLimitsPage.tsx` (+ Test), ein Knopf „Prüfgrenzen speichern“ (contracts/ui.md)
+- [X] T021 [P] [US2] Test `frontend/src/features/mandates/MandateDetailPage.test.tsx`: „darunter“-Zeilen und Hinweis bei Summe 1 mit eingestellter Spanne (FR-007, FR-008)
+- [X] T022 [US2] Hinweis und „darunter“ in `MandateDetailPage.tsx`, `PositionsSection.tsx`, `sumLimits.ts`/`sumLimitsApi.ts` (Spanne lesen)
 
 ## Phase 5: User Story 3 – Referenzwerte (P2)
 

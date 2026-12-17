@@ -395,4 +395,121 @@ describe('MandateDetailPage', () => {
       expect(document.querySelector('.limit-hint')).toBeNull();
     });
   });
+
+  describe('Erntewerte (014 FR-007, FR-008)', () => {
+    /**
+     * A harvest value position.
+     *
+     * @param id the ID
+     * @param cropType the crop type
+     * @param value the value
+     * @returns the position
+     */
+    function harvestPosition(id: string, cropType: string, value: string): unknown {
+      return {
+        id: id.repeat(22),
+        kind: 'HARVEST',
+        insuredSum: 'harvestValue',
+        title: cropType,
+        amount: value,
+        quantity: '1',
+        value,
+        sortOrder: null,
+        description: null,
+        internalNote: null,
+        publicNote: null,
+        hasPhoto: false,
+        vehicle: null,
+        machine: null,
+        measure: null,
+        harvest: {
+          cropType,
+          area: null,
+          yieldPerHectare: null,
+          yieldUnit: null,
+          quantity: null,
+          price: null,
+          unroundedAmount: null,
+        },
+      };
+    }
+
+    /**
+     * A mandate with sum 1 = 100,000 € made of Vorräte and Aufräumarbeiten.
+     *
+     * @param clearance the clearance work
+     * @returns the answer
+     */
+    function withHarvest(clearance: string): StubAnswer {
+      const answer = mandate({ status: 'ACTIVE' });
+      const body = answer.body as {
+        content: { insuredSums: Record<string, string> };
+        positions: unknown[];
+      };
+      body.content.insuredSums.harvestValue = '100000.00';
+      body.positions = [
+        harvestPosition('a', 'OLD_HARVEST_STOCKS', (100000 - Number(clearance)).toFixed(2)),
+        harvestPosition('b', 'CLEARANCE_WORK', clearance),
+      ];
+      return answer;
+    }
+
+    /**
+     * The answer of the check limits.
+     *
+     * @param low the lower bound
+     * @param high the upper bound
+     * @returns the answer
+     */
+    function limits(low: string, high: string): StubAnswer {
+      return {
+        status: 200,
+        body: {
+          clearanceMaxPercent: '15',
+          harvestClearanceMinPercent: low,
+          harvestClearanceMaxPercent: high,
+        },
+      };
+    }
+
+    it('weist bei 5 % auf die Spanne hin und zeigt die darunter-Zeilen', async () => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: withHarvest('5000.00'),
+        'GET /api/organisation/sum-limits': limits('7.5', '30'),
+      });
+
+      renderView();
+
+      expect(
+        await screen.findByText(
+          /Aufräumarbeiten in der Regel zwischen 7,5 % und 30 %; aktuell 5,0 % der Erntewerte\./,
+        ),
+      ).toBeVisible();
+      expect(screen.getByText('darunter Vorräte aus alter Ernte: 95.000,00 €')).toBeVisible();
+      expect(screen.getByText('darunter Aufräumarbeiten: 5.000,00 €')).toBeVisible();
+    });
+
+    it('nimmt die eingestellte Spanne', async () => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: withHarvest('35000.00'),
+        'GET /api/organisation/sum-limits': limits('10', '25'),
+      });
+
+      renderView();
+
+      expect(await screen.findByText(/zwischen 10 % und 25 %; aktuell 35,0 %/)).toBeVisible();
+    });
+
+    it('gibt bei 10 % keinen Hinweis', async () => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: withHarvest('10000.00'),
+        'GET /api/organisation/sum-limits': limits('7.5', '30'),
+      });
+
+      renderView();
+
+      expect(await screen.findByText('darunter Aufräumarbeiten: 10.000,00 €')).toBeVisible();
+      expect(screen.queryByText(/Aufräumarbeiten in der Regel/)).toBeNull();
+    });
+  });
 });

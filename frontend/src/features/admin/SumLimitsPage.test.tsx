@@ -28,7 +28,12 @@ function server(
     },
     'GET /api/admin/organisation/sum-limits': {
       status: 200,
-      body: { clearanceMaxPercent: '15', version: 0 },
+      body: {
+        clearanceMaxPercent: '15',
+        harvestClearanceMinPercent: '7.5',
+        harvestClearanceMaxPercent: '30',
+        version: 0,
+      },
     },
   };
 }
@@ -52,7 +57,9 @@ describe('SumLimitsPage', () => {
 
     await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
 
-    expect(await screen.findByText(/Es gilt die Vorgabe von 15 %/)).toBeVisible();
+    expect(
+      await screen.findByText(/Es gelten die Vorgaben von 15 % und 7,5 bis 30 %/),
+    ).toBeVisible();
     expect(share()).toHaveValue('15');
     expect(screen.getByText(/höchstens 20 % der Gesamtsumme/)).toBeVisible();
     expect(screen.getByText(/Feuerwehrkosten mindestens 5.000 €/)).toBeVisible();
@@ -64,7 +71,7 @@ describe('SumLimitsPage', () => {
     await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
 
     expect(await screen.findByRole('heading', { name: 'Erneut anmelden' })).toBeVisible();
-    expect(await screen.findByRole('button', { name: 'Höchstanteil speichern' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Prüfgrenzen speichern' })).toBeDisabled();
   });
 
   it('speichert mit Komma und Version', async () => {
@@ -73,6 +80,8 @@ describe('SumLimitsPage', () => {
       status: 200,
       body: {
         clearanceMaxPercent: '12.5',
+        harvestClearanceMinPercent: '10',
+        harvestClearanceMaxPercent: '25',
         version: 1,
         lastChangedAt: '2030-01-02T10:00:00Z',
         lastChangedBy: 'admin.a',
@@ -81,16 +90,23 @@ describe('SumLimitsPage', () => {
     const requests = stubServer(answers);
 
     await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
-    await screen.findByText(/Es gilt die Vorgabe/);
+    await screen.findByText(/Es gelten die Vorgaben/);
     await userEvent.clear(share());
     await userEvent.type(share(), '12,5');
-    await userEvent.click(screen.getByRole('button', { name: 'Höchstanteil speichern' }));
+    expect(screen.getByLabelText(/^Aufräumarbeiten im Erntewert: Untergrenze/)).toHaveValue('7,5');
+    expect(screen.getByLabelText(/^Aufräumarbeiten im Erntewert: Obergrenze/)).toHaveValue('30');
+    await userEvent.click(screen.getByRole('button', { name: 'Prüfgrenzen speichern' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Der Höchstanteil wurde gespeichert.',
+      'Die Prüfgrenzen wurden gespeichert.',
     );
     const saved = requests.find((r) => r.call === 'PUT /api/admin/organisation/sum-limits');
-    expect(saved?.body).toEqual({ version: 0, clearanceMaxPercent: '12.5' });
+    expect(saved?.body).toEqual({
+      version: 0,
+      clearanceMaxPercent: '12.5',
+      harvestClearanceMinPercent: '7.5',
+      harvestClearanceMaxPercent: '30',
+    });
     expect(share()).toHaveValue('12,5');
     expect(screen.getByText(/Zuletzt geändert am .* von admin.a/)).toBeVisible();
   });
@@ -108,10 +124,10 @@ describe('SumLimitsPage', () => {
     stubServer(answers);
 
     await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
-    await screen.findByText(/Es gilt die Vorgabe/);
+    await screen.findByText(/Es gelten die Vorgaben/);
     await userEvent.clear(share());
     await userEvent.type(share(), '51');
-    await userEvent.click(screen.getByRole('button', { name: 'Höchstanteil speichern' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Prüfgrenzen speichern' }));
 
     expect(
       await screen.findByText('Der Höchstanteil muss zwischen 1 und 50 % liegen.'),
@@ -128,8 +144,8 @@ describe('SumLimitsPage', () => {
     const requests = stubServer(answers);
 
     await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
-    await screen.findByText(/Es gilt die Vorgabe/);
-    await userEvent.click(screen.getByRole('button', { name: 'Höchstanteil speichern' }));
+    await screen.findByText(/Es gelten die Vorgaben/);
+    await userEvent.click(screen.getByRole('button', { name: 'Prüfgrenzen speichern' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/inzwischen geändert/);
     expect(
