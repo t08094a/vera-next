@@ -41,7 +41,8 @@ async function openForm(page: Page): Promise<void> {
 }
 
 /**
- * Fills every required field validly; sums 1 to 9 Euro.
+ * Fills every required field validly; sums 9 down to 1 Euro, so the clearance and salvage
+ * costs (1 Euro) stay below their highest share (feature 013).
  *
  * @param page the page with the form
  */
@@ -55,7 +56,7 @@ async function fillRequired(page: Page): Promise<void> {
   await field(page, 'IBAN').fill('DE89 3704 0044 0532 0130 00');
   await field(page, 'Gültig ab').fill('2026-01-01');
   for (const [index, label] of SUMS.entries()) {
-    await field(page, label).fill(`${String(index + 1)},00`);
+    await field(page, label).fill(`${String(SUMS.length - index)},00`);
   }
 }
 

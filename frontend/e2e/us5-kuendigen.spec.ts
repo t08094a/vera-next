@@ -142,7 +142,7 @@ test('5, 6, 7, 10 und 11: Ausschluss mit Nachfrage, sofort archiviert, nicht meh
   await page.getByRole('button', { name: 'Weiter' }).click();
   await page.getByRole('button', { name: 'Endgültig ausschließen' }).click();
   await expect(page.getByText(`ausgeschlossen zum 15.05.${String(YEAR)}`)).toBeVisible();
-  await expect(page.getByRole('note')).toContainText(/archiviert/);
+  await expect(page.getByText(/Dieses Mandat ist archiviert/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Bearbeiten' })).toHaveCount(0);
 
   await page.goto('/mandate');
