@@ -273,5 +273,18 @@ public enum SecurityEventType {
   CONTRIBUTION_FILE_CREATED,
 
   /** A preview or file was refused; the reason as constant (009 FR-021). */
-  CONTRIBUTION_REJECTED
+  CONTRIBUTION_REJECTED,
+
+  /**
+   * VERA adopted new reference values (014 FR-013, FR-017): actor {@code SYSTEM}, the source as
+   * kind ({@code YIELDS} or {@code PRICES}), the number of values and, for a price issue, the
+   * SHA-256 of the PDF; never values.
+   */
+  REFERENCE_VALUES_ADOPTED,
+
+  /**
+   * Fetched reference values were refused (014 FR-016, FR-018): actor {@code SYSTEM}, the source as
+   * kind and the reason as constant; the values in use stay.
+   */
+  REFERENCE_VALUES_REJECTED
 }

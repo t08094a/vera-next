@@ -325,7 +325,9 @@ class SecurityEventLogIT {
             "CREDITOR_CHANGE_CONFIRMED",
             "CONTRIBUTION_PREVIEWED",
             "CONTRIBUTION_FILE_CREATED",
-            "CONTRIBUTION_REJECTED");
+            "CONTRIBUTION_REJECTED",
+            "REFERENCE_VALUES_ADOPTED",
+            "REFERENCE_VALUES_REJECTED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");
