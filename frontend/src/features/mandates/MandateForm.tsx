@@ -29,6 +29,15 @@ import { lookupBank } from '../../shared/banking/bankDirectoryApi';
 import { useBankDirectory } from '../../shared/banking/useBankDirectory';
 import { convertSums, type PositionAmount, type VatRate } from './vatConversion';
 import { getVatRates } from './vatRatesApi';
+import { getSumLimits } from './sumLimitsApi';
+import {
+  cappedHint,
+  clearanceCap,
+  precautionarySuggestion,
+  sumLimitHints,
+  type ApiSums,
+  type PrecautionarySuggestion,
+} from './sumLimits';
 import { VatConversionPreview } from './VatConversionPreview';
 import { VatExplanation } from './VatExplanation';
 import {
@@ -194,12 +203,17 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const [vatRates, setVatRates] = useState<readonly VatRate[] | undefined>(undefined);
   const [vatRatesFailed, setVatRatesFailed] = useState(false);
   const [vatRate, setVatRate] = useState<string | undefined>(undefined);
+  const [maxPercent, setMaxPercent] = useState<string | undefined>(undefined);
+  const [limitsFailed, setLimitsFailed] = useState(false);
+  const [cappedAt, setCappedAt] = useState<string | undefined>(undefined);
+  const [suggestion, setSuggestion] = useState<PrecautionarySuggestion | undefined>(undefined);
   const storedVat = props.initial?.vatDeductible;
   const optierend = values.vatDeductible === 'true';
   const computed = props.stored?.computedSums ?? NO_COMPUTED_SUMS;
   const positions = props.stored?.positions ?? NO_POSITIONS;
   const conversionOffered = props.stored !== undefined && storedVat !== 'true' && optierend;
   const optionRevoked = props.stored !== undefined && storedVat === 'true' && !optierend;
+  const limitHints = sumLimitHints(readableSums(values.sums), maxPercent, 'form');
   const conversionRows =
     conversionOffered && vatRate !== undefined
       ? convertSums(sumsBeforeConversion ?? values.sums, vatRate, positions)
@@ -228,6 +242,71 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       active = false;
     };
   }, [conversionOffered, vatRates]);
+
+  useEffect(() => {
+    // The highest share of the clearance costs is loaded once; on opening, a value above the
+    // highest amount is lowered at once (013 FR-005, edge cases; research R7, R9).
+    let active = true;
+    getSumLimits().then(
+      (loaded) => {
+        if (active) {
+          setMaxPercent(loaded.clearanceMaxPercent);
+          setValues((current) => capped(current, loaded.clearanceMaxPercent));
+        }
+      },
+      (error: unknown) => {
+        if (active && !(error instanceof SessionEndedError)) {
+          setLimitsFailed(true);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /**
+   * Sets the clearance costs to the highest amount if they are above it (013 FR-005) and
+   * remembers that, for the hint.
+   *
+   * @param current the form values
+   * @param percent the highest share
+   * @returns the values, with the highest amount if it was exceeded
+   */
+  function capped(current: MandateFormValues, percent: string | undefined): MandateFormValues {
+    if (percent === undefined) {
+      return current;
+    }
+    const sums = readableSums(current.sums);
+    const cap = clearanceCap(sums, percent);
+    const clearance = sums.clearanceAndSalvageCosts;
+    if (cap === undefined || clearance === undefined || !isAbove(clearance, cap)) {
+      return current;
+    }
+    setCappedAt(cap);
+    return {
+      ...current,
+      sums: { ...current.sums, clearanceAndSalvageCosts: formatAmount(cap) },
+    };
+  }
+
+  /** Lowers the clearance costs to the highest amount after a sum field was left (research R7). */
+  function applyCap(): void {
+    setValues((current) => capped(current, maxPercent));
+  }
+
+  /** Shows the suggestion for the precaution (013 FR-009). */
+  function suggestPrecaution(): void {
+    setSuggestion(precautionarySuggestion(readableSums(values.sums)));
+  }
+
+  /** Puts the suggested precaution into its field; saved only with the form (013 FR-009). */
+  function takeSuggestion(): void {
+    if (suggestion !== undefined) {
+      setSum('precautionaryCover', formatAmount(suggestion.precaution));
+      setSuggestion(undefined);
+    }
+  }
 
   /**
    * Puts the converted amounts into the sum fields (008 FR-007); unreadable ones stay. The base
@@ -322,7 +401,11 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       ibanInput.current?.focus();
       return;
     }
-    const conversion = toInput(values);
+    const checked = capped(values, maxPercent);
+    if (checked !== values) {
+      setValues(checked);
+    }
+    const conversion = toInput(checked);
     if (!conversion.ok) {
       setLocalErrors(conversion.errors);
       return;
@@ -427,6 +510,56 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           />
         )}
       </Field>
+    );
+  }
+
+  /**
+   * Hints of the check limits below a sum field (013 FR-002 to FR-006, contracts/ui.md).
+   *
+   * @param field the sum
+   * @returns the hint, or undefined
+   */
+  function limitNote(field: SumField): ReactNode {
+    let text: string | undefined;
+    if (
+      field === 'clearanceAndSalvageCosts' &&
+      cappedAt !== undefined &&
+      maxPercent !== undefined
+    ) {
+      text = cappedHint(cappedAt, maxPercent);
+    } else if (field === 'clearanceAndSalvageCosts' && limitsFailed) {
+      text = 'Höchstanteil der Aufräumungskosten nicht geladen; der Server prüft beim Speichern.';
+    }
+    const hint = text ?? limitHints[field];
+    return hint === undefined ? undefined : (
+      <p className="hint limit-hint" role="note">
+        {hint}
+      </p>
+    );
+  }
+
+  /**
+   * The button for the suggestion of the precaution and the suggestion (013 FR-009).
+   *
+   * @returns the block
+   */
+  function precautionBlock(): React.JSX.Element {
+    const possible = precautionarySuggestion(readableSums(values.sums)) !== undefined;
+    return (
+      <div className="precaution-suggestion">
+        <button type="button" onClick={suggestPrecaution} disabled={!possible}>
+          Vorsorge vorschlagen
+        </button>
+        {suggestion !== undefined && (
+          <p role="status">
+            Vorschlag: {formatAmount(suggestion.precaution)} € (Gesamtsumme{' '}
+            {formatAmount(suggestion.total)} €){' '}
+            <button type="button" onClick={takeSuggestion}>
+              Übernehmen
+            </button>
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -627,6 +760,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
                     : undefined
               }
               error={errorOf(errors, `insuredSums.${field}`)}
+              after={limitNote(field)}
             >
               {(id, describedBy) => (
                 <input
@@ -640,11 +774,17 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
                   readOnly={computed.has(field)}
                   value={values.sums[field]}
                   onChange={(event) => {
+                    if (field === 'clearanceAndSalvageCosts') {
+                      setCappedAt(undefined);
+                    }
+                    setSuggestion(undefined);
                     setSum(field, event.target.value);
                   }}
+                  onBlur={applyCap}
                 />
               )}
             </Field>
+            {field === 'precautionaryCover' && precautionBlock()}
           </Fragment>
         ))}
       </fieldset>
@@ -739,4 +879,40 @@ function typedAmount(text: string): string | null | undefined {
  */
 function subtotalText(subtotal: string | undefined): string {
   return subtotal === undefined ? '(noch nicht berechenbar)' : `${formatAmount(subtotal)} €`;
+}
+
+/**
+ * Reads the typed sums for the check limits (013).
+ *
+ * @param sums the texts of the sum fields
+ * @returns the sums in API format; empty or unreadable ones are undefined
+ */
+function readableSums(sums: Readonly<Record<SumField, string>>): ApiSums {
+  const result: Partial<Record<SumField, string | undefined>> = {};
+  for (const field of SUM_FIELDS) {
+    result[field] = typedAmount(sums[field]) ?? undefined;
+  }
+  return result as ApiSums;
+}
+
+/**
+ * Compares two amounts of the API exactly.
+ *
+ * @param amount the amount
+ * @param limit the limit
+ * @returns whether the amount is above the limit
+ */
+function isAbove(amount: string, limit: string): boolean {
+  return apiCents(amount) > apiCents(limit);
+}
+
+/**
+ * Reads an amount of the API in cents.
+ *
+ * @param amount the amount, for example `"1.5"`
+ * @returns the cents
+ */
+function apiCents(amount: string): bigint {
+  const [euros = '0', fraction = ''] = amount.split('.');
+  return BigInt(euros) * 100n + BigInt(fraction.padEnd(2, '0'));
 }

@@ -3,6 +3,7 @@ package de.vera.next.organisation.internal.web;
 import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
+import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
 import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.VatRate;
 import de.vera.next.organisation.internal.VatRateKind;
@@ -122,6 +123,34 @@ final class OrganisationViews {
   static Map<String, Object> adminVatRates(StoredVatRates stored) {
     Map<String, Object> view = new LinkedHashMap<>();
     view.put("kinds", stored.kinds().stream().map(OrganisationViews::kind).toList());
+    view.put("version", stored.version());
+    if (stored.lastChangedAt() != null) {
+      view.put("lastChangedAt", stored.lastChangedAt().toInstant().toString());
+      view.put("lastChangedBy", stored.lastChangedByName());
+    }
+    return view;
+  }
+
+  /**
+   * Builds the answer with the highest share of the clearance costs (SumLimits).
+   *
+   * @param stored the setting
+   * @return the answer
+   */
+  static Map<String, Object> sumLimits(StoredSumLimits stored) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("clearanceMaxPercent", stored.clearanceMaxPercent());
+    return view;
+  }
+
+  /**
+   * Builds the answer for administrators with version and last change (AdminSumLimits).
+   *
+   * @param stored the setting
+   * @return the answer
+   */
+  static Map<String, Object> adminSumLimits(StoredSumLimits stored) {
+    Map<String, Object> view = sumLimits(stored);
     view.put("version", stored.version());
     if (stored.lastChangedAt() != null) {
       view.put("lastChangedAt", stored.lastChangedAt().toInstant().toString());

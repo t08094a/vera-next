@@ -11,6 +11,7 @@ import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.internal.validation.MandateInputValidator;
 import de.vera.next.mandate.internal.validation.ValidatedMandate;
 import de.vera.next.mandate.internal.web.MandateInput;
+import de.vera.next.organisation.ClearanceCostLimit;
 import de.vera.next.organisation.TodayVatRates;
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.CorrelationIds;
@@ -94,6 +95,7 @@ public class MandateService {
   private final TransactionTemplate transactions;
   private final MandatePhotoStore photos;
   private final TodayVatRates vatRates;
+  private final ClearanceCostLimit clearanceLimit;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
@@ -111,6 +113,7 @@ public class MandateService {
    * @param transactionManager the MongoDB transaction manager
    * @param photos the photos of the positions, removed with the mandate (spec 010 FR-031)
    * @param vatRates the VAT rates of today, for converting positions (spec 010 FR-030)
+   * @param clearanceLimit the highest share of the clearance costs (spec 013 FR-012)
    * @param clock time source
    */
   @SuppressWarnings("TooManyParameters") // each dependency is one concern of the operation
@@ -126,6 +129,7 @@ public class MandateService {
       PlatformTransactionManager transactionManager,
       MandatePhotoStore photos,
       TodayVatRates vatRates,
+      ClearanceCostLimit clearanceLimit,
       Clock clock) {
     this.trustedPersons = trustedPersons;
     this.validator = validator;
@@ -138,6 +142,7 @@ public class MandateService {
     this.transactions = new TransactionTemplate(transactionManager);
     this.photos = photos;
     this.vatRates = vatRates;
+    this.clearanceLimit = clearanceLimit;
     this.clock = clock;
   }
 
@@ -161,6 +166,7 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     ValidatedMandate checked = validator.validate(input, now);
+    ClearanceCap.require(checked.content().insuredSums(), clearanceLimit.clearanceMaxPercent());
     if (mandates.createdAndDeleted(owner, creationRequestId)) {
       throw new StateConflictException("ALREADY_CREATED");
     }
@@ -321,6 +327,7 @@ public class MandateService {
       positions = converted(before.content(), checked.content(), positions, positionsVatRate);
     }
     requireSumsOfPositions(checked.content().insuredSums(), positions);
+    ClearanceCap.require(checked.content().insuredSums(), clearanceLimit.clearanceMaxPercent());
     return storeContent(
         owner,
         current,

@@ -35,6 +35,7 @@ class FrontendRoutes {
     "/verwaltung/konten",
     "/verwaltung/aufbewahrung",
     "/verwaltung/steuersaetze",
+    "/verwaltung/pruefgrenzen",
     "/verwaltung/beitragseinzug",
     "/export",
     "/beitragseinzug",

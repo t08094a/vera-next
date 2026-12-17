@@ -15,6 +15,8 @@ import { BankInfo } from '../../shared/banking/BankInfo';
 import { SUM_FIELDS, type Mandate } from './mandateFormValues';
 import { DEAD_STOCK_FIELDS, DEAD_STOCK_GROUP, deadStockSubtotal, sumLabel } from './sumGroups';
 import { statusText } from './mandateStatus';
+import { getSumLimits } from './sumLimitsApi';
+import { sumLimitHints } from './sumLimits';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DeletionDialog } from './DeletionDialog';
 import { ExclusionDialog } from './ExclusionDialog';
@@ -74,6 +76,7 @@ export function MandateDetailPage(): React.JSX.Element {
   const [dialog, setDialog] = useState<Dialog>(undefined);
   const navigate = useNavigate();
   const [actionProblem, setActionProblem] = useState<string | undefined>(undefined);
+  const [maxPercent, setMaxPercent] = useState<string | undefined>(undefined);
   const shown = loaded?.id === id ? loaded : undefined;
   const mandate = shown?.mandate;
   const failure = shown?.failure;
@@ -101,6 +104,23 @@ export function MandateDetailPage(): React.JSX.Element {
       current = false;
     };
   }, [id]);
+
+  useEffect(() => {
+    // The highest share of the clearance costs for the hints (013 FR-007); without it the other
+    // hints still appear.
+    let current = true;
+    getSumLimits().then(
+      (limits) => {
+        if (current) {
+          setMaxPercent(limits.clearanceMaxPercent);
+        }
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
 
   if (failure !== undefined) {
     return (
@@ -149,6 +169,7 @@ export function MandateDetailPage(): React.JSX.Element {
 
   const archived = mandate.status === 'ARCHIVED';
   const computed = computedSums(mandate);
+  const limitHints = sumLimitHints(mandate.content.insuredSums, maxPercent);
   const vat =
     content.vatDeductible === null || content.vatDeductible === undefined
       ? 'keine Angabe'
@@ -367,6 +388,12 @@ export function MandateDetailPage(): React.JSX.Element {
             <Entry label={sumLabel(field)}>
               {formatAmount(content.insuredSums[field])}
               {computed.has(field) && <span className="hint"> (aus Positionen)</span>}
+              {limitHints[field] !== undefined && (
+                <span className="hint limit-hint" role="note">
+                  {' '}
+                  {limitHints[field]}
+                </span>
+              )}
             </Entry>
           </Fragment>
         ))}

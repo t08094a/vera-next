@@ -1011,6 +1011,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/sum-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Höchstanteil der Aufräumungs- und Rettungskosten (013 FR-005, FR-010)
+         * @description Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Ohne Einstellung gilt 15 %.
+         */
+        get: operations["getSumLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-directory": {
         parameters: {
             query?: never;
@@ -1133,6 +1153,29 @@ export interface paths {
          *     für immer); kinds[i].periods[j].validUntil INVALID_FORMAT, OUT_OF_RANGE, BEFORE_VALID_FROM.
          */
         put: operations["changeVatRates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/sum-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Höchstanteil der Aufräumungskosten mit Version und letzter Änderung (013 FR-010) */
+        get: operations["getAdminSumLimits"];
+        /**
+         * Höchstanteil der Aufräumungskosten ändern (erneute Anmeldung ≤ 5 min; 013 FR-010, FR-011)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld CLEARANCE_LIMIT, alter
+         *     und neuer Wert) und Sicherheitsereignis ORGANISATION_CHANGED mit kind CLEARANCE_LIMIT.
+         *     Fehlercodes: clearanceMaxPercent REQUIRED, INVALID_FORMAT, OUT_OF_RANGE (1 bis 50).
+         */
+        put: operations["changeSumLimits"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1465,6 +1508,24 @@ export interface components {
              */
             validUntil?: string;
         };
+        /** @description Prozentwert 1 bis 50 mit höchstens einer Nachkommastelle, ohne „.0“ (013) */
+        LimitPercent: string;
+        SumLimits: {
+            clearanceMaxPercent: components["schemas"]["LimitPercent"];
+        };
+        AdminSumLimits: {
+            clearanceMaxPercent: components["schemas"]["LimitPercent"];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        SumLimitsChange: {
+            clearanceMaxPercent: string;
+            /** Format: int64 */
+            version: number;
+        };
         /** @description Satz in Prozent, 0.1 bis 99.9, höchstens eine Nachkommastelle, z. B. "19" oder "5.5" */
         VatRatePercent: string;
         /** @description Zeitraum einer Satzart, erster und letzter Tag eingeschlossen */
@@ -1714,7 +1775,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -3855,7 +3916,19 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            422: components["responses"]["Invalid"];
+            /**
+             * @description Feldfehler; u. a. insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT, wenn die Aufräumungs-
+             *     und Rettungskosten über dem Höchstbetrag liegen (übrige Summen × p ÷ (100 − p), auf Cent
+             *     abgerundet, p = Höchstanteil aus /api/organisation/sum-limits; 013 FR-012)
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };
@@ -3921,7 +3994,18 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["Invalid"];
+            /**
+             * @description Feldfehler; u. a. insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT (013 FR-012), geprüft
+             *     mit den Summen nach einer etwaigen Umrechnung der Positionen
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };
@@ -4416,6 +4500,28 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getSumLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aktueller Höchstanteil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SumLimits"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getBankDirectory: {
         parameters: {
             query?: never;
@@ -4680,6 +4786,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminVatRates"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminSumLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und ohne lastChangedAt, solange die Vorgabe 15 % gilt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSumLimits"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeSumLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SumLimitsChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSumLimits"];
                 };
             };
             400: components["responses"]["BadRequest"];

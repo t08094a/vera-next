@@ -30,6 +30,6 @@ Summen 0 € sind.
 - Feld „Höchstanteil Aufräumungs- und Rettungskosten (%)“, Eingabe mit Komma oder Punkt,
   Hilfetext „1 bis 50, eine Nachkommastelle“; Knopf „Speichern“; letzte Änderung mit Name
   und Zeitpunkt.
-- Fehler: `FORMAT`/`RANGE` am Feld, `STALE_VERSION` „Inzwischen geändert, bitte neu laden“,
+- Fehler: `INVALID_FORMAT`/`OUT_OF_RANGE` am Feld, `STALE_VERSION` „Inzwischen geändert, bitte neu laden“,
   `REAUTHENTICATION_REQUIRED` wie auf der Seite „Umsatzsteuersätze“.
 - Seite „Organisation“ zeigt im Verlauf „Höchstanteil Aufräumungskosten: vorher 15 %, nachher 12 %“.
