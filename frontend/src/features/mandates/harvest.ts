@@ -267,9 +267,37 @@ function tenths(value: string): bigint {
  */
 function number(value: string): string {
   const cents = toHundredths(value);
-  const integer = (cents / HUNDRED).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const decimals = (cents % HUNDRED).toString().padStart(2, '0').replace(/0+$/, '');
+  const integer = groupThousands((cents / HUNDRED).toString());
+  const decimals = trimZeros((cents % HUNDRED).toString().padStart(2, '0'));
   return decimals === '' ? integer : `${integer},${decimals}`;
+}
+
+/**
+ * Separates thousands with dots, without a regular expression.
+ *
+ * @param digits the digits of a whole number
+ * @returns for example `"1.234"`
+ */
+function groupThousands(digits: string): string {
+  const groups: string[] = [];
+  for (let end = digits.length; end > 0; end -= 3) {
+    groups.unshift(digits.slice(Math.max(0, end - 3), end));
+  }
+  return groups.join('.');
+}
+
+/**
+ * Removes trailing zeros of decimals.
+ *
+ * @param decimals for example `"50"`
+ * @returns for example `"5"`
+ */
+function trimZeros(decimals: string): string {
+  let end = decimals.length;
+  while (end > 0 && decimals[end - 1] === '0') {
+    end -= 1;
+  }
+  return decimals.slice(0, end);
 }
 
 /**
