@@ -9,6 +9,16 @@
 **Input**: User description: "Erntewert-Berechnung aus Fläche, Ertrag und Preis (in 012
 ausgeklammert)"
 
+## Clarifications
+
+### Session 2026-12-17
+
+- Q: Soll Summe 1 nur noch berechnete Erntewert-Positionen annehmen? → A (Jochen): Ja,
+  „Allgemein“ ist unter Summe 1 nicht mehr wählbar. Der Anwender soll aber auch
+  Sonderkulturen erfassen können (neue Fruchtart „Sonderkultur“).
+- Q: Wie wird ein berechneter Erntewert bei „optierend“ netto umgerechnet? → A (Jochen): Preis
+  je Einheit netto, Betrag auf volle 50 € aufgerundet. Dieser Hinweis muss ersichtlich sein.
+
 ## Ausgangslage
 
 - Seit 010 bilden Positionen die Versicherungssumme; seit 012 heißt Summe 1 „Erntewerte“. Ein
@@ -60,6 +70,14 @@ und Betrag und Summe 1 prüfen.
    (auf Cent gerundet).
 5. **Given** eine berechnete Position, **When** eine Eingabe geändert wird, **Then** rechnet
    VERA Betrag und Summe 1 neu; der Betrag ist nicht von Hand änderbar.
+6. **Given** Fruchtart Sonderkultur „Hopfen“, 10 ha, 2.000 kg je ha, 6,50 € je kg, **Then**
+   ist der Betrag 130.000,00 €.
+7. **Given** eine neue Position unter „1. Erntewerte“, **Then** ist nur die Art „Erntewert“
+   wählbar.
+8. **Given** ein optierendes Mandat und 7 %, **When** die Position aus Szenario 4 (18,40 € je dt
+   brutto) umgerechnet wird, **Then** ist der Preis 17,20 € je dt, der ungerundete Wert
+   14.082,50 € und der Betrag 14.100,00 €, mit dem Hinweis „Preis ohne Umsatzsteuer, Betrag auf
+   volle 50 € aufgerundet“.
 
 ---
 
@@ -94,9 +112,10 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 - Mehrere Positionen derselben Fruchtart (z. B. zwei Getreideschläge) sind erlaubt.
 - Fläche, Ertrag, Menge oder Preis 0: Betrag 0 €.
 - Ergebnis über 999.999.999,99 €: abgewiesen wie jeder zu große Betrag (010).
-- Umrechnung auf optierend (008, 010 FR-030): [NEEDS CLARIFICATION: Wird bei berechneten
-  Erntewerten der Preis je dt/m³ netto umgerechnet (Betrag folgt, auf Cent), oder wie bei anderen
-  Positionen der Betrag auf volle 50 € aufgerundet?]
+- Umrechnung auf optierend (008, 010 FR-030): siehe FR-010 und FR-011.
+- Bestehende Positionen „Allgemein“ oder „Maschine“ unter Summe 1 (vor 014 angelegt) bleiben
+  sichtbar und lassen sich ändern, einer anderen Summe zuordnen oder löschen; neue lassen sich
+  dort nicht anlegen.
 - Export (005): Erntewert-Positionen erscheinen mit Fruchtart und Eingaben.
 
 ## Requirements *(mandatory)*
@@ -104,15 +123,18 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 ### Functional Requirements
 
 - **FR-001**: Es MUSS die Positionsart „Erntewert“ geben; sie gehört immer zu Summe 1
-  (Erntewerte). [NEEDS CLARIFICATION: Soll Summe 1 nur noch Erntewert-Positionen annehmen,
-  oder bleiben dort auch Positionen „Allgemein“ mit Betrag von Hand möglich?]
+  (Erntewerte). Summe 1 MUSS nur Erntewert-Positionen annehmen; „Allgemein“ und „Maschine“ sind
+  dort nicht wählbar, und der Server weist neue Positionen anderer Art unter Summe 1 ab.
 - **FR-002**: Eine Erntewert-Position MUSS eine Fruchtart haben: Getreide, Stroh, Futter,
-  Futterzukauf, Silomais, Hackfrüchte, Vorräte aus alter Ernte, Aufräumarbeiten.
+  Futterzukauf, Silomais, Hackfrüchte, Sonderkultur, Vorräte aus alter Ernte, Aufräumarbeiten.
 - **FR-003**: Je Fruchtart MÜSSEN diese Angaben Pflicht sein und so gerechnet werden:
   - Getreide, Stroh, Futter, Hackfrüchte: Fläche in ha, Ertrag in dt je ha, Preis in € je dt;
     Betrag = Fläche × Ertrag × Preis.
   - Futterzukauf: Menge in dt, Preis in € je dt; Betrag = Menge × Preis.
   - Silomais: Menge in m³, Preis in € je m³; Betrag = Menge × Preis.
+  - Sonderkultur (z. B. Hopfen, Wein, Obst, Gemüse): Bezeichnung als Titel (Pflicht, keine
+    Vorgabe), Fläche in ha, Ertrag je ha in einer wählbaren Einheit (dt, kg, t, l, Stück),
+    Preis in € je dieser Einheit; Betrag = Fläche × Ertrag × Preis.
   - Vorräte aus alter Ernte, Aufräumarbeiten: nur Betrag.
 - **FR-004**: Fläche, Ertrag und Menge MÜSSEN größer oder gleich 0 sein, höchstens zwei
   Nachkommastellen; Preise höchstens zwei Nachkommastellen. Der berechnete Betrag MUSS auf Cent
@@ -129,11 +151,21 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 - **FR-009**: Die Eingaben (Fruchtart, Fläche, Ertrag, Menge, Preis) MÜSSEN wie andere
   Positionsangaben verschlüsselt gespeichert, im Änderungsprotokoll nachvollziehbar und im
   Export enthalten sein; sie sind aufbewahrungspflichtig wie Betrag und Titel (010).
+- **FR-010**: Bei optierenden Mandaten (008) MUSS der Preis je Einheit ohne Umsatzsteuer
+  erfasst bzw. umgerechnet werden (Preis ÷ (1 + Satz), kaufmännisch auf Cent); Fläche, Ertrag
+  und Menge bleiben. Der Betrag MUSS dann Fläche × Ertrag × Preis bzw. Menge × Preis sein,
+  aufgerundet auf volle 50 €. Erntewerte nur mit Betrag (Vorräte, Aufräumarbeiten) werden wie
+  andere Positionen umgerechnet (010 FR-030: netto, auf volle 50 € aufgerundet).
+- **FR-011**: Die Rundung auf volle 50 € MUSS ersichtlich sein: Bei jeder berechneten
+  Erntewert-Position eines optierenden Mandats zeigen Formular, Positionsliste und Vorschau der
+  Umrechnung den Hinweis „Preis ohne Umsatzsteuer, Betrag auf volle 50 € aufgerundet“ und den
+  ungerundeten Wert.
 
 ### Key Entities
 
-- **Erntewert-Angaben** einer Position: Fruchtart, Fläche (ha), Ertrag (dt je ha), Menge (dt
-  oder m³), Preis (€ je dt oder € je m³). Welche Angaben es gibt, hängt von der Fruchtart ab.
+- **Erntewert-Angaben** einer Position: Fruchtart, Fläche (ha), Ertrag (dt je ha, bei
+  Sonderkulturen je gewählter Einheit), Menge (dt oder m³), Preis (€ je Einheit). Welche
+  Angaben es gibt, hängt von der Fruchtart ab.
 
 ## Success Criteria *(mandatory)*
 
@@ -150,6 +182,10 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   Fruchtart sind dadurch möglich. „Hackfrüchte 2“ entfällt.
 - Text wie bei Futter und Hackfrüchte im Altsystem steht im Titel oder in der Beschreibung.
 - Keine Vorgabewerte für Erträge und Preise (wie im Altsystem).
+- Einheiten der Sonderkultur: dt, kg, t, l, Stück (Annahme; erweiterbar).
+- Die 50-€-Rundung gilt bei optierenden Mandaten auch für neu angelegte oder geänderte
+  Erntewert-Positionen, nicht nur bei der Umstellung; so bleibt die Regel für alle
+  Erntewerte eines Mandats gleich.
 - Die Gesamtsumme wird nicht auf volle 1.000 € gerundet (das macht nur der
   Vorsorge-Vorschlag aus 013).
 
