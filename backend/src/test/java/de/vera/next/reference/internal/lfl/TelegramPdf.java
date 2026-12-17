@@ -17,6 +17,7 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
  */
 public final class TelegramPdf {
 
+  /** Utility class. */
   private TelegramPdf() {}
 
   /**

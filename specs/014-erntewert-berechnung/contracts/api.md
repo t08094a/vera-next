@@ -13,7 +13,8 @@ Datenmodell und Regeln: [data-model.md](../data-model.md).
   fehlen oder `1` sein.
 - 422 zusätzlich: `KIND_NOT_ALLOWED` an `kind` (andere Art unter `harvestValue`) oder an
   `insuredSum` (`HARVEST` unter anderer Summe); `NOT_ALLOWED` an `harvest.<feld>` (Angabe passt
-  nicht zur Fruchtart); `TOO_LARGE` an `amount` (berechneter Betrag über 999.999.999,99 €).
+  nicht zur Fruchtart); `REQUIRED`, `FORMAT`, `RANGE` an `harvest.<feld>` wie bei den übrigen
+  Positionsfeldern; `TOO_LARGE` an `amount` (berechneter Betrag über 999.999.999,99 €).
 - Antwort: `amount` ist der gespeicherte (bei optierenden Mandaten auf 50 € aufgerundete)
   Betrag; `harvest.unroundedAmount` nur bei optierenden Mandaten.
 

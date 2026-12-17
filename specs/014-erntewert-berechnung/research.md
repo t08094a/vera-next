@@ -135,6 +135,12 @@ Quelle: [GENESIS-Webservices Einführung](https://genesis.destatis.de/datenbank/
   Anzeige „Quelle: Statistisches Bundesamt (Destatis), GENESIS-Online, Tabelle 41241-0001,
   Datenlizenz by-2-0“ (FR-014).
 
+**Stand der Umsetzung (2026-12-17)**: Laut Einführung liefert `ffcsv` englische Spaltennamen
+(`time`, `value`, `value_unit`, `value_variable_label`, `*_variable_attribute_label`), einen Wert
+je Zeile und je nach Größe eine ZIP-Datei; `GenesisYields` liest beides. Die echte Antwort ist
+noch nicht geprüft (es fehlt der Token in der Entwicklungsumgebung); bis dahin folgt die
+Fixture der Dokumentation (T035).
+
 **Verworfen**: Abruf über `GET` mit Zugangsdaten in der URL (von Destatis abgeschaltet, und
 Token im Log des Proxys); Landesdatenbank Bayern (Spezifikation nennt Deutschland).
 
@@ -185,6 +191,11 @@ Befund:
   Referenzpreis. Hinweis immer „netto (ohne Umsatzsteuer)“, da das Telegramm Nettopreise nennt.
 - Quelle in der Anzeige: „LfL-Preistelegramm 11/2026 (KW 47), Quelle: LfL Bayern; Datenbasis:
   BBV-Marktberichtstelle, AMI, LfL-IBA, LfL-IQE“.
+
+**Prüfung gegen die echte Quelle (2026-12-17, T035)**: `LfLOverviewPage` fand auf der
+Übersichtsseite die Ausgabe 11/2026 (`/mam/cms07/iba/dateien/lfl-preistelegramm_2026-11.pdf`),
+`PriceTelegram` las KW 48, Bearbeitungsstand 01.12.2026 und sechs Preise (B-Weizen 19,0,
+Braugerste 20,6, Futtergerste 17,3, Körnermais 24,3, Raps 50,9, Sojabohnen 51,6 €/dt).
 
 **Verworfen**: feste Dateinamen (wechseln); Auslesen über Seitenkoordinaten (bricht bei
 kleinen Layoutänderungen); KI-gestütztes Auslesen, BayMIS, AMI (Jochen 2026-12-17).

@@ -206,7 +206,11 @@ class HarvestValidationTest {
         .containsExactly(tuple("amount", "REQUIRED"));
   }
 
-  /** Zahlen: nur Punkt, höchstens zwei Nachkommastellen, nicht negativ (FR-004). */
+  /**
+   * Zahlen: nur Punkt, höchstens zwei Nachkommastellen, nicht negativ (FR-004).
+   *
+   * @param value the invalid area
+   */
   @ParameterizedTest
   @ValueSource(strings = {"-1", "1e3", "1,5", "1.234", "<b>1</b>", "100000000", "01"})
   @DisplayName("Ungültige Zahlen werden mit FORMAT abgelehnt")

@@ -44,8 +44,9 @@ Regeln der Position (`Position`):
 - `amount`: bei berechneten Fruchtarten vom Server (R2), sonst Eingabe wie `GENERAL`.
 - `title`: fehlt er, der Name der Fruchtart (R4); bei `SPECIAL_CROP` Pflicht.
 
-Fehlercodes (Feldpfade relativ zur Position): `REQUIRED`, `NOT_ALLOWED`, `INVALID_FORMAT`,
-`OUT_OF_RANGE`, `TOO_LARGE` (an `amount`), `KIND_NOT_ALLOWED` (an `kind` bzw. `insuredSum`).
+Fehlercodes (Feldpfade relativ zur Position, wie die übrigen Positionsfelder aus 010):
+`REQUIRED`, `NOT_ALLOWED`, `FORMAT`, `RANGE`, `TOO_LARGE` (an `amount`), `KIND_NOT_ALLOWED` (an
+`kind` bzw. `insuredSum`).
 
 ## sum_limits (Sammlung `organisation`, erweitert aus 013)
 
