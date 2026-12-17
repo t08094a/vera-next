@@ -229,6 +229,11 @@ Werte direkt). Sammlungen `reference_yields` (aktueller Stand je Fruchtart),
 Versuche, Gründe). Keine Personendaten, keine Verschlüsselung nötig; keine Löschfrist (Historie
 ist klein: zwölf Dokumente im Jahr).
 
+Abweichung von 007 FR-017 (FR-018 „wie 007“): kein eigener Hinweis mit Bestätigung je
+Administrator, sondern eine hervorgehobene Ablehnung auf der Seite „Prüfgrenzen“, bis eine
+spätere Ausgabe übernommen ist. Referenzwerte sind nur Orientierung und ändern keine Daten;
+ein Bestätigungsablauf wäre unverhältnismäßig (Konstitution VIII).
+
 **Verworfen**: Ablage im Modul `banking` (fachfremd) oder `organisation` (Einstellungen, keine
 externen Daten).
 

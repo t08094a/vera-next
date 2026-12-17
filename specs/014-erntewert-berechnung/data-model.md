@@ -17,6 +17,7 @@ und [011 data-model.md](../011-positionsarten-maschine-menge/data-model.md) · E
 | Menge (dt bzw. m³) | `harvest.quantity` |
 | Preis (€ je Einheit) | `harvest.price` |
 | ungerundeter Wert (nur Antwort) | `harvest.unroundedAmount` |
+| Aufräumarbeiten im Erntewert (nicht Summe 7 `clearanceAndSalvageCosts`) | `cropType: CLEARANCE_WORK` |
 | Spanne der Aufräumarbeiten | `sum_limits.harvestClearanceMinPercent`, `.harvestClearanceMaxPercent` |
 | Referenzertrag | `ReferenceYield` (Sammlung `reference_yields`) |
 | Ausgabe des Preistelegramms | `ReferencePriceIssue` (Sammlung `reference_price_issues`) |
