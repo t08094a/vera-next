@@ -20,6 +20,9 @@ ausgeklammert)"
   je Einheit netto, Betrag auf volle 50 € aufgerundet. Dieser Hinweis muss ersichtlich sein.
 - Q: Ist die Spanne 7,5 % bis 30 % für die Aufräumarbeiten fest? → A (Jochen): Nein, der
   Administrator soll sie einstellen können (FR-012).
+- Q: Wie kommen Referenzwerte für Erträge und Preise in den Erntewert? → A (Jochen): Automatisch
+  von Destatis (FR-013 bis FR-016). Destatis liefert amtliche Hektarerträge je Fruchtart, aber
+  keine Preise in € je dt; Referenzwerte gibt es deshalb nur für Erträge.
 
 ## Ausgangslage
 
@@ -168,6 +171,17 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   höchstens einer Nachkommastelle, Untergrenze kleiner als Obergrenze, Vorgabe 7,5 % und 30 %.
   Änderungen MÜSSEN wie der Höchstanteil aus 013 mit Administrator, Zeitpunkt, altem und neuem
   Wert nachvollziehbar sein; Vertrauenspersonen sehen die Spanne nur.
+- **FR-013**: VERA MUSS die amtlichen Hektarerträge (dt je ha, Deutschland, letztes vorliegendes
+  Erntejahr) der Fruchtarten Getreide, Stroh (soweit erhoben), Futter, Silomais und Hackfrüchte
+  selbst aus GENESIS-Online von Destatis laden, ohne Zutun eines Administrators.
+- **FR-014**: Das Formular MUSS bei Fläche und Ertrag einer Erntewert-Position den
+  Referenzertrag als Orientierung zeigen („Durchschnitt Deutschland 2026: 72,4 dt/ha, Quelle:
+  Statistisches Bundesamt (Destatis)“). Er wird nie selbst eingesetzt und nie gespeichert.
+- **FR-015**: Geladene Werte MÜSSEN vor der Übernahme plausibel sein (Zahl, Einheit dt/ha, Bereich
+  je Fruchtart, Erntejahr nicht in der Zukunft). Ist nichts ladbar oder unplausibel, gelten die
+  zuletzt übernommenen Werte weiter, mit ihrem Erntejahr; ohne Werte zeigt VERA keine.
+- **FR-016**: Die Seite „Prüfgrenzen“ MUSS Administratoren Stand, Erntejahr und letzten Ladeversuch
+  der Referenzwerte zeigen; ein abgelehnter Ladeversuch MUSS dort mit Grund erscheinen.
 
 ### Key Entities
 
@@ -190,7 +204,13 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 - Erntewerte sind Positionen (010) und keine festen Formularzeilen; mehrere Schläge einer
   Fruchtart sind dadurch möglich. „Hackfrüchte 2“ entfällt.
 - Text wie bei Futter und Hackfrüchte im Altsystem steht im Titel oder in der Beschreibung.
-- Keine Vorgabewerte für Erträge und Preise (wie im Altsystem).
+- Keine Vorgabewerte für Erträge und Preise (wie im Altsystem); Referenzerträge sind nur
+  Orientierung (FR-014).
+- Der Abruf bei GENESIS-Online braucht ein kostenloses Konto bzw. einen Token von Destatis; er wird
+  wie andere Geheimnisse als Umgebungsvariable gesetzt. Der Betrieb muss den Zugriff auf den Host
+  von GENESIS-Online erlauben (wie www.bundesbank.de für 007).
+- Abruf einmal täglich, wie die Bankleitzahlendatei (007); Erträge ändern sich jährlich.
+- Preise gibt Destatis nur als Index; Referenzpreise sind deshalb nicht Teil von 014.
 - Einheiten der Sonderkultur: dt, kg, t, l, Stück (Annahme; erweiterbar).
 - Die 50-€-Rundung gilt bei optierenden Mandaten auch für neu angelegte oder geänderte
   Erntewert-Positionen, nicht nur bei der Umstellung; so bleibt die Regel für alle
@@ -200,6 +220,6 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 
 ## Out of Scope
 
-- Vorgabewerte oder Preislisten für Erträge und Preise.
+- Vorgabewerte und Referenzpreise; Referenzerträge nur als Anzeige (FR-013 bis FR-016).
 - Räume und Ställe als Untergruppen (eigenes Feature).
 - Gesonderte Ausweisung von Mähdreschern und Schleppern über 50.000 € (2a).
