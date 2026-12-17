@@ -318,7 +318,9 @@ describe('MandateCreatePage', () => {
       fireEvent.blur(field('IBAN'));
 
       expect(screen.getByText(/Die Prüfziffer der IBAN stimmt nicht/)).toBeVisible();
-      expect(screen.queryByText(/meinten Sie|Vorschlag/i)).toBeNull();
+      expect(
+        screen.queryByText(/meinten Sie|Vorschlag/i, { ignore: 'button, script, style' }),
+      ).toBeNull();
       expect(field('IBAN')).toHaveValue('DE89 3704 0044 0532 0130 01');
     });
 
@@ -363,7 +365,10 @@ describe('MandateCreatePage', () => {
       fill('IBAN', 'DE89 3704 0044 0532 0130 00');
 
       expect(await screen.findByText(/Commerzbank Köln, Köln · COBADEFFXXX/)).toBeVisible();
-      expect(requests.map((r) => r.call)).toEqual(['GET /api/bank-directory']);
+      // The form also loads the highest share of the clearance costs (013).
+      expect(
+        requests.map((r) => r.call).filter((call) => call !== 'GET /api/organisation/sum-limits'),
+      ).toEqual(['GET /api/bank-directory']);
       expect(JSON.stringify(requests)).not.toContain('37040044');
     });
 
@@ -392,6 +397,141 @@ describe('MandateCreatePage', () => {
         expect(requests.filter((r) => r.call === 'POST /api/mandates')).toHaveLength(1);
       });
       expect(screen.queryByText(/Quelle: Deutsche Bundesbank/)).toBeNull();
+    });
+  });
+
+  describe('Prüfgrenzen (013)', () => {
+    const LIMITS: StubAnswer = { status: 200, body: { clearanceMaxPercent: '15' } };
+
+    /**
+     * Fills the sums with 850,000 € besides precaution, fire brigade and clearance costs.
+     *
+     * @param precaution Vorsorge
+     * @param fire Feuerwehrkosten
+     * @param clearance Aufräumungs- und Rettungskosten
+     */
+    function fillSums(precaution: string, fire: string, clearance: string): void {
+      fill('Erntewerte', '845.000');
+      fill('Vorsorgeversicherung', precaution);
+      fill('Feuerwehrkosten', fire);
+      fill('Aufräumungs- und Rettungskosten', clearance);
+    }
+
+    it('zeigt Hinweise sofort bei der Eingabe; Speichern bleibt möglich (US1)', async () => {
+      const requests = stubServer({
+        'GET /api/organisation/sum-limits': LIMITS,
+        'POST /api/mandates': CREATED,
+      });
+      renderPage();
+      fillRequired();
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
+      });
+
+      // 845,000 + 300,000 + 0 + 10,000 = 1,155,000: precaution 26.0 %, clearance 0.9 %
+      fillSums('300.000', '0', '10.000');
+
+      expect(screen.getByText(/Über 20 %: Die Vorsorge beträgt 26,0 %/)).toBeVisible();
+      expect(screen.getByText('In der Regel mindestens 5.000 €.')).toBeVisible();
+      expect(
+        screen.getByText(/zwischen 7,5 % und 15,0 % \(Höchstanteil\); aktuell 0,9 %/),
+      ).toBeVisible();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+      await waitFor(() => {
+        expect(lastCreation(requests)).toBeDefined();
+      });
+    });
+
+    it('setzt beim Verlassen des Feldes den Höchstbetrag mit Hinweis (US1 Szenario 4)', async () => {
+      const requests = stubServer({
+        'GET /api/organisation/sum-limits': LIMITS,
+        'POST /api/mandates': CREATED,
+      });
+      renderPage();
+      fillRequired();
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
+      });
+      fillSums('0', '5.000', '200.000');
+      expect(screen.getByText(/Über dem Höchstbetrag von 150.000,00 € \(15,0 %\)/)).toBeVisible();
+
+      fireEvent.blur(field('Aufräumungs- und Rettungskosten'));
+
+      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('150.000,00');
+      expect(
+        screen.getByText(
+          'Gedeckelt auf 15,0 % der Gesamtsumme: Höchstbetrag 150.000,00 € eingesetzt.',
+        ),
+      ).toBeVisible();
+
+      // Lower other sums: the highest amount follows when a field is left.
+      fill('Erntewerte', '595.000');
+      fireEvent.blur(field('Erntewerte'));
+      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('105.882,35');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+      await waitFor(() => {
+        expect(lastCreation(requests).content.insuredSums.clearanceAndSalvageCosts).toBe(
+          '105882.35',
+        );
+      });
+    });
+
+    it('deckelt vor dem Absenden, auch ohne Verlassen des Feldes', async () => {
+      const requests = stubServer({
+        'GET /api/organisation/sum-limits': LIMITS,
+        'POST /api/mandates': CREATED,
+      });
+      renderPage();
+      fillRequired();
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
+      });
+      fillSums('0', '5.000', '999.999');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+      await waitFor(() => {
+        expect(lastCreation(requests).content.insuredSums.clearanceAndSalvageCosts).toBe(
+          '150000.00',
+        );
+      });
+    });
+
+    it('nennt einen nicht geladenen Höchstanteil und deckelt nicht', async () => {
+      stubServer({ 'GET /api/organisation/sum-limits': { status: 500, body: { status: 500 } } });
+      renderPage();
+      fillRequired();
+
+      expect(
+        await screen.findByText(/Höchstanteil der Aufräumungskosten nicht geladen/),
+      ).toBeVisible();
+      fillSums('0', '5.000', '999.999');
+      fireEvent.blur(field('Aufräumungs- und Rettungskosten'));
+      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('999.999');
+    });
+
+    it('schlägt die Vorsorge vor und übernimmt sie nur ins Feld (US2)', async () => {
+      const requests = stubServer({ 'GET /api/organisation/sum-limits': LIMITS });
+      renderPage();
+      fillRequired();
+      const button = screen.getByRole('button', { name: 'Vorsorge vorschlagen' });
+      expect(button).toBeDisabled();
+
+      // others 850,100 €: total 1,001,000 €, precaution 150,900 €
+      fill('Erntewerte', '845.000');
+      fill('Feuerwehrkosten', '5.000');
+      fill('Aufräumungs- und Rettungskosten', '100');
+      await userEvent.click(screen.getByRole('button', { name: 'Vorsorge vorschlagen' }));
+
+      expect(
+        screen.getByText(/Vorschlag: 150.900,00 € \(Gesamtsumme 1.001.000,00 €\)/),
+      ).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+
+      expect(field('Vorsorgeversicherung')).toHaveValue('150.900,00');
+      expect(requests.map((r) => r.call)).not.toContain('POST /api/mandates');
     });
   });
 });

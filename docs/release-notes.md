@@ -3,6 +3,31 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 013 – Prüfgrenzen der Einzelwerte
+
+**Grundlage**: specs/013-pruefgrenzen-einzelwerte
+
+### Vor dem Einspielen
+
+- Keine Handlung nötig: keine neue Sammlung, keine neuen Rechte der Rolle `veraApp` (der
+  Höchstanteil liegt als Dokument `_id: "sum_limits"` in der Sammlung `organisation`).
+- OpenAPI 1.16.0: neue Endpunkte `GET /api/organisation/sum-limits` und
+  `GET/PUT /api/admin/organisation/sum-limits`; Anlegen und Ändern eines Mandats antworten mit
+  422 `ABOVE_LIMIT` an `insuredSums.clearanceAndSalvageCosts`, wenn die Aufräumungs- und
+  Rettungskosten über dem Höchstbetrag liegen.
+- Bestehende Mandate über dem Höchstbetrag (15 %) lassen sich erst wieder speichern, wenn der
+  Betrag gesenkt ist; das Formular setzt ihn beim Öffnen selbst und sagt es.
+
+### Sichtbare Änderungen
+
+- Formular und Detailseite weisen hin, wenn die Vorsorge über 20 %, die Feuerwehrkosten unter
+  5.000 € oder die Aufräumungs- und Rettungskosten unter 7,5 % der Gesamtsumme liegen.
+- Die Aufräumungs- und Rettungskosten sind gedeckelt (Vorgabe 15 % der Gesamtsumme); eine höhere
+  Eingabe ersetzt das Formular durch den Höchstbetrag.
+- Knopf „Vorsorge vorschlagen“: 15 % einer auf volle 1.000 € aufgerundeten Gesamtsumme.
+- Neue Verwaltungsseite „Prüfgrenzen“ (`/verwaltung/pruefgrenzen`) für den Höchstanteil (1 bis
+  50 %), mit Verlauf auf der Seite „Organisation“.
+
 ## Feature 012 – Gliederung der Versicherungspositionen in Gruppen
 
 **Grundlage**: specs/012-positionsgruppen

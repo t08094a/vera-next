@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.15.0
+  version: 1.16.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -975,7 +975,12 @@ paths:
         "409":
           description: "Codes: ALREADY_CREATED (mit mandateId), MANDATE_NUMBERS_EXHAUSTED"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
-        "422": { $ref: "#/components/responses/Invalid" }
+        "422":
+          description: |
+            Feldfehler; u. a. insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT, wenn die Aufräumungs-
+            und Rettungskosten über dem Höchstbetrag liegen (übrige Summen × p ÷ (100 − p), auf Cent
+            abgerundet, p = Höchstanteil aus /api/organisation/sum-limits; 013 FR-012)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/mandates/{mandateId}:
@@ -1027,7 +1032,11 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-        "422": { $ref: "#/components/responses/Invalid" }
+        "422":
+          description: |
+            Feldfehler; u. a. insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT (013 FR-012), geprüft
+            mit den Summen nach einer etwaigen Umrechnung der Positionen
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/mandates/{mandateId}/termination/preview:
@@ -1353,6 +1362,19 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/organisation/sum-limits:
+    get:
+      tags: [organisation]
+      operationId: getSumLimits
+      summary: Höchstanteil der Aufräumungs- und Rettungskosten (013 FR-005, FR-010)
+      description: Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Ohne Einstellung gilt 15 %.
+      responses:
+        "200":
+          description: Aktueller Höchstanteil
+          content: { application/json: { schema: { $ref: "#/components/schemas/SumLimits" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/bank-directory:
     get:
       tags: [banking]
@@ -1514,6 +1536,42 @@ paths:
         "200":
           description: Gespeichert
           content: { application/json: { schema: { $ref: "#/components/schemas/AdminVatRates" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/organisation/sum-limits:
+    get:
+      tags: [organisation]
+      operationId: getAdminSumLimits
+      summary: Höchstanteil der Aufräumungskosten mit Version und letzter Änderung (013 FR-010)
+      responses:
+        "200":
+          description: Version 0 und ohne lastChangedAt, solange die Vorgabe 15 % gilt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminSumLimits" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeSumLimits
+      summary: Höchstanteil der Aufräumungskosten ändern (erneute Anmeldung ≤ 5 min; 013 FR-010, FR-011)
+      description: |
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld CLEARANCE_LIMIT, alter
+        und neuer Wert) und Sicherheitsereignis ORGANISATION_CHANGED mit kind CLEARANCE_LIMIT.
+        Fehlercodes: clearanceMaxPercent REQUIRED, INVALID_FORMAT, OUT_OF_RANGE (1 bis 50).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SumLimitsChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminSumLimits" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
@@ -1974,6 +2032,32 @@ components:
         preselected: { type: boolean }
         validFrom: { type: string, format: date }
         validUntil: { type: string, format: date, description: fehlt bei offenem Ende }
+    LimitPercent:
+      description: Prozentwert 1 bis 50 mit höchstens einer Nachkommastelle, ohne „.0“ (013)
+      type: string
+      pattern: "^[0-9]{1,2}(\\.[0-9])?$"
+    SumLimits:
+      type: object
+      additionalProperties: false
+      required: [clearanceMaxPercent]
+      properties:
+        clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
+    AdminSumLimits:
+      type: object
+      additionalProperties: false
+      required: [clearanceMaxPercent, version]
+      properties:
+        clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    SumLimitsChange:
+      type: object
+      additionalProperties: false
+      required: [clearanceMaxPercent, version]
+      properties:
+        clearanceMaxPercent: { type: string, maxLength: 10 }
+        version: { type: integer, format: int64, minimum: 0 }
     VatRatePercent:
       type: string
       pattern: "^(0|[1-9][0-9]?)(\\.[0-9])?$"
@@ -2308,7 +2392,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:

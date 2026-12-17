@@ -74,9 +74,9 @@ class HttpSurfaceIT extends MandateIntegrationTest {
    */
   @Test
   @DisplayName(
-      "Seiten „Aufbewahrung“, „Export“, „Organisation“, „Umsatzsteuersätze“ und „Beitragseinzug“"
-          + " öffnen die Anwendung")
-  void servesPagesOfFeatures004To009() throws Exception {
+      "Seiten „Aufbewahrung“, „Export“, „Organisation“, „Umsatzsteuersätze“, „Beitragseinzug“"
+          + " und „Prüfgrenzen“ öffnen die Anwendung")
+  void servesPagesOfFeatures004To013() throws Exception {
     for (String path :
         List.of(
             "/verwaltung/aufbewahrung",
@@ -84,6 +84,7 @@ class HttpSurfaceIT extends MandateIntegrationTest {
             "/verwaltung/organisation",
             "/verwaltung/steuersaetze",
             "/verwaltung/beitragseinzug",
+            "/verwaltung/pruefgrenzen",
             "/beitragseinzug")) {
       MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
       assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);

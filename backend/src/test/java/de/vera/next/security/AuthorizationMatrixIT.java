@@ -494,6 +494,20 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
                   + "\"periods\":[{\"rate\":\"19\",\"validFrom\":\"2021-01-01\"}]}]}",
               ADMINS),
           new Operation(
+              "getSumLimits", HttpMethod.GET, "/api/organisation/sum-limits", null, TRUSTED),
+          new Operation(
+              "getAdminSumLimits",
+              HttpMethod.GET,
+              "/api/admin/organisation/sum-limits",
+              null,
+              ADMINS),
+          new Operation(
+              "changeSumLimits",
+              HttpMethod.PUT,
+              "/api/admin/organisation/sum-limits",
+              "{\"version\":0,\"clearanceMaxPercent\":\"12\"}",
+              ADMINS),
+          new Operation(
               "getAdminOrganisation", HttpMethod.GET, "/api/admin/organisation", null, ADMINS),
           new Operation(
               "createOrganisation",

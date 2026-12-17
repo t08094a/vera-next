@@ -54,6 +54,16 @@ class OrganisationController {
   }
 
   /**
+   * Returns the highest share of the clearance costs for the mandate form (013 FR-005).
+   *
+   * @return 200 with the share
+   */
+  @GetMapping("/api/organisation/sum-limits")
+  Map<String, Object> sumLimits() {
+    return OrganisationViews.sumLimits(store.sumLimits());
+  }
+
+  /**
    * Returns the public details.
    *
    * @return 200 with the details, 204 without organisation; always revalidated (FR-014)

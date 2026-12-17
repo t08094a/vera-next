@@ -212,7 +212,10 @@ describe('MandateDetailPage', () => {
 
     renderView();
 
-    expect(await screen.findByRole('note')).toHaveTextContent(/archiviert und kann nicht mehr/);
+    // Notes of the check limits (013) are notes too; the archived note is the first.
+    expect((await screen.findAllByRole('note'))[0]).toHaveTextContent(
+      /archiviert und kann nicht mehr/,
+    );
     expect(screen.getByText('archiviert')).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Bearbeiten' })).toBeNull();
   });
@@ -311,5 +314,85 @@ describe('MandateDetailPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Die Mandate sind wegen Wartungsarbeiten vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.',
     );
+  });
+
+  describe('Prüfgrenzen (013 FR-007)', () => {
+    /**
+     * A mandate with the given single values and 850,000 € in the other sums.
+     *
+     * @param status the status
+     * @param precaution Vorsorge
+     * @param fire Feuerwehrkosten
+     * @param clearance Aufräumungs- und Rettungskosten
+     * @returns the answer
+     */
+    function withSingleValues(
+      status: string,
+      precaution: string,
+      fire: string,
+      clearance: string,
+    ): StubAnswer {
+      const answer = mandate({ status });
+      const body = answer.body as { content: { insuredSums: Record<string, string> } };
+      body.content.insuredSums = {
+        harvestValue: '850000.00',
+        deadStock: '0.00',
+        deadStockCommercial: '0.00',
+        deadStockSingleItems: '0.00',
+        livestock: '0.00',
+        householdContents: '0.00',
+        precautionaryCover: precaution,
+        fireBrigadeCosts: fire,
+        clearanceAndSalvageCosts: clearance,
+      };
+      return answer;
+    }
+
+    it('zeigt die Hinweise bei den Einzelwerten', async () => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: withSingleValues('ACTIVE', '300000.00', '0.00', '10000.00'),
+        'GET /api/organisation/sum-limits': { status: 200, body: { clearanceMaxPercent: '15' } },
+      });
+
+      renderView();
+
+      expect(await screen.findByText(/Über 20 %: Die Vorsorge beträgt 25,9 %/)).toBeVisible();
+      expect(screen.getByText(/In der Regel mindestens 5.000 €/)).toBeVisible();
+      expect(
+        await screen.findByText(/zwischen 7,5 % und 15,0 % \(Höchstanteil\); aktuell 0,9 %/),
+      ).toBeVisible();
+    });
+
+    it('nennt Aufräumungskosten über dem Höchstbetrag, auch bei archivierten Mandaten', async () => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: withSingleValues('ARCHIVED', '0.00', '5000.00', '200000.00'),
+        'GET /api/organisation/sum-limits': { status: 200, body: { clearanceMaxPercent: '15' } },
+      });
+
+      renderView();
+
+      expect(
+        await screen.findByText(
+          /Über dem Höchstbetrag von 150.882,35 € \(15,0 %\); beim nächsten Bearbeiten/,
+        ),
+      ).toBeVisible();
+    });
+
+    it('zeigt keine Hinweise innerhalb der Grenzen', async () => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: withSingleValues(
+          'ACTIVE',
+          '150000.00',
+          '10000.00',
+          '90000.00',
+        ),
+        'GET /api/organisation/sum-limits': { status: 200, body: { clearanceMaxPercent: '15' } },
+      });
+
+      renderView();
+
+      expect(await screen.findByRole('heading', { name: 'Mandat 10042' })).toBeVisible();
+      expect(document.querySelector('.limit-hint')).toBeNull();
+    });
   });
 });

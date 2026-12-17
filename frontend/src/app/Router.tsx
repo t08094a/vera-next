@@ -12,6 +12,7 @@ import { AccountsPage } from '../features/admin/AccountsPage';
 import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { VatRatesPage } from '../features/admin/VatRatesPage';
+import { SumLimitsPage } from '../features/admin/SumLimitsPage';
 import { ExportPage } from '../features/export/ExportPage';
 import { ContributionPage } from '../features/contribution/ContributionPage';
 import { ContributionSettingsPage } from '../features/admin/ContributionSettingsPage';
@@ -213,6 +214,7 @@ const PAGES: readonly PageRoute[] = [
     title: 'Umsatzsteuersätze',
     page: VatRatesPage,
   },
+  { path: '/verwaltung/pruefgrenzen', ...ADMIN, title: 'Prüfgrenzen', page: SumLimitsPage },
   {
     path: '/verwaltung/beitragseinzug',
     ...ADMIN,
