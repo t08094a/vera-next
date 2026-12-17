@@ -81,8 +81,11 @@ zuordnen und Anzeige sowie Zwischensummen prüfen.
    Bezeichnung „Rinderstall Nord“ anlegt, **Then** erscheint er als Untergruppe von
    „2a. Totes Inventar“ mit Art und Bezeichnung.
 2. **Given** Ställe und Positionen ohne Stall unter 2a, **Then** zeigt VERA die Ställe mit
-   Zwischensumme und danach die übrigen Positionen; Summe 2a und die Zwischensumme der Gruppe 2
-   (012) bleiben unverändert.
+   Zwischensumme und danach die übrigen Positionen unter „ohne Gruppe“; Summe 2a und die
+   Zwischensumme der Gruppe 2 (012) bleiben unverändert.
+3. **Given** Summe 3 (Lebendes Inventar), **When** die Vertrauensperson eine Gruppe
+   „Milchvieh“ (Art „Gruppe“) anlegt und Positionen zuordnet, **Then** zeigt VERA sie wie einen
+   Raum mit Zwischensumme (Klärung: freie Gruppen unter jeder Summe).
 
 ---
 
@@ -122,8 +125,8 @@ bleiben und „ohne Raum“ stehen.
 - Ein Mandat wird „optierend“ (008/010): Die Umrechnung der Beträge ändert an den Gruppen
   nichts; Zwischensummen ergeben sich aus den umgerechneten Positionen. Häusliches Inventar wird
   ohnehin nie umgerechnet.
-- Bestehende Mandate: Alle vorhandenen Positionen stehen „ohne Raum“ bzw. „ohne Stall“; es ist
-  keine Umstellung nötig.
+- Bestehende Mandate: Alle vorhandenen Positionen stehen ohne Gruppe; es ist keine Umstellung
+  nötig.
 
 ## Requirements *(mandatory)*
 
