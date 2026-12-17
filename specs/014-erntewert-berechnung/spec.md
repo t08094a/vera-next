@@ -22,7 +22,12 @@ ausgeklammert)"
   Administrator soll sie einstellen können (FR-012).
 - Q: Wie kommen Referenzwerte für Erträge und Preise in den Erntewert? → A (Jochen): Automatisch
   von Destatis (FR-013 bis FR-016). Destatis liefert amtliche Hektarerträge je Fruchtart, aber
-  keine Preise in € je dt; Referenzwerte gibt es deshalb nur für Erträge.
+  keine Preise in € je dt.
+- Q: Gilt die 50-€-Rundung auch für neu angelegte Erntewerte eines optierenden Mandats? → A
+  (Jochen): Ja.
+- Q: Woher kommen Referenzpreise? → A (Jochen): Aus dem monatlichen LfL-Preistelegramm
+  (Bayerische Landesanstalt für Landwirtschaft), automatisch regelmäßig ausgewertet und
+  eingepflegt, mit Historie der Werte (FR-017 bis FR-020).
 
 ## Ausgangslage
 
@@ -160,7 +165,8 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 - **FR-010**: Bei optierenden Mandaten (008) MUSS der Preis je Einheit ohne Umsatzsteuer
   erfasst bzw. umgerechnet werden (Preis ÷ (1 + Satz), kaufmännisch auf Cent); Fläche, Ertrag
   und Menge bleiben. Der Betrag MUSS dann Fläche × Ertrag × Preis bzw. Menge × Preis sein,
-  aufgerundet auf volle 50 €. Erntewerte nur mit Betrag (Vorräte, Aufräumarbeiten) werden wie
+  aufgerundet auf volle 50 €; das gilt bei der Umstellung und für jede neu angelegte oder
+  geänderte Erntewert-Position eines optierenden Mandats. Erntewerte nur mit Betrag (Vorräte, Aufräumarbeiten) werden wie
   andere Positionen umgerechnet (010 FR-030: netto, auf volle 50 € aufgerundet).
 - **FR-011**: Die Rundung auf volle 50 € MUSS ersichtlich sein: Bei jeder berechneten
   Erntewert-Position eines optierenden Mandats zeigen Formular, Positionsliste und Vorschau der
@@ -182,6 +188,20 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   zuletzt übernommenen Werte weiter, mit ihrem Erntejahr; ohne Werte zeigt VERA keine.
 - **FR-016**: Die Seite „Prüfgrenzen“ MUSS Administratoren Stand, Erntejahr und letzten Ladeversuch
   der Referenzwerte zeigen; ein abgelehnter Ladeversuch MUSS dort mit Grund erscheinen.
+- **FR-017**: VERA MUSS regelmäßig (täglich prüfen, neue Ausgabe etwa monatlich) die neueste
+  Ausgabe des LfL-Preistelegramms selbst finden, laden und die Erzeugerpreise in € je dt der
+  Fruchtarten auslesen, die es dort gibt, ohne Zutun eines Administrators.
+- **FR-018**: Ausgelesene Preise MÜSSEN vor der Übernahme plausibel sein (Zahl, Einheit €/dt bzw.
+  €/t umgerechnet, Bereich je Fruchtart, Ausgabe nicht älter als die letzte übernommene, nicht in
+  der Zukunft). Ist die Ausgabe nicht lesbar, fehlt eine erwartete Zeile oder ist ein Wert
+  unplausibel, MUSS VERA die ganze Ausgabe ablehnen, die bisherigen Werte behalten und
+  Administratoren auf der Seite „Prüfgrenzen“ darauf hinweisen (wie 007 FR-017).
+- **FR-019**: Jede übernommene Ausgabe MUSS mit Datum, Quelle und Werten je Fruchtart in einer
+  Historie bleiben; Administratoren sehen die Historie auf der Seite „Prüfgrenzen“.
+- **FR-020**: Das Formular MUSS beim Preis einer Erntewert-Position den Referenzpreis als
+  Orientierung zeigen („LfL-Preistelegramm 11/2026: 21,40 €/dt, Quelle: LfL Bayern“), bei
+  optierenden Mandaten mit dem Hinweis, ob der Wert mit oder ohne Umsatzsteuer gilt. Er wird nie
+  selbst eingesetzt und nie gespeichert.
 
 ### Key Entities
 
@@ -210,16 +230,19 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   wie andere Geheimnisse als Umgebungsvariable gesetzt. Der Betrieb muss den Zugriff auf den Host
   von GENESIS-Online erlauben (wie www.bundesbank.de für 007).
 - Abruf einmal täglich, wie die Bankleitzahlendatei (007); Erträge ändern sich jährlich.
-- Preise gibt Destatis nur als Index; Referenzpreise sind deshalb nicht Teil von 014.
+- Preise gibt Destatis nur als Index; Referenzpreise kommen aus dem LfL-Preistelegramm (FR-017).
+  Das Preistelegramm gilt für Bayern; Adresse und Dateiname wechseln von Ausgabe zu Ausgabe,
+  deshalb sucht VERA die neueste Ausgabe auf der Übersichtsseite der LfL. Welche Zeile zu welcher
+  Fruchtart gehört, legt der Plan nach Auswertung einer aktuellen Ausgabe fest.
+- Der Betrieb muss den Zugriff auf www.lfl.bayern.de erlauben. Annahme: Übernahme und Anzeige
+  der Zahlen mit Quellenangabe ist zulässig; das prüft der Plan anhand der Nutzungsbedingungen
+  der LfL.
 - Einheiten der Sonderkultur: dt, kg, t, l, Stück (Annahme; erweiterbar).
-- Die 50-€-Rundung gilt bei optierenden Mandaten auch für neu angelegte oder geänderte
-  Erntewert-Positionen, nicht nur bei der Umstellung; so bleibt die Regel für alle
-  Erntewerte eines Mandats gleich.
 - Die Gesamtsumme wird nicht auf volle 1.000 € gerundet (das macht nur der
   Vorsorge-Vorschlag aus 013).
 
 ## Out of Scope
 
-- Vorgabewerte und Referenzpreise; Referenzerträge nur als Anzeige (FR-013 bis FR-016).
+- Vorgabewerte; Referenzerträge und -preise sind nur Anzeige (FR-013 bis FR-020).
 - Räume und Ställe als Untergruppen (eigenes Feature).
 - Gesonderte Ausweisung von Mähdreschern und Schleppern über 50.000 € (2a).
