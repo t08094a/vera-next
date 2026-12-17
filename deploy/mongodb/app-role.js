@@ -70,6 +70,11 @@ const collections = {
   // Feature 010 (research R2): photos of positions are replaced and removed with their position or
   // mandate; the mandate itself is never removed.
   mandate_photos: full,
+  // Feature 014 (research R10): reference values fetched by VERA itself; yields and states are
+  // replaced, price issues are kept as history; nothing is removed.
+  reference_yields: noRemove,
+  reference_price_issues: noRemove,
+  reference_status: noRemove,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

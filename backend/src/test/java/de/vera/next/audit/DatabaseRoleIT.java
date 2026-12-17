@@ -224,6 +224,25 @@ class DatabaseRoleIT {
     assertThat(photos.countDocuments(new Document("_id", "photo-1"))).isZero();
   }
 
+  /** 014: reference values are inserted and replaced, never removed (research R10). */
+  @Test
+  @DisplayName("014: Referenzwerte anlegen und ersetzen ja, entfernen nein")
+  void applicationOnReferenceValues() {
+    for (String name :
+        java.util.List.of("reference_yields", "reference_price_issues", "reference_status")) {
+      MongoCollection<Document> collection = database.getCollection(name);
+      collection.replaceOne(
+          new Document("_id", "GRAIN"),
+          new Document("_id", "GRAIN").append("value", 1),
+          new com.mongodb.client.model.ReplaceOptions().upsert(true));
+      collection.updateOne(
+          new Document("_id", "GRAIN"), new Document("$set", new Document("value", 2)));
+      assertThat(collection.find(new Document("_id", "GRAIN")).first().getInteger("value"))
+          .isEqualTo(2);
+      assertUnauthorized(() -> collection.deleteOne(new Document("_id", "GRAIN")));
+    }
+  }
+
   /** 009: settings are changed, never removed; history and runs are append-only (R6, R7). */
   @Test
   @DisplayName(

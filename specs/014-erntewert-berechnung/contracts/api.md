@@ -121,7 +121,7 @@ ReferenceSourceStatus:
   properties:
     source: { type: string, enum: [YIELDS, PRICES] }
     lastAttemptAt: { type: [string, "null"], format: date-time }
-    lastOutcome: { type: string, enum: [ADOPTED, UNCHANGED, REJECTED, UNREACHABLE, NOT_CONFIGURED] }
+    lastOutcome: { type: [string, "null"], enum: [ADOPTED, UNCHANGED, REJECTED, UNREACHABLE, NOT_CONFIGURED, null], description: "NOT_CONFIGURED, solange ausgeschaltet oder ohne Token; null vor dem ersten Versuch" }
     lastAdoptedAt: { type: [string, "null"], format: date-time }
     lastRejection:
       oneOf:

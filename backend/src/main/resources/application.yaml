@@ -40,6 +40,17 @@ vera:
     page-url: ${VERA_BANK_DIRECTORY_PAGE_URL:https://www.bundesbank.de/de/aufgaben/unbarer-zahlungsverkehr/serviceangebot/bankleitzahlen/download-bankleitzahlen-602592}
     # Shipped version (classpath, without .txt/.properties), used before the first download.
     bundled: banking/blz
+  reference:
+    # Reference values for harvest values (014 research R6 to R9), fetched by VERA on days 3 to 10
+    # of each month at 06:15. Both are off by default.
+    # Personal API token of GENESIS-Online (Destatis); a secret, never in the repository.
+    genesis-token: ${VERA_GENESIS_TOKEN:}
+    yields-download: ${VERA_REFERENCE_YIELDS_DOWNLOAD:false}
+    # Only after written consent of the LfL (risk R-21).
+    prices-download: ${VERA_REFERENCE_PRICES_DOWNLOAD:false}
+    # Overview page of the LfL-Preistelegramm; must start with https://www.lfl.bayern.de/.
+    page-url: ${VERA_REFERENCE_PAGE_URL:https://www.lfl.bayern.de/iba/agrarmarkt/356221/index.php}
+    genesis-url: https://genesis.destatis.de
 
 server:
   error:

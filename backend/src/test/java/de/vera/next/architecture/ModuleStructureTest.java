@@ -49,7 +49,8 @@ class ModuleStructureTest {
           Map.entry("retention", Set.of("shared", "audit", "identity", "mandate")),
           Map.entry("export", Set.of("shared", "audit", "identity", "mandate")),
           Map.entry("organisation", Set.of("shared", "audit", "identity")),
-          Map.entry("contribution", Set.of("shared", "audit", "identity", "mandate", "banking")));
+          Map.entry("contribution", Set.of("shared", "audit", "identity", "mandate", "banking")),
+          Map.entry("reference", Set.of("shared", "audit")));
 
   /**
    * Published interface of {@code mandate} for the retention run only (004 contracts/modules.md).
@@ -137,7 +138,9 @@ class ModuleStructureTest {
    * of the bank directory (007 contracts/modules.md, plan T-B1, T-B11).
    */
   @Test
-  @DisplayName("HTTP-Clients nur in Passwortprüfung und Abruf des Bankleitzahlenverzeichnisses")
+  @DisplayName(
+      "HTTP-Clients nur in Passwortprüfung, Abruf des Bankleitzahlenverzeichnisses und der"
+          + " Referenzwerte")
   void httpClientsOnlyInTheBankDirectoryDownload() {
     JavaClasses classes =
         new ClassFileImporter()
@@ -147,6 +150,10 @@ class ModuleStructureTest {
     ArchRuleDefinition.noClasses()
         .that()
         .resideOutsideOfPackage("de.vera.next.banking.internal.download..")
+        .and()
+        .doNotHaveFullyQualifiedName("de.vera.next.reference.internal.BoundedHttp")
+        .and()
+        .doNotHaveFullyQualifiedName("de.vera.next.reference.internal.BoundedHttp$LimitedBody")
         .and()
         .doNotHaveFullyQualifiedName("de.vera.next.identity.internal.PwnedPasswordRangeCheck")
         .should()
