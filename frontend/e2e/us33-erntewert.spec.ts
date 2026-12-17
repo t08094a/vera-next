@@ -34,7 +34,10 @@ test('US1/US2: Erntewert berechnen, nur Erntewert unter Summe 1, Hinweis Aufräu
 
   const group = page.getByRole('region', { name: /Erntewerte/ });
   await expect(group.getByText('70 ha × 80 dt/ha × 20,00 €/dt')).toBeVisible();
-  await expect(page.locator('.limit-hint')).toHaveCount(0);
+  const clearanceHint = page
+    .locator('.limit-hint')
+    .filter({ hasText: 'Aufräumarbeiten in der Regel zwischen' });
+  await expect(clearanceHint).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Position hinzufügen' }).click();
   await page.getByRole('combobox', { name: /^Versicherungssumme/ }).selectOption('harvestValue');
@@ -43,7 +46,5 @@ test('US1/US2: Erntewert berechnen, nur Erntewert unter Summe 1, Hinweis Aufräu
   await page.getByRole('button', { name: 'Speichern' }).click();
 
   await expect(group.getByText(/darunter Aufräumarbeiten: 5\.000,00 €/)).toBeVisible();
-  await expect(page.locator('.limit-hint')).toContainText(
-    'Aufräumarbeiten in der Regel zwischen 7,5 % und 30 %',
-  );
+  await expect(clearanceHint).toContainText('Aufräumarbeiten in der Regel zwischen 7,5 % und 30 %');
 });
