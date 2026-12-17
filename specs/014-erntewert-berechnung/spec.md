@@ -117,6 +117,30 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 
 ---
 
+### User Story 3 - Referenzwerte als Orientierung (Priority: P2)
+
+VERA holt monatlich amtliche Hektarerträge (Destatis) und Erzeugerpreise (LfL-Preistelegramm)
+und zeigt sie im Formular neben Ertrag und Preis; Administratoren sehen Stand, Verlauf und
+abgelehnte Abrufe auf der Seite „Prüfgrenzen“ (FR-013 bis FR-021).
+
+**Why this priority**: Hilft bei der Plausibilität, ist für die Rechnung aber nicht nötig.
+
+**Independent Test**: Mit einer Testausgabe des Telegramms und einer Testantwort von Destatis
+abrufen und Anzeige im Formular sowie Stand und Verlauf auf „Prüfgrenzen“ prüfen; eine
+unplausible Ausgabe wird abgelehnt und gemeldet.
+
+**Acceptance Scenarios**:
+
+1. **Given** eine übernommene Ausgabe 11/2026, **When** die Vertrauensperson bei Getreide den
+   Preis eingibt, **Then** zeigt das Formular die Preise der Ausgabe mit Quelle als Text und
+   setzt keinen Wert ein.
+2. **Given** eine Ausgabe mit fehlender Zeile oder unplausiblem Wert, **Then** bleiben die
+   bisherigen Werte, und „Prüfgrenzen“ zeigt die Ablehnung mit Grund.
+3. **Given** die letzte übernommene Ausgabe ist älter als zwei Monate, **Then** hebt
+   „Prüfgrenzen“ das hervor.
+
+---
+
 ### Edge Cases
 
 - Summe 1 ist 0 € oder es gibt keine Aufräumarbeiten: kein Prozentwert. Gibt es Erntewerte,
