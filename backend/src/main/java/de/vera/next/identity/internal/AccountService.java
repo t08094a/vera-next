@@ -288,8 +288,7 @@ public class AccountService {
     passkey.put("credentialId", record.getCredentialId().toBase64UrlString());
     passkey.put("label", record.getLabel());
     passkey.put("createdAt", record.getCreated().toString());
-    Instant lastUsed = record.getLastUsed();
-    passkey.put("lastUsedAt", lastUsed == null ? null : lastUsed.toString());
+    passkey.put("lastUsedAt", record.getLastUsed().toString());
     return passkey;
   }
 

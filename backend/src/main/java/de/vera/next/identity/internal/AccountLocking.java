@@ -181,53 +181,51 @@ public class AccountLocking {
    */
   private UnlockOutcome unlockOnce(
       UserId target, @Nullable UserId actor, @Nullable HttpServletRequest request) {
-    UnlockOutcome outcome =
-        transactions.execute(status -> {
-          roles.lockAdministrators();
-          if (actor != null) {
-            Account acting = accounts.findById(actor);
-            if (acting == null || !acting.capableAdministrator()) {
-              return UnlockOutcome.ACTOR_NOT_ACTIVE;
-            }
-          }
-          Account account = accounts.findById(target);
-          if (account == null
-              || (account.status() != AccountStatus.ACTIVE
-                  && account.status() != AccountStatus.RESET_PENDING)) {
-            return UnlockOutcome.NOT_FOUND;
-          }
-          AccountLock lock = account.lock();
-          if (lock == null) {
-            return UnlockOutcome.NOT_LOCKED;
-          }
-          Instant now = clock.instant();
-          boolean changed =
-              mongo
-                      .updateFirst(
-                          Query.query(where("_id").is(target.value()).and("lock").exists(true)),
-                          new Update()
-                              .unset("lock")
-                              .set(
-                                  "lastLock",
-                                  new Document("lockedAt", Date.from(lock.lockedAt()))
-                                      .append("unlockedAt", Date.from(now)))
-                              .set("unlockNoticePending", true),
-                          AccountRepository.COLLECTION)
-                      .getModifiedCount()
-                  == 1;
-          if (!changed) {
-            return UnlockOutcome.NOT_LOCKED;
-          }
-          events.requireInTransaction(
-              SecurityEventType.ACCOUNT_UNLOCKED,
-              actor,
-              List.of(target.value().toString()),
-              actor == null ? Map.of(SecurityEvent.DETAIL_ACTOR, AccountLock.OPERATOR) : Map.of(),
-              null,
-              request);
-          return UnlockOutcome.UNLOCKED;
-        });
-    return outcome == null ? UnlockOutcome.NOT_FOUND : outcome;
+    return transactions.execute(status -> {
+      roles.lockAdministrators();
+      if (actor != null) {
+        Account acting = accounts.findById(actor);
+        if (acting == null || !acting.capableAdministrator()) {
+          return UnlockOutcome.ACTOR_NOT_ACTIVE;
+        }
+      }
+      Account account = accounts.findById(target);
+      if (account == null
+          || (account.status() != AccountStatus.ACTIVE
+              && account.status() != AccountStatus.RESET_PENDING)) {
+        return UnlockOutcome.NOT_FOUND;
+      }
+      AccountLock lock = account.lock();
+      if (lock == null) {
+        return UnlockOutcome.NOT_LOCKED;
+      }
+      Instant now = clock.instant();
+      boolean changed =
+          mongo
+                  .updateFirst(
+                      Query.query(where("_id").is(target.value()).and("lock").exists(true)),
+                      new Update()
+                          .unset("lock")
+                          .set(
+                              "lastLock",
+                              new Document("lockedAt", Date.from(lock.lockedAt()))
+                                  .append("unlockedAt", Date.from(now)))
+                          .set("unlockNoticePending", true),
+                      AccountRepository.COLLECTION)
+                  .getModifiedCount()
+              == 1;
+      if (!changed) {
+        return UnlockOutcome.NOT_LOCKED;
+      }
+      events.requireInTransaction(
+          SecurityEventType.ACCOUNT_UNLOCKED,
+          actor,
+          List.of(target.value().toString()),
+          actor == null ? Map.of(SecurityEvent.DETAIL_ACTOR, AccountLock.OPERATOR) : Map.of(),
+          null,
+          request);
+      return UnlockOutcome.UNLOCKED;
+    });
   }
 
   /**
@@ -246,58 +244,56 @@ public class AccountLocking {
       @Nullable UserId actor,
       boolean confirmLastAdministrator,
       @Nullable HttpServletRequest request) {
-    Outcome outcome =
-        transactions.execute(status -> {
-          roles.lockAdministrators();
-          if (actor != null) {
-            Account acting = accounts.findById(actor);
-            if (acting == null || !acting.capableAdministrator()) {
-              return Outcome.ACTOR_NOT_ACTIVE;
-            }
-          }
-          Account account = accounts.findById(target);
-          if (account == null
-              || (account.status() != AccountStatus.ACTIVE
-                  && account.status() != AccountStatus.RESET_PENDING)) {
-            return Outcome.NOT_FOUND;
-          }
-          if (account.locked()) {
-            return Outcome.ALREADY_LOCKED;
-          }
-          boolean confirmed = actor == null && confirmLastAdministrator;
-          if (account.capableAdministrator() && roles.activeAdministrators() <= 1 && !confirmed) {
-            return Outcome.LAST_ADMINISTRATOR;
-          }
-          Instant now = clock.instant();
-          String lockedBy = actor == null ? AccountLock.OPERATOR : actor.value().toString();
-          boolean changed =
-              mongo
-                      .updateFirst(
-                          Query.query(where("_id").is(target.value()).and("lock").exists(false)),
-                          new Update()
-                              .set(
-                                  "lock",
-                                  new Document("lockedAt", Date.from(now))
-                                      .append("lockedBy", lockedBy)
-                                      .append("note", note)),
-                          AccountRepository.COLLECTION)
-                      .getModifiedCount()
-                  == 1;
-          if (!changed) {
-            return Outcome.ALREADY_LOCKED;
-          }
-          // A running reset ends with its provisional data (003 FR-013).
-          accounts.clearReset(target);
-          // Without the event no lock (FR-016); the note is never part of it.
-          events.requireInTransaction(
-              SecurityEventType.ACCOUNT_LOCKED,
-              actor,
-              List.of(target.value().toString()),
-              actor == null ? Map.of(SecurityEvent.DETAIL_ACTOR, AccountLock.OPERATOR) : Map.of(),
-              null,
-              request);
-          return Outcome.LOCKED;
-        });
-    return outcome == null ? Outcome.NOT_FOUND : outcome;
+    return transactions.execute(status -> {
+      roles.lockAdministrators();
+      if (actor != null) {
+        Account acting = accounts.findById(actor);
+        if (acting == null || !acting.capableAdministrator()) {
+          return Outcome.ACTOR_NOT_ACTIVE;
+        }
+      }
+      Account account = accounts.findById(target);
+      if (account == null
+          || (account.status() != AccountStatus.ACTIVE
+              && account.status() != AccountStatus.RESET_PENDING)) {
+        return Outcome.NOT_FOUND;
+      }
+      if (account.locked()) {
+        return Outcome.ALREADY_LOCKED;
+      }
+      boolean confirmed = actor == null && confirmLastAdministrator;
+      if (account.capableAdministrator() && roles.activeAdministrators() <= 1 && !confirmed) {
+        return Outcome.LAST_ADMINISTRATOR;
+      }
+      Instant now = clock.instant();
+      String lockedBy = actor == null ? AccountLock.OPERATOR : actor.value().toString();
+      boolean changed =
+          mongo
+                  .updateFirst(
+                      Query.query(where("_id").is(target.value()).and("lock").exists(false)),
+                      new Update()
+                          .set(
+                              "lock",
+                              new Document("lockedAt", Date.from(now))
+                                  .append("lockedBy", lockedBy)
+                                  .append("note", note)),
+                      AccountRepository.COLLECTION)
+                  .getModifiedCount()
+              == 1;
+      if (!changed) {
+        return Outcome.ALREADY_LOCKED;
+      }
+      // A running reset ends with its provisional data (003 FR-013).
+      accounts.clearReset(target);
+      // Without the event no lock (FR-016); the note is never part of it.
+      events.requireInTransaction(
+          SecurityEventType.ACCOUNT_LOCKED,
+          actor,
+          List.of(target.value().toString()),
+          actor == null ? Map.of(SecurityEvent.DETAIL_ACTOR, AccountLock.OPERATOR) : Map.of(),
+          null,
+          request);
+      return Outcome.LOCKED;
+    });
   }
 }

@@ -78,13 +78,8 @@ class KeyMaintenance implements MandateKeyMaintenance {
     for (Document found : all) {
       MandateDocument current = MandateDocument.fromBson(found);
       try {
-        Integer reencrypted = transactions.execute(status -> reencrypt(current));
-        if (reencrypted == null) {
-          skipped++;
-        } else {
-          done++;
-          entries += reencrypted;
-        }
+        entries += transactions.execute(status -> reencrypt(current));
+        done++;
       } catch (DataAccessException failure) {
         LOG.warn(
             "key_maintenance_skipped mandate={} cause={}",
