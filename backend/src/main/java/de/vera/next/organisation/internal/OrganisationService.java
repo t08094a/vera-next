@@ -9,6 +9,7 @@ import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.RecentReauthentication;
 import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
+import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
 import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.OrganisationValidation.ValidDetails;
 import de.vera.next.shared.CorrelationIds;
@@ -65,6 +66,9 @@ public class OrganisationService {
 
   /** Reason of a refused change without renewed login. */
   static final String REAUTHENTICATION_REQUIRED = "REAUTHENTICATION_REQUIRED";
+
+  /** Field of the history and kind of the security event for the clearance share (013 FR-011). */
+  static final String CLEARANCE_LIMIT = "CLEARANCE_LIMIT";
 
   private final MongoTemplate mongo;
   private final OrganisationStore store;
@@ -264,6 +268,71 @@ public class OrganisationService {
       throw new StateConflictException(STALE_VERSION);
     }
     return store.vatRates();
+  }
+
+  /**
+   * Changes the highest share of the clearance costs (013 FR-010, FR-011). Without difference
+   * nothing is stored or logged.
+   *
+   * @param percent the checked share without trailing zeros
+   * @param version the version the change is based on; 0 while the default applies
+   * @param request the request, for the renewed login and the source address
+   * @return the stored share
+   * @throws ReauthenticationRequiredException without renewed login
+   * @throws StateConflictException {@code STALE_VERSION} if the version is outdated
+   */
+  public StoredSumLimits changeSumLimits(String percent, long version, HttpServletRequest request) {
+    Administrator admin = Administrator.current();
+    requireReauthentication(admin, request);
+    StoredSumLimits current = store.sumLimits();
+    if (current.version() != version) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    if (current.clearanceMaxPercent().equals(percent)) {
+      return current;
+    }
+    Instant now = clock.instant();
+    List<Document> changes = new ArrayList<>();
+    addChange(changes, CLEARANCE_LIMIT, current.clearanceMaxPercent(), percent);
+    try {
+      inTransaction(() -> {
+        if (version == 0L) {
+          mongo.insert(
+              new Document("_id", OrganisationCollections.SUM_LIMITS_ID)
+                  .append("version", 1L)
+                  .append("clearanceMaxPercent", percent)
+                  .append("lastChangedAt", Date.from(now))
+                  .append("lastChangedBy", admin.id().value())
+                  .append("lastChangedByName", admin.name()),
+              OrganisationCollections.ORGANISATION);
+        } else {
+          long modified =
+              mongo
+                  .updateFirst(
+                      Query.query(
+                          where("_id")
+                              .is(OrganisationCollections.SUM_LIMITS_ID)
+                              .and("version")
+                              .is(version)),
+                      new Update()
+                          .inc("version", 1L)
+                          .set("clearanceMaxPercent", percent)
+                          .set("lastChangedAt", Date.from(now))
+                          .set("lastChangedBy", admin.id().value())
+                          .set("lastChangedByName", admin.name()),
+                      OrganisationCollections.ORGANISATION)
+                  .getModifiedCount();
+          if (modified != 1) {
+            throw new StateConflictException(STALE_VERSION);
+          }
+        }
+        String entry = writeHistory(admin, now, "CHANGED", changes);
+        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, CLEARANCE_LIMIT);
+      });
+    } catch (DuplicateKeyException concurrent) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    return store.sumLimits();
   }
 
   /**

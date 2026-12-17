@@ -90,3 +90,28 @@ export function getAdminVatRates(): Promise<AdminVatRates> {
 export function changeVatRates(change: VatRatesChange): Promise<AdminVatRates> {
   return apiRequest<AdminVatRates>('PUT', '/api/admin/organisation/vat-rates', change);
 }
+
+/** Highest share of the clearance costs with version and last change (AdminSumLimits, 013). */
+export type AdminSumLimits = components['schemas']['AdminSumLimits'];
+
+/**
+ * Loads the highest share of the clearance costs with version and last change (013 FR-010).
+ *
+ * @returns the share; version 0 means the default of 15 % was never changed
+ */
+export function getAdminSumLimits(): Promise<AdminSumLimits> {
+  return apiRequest<AdminSumLimits>('GET', '/api/admin/organisation/sum-limits');
+}
+
+/**
+ * Changes the highest share of the clearance costs (013 FR-010, FR-011); needs a renewed login
+ * and fails with `STALE_VERSION` if someone changed it in the meantime.
+ *
+ * @param change the share as the API carries it and the version read before
+ * @returns the stored share
+ */
+export function changeSumLimits(
+  change: components['schemas']['SumLimitsChange'],
+): Promise<AdminSumLimits> {
+  return apiRequest<AdminSumLimits>('PUT', '/api/admin/organisation/sum-limits', change);
+}

@@ -14,7 +14,7 @@ Rolle ADMINISTRATOR. 200 `AdminSumLimits`; 401; 403.
 
 Rolle ADMINISTRATOR, erneute Anmeldung ≤ 5 min. Body `SumLimitsChange`.
 200 `AdminSumLimits`; 400; 401; 403 `REAUTHENTICATION_REQUIRED`/Rolle; 409 `STALE_VERSION`;
-422 Feldfehler `clearanceMaxPercent` mit `FORMAT` oder `RANGE`.
+422 Feldfehler `clearanceMaxPercent` mit `REQUIRED`, `INVALID_FORMAT` oder `OUT_OF_RANGE`.
 Unveränderter Wert: 200 ohne neue Version, ohne Verlauf.
 
 ## Schemas

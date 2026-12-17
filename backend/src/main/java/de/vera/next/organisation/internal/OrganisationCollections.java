@@ -18,6 +18,12 @@ public final class OrganisationCollections {
    */
   public static final String VAT_RATES_ID = "vat_rates";
 
+  /**
+   * Fixed ID of the document with the highest share of the clearance costs in the collection {@link
+   * #ORGANISATION} (013 research R3).
+   */
+  public static final String SUM_LIMITS_ID = "sum_limits";
+
   /** Which version of the organisation each administrator has reviewed (plan R-19). */
   public static final String REVIEWS = "organisation_reviews";
 

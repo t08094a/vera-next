@@ -109,6 +109,28 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
+   * Reads the highest share of the clearance costs (013 FR-010). Until an administrator changes it,
+   * the default of 15 % applies with version 0.
+   *
+   * @return the share with version and last change
+   */
+  public StoredSumLimits sumLimits() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.SUM_LIMITS_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredSumLimits(ClearanceLimitValidation.DEFAULT_PERCENT, 0L, null, null);
+    }
+    return new StoredSumLimits(
+        document.getString("clearanceMaxPercent"),
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
    * Maps the stored document.
    *
    * @param document the document
@@ -159,6 +181,20 @@ public class OrganisationStore implements OrganisationDirectory {
       Date lastChangedAt,
       String lastChangedBy,
       String lastChangedByName) {}
+
+  /**
+   * The highest share of the clearance costs with version and last change (013 FR-010).
+   *
+   * @param clearanceMaxPercent the share in percent without trailing zeros, for example {@code 15}
+   * @param version version for changes; 0 while the default applies
+   * @param lastChangedAt time of the last change, or {@code null} for the default
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredSumLimits(
+      String clearanceMaxPercent,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
 
   /**
    * The VAT rates with version and last change (008 FR-012).

@@ -25,6 +25,9 @@ const BY_FIELD: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     DATE_RANGE: 'Das Datum darf nicht in der Zukunft und höchstens 20 Tage vor der Anlage liegen.',
   },
   bankAccount: { NOT_ALLOWED: 'Ohne Einzugsermächtigung wird keine Bankverbindung gespeichert.' },
+  'insuredSums.clearanceAndSalvageCosts': {
+    ABOVE_LIMIT: 'Höher als der erlaubte Höchstbetrag der Aufräumungs- und Rettungskosten.',
+  },
 };
 
 /** Messages for all fields. */

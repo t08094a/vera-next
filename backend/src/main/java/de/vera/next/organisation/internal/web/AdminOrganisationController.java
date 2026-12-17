@@ -1,6 +1,7 @@
 package de.vera.next.organisation.internal.web;
 
 import de.vera.next.organisation.internal.Administrator;
+import de.vera.next.organisation.internal.ClearanceLimitValidation;
 import de.vera.next.organisation.internal.OrganisationHistory;
 import de.vera.next.organisation.internal.OrganisationInput;
 import de.vera.next.organisation.internal.OrganisationReviews;
@@ -9,6 +10,7 @@ import de.vera.next.organisation.internal.OrganisationService.ReauthenticationRe
 import de.vera.next.organisation.internal.OrganisationStore;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationValidation;
+import de.vera.next.organisation.internal.SumLimitsInput;
 import de.vera.next.organisation.internal.VatRateKind;
 import de.vera.next.organisation.internal.VatRateValidation;
 import de.vera.next.organisation.internal.VatRatesInput;
@@ -181,6 +183,31 @@ class AdminOrganisationController {
     List<VatRateKind> kinds = VatRateValidation.forChange(input);
     long version = Objects.requireNonNull(input.version());
     return OrganisationViews.adminVatRates(service.changeVatRates(kinds, version, request));
+  }
+
+  /**
+   * Returns the highest share of the clearance costs with version and last change (013 FR-010).
+   *
+   * @return 200 with the share; 15 % with version 0 until it is changed
+   */
+  @GetMapping("/sum-limits")
+  Map<String, Object> sumLimits() {
+    return OrganisationViews.adminSumLimits(store.sumLimits());
+  }
+
+  /**
+   * Changes the highest share of the clearance costs (013 FR-010, FR-011).
+   *
+   * @param input the share with the version read before
+   * @param request the request
+   * @return 200 with the stored share
+   */
+  @PutMapping(path = "/sum-limits", consumes = MediaType.APPLICATION_JSON_VALUE)
+  Map<String, Object> changeSumLimits(
+      @RequestBody SumLimitsInput input, HttpServletRequest request) {
+    String percent = ClearanceLimitValidation.forChange(input);
+    long version = Objects.requireNonNull(input.version());
+    return OrganisationViews.adminSumLimits(service.changeSumLimits(percent, version, request));
   }
 
   /**

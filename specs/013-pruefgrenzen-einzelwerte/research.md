@@ -99,7 +99,7 @@ deckelt nicht und zeigt die übrigen Hinweise; der Server prüft trotzdem. Kein 
 ## R10 Format und Prüfung des Anteils
 
 **Entscheidung**: Zeichenkette mit Punkt, Muster `^[0-9]{1,2}(\.[0-9])?$`, Wert 1,0 bis 50,0;
-gespeichert normalisiert ohne „.0“ (wie `VatRatePercent`). Fehlercodes `FORMAT`, `RANGE`.
+gespeichert normalisiert ohne „.0“ (wie `VatRatePercent`). Fehlercodes `INVALID_FORMAT`, `OUT_OF_RANGE` (wie bei den Steuersätzen).
 Änderung nur mit erneuter Anmeldung ≤ 5 min und Version (`STALE_VERSION` 409), wie 008.
 
 ## R11 Fehlercode und Meldung

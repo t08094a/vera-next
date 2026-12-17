@@ -107,6 +107,7 @@ export function AdminNav({
         {attention && <ActionMark />}
       </NavLink>{' '}
       <NavLink to="/verwaltung/steuersaetze">Umsatzsteuersätze</NavLink>{' '}
+      <NavLink to="/verwaltung/pruefgrenzen">Prüfgrenzen</NavLink>{' '}
       <NavLink to="/verwaltung/beitragseinzug">
         Beitragseinzug
         {creditorChanged && <ActionMark />}

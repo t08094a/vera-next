@@ -10,12 +10,14 @@ und `identity.ContextWordSource`, die es umsetzt; `audit.SecurityEventLog`; `sha
 (`AuthenticatedUser`, Fehlerklassen, `TransactionRetries`, `CorrelationIds`). `identity` kennt dieses
 Modul nicht.
 
-**Veröffentlicht**: `OrganisationDirectory` (`current()`), `PublicOrganisation`, `AccessContact`.
+**Veröffentlicht**: `OrganisationDirectory` (`current()`), `PublicOrganisation`, `AccessContact`,
+`TodayVatRates`, `ClearanceCostLimit` (Höchstanteil der Aufräumungskosten, 013).
 
 **Eigene Daten**: `organisation` (ein Dokument mit fester `_id: "organisation"` und `version`;
 dazu das Dokument `_id: "vat_rates"` mit Satzarten und ihren Zeiträumen, `version` und letzter
 Änderung, das erst die erste Änderung anlegt, vorher gelten `VatRateKind.LEGAL_DEFAULTS` mit
-Version 0),
+Version 0; ebenso das Dokument `_id: "sum_limits"` mit dem Höchstanteil der
+Aufräumungskosten, Vorgabe 15 % mit Version 0, Verlaufsfeld `CLEARANCE_LIMIT`, 013),
 `organisation_history` (nur anhängen, alte und neue Werte, TTL 731 Tage auf `expiresAt`, Index
 auf `occurredAt`), `organisation_reviews` (je Administrator die zuletzt bestätigte Version, für
 den Hinweis nach Änderungen, R-19). Die Indizes legt nur die Webanwendung an; der Löschprozess hat keine Rechte
