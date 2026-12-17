@@ -18,6 +18,8 @@ ausgeklammert)"
   Sonderkulturen erfassen können (neue Fruchtart „Sonderkultur“).
 - Q: Wie wird ein berechneter Erntewert bei „optierend“ netto umgerechnet? → A (Jochen): Preis
   je Einheit netto, Betrag auf volle 50 € aufgerundet. Dieser Hinweis muss ersichtlich sein.
+- Q: Ist die Spanne 7,5 % bis 30 % für die Aufräumarbeiten fest? → A (Jochen): Nein, der
+  Administrator soll sie einstellen können (FR-012).
 
 ## Ausgangslage
 
@@ -95,7 +97,8 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
 **Acceptance Scenarios**:
 
 1. **Given** Aufräumarbeiten unter 7,5 % oder über 30 % der Summe 1, **Then** zeigt VERA bei
-   Summe 1 den Hinweis „in der Regel zwischen 7,5 % und 30 %“ mit dem aktuellen Anteil;
+   Summe 1 den Hinweis „in der Regel zwischen 7,5 % und 30 %“ (die eingestellte Spanne) mit dem
+   aktuellen Anteil;
    Speichern bleibt möglich.
 2. **Given** Aufräumarbeiten zwischen 7,5 % und 30 % (einschließlich), **Then** erscheint kein
    Hinweis.
@@ -143,8 +146,8 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   ein mitgesendeter Betrag wird nicht übernommen.
 - **FR-006**: Der Titel MUSS sich ohne Eingabe aus der Fruchtart ergeben und darf geändert
   werden (z. B. „Winterweizen“ statt „Getreide“); Anzahl ist bei Erntewerten immer 1.
-- **FR-007**: VERA MUSS einen Hinweis zeigen, wenn die Aufräumarbeiten unter 7,5 % oder über
-  30 % der Summe 1 liegen (Summe 1 einschließlich der Aufräumarbeiten); Speichern bleibt
+- **FR-007**: VERA MUSS einen Hinweis zeigen, wenn die Aufräumarbeiten unter der Untergrenze oder
+  über der Obergrenze der eingestellten Spanne (FR-012, Vorgabe 7,5 % bis 30 %) der Summe 1 liegen (Summe 1 einschließlich der Aufräumarbeiten); Speichern bleibt
   möglich.
 - **FR-008**: Detailseite und Positionsliste MÜSSEN unter „1. Erntewerte“ „darunter Vorräte aus
   alter Ernte“ und „darunter Aufräumarbeiten“ zeigen, sobald es solche Positionen gibt.
@@ -160,6 +163,11 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   Erntewert-Position eines optierenden Mandats zeigen Formular, Positionsliste und Vorschau der
   Umrechnung den Hinweis „Preis ohne Umsatzsteuer, Betrag auf volle 50 € aufgerundet“ und den
   ungerundeten Wert.
+- **FR-012**: Administratoren MÜSSEN die Spanne für die Aufräumarbeiten auf der Seite
+  „Prüfgrenzen“ (013) festlegen können: Unter- und Obergrenze in Prozent, je 0 bis 100 mit
+  höchstens einer Nachkommastelle, Untergrenze kleiner als Obergrenze, Vorgabe 7,5 % und 30 %.
+  Änderungen MÜSSEN wie der Höchstanteil aus 013 mit Administrator, Zeitpunkt, altem und neuem
+  Wert nachvollziehbar sein; Vertrauenspersonen sehen die Spanne nur.
 
 ### Key Entities
 
@@ -173,7 +181,8 @@ Aufräumarbeiten auf 5.000 €, 10.000 € und 35.000 € setzen.
   VERA dieselben Beträge wie das Altsystem.
 - **SC-002**: Eine Vertrauensperson erfasst einen Erntewert mit drei Fruchtarten in unter zwei
   Minuten, ohne selbst zu rechnen.
-- **SC-003**: Der Hinweis zu den Aufräumarbeiten erscheint genau außerhalb von 7,5 % bis 30 %
+- **SC-003**: Der Hinweis zu den Aufräumarbeiten erscheint genau außerhalb der eingestellten
+  Spanne (Vorgabe 7,5 % bis 30 %)
   (Tests an beiden Grenzen und je einen Cent daneben).
 
 ## Assumptions
