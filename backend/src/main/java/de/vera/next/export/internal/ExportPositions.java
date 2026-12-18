@@ -25,6 +25,12 @@ final class ExportPositions {
   /** Source of the group of a position; exported as the name of the group (015 FR-009). */
   private static final String GROUP_SOURCE = "groupId";
 
+  /**
+   * Pseudo source of the building of a position, derived from its group (016 research R9); no value
+   * of a mandate has this path.
+   */
+  private static final String BUILDING_SOURCE = "groupId.building";
+
   /** Kinds of a value of a position. */
   enum Kind {
     /** Text, unchanged. */
@@ -100,6 +106,13 @@ final class ExportPositions {
               false,
               false,
               "Bezeichnung der Gruppe, etwa Raum oder Stall, zu der die Position gehört (seit 015)"),
+          new Field(
+              "gebaeude",
+              BUILDING_SOURCE,
+              Kind.TEXT,
+              false,
+              false,
+              "Bezeichnung des Gebäudes der Gruppe; nur bei hausrat (seit 016)"),
           new Field("sortierung", "sortOrder", Kind.INTEGER, false, true, "Sortierreihenfolge"),
           new Field("beschreibung", "description", Kind.TEXT, false, true, "Beschreibung"),
           new Field(
@@ -310,6 +323,14 @@ final class ExportPositions {
                 : entry.getValue();
         if (raw != null) {
           put(tree, field.name(), converted(field.kind(), raw));
+        }
+        if (GROUP_SOURCE.equals(field.source())) {
+          String buildingId = values.get("groups." + entry.getValue() + ".buildingId");
+          String building =
+              buildingId == null ? null : ExportGroups.buildingName(values, buildingId);
+          if (building != null) {
+            put(tree, "gebaeude", building);
+          }
         }
       }
     }

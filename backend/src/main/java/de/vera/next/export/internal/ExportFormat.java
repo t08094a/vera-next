@@ -352,6 +352,7 @@ final class ExportFormat {
     defs.set("verlaufseintrag", history(mapper, kind));
     defs.set("position", ExportPositions.schema(mapper, kind));
     defs.set("gruppe", ExportGroups.schema(mapper, kind));
+    defs.set("gebaeude", ExportGroups.buildingSchema(mapper));
     return schema;
   }
 
@@ -457,6 +458,11 @@ final class ExportFormat {
         "gruppen",
         "#/$defs/gruppe",
         "Räume, Ställe und Gruppen der Positionen (015), auch ohne Positionen");
+    array(
+        properties,
+        "gebaeude",
+        "#/$defs/gebaeude",
+        "Gebäude im häuslichen Inventar in ihrer Reihenfolge (016)");
     required(mandate, required.toArray(String[]::new));
     return mandate;
   }

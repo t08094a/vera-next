@@ -22,13 +22,23 @@ import {
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, shrinkPhoto } from './photoResize';
 import { calculationText, cropType, vatHint } from './harvest';
 import { PositionForm } from './PositionForm';
+import { BuildingForm } from './BuildingForm';
+import { deleteBuilding, deleteBuildingConsequences, type Building } from './buildings';
+import { afterStep, layoutOf, type DragItem } from './householdOrder';
 import { PositionGroupForm } from './PositionGroupForm';
+import { useHouseholdDrag } from './useHouseholdDrag';
 import {
   deleteGroup,
   groupHeading,
   groupProblemText,
   groupWord,
+  conflictingRoomIds,
+  householdSections,
+  isStandardKind,
   partsOf,
+  type BuildingSection,
+  type GroupPart,
+  reorderHousehold,
   ungroupedLabel,
   type PositionGroup,
 } from './positionGroups';
@@ -44,6 +54,12 @@ import {
   VEHICLE_TYPES,
   type Position,
 } from './positionsApi';
+
+/** The busy marker while a new order is saved. */
+const ORDER_BUSY = 'household-order';
+
+/** The sum with buildings and standard groups (016). */
+const HOUSEHOLD_SUM: SumField = 'householdContents';
 
 /** Properties of the section. */
 export interface PositionsSectionProps {
@@ -68,6 +84,8 @@ type Dialog =
   | { readonly kind: 'deletePhoto'; readonly position: Position }
   | { readonly kind: 'group'; readonly group?: PositionGroup }
   | { readonly kind: 'deleteGroup'; readonly group: PositionGroup }
+  | { readonly kind: 'building'; readonly building?: Building }
+  | { readonly kind: 'deleteBuilding'; readonly building: Building }
   | undefined;
 
 /**
@@ -103,6 +121,11 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const positions = mandate.positions ?? [];
   const groups = mandate.positionGroups ?? [];
+  const layout = layoutOf(mandate);
+  const conflicts = conflictingRoomIds(mandate);
+  const drag = useHouseholdDrag(layout, editable && busy === undefined, (next) => {
+    void run(ORDER_BUSY, () => reorderHousehold(mandate, next));
+  });
 
   /**
    * Whether a sum is listed: it has positions or groups.
@@ -114,6 +137,57 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
     return (
       positions.some((position) => position.insuredSum === field) ||
       groups.some((group) => group.insuredSum === field)
+    );
+  }
+
+  /**
+   * „Nach oben“ and „Nach unten“ of a room or building, and the handle to drag it (016 FR-006a,
+   * FR-006b; contracts/ui.md „Reihenfolge von Gebäuden und Räumen“).
+   *
+   * @param item the room or building
+   * @param label its accessible name, e.g. „Raum „Küche““
+   * @returns the actions
+   */
+  function orderActions(item: DragItem, label: string): React.JSX.Element {
+    const up = afterStep(layout, item, -1);
+    const down = afterStep(layout, item, 1);
+    return (
+      <div className="actions">
+        {/* Only the icon is draggable, so the text of the section stays selectable. Keyboard and
+            screen reader users move with „Nach oben“ and „Nach unten“ (016 research R13). */}
+        <span
+          ref={drag.iconRef(item)}
+          className="drag-handle"
+          title="Zum Verschieben ziehen"
+          aria-hidden="true"
+        >
+          ⠿
+        </span>
+        <button
+          type="button"
+          disabled={busy !== undefined || up === undefined}
+          aria-label={`${label} nach oben`}
+          onClick={() => {
+            if (up !== undefined) {
+              void run(ORDER_BUSY, () => reorderHousehold(mandate, up));
+            }
+          }}
+        >
+          Nach oben
+        </button>
+        <button
+          type="button"
+          disabled={busy !== undefined || down === undefined}
+          aria-label={`${label} nach unten`}
+          onClick={() => {
+            if (down !== undefined) {
+              void run(ORDER_BUSY, () => reorderHousehold(mandate, down));
+            }
+          }}
+        >
+          Nach unten
+        </button>
+      </div>
     );
   }
 
@@ -271,8 +345,154 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
     );
   }
 
+  /**
+   * One group with its positions and subtotal; under 4 rooms are draggable and the standard groups
+   * take rooms dropped after the last room (016 FR-006b).
+   *
+   * @param field the sum
+   * @param part the group with its positions
+   * @param Heading the heading element: h4 directly under the sum, h5 inside a building
+   * @returns the section
+   */
+  function partSection(field: SumField, part: GroupPart, Heading: 'h4' | 'h5'): React.JSX.Element {
+    const heading = part.group === undefined ? ungroupedLabel(field) : groupHeading(part.group);
+    // Under 4 empty rooms and standard groups are not printed (016 FR-010).
+    const hiddenInPrint = field === HOUSEHOLD_SUM && part.positions.length === 0;
+    const group = part.group;
+    const room = field === HOUSEHOLD_SUM && group !== undefined && !isStandardKind(group.kind);
+    const buildingId = group?.buildingId ?? undefined;
+    let ref: ReturnType<typeof drag.itemRef> | undefined;
+    if (editable && room) {
+      ref = drag.itemRef({ type: 'room', id: group.id });
+    } else if (editable && field === HOUSEHOLD_SUM && buildingId !== undefined) {
+      ref = drag.endRef(buildingId);
+    }
+    return (
+      <section
+        key={part.group?.id ?? 'ungrouped'}
+        ref={ref}
+        aria-label={heading}
+        className={hiddenInPrint ? 'position-subgroup print-hidden' : 'position-subgroup'}
+      >
+        <Heading>
+          {heading}: Zwischensumme {formatAmount(part.subtotal ?? '0')} €
+        </Heading>
+        {room && conflicts.has(group.id) && (
+          <p role="status" className="name-conflict">
+            Namenskonflikt: In diesem Gebäude gibt es mehrere Räume „{group.name}“. Bitte den Raum
+            umbenennen.
+          </p>
+        )}
+        {editable &&
+          group !== undefined &&
+          !isStandardKind(group.kind) &&
+          groupActions(field, group)}
+        {editable && room && orderActions({ type: 'room', id: group.id }, `Raum „${group.name}“`)}
+        {part.positions.length === 0 ? (
+          <p>Keine Positionen zugeordnet.</p>
+        ) : (
+          positionList(part.positions)
+        )}
+      </section>
+    );
+  }
+
+  /**
+   * A building under 4 with subtotal, its rooms and standard groups, shown only with several
+   * buildings (016 FR-010); draggable, with „Nach oben“/„Nach unten“, „Bearbeiten“ and „Löschen“.
+   *
+   * @param section the building with its parts
+   * @returns the section
+   */
+  function buildingSection(section: BuildingSection): React.JSX.Element {
+    const { building } = section;
+    const empty = section.parts.every((part) => part.positions.length === 0);
+    return (
+      <section
+        key={building.id}
+        ref={editable ? drag.itemRef({ type: 'building', id: building.id }) : undefined}
+        aria-label={building.name}
+        className={empty ? 'position-building print-hidden' : 'position-building'}
+      >
+        <h4>
+          {building.name}: Zwischensumme {formatAmount(section.subtotal ?? '0')} €
+        </h4>
+        {editable && buildingActions(section)}
+        {section.parts.map((part) => partSection(HOUSEHOLD_SUM, part, 'h5'))}
+      </section>
+    );
+  }
+
+  /**
+   * Order, „Bearbeiten“ and „Löschen“ of a building (contracts/ui.md).
+   *
+   * @param section the building with its parts
+   * @returns the actions
+   */
+  function buildingActions(section: BuildingSection): React.JSX.Element {
+    const { building } = section;
+    const label = `Gebäude „${building.name}“`;
+    return (
+      <>
+        {orderActions({ type: 'building', id: building.id }, label)}
+        <div className="actions">
+          <button
+            type="button"
+            disabled={busy !== undefined}
+            aria-label={`${label} bearbeiten`}
+            onClick={() => {
+              setDialog({ kind: 'building', building });
+            }}
+          >
+            Bearbeiten
+          </button>
+          <button
+            type="button"
+            disabled={busy !== undefined}
+            aria-label={`${label} löschen`}
+            onClick={() => {
+              setDialog({ kind: 'deleteBuilding', building });
+            }}
+          >
+            Löschen
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  /**
+   * The confirmation to delete a building with the number of its rooms and positions (016 FR-009).
+   *
+   * @param building the building
+   * @returns the dialog
+   */
+  function deleteBuildingDialog(building: Building): React.JSX.Element {
+    const section = householdSections(mandate).find((entry) => entry.building.id === building.id);
+    const rooms = (section?.parts ?? []).filter(
+      (part) => part.group !== undefined && !isStandardKind(part.group.kind),
+    ).length;
+    const count = (section?.parts ?? []).reduce((sum, part) => sum + part.positions.length, 0);
+    return (
+      <ConfirmDialog
+        title="Gebäude löschen"
+        mandateNumber={String(mandate.mandateNumber)}
+        policyholder={mandate.content.policyholder.name}
+        subject={building.name}
+        consequences={deleteBuildingConsequences(building.name, rooms, count)}
+        confirmLabel="Gebäude löschen"
+        onConfirm={() =>
+          void run(building.id, () => deleteBuilding(mandate, building.id, count > 0))
+        }
+        onCancel={() => {
+          setDialog(undefined);
+        }}
+      />
+    );
+  }
+
   return (
-    <section aria-label="Positionen">
+    <section aria-label="Positionen" className="positions-section">
       <h2>Positionen</h2>
       <p className="hint">
         Hat eine Versicherungssumme Positionen, ergibt sie sich aus Betrag × Anzahl aller ihrer
@@ -297,6 +517,14 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           >
             Raum oder Gruppe hinzufügen
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDialog({ kind: 'building' });
+            }}
+          >
+            Gebäude hinzufügen
+          </button>
         </div>
       )}
       {positions.length === 0 && <p>Keine Positionen erfasst.</p>}
@@ -306,6 +534,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         }
         const group = positions.filter((position) => position.insuredSum === field);
         const parts = partsOf(mandate, field);
+        const sections = field === HOUSEHOLD_SUM ? householdSections(mandate) : [];
         const firstOfDeadStock =
           isDeadStock(field) && DEAD_STOCK_FIELDS.find((part) => listed(part)) === field;
         return (
@@ -331,27 +560,9 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
                 ))}
               {parts.length === 0
                 ? positionList(group)
-                : parts.map((part) => {
-                    const heading =
-                      part.group === undefined ? ungroupedLabel(field) : groupHeading(part.group);
-                    return (
-                      <section
-                        key={part.group?.id ?? 'ungrouped'}
-                        aria-label={heading}
-                        className="position-subgroup"
-                      >
-                        <h4>
-                          {heading}: Zwischensumme {formatAmount(part.subtotal ?? '0')} €
-                        </h4>
-                        {editable && part.group !== undefined && groupActions(field, part.group)}
-                        {part.positions.length === 0 ? (
-                          <p>Keine Positionen zugeordnet.</p>
-                        ) : (
-                          positionList(part.positions)
-                        )}
-                      </section>
-                    );
-                  })}
+                : field === HOUSEHOLD_SUM && sections.length > 1
+                  ? sections.map((section) => buildingSection(section))
+                  : parts.map((part) => partSection(field, part, 'h4'))}
             </section>
           </Fragment>
         );
@@ -395,6 +606,17 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           }}
         />
       )}
+      {dialog?.kind === 'building' && (
+        <BuildingForm
+          mandate={mandate}
+          building={dialog.building}
+          onDone={done}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog?.kind === 'deleteBuilding' && deleteBuildingDialog(dialog.building)}
       {dialog?.kind === 'deleteGroup' && (
         <ConfirmDialog
           title={`${groupWord(dialog.group.insuredSum as SumField)} löschen`}

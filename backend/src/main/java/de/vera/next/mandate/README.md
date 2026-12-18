@@ -73,3 +73,27 @@ Metadaten neu geschrieben (`PhotoProcessing`). Ersetzen, Entfernen, Fehlanlage, 
 
 **Tests zusätzlich**: `PositionValidationTest`, `PositionSumsTest`, `PhotoProcessingTest`,
 `MandatePositionsIT`.
+
+## Ergänzung Feature 015 und 016
+
+**HTTP zusätzlich**: `/api/mandates/{id}/position-groups` (Räume, Ställe, Gruppen; 015),
+`/api/mandates/{id}/buildings` (Gebäude anlegen, umbenennen, löschen; 016) und
+`PUT /api/mandates/{id}/household-order` (Reihenfolge von Gebäuden und Räumen per Drag & Drop;
+016); Antwort jeder Änderung ist das Mandat mit neuer Version. Dienste `MandatePositionGroups`,
+`MandateBuildings`, `MandateHouseholdOrder`, alle über `MandateService.changeContent`.
+
+**Daten zusätzlich**: `groups` und `buildings` im verschlüsselten Inhalt. Unter
+„4. Häusliches Inventar“ hat jedes Mandat mindestens ein Gebäude, jedes Gebäude die zwei
+Standardgruppen „Sonstiges häusliches Inventar“ und „Nicht Hauseigent. o. häusliches Inventar“
+(`GroupKind.HOUSEHOLD_MISC`, `HOUSEHOLD_NON_OWNER`), jeder Raum ein Gebäude und jede Position eine
+Gruppe. Die Reihenfolge von Gebäuden und Räumen ist die Reihenfolge der Listen.
+
+**Regeln zusätzlich**: Inhalt vor 016 wird nicht migriert; `HouseholdStructure` ergänzt beim
+Lesen das erste Gebäude „Wohnhaus“ (feste ID), die Standardgruppen (ID aus Gebäude-ID und Art
+abgeleitet), das Gebäude der Räume und die Gruppe der Positionen (ADR 0017). Standardgruppen
+lassen sich weder anlegen noch ändern noch löschen; das letzte Gebäude bleibt; Räume dürfen gleich
+heißen (die Oberfläche zeigt den Namenskonflikt), nur nicht wie eine Standardgruppe ihres Gebäudes. Höchstens 50 Gruppen ohne Standardgruppen und 20 Gebäude.
+
+**Tests zusätzlich**: `MandateContentNormalizationTest`, `BuildingTest`, `BuildingValidatorTest`,
+`PositionGroupTest`, `PositionGroupValidatorTest`, `MandatePositionGroupsIT`,
+`MandateBuildingsIT`, `MandateHouseholdOrderIT`.

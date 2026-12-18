@@ -6,7 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
+import de.vera.next.mandate.internal.Building;
+import de.vera.next.mandate.internal.GroupKind;
 import de.vera.next.mandate.internal.OrphanPhotoCleanup;
+import de.vera.next.mandate.internal.PositionGroup;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.PositionInput;
 import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
@@ -21,6 +24,7 @@ import java.util.Date;
 import java.util.List;
 import javax.imageio.ImageIO;
 import org.bson.Document;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -369,6 +373,67 @@ class MandatePositionsIT extends MandateIntegrationTest {
     assertThat(confirmed.getResponse().getStatus()).isEqualTo(200);
     assertThat(text(confirmed, "$.positions[0].kind")).isEqualTo("VEHICLE");
     assertThat(body(confirmed)).doesNotContain("Kotte");
+  }
+
+  /**
+   * Unter 4 gehört jede Position zu einem Raum oder einer Standardgruppe; ohne Wahl zu „Sonstiges
+   * häusliches Inventar“ des ersten Gebäudes (016 FR-004; tasks.md T012).
+   */
+  @Test
+  @DisplayName("Hausrat ohne Raum: Sonstiges häusliches Inventar; Zuordnung zur Standardgruppe")
+  void householdPositionsHaveAGroup() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    String misc =
+        PositionGroup.standardGroupId(Building.FIRST_BUILDING_ID, GroupKind.HOUSEHOLD_MISC);
+    String nonOwner =
+        PositionGroup.standardGroupId(Building.FIRST_BUILDING_ID, GroupKind.HOUSEHOLD_NON_OWNER);
+
+    MvcResult clothes = add(a, id, 0, household("Kleider", null));
+    assertThat(clothes.getResponse().getStatus()).isEqualTo(200);
+    assertThat(text(clothes, "$.positions[0].groupId")).isEqualTo(misc);
+
+    MvcResult heating = add(a, id, 1, household("Heizung", nonOwner));
+    assertThat(heating.getResponse().getStatus()).isEqualTo(200);
+    assertThat(
+            JsonPath.read(body(heating), "$.positions[?(@.title=='Heizung')].groupId").toString())
+        .contains(nonOwner);
+
+    MvcResult deadStock = add(a, id, 2, general("Werkbank", "300", "1"));
+    String benchId =
+        JsonPath.read(body(deadStock), "$.positions[?(@.title=='Werkbank')].id")
+            .toString()
+            .replaceAll("[\\[\\]\"]", "");
+    MvcResult moved = change(a, id, benchId, 3, household("Werkbank", null), false);
+    assertThat(moved.getResponse().getStatus()).isEqualTo(200);
+    assertThat(JsonPath.read(body(moved), "$.positions[?(@.title=='Werkbank')].groupId").toString())
+        .contains(misc);
+    assertThat(text(moved, "$.content.insuredSums.householdContents")).isEqualTo("300.00");
+  }
+
+  /**
+   * A general position of Häusliches Inventar for 100 €.
+   *
+   * @param title the title
+   * @param groupId the group, or null
+   * @return the input
+   */
+  private static PositionInput household(String title, @Nullable String groupId) {
+    return new PositionInput(
+        "GENERAL",
+        "householdContents",
+        title,
+        "100",
+        "1",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        groupId);
   }
 
   /**

@@ -336,6 +336,32 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               null,
               TRUSTED),
           new Operation(
+              "createBuilding",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/buildings",
+              "{\"version\":0,\"building\":{\"name\":\"Altenteil\"}}",
+              TRUSTED),
+          new Operation(
+              "updateBuilding",
+              HttpMethod.PUT,
+              "/api/mandates/" + MANDATE + "/buildings/" + MANDATE,
+              "{\"version\":0,\"building\":{\"name\":\"Altenteil\"}}",
+              TRUSTED),
+          new Operation(
+              "deleteBuilding",
+              HttpMethod.DELETE,
+              "/api/mandates/" + MANDATE + "/buildings/" + MANDATE + "?version=0",
+              null,
+              TRUSTED),
+          new Operation(
+              "reorderHousehold",
+              HttpMethod.PUT,
+              "/api/mandates/" + MANDATE + "/household-order",
+              "{\"version\":0,\"order\":{\"buildings\":[{\"buildingId\":\""
+                  + MANDATE
+                  + "\",\"roomIds\":[]}]}}",
+              TRUSTED),
+          new Operation(
               "getPositionPhoto",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/positions/" + MANDATE + "/photo",

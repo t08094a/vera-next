@@ -224,8 +224,10 @@ class MandateRetentionService implements MandateRetention {
                     group.kind(),
                     group.name(),
                     null,
-                    group.createdAt()))
-            .toList());
+                    group.createdAt(),
+                    group.buildingId()))
+            .toList(),
+        content.buildings());
   }
 
   /**

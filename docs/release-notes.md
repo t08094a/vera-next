@@ -3,6 +3,41 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 016 – Standardgruppen, Räume und Gebäude im Häuslichen Inventar
+
+**Grundlage**: specs/016-hausrat-standardgruppen, ADR 0017
+
+### Vor dem Einspielen
+
+- Keine Änderung an Datenbank oder Rolle `veraApp` und keine Migration: Gebäude und
+  Standardgruppen stehen im verschlüsselten Inhalt; gespeicherte Mandate werden beim Lesen ergänzt.
+- OpenAPI 1.19.0: neue Endpunkte `POST/PUT/DELETE /api/mandates/{id}/buildings` und
+  `PUT /api/mandates/{id}/household-order`, Feld `buildings` am Mandat, `buildingId` an Gruppen.
+  Unter „4. Häusliches Inventar“ ist eine Sortierreihenfolge bei Räumen nicht mehr erlaubt.
+- Neue Abhängigkeit im Frontend: `@atlaskit/pragmatic-drag-and-drop` 4.0.1 und
+  `@atlaskit/pragmatic-drag-and-drop-hitbox` 3.0.0 (Apache-2.0), CSP unverändert.
+- Export (Version 1, ergänzt): jedes Mandat hat jetzt `gebaeude` und `gruppen` (die Standardgruppen
+  bestehen immer), Gruppen und Positionen unter `hausrat` nennen ihr Gebäude, neue Arten
+  `SONSTIGES_HAUSRAT` und `NICHT_HAUSEIGENTUM`. Empfänger, die `gruppen` als „Mandat hat Gruppen“
+  gelesen haben, sehen mehr Einträge.
+
+### Sichtbare Änderungen
+
+- Jedes Mandat zeigt unter „4. Häusliches Inventar“ die Standardgruppen „Sonstiges häusliches
+  Inventar“ und „Nicht Hauseigent. o. häusliches Inventar“. Sie lassen sich weder umbenennen noch
+  löschen. Positionen ohne Raum stehen in „Sonstiges häusliches Inventar“; „ohne Raum“ gibt es
+  nicht mehr.
+- Räume kommen ans Ende und lassen sich per Drag & Drop oder mit „Nach oben“/„Nach unten“ ordnen.
+- Räume dürfen im selben Gebäude gleich heißen; VERA zeigt dann an den Räumen und im Raumdialog
+  einen Hinweis auf den Namenskonflikt und bittet um eine eindeutige Bezeichnung. Nur die Namen der
+  Standardgruppen sind für Räume gesperrt.
+- Mit „Gebäude hinzufügen“ entsteht ein weiteres Gebäude mit eigenen Standardgruppen; das erste
+  heißt „Wohnhaus“. Ab zwei Gebäuden zeigt VERA je Gebäude einen Abschnitt mit Zwischensumme;
+  Gebäude und Räume lassen sich ziehen, Räume auch in ein anderes Gebäude. Ein Gebäude mit
+  Positionen wird nur nach Bestätigung mit seinen Räumen und Positionen gelöscht; das letzte
+  Gebäude bleibt.
+- Im Druck fehlen unter 4 leere Räume, Standardgruppen und Gebäude sowie alle Schaltflächen.
+
 ## Feature 015 – Räume, Ställe und Gruppen
 
 **Grundlage**: specs/015-raeume-staelle

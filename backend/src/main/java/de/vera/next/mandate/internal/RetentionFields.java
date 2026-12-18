@@ -91,7 +91,12 @@ public final class RetentionFields {
           "positions.*.groupId",
           "groups.*.insuredSum",
           "groups.*.kind",
-          "groups.*.name");
+          "groups.*.name",
+          // Feature 016 (research R10): buildings and the structure of the household contents.
+          "groups.*.buildingId",
+          "groups.*.position",
+          "buildings.*.name",
+          "buildings.*.position");
 
   /** Field paths of the content, of the document and of the change log without retention duty. */
   private static final Set<String> NOT_MANDATORY =
@@ -160,14 +165,15 @@ public final class RetentionFields {
   }
 
   /**
-   * Replaces the ID of a position or group by {@code *}: {@code positions.<id>.title} becomes
-   * {@code positions.*.title}, {@code groups.<id>.name} becomes {@code groups.*.name}.
+   * Replaces the ID of a position, group or building by {@code *}: {@code positions.<id>.title}
+   * becomes {@code positions.*.title}, {@code groups.<id>.name} becomes {@code groups.*.name},
+   * {@code buildings.<id>.name} becomes {@code buildings.*.name}.
    *
    * @param field the field path
    * @return the generic field path
    */
   private static String generic(String field) {
-    for (String list : List.of("positions.", "groups.")) {
+    for (String list : List.of("positions.", "groups.", "buildings.")) {
       if (field.startsWith(list)) {
         int end = field.indexOf('.', list.length());
         return end < 0 ? field : list + "*" + field.substring(end);

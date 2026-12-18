@@ -161,6 +161,10 @@ final class ExportWriter implements AutoCloseable {
     if (!positions.isEmpty()) {
       tree.put("positionen", positions);
     }
+    List<Map<String, Object>> buildings = ExportGroups.buildings(values);
+    if (!buildings.isEmpty()) {
+      tree.put("gebaeude", buildings);
+    }
     List<Map<String, Object>> groups = ExportGroups.of(values, kind);
     if (!groups.isEmpty()) {
       tree.put("gruppen", groups);

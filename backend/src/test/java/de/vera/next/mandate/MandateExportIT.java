@@ -2,6 +2,9 @@ package de.vera.next.mandate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.vera.next.mandate.internal.Building;
+import de.vera.next.mandate.internal.GroupKind;
+import de.vera.next.mandate.internal.PositionGroup;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
@@ -37,6 +40,13 @@ class MandateExportIT extends MandateIntegrationTest {
         .containsEntry("insuredSums.harvestValue", "1000.50")
         .containsKey("insuredSums.total")
         .containsKeys("address.street", "address.city", "bankAccount.accountHolder")
+        .containsEntry("buildings." + Building.FIRST_BUILDING_ID + ".name", "Wohnhaus")
+        .containsEntry(
+            "groups."
+                + PositionGroup.standardGroupId(
+                    Building.FIRST_BUILDING_ID, GroupKind.HOUSEHOLD_MISC)
+                + ".buildingId",
+            Building.FIRST_BUILDING_ID)
         .doesNotContainKeys(
             "policyholder.contact.phone",
             "policyholder.contact.email",
