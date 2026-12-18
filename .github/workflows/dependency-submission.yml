@@ -1,0 +1,36 @@
+# Submits the Gradle dependencies of the backend to the GitHub dependency graph, so Dependabot
+# alerts cover them. Replaces GitHub's automatic dependency submission, which looks for the build
+# in the repository root and fails: the wrapper lies in the root, the build in backend/ (as in
+# ci.yml: ./gradlew -p backend). Actions are pinned to commit hashes like in ci.yml.
+name: dependency-submission
+
+on:
+  push:
+    branches: [main]
+  # Runs in a pull request only when this file changes, to try a change before the merge.
+  pull_request:
+    paths: [.github/workflows/dependency-submission.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-submission-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gradle:
+    name: Gradle dependency graph
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # required by the Dependency Submission API
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          additional-arguments: -p backend
