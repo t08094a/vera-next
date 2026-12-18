@@ -229,11 +229,11 @@ public class PositionValidator {
       sortOrder = wholeNumber("sortOrder", input.sortOrder(), 0, MAX_SORT_ORDER, errors);
     }
     String buildingId = buildingOfGroup(input.buildingId(), insuredSum, household, errors);
-    if (!errors.isEmpty()) {
+    // A missing value always comes with a field error; the null checks only state that here.
+    if (!errors.isEmpty() || insuredSum == null || kind == null || name == null) {
       throw new ValidationFailedException(errors);
     }
-    return new GroupDraft(
-        required(insuredSum), required(kind), required(name), sortOrder, buildingId);
+    return new GroupDraft(insuredSum, kind, name, sortOrder, buildingId);
   }
 
   /**
@@ -248,10 +248,11 @@ public class PositionValidator {
   public String validateBuilding(BuildingInput input) {
     List<FieldError> errors = new ArrayList<>();
     String name = text("name", input.name(), GROUP_NAME, true, false, errors);
-    if (!errors.isEmpty()) {
+    // A missing name always comes with a field error; the null check only states that here.
+    if (!errors.isEmpty() || name == null) {
       throw new ValidationFailedException(errors);
     }
-    return required(name);
+    return name;
   }
 
   /**
