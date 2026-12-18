@@ -17,7 +17,7 @@ Nur erfundene Testangaben verwenden.
 
 | Nr. | Schritt | Erwartet | OK | Kürzel, Datum |
 |---|---|---|---|---|
-| 0.1 | Datenbankrolle `veraApp` aus `deploy/mongodb/app-role.js` neu einspielen | Rechte auf `organisation`, `organisation_reviews` (ohne Entfernen) und `organisation_history` (nur anhängen) | ☐ | |
+| 0.1 | Datenbankrolle `veraApp` aus `deploy/mongodb/app-role.js` neu einspielen | Rechte auf `organisation`, `organisation_reviews` (ohne Entfernen) und `organisation_history` (nur anhängen) | ☑ | Jochen, 2026-12-09 |
 | 0.2 | Version mit Feature 006 einspielen (Produktionsimage, nicht `local`) | Anwendung startet; im Log keine Fehler zu `organisationIndexes` | ☐ | |
 | 0.3 | Löschlauf einmal mit `STATUS` starten (004) | startet und endet ohne Rechtefehler zu `organisation_history` | ☐ | |
 
