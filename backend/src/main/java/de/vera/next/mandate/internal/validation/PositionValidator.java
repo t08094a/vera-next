@@ -286,8 +286,8 @@ public class PositionValidator {
       } else if (rooms.stream().anyMatch(room -> room == null || !ID.matcher(room).matches())) {
         errors.add(new FieldError("roomIds", "FORMAT"));
       }
-      if (errors.isEmpty()) {
-        checked.add(new HouseholdOrder.BuildingRooms(required(buildingId), required(rooms)));
+      if (errors.isEmpty() && buildingId != null && rooms != null) {
+        checked.add(new HouseholdOrder.BuildingRooms(buildingId, rooms));
       }
     }
     if (!errors.isEmpty()) {
