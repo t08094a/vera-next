@@ -5,12 +5,17 @@ import de.vera.next.protection.ProtectionContext;
 import de.vera.next.protection.WrappedDataKey;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Binary;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Encrypted test content of mandates for the tests of the retention run (feature 004): complete
@@ -65,6 +70,42 @@ public final class RetentionTestMandates {
    */
   public static MandateContent decrypt(DataProtector protector, Document stored) {
     return new ContentProtection(protector).decrypt(MandateDocument.fromBson(stored)).content();
+  }
+
+  /**
+   * The encrypted content of a stored mandate as feature 015 stored it: without buildings, without
+   * standard groups, without building of a room and without group of positions in a standard group
+   * (spec 016, research R3). Encrypted again with the same data key.
+   *
+   * @param protector the encryption
+   * @param stored the stored mandate
+   * @return the new value of the field {@code content}
+   */
+  public static Binary contentAsBefore016(DataProtector protector, Document stored) {
+    MandateDocument mandate = MandateDocument.fromBson(stored);
+    ContentProtection protection = new ContentProtection(protector);
+    ObjectNode json = (ObjectNode) JSON.readTree(protection.decryptRaw(mandate));
+    ObjectNode content = (ObjectNode) json.get("content");
+    content.remove("buildings");
+    Set<String> standard = new HashSet<>();
+    ArrayNode groups = (ArrayNode) content.get("groups");
+    for (int i = groups.size() - 1; i >= 0; i--) {
+      ObjectNode group = (ObjectNode) groups.get(i);
+      if (group.get("kind").asString().startsWith("HOUSEHOLD_")) {
+        standard.add(group.get("id").asString());
+        groups.remove(i);
+      } else {
+        group.remove("buildingId");
+      }
+    }
+    for (JsonNode node : content.get("positions")) {
+      ObjectNode position = (ObjectNode) node;
+      if (position.hasNonNull("groupId") && standard.contains(position.get("groupId").asString())) {
+        position.putNull("groupId");
+      }
+    }
+    return new Binary(
+        protection.encryptRaw(JSON.writeValueAsBytes(json), mandate.dataKey(), mandate.id()));
   }
 
   /**

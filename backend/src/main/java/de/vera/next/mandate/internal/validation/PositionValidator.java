@@ -1,20 +1,25 @@
 package de.vera.next.mandate.internal.validation;
 
+import de.vera.next.mandate.internal.Building;
 import de.vera.next.mandate.internal.CropType;
 import de.vera.next.mandate.internal.GroupDraft;
 import de.vera.next.mandate.internal.GroupKind;
 import de.vera.next.mandate.internal.HarvestCalculation;
 import de.vera.next.mandate.internal.HarvestDetails;
 import de.vera.next.mandate.internal.HarvestYieldUnit;
+import de.vera.next.mandate.internal.HouseholdOrder;
 import de.vera.next.mandate.internal.MachineDetails;
 import de.vera.next.mandate.internal.MachineType;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.Measure;
 import de.vera.next.mandate.internal.MeasureUnit;
 import de.vera.next.mandate.internal.PositionDraft;
+import de.vera.next.mandate.internal.PositionGroup;
 import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.VehicleType;
+import de.vera.next.mandate.internal.web.BuildingInput;
+import de.vera.next.mandate.internal.web.HouseholdOrderInput;
 import de.vera.next.mandate.internal.web.PositionGroupInput;
 import de.vera.next.mandate.internal.web.PositionInput;
 import de.vera.next.mandate.internal.web.PositionInput.HarvestInput;
@@ -189,7 +194,8 @@ public class PositionValidator {
 
   /**
    * Checks a position group (spec 015 FR-001, FR-002; research R6). Uniqueness of the name and the
-   * number of groups depend on the mandate and are checked when applied.
+   * number of groups depend on the mandate and are checked when applied. The standard kinds of 016
+   * are refused with {@code KIND_NOT_ALLOWED}, because only the server creates standard groups.
    *
    * @param input the unchecked input
    * @return the checked fields
@@ -208,15 +214,122 @@ public class PositionValidator {
     } else {
       kind = constant("kind", input.kind(), GroupKind.class, errors);
     }
-    if (kind != null && insuredSum != null && !kind.allowedFor(insuredSum)) {
+    // Only the server creates standard groups (016 FR-003).
+    boolean wrongSum = insuredSum != null && kind != null && !kind.allowedFor(insuredSum);
+    if (kind != null && (kind.isStandard() || wrongSum)) {
       errors.add(new FieldError("kind", "KIND_NOT_ALLOWED"));
     }
     String name = text("name", input.name(), GROUP_NAME, true, false, errors);
-    Integer sortOrder = wholeNumber("sortOrder", input.sortOrder(), 0, MAX_SORT_ORDER, errors);
+    boolean household = InsuredSums.HOUSEHOLD_CONTENTS.equals(insuredSum);
+    Integer sortOrder = null;
+    if (household && strip(input.sortOrder()) != null) {
+      // Under 4 the order is by drag and drop (016 FR-006b).
+      errors.add(new FieldError("sortOrder", "NOT_ALLOWED"));
+    } else {
+      sortOrder = wholeNumber("sortOrder", input.sortOrder(), 0, MAX_SORT_ORDER, errors);
+    }
+    String buildingId = buildingOfGroup(input.buildingId(), insuredSum, household, errors);
     if (!errors.isEmpty()) {
       throw new ValidationFailedException(errors);
     }
-    return new GroupDraft(required(insuredSum), required(kind), required(name), sortOrder);
+    return new GroupDraft(
+        required(insuredSum), required(kind), required(name), sortOrder, buildingId);
+  }
+
+  /**
+   * Checks a building (016 FR-006; data-model.md: Building.name): name 1 to 100 characters, text
+   * rules like titles. Uniqueness in the mandate is checked when applied.
+   *
+   * @param input the unchecked input
+   * @return the trimmed name
+   * @throws ValidationFailedException field {@code name} with {@code REQUIRED}, {@code LENGTH} or
+   *     {@code INVALID_CHARACTERS}
+   */
+  public String validateBuilding(BuildingInput input) {
+    List<FieldError> errors = new ArrayList<>();
+    String name = text("name", input.name(), GROUP_NAME, true, false, errors);
+    if (!errors.isEmpty()) {
+      throw new ValidationFailedException(errors);
+    }
+    return required(name);
+  }
+
+  /**
+   * Checks the new order of the household contents (016 FR-006a, FR-006b; research R13): one to 20
+   * buildings, each with at most 50 rooms, every ID in the format of an ID. Whether the IDs are
+   * exactly those of the mandate depends on the mandate and is checked when applied.
+   *
+   * @param input the unchecked input
+   * @return the checked order
+   * @throws ValidationFailedException with every field error found
+   */
+  public HouseholdOrder validateHouseholdOrder(HouseholdOrderInput input) {
+    List<FieldError> errors = new ArrayList<>();
+    List<HouseholdOrderInput.BuildingRooms> buildings = input.buildings();
+    if (buildings == null || buildings.isEmpty()) {
+      throw new ValidationFailedException(List.of(new FieldError("buildings", "REQUIRED")));
+    }
+    if (buildings.size() > Building.MAX_BUILDINGS) {
+      throw new ValidationFailedException(List.of(new FieldError("buildings", "TOO_MANY")));
+    }
+    List<HouseholdOrder.BuildingRooms> checked = new ArrayList<>();
+    for (HouseholdOrderInput.BuildingRooms building : buildings) {
+      String buildingId = building == null ? null : building.buildingId();
+      List<String> rooms = building == null ? null : building.roomIds();
+      if (buildingId == null || !ID.matcher(buildingId).matches()) {
+        errors.add(new FieldError("buildingId", "FORMAT"));
+      }
+      if (rooms == null) {
+        errors.add(new FieldError("roomIds", "REQUIRED"));
+      } else if (rooms.size() > PositionGroup.MAX_GROUPS) {
+        errors.add(new FieldError("roomIds", "TOO_MANY"));
+      } else if (rooms.stream().anyMatch(room -> room == null || !ID.matcher(room).matches())) {
+        errors.add(new FieldError("roomIds", "FORMAT"));
+      }
+      if (errors.isEmpty()) {
+        checked.add(new HouseholdOrder.BuildingRooms(required(buildingId), required(rooms)));
+      }
+    }
+    if (!errors.isEmpty()) {
+      throw new ValidationFailedException(errors.stream().distinct().toList());
+    }
+    return new HouseholdOrder(checked);
+  }
+
+  /**
+   * Checks the building of a group (016 FR-005, FR-007): required under the household contents, not
+   * allowed under other sums, in the format of an ID. Whether it exists depends on the mandate.
+   *
+   * @param value the value
+   * @param insuredSum the checked sum, or null
+   * @param household whether the sum is the household contents
+   * @param errors collected errors
+   * @return the building, or null
+   */
+  private static @Nullable String buildingOfGroup(
+      @Nullable String value,
+      @Nullable String insuredSum,
+      boolean household,
+      List<FieldError> errors) {
+    String buildingId = strip(value);
+    if (insuredSum == null) {
+      return null;
+    }
+    if (!household) {
+      if (buildingId != null) {
+        errors.add(new FieldError("buildingId", "NOT_ALLOWED"));
+      }
+      return null;
+    }
+    if (buildingId == null) {
+      errors.add(new FieldError("buildingId", "REQUIRED"));
+      return null;
+    }
+    if (!ID.matcher(buildingId).matches()) {
+      errors.add(new FieldError("buildingId", "FORMAT"));
+      return null;
+    }
+    return buildingId;
   }
 
   /**

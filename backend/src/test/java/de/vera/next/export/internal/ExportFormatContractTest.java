@@ -188,7 +188,7 @@ class ExportFormatContractTest {
       JsonNode mandate = JSON.readTree(data).path("mandate").get(0);
       JsonNode groups = mandate.path("gruppen");
 
-      assertThat(groups).hasSize(2);
+      assertThat(groups).hasSize(4);
       JsonNode stable = groupOfKind(groups, "RINDERSTALL");
       assertThat(stable.path("versicherungssumme").asString()).isEqualTo("totesInventar");
       assertThat(stable.path("bezeichnung").asString()).isEqualTo("Rinderstall Nord");
@@ -199,6 +199,53 @@ class ExportFormatContractTest {
           .isEqualTo("Rinderstall Nord");
       assertThat(byKind(mandate.path("positionen"), "MASCHINE").has("gruppe")).isFalse();
     }
+  }
+
+  /**
+   * Buildings appear in {@code gebaeude} in their order; groups and positions under the household
+   * contents name their building, the standard groups have their own kinds (016 research R9).
+   *
+   * @throws IOException if writing fails
+   */
+  @Test
+  @DisplayName("Gebäude in gebaeude, an Gruppen und Positionen des Hausrats; Standardgruppen")
+  void buildings() throws IOException {
+    for (ExportKind kind : ExportKind.values()) {
+      String data = write(kind).get(ExportWriter.DATA);
+      JsonNode mandate = JSON.readTree(data).path("mandate").get(0);
+
+      JsonNode buildings = mandate.path("gebaeude");
+      assertThat(buildings).hasSize(2);
+      assertThat(buildings.get(0).path("bezeichnung").asString()).isEqualTo("Wohnhaus");
+      assertThat(buildings.get(1).path("bezeichnung").asString()).isEqualTo("Altenteil");
+      JsonNode groups = mandate.path("gruppen");
+      assertThat(groupOfKind(groups, "KUECHE").path("gebaeude").asString()).isEqualTo("Wohnhaus");
+      assertThat(groupOfKind(groups, "SONSTIGES_HAUSRAT").path("gebaeude").asString())
+          .isEqualTo("Altenteil");
+      assertThat(groupOfKind(groups, "NICHT_HAUSEIGENTUM").path("bezeichnung").asString())
+          .isEqualTo("Nicht Hauseigent. o. häusliches Inventar");
+      assertThat(groupOfKind(groups, "RINDERSTALL").has("gebaeude")).isFalse();
+      JsonNode clothes = byTitle(mandate.path("positionen"), "Kleider");
+      assertThat(clothes.path("gruppe").asString()).isEqualTo("Sonstiges häusliches Inventar");
+      assertThat(clothes.path("gebaeude").asString()).isEqualTo("Altenteil");
+      assertThat(byKind(mandate.path("positionen"), "KFZ").has("gebaeude")).isFalse();
+    }
+  }
+
+  /**
+   * The position with a title.
+   *
+   * @param positions the positions of the file
+   * @param title the title
+   * @return the position
+   */
+  private static JsonNode byTitle(JsonNode positions, String title) {
+    for (JsonNode position : positions) {
+      if (title.equals(position.path("titel").asString())) {
+        return position;
+      }
+    }
+    throw new AssertionError("no position " + title);
   }
 
   /**
@@ -396,6 +443,27 @@ class ExportFormatContractTest {
     values.put("groups.FFFFFFFFFFFFFFFFFFFFFF.insuredSum", "householdContents");
     values.put("groups.FFFFFFFFFFFFFFFFFFFFFF.kind", "KITCHEN");
     values.put("groups.FFFFFFFFFFFFFFFFFFFFFF.name", "Küche");
+    values.put("groups.FFFFFFFFFFFFFFFFFFFFFF.buildingId", "HHHHHHHHHHHHHHHHHHHHHH");
+    values.put("groups.FFFFFFFFFFFFFFFFFFFFFF.position", "1");
+    values.put("groups.GGGGGGGGGGGGGGGGGGGGGG.insuredSum", "householdContents");
+    values.put("groups.GGGGGGGGGGGGGGGGGGGGGG.kind", "HOUSEHOLD_MISC");
+    values.put("groups.GGGGGGGGGGGGGGGGGGGGGG.name", "Sonstiges häusliches Inventar");
+    values.put("groups.GGGGGGGGGGGGGGGGGGGGGG.buildingId", "IIIIIIIIIIIIIIIIIIIIII");
+    values.put("groups.JJJJJJJJJJJJJJJJJJJJJJ.insuredSum", "householdContents");
+    values.put("groups.JJJJJJJJJJJJJJJJJJJJJJ.kind", "HOUSEHOLD_NON_OWNER");
+    values.put("groups.JJJJJJJJJJJJJJJJJJJJJJ.name", "Nicht Hauseigent. o. häusliches Inventar");
+    values.put("groups.JJJJJJJJJJJJJJJJJJJJJJ.buildingId", "IIIIIIIIIIIIIIIIIIIIII");
+    values.put("buildings.IIIIIIIIIIIIIIIIIIIIII.name", "Altenteil");
+    values.put("buildings.IIIIIIIIIIIIIIIIIIIIII.position", "2");
+    values.put("buildings.HHHHHHHHHHHHHHHHHHHHHH.name", "Wohnhaus");
+    values.put("buildings.HHHHHHHHHHHHHHHHHHHHHH.position", "1");
+    String clothes = "positions.KKKKKKKKKKKKKKKKKKKKKK.";
+    values.put(clothes + "kind", "GENERAL");
+    values.put(clothes + "insuredSum", "householdContents");
+    values.put(clothes + "title", "Kleider");
+    values.put(clothes + "amount", "7.00");
+    values.put(clothes + "quantity", "1");
+    values.put(clothes + "groupId", "GGGGGGGGGGGGGGGGGGGGGG");
     String machine = "positions.CCCCCCCCCCCCCCCCCCCCCC.";
     values.put(machine + "kind", "MACHINE");
     values.put(machine + "insuredSum", "deadStock");

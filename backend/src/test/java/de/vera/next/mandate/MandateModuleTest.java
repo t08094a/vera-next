@@ -18,10 +18,14 @@ import de.vera.next.audit.ChangeRecord;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.mandate.internal.MandateBuildings;
+import de.vera.next.mandate.internal.MandateHouseholdOrder;
 import de.vera.next.mandate.internal.MandateService;
 import de.vera.next.mandate.internal.MandateService.Creation;
 import de.vera.next.mandate.internal.MandateStatus;
 import de.vera.next.mandate.internal.MandateView;
+import de.vera.next.mandate.internal.web.BuildingInput;
+import de.vera.next.mandate.internal.web.HouseholdOrderInput;
 import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.AuthenticatedUser;
@@ -65,6 +69,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class MandateModuleTest {
 
   @Autowired private MandateService service;
+  @Autowired private MandateBuildings buildings;
+  @Autowired private MandateHouseholdOrder householdOrder;
   @Autowired private MongoTemplate mongo;
 
   @MockitoBean private ChangeLog changeLog;
@@ -284,6 +290,43 @@ class MandateModuleTest {
             argThat((ChangeRecord record) ->
                 record.action() == ChangeAction.UPDATED
                     && record.fieldNames().equals(List.of("policyholder.name"))));
+  }
+
+  /**
+   * Buildings and the order of the household contents go through the published services of the
+   * module: use counted, change logged with the building values, content encrypted (016 FR-012;
+   * tasks.md T048).
+   */
+  @Test
+  @DisplayName("Gebäude und Reihenfolge im Hausrat: Mengenbegrenzung, Protokoll, Verschlüsselung")
+  void buildingsThroughPublishedServices() {
+    String id =
+        service.create(UUID.randomUUID(), MandateTestData.valid()).mandate().document().id();
+    org.mockito.Mockito.reset(changeLog);
+
+    MandateView added = buildings.add(id, 0, new BuildingInput("Altenteil"));
+    String second = added.stored().content().buildings().get(1).id();
+    String first = added.stored().content().buildings().get(0).id();
+    MandateView reordered =
+        householdOrder.reorder(
+            id,
+            1,
+            new HouseholdOrderInput(
+                List.of(
+                    new HouseholdOrderInput.BuildingRooms(second, List.of()),
+                    new HouseholdOrderInput.BuildingRooms(first, List.of()))));
+    MandateView removed = buildings.remove(id, first, 2, false);
+
+    assertThat(reordered.stored().content().buildings().get(0).id()).isEqualTo(second);
+    assertThat(removed.stored().content().buildings()).hasSize(1);
+    assertThat(removed.document().version()).isEqualTo(3);
+    verify(limiter, org.mockito.Mockito.times(3)).consume(owner, UsageKind.POSITION_CHANGE);
+    verify(changeLog)
+        .record(
+            argThat((ChangeRecord record) ->
+                record.action() == ChangeAction.UPDATED
+                    && record.fieldNames().contains("buildings." + second + ".name")));
+    verify(protector, org.mockito.Mockito.atLeast(3)).encrypt(any(), any(), any());
   }
 
   /** Termination and revocation count the use and are logged (FR-033, FR-034). */

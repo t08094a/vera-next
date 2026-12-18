@@ -9,6 +9,7 @@ import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { stubServer } from '../../test/session';
 import type { Mandate } from './mandateFormValues';
 import { PositionsSection } from './PositionsSection';
+import type { PositionGroup } from './positionGroups';
 import type { Position } from './positionsApi';
 
 /** Path of the positions. */
@@ -122,6 +123,62 @@ describe('PositionsSection', () => {
     expect(within(group).getByText('Fendt, 724 Vario, Traktor / Zugmaschine')).toBeVisible();
     expect(within(group).getByText('01.04.2019')).toBeVisible();
     expect(within(group).getByText('nur intern')).toBeVisible();
+  });
+
+  it('druckt unter 4 keine leeren Räume und Standardgruppen und keine Schaltflächen (016)', () => {
+    const building = 'h'.repeat(22);
+    /**
+     * A group under 4 of the first building.
+     *
+     * @param id the id letter
+     * @param kind the kind
+     * @param name the name
+     * @returns the group
+     */
+    const household = (id: string, kind: PositionGroup['kind'], name: string): PositionGroup => ({
+      id: id.repeat(22),
+      insuredSum: 'householdContents',
+      kind,
+      name,
+      sortOrder: null,
+      buildingId: building,
+    });
+    const kitchen = household('k', 'KITCHEN', 'Küche');
+    const mandate: Mandate = {
+      ...withPositions([tractor({ insuredSum: 'householdContents', groupId: kitchen.id })]),
+      positionGroups: [
+        kitchen,
+        household('c', 'CELLAR', 'Keller'),
+        household('s', 'HOUSEHOLD_MISC', 'Sonstiges häusliches Inventar'),
+        household('n', 'HOUSEHOLD_NON_OWNER', 'Nicht Hauseigent. o. häusliches Inventar'),
+        {
+          id: 't'.repeat(22),
+          insuredSum: 'deadStock',
+          kind: 'CATTLE_STABLE',
+          name: 'Stall',
+          sortOrder: null,
+          buildingId: null,
+        },
+      ],
+      buildings: [{ id: building, name: 'Wohnhaus' }],
+    };
+
+    render(<PositionsSection mandate={mandate} editable reduced={false} onChanged={vi.fn()} />);
+
+    /**
+     * Whether a part is not printed.
+     *
+     * @param name the accessible name of the part
+     * @returns true if hidden in print
+     */
+    const hidden = (name: string): boolean =>
+      screen.getByRole('region', { name }).classList.contains('print-hidden');
+    expect(hidden('Küche')).toBe(false);
+    expect(hidden('Keller')).toBe(true);
+    expect(hidden('Sonstiges häusliches Inventar')).toBe(true);
+    expect(hidden('Nicht Hauseigent. o. häusliches Inventar')).toBe(true);
+    expect(hidden('Stall (Rinderstall)')).toBe(false);
+    expect(screen.getByRole('region', { name: 'Positionen' })).toHaveClass('positions-section');
   });
 
   it('zeigt Gruppe 2 mit Zwischensumme (012)', () => {

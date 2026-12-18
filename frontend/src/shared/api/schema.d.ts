@@ -948,6 +948,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/buildings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gebäude unter 4. Häusliches Inventar anlegen (016 FR-006); kommt ans Ende der Gebäude und bekommt seine zwei Standardgruppen. Höchstens 20 je Mandat (422 TOO_MANY an buildings), Bezeichnung im Mandat eindeutig ohne Groß-/Kleinschreibung (422 DUPLICATE an name) */
+        post: operations["createBuilding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/buildings/{buildingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                buildingId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Bezeichnung eines Gebäudes ändern (016 FR-006) */
+        put: operations["updateBuilding"];
+        post?: never;
+        /** Gebäude mit seinen Räumen, Standardgruppen, Positionen und deren Fotos entfernen (016 FR-009). Das letzte Gebäude bleibt (422 LAST_BUILDING an buildings). Hat es Positionen, ist confirmContentsDeleted=true nötig, sonst 422 CONFIRMATION_REQUIRED an building */
+        delete: operations["deleteBuilding"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/household-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Reihenfolge der Gebäude und je Gebäude seiner Räume setzen (016 FR-006a, FR-006b; Drag & Drop). Jedes Gebäude und jeder Raum unter householdContents genau einmal, keine Standardgruppe (422 NOT_A_PERMUTATION an buildings bzw. rooms); ein Raum unter einem anderen Gebäude wechselt dorthin mit seinen Positionen */
+        put: operations["reorderHousehold"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/position-groups": {
         parameters: {
             query?: never;
@@ -959,7 +1018,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gruppe (Raum, Stall oder freie Gruppe) unter einer Summe mit Positionen anlegen (015 FR-001, FR-002); höchstens 50 je Mandat (422 TOO_MANY an groups), Bezeichnung je Summe eindeutig ohne Groß-/Kleinschreibung (422 DUPLICATE an name) */
+        /** Gruppe (Raum, Stall oder freie Gruppe) unter einer Summe mit Positionen anlegen (015 FR-001, FR-002); höchstens 50 je Mandat ohne Standardgruppen (422 TOO_MANY an groups), Bezeichnung je Summe eindeutig ohne Groß-/Kleinschreibung (422 DUPLICATE an name); unter householdContents dürfen Räume gleich heißen (die Oberfläche weist auf den Namenskonflikt hin), nur nicht wie eine Standardgruppe des Gebäudes (422 DUPLICATE an name; 016 FR-007); ein neuer Raum kommt ans Ende der Räume seines Gebäudes (016 FR-006b) */
         post: operations["createPositionGroup"];
         delete?: never;
         options?: never;
@@ -978,10 +1037,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Art, Bezeichnung oder Sortierreihenfolge einer Gruppe ändern; die Summe bleibt (422 IMMUTABLE an insuredSum) */
+        /** Art, Bezeichnung, Sortierreihenfolge oder Gebäude einer Gruppe ändern; die Summe bleibt (422 IMMUTABLE an insuredSum). Ein Raum mit anderem Gebäude wechselt mit seinen Positionen ans Ende der Räume dort (016 FR-008). Standardgruppen lassen sich nicht ändern (422 STANDARD_GROUP an group) */
         put: operations["updatePositionGroup"];
         post?: never;
-        /** Gruppe mit ihren Positionen und deren Fotos entfernen (015 FR-007). Hat sie Positionen, ist confirmPositionsDeleted=true nötig, sonst 422 CONFIRMATION_REQUIRED an group */
+        /** Gruppe mit ihren Positionen und deren Fotos entfernen (015 FR-007). Hat sie Positionen, ist confirmPositionsDeleted=true nötig, sonst 422 CONFIRMATION_REQUIRED an group. Standardgruppen lassen sich nicht löschen (422 STANDARD_GROUP an group) */
         delete: operations["deletePositionGroup"];
         options?: never;
         head?: never;
@@ -2135,14 +2194,16 @@ export interface components {
             bank?: components["schemas"]["Bank"] | null;
             /** @description Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Eine Versicherungssumme mit Positionen ist die Summe von Betrag × Anzahl (FR-005). */
             positions?: components["schemas"]["Position"][];
-            /** @description Gruppen in Anzeigereihenfolge (015 FR-005): mit Sortierreihenfolge aufsteigend, dann nach Bezeichnung. Zwischensummen sind reine Anzeige. */
+            /** @description Gruppen in Anzeigereihenfolge. Unter householdContents je Gebäude in der Reihenfolge der Gebäude erst die Räume in ihrer Reihenfolge (016 FR-006b), dann HOUSEHOLD_MISC und HOUSEHOLD_NON_OWNER; unter anderen Summen mit Sortierreihenfolge aufsteigend, dann nach Bezeichnung (015 FR-005). Höchstens 50 Gruppen ohne Standardgruppen. Zwischensummen sind reine Anzeige. */
             positionGroups?: components["schemas"]["PositionGroup"][];
+            /** @description Gebäude unter 4. Häusliches Inventar in ihrer Reihenfolge (016 FR-006a); das erste ist das erste Gebäude. Immer mindestens eines. */
+            buildings?: components["schemas"]["Building"][];
         };
         /**
-         * @description Art einer Gruppe (015 FR-002): Räume nur unter householdContents, Ställe nur unter deadStock, GENERAL unter jeder Summe mit Positionen
+         * @description Art einer Gruppe (015 FR-002): Räume nur unter householdContents, Ställe nur unter deadStock, GENERAL unter jeder Summe mit Positionen. HOUSEHOLD_MISC („Sonstiges häusliches Inventar“) und HOUSEHOLD_NON_OWNER („Nicht Hauseigent. o. häusliches Inventar“) sind die Standardgruppen jedes Gebäudes (016 FR-001); nur der Server legt sie an
          * @enum {string}
          */
-        GroupKind: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL";
+        GroupKind: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
         /** @description Eingabe einer Gruppe (015 FR-002); Fehlerpfade relativ zur Gruppe */
         PositionGroupInput: {
             /**
@@ -2151,13 +2212,15 @@ export interface components {
              */
             insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | "precautionaryCover" | "fireBrigadeCosts" | "clearanceAndSalvageCosts" | null;
             /**
-             * @description Muss zur Summe passen, sonst 422 KIND_NOT_ALLOWED
+             * @description Muss zur Summe passen, sonst 422 KIND_NOT_ALLOWED; HOUSEHOLD_MISC und HOUSEHOLD_NON_OWNER immer 422 KIND_NOT_ALLOWED (nur der Server legt Standardgruppen an)
              * @enum {string|null}
              */
-            kind?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | null;
+            kind?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER" | null;
             name?: string | null;
-            /** @description Ganze Zahl 0 bis 9999 */
+            /** @description Ganze Zahl 0 bis 9999; unter householdContents nicht erlaubt (422 NOT_ALLOWED), dort gilt die Reihenfolge per Drag & Drop (016 FR-006b) */
             sortOrder?: string | null;
+            /** @description Gebäude des Raums (016 FR-007); Pflicht unter householdContents (422 REQUIRED), sonst nicht erlaubt (422 NOT_ALLOWED); unbekanntes Gebäude: 422 UNKNOWN_BUILDING */
+            buildingId?: string | null;
         };
         PositionGroup: {
             id: components["schemas"]["RandomId"];
@@ -2165,6 +2228,23 @@ export interface components {
             kind: components["schemas"]["GroupKind"];
             name: string;
             sortOrder?: string | null;
+            /** @description Gebäude; unter householdContents immer gesetzt, sonst null (016) */
+            buildingId?: string | null;
+        };
+        /** @description Eingabe eines Gebäudes (016 FR-006); Fehlerpfade relativ zum Gebäude */
+        BuildingInput: {
+            name?: string | null;
+        };
+        Building: {
+            id: components["schemas"]["RandomId"];
+            name: string;
+        };
+        /** @description Neue Gliederung unter householdContents (016 FR-006a, FR-006b): alle Gebäude in neuer Reihenfolge, je Gebäude alle seine Räume in neuer Reihenfolge, ohne Standardgruppen */
+        HouseholdOrderInput: {
+            buildings: {
+                buildingId: components["schemas"]["RandomId"];
+                roomIds: components["schemas"]["RandomId"][];
+            }[];
         };
         /** @description Eingabe einer Position (010 FR-002, FR-011; 011 FR-002, FR-020); Fehlerpfade relativ zur Position, z. B. title, vehicle.vin oder measure.unit */
         PositionInput: {
@@ -2193,7 +2273,7 @@ export interface components {
             machine?: components["schemas"]["MachineInput"] | null;
             measure?: components["schemas"]["MeasureInput"] | null;
             harvest?: components["schemas"]["HarvestInput"] | null;
-            /** @description Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM */
+            /** @description Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM. Unter householdContents ohne Angabe: Sonstiges häusliches Inventar des ersten Gebäudes (016 FR-004) */
             groupId?: string | null;
         };
         /**
@@ -2281,6 +2361,7 @@ export interface components {
             machine?: components["schemas"]["MachineInput"] | null;
             measure?: components["schemas"]["MeasureInput"] | null;
             harvest?: components["schemas"]["Harvest"] | null;
+            /** @description Gruppe der Position; unter householdContents immer gesetzt (016 FR-004) */
             groupId?: string | null;
         };
         Bank: {
@@ -4546,6 +4627,153 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    createBuilding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    building: components["schemas"]["BuildingInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Gespeichert; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    updateBuilding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                buildingId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    building: components["schemas"]["BuildingInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Gespeichert; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    deleteBuilding: {
+        parameters: {
+            query: {
+                /** @description Version des Mandats, auf der die Änderung beruht */
+                version: components["parameters"]["Version"];
+                confirmContentsDeleted?: boolean;
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                buildingId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    reorderHousehold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    order: components["schemas"]["HouseholdOrderInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Gespeichert; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };

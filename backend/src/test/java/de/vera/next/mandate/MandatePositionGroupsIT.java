@@ -6,14 +6,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
+import de.vera.next.mandate.internal.Building;
+import de.vera.next.mandate.internal.GroupKind;
+import de.vera.next.mandate.internal.PositionGroup;
+import de.vera.next.mandate.internal.RetentionTestMandates;
 import de.vera.next.mandate.internal.web.PositionGroupInput;
 import de.vera.next.mandate.internal.web.PositionInput;
+import de.vera.next.protection.DataProtector;
 import java.util.ArrayList;
 import java.util.List;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.json.JsonMapper;
@@ -25,6 +31,12 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private static final String HOUSEHOLD = "householdContents";
+
+  /** ID of „Sonstiges häusliches Inventar“ of the first building. */
+  private static final String FIRST_MISC =
+      PositionGroup.standardGroupId(Building.FIRST_BUILDING_ID, GroupKind.HOUSEHOLD_MISC);
+
+  @Autowired private DataProtector protector;
 
   /**
    * A general position.
@@ -40,6 +52,17 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
     return new PositionInput(
         "GENERAL", sum, title, amount, "1", null, null, null, null, null, null, null, null,
         groupId);
+  }
+
+  /**
+   * A room of the first building.
+   *
+   * @param kind the kind
+   * @param name the name
+   * @return the input
+   */
+  private static PositionGroupInput room(String kind, String name) {
+    return new PositionGroupInput(HOUSEHOLD, kind, name, null, Building.FIRST_BUILDING_ID);
   }
 
   /**
@@ -155,6 +178,154 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
     return JsonPath.read(body(result), path);
   }
 
+  /**
+   * Neues und altes Mandat (Inhalt aus 015) zeigen ein Gebäude „Wohnhaus“ mit zwei Standardgruppen
+   * (016 FR-001, FR-002, FR-004; tasks.md T010).
+   */
+  @Test
+  @DisplayName("Neues und altes Mandat: ein Gebäude „Wohnhaus“, zwei Standardgruppen")
+  void buildingAndStandardGroups() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+
+    MvcResult fresh = get(a, "/api/mandates/" + id);
+    assertThat(read(fresh, "$.buildings[*].name").toString()).isEqualTo("[\"Wohnhaus\"]");
+    assertThat((String) read(fresh, "$.buildings[0].id")).isEqualTo(Building.FIRST_BUILDING_ID);
+    assertThat(
+            read(fresh, "$.positionGroups[?(@.insuredSum=='householdContents')].kind").toString())
+        .isEqualTo("[\"HOUSEHOLD_MISC\",\"HOUSEHOLD_NON_OWNER\"]");
+    assertThat(
+            read(fresh, "$.positionGroups[?(@.insuredSum=='householdContents')].buildingId")
+                .toString())
+        .contains(Building.FIRST_BUILDING_ID);
+
+    addPosition(a, id, 0, position(HOUSEHOLD, "Kleider", "400", null));
+    addGroup(a, id, 1, new PositionGroupInput("deadStock", "CATTLE_STABLE", "Rinderstall", null));
+    Document stored = mongo.getCollection("mandates").find(new Document("_id", id)).first();
+    storeDirectly(
+        id, new Document("content", RetentionTestMandates.contentAsBefore016(protector, stored)));
+
+    MvcResult old = get(a, "/api/mandates/" + id);
+    assertThat(old.getResponse().getStatus()).isEqualTo(200);
+    assertThat(read(old, "$.buildings[*].name").toString()).isEqualTo("[\"Wohnhaus\"]");
+    assertThat((String) read(old, "$.positions[0].groupId")).isEqualTo(FIRST_MISC);
+    assertThat((String) read(old, "$.content.insuredSums.householdContents")).isEqualTo("400.00");
+    assertThat(read(old, "$.positionGroups[?(@.insuredSum=='deadStock')].buildingId").toString())
+        .isEqualTo("[null]");
+  }
+
+  /**
+   * Standardgruppen lassen sich weder anlegen noch ändern noch löschen (016 FR-003, SC-006;
+   * tasks.md T013).
+   */
+  @Test
+  @DisplayName("Standardgruppen: anlegen, ändern und löschen abgelehnt")
+  void standardGroupsAreFixed() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+
+    MvcResult created =
+        addGroup(
+            a,
+            id,
+            0,
+            new PositionGroupInput(
+                HOUSEHOLD, "HOUSEHOLD_MISC", "Sonstiges häusliches Inventar", null));
+    assertThat(created.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(created)).contains("kind").contains("KIND_NOT_ALLOWED");
+
+    MvcResult renamed = changeGroup(a, id, FIRST_MISC, 0, room("KITCHEN", "Küche"));
+    assertThat(renamed.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(renamed)).contains("group").contains("STANDARD_GROUP");
+
+    MvcResult removed = removeGroup(a, id, FIRST_MISC, 0, true);
+    assertThat(removed.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(removed)).contains("group").contains("STANDARD_GROUP");
+
+    MvcResult unchanged = get(a, "/api/mandates/" + id);
+    assertThat(read(unchanged, "$.positionGroups[*].kind").toString())
+        .isEqualTo("[\"HOUSEHOLD_MISC\",\"HOUSEHOLD_NON_OWNER\"]");
+    assertThat((Integer) read(unchanged, "$.version")).isZero();
+  }
+
+  /**
+   * Räume neben den Standardgruppen: Gebäude muss existieren, Bezeichnung je Gebäude eindeutig auch
+   * gegenüber den Standardgruppen, Position wandert aus „Sonstiges“ in einen Raum (016 US2;
+   * tasks.md T023).
+   */
+  @Test
+  @DisplayName("Räume neben den Standardgruppen: Gebäude, Bezeichnung, Verschieben einer Position")
+  void roomsBesideStandardGroups() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+
+    MvcResult unknown =
+        addGroup(
+            a, id, 0, new PositionGroupInput(HOUSEHOLD, "KITCHEN", "Küche", null, "Q".repeat(22)));
+    assertThat(unknown.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(unknown)).contains("buildingId").contains("UNKNOWN_BUILDING");
+
+    MvcResult sameAsStandard =
+        addGroup(a, id, 0, room("OTHER_ROOM", "sonstiges häusliches inventar"));
+    assertThat(sameAsStandard.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(sameAsStandard)).contains("name").contains("DUPLICATE");
+
+    // Two rooms with the same name in one building are allowed (FR-007, Jochen 2026-12-18).
+    assertThat(addGroup(a, id, 0, room("KITCHEN", "Küche")).getResponse().getStatus())
+        .isEqualTo(200);
+    MvcResult secondKitchen = addGroup(a, id, 1, room("KITCHEN", "KÜCHE"));
+    assertThat(secondKitchen.getResponse().getStatus()).isEqualTo(200);
+    assertThat(read(secondKitchen, "$.positionGroups[?(@.kind=='KITCHEN')].id").toString())
+        .contains(",");
+    MvcResult current = get(a, "/api/mandates/" + id);
+    String firstKitchen = (String) read(current, "$.positionGroups[0].id");
+    MvcResult renamedToStandard =
+        changeGroup(
+            a, id, firstKitchen, 2, room("KITCHEN", "Nicht Hauseigent. o. häusliches Inventar"));
+    assertThat(body(renamedToStandard)).contains("DUPLICATE");
+
+    MvcResult sortOrder =
+        addGroup(
+            a,
+            id,
+            0,
+            new PositionGroupInput(HOUSEHOLD, "KITCHEN", "Küche", "2", Building.FIRST_BUILDING_ID));
+    assertThat(body(sortOrder)).contains("sortOrder").contains("NOT_ALLOWED");
+
+    MvcResult living = addGroup(a, id, 2, room("LIVING_ROOM", "Wohnzimmer"));
+    List<String> livingIds =
+        JsonPath.read(body(living), "$.positionGroups[?(@.name=='Wohnzimmer')].id");
+    String livingId = livingIds.getFirst();
+    MvcResult sofa = addPosition(a, id, 3, position(HOUSEHOLD, "Sofa", "900", null));
+    String sofaId = (String) read(sofa, "$.positions[0].id");
+    assertThat((String) read(sofa, "$.positions[0].groupId")).isEqualTo(FIRST_MISC);
+
+    MvcResult moved =
+        a.browser()
+            .send(
+                put("/api/mandates/" + id + "/positions/" + sofaId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(positionBody(4, position(HOUSEHOLD, "Sofa", "900", livingId))));
+    assertThat(moved.getResponse().getStatus()).isEqualTo(200);
+    assertThat((String) read(moved, "$.positions[0].groupId")).isEqualTo(livingId);
+    assertThat((String) read(moved, "$.content.insuredSums.householdContents")).isEqualTo("900.00");
+  }
+
+  /**
+   * The body of a position request.
+   *
+   * @param version the version
+   * @param position the position
+   * @return the JSON
+   */
+  private static String positionBody(long version, PositionInput position) {
+    ObjectNode body = JSON.createObjectNode();
+    body.put("version", version);
+    body.set("position", JSON.valueToTree(position));
+    body.put("confirmDetailsRemoval", false);
+    return JSON.writeValueAsString(body);
+  }
+
   /** Räume anlegen, Positionen zuordnen; Summe bleibt die Summe aller Positionen (US1). */
   @Test
   @DisplayName("Räume anlegen und Positionen zuordnen; Summe unverändert, Protokoll")
@@ -162,18 +333,18 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
 
-    MvcResult living =
-        addGroup(a, id, 0, new PositionGroupInput(HOUSEHOLD, "LIVING_ROOM", "Wohnzimmer", null));
+    MvcResult living = addGroup(a, id, 0, room("LIVING_ROOM", "Wohnzimmer"));
     assertThat(living.getResponse().getStatus()).isEqualTo(200);
     String livingId = (String) read(living, "$.positionGroups[0].id");
     assertThat((String) read(living, "$.positionGroups[0].kind")).isEqualTo("LIVING_ROOM");
 
-    MvcResult kids =
-        addGroup(
-            a, id, 1, new PositionGroupInput(HOUSEHOLD, "CHILDRENS_ROOM", "Kinderzimmer", "1"));
+    MvcResult kids = addGroup(a, id, 1, room("CHILDRENS_ROOM", "Kinderzimmer"));
     assertThat(kids.getResponse().getStatus()).isEqualTo(200);
-    // Sort order 1 comes first.
-    assertThat((String) read(kids, "$.positionGroups[0].name")).isEqualTo("Kinderzimmer");
+    // A new room comes last among the rooms, before the standard groups (016 FR-006b).
+    assertThat(read(kids, "$.positionGroups[*].name").toString())
+        .isEqualTo(
+            "[\"Wohnzimmer\",\"Kinderzimmer\",\"Sonstiges häusliches Inventar\","
+                + "\"Nicht Hauseigent. o. häusliches Inventar\"]");
 
     MvcResult sofa = addPosition(a, id, 2, position(HOUSEHOLD, "Sofa", "1500", livingId));
     assertThat(sofa.getResponse().getStatus()).isEqualTo(200);
@@ -243,16 +414,12 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
   void changeAndRemove() throws Exception {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
-    MvcResult kitchen =
-        addGroup(a, id, 0, new PositionGroupInput(HOUSEHOLD, "KITCHEN", "Küche", null));
+    MvcResult kitchen = addGroup(a, id, 0, room("KITCHEN", "Küche"));
     String kitchenId = (String) read(kitchen, "$.positionGroups[0].id");
 
-    MvcResult renamed =
-        changeGroup(
-            a, id, kitchenId, 1, new PositionGroupInput(HOUSEHOLD, "KITCHEN", "Wohnküche", "2"));
+    MvcResult renamed = changeGroup(a, id, kitchenId, 1, room("KITCHEN", "Wohnküche"));
     assertThat(renamed.getResponse().getStatus()).isEqualTo(200);
     assertThat((String) read(renamed, "$.positionGroups[0].name")).isEqualTo("Wohnküche");
-    assertThat((String) read(renamed, "$.positionGroups[0].sortOrder")).isEqualTo("2");
 
     MvcResult moved =
         changeGroup(
@@ -270,7 +437,8 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
 
     MvcResult removed = removeGroup(a, id, kitchenId, 5, true);
     assertThat(removed.getResponse().getStatus()).isEqualTo(200);
-    assertThat((List<?>) read(removed, "$.positionGroups")).isEmpty();
+    assertThat(read(removed, "$.positionGroups[*].kind").toString())
+        .isEqualTo("[\"HOUSEHOLD_MISC\",\"HOUSEHOLD_NON_OWNER\"]");
     assertThat(read(removed, "$.positions[*].title").toString()).isEqualTo("[\"Sofa\"]");
     assertThat((String) read(removed, "$.content.insuredSums.householdContents"))
         .isEqualTo("300.00");
@@ -284,18 +452,17 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
   void groupsSurviveAndAreOwn() throws Exception {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
-    addGroup(a, id, 0, new PositionGroupInput(HOUSEHOLD, "CELLAR", "Keller", null));
+    addGroup(a, id, 0, room("CELLAR", "Keller"));
 
     updateMandate(a, id, 1, MandateTestData.valid());
     MvcResult read = get(a, "/api/mandates/" + id);
     assertThat((String) read(read, "$.positionGroups[0].name")).isEqualTo("Keller");
 
-    MvcResult stale = addGroup(a, id, 0, new PositionGroupInput(HOUSEHOLD, "ATTIC", "Dach", null));
+    MvcResult stale = addGroup(a, id, 0, room("ATTIC", "Dach"));
     assertThat(stale.getResponse().getStatus()).isEqualTo(409);
 
     TrustedPerson b = loggedIn();
-    MvcResult foreign =
-        addGroup(b, id, 2, new PositionGroupInput(HOUSEHOLD, "ATTIC", "Dachboden", null));
+    MvcResult foreign = addGroup(b, id, 2, room("ATTIC", "Dachboden"));
     assertThat(foreign.getResponse().getStatus()).isEqualTo(404);
   }
 }

@@ -2,6 +2,9 @@
  * Dialog to add or change a group of positions: a room, a stable or a free group (spec 015
  * US1 to US3, contracts/ui.md).
  *
+ * Under 4 a room belongs to a building: with several buildings the dialog offers the choice, a
+ * new room starts in the first building, and changing it moves the room (016 FR-007, FR-008).
+ *
  * A new group chooses its sum (1 to 4, not the single values); a stored group keeps it. The kind
  * offers rooms under 4 and stables under 2a, plus „Gruppe“ everywhere; with only „Gruppe“ the
  * choice is hidden. The name starts as the label of the kind and may be changed. The server
@@ -18,6 +21,7 @@ import {
   groupWord,
   kindLabel,
   kindsFor,
+  roomNameTaken,
   updateGroup,
   type GroupKind,
   type PositionGroup,
@@ -47,7 +51,12 @@ interface Values {
   kind: GroupKind;
   name: string;
   sortOrder: string;
+  /** The building of a room under 4 (016 FR-005), else empty. */
+  buildingId: string;
 }
+
+/** The sum with buildings, where the order is by drag and drop (016 FR-006b). */
+const HOUSEHOLD: SumField = 'householdContents';
 
 /** Most characters of a name (data-model.md PositionGroup.name). */
 const MAX_NAME = 100;
@@ -63,23 +72,32 @@ function firstKind(field: SumField): GroupKind {
 }
 
 /**
- * The values of a stored group, or of a new one under „4. Häusliches Inventar“.
+ * The values of a stored group, or of a new one under „4. Häusliches Inventar“ in the first
+ * building.
  *
  * @param group the group, if any
+ * @param mandate the mandate
  * @returns the values
  */
-function initialValues(group: PositionGroup | undefined): Values {
+function initialValues(group: PositionGroup | undefined, mandate: Mandate): Values {
+  const firstBuilding = mandate.buildings?.[0]?.id ?? '';
   if (group !== undefined) {
     return {
       insuredSum: group.insuredSum as SumField,
       kind: group.kind,
       name: group.name,
       sortOrder: group.sortOrder ?? '',
+      buildingId: group.buildingId ?? firstBuilding,
     };
   }
-  const insuredSum: SumField = 'householdContents';
-  const kind = firstKind(insuredSum);
-  return { insuredSum, kind, name: kindLabel(kind), sortOrder: '' };
+  const kind = firstKind(HOUSEHOLD);
+  return {
+    insuredSum: HOUSEHOLD,
+    kind,
+    name: kindLabel(kind),
+    sortOrder: '',
+    buildingId: firstBuilding,
+  };
 }
 
 /**
@@ -91,7 +109,14 @@ function initialValues(group: PositionGroup | undefined): Values {
 export function PositionGroupForm(props: PositionGroupFormProps): React.JSX.Element {
   const { mandate, group, onDone, onCancel } = props;
   const titleId = useId();
-  const [values, setValues] = useState<Values>(() => initialValues(group));
+  const [values, setValues] = useState<Values>(() => initialValues(group, mandate));
+  const household = values.insuredSum === HOUSEHOLD;
+  const buildings = mandate.buildings ?? [];
+  // Same names are allowed under 4, but the user is asked to choose another one (016 FR-007a).
+  const nameTaken =
+    household &&
+    values.name.trim() !== '' &&
+    roomNameTaken(mandate, values.buildingId, values.name, group?.id);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
@@ -147,7 +172,8 @@ export function PositionGroupForm(props: PositionGroupFormProps): React.JSX.Elem
       insuredSum: values.insuredSum,
       kind: values.kind,
       name,
-      sortOrder: values.sortOrder.trim() === '' ? null : values.sortOrder.trim(),
+      sortOrder: household || values.sortOrder.trim() === '' ? null : values.sortOrder.trim(),
+      buildingId: household ? values.buildingId : null,
     };
     try {
       onDone(
@@ -156,12 +182,12 @@ export function PositionGroupForm(props: PositionGroupFormProps): React.JSX.Elem
           : await updateGroup(mandate, group.id, input),
       );
     } catch (error: unknown) {
-      const text = groupProblemText(error) ?? positionProblemText(error);
+      const text = groupProblemText(error, values.insuredSum) ?? positionProblemText(error);
       if (error instanceof ApiProblem && error.fieldErrors.length > 0) {
         const fromServer: Record<string, string> = {};
         for (const fieldError of error.fieldErrors) {
           fromServer[fieldError.field] =
-            groupProblemText(error) ?? FIELD_MESSAGES[fieldError.code] ?? text;
+            groupProblemText(error, values.insuredSum) ?? FIELD_MESSAGES[fieldError.code] ?? text;
         }
         setErrors(fromServer);
       }
@@ -212,6 +238,32 @@ export function PositionGroupForm(props: PositionGroupFormProps): React.JSX.Elem
               Versicherungssumme: <strong>{sumLabel(values.insuredSum)}</strong>
             </p>
           )}
+          {household && buildings.length > 1 && (
+            <Field
+              label="Gebäude"
+              required
+              hint="Ändern verschiebt den Raum mit seinen Positionen ans Ende des Gebäudes."
+              error={errors.buildingId}
+            >
+              {(id, describedBy) => (
+                <select
+                  id={id}
+                  aria-describedby={describedBy === '' ? undefined : describedBy}
+                  value={values.buildingId}
+                  onChange={(event) => {
+                    const buildingId = event.target.value;
+                    setValues((current) => ({ ...current, buildingId }));
+                  }}
+                >
+                  {buildings.map((building) => (
+                    <option key={building.id} value={building.id}>
+                      {building.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
           {kinds.length > 1 && (
             <Field label="Art" required error={errors.kind}>
               {(id, describedBy) => (
@@ -257,27 +309,35 @@ export function PositionGroupForm(props: PositionGroupFormProps): React.JSX.Elem
               />
             )}
           </Field>
-          <Field
-            label="Sortierreihenfolge"
-            hint="optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben"
-            error={errors.sortOrder}
-          >
-            {(id, describedBy) => (
-              <input
-                id={id}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                aria-describedby={describedBy === '' ? undefined : describedBy}
-                aria-invalid={errors.sortOrder === undefined ? undefined : true}
-                value={values.sortOrder}
-                onChange={(event) => {
-                  const sortOrder = event.target.value;
-                  setValues((current) => ({ ...current, sortOrder }));
-                }}
-              />
-            )}
-          </Field>
+          {nameTaken && (
+            <p role="status" className="name-conflict">
+              Diesen Namen hat schon ein anderer Raum in diesem Gebäude. Bitte einen eindeutigen
+              Namen wählen, zum Beispiel „{values.name.trim()} 2“.
+            </p>
+          )}
+          {!household && (
+            <Field
+              label="Sortierreihenfolge"
+              hint="optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben"
+              error={errors.sortOrder}
+            >
+              {(id, describedBy) => (
+                <input
+                  id={id}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-describedby={describedBy === '' ? undefined : describedBy}
+                  aria-invalid={errors.sortOrder === undefined ? undefined : true}
+                  value={values.sortOrder}
+                  onChange={(event) => {
+                    const sortOrder = event.target.value;
+                    setValues((current) => ({ ...current, sortOrder }));
+                  }}
+                />
+              )}
+            </Field>
+          )}
           {failure !== undefined && <p role="alert">{failure}</p>}
           <div className="dialog-actions">
             <button type="button" onClick={onCancel}>

@@ -6,6 +6,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * Kind of a position group (spec 015 FR-002, research R2): rooms under the household contents,
  * stables under the dead stock, and the free kind {@link #GENERAL} under every sum with positions.
+ *
+ * <p>{@link #HOUSEHOLD_MISC} and {@link #HOUSEHOLD_NON_OWNER} are the standard groups every
+ * building has (spec 016 FR-001, research R2); only the server creates them, with their fixed name.
  */
 public enum GroupKind {
   /** Living room. */
@@ -45,20 +48,59 @@ public enum GroupKind {
   /** Any other stable. */
   OTHER_STABLE(GroupKind.DEAD_STOCK),
   /** A free group under any sum with positions. */
-  GENERAL(null);
+  GENERAL(null),
+  /** Standard group „Sonstiges häusliches Inventar“ of a building (016). */
+  HOUSEHOLD_MISC(GroupKind.HOUSEHOLD, "Sonstiges häusliches Inventar"),
+  /** Standard group „Nicht Hauseigent. o. häusliches Inventar“ of a building (016). */
+  HOUSEHOLD_NON_OWNER(GroupKind.HOUSEHOLD, "Nicht Hauseigent. o. häusliches Inventar");
 
   private static final String HOUSEHOLD = "householdContents";
   private static final String DEAD_STOCK = "deadStock";
 
   private final @Nullable String insuredSum;
+  private final @Nullable String standardName;
+
+  /**
+   * Creates a kind that the user chooses.
+   *
+   * @param insuredSum the only sum the kind belongs to, or null for every sum with positions
+   */
+  GroupKind(@Nullable String insuredSum) {
+    this(insuredSum, null);
+  }
 
   /**
    * Creates a kind.
    *
    * @param insuredSum the only sum the kind belongs to, or null for every sum with positions
+   * @param standardName the fixed name of a standard group, or null for kinds the user chooses
    */
-  GroupKind(@Nullable String insuredSum) {
+  GroupKind(@Nullable String insuredSum, @Nullable String standardName) {
     this.insuredSum = insuredSum;
+    this.standardName = standardName;
+  }
+
+  /**
+   * Whether this is the kind of a standard group, which only the server creates (016 FR-001,
+   * FR-003).
+   *
+   * @return true for {@link #HOUSEHOLD_MISC} and {@link #HOUSEHOLD_NON_OWNER}
+   */
+  public boolean isStandard() {
+    return standardName != null;
+  }
+
+  /**
+   * The fixed name of a standard group (016 Clarifications 2026-12-18).
+   *
+   * @return the name
+   * @throws IllegalStateException if the kind is not a standard kind
+   */
+  public String standardName() {
+    if (standardName == null) {
+      throw new IllegalStateException("Not a standard kind");
+    }
+    return standardName;
   }
 
   /**

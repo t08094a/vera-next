@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal;
 
+import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.validation.PositionValidator;
 import de.vera.next.mandate.internal.web.PositionGroupInput;
 import de.vera.next.shared.ResourceNotAccessibleException;
@@ -62,18 +63,22 @@ public class MandatePositionGroups {
         mandateId,
         version,
         (content, document, now) -> {
-          if (content.groups().size() >= PositionGroup.MAX_GROUPS) {
+          if (ownGroups(content.groups()) >= PositionGroup.MAX_GROUPS) {
             throw new ValidationFailedException(List.of(new FieldError("groups", "TOO_MANY")));
           }
+          requireBuilding(content, draft);
           requireUniqueName(content.groups(), draft, null);
           List<PositionGroup> groups = new ArrayList<>(content.groups());
+          // Appended, so a new room comes last among the rooms of its building (016 FR-006b).
           groups.add(draft.toGroup(newId(), now));
           return content.withGroups(groups, content.positions());
         });
   }
 
   /**
-   * Changes the kind, name or sort order of a group; its sum stays.
+   * Changes the kind, name or sort order of a group, or the building of a room; its sum stays. A
+   * room in another building moves there with its positions and comes last among its rooms (016
+   * FR-006b, FR-008).
    *
    * @param mandateId the public ID of the mandate
    * @param groupId the ID of the group
@@ -81,6 +86,8 @@ public class MandatePositionGroups {
    * @param input the unchecked group
    * @return the mandate after the change
    * @throws ResourceNotAccessibleException if the group does not exist
+   * @throws ValidationFailedException field {@code group} with {@code STANDARD_GROUP} for a
+   *     standard group (016)
    */
   public MandateView update(
       String mandateId, String groupId, long version, PositionGroupInput input) {
@@ -92,11 +99,19 @@ public class MandatePositionGroups {
           List<PositionGroup> groups = new ArrayList<>(content.groups());
           int index = indexOf(groups, groupId);
           PositionGroup old = groups.get(index);
+          requireNoStandardGroup(old);
           if (!old.insuredSum().equals(draft.insuredSum())) {
             throw new ValidationFailedException(List.of(new FieldError("insuredSum", "IMMUTABLE")));
           }
+          requireBuilding(content, draft);
           requireUniqueName(groups, draft, groupId);
-          groups.set(index, draft.toGroup(old.id(), old.createdAt()));
+          PositionGroup changed = draft.toGroup(old.id(), old.createdAt());
+          if (Objects.equals(old.buildingId(), changed.buildingId())) {
+            groups.set(index, changed);
+          } else {
+            groups.remove(index);
+            groups.add(changed);
+          }
           return content.withGroups(groups, content.positions());
         });
   }
@@ -112,6 +127,8 @@ public class MandatePositionGroups {
    *     are deleted too
    * @return the mandate after the change
    * @throws ResourceNotAccessibleException if the group does not exist
+   * @throws ValidationFailedException field {@code group} with {@code STANDARD_GROUP} for a
+   *     standard group (016)
    */
   public MandateView remove(
       String mandateId, String groupId, long version, boolean positionsDeletionConfirmed) {
@@ -122,7 +139,7 @@ public class MandatePositionGroups {
             version,
             (content, document, now) -> {
               List<PositionGroup> groups = new ArrayList<>(content.groups());
-              groups.remove(indexOf(groups, groupId));
+              requireNoStandardGroup(groups.remove(indexOf(groups, groupId)));
               List<Position> removed =
                   content.positions().stream().filter(p -> groupId.equals(p.groupId())).toList();
               if (!removed.isEmpty() && !positionsDeletionConfirmed) {
@@ -145,7 +162,26 @@ public class MandatePositionGroups {
   }
 
   /**
-   * Rejects a name that another group of the same sum has, without regard to case (research R6).
+   * Requires that the building of a room exists in the mandate (016 FR-007).
+   *
+   * @param content the content
+   * @param draft the checked input
+   * @throws ValidationFailedException field {@code buildingId} with {@code UNKNOWN_BUILDING}
+   */
+  private static void requireBuilding(MandateContent content, GroupDraft draft) {
+    String buildingId = draft.buildingId();
+    if (buildingId != null
+        && content.buildings().stream().noneMatch(building -> building.id().equals(buildingId))) {
+      throw new ValidationFailedException(
+          List.of(new FieldError("buildingId", "UNKNOWN_BUILDING")));
+    }
+  }
+
+  /**
+   * Rejects a name that is taken, without regard to case (research R5): under the household
+   * contents only the names of the standard groups of the same building are taken, because rooms
+   * may share a name (016 FR-007; the page shows the name conflict, FR-007a); under every other sum
+   * the name of another group of the sum (015).
    *
    * @param groups the groups of the mandate
    * @param draft the checked input
@@ -155,15 +191,49 @@ public class MandatePositionGroups {
   private static void requireUniqueName(
       List<PositionGroup> groups, GroupDraft draft, @Nullable String ownId) {
     String name = draft.name().toLowerCase(Locale.ROOT);
+    boolean household = InsuredSums.HOUSEHOLD_CONTENTS.equals(draft.insuredSum());
     boolean taken =
         groups.stream()
-            .anyMatch(group ->
-                !group.id().equals(ownId)
-                    && group.insuredSum().equals(draft.insuredSum())
-                    && group.name().toLowerCase(Locale.ROOT).equals(name));
+            .filter(group -> !group.id().equals(ownId))
+            .filter(group -> group.insuredSum().equals(draft.insuredSum()))
+            .filter(group -> !household || isStandardOfBuilding(group, draft.buildingId()))
+            .anyMatch(group -> group.name().toLowerCase(Locale.ROOT).equals(name));
     if (taken) {
       throw new ValidationFailedException(List.of(new FieldError("name", "DUPLICATE")));
     }
+  }
+
+  /**
+   * Rejects changing or removing a standard group (016 FR-003, SC-006).
+   *
+   * @param group the group to change or remove
+   * @throws ValidationFailedException field {@code group} with {@code STANDARD_GROUP}
+   */
+  private static void requireNoStandardGroup(PositionGroup group) {
+    if (group.kind().isStandard()) {
+      throw new ValidationFailedException(List.of(new FieldError("group", "STANDARD_GROUP")));
+    }
+  }
+
+  /**
+   * Counts the groups that count towards the limit: all but the standard groups (016 FR-013).
+   *
+   * @param groups the groups of the mandate
+   * @return the number
+   */
+  private static long ownGroups(List<PositionGroup> groups) {
+    return groups.stream().filter(group -> !group.kind().isStandard()).count();
+  }
+
+  /**
+   * Whether a group is a standard group of a building.
+   *
+   * @param group the group
+   * @param buildingId the building
+   * @return true for its two standard groups
+   */
+  private static boolean isStandardOfBuilding(PositionGroup group, @Nullable String buildingId) {
+    return group.kind().isStandard() && Objects.equals(group.buildingId(), buildingId);
   }
 
   /**

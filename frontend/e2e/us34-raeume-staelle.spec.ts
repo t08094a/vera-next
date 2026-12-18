@@ -29,6 +29,8 @@ test('US1–US3: Räume und Ställe anlegen, Positionen zuordnen, Raum löschen'
   await page.getByLabel(/^Titel/).fill('Einbauküche');
   await page.getByLabel(/^Betrag je Stück/).fill('8.000');
   await page.getByRole('button', { name: 'Speichern' }).click();
+  // The answer of the save closes the dialog; wait for it before opening the next one.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Position hinzufügen' }).click();
   await page
@@ -41,7 +43,9 @@ test('US1–US3: Räume und Ställe anlegen, Positionen zuordnen, Raum löschen'
   const kitchen = page.getByRole('region', { name: 'Küche', exact: true });
   await expect(kitchen.getByText('Küche: Zwischensumme 8.000,00 €')).toBeVisible();
   await expect(kitchen.getByText('Einbauküche')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'ohne Raum' }).getByText('Teppich')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Sonstiges häusliches Inventar' }).getByText('Teppich'),
+  ).toBeVisible();
 
   await page.getByRole('button', { name: 'Raum oder Gruppe hinzufügen' }).click();
   const stableDialog = page.getByRole('dialog', { name: /hinzufügen/ });

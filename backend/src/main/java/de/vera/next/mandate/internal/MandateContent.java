@@ -2,6 +2,7 @@ package de.vera.next.mandate.internal;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,11 @@ import org.jspecify.annotations.Nullable;
  * @param insuredSums the nine insured sums; a sum with positions is their total (010 FR-005)
  * @param positions the insurance positions (spec 010), empty if none; missing in content stored
  *     before 010
- * @param groups the position groups (spec 015), empty if none; missing in content stored before 015
+ * @param groups the position groups (spec 015), empty if none; missing in content stored before
+ *     015. After construction those under the household contents are ordered per building (spec
+ *     016)
+ * @param buildings the buildings under the household contents in their order (spec 016), at least
+ *     one after construction; missing in content stored before 016
  */
 public record MandateContent(
     Policyholder policyholder,
@@ -41,22 +46,78 @@ public record MandateContent(
     @Nullable Boolean vatDeductible,
     InsuredSums insuredSums,
     @Nullable List<Position> positions,
-    @Nullable List<PositionGroup> groups) {
+    @Nullable List<PositionGroup> groups,
+    @Nullable List<Building> buildings) {
 
   /** Most positions of a mandate (010 FR-007). */
   public static final int MAX_POSITIONS = 200;
 
   /**
-   * Checks the bank account rule and keeps the positions as unmodifiable list.
+   * Checks the bank account rule, keeps the lists unmodifiable and normalizes the household
+   * structure (spec 016, {@link HouseholdStructure}): every content has at least one building,
+   * every building its two standard groups, every position under the household contents a group.
    *
-   * @throws IllegalArgumentException if bank account and direct debit do not match
+   * @throws IllegalArgumentException if bank account and direct debit do not match, or a group
+   *     refers to a building that does not exist
    */
   public MandateContent {
     if (directDebit != (bankAccount != null)) {
       throw new IllegalArgumentException("Bank account exactly with direct debit (FR-070)");
     }
-    positions = positions == null ? List.of() : List.copyOf(positions);
-    groups = groups == null ? List.of() : List.copyOf(groups);
+    HouseholdStructure structure =
+        HouseholdStructure.of(
+            buildings,
+            groups == null ? List.of() : groups,
+            positions == null ? List.of() : positions);
+    positions = structure.positions();
+    groups = structure.groups();
+    buildings = structure.buildings();
+  }
+
+  /**
+   * Content as stored before 016, without buildings; the normalization adds the first building.
+   *
+   * @param policyholder the insured person
+   * @param address the address of the policyholder
+   * @param directDebit whether a direct debit mandate exists
+   * @param bankAccount the bank account, exactly when {@code directDebit}
+   * @param validFrom start of the insurance
+   * @param memberSince membership date, optional
+   * @param publicNote public remark, optional
+   * @param internalNote internal remark, optional
+   * @param vatDeductible whether VAT is deductible; {@code null} means no statement
+   * @param insuredSums the nine insured sums
+   * @param positions the positions
+   * @param groups the groups
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of the mandate
+  public MandateContent(
+      Policyholder policyholder,
+      Address address,
+      boolean directDebit,
+      @Nullable BankAccount bankAccount,
+      LocalDate validFrom,
+      @Nullable LocalDate memberSince,
+      @Nullable String publicNote,
+      @Nullable String internalNote,
+      @Nullable Boolean vatDeductible,
+      InsuredSums insuredSums,
+      @Nullable List<Position> positions,
+      @Nullable List<PositionGroup> groups) {
+    this(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        insuredSums,
+        positions,
+        groups,
+        null);
   }
 
   /**
@@ -164,14 +225,28 @@ public record MandateContent(
   }
 
   /**
-   * Returns the content with other groups and positions (015); the sums follow from the positions.
+   * The buildings in their order; never empty after construction (016 FR-001, FR-006a).
    *
+   * @return the buildings, the first one first
+   */
+  @Override
+  public List<Building> buildings() {
+    return buildings == null ? List.of() : buildings;
+  }
+
+  /**
+   * Returns the content with other buildings, groups and positions in one step (016, for buildings
+   * and the order of the household contents); the sums follow from the positions.
+   *
+   * @param newBuildings the buildings in their order
    * @param newGroups the groups
    * @param newPositions the positions
    * @return the changed content
-   * @throws IllegalArgumentException if a position refers to a group of another sum or none
+   * @throws IllegalArgumentException if a position refers to a group of another sum or none, or a
+   *     group to a building that does not exist
    */
-  public MandateContent withGroups(List<PositionGroup> newGroups, List<Position> newPositions) {
+  public MandateContent withBuildings(
+      List<Building> newBuildings, List<PositionGroup> newGroups, List<Position> newPositions) {
     for (Position position : newPositions) {
       String groupId = position.groupId();
       if (groupId != null
@@ -193,7 +268,56 @@ public record MandateContent(
         vatDeductible,
         PositionSums.apply(insuredSums, newPositions),
         newPositions,
-        newGroups);
+        newGroups,
+        newBuildings);
+  }
+
+  /**
+   * Returns the content with a new order of the household contents (016 FR-006a, FR-006b; research
+   * R13): the buildings in the new order, each with its rooms in the new order. A room listed under
+   * another building than before moves there with its positions. Standard groups, groups of other
+   * sums and positions stay.
+   *
+   * @param order the new order; names exactly the buildings and the rooms of this content, checked
+   *     by {@link MandateHouseholdOrder}
+   * @return the changed content
+   * @throws IllegalArgumentException if the order names a building or room that does not exist
+   */
+  public MandateContent withHouseholdOrder(HouseholdOrder order) {
+    Map<String, Building> buildingsById = new LinkedHashMap<>();
+    buildings().forEach(building -> buildingsById.put(building.id(), building));
+    Map<String, PositionGroup> roomsById = new LinkedHashMap<>();
+    groups().stream().filter(PositionGroup::isRoom).forEach(room -> roomsById.put(room.id(), room));
+    List<Building> newBuildings = new ArrayList<>();
+    List<PositionGroup> newGroups = new ArrayList<>();
+    groups().stream().filter(group -> !group.isRoom()).forEach(newGroups::add);
+    for (HouseholdOrder.BuildingRooms entry : order.buildings()) {
+      Building building = buildingsById.get(entry.buildingId());
+      if (building == null) {
+        throw new IllegalArgumentException("Order names a building that does not exist");
+      }
+      newBuildings.add(building);
+      for (String roomId : entry.roomIds()) {
+        PositionGroup room = roomsById.get(roomId);
+        if (room == null) {
+          throw new IllegalArgumentException("Order names a room that does not exist");
+        }
+        newGroups.add(room.inBuilding(building.id()));
+      }
+    }
+    return withBuildings(newBuildings, newGroups, positions());
+  }
+
+  /**
+   * Returns the content with other groups and positions (015); the sums follow from the positions.
+   *
+   * @param newGroups the groups
+   * @param newPositions the positions
+   * @return the changed content
+   * @throws IllegalArgumentException if a position refers to a group of another sum or none
+   */
+  public MandateContent withGroups(List<PositionGroup> newGroups, List<Position> newPositions) {
+    return withBuildings(buildings(), newGroups, newPositions);
   }
 
   /**
@@ -215,7 +339,8 @@ public record MandateContent(
         vatDeductible,
         PositionSums.apply(insuredSums, newPositions),
         newPositions,
-        groups);
+        groups,
+        buildings);
   }
 
   /**
@@ -250,6 +375,7 @@ public record MandateContent(
     insuredSums.byField().forEach((field, sum) -> values.put("insuredSums." + field, plain(sum)));
     positions().forEach(position -> position.putValues(values));
     groups().forEach(group -> group.putValues(values));
+    new HouseholdStructure(buildings(), groups(), positions()).putValues(values);
     return values;
   }
 
@@ -431,6 +557,12 @@ public record MandateContent(
 
     /** Field name of the sum Erntewerte, which takes only harvest value positions (014 FR-001). */
     public static final String HARVEST_VALUE = "harvestValue";
+
+    /**
+     * Field name of the sum Häusliches Inventar, the only one with buildings and standard groups
+     * (016).
+     */
+    public static final String HOUSEHOLD_CONTENTS = "householdContents";
 
     /**
      * Builds the sums from a map by field name.

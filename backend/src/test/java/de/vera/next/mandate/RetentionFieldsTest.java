@@ -105,6 +105,21 @@ class RetentionFieldsTest {
         .contains(Kind.MANDATORY);
   }
 
+  /** Gebäude und die Gliederung des Hausrats sind pflichtig wie die Gruppen (016 research R10). */
+  @Test
+  @DisplayName("Gebäude, Gebäude eines Raums und Plätze in der Reihenfolge sind pflichtig")
+  void buildingFields() {
+    assertThat(RetentionFields.of("buildings.AAAAAAAAAAAAAAAAAAAAAA.name"))
+        .contains(Kind.MANDATORY);
+    assertThat(RetentionFields.of("buildings.AAAAAAAAAAAAAAAAAAAAAA.position"))
+        .contains(Kind.MANDATORY);
+    assertThat(RetentionFields.of("groups.AAAAAAAAAAAAAAAAAAAAAA.buildingId"))
+        .contains(Kind.MANDATORY);
+    assertThat(RetentionFields.of("groups.AAAAAAAAAAAAAAAAAAAAAA.position"))
+        .contains(Kind.MANDATORY);
+    assertThat(RetentionFields.isNotMandatory("buildings.AAAAAAAAAAAAAAAAAAAAAA.name")).isFalse();
+  }
+
   /** Name, Anschrift, Summen, Nummer, Bankverbindung und Auslegung nach R4 sind pflichtig. */
   @Test
   @DisplayName(

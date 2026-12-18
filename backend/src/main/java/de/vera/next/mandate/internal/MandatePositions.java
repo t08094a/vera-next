@@ -198,7 +198,9 @@ public class MandatePositions {
 
   /**
    * Requires that an assigned group exists and belongs to the sum of the position (015 FR-003,
-   * FR-004; research R4).
+   * FR-004; research R4). A position under the household contents without group gets „Sonstiges
+   * häusliches Inventar“ of the first building when the content is built (016 FR-004, research R6;
+   * {@link HouseholdStructure}).
    *
    * @param content the stored content
    * @param draft the checked input

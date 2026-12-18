@@ -1,12 +1,34 @@
 /*
  * Printing of the conversion preview (008 FR-009, research R7), and its table on small screens.
  *
+ * Printing of the detail page (016 FR-010): under „4. Häusliches Inventar“ empty rooms, standard
+ * groups and buildings are not printed, and the buttons of the positions section never.
+ *
  * On screen the print sheet is hidden. When a sheet is present, printing shows only the sheet and
  * hides the application. Bundled as a file, so the CSP "style-src 'self'" allows it.
  */
 @media screen {
   body > .print-sheet {
     display: none;
+  }
+
+  /* Insertion point while dragging a building or room under 4 (016, research R13). */
+  .positions-section [data-drop-edge='top'] {
+    box-shadow: inset 0 3px 0 0 currentcolor;
+  }
+
+  .positions-section [data-drop-edge='bottom'] {
+    box-shadow: inset 0 -3px 0 0 currentcolor;
+  }
+
+  .positions-section [data-drop-edge='end'] {
+    outline: 2px dashed currentcolor;
+  }
+
+  .positions-section .drag-handle {
+    cursor: grab;
+    user-select: none;
+    padding: 0 0.25em;
   }
 
   /* The preview table is wider than a phone; it scrolls instead of cutting off columns. */
@@ -72,5 +94,13 @@
 
   .print-sheet tr {
     break-inside: avoid;
+  }
+}
+
+@media print {
+  .positions-section .print-hidden,
+  .positions-section .actions,
+  .positions-section .name-conflict {
+    display: none;
   }
 }

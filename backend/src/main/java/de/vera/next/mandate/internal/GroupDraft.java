@@ -4,15 +4,20 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The checked fields of a position group as entered (spec 015 FR-002).
+ * The checked fields of a position group as entered (spec 015 FR-002, spec 016 FR-007).
  *
  * @param insuredSum the field name of the insured sum
  * @param kind the kind, allowed for the sum
  * @param name the name
- * @param sortOrder the sort order, optional
+ * @param sortOrder the sort order, optional; always empty under the household contents
+ * @param buildingId the building of a room under the household contents, else empty
  */
 public record GroupDraft(
-    String insuredSum, GroupKind kind, String name, @Nullable Integer sortOrder) {
+    String insuredSum,
+    GroupKind kind,
+    String name,
+    @Nullable Integer sortOrder,
+    @Nullable String buildingId) {
 
   /**
    * Builds the stored group.
@@ -22,7 +27,7 @@ public record GroupDraft(
    * @return the group
    */
   public PositionGroup toGroup(String id, Instant createdAt) {
-    return new PositionGroup(id, insuredSum, kind, name, sortOrder, createdAt);
+    return new PositionGroup(id, insuredSum, kind, name, sortOrder, createdAt, buildingId);
   }
 
   /**

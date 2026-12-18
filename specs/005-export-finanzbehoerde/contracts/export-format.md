@@ -90,7 +90,8 @@ Positionen werden nie exportiert (010 FR-032).
 | `erntewert.ertragseinheit` | Text? | | nur bei `SONDERKULTUR`: `DT`, `KG`, `T`, `L`, `STUECK` (sonst dt) |
 | `erntewert.menge` | Text? | | dt bei `FUTTERZUKAUF`, m³ bei `SILOMAIS`; Format wie `flaeche` |
 | `erntewert.preis` | Text? | | € je Einheit; bei optierenden Mandaten netto; Format wie `flaeche` |
-| `gruppe` | Text? | | seit 015: Bezeichnung der Gruppe (Raum, Stall, Gruppe) wie in `gruppen`; fehlt ohne Gruppe |
+| `gruppe` | Text? | | seit 015: Bezeichnung der Gruppe (Raum, Stall, Gruppe) wie in `gruppen`; fehlt ohne Gruppe; bei `hausrat` seit 016 immer vorhanden |
+| `gebaeude` | Text? | | seit 016: Bezeichnung des Gebäudes der Gruppe wie in `gebaeude`; nur bei `hausrat` |
 | `sortierung` | Ganzzahl? | | nur im Vollexport |
 | `beschreibung`, `bemerkungExtern` | Text? | | nur im Vollexport |
 
@@ -100,13 +101,26 @@ VERA.
 ### Gruppe (seit 015, im Feld `gruppen` eines Mandats)
 
 `gruppen` fehlt, wenn das Mandat keine Gruppen hat. Auch Gruppen ohne Positionen erscheinen.
+Seit 016 hat jedes Mandat unter `hausrat` je Gebäude die zwei Standardgruppen
+(`SONSTIGES_HAUSRAT`, `NICHT_HAUSEIGENTUM`), deshalb ist `gruppen` bei jedem Mandat vorhanden.
 
 | Feld | Typ | Pflicht | Bedeutung |
 |------|-----|---------|-----------|
 | `versicherungssumme` | Text | ja | Name der Summe wie in `versicherungssummen` |
-| `art` | Text | ja | `WOHNZIMMER`, `ESSZIMMER`, `KUECHE`, `SCHLAFZIMMER`, `KINDERZIMMER`, `JUGENDZIMMER`, `FREMDENZIMMER`, `NAEH_BUEGELZIMMER`, `BAD_WC`, `FLUR_DIELE`, `ARBEITSZIMMER`, `KELLER`, `DACHBODEN`, `GARAGE`, `SONSTIGER_RAUM` (nur `hausrat`), `RINDERSTALL`, `SCHWEINESTALL`, `SONSTIGER_STALL` (nur `totesInventar`), `GRUPPE` |
-| `bezeichnung` | Text | ja | eindeutig je Versicherungssumme; so in `positionen[].gruppe` |
+| `gebaeude` | Text? | | seit 016: Bezeichnung des Gebäudes wie in `gebaeude`; nur bei `hausrat` |
+| `art` | Text | ja | `WOHNZIMMER`, `ESSZIMMER`, `KUECHE`, `SCHLAFZIMMER`, `KINDERZIMMER`, `JUGENDZIMMER`, `FREMDENZIMMER`, `NAEH_BUEGELZIMMER`, `BAD_WC`, `FLUR_DIELE`, `ARBEITSZIMMER`, `KELLER`, `DACHBODEN`, `GARAGE`, `SONSTIGER_RAUM` (nur `hausrat`), `RINDERSTALL`, `SCHWEINESTALL`, `SONSTIGER_STALL` (nur `totesInventar`), `GRUPPE`; seit 016 die Standardgruppen `SONSTIGES_HAUSRAT` („Sonstiges häusliches Inventar“) und `NICHT_HAUSEIGENTUM` („Nicht Hauseigent. o. häusliches Inventar“), nur `hausrat` |
+| `bezeichnung` | Text | ja | Bezeichnung der Gruppe; so in `positionen[].gruppe` (bei `hausrat` zusammen mit `gebaeude`) |
 | `sortierung` | Ganzzahl? | | nur im Vollexport |
+
+### Gebäude (seit 016, im Feld `gebaeude` eines Mandats)
+
+`gebaeude` ist bei jedem Mandat vorhanden, mit mindestens einem Eintrag, in der Reihenfolge der
+Gebäude; der erste Eintrag ist das erste Gebäude („Wohnhaus“, solange nicht umbenannt). Die
+Anzeige blendet ein einzelnes Gebäude aus, der Export enthält es immer.
+
+| Feld | Typ | Pflicht | Bedeutung |
+|------|-----|---------|-----------|
+| `bezeichnung` | Text | ja | eindeutig im Mandat; so in `gruppen[].gebaeude` und `positionen[].gebaeude` |
 
 ### Verlaufseintrag
 

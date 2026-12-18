@@ -25,7 +25,13 @@ import {
   type HarvestYieldUnit,
 } from './harvest';
 import { Field } from './MandateForm';
-import { groupsOf, groupWord, ungroupedLabel } from './positionGroups';
+import {
+  groupsOf,
+  groupWord,
+  householdDefaultGroupId,
+  householdSections,
+  ungroupedLabel,
+} from './positionGroups';
 import { priceHint, yieldHint } from './reference';
 import { getReferenceValues, type ReferenceValues } from './referenceApi';
 import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
@@ -603,23 +609,44 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     if (groups.length === 0) {
       return null;
     }
+    // Under 4 every position belongs to a room or standard group; without a choice the server
+    // takes „Sonstiges häusliches Inventar“ of the first building (016 FR-004).
+    const householdDefault =
+      values.insuredSum === 'householdContents' ? householdDefaultGroupId(mandate) : undefined;
+    const value = values.groupId === '' ? (householdDefault ?? '') : values.groupId;
+    // With several buildings the choice is grouped by building (016 FR-008).
+    const sections = values.insuredSum === 'householdContents' ? householdSections(mandate) : [];
     return (
       <Field label={groupWord(values.insuredSum)} error={errors.groupId}>
         {(id, describedBy) => (
           <select
             id={id}
             aria-describedby={describedBy === '' ? undefined : describedBy}
-            value={values.groupId}
+            value={value}
             onChange={(event) => {
               set('groupId', event.target.value);
             }}
           >
-            <option value="">{ungroupedLabel(values.insuredSum)}</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
+            {householdDefault === undefined && (
+              <option value="">{ungroupedLabel(values.insuredSum)}</option>
+            )}
+            {sections.length > 1
+              ? sections.map((section) => (
+                  <optgroup key={section.building.id} label={section.building.name}>
+                    {groups
+                      .filter((group) => group.buildingId === section.building.id)
+                      .map((group) => (
+                        <option key={group.id} value={group.id}>
+                          {group.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))
+              : groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
           </select>
         )}
       </Field>

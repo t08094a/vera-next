@@ -1,5 +1,6 @@
 /**
- * Tests of rooms, stables and free groups in the positions section (spec 015 US1 to US3).
+ * Tests of rooms, stables and free groups in the positions section (spec 015 US1 to US3) and of
+ * the standard groups of the household contents (spec 016 US1).
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,6 +18,9 @@ const GROUPS = `/api/mandates/${MANDATE_ID}/position-groups`;
 /** Path of the positions. */
 const POSITIONS = `/api/mandates/${MANDATE_ID}/positions`;
 
+/** The ID of the first building. */
+const BUILDING = 'h'.repeat(22);
+
 /** The kitchen. */
 const KITCHEN: PositionGroup = {
   id: 'k'.repeat(22),
@@ -24,6 +28,27 @@ const KITCHEN: PositionGroup = {
   kind: 'KITCHEN',
   name: 'Küche',
   sortOrder: null,
+  buildingId: BUILDING,
+};
+
+/** „Sonstiges häusliches Inventar“ of the first building. */
+const MISC: PositionGroup = {
+  id: 'm'.repeat(22),
+  insuredSum: 'householdContents',
+  kind: 'HOUSEHOLD_MISC',
+  name: 'Sonstiges häusliches Inventar',
+  sortOrder: null,
+  buildingId: BUILDING,
+};
+
+/** „Nicht Hauseigent. o. häusliches Inventar“ of the first building. */
+const NON_OWNER: PositionGroup = {
+  id: 'n'.repeat(22),
+  insuredSum: 'householdContents',
+  kind: 'HOUSEHOLD_NON_OWNER',
+  name: 'Nicht Hauseigent. o. häusliches Inventar',
+  sortOrder: null,
+  buildingId: BUILDING,
 };
 
 /** A stable. */
@@ -78,7 +103,12 @@ function position(
  * @returns the mandate
  */
 function mandateWith(groups: PositionGroup[], positions: Position[], version = 2): Mandate {
-  return { ...testMandate({ version }), positionGroups: groups, positions };
+  return {
+    ...testMandate({ version }),
+    positionGroups: groups,
+    positions,
+    buildings: [{ id: BUILDING, name: 'Wohnhaus' }],
+  };
 }
 
 describe('Räume, Ställe und Gruppen', () => {
@@ -86,11 +116,11 @@ describe('Räume, Ställe und Gruppen', () => {
     vi.unstubAllGlobals();
   });
 
-  it('zeigt Positionen unter ihrem Raum mit Zwischensumme und danach „ohne Raum“', () => {
+  it('zeigt Räume, dann die Standardgruppen; Positionen ohne Raum stehen in „Sonstiges“', () => {
     render(
       <PositionsSection
         mandate={mandateWith(
-          [KITCHEN],
+          [KITCHEN, MISC, NON_OWNER],
           [position('a', 'Herd', '800.00', KITCHEN.id), position('b', 'Sofa', '1200.00', null)],
         )}
         editable
@@ -102,9 +132,16 @@ describe('Räume, Ställe und Gruppen', () => {
     const kitchen = screen.getByRole('region', { name: 'Küche' });
     expect(within(kitchen).getByText('Küche: Zwischensumme 800,00 €')).toBeVisible();
     expect(within(kitchen).getByText('Herd')).toBeVisible();
-    const rest = screen.getByRole('region', { name: 'ohne Raum' });
-    expect(within(rest).getByText('Sofa')).toBeVisible();
+    const misc = screen.getByRole('region', { name: 'Sonstiges häusliches Inventar' });
+    expect(within(misc).getByText('Sofa')).toBeVisible();
+    const nonOwner = screen.getByRole('region', {
+      name: 'Nicht Hauseigent. o. häusliches Inventar',
+    });
+    expect(within(nonOwner).getByText('Keine Positionen zugeordnet.')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'ohne Raum' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Raum „Küche“ bearbeiten' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Sonstiges häusliches Inventar/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Nicht Hauseigent/ })).toBeNull();
   });
 
   it('zeigt einen leeren Stall auch ohne Positionen unter 2a', () => {
@@ -143,7 +180,11 @@ describe('Räume, Ställe und Gruppen', () => {
     await userEvent.selectOptions(within(dialog).getByLabelText(/^Art/), 'CHILDRENS_ROOM');
     expect(within(dialog).getByLabelText(/^Bezeichnung/)).toHaveValue('Kinderzimmer');
     await userEvent.type(within(dialog).getByLabelText(/^Bezeichnung/), ' Anna');
-    await userEvent.type(within(dialog).getByLabelText('Sortierreihenfolge'), '3');
+    // Under 4 the order is by drag and drop (016 FR-006b), so there is no sort order.
+    expect(within(dialog).queryByLabelText('Sortierreihenfolge')).toBeNull();
+    expect(
+      within(dialog).queryByRole('option', { name: 'Sonstiges häusliches Inventar' }),
+    ).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
 
     await waitFor(() => {
@@ -155,9 +196,44 @@ describe('Räume, Ställe und Gruppen', () => {
         insuredSum: 'householdContents',
         kind: 'CHILDRENS_ROOM',
         name: 'Kinderzimmer Anna',
-        sortOrder: '3',
+        sortOrder: null,
+        buildingId: BUILDING,
       },
     });
+  });
+
+  it('meldet eine schon vergebene Bezeichnung im Gebäude (016 FR-007)', async () => {
+    stubServer({
+      [`POST ${GROUPS}`]: {
+        status: 422,
+        body: {
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'name', code: 'DUPLICATE' }],
+        },
+      },
+    });
+    render(
+      <PositionsSection
+        mandate={mandateWith([MISC, NON_OWNER], [])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Raum oder Gruppe hinzufügen' }));
+    const dialog = screen.getByRole('dialog', { name: 'Raum hinzufügen' });
+    await userEvent.clear(within(dialog).getByLabelText(/^Bezeichnung/));
+    await userEvent.type(
+      within(dialog).getByLabelText(/^Bezeichnung/),
+      'Sonstiges häusliches Inventar',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
+
+    expect(
+      await within(dialog).findAllByText('Diese Bezeichnung gibt es in diesem Gebäude schon.'),
+    ).not.toHaveLength(0);
   });
 
   it('bietet unter Summen ohne Raum- oder Stallarten keine Art an', async () => {
@@ -324,6 +400,107 @@ describe('Räume, Ställe und Gruppen', () => {
           }
         ).position,
       ).toMatchObject({ insuredSum: 'householdContents', groupId: KITCHEN.id });
+    });
+  });
+
+  it('bietet bei mehreren Gebäuden die Auswahl „Gebäude“ an und verschiebt den Raum (016)', async () => {
+    const second = 'z'.repeat(22);
+    const requests = stubServer({
+      [`PUT ${GROUPS}/${KITCHEN.id}`]: { status: 200, body: mandateWith([KITCHEN], [], 3) },
+    });
+    const mandate: Mandate = {
+      ...mandateWith([KITCHEN, MISC, NON_OWNER], []),
+      buildings: [
+        { id: BUILDING, name: 'Wohnhaus' },
+        { id: second, name: 'Altenteil' },
+      ],
+    };
+    render(<PositionsSection mandate={mandate} editable reduced={false} onChanged={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Raum „Küche“ bearbeiten' }));
+    const dialog = screen.getByRole('dialog');
+    const building = within(dialog).getByLabelText(/^Gebäude/);
+    expect(building).toHaveValue(BUILDING);
+    await userEvent.selectOptions(building, second);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
+
+    await waitFor(() => {
+      expect(requests.find((r) => r.call === `PUT ${GROUPS}/${KITCHEN.id}`)?.body).toMatchObject({
+        group: { buildingId: second },
+      });
+    });
+  });
+
+  it('wählt beim Anlegen das erste Gebäude vor', async () => {
+    const mandate: Mandate = {
+      ...mandateWith([MISC, NON_OWNER], []),
+      buildings: [
+        { id: BUILDING, name: 'Wohnhaus' },
+        { id: 'z'.repeat(22), name: 'Altenteil' },
+      ],
+    };
+    render(<PositionsSection mandate={mandate} editable reduced={false} onChanged={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Raum oder Gruppe hinzufügen' }));
+
+    expect(within(screen.getByRole('dialog')).getByLabelText(/^Gebäude/)).toHaveValue(BUILDING);
+  });
+
+  it('zeigt an gleichnamigen Räumen einen Hinweis auf den Namenskonflikt (016 FR-007a)', () => {
+    const second: PositionGroup = { ...KITCHEN, id: 'q'.repeat(22), name: 'KÜCHE' };
+    render(
+      <PositionsSection
+        mandate={mandateWith([KITCHEN, second, MISC, NON_OWNER], [])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    const hints = screen
+      .getAllByRole('status')
+      .filter((element) => element.textContent.startsWith('Namenskonflikt'));
+    expect(hints).toHaveLength(2);
+    expect(hints[0]).toHaveTextContent(
+      'Namenskonflikt: In diesem Gebäude gibt es mehrere Räume „Küche“. Bitte den Raum umbenennen.',
+    );
+    expect(hints[0]).toHaveClass('name-conflict');
+  });
+
+  it('weist im Raumdialog auf einen vergebenen Namen hin und speichert trotzdem', async () => {
+    const changed = vi.fn();
+    const requests = stubServer({
+      [`POST ${GROUPS}`]: { status: 200, body: mandateWith([KITCHEN], [], 3) },
+    });
+    render(
+      <PositionsSection
+        mandate={mandateWith([KITCHEN, MISC, NON_OWNER], [])}
+        editable
+        reduced={false}
+        onChanged={changed}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Raum oder Gruppe hinzufügen' }));
+    const dialog = screen.getByRole('dialog', { name: 'Raum hinzufügen' });
+    await userEvent.selectOptions(within(dialog).getByLabelText(/^Art/), 'KITCHEN');
+
+    expect(
+      within(dialog).getByText(
+        'Diesen Namen hat schon ein anderer Raum in diesem Gebäude. Bitte einen eindeutigen Namen wählen, zum Beispiel „Küche 2“.',
+      ),
+    ).toBeVisible();
+    await userEvent.type(within(dialog).getByLabelText(/^Bezeichnung/), ' 2');
+    expect(within(dialog).queryByText(/Diesen Namen hat schon/)).toBeNull();
+    await userEvent.clear(within(dialog).getByLabelText(/^Bezeichnung/));
+    await userEvent.type(within(dialog).getByLabelText(/^Bezeichnung/), 'küche');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
+
+    await waitFor(() => {
+      expect(changed).toHaveBeenCalledOnce();
+    });
+    expect(requests.find((r) => r.call === `POST ${GROUPS}`)?.body).toMatchObject({
+      group: { name: 'küche' },
     });
   });
 });
