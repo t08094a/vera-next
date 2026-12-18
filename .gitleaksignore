@@ -1,5 +1,5 @@
 # Test values only, never used outside the tests (002 research R5): the invitation key of the
 # test configuration and of StartupSafetyTest. Format: commit:file:rule:line.
-9289168a6adbaea4c0eeea2359584cb3c0de260f:backend/src/test/java/de/vera/next/StartupSafetyTest.java:generic-api-key:21
-db278e7b958669965ca1c53e9eb3582903030c48:backend/src/test/resources/config/application.yaml:generic-api-key:15
+65cb54bcfb7d008c6ec737c7adb1e23717f7fcf9:backend/src/test/java/de/vera/next/StartupSafetyTest.java:generic-api-key:21
+d191b130b8a5a941c8e4bc245f201839a67876f4:backend/src/test/resources/config/application.yaml:generic-api-key:15
 # Invented values that recur after rebases are allowed by value in .gitleaks.toml.
