@@ -4,7 +4,7 @@
 [docs/data-retention.md](../../docs/data-retention.md),
 [docs/operations/backup-restore.md](../../docs/operations/backup-restore.md)
 
-Ausgangslage im Code (Stand `main` 222fd52):
+Ausgangslage im Code (Stand `main` ab43f7c):
 
 - `mandates` hat die Status `ACTIVE | ARCHIVED | DELETED`. `termination.endsOn` ist das
   Vertragsende. `ArchivingJob` archiviert ab dem 1.1. nach dem Vertragsende.
