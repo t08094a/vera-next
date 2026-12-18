@@ -2,7 +2,7 @@
 
 **Stand**: 2026-12-09 · **Spec**: [spec.md](spec.md) · Grundlage: ADR 0004, 0006, 0008, 0009
 
-Ausgangslage im Code (Stand `main` dfeeee7):
+Ausgangslage im Code (Stand `main` 37f2947):
 
 - Keine Funktion liest Angaben der Organisation. Der Titel „VERA next“ steht fest in
   `frontend/index.html` und `frontend/src/app/Layout.tsx`.
