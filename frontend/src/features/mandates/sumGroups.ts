@@ -30,6 +30,29 @@ export const DEAD_STOCK_FIELDS: readonly SumField[] = [
 /** Heading of group 2. */
 export const DEAD_STOCK_GROUP = '2. Totes Inventar';
 
+/**
+ * Sums 1 to 4, which always follow from their positions and are never typed (spec 017 FR-001,
+ * FR-005): amount times quantity, 0,00 € without positions.
+ */
+export const POSITION_SUM_FIELDS: readonly SumField[] = [
+  'harvestValue',
+  'deadStock',
+  'deadStockCommercial',
+  'deadStockSingleItems',
+  'livestock',
+  'householdContents',
+];
+
+/**
+ * Whether a sum follows from its positions.
+ *
+ * @param field the field name of the sum
+ * @returns true for the sums 1 to 4
+ */
+export function isPositionSum(field: string): boolean {
+  return POSITION_SUM_FIELDS.some((sum) => sum === field);
+}
+
 /** Sums that are single values: one amount typed by hand, no positions (FR-005). */
 export const SINGLE_VALUE_FIELDS: readonly SumField[] = [
   'precautionaryCover',

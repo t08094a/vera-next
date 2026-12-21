@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.19.0
+  version: 1.20.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -979,9 +979,13 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422":
           description: |
-            Feldfehler; u. a. insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT, wenn die Aufräumungs-
-            und Rettungskosten über dem Höchstbetrag liegen (übrige Summen × p ÷ (100 − p), auf Cent
-            abgerundet, p = Höchstanteil aus /api/organisation/sum-limits; 013 FR-012)
+            Feldfehler; u. a. insuredSums.<Summe 1 bis 4> COMPUTED_FROM_POSITIONS, wenn eine der Summen
+            harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock oder
+            householdContents nicht 0.00 ist (ein neues Mandat hat keine Positionen; 017 FR-002), und
+            insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT, wenn die Aufräumungs- und
+            Rettungskosten über dem Höchstbetrag liegen (übrige Summen × p ÷ (100 − p), auf Cent
+            abgerundet, p = Höchstanteil aus /api/organisation/sum-limits; 013 FR-012). Geprüft wird
+            COMPUTED_FROM_POSITIONS vor ABOVE_LIMIT.
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
@@ -1036,8 +1040,12 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422":
           description: |
-            Feldfehler; u. a. insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT (013 FR-012), geprüft
-            mit den Summen nach einer etwaigen Umrechnung der Positionen
+            Feldfehler; u. a. insuredSums.<Summe 1 bis 4> COMPUTED_FROM_POSITIONS, wenn eine der Summen
+            harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock oder
+            householdContents von Betrag × Anzahl ihrer Positionen abweicht, ohne Positionen von 0.00
+            (017 FR-002), und insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT (013 FR-012); beides
+            geprüft mit den Summen nach einer etwaigen Umrechnung der Positionen,
+            COMPUTED_FROM_POSITIONS vor ABOVE_LIMIT
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
@@ -2961,6 +2969,12 @@ components:
         insuredSums:
           type: object
           additionalProperties: false
+          description: |
+            harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock und
+            householdContents ergeben sich immer aus Betrag × Anzahl der Positionen ihrer Summe, ohne
+            Positionen 0.00 (017 FR-001). In der Eingabe sind sie Pflicht und müssen genau diesen Wert
+            haben, beim Anlegen also 0.00 (017 FR-002). Von Hand erfasst werden nur
+            precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts.
           required:
             - harvestValue
             - deadStock
@@ -2996,7 +3010,10 @@ components:
         documentsHandoverEditable: { type: boolean, description: Aushändigung darf noch erfasst werden }
         retentionReduced: { type: boolean, description: "true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann" }
         version: { type: integer, minimum: 0 }
-        content: { $ref: "#/components/schemas/MandateInput" }
+        content:
+          description: Die Summen 1 bis 4 gespeicherter Mandate werden beim Lesen aus den Positionen berechnet; totalSumNew und totalSumPrevious folgen nach 001 FR-019 (017 FR-006)
+          allOf:
+            - { $ref: "#/components/schemas/MandateInput" }
         totalSumNew: { $ref: "#/components/schemas/TotalAmount" }
         totalSumPrevious: { $ref: "#/components/schemas/TotalAmount" }
         bank:
@@ -3007,7 +3024,7 @@ components:
         positions:
           type: array
           maxItems: 200
-          description: "Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Eine Versicherungssumme mit Positionen ist die Summe von Betrag × Anzahl (FR-005)."
+          description: "Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Die Versicherungssummen 1 bis 4 sind die Summe von Betrag × Anzahl ihrer Positionen, ohne Positionen 0,00 (017 FR-001)."
           items: { $ref: "#/components/schemas/Position" }
         positionGroups:
           type: array

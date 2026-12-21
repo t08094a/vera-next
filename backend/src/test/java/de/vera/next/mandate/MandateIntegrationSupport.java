@@ -144,6 +144,54 @@ public abstract class MandateIntegrationSupport {
   }
 
   /**
+   * Adds a general position with quantity 1 under a sum and returns its ID (spec 010).
+   *
+   * @param person the logged in owner
+   * @param id the mandate
+   * @param version the version the change is based on
+   * @param sum the field name of the insured sum
+   * @param amount the amount
+   * @return the ID of the new position
+   * @throws Exception if the request fails or is not accepted
+   */
+  protected String addGeneralPosition(
+      TrustedPerson person, String id, long version, String sum, String amount) throws Exception {
+    String json =
+        "{\"version\":"
+            + version
+            + ",\"position\":{\"kind\":\"GENERAL\",\"insuredSum\":\""
+            + sum
+            + "\",\"title\":\"Testposition\",\"amount\":\""
+            + amount
+            + "\",\"quantity\":\"1\"}}";
+    MvcResult result = postJson(person, "/api/mandates/" + id + "/positions", json);
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    java.util.List<String> ids =
+        JsonPath.read(body(result), "$.positions[?(@.title=='Testposition')].id");
+    return ids.getFirst();
+  }
+
+  /**
+   * Removes a position (spec 010).
+   *
+   * @param person the logged in owner
+   * @param id the mandate
+   * @param positionId the position
+   * @param version the version the change is based on
+   * @throws Exception if the request fails or is not accepted
+   */
+  protected void removePosition(TrustedPerson person, String id, String positionId, long version)
+      throws Exception {
+    MvcResult result =
+        person
+            .browser()
+            .send(
+                MockMvcRequestBuilders.delete("/api/mandates/" + id + "/positions/" + positionId)
+                    .param("version", Long.toString(version)));
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+  }
+
+  /**
    * Sends a POST request with JSON body.
    *
    * @param person the logged in person

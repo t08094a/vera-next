@@ -73,6 +73,18 @@ public final class RetentionTestMandates {
   }
 
   /**
+   * The stored plaintext of a mandate as JSON, without the sums computed on read (spec 017).
+   *
+   * @param protector the encryption
+   * @param stored the stored mandate
+   * @return the stored content and totals
+   */
+  public static JsonNode storedJson(DataProtector protector, Document stored) {
+    return JSON.readTree(
+        new ContentProtection(protector).decryptRaw(MandateDocument.fromBson(stored)));
+  }
+
+  /**
    * The encrypted content of a stored mandate as feature 015 stored it: without buildings, without
    * standard groups, without building of a room and without group of positions in a standard group
    * (spec 016, research R3). Encrypted again with the same data key.
@@ -176,6 +188,8 @@ public final class RetentionTestMandates {
    * @return the content
    */
   private static MandateContent complete() {
+    // Content as stored before 017: sums 1 to 4 without positions. The retention run must keep
+    // them as stored (research R2: computing on read stores nothing).
     BigDecimal sum = new BigDecimal("100.00");
     return new MandateContent(
         new MandateContent.Policyholder(

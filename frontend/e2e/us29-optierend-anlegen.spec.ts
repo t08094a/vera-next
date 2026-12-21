@@ -27,24 +27,16 @@ test('1–3: Erklärung, Hinweis auf Netto-Summen, Anlage ohne Umrechnung', asyn
   await field(page, 'Gültig ab').fill('2026-01-01');
   await field(page, 'Optierend').selectOption('Ja');
   await expect(
-    page.getByText(/Alle Summen außer Häuslichem Inventar ohne Umsatzsteuer \(netto\)/),
+    page.getByText('Optierend: Die Einzelwerte 5 bis 7 ohne Umsatzsteuer (netto) eintragen.'),
   ).toBeVisible();
   await expect(page.getByRole('region', { name: /Vorschau/ })).toHaveCount(0);
-  for (const label of [
-    'Erntewerte',
-    'Totes Inventar',
-    'Totes Inventar Gewerbebetrieb',
-    'Totes Inventar Einzelstücke',
-    'Lebendes Inventar',
-    'Häusliches Inventar',
-    'Vorsorgeversicherung',
-    'Feuerwehrkosten',
-    'Aufräumungs- und Rettungskosten',
-  ]) {
-    await field(page, label).fill('1.000,00');
-  }
+  // the sums 1 to 4 are only shown with 0,00 € (017 FR-005)
+  await expect(page.getByRole('status', { name: '1. Erntewerte' })).toHaveText('0,00 €');
+  await field(page, 'Vorsorgeversicherung').fill('1.000,00');
+  await field(page, 'Feuerwehrkosten').fill('1.000,00');
+  await field(page, 'Aufräumungs- und Rettungskosten').fill('100,00');
   await page.getByRole('button', { name: 'Mandat anlegen' }).click();
 
   await expect(page).toHaveURL(/\/mandate\/[A-Za-z0-9_-]{22}$/);
-  await expect(page.getByText(/9\.000,00/).first()).toBeVisible();
+  await expect(page.getByText(/2\.100,00/).first()).toBeVisible();
 });

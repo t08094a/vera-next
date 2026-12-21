@@ -61,7 +61,9 @@ public final class MandateTestData {
   }
 
   /**
-   * A complete valid input with direct debit.
+   * A complete valid input with direct debit. The sums 1 to 4 are 0.00 because a new mandate has no
+   * positions (017 FR-002); the single values 5 to 7 add up to a total of 3400.00 with clearance
+   * costs below every allowed highest share.
    *
    * @return the input
    */
@@ -77,7 +79,7 @@ public final class MandateTestData {
         "öffentliche Bemerkung",
         "interne Bemerkung\nzweite Zeile",
         null,
-        sums("1000.50", "2000", "0", "0.10", "0.20", "300", "0", "0", "99.20"));
+        sums("0", "0", "0", "0", "0", "0", "2000", "1300.80", "99.20"));
   }
 
   /**

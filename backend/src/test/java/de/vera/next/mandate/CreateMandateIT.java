@@ -150,7 +150,8 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(text(result, "$.totalSumNew")).isEqualTo("3400.00");
     assertThat(text(result, "$.totalSumPrevious")).isEqualTo("0.00");
     assertThat(text(result, "$.content.policyholder.name")).isEqualTo(MandateTestData.NAME);
-    assertThat(text(result, "$.content.insuredSums.harvestValue")).isEqualTo("1000.50");
+    assertThat(text(result, "$.content.insuredSums.harvestValue")).isEqualTo("0.00");
+    assertThat(text(result, "$.content.insuredSums.precautionaryCover")).isEqualTo("2000.00");
     assertThat(bool(result, "$.documentsHandoverEditable")).isTrue();
     assertThat(text(result, "$.deletableUntil")).isEqualTo("2026-12-19T09:00:00Z");
 
@@ -161,6 +162,70 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(new String(content, StandardCharsets.ISO_8859_1))
         .doesNotContain("Mustermann")
         .doesNotContain(MandateTestData.IBAN);
+  }
+
+  /**
+   * A new mandate has no positions, so each of the sums 1 to 4 must be 0.00; any other value is
+   * rejected with one field error per sum, before the cap of the clearance costs and without any
+   * amount in the answer (spec 017 FR-002, US1 scenario 4, research R4).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName(
+      "Anlage: Summen 1 bis 4 ungleich 0,00 abgewiesen, je Summe ein Feldfehler, vor ABOVE_LIMIT")
+  void positionSumsMustBeZero() throws Exception {
+    TrustedPerson person = loggedIn();
+
+    MvcResult household =
+        create(
+            person.browser(),
+            withSums(
+                MandateTestData.sums("0", "0", "0", "0", "0", "1.00", "2000", "1300.80", "99.20")));
+    assertThat(household.getResponse().getStatus()).isEqualTo(422);
+    assertThat(texts(household, "$.errors[*].field"))
+        .containsExactly("insuredSums.householdContents");
+    assertThat(texts(household, "$.errors[*].code")).containsExactly("COMPUTED_FROM_POSITIONS");
+    assertThat(household.getResponse().getContentAsString()).doesNotContain("1.00");
+
+    MvcResult several =
+        create(
+            person.browser(),
+            withSums(MandateTestData.sums("5", "6", "0", "0", "7", "0", "0", "0", "999999")));
+    assertThat(several.getResponse().getStatus()).isEqualTo(422);
+    assertThat(texts(several, "$.errors[*].field"))
+        .containsExactlyInAnyOrder(
+            "insuredSums.harvestValue", "insuredSums.deadStock", "insuredSums.livestock");
+    assertThat(texts(several, "$.errors[*].code")).containsOnly("COMPUTED_FROM_POSITIONS");
+
+    MvcResult zero =
+        create(
+            person.browser(),
+            withSums(
+                MandateTestData.sums("0.00", "0", "0", "0", "0", "0", "2000", "1300.80", "99.20")));
+    assertThat(zero.getResponse().getStatus()).isEqualTo(201);
+  }
+
+  /**
+   * The valid input with other sums.
+   *
+   * @param sums the sums
+   * @return the input
+   */
+  private static MandateInput withSums(MandateInput.InsuredSumsInput sums) {
+    MandateInput v = MandateTestData.valid();
+    return new MandateInput(
+        v.policyholder(),
+        v.address(),
+        v.directDebit(),
+        v.bankAccount(),
+        v.validFrom(),
+        v.memberSince(),
+        v.documentsHandedOverOn(),
+        v.publicNote(),
+        v.internalNote(),
+        v.vatDeductible(),
+        sums);
   }
 
   /** Scenario 1: the creation is logged with user, time and all values, and the read too. */

@@ -44,6 +44,7 @@ import {
   DEAD_STOCK_FIELDS,
   DEAD_STOCK_GROUP,
   deadStockSubtotal,
+  isPositionSum,
   isSingleValue,
   sumLabel,
 } from './sumGroups';
@@ -88,17 +89,12 @@ export interface StoredMandate {
   readonly policyholderName: string;
   /** Day shown on the print sheet; today if missing. */
   readonly today?: Date;
-  /** Sums computed from positions (010 FR-005); they are shown but not typed. */
-  readonly computedSums?: ReadonlySet<SumField>;
   /** The stored positions; their amounts are converted with the sums (010 FR-030). */
   readonly positions?: readonly PositionAmount[];
 }
 
 /** No positions. */
 const NO_POSITIONS: readonly PositionAmount[] = [];
-
-/** No sum computed from positions. */
-const NO_COMPUTED_SUMS: ReadonlySet<SumField> = new Set<SumField>();
 
 /** Text fields of the form with label, API path and limits. */
 interface TextField {
@@ -209,7 +205,6 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const [suggestion, setSuggestion] = useState<PrecautionarySuggestion | undefined>(undefined);
   const storedVat = props.initial?.vatDeductible;
   const optierend = values.vatDeductible === 'true';
-  const computed = props.stored?.computedSums ?? NO_COMPUTED_SUMS;
   const positions = props.stored?.positions ?? NO_POSITIONS;
   const conversionOffered = props.stored !== undefined && storedVat !== 'true' && optierend;
   const optionRevoked = props.stored !== undefined && storedVat === 'true' && !optierend;
@@ -414,7 +409,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
     setSending(true);
     try {
       const convertsPositions =
-        conversionOffered && sumsBeforeConversion !== undefined && computed.size > 0;
+        conversionOffered && sumsBeforeConversion !== undefined && positions.length > 0;
       await props.onSubmit(conversion.input, convertsPositions ? vatRate : undefined);
     } finally {
       setSending(false);
@@ -730,18 +725,20 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         <legend>Versicherungssummen in Euro</legend>
         {optierend && (
           <p className="hint">
-            Optierend: Alle Summen außer Häuslichem Inventar ohne Umsatzsteuer (netto) eintragen.
-            Häusliches Inventar mit Umsatzsteuer.
+            Optierend: Die Einzelwerte 5 bis 7 ohne Umsatzsteuer (netto) eintragen.
           </p>
         )}
-        {computed.size > 0 && (
-          <p className="hint">
-            Summen mit Positionen ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf
-            der Mandatsseite über die Positionen geändert. Bei der Übernahme der Umrechnung auf
-            netto werden die Beträge der Positionen je Stück mit umgerechnet und auf volle 50 €
-            aufgerundet (außer Häuslichem Inventar).
-          </p>
-        )}
+        <p className="hint">
+          Die Summen 1 bis 4 ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf der
+          Mandatsseite über die Positionen geändert.
+          {conversionOffered && positions.length > 0 && (
+            <>
+              {' '}
+              Bei der Übernahme der Umrechnung auf netto werden die Beträge der Positionen je Stück
+              mit umgerechnet und auf volle 50 € aufgerundet (außer Häuslichem Inventar).
+            </>
+          )}
+        </p>
         {SUM_FIELDS.map((field) => (
           <Fragment key={field}>
             {field === DEAD_STOCK_FIELDS[0] && (
@@ -750,41 +747,49 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
                 {subtotalText(deadStockSubtotal((part) => typedAmount(values.sums[part])))}
               </p>
             )}
-            <Field
-              label={sumLabel(field)}
-              required
-              hint={
-                computed.has(field)
-                  ? 'aus Positionen berechnet'
-                  : isSingleValue(field)
-                    ? 'nur ein Betrag, keine Positionen'
-                    : undefined
-              }
-              error={errorOf(errors, `insuredSums.${field}`)}
-              after={limitNote(field)}
-            >
-              {(id, describedBy) => (
-                <input
-                  id={id}
-                  name={field}
-                  autoComplete="off"
-                  inputMode="decimal"
-                  aria-required
-                  aria-invalid={describedBy.includes('error')}
-                  aria-describedby={describedBy}
-                  readOnly={computed.has(field)}
-                  value={values.sums[field]}
-                  onChange={(event) => {
-                    if (field === 'clearanceAndSalvageCosts') {
-                      setCappedAt(undefined);
-                    }
-                    setSuggestion(undefined);
-                    setSum(field, event.target.value);
-                  }}
-                  onBlur={applyCap}
-                />
-              )}
-            </Field>
+            {isPositionSum(field) ? (
+              <Field
+                label={sumLabel(field)}
+                hint="aus Positionen berechnet"
+                error={errorOf(errors, `insuredSums.${field}`)}
+              >
+                {(id, describedBy) => (
+                  // Shown, never typed: the sums 1 to 4 follow the positions (017 FR-005).
+                  <output id={id} name={field} aria-describedby={describedBy}>
+                    {values.sums[field]} €
+                  </output>
+                )}
+              </Field>
+            ) : (
+              <Field
+                label={sumLabel(field)}
+                required
+                hint={isSingleValue(field) ? 'nur ein Betrag, keine Positionen' : undefined}
+                error={errorOf(errors, `insuredSums.${field}`)}
+                after={limitNote(field)}
+              >
+                {(id, describedBy) => (
+                  <input
+                    id={id}
+                    name={field}
+                    autoComplete="off"
+                    inputMode="decimal"
+                    aria-required
+                    aria-invalid={describedBy.includes('error')}
+                    aria-describedby={describedBy}
+                    value={values.sums[field]}
+                    onChange={(event) => {
+                      if (field === 'clearanceAndSalvageCosts') {
+                        setCappedAt(undefined);
+                      }
+                      setSuggestion(undefined);
+                      setSum(field, event.target.value);
+                    }}
+                    onBlur={applyCap}
+                  />
+                )}
+              </Field>
+            )}
             {field === 'precautionaryCover' && precautionBlock()}
           </Fragment>
         ))}

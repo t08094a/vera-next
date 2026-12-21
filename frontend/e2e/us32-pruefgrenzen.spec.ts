@@ -19,20 +19,11 @@ test('US1/US2: Hinweise, Deckel der Aufräumungskosten und Vorsorge-Vorschlag', 
   await field(page, 'Ort').fill('Landshut');
   await page.getByLabel('Nein').first().check();
   await field(page, 'Gültig ab').fill('2026-01-01');
-  for (const label of [
-    'Totes Inventar',
-    'Totes Inventar Gewerbebetrieb',
-    'Totes Inventar Einzelstücke',
-    'Lebendes Inventar',
-    'Häusliches Inventar',
-    'Vorsorgeversicherung',
-  ]) {
-    await field(page, label).fill('0');
-  }
-  await field(page, 'Erntewerte').fill('845.000');
+  // A new mandate has 0,00 € for the sums 1 to 4 (017); only the single values count.
+  await field(page, 'Vorsorgeversicherung').fill('0');
   await field(page, 'Feuerwehrkosten').fill('0');
   await expect(page.getByText('In der Regel mindestens 5.000 €.')).toBeVisible();
-  await field(page, 'Feuerwehrkosten').fill('5.000');
+  await field(page, 'Feuerwehrkosten').fill('850.000');
 
   // Others 850,000 €: at 15 % the highest amount is 150,000 €.
   await field(page, 'Aufräumungs- und Rettungskosten').fill('200.000');

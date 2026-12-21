@@ -66,7 +66,13 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(content.bankAccount().iban()).isEqualTo(RetentionTestMandates.IBAN);
     assertThat(content.address().city()).isEqualTo("München");
     assertThat(content.validFrom()).hasToString("2020-01-01");
-    assertThat(content.insuredSums().harvestValue()).isEqualByComparingTo("100");
+    assertThat(content.insuredSums().precautionaryCover()).isEqualByComparingTo("100");
+    // The reduction keeps the stored sums and totals; computing them on read stores nothing (017).
+    var raw = RetentionTestMandates.storedJson(protector, stored);
+    assertThat(raw.at("/content/insuredSums/harvestValue").decimalValue())
+        .isEqualByComparingTo("100");
+    assertThat(raw.at("/totals/totalSumNew").decimalValue()).isEqualByComparingTo("900");
+    assertThat(raw.at("/totals/totalSumPrevious").decimalValue()).isEqualByComparingTo("0");
 
     assertThat(count("change_log", new Document("subjectId", "m-1")))
         .as("kein neuer Eintrag im Änderungsprotokoll")

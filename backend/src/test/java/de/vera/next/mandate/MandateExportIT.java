@@ -37,7 +37,8 @@ class MandateExportIT extends MandateIntegrationTest {
         .containsEntry("bankAccount.iban", MandateTestData.IBAN)
         .containsEntry("directDebit", "true")
         .containsEntry("validFrom", "2026-01-01")
-        .containsEntry("insuredSums.harvestValue", "1000.50")
+        .containsEntry("insuredSums.harvestValue", "0.00")
+        .containsEntry("insuredSums.precautionaryCover", "2000.00")
         .containsKey("insuredSums.total")
         .containsKeys("address.street", "address.city", "bankAccount.accountHolder")
         .containsEntry("buildings." + Building.FIRST_BUILDING_ID + ".name", "Wohnhaus")
@@ -146,6 +147,29 @@ class MandateExportIT extends MandateIntegrationTest {
   }
 
   /**
+   * The export names the computed sums: after removing the last position of a sum it is 0.00 and
+   * the total follows (spec 017 FR-007, plan T-S5).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Export nennt berechnete Summen: nach Entfernen der letzten Position 0,00")
+  void computedSums() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    String positionId = addGeneralPosition(person, id, 0, "deadStock", "5000");
+    assertThat(exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().values())
+        .containsEntry("insuredSums.deadStock", "5000.00")
+        .containsEntry("insuredSums.total", "8400.00");
+
+    removePosition(person, id, positionId, 1);
+
+    assertThat(exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().values())
+        .containsEntry("insuredSums.deadStock", "0.00")
+        .containsEntry("insuredSums.total", "3400.00");
+  }
+
+  /**
    * The history holds the changes of mandatory fields only, with action, field and values; a period
    * ends with its last day (FR-006, FR-007).
    *
@@ -170,14 +194,14 @@ class MandateExportIT extends MandateIntegrationTest {
         .extracting(ExportedChange::field)
         .doesNotContain("policyholder.contact.phone");
     assertThat(history).allMatch(change -> !change.field().startsWith("policyholder.contact"));
-    List<ExportedChange> harvest =
-        history.stream().filter(c -> c.field().equals("insuredSums.harvestValue")).toList();
-    assertThat(harvest)
+    List<ExportedChange> precaution =
+        history.stream().filter(c -> c.field().equals("insuredSums.precautionaryCover")).toList();
+    assertThat(precaution)
         .extracting(ExportedChange::action)
         .containsExactly("CREATED", "UPDATED", "UPDATED");
-    assertThat(harvest.get(1).oldValue()).isEqualTo("1000.50");
-    assertThat(harvest.get(1).newValue()).isEqualTo("1100.00");
-    assertThat(harvest.get(2).newValue()).isEqualTo("1200.00");
+    assertThat(precaution.get(1).oldValue()).isEqualTo("2000.00");
+    assertThat(precaution.get(1).newValue()).isEqualTo("1100.00");
+    assertThat(precaution.get(2).newValue()).isEqualTo("1200.00");
     assertThat(history)
         .isSortedAccordingTo(java.util.Comparator.comparing(ExportedChange::occurredAt));
 
@@ -189,14 +213,15 @@ class MandateExportIT extends MandateIntegrationTest {
   }
 
   /**
-   * The valid input with another phone and harvest value.
+   * The valid input with another phone and precautionary cover; the sums 1 to 4 have no positions
+   * and so stay 0.00 (017 FR-002).
    *
    * @param phone the phone number
-   * @param harvest the harvest value
+   * @param precaution the precautionary cover
    * @return the input
    */
   private static de.vera.next.mandate.internal.web.MandateInput changed(
-      String phone, String harvest) {
+      String phone, String precaution) {
     var v = MandateTestData.valid();
     var policyholder = java.util.Objects.requireNonNull(v.policyholder());
     var contact = java.util.Objects.requireNonNull(policyholder.contact());
@@ -214,7 +239,7 @@ class MandateExportIT extends MandateIntegrationTest {
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),
-        MandateTestData.sums(harvest, "2000", "0", "0.10", "0.20", "300", "0", "0", "99.20"));
+        MandateTestData.sums("0", "0", "0", "0", "0", "0", precaution, "1300.80", "99.20"));
   }
 
   /**

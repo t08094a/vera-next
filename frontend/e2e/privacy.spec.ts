@@ -30,7 +30,7 @@ test('keine Mandatsdaten nach Abmelden und „Zurück“, kein Browser-Speicher,
   const completion = await page
     .locator('form input:not([type=radio]):not([type=checkbox]), form textarea, form select')
     .evaluateAll((controls) => controls.map((control) => control.getAttribute('autocomplete')));
-  expect(completion.length).toBeGreaterThan(20);
+  expect(completion.length).toBeGreaterThan(15);
   expect(new Set(completion)).toEqual(new Set(['off']));
 
   await page.goto(`/mandate/${id}`);

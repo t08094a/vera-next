@@ -41,6 +41,7 @@ const GENERAL: Readonly<Record<string, string>> = {
   AMOUNT_INVALID: 'Kein gültiger Betrag. Beispiel: 1.234,50',
   AMOUNT_AMBIGUOUS: 'Der Betrag ist mehrdeutig. Bitte im Format 1.234,50 eingeben.',
   RANGE: 'Der Wert liegt außerhalb des zulässigen Bereichs.',
+  COMPUTED_FROM_POSITIONS: 'Diese Summe ergibt sich aus den Positionen. Bitte die Seite neu laden.',
 };
 
 /**

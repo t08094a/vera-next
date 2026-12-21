@@ -178,7 +178,14 @@ class ContributionIT extends MandateIntegrationTest {
     configure(admin);
     confirm(debit);
     TrustedPerson owner = loggedIn();
-    createMandate(owner);
+    String withRemovedPosition = createMandate(owner);
+    // The contribution follows the computed total: after removing the last position the sum is 0.00
+    // again (017 FR-007).
+    removePosition(
+        owner,
+        withRemovedPosition,
+        addGeneralPosition(owner, withRemovedPosition, 0, "deadStock", "100000"),
+        1);
     createMandate(owner, withoutDirectDebit());
     String restricted = createMandate(owner);
     storeDirectly(

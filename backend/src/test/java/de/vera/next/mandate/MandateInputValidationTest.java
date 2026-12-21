@@ -123,7 +123,8 @@ class MandateInputValidationTest {
     MandateContent content = result.content();
     assertThat(content.policyholder().name()).isEqualTo(MandateTestData.NAME);
     assertThat(content.bankAccount()).isNotNull();
-    assertThat(content.insuredSums().harvestValue()).isEqualTo(new BigDecimal("1000.50"));
+    assertThat(content.insuredSums().harvestValue()).isEqualByComparingTo(BigDecimal.ZERO);
+    assertThat(content.insuredSums().precautionaryCover()).isEqualByComparingTo("2000");
     assertThat(content.internalNote()).isEqualTo("interne Bemerkung\nzweite Zeile");
     assertThat(content.vatDeductible()).isNull();
     assertThat(result.documentsHandedOverOn()).isNull();

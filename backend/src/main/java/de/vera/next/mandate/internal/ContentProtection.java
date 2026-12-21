@@ -58,12 +58,25 @@ class ContentProtection {
   }
 
   /**
-   * Decrypts the content.
+   * Decrypts the content, with the sums 1 to 4 computed from its positions (spec 017 FR-006,
+   * research R2); see {@link StoredContent#withSumsFromPositions()}.
    *
    * @param mandate the stored mandate
-   * @return the plaintext
+   * @return the plaintext as it is shown, changed and exported
    */
   StoredContent decrypt(MandateDocument mandate) {
+    return decryptStored(mandate).withSumsFromPositions();
+  }
+
+  /**
+   * Decrypts the content exactly as stored, without computing the sums 1 to 4 from the positions.
+   * Only for code that writes the content back unchanged in its sums, such as the reduction of the
+   * retention run (004): computing on read stores nothing (spec 017, research R2).
+   *
+   * @param mandate the stored mandate
+   * @return the plaintext as stored
+   */
+  StoredContent decryptStored(MandateDocument mandate) {
     byte[] plaintext =
         protector.decrypt(
             mandate.content(), mandate.dataKey(), new ProtectionContext(DATA_TYPE, mandate.id()));

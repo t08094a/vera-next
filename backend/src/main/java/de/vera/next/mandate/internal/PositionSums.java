@@ -9,34 +9,40 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * The insured sums that follow from the positions (spec 010 FR-005, research R6).
+ * The insured sums that follow from the positions (spec 010 FR-005, spec 017 FR-001, research R1).
  *
- * <p>A sum with at least one position is the exact total of amount times quantity of its positions;
- * a sum without positions keeps its entered value.
+ * <p>Each of the sums 1 to 4 ({@link InsuredSums#POSITION_SUMS}) is the exact total of amount times
+ * quantity of its positions, and 0.00 without positions. The single values 5 to 7 are entered by
+ * hand and never touched here.
  */
 public final class PositionSums {
 
   /** Largest insured sum (001 data-model.md: insuredSums). */
   public static final BigDecimal MAX_SUM = new BigDecimal("999999999.99");
 
+  /** Value of a sum 1 to 4 without positions (017 FR-001). */
+  private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
+
   /** Utility class. */
   private PositionSums() {}
 
   /**
-   * Replaces every sum that has positions by the total of its positions.
+   * Sets every sum 1 to 4 to the total of its positions, or 0.00 without positions; keeps the
+   * single values 5 to 7.
    *
-   * @param entered the sums as entered
+   * @param entered the sums; only the single values are taken over
    * @param positions the positions
    * @return the sums
    */
   public static InsuredSums apply(InsuredSums entered, List<Position> positions) {
     Map<String, BigDecimal> sums = new LinkedHashMap<>(entered.byField());
+    InsuredSums.POSITION_SUMS.forEach(field -> sums.put(field, ZERO));
     totals(positions).forEach(sums::put);
     return InsuredSums.of(sums);
   }
 
   /**
-   * The total per sum that has positions.
+   * The total per sum that has positions; a sum without positions is missing (its value is 0.00).
    *
    * @param positions the positions
    * @return total per field name, only for sums with positions
@@ -48,16 +54,6 @@ public final class PositionSums {
     }
     totals.replaceAll((field, total) -> total.setScale(2));
     return totals;
-  }
-
-  /**
-   * The field names of the sums that have positions and so cannot be entered.
-   *
-   * @param positions the positions
-   * @return the field names
-   */
-  public static Set<String> computed(List<Position> positions) {
-    return positions.stream().map(Position::insuredSum).collect(Collectors.toSet());
   }
 
   /**

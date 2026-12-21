@@ -3,7 +3,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { SUM_FIELDS } from './mandateFormValues';
-import { deadStockSubtotal, isSingleValue, sumLabel } from './sumGroups';
+import {
+  deadStockSubtotal,
+  isPositionSum,
+  isSingleValue,
+  POSITION_SUM_FIELDS,
+  SINGLE_VALUE_FIELDS,
+  sumLabel,
+} from './sumGroups';
 
 describe('sumGroups', () => {
   it('nummeriert die Summen 1 bis 7 mit 2a bis 2c und kennzeichnet Einzelwerte', () => {
@@ -39,5 +46,12 @@ describe('sumGroups', () => {
     expect(deadStockSubtotal((field) => sums[field])).toBe('70000.00');
     sums.deadStockCommercial = undefined;
     expect(deadStockSubtotal((field) => sums[field])).toBeUndefined();
+  });
+
+  it('teilt die neun Summen in Positionssummen 1 bis 4 und Einzelwerte 5 bis 7 (017 FR-001, FR-004)', () => {
+    expect([...POSITION_SUM_FIELDS, ...SINGLE_VALUE_FIELDS]).toEqual([...SUM_FIELDS]);
+    expect(POSITION_SUM_FIELDS.filter((field) => SINGLE_VALUE_FIELDS.includes(field))).toEqual([]);
+    expect(POSITION_SUM_FIELDS.every((field) => isPositionSum(field))).toBe(true);
+    expect(SINGLE_VALUE_FIELDS.some((field) => isPositionSum(field))).toBe(false);
   });
 });

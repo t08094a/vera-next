@@ -77,7 +77,7 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
         MARKERS.get(6),
         MARKERS.get(7),
         true,
-        MandateTestData.sums("777001.11", "0", "0", "0", "0", "0", "0", "0", "0"));
+        MandateTestData.sums("0", "0", "0", "0", "0", "0", "777001.11", "0", "0"));
   }
 
   /**

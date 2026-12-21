@@ -4,7 +4,7 @@
  */
 import { ApiProblem, apiRequest, apiUpload } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
-import type { Mandate, SumField } from './mandateFormValues';
+import type { Mandate } from './mandateFormValues';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 
 /** A stored position as the server returns it. */
@@ -207,16 +207,6 @@ export function deletePhoto(mandate: Mandate, positionId: string): Promise<Manda
 export function photoUrl(mandate: Mandate, positionId: string, thumbnail: boolean): string {
   const size = thumbnail ? 'THUMBNAIL' : 'FULL';
   return `${base(mandate.id)}/${encodeURIComponent(positionId)}/photo?size=${size}&v=${String(mandate.version)}`;
-}
-
-/**
- * The fields of the insured sums that have positions; the server computes them (FR-005).
- *
- * @param mandate the mandate
- * @returns the fields
- */
-export function computedSums(mandate: Mandate): ReadonlySet<SumField> {
-  return new Set((mandate.positions ?? []).map((position) => position.insuredSum as SumField));
 }
 
 /** Messages of problems by code or by field and code. */

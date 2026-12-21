@@ -319,4 +319,35 @@ class MandateBuildingsIT extends MandateIntegrationTest {
     assertThat(addBuilding(b, id, 0, "Altenteil").getResponse().getStatus()).isEqualTo(404);
     assertThat(removeBuilding(b, id, FIRST, 0, true).getResponse().getStatus()).isEqualTo(404);
   }
+
+  /**
+   * Gebäude mit den letzten Positionen unter 4 gelöscht: Summe 4 zeigt 0,00; mit verbleibenden
+   * Positionen im anderen Gebäude deren Summe (spec 017 US1 Szenario 2).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Gebäude mit den letzten Positionen gelöscht: Summe 4 0,00")
+  void lastPositionsRemovedWithBuilding() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    String altenteil = text(addBuilding(a, id, 0, "Altenteil"), "$.buildings[1].id");
+    addPosition(a, id, 1, "Sofa", null);
+    addPosition(
+        a, id, 2, "Truhe", PositionGroup.standardGroupId(altenteil, GroupKind.HOUSEHOLD_MISC));
+
+    MvcResult oneLeft = removeBuilding(a, id, altenteil, 3, true);
+    assertThat(oneLeft.getResponse().getStatus()).isEqualTo(200);
+    assertThat(text(oneLeft, "$.content.insuredSums.householdContents")).isEqualTo("100.00");
+
+    String other = createMandate(a);
+    String barn = text(addBuilding(a, other, 0, "Scheune"), "$.buildings[1].id");
+    addPosition(
+        a, other, 1, "Kiste", PositionGroup.standardGroupId(barn, GroupKind.HOUSEHOLD_MISC));
+
+    MvcResult none = removeBuilding(a, other, barn, 2, true);
+    assertThat(none.getResponse().getStatus()).isEqualTo(200);
+    assertThat(text(none, "$.content.insuredSums.householdContents")).isEqualTo("0.00");
+    assertThat(text(none, "$.totalSumNew")).isEqualTo("3400.00");
+  }
 }

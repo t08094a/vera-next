@@ -65,7 +65,8 @@ class MandateClearanceLimitIT extends MandateIntegrationTest {
   }
 
   /**
-   * The valid input with sums of 850,000 € besides Totes Inventar and the clearance costs.
+   * The valid input with sums of 850,000 € besides Totes Inventar and the clearance costs, carried
+   * by the single values because the sums 1 to 4 follow the positions (017 FR-002).
    *
    * @param deadStock Totes Inventar
    * @param clearance the clearance costs
@@ -74,8 +75,7 @@ class MandateClearanceLimitIT extends MandateIntegrationTest {
   private static MandateInput input(String deadStock, String clearance) {
     MandateInput v = MandateTestData.valid();
     InsuredSumsInput sums =
-        MandateTestData.sums(
-            "500000", deadStock, "0", "0", "200000", "50000", "95000", "5000", clearance);
+        MandateTestData.sums("0", deadStock, "0", "0", "0", "0", "845000", "5000", clearance);
     return new MandateInput(
         v.policyholder(),
         v.address(),
