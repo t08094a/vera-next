@@ -10,6 +10,9 @@ import de.vera.next.organisation.internal.OrganisationService.ReauthenticationRe
 import de.vera.next.organisation.internal.OrganisationStore;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationValidation;
+import de.vera.next.organisation.internal.SingleItemRulesInput;
+import de.vera.next.organisation.internal.SingleItemRulesPeriod;
+import de.vera.next.organisation.internal.SingleItemRulesValidation;
 import de.vera.next.organisation.internal.SumLimitsInput;
 import de.vera.next.organisation.internal.VatRateKind;
 import de.vera.next.organisation.internal.VatRateValidation;
@@ -183,6 +186,32 @@ class AdminOrganisationController {
     List<VatRateKind> kinds = VatRateValidation.forChange(input);
     long version = Objects.requireNonNull(input.version());
     return OrganisationViews.adminVatRates(service.changeVatRates(kinds, version, request));
+  }
+
+  /**
+   * Returns the rules for single items with all periods, version and last change (019 FR-014).
+   *
+   * @return 200 with the rules; the default from 01.01.1900 with version 0 until they are changed
+   */
+  @GetMapping("/single-item-rules")
+  Map<String, Object> singleItemRules() {
+    return OrganisationViews.adminSingleItemRules(store.singleItemRules());
+  }
+
+  /**
+   * Replaces the rules for single items (019 FR-014, FR-015).
+   *
+   * @param input the periods with the version read before
+   * @param request the request
+   * @return 200 with the stored rules
+   */
+  @PutMapping(path = "/single-item-rules", consumes = MediaType.APPLICATION_JSON_VALUE)
+  Map<String, Object> changeSingleItemRules(
+      @RequestBody SingleItemRulesInput input, HttpServletRequest request) {
+    List<SingleItemRulesPeriod> periods = SingleItemRulesValidation.forChange(input);
+    long version = Objects.requireNonNull(input.version());
+    return OrganisationViews.adminSingleItemRules(
+        service.changeSingleItemRules(periods, version, request));
   }
 
   /**

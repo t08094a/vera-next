@@ -229,7 +229,9 @@ class MandateRetentionService implements MandateRetention {
                     group.createdAt(),
                     group.buildingId()))
             .toList(),
-        content.buildings());
+        content.buildings(),
+        // „gewerblich“ decides about the depreciation of single items, like the sums (019 FR-016).
+        content.commercialOperation());
   }
 
   /**
@@ -237,7 +239,7 @@ class MandateRetentionService implements MandateRetention {
    *
    * @param position the position
    * @return the position with kind, sum, title, amount, quantity, vehicle and machine details,
-   *     measure, harvest value inputs and group only
+   *     measure, harvest value inputs, group and single item details only (019 FR-016)
    */
   private static Position withoutNotMandatory(Position position) {
     return new Position(
@@ -257,7 +259,8 @@ class MandateRetentionService implements MandateRetention {
         position.measure(),
         position.harvest(),
         position.createdAt(),
-        position.groupId());
+        position.groupId(),
+        position.singleItem());
   }
 
   /**

@@ -58,7 +58,9 @@ final class ExportPositions {
     /** Crop type of a harvest value (014). */
     CROP_TYPE,
     /** Unit of the yield of a Sonderkultur (014). */
-    HARVEST_UNIT
+    HARVEST_UNIT,
+    /** {@code true} or {@code false} (019). */
+    BOOLEAN
   }
 
   /**
@@ -217,7 +219,65 @@ final class ExportPositions {
               Kind.HARVEST_DECIMAL,
               false,
               false,
-              "Preis in € je Einheit"));
+              "Preis in € je Einheit"),
+          new Field(
+              "einzelstueck.ueberwiegendAusserhalb",
+              "singleItem.mostlyUsedOutside",
+              Kind.BOOLEAN,
+              true,
+              false,
+              "Mehr als der Anteil der Regeln außerhalb des Versicherungsbetriebs eingesetzt"),
+          new Field(
+              "einzelstueck.fremdarbeitendeBruchteilsgemeinschaft",
+              "singleItem.contractingCommunity",
+              Kind.BOOLEAN,
+              true,
+              false,
+              "Gehört zu einer fremdarbeitenden Bruchteilsgemeinschaft"),
+          new Field(
+              "einzelstueck.ersteAbschreibungZum",
+              "singleItem.firstDepreciationOn",
+              Kind.DATE,
+              false,
+              false,
+              "1. Januar der ersten Abschreibung, nur unter totesInventarEinzelstuecke"),
+          new Field(
+              "einzelstueck.anschaffungAm",
+              "singleItem.acquiredOn",
+              Kind.DATE,
+              false,
+              false,
+              "Anschaffungsdatum"),
+          new Field(
+              "einzelstueck.preis",
+              "singleItem.price",
+              Kind.AMOUNT,
+              false,
+              false,
+              "Preis; bei optierenden Mandaten ohne Umsatzsteuer"),
+          new Field(
+              "einzelstueck.bauart", "singleItem.model", Kind.TEXT, false, false, "Bauart/Typ"),
+          new Field(
+              "einzelstueck.baujahr",
+              "singleItem.yearOfManufacture",
+              Kind.INTEGER,
+              false,
+              false,
+              "Baujahr"),
+          new Field(
+              "einzelstueck.kennzeichen",
+              "singleItem.registrationPlate",
+              Kind.TEXT,
+              false,
+              false,
+              "Polizeiliches Kennzeichen"),
+          new Field(
+              "einzelstueck.nummer",
+              "singleItem.serialNumber",
+              Kind.TEXT,
+              false,
+              false,
+              "Maschinen- bzw. Fahrgestellnummer"));
 
   /** Groups of a position in the file, with their meaning. */
   private static final Map<String, String> GROUPS =
@@ -225,7 +285,10 @@ final class ExportPositions {
           "fahrzeug", "Fahrzeugangaben, nur bei KFZ",
           "maschine", "Maschinenangaben, nur bei MASCHINE",
           "menge", "Menge mit Einheit, nur bei ALLGEMEIN und MASCHINE",
-          "erntewert", "Angaben zur Berechnung, nur bei ERNTEWERT");
+          "erntewert", "Angaben zur Berechnung, nur bei ERNTEWERT",
+          "einzelstueck",
+              "Einzelstück über der Wertgrenze im Toten Inventar (seit 019); ohne"
+                  + " Abschreibungsplan und ohne Werte zu einem Stichtag");
 
   /** Pattern of a measure. */
   static final String MEASURE_PATTERN = "^(0|[1-9][0-9]{0,8})(\\.[0-9]{1,3})?$";
@@ -427,6 +490,7 @@ final class ExportPositions {
       case UNIT -> constant(UNITS, raw);
       case CROP_TYPE -> constant(CROP_TYPES, raw);
       case HARVEST_UNIT -> constant(HARVEST_UNITS, raw);
+      case BOOLEAN -> Boolean.valueOf(raw);
     };
   }
 
@@ -493,7 +557,13 @@ final class ExportPositions {
    */
   private static void value(ObjectNode properties, String name, Field field) {
     ObjectNode value = properties.putObject(name);
-    value.put("type", field.kind() == Kind.INTEGER ? "integer" : "string");
+    value.put(
+        "type",
+        switch (field.kind()) {
+          case INTEGER -> "integer";
+          case BOOLEAN -> "boolean";
+          default -> "string";
+        });
     List<String> constants =
         switch (field.kind()) {
           case POSITION_KIND -> KINDS.values().stream().sorted().toList();
@@ -503,7 +573,7 @@ final class ExportPositions {
           case CROP_TYPE -> CROP_TYPES.values().stream().sorted().toList();
           case HARVEST_UNIT -> HARVEST_UNITS.values().stream().sorted().toList();
           case SUM -> ExportFormat.sumNames();
-          case TEXT, AMOUNT, INTEGER, DATE, MEASURE, HARVEST_DECIMAL -> List.of();
+          case TEXT, AMOUNT, INTEGER, DATE, MEASURE, HARVEST_DECIMAL, BOOLEAN -> List.of();
         };
     if (!constants.isEmpty()) {
       ArrayNode values = value.putArray("enum");

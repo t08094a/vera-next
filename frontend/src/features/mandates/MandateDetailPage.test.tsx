@@ -614,4 +614,85 @@ describe('MandateDetailPage', () => {
       expect(screen.queryByText(/Aufräumarbeiten in der Regel/)).toBeNull();
     });
   });
+
+  describe('Abschreibung der Einzelstücke (019 US2)', () => {
+    /** A plan with one row from 2022. */
+    const DEPRECIATION = {
+      today: {
+        date: '2026-11-29',
+        deadStockSingleItems: '126000.00',
+        precautionaryCover: '16000.00',
+      },
+      plans: [
+        {
+          positionId: 'i'.repeat(22),
+          firstDepreciationOn: '2022-01-01',
+          rules: {
+            valueLimit: '50000.00',
+            outsideSharePercent: '50',
+            depreciationPercent: '10',
+            floor: '50000.00',
+          },
+          rows: [
+            {
+              from: '2022-01-01',
+              amount: '14000.00',
+              capped: false,
+              insuredSum: '126000.00',
+              precautionaryTotal: '14000.00',
+            },
+          ],
+        },
+      ],
+    };
+
+    /**
+     * The value of a sum.
+     *
+     * @param label the label of the sum
+     * @returns the value
+     */
+    async function valueOf(label: string): Promise<HTMLElement> {
+      const sums = await screen.findByRole('region', { name: 'Versicherungssummen in Euro' });
+      const value = within(sums)
+        .getByText(label, { selector: 'dt' })
+        .parentElement?.querySelector('dd');
+      if (!(value instanceof HTMLElement)) {
+        throw new Error(`no value for ${label}`);
+      }
+      return value;
+    }
+
+    it('zeigt „heute“ an 2c und 5 und den Abschnitt mit dem Plan', async () => {
+      stubServer({ [`GET /api/mandates/${ID}`]: mandate({ depreciation: DEPRECIATION }) });
+      renderView();
+
+      expect(await valueOf('2c) Totes Inventar Einzelstücke')).toHaveTextContent(
+        'heute: 126.000,00 €',
+      );
+      expect(await valueOf('5. Vorsorgeversicherung (Einzelwert)')).toHaveTextContent(
+        'heute: 16.000,00 €',
+      );
+      expect(screen.getByRole('region', { name: 'Abschreibung der Einzelstücke' })).toBeVisible();
+    });
+
+    it('zeigt ohne Plan weder „heute“ noch den Abschnitt', async () => {
+      stubServer({ [`GET /api/mandates/${ID}`]: mandate() });
+      renderView();
+
+      expect(await valueOf('5. Vorsorgeversicherung (Einzelwert)')).not.toHaveTextContent('heute');
+      expect(screen.queryByRole('region', { name: 'Abschreibung der Einzelstücke' })).toBeNull();
+    });
+
+    it('zeigt den Plan auch bei archivierten Mandaten', async () => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: mandate({ status: 'ARCHIVED', depreciation: DEPRECIATION }),
+      });
+      renderView();
+
+      expect(
+        await screen.findByRole('region', { name: 'Abschreibung der Einzelstücke' }),
+      ).toBeVisible();
+    });
+  });
 });

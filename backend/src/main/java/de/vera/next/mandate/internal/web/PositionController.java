@@ -1,6 +1,7 @@
 package de.vera.next.mandate.internal.web;
 
 import de.vera.next.banking.BankDirectory;
+import de.vera.next.mandate.internal.MandateDepreciation;
 import de.vera.next.mandate.internal.MandatePhotos;
 import de.vera.next.mandate.internal.MandatePositions;
 import jakarta.validation.Valid;
@@ -34,6 +35,7 @@ class PositionController {
   private final MandatePositions positions;
   private final MandatePhotos photos;
   private final BankDirectory banks;
+  private final MandateDepreciation depreciation;
 
   /**
    * Creates the controller.
@@ -41,12 +43,17 @@ class PositionController {
    * @param positions the positions
    * @param photos the photos
    * @param banks the bank sort code directory in use, for the answer
+   * @param depreciation the depreciation plans of single items, for the answer (019)
    */
   PositionController(
-      MandatePositions positions, MandatePhotos photos, ObjectProvider<BankDirectory> banks) {
+      MandatePositions positions,
+      MandatePhotos photos,
+      ObjectProvider<BankDirectory> banks,
+      MandateDepreciation depreciation) {
     this.positions = positions;
     this.photos = photos;
     this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
+    this.depreciation = depreciation;
   }
 
   /**
@@ -61,7 +68,8 @@ class PositionController {
       produces = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse create(
       @PathVariable String mandateId, @Valid @RequestBody CreatePositionRequest body) {
-    return MandateResponse.of(positions.add(mandateId, body.version(), body.position()), banks);
+    return MandateResponse.of(
+        positions.add(mandateId, body.version(), body.position()), banks, depreciation);
   }
 
   /**
@@ -87,7 +95,8 @@ class PositionController {
             body.version(),
             body.position(),
             Boolean.TRUE.equals(body.confirmDetailsRemoval())),
-        banks);
+        banks,
+        depreciation);
   }
 
   /**
@@ -103,7 +112,8 @@ class PositionController {
       @PathVariable String mandateId,
       @PathVariable String positionId,
       @RequestParam @Min(0) long version) {
-    return MandateResponse.of(positions.remove(mandateId, positionId, version), banks);
+    return MandateResponse.of(
+        positions.remove(mandateId, positionId, version), banks, depreciation);
   }
 
   /**
@@ -124,7 +134,8 @@ class PositionController {
       @PathVariable String positionId,
       @RequestParam @Min(0) long version,
       @RequestBody byte[] image) {
-    return MandateResponse.of(photos.upload(mandateId, positionId, version, image), banks);
+    return MandateResponse.of(
+        photos.upload(mandateId, positionId, version, image), banks, depreciation);
   }
 
   /**
@@ -140,7 +151,7 @@ class PositionController {
       @PathVariable String mandateId,
       @PathVariable String positionId,
       @RequestParam @Min(0) long version) {
-    return MandateResponse.of(photos.remove(mandateId, positionId, version), banks);
+    return MandateResponse.of(photos.remove(mandateId, positionId, version), banks, depreciation);
   }
 
   /**

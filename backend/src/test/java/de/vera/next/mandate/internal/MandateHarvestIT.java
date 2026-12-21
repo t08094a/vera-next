@@ -282,7 +282,8 @@ class MandateHarvestIT extends MandateIntegrationTest {
             "MACHINE",
             "deadStock",
             "Mähdrescher",
-            "90000",
+            // Below the value limit of single items (019), so no single item details are needed.
+            "45000",
             "1",
             null,
             null,

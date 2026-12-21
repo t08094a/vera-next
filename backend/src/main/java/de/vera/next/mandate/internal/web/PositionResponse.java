@@ -6,6 +6,7 @@ import de.vera.next.mandate.internal.MachineDetails;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.Measure;
 import de.vera.next.mandate.internal.Position;
+import de.vera.next.mandate.internal.SingleItemDetails;
 import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
 import de.vera.next.mandate.internal.web.PositionInput.MeasureInput;
@@ -38,6 +39,7 @@ import org.jspecify.annotations.Nullable;
  * @param measure the measure with unit
  * @param harvest the harvest value inputs (014)
  * @param groupId the ID of the group, if the position belongs to one (015)
+ * @param singleItem the details of a single item above the value limit (019)
  */
 public record PositionResponse(
     String id,
@@ -56,7 +58,8 @@ public record PositionResponse(
     @Nullable MachineInput machine,
     @Nullable MeasureInput measure,
     @Nullable HarvestOutput harvest,
-    @Nullable String groupId) {
+    @Nullable String groupId,
+    @Nullable SingleItemOutput singleItem) {
 
   /** Order of FR-006: with sort order first, ascending; then by title; then by creation. */
   private static final Comparator<Position> ORDER =
@@ -120,7 +123,66 @@ public record PositionResponse(
                 m.machineType() == null ? null : m.machineType().name()),
         q == null ? null : new MeasureInput(q.value().toPlainString(), q.unit().name()),
         HarvestOutput.of(p.harvest(), vatDeductible),
-        p.groupId());
+        p.groupId(),
+        SingleItemOutput.of(p.singleItem()));
+  }
+
+  /**
+   * Details of a single item above the value limit in the answer (contracts/openapi.yaml:
+   * SingleItem, 019).
+   *
+   * @param mostlyUsedOutside used more than the share of the rules outside the insured farm
+   * @param contractingCommunity belongs to a contracting co-ownership
+   * @param firstDepreciationOn the 1st of January of the first depreciation, ISO date
+   * @param acquiredOn the day of acquisition, ISO date
+   * @param price the price, two decimal places
+   * @param model the type
+   * @param yearOfManufacture the year of manufacture
+   * @param registrationPlate the registration plate
+   * @param serialNumber the machine or chassis number
+   */
+  public record SingleItemOutput(
+      boolean mostlyUsedOutside,
+      boolean contractingCommunity,
+      @Nullable String firstDepreciationOn,
+      @Nullable String acquiredOn,
+      @Nullable String price,
+      @Nullable String model,
+      @Nullable String yearOfManufacture,
+      @Nullable String registrationPlate,
+      @Nullable String serialNumber) {
+
+    /**
+     * Converts the stored details.
+     *
+     * @param s the details, or null
+     * @return the answer, or null
+     */
+    static @Nullable SingleItemOutput of(@Nullable SingleItemDetails s) {
+      if (s == null) {
+        return null;
+      }
+      return new SingleItemOutput(
+          s.mostlyUsedOutside(),
+          s.contractingCommunity(),
+          s.firstDepreciationOn() == null ? null : s.firstDepreciationOn().toString(),
+          s.acquiredOn() == null ? null : s.acquiredOn().toString(),
+          s.price() == null ? null : MandateContent.plain(s.price()),
+          s.model(),
+          s.yearOfManufacture() == null ? null : s.yearOfManufacture().toString(),
+          s.registrationPlate(),
+          s.serialNumber());
+    }
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "SingleItemOutput[redacted]";
+    }
   }
 
   /**

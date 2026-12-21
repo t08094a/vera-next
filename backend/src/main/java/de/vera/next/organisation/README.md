@@ -57,3 +57,21 @@ auf allen Instanzen gilt.
 **Veröffentlicht zusätzlich**: `TodayVatRates` (heute gültige Umsatzsteuersätze), genutzt von
 `mandate` zur Prüfung des Satzes, mit dem Positionsbeträge beim Wechsel auf optierend
 umgerechnet werden (010 FR-030).
+
+## Ergänzung Feature 019
+
+**Veröffentlicht zusätzlich**: `SingleItemRules` (`validOn(day)`, `today()`) und
+`SingleItemRuleValues` (Wertgrenze, Anteil außerhalb, Abschreibung je Kalenderjahr, Untergrenze;
+`DEFAULT` 50.000 € / 50 % / 10 % / 50.000 €), genutzt von `mandate` für die Prüfung der
+Einzelstücke und die Abschreibungspläne (019 FR-011, FR-014).
+
+**Eigene Daten zusätzlich**: Dokument `_id: "single_item_rules"` in `organisation` mit den
+Zeiträumen (lückenlos ab 01.01.1900, der letzte offen), `version` und letzter Änderung; erst die
+erste Änderung legt es an, vorher gilt die Voreinstellung mit Version 0. Verlaufsfeld
+`SINGLE_ITEM_RULES`.
+
+**Klassen**: `SingleItemRulesPeriod`, `SingleItemRulesInput`, `SingleItemRulesValidation`,
+`SingleItemRulesService`; Endpunkte `GET /api/organisation/single-item-rules` (heute gültige
+Fassung) und `GET`/`PUT /api/admin/organisation/single-item-rules`.
+
+**Tests**: `SingleItemRulesPeriodTest`, `SingleItemRulesValidationTest`, `SingleItemRulesIT`.

@@ -33,7 +33,9 @@ import { ObjectionDialog } from './ObjectionDialog';
 import { revokeTermination, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
 import { RESTORE_PROBLEMS } from './restoreProblem';
+import { DepreciationPlans } from './DepreciationPlan';
 import { PositionsSection } from './PositionsSection';
+import { getSingleItemRules, type SingleItemRules } from './singleItemRulesApi';
 
 /** Open dialog of the page. */
 type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
@@ -85,6 +87,7 @@ export function MandateDetailPage(): React.JSX.Element {
   const navigate = useNavigate();
   const [actionProblem, setActionProblem] = useState<string | undefined>(undefined);
   const [limits, setLimits] = useState<SumLimits | undefined>(undefined);
+  const [singleItemRules, setSingleItemRules] = useState<SingleItemRules | undefined>(undefined);
   const shown = loaded?.id === id ? loaded : undefined;
   const mandate = shown?.mandate;
   const failure = shown?.failure;
@@ -121,6 +124,16 @@ export function MandateDetailPage(): React.JSX.Element {
       (found) => {
         if (current) {
           setLimits(found);
+        }
+      },
+      () => undefined,
+    );
+    // The rules for single items of today, for the position form (019 FR-002); without them the
+    // server reports missing single item details.
+    getSingleItemRules().then(
+      (found) => {
+        if (current) {
+          setSingleItemRules(found);
         }
       },
       () => undefined,
@@ -184,6 +197,22 @@ export function MandateDetailPage(): React.JSX.Element {
    */
   const basisOf = (field: string): ValueBasis | undefined =>
     valueBasis(content.vatDeductible, field);
+  /**
+   * The value of a sum on today, for sums 2c and 5 of a mandate with depreciation plans (019).
+   *
+   * @param field the field name of the sum
+   * @returns the amount, or undefined
+   */
+  const todayValue = (field: string): string | undefined => {
+    const today = mandate.depreciation?.today;
+    if (today === undefined) {
+      return undefined;
+    }
+    if (field === 'deadStockSingleItems') {
+      return today.deadStockSingleItems;
+    }
+    return field === 'precautionaryCover' ? today.precautionaryCover : undefined;
+  };
   const limitHints = {
     ...sumLimitHints(mandate.content.insuredSums, limits?.clearanceMaxPercent),
     harvestValue: clearanceWorkHint(mandate, limits),
@@ -409,6 +438,13 @@ export function MandateDetailPage(): React.JSX.Element {
             <Entry label={sumLabel(field)}>
               {formatAmount(content.insuredSums[field])}
               {isPositionSum(field) && <span className="hint"> (aus Positionen)</span>}
+              {todayValue(field) !== undefined && (
+                // The values on today follow from the depreciation plans (019 FR-013).
+                <span className="hint depreciation-today">
+                  {' '}
+                  heute: {formatAmount(todayValue(field) ?? '0')} €
+                </span>
+              )}
               {basisOf(field) !== undefined && (
                 <span className="hint value-basis"> {basisOf(field)}</span>
               )}
@@ -431,7 +467,9 @@ export function MandateDetailPage(): React.JSX.Element {
         editable={!archived}
         reduced={reduced}
         onChanged={changed}
+        singleItemRules={singleItemRules}
       />
+      <DepreciationPlans mandate={mandate} />
       <Link to="/mandate">Zur Mandatsliste</Link>
     </section>
   );

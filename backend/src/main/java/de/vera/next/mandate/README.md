@@ -101,3 +101,17 @@ heißen (die Oberfläche zeigt den Namenskonflikt), nur nicht wie eine Standardg
 **Tests zusätzlich**: `MandateContentNormalizationTest`, `BuildingTest`, `BuildingValidatorTest`,
 `PositionGroupTest`, `PositionGroupValidatorTest`, `MandatePositionGroupsIT`,
 `MandateBuildingsIT`, `MandateHouseholdOrderIT`.
+
+## Ergänzung Feature 019
+
+Einzelstücke über der Wertgrenze im Toten Inventar (specs/019-einzelstuecke-abschreibung, ADR
+0019): `Position.singleItem` (`SingleItemDetails`) mit Bedingungen, „Erste Abschreibung zum“ und
+Zusatzangaben; `MandateContent.commercialOperation` („gewerblich“). `PositionValidator` prüft
+sie mit der heute gültigen Wertgrenze aus `organisation.SingleItemRules`. `DepreciationPlan`
+rechnet den Plan eines Einzelstücks, `MandateDepreciation` die Pläne eines Mandats und die Werte
+von 2c und Vorsorge zum heutigen Tag; `MandateResponse.depreciation` trägt sie. Nichts davon wird
+gespeichert, Summen, Gesamtsumme und Änderungsprotokoll bleiben unberührt. Die neuen Felder sind
+aufbewahrungspflichtig (`RetentionFields`) und stehen im Export.
+
+**Tests**: `DepreciationPlanTest`, `SingleItemDetailsTest`, `SingleItemValidationTest`,
+`MandateSingleItemIT`, `RetentionFieldsTest`, `StoredContentTest`, `MandateExportIT`.

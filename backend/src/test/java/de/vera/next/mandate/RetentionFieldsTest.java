@@ -13,6 +13,7 @@ import de.vera.next.mandate.internal.Position;
 import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.RetentionFields;
 import de.vera.next.mandate.internal.RetentionFields.Kind;
+import de.vera.next.mandate.internal.SingleItemDetails;
 import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.VehicleType;
 import java.lang.reflect.RecordComponent;
@@ -193,6 +194,49 @@ class RetentionFieldsTest {
                 null,
                 null,
                 null,
-                Instant.EPOCH)));
+                Instant.EPOCH),
+            // Feature 019: a single item above the value limit with every detail.
+            new Position(
+                "CCCCCCCCCCCCCCCCCCCCCC",
+                PositionKind.GENERAL,
+                "deadStockSingleItems",
+                "Mähdrescher",
+                new BigDecimal("140000"),
+                1,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                Instant.EPOCH,
+                null,
+                new SingleItemDetails(
+                    true,
+                    true,
+                    LocalDate.of(2022, 1, 1),
+                    LocalDate.of(2020, 5, 4),
+                    new BigDecimal("119000"),
+                    "Bauart",
+                    2019,
+                    "AB-C 12",
+                    "WDB 123"))),
+        List.of(),
+        null,
+        Boolean.TRUE);
+  }
+
+  /** Einzelstück-Angaben und „gewerblich“ sind pflichtig wie die Summen (019 FR-016). */
+  @Test
+  @DisplayName("Einzelstück-Angaben und gewerblich sind pflichtig (019)")
+  void singleItemFields() {
+    assertThat(completeContent().values().keySet())
+        .filteredOn(field -> field.contains("singleItem.") || field.equals("commercialOperation"))
+        .hasSize(10)
+        .allSatisfy(
+            field -> assertThat(RetentionFields.of(field)).as(field).contains(Kind.MANDATORY));
   }
 }

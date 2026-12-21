@@ -243,7 +243,8 @@ class PositionValidationTest {
         "MACHINE",
         "deadStock",
         "Mähdrescher",
-        "180000",
+        // Below the value limit of single items (019), so no single item details are needed.
+        "45000",
         "1",
         null,
         null,

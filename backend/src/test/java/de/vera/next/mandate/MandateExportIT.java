@@ -169,6 +169,30 @@ class MandateExportIT extends MandateIntegrationTest {
         .containsEntry("insuredSums.total", "3400.00");
   }
 
+  /** Einzelstück-Angaben gehen an die Finanzbehörde, der Plan nicht (019 FR-016). */
+  @Test
+  @DisplayName("Finanzbehörde: Einzelstück-Angaben ja, Abschreibungsplan und Werte heute nein")
+  void singleItems() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    String json =
+        "{\"version\":0,\"position\":{\"kind\":\"GENERAL\",\"insuredSum\":"
+            + "\"deadStockSingleItems\",\"title\":\"Mähdrescher\",\"amount\":\"140000\","
+            + "\"quantity\":\"1\",\"singleItem\":{\"mostlyUsedOutside\":true,"
+            + "\"contractingCommunity\":false,\"firstDepreciationOn\":\"2022-01-01\"}}}";
+    assertThat(
+            postJson(person, "/api/mandates/" + id + "/positions", json).getResponse().getStatus())
+        .isEqualTo(200);
+
+    ExportedMandate mandate = exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst();
+
+    assertThat(mandate.values().keySet())
+        .anyMatch(key -> key.endsWith(".singleItem.firstDepreciationOn"))
+        .anyMatch(key -> key.endsWith(".singleItem.mostlyUsedOutside"))
+        .noneMatch(key -> key.contains("depreciation."));
+    assertThat(mandate.values()).containsEntry("insuredSums.deadStockSingleItems", "140000.00");
+  }
+
   /**
    * The history holds the changes of mandatory fields only, with action, field and values; a period
    * ends with its last day (FR-006, FR-007).

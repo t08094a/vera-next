@@ -1,7 +1,9 @@
 package de.vera.next.organisation.internal.web;
 
 import de.vera.next.organisation.OrganisationDirectory;
+import de.vera.next.organisation.SingleItemRuleValues;
 import de.vera.next.organisation.internal.OrganisationStore;
+import de.vera.next.organisation.internal.SingleItemRulesPeriod;
 import de.vera.next.organisation.internal.VatRateKind;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -61,6 +63,19 @@ class OrganisationController {
   @GetMapping("/api/organisation/sum-limits")
   Map<String, Object> sumLimits() {
     return OrganisationViews.sumLimits(store.sumLimits());
+  }
+
+  /**
+   * Returns the rules for single items valid today, for the position form (019 FR-002, FR-014).
+   *
+   * @return 200 with the version of today in Europe/Berlin
+   */
+  @GetMapping("/api/organisation/single-item-rules")
+  Map<String, Object> singleItemRules() {
+    LocalDate today = LocalDate.now(clock.withZone(BERLIN));
+    return OrganisationViews.singleItemRules(
+        SingleItemRulesPeriod.on(store.singleItemRules().periods(), today)
+            .orElse(SingleItemRuleValues.DEFAULT));
   }
 
   /**

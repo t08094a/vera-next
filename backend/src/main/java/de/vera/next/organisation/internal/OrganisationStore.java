@@ -5,6 +5,8 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.OrganisationDirectory;
 import de.vera.next.organisation.PublicOrganisation;
+import de.vera.next.organisation.SingleItemRuleValues;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
@@ -142,6 +144,41 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
+   * Reads the rules for single items with their periods (019 FR-014). Until an administrator
+   * changes them, the default applies from 01.01.1900 with version 0.
+   *
+   * @return the rules with version and last change
+   */
+  public StoredSingleItemRules singleItemRules() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.SINGLE_ITEM_RULES_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredSingleItemRules(SingleItemRulesPeriod.DEFAULTS, 0L, null, null);
+    }
+    List<SingleItemRulesPeriod> periods = new ArrayList<>();
+    for (Document period : document.getList("periods", Document.class)) {
+      String until = period.getString("validUntil");
+      periods.add(
+          new SingleItemRulesPeriod(
+              LocalDate.parse(period.getString("validFrom")),
+              until == null ? null : LocalDate.parse(until),
+              new SingleItemRuleValues(
+                  new BigDecimal(period.getString("valueLimit")),
+                  new BigDecimal(period.getString("outsideSharePercent")),
+                  new BigDecimal(period.getString("depreciationPercent")),
+                  new BigDecimal(period.getString("floor")))));
+    }
+    return new StoredSingleItemRules(
+        List.copyOf(periods),
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
    * Maps the stored document.
    *
    * @param document the document
@@ -207,6 +244,20 @@ public class OrganisationStore implements OrganisationDirectory {
       String clearanceMaxPercent,
       String harvestClearanceMinPercent,
       String harvestClearanceMaxPercent,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
+
+  /**
+   * The rules for single items with version and last change (019 FR-014).
+   *
+   * @param periods the periods by first day, without gap from 01.01.1900, the last open
+   * @param version version for changes; 0 while the default applies
+   * @param lastChangedAt time of the last change, or {@code null} for the default
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredSingleItemRules(
+      List<SingleItemRulesPeriod> periods,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}

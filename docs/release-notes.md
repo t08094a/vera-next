@@ -3,6 +3,34 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 019 – Einzelstücke über 50.000 € mit jährlicher Abschreibung
+
+**Grundlage**: specs/019-einzelstuecke-abschreibung, ADR 0019, Issue #92
+
+### Vor dem Einspielen
+
+- Nichts zu tun: noch keine Bestandsdaten. Neue Felder fehlen in gespeicherten Mandaten und gelten
+  als „nein“ bzw. „kein Einzelstück“. OpenAPI 1.21.0; der Export behält Version 1 und erhält nur
+  neue optionale Felder (`gewerblich`, `positionen[].einzelstueck`). E2E: Testkonten bis
+  `e2e.92` und `e2eadmin.19` (CI-Seeds angepasst).
+
+### Sichtbare Änderungen
+
+- Positionen im Toten Inventar (2a bis 2c) mit einem Betrag je Stück über der Wertgrenze fragen
+  nach zwei Bedingungen (überwiegend außerhalb des Betriebs, fremdarbeitende
+  Bruchteilsgemeinschaft) und nach Zusatzangaben; in 2c mit „Erste Abschreibung zum“ (vorbelegt
+  01.01. nach „gültig ab“) und Anzahl 1. Steht ein solcher Gegenstand mit Bedingung in 2a/2b,
+  weist VERA darauf hin, dass er nach 2c gehört.
+- Das Mandatsformular hat „Versicherungsbetrieb ist gewerblich“ (Ja/Nein).
+- Die Mandatsseite zeigt den Abschnitt „Abschreibung der Einzelstücke“ mit dem Plan je
+  Einzelstück und an 2c und Vorsorge „heute: …“; auch im Druck. Der Versicherungsschein, die
+  Gesamtsumme, der Beitrag und das Änderungsprotokoll ändern sich durch die Abschreibung nicht.
+- Neue Seite „Einzelstücke“ in der Administration: Wertgrenze, Anteil außerhalb, Abschreibung je
+  Kalenderjahr und Untergrenze mit Zeiträumen (Voreinstellung 50.000 € / 50 % / 10 % / 50.000 €).
+  Laufende Pläne behalten die Fassung zum Datum ihrer ersten Abschreibung.
+- Speicherdauer: „gewerblich“ und die Einzelstück-Angaben werden wie die Versicherungssummen bis
+  X+11 aufbewahrt (`docs/data-retention.md`).
+
 ## Feature 018 – Netto oder brutto bei optierenden Mandaten
 
 **Grundlage**: specs/018-netto-brutto-positionen, Issue #58

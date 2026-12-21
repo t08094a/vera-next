@@ -115,3 +115,35 @@ export function changeSumLimits(
 ): Promise<AdminSumLimits> {
   return apiRequest<AdminSumLimits>('PUT', '/api/admin/organisation/sum-limits', change);
 }
+
+/** Rules for single items with all periods, version and last change (AdminSingleItemRules, 019). */
+export type AdminSingleItemRules = components['schemas']['AdminSingleItemRules'];
+
+/** A change of the rules for single items (SingleItemRulesChange, 019). */
+export type SingleItemRulesChange = components['schemas']['SingleItemRulesChange'];
+
+/**
+ * Loads the rules for single items with their periods (019 FR-014).
+ *
+ * @returns the rules; version 0 means the default was never changed
+ */
+export function getAdminSingleItemRules(): Promise<AdminSingleItemRules> {
+  return apiRequest<AdminSingleItemRules>('GET', '/api/admin/organisation/single-item-rules');
+}
+
+/**
+ * Replaces the rules for single items (019 FR-014, FR-015); needs a renewed login and fails with
+ * `STALE_VERSION` if someone changed them in the meantime.
+ *
+ * @param change the periods as the API carries them and the version read before
+ * @returns the stored rules
+ */
+export function changeSingleItemRules(
+  change: SingleItemRulesChange,
+): Promise<AdminSingleItemRules> {
+  return apiRequest<AdminSingleItemRules>(
+    'PUT',
+    '/api/admin/organisation/single-item-rules',
+    change,
+  );
+}

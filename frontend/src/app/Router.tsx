@@ -12,6 +12,7 @@ import { AccountsPage } from '../features/admin/AccountsPage';
 import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { VatRatesPage } from '../features/admin/VatRatesPage';
+import { SingleItemRulesPage } from '../features/admin/SingleItemRulesPage';
 import { SumLimitsPage } from '../features/admin/SumLimitsPage';
 import { ExportPage } from '../features/export/ExportPage';
 import { ContributionPage } from '../features/contribution/ContributionPage';
@@ -215,6 +216,12 @@ const PAGES: readonly PageRoute[] = [
     page: VatRatesPage,
   },
   { path: '/verwaltung/pruefgrenzen', ...ADMIN, title: 'Prüfgrenzen', page: SumLimitsPage },
+  {
+    path: '/verwaltung/einzelstuecke',
+    ...ADMIN,
+    title: 'Einzelstücke',
+    page: SingleItemRulesPage,
+  },
   {
     path: '/verwaltung/beitragseinzug',
     ...ADMIN,

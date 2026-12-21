@@ -34,6 +34,8 @@ import org.jspecify.annotations.Nullable;
  *     016)
  * @param buildings the buildings under the household contents in their order (spec 016), at least
  *     one after construction; missing in content stored before 016
+ * @param commercialOperation whether the insured farm is commercial (019 FR-003); {@code null} and
+ *     {@code false} mean no
  */
 public record MandateContent(
     Policyholder policyholder,
@@ -48,7 +50,8 @@ public record MandateContent(
     InsuredSums insuredSums,
     @Nullable List<Position> positions,
     @Nullable List<PositionGroup> groups,
-    @Nullable List<Building> buildings) {
+    @Nullable List<Building> buildings,
+    @Nullable Boolean commercialOperation) {
 
   /** Most positions of a mandate (010 FR-007). */
   public static final int MAX_POSITIONS = 200;
@@ -62,6 +65,8 @@ public record MandateContent(
    *     refers to a building that does not exist
    */
   public MandateContent {
+    // „Nein“ and no statement are the same, so that saving unchanged records no change (019).
+    commercialOperation = Boolean.TRUE.equals(commercialOperation) ? Boolean.TRUE : null;
     if (directDebit != (bankAccount != null)) {
       throw new IllegalArgumentException("Bank account exactly with direct debit (FR-070)");
     }
@@ -73,6 +78,64 @@ public record MandateContent(
     positions = structure.positions();
     groups = structure.groups();
     buildings = structure.buildings();
+  }
+
+  /**
+   * Content as stored before 019, without the statement whether the farm is commercial.
+   *
+   * @param policyholder the insured person
+   * @param address the address of the policyholder
+   * @param directDebit whether a direct debit mandate exists
+   * @param bankAccount the bank account, exactly when {@code directDebit}
+   * @param validFrom start of the insurance
+   * @param memberSince membership date, optional
+   * @param publicNote public remark, optional
+   * @param internalNote internal remark, optional
+   * @param vatDeductible whether VAT is deductible; {@code null} means no statement
+   * @param insuredSums the nine insured sums
+   * @param positions the positions
+   * @param groups the groups
+   * @param buildings the buildings
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of the mandate
+  public MandateContent(
+      Policyholder policyholder,
+      Address address,
+      boolean directDebit,
+      @Nullable BankAccount bankAccount,
+      LocalDate validFrom,
+      @Nullable LocalDate memberSince,
+      @Nullable String publicNote,
+      @Nullable String internalNote,
+      @Nullable Boolean vatDeductible,
+      InsuredSums insuredSums,
+      @Nullable List<Position> positions,
+      @Nullable List<PositionGroup> groups,
+      @Nullable List<Building> buildings) {
+    this(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        insuredSums,
+        positions,
+        groups,
+        buildings,
+        null);
+  }
+
+  /**
+   * Whether the insured farm is commercial (019 FR-003).
+   *
+   * @return {@code true} only if stated so
+   */
+  public boolean isCommercial() {
+    return Boolean.TRUE.equals(commercialOperation);
   }
 
   /**
@@ -270,7 +333,8 @@ public record MandateContent(
         PositionSums.apply(insuredSums, newPositions),
         newPositions,
         newGroups,
-        newBuildings);
+        newBuildings,
+        commercialOperation);
   }
 
   /**
@@ -341,7 +405,8 @@ public record MandateContent(
         PositionSums.apply(insuredSums, newPositions),
         newPositions,
         groups,
-        buildings);
+        buildings,
+        commercialOperation);
   }
 
   /**
@@ -373,6 +438,10 @@ public record MandateContent(
     putIfPresent(values, "publicNote", publicNote);
     putIfPresent(values, "internalNote", internalNote);
     putIfPresent(values, "vatDeductible", vatDeductible == null ? null : vatDeductible.toString());
+    putIfPresent(
+        values,
+        "commercialOperation",
+        commercialOperation == null ? null : commercialOperation.toString());
     insuredSums.byField().forEach((field, sum) -> values.put("insuredSums." + field, plain(sum)));
     positions().forEach(position -> position.putValues(values));
     groups().forEach(group -> group.putValues(values));

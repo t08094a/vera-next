@@ -184,7 +184,7 @@ class ContributionIT extends MandateIntegrationTest {
     removePosition(
         owner,
         withRemovedPosition,
-        addGeneralPosition(owner, withRemovedPosition, 0, "deadStock", "100000"),
+        addGeneralPosition(owner, withRemovedPosition, 0, "livestock", "100000"),
         1);
     createMandate(owner, withoutDirectDebit());
     String restricted = createMandate(owner);

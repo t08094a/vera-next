@@ -63,7 +63,27 @@ final class PositionVatConversion {
       HarvestDetails net = HarvestCalculation.withNetPrice(harvest, tenths);
       return position.withHarvest(net, HarvestCalculation.amount(net, true));
     }
-    return position.withAmount(roundedNet(position.amount(), tenths));
+    Position net = position.withAmount(roundedNet(position.amount(), tenths));
+    SingleItemDetails item = position.singleItem();
+    if (item == null || item.price() == null) {
+      return net;
+    }
+    // The price of a single item is netto for VAT-deductible mandates, like the amount (019
+    // FR-004).
+    return net.withSingleItem(item.withPrice(netOnCent(item.price(), tenths)));
+  }
+
+  /**
+   * An amount without VAT on full cents, for the price of a single item (019 FR-004).
+   *
+   * @param gross the amount with VAT
+   * @param tenths the rate in tenths of a percent
+   * @return the amount without VAT, rounded half up to cents
+   */
+  static BigDecimal netOnCent(BigDecimal gross, BigDecimal tenths) {
+    return gross
+        .multiply(HUNDRED_PERCENT)
+        .divide(HUNDRED_PERCENT.add(tenths), 2, RoundingMode.HALF_UP);
   }
 
   /**
