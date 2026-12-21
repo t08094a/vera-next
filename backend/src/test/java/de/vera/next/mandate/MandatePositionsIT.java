@@ -225,8 +225,8 @@ class MandatePositionsIT extends MandateIntegrationTest {
     assertThat(first.getResponse().getStatus()).isEqualTo(200);
     assertThat(number(first, "$.version")).isEqualTo(1);
     assertThat(text(first, "$.content.insuredSums.deadStock")).isEqualTo("25000.00");
-    // valid(): 3400.00 in total, of which 2000.00 Totes Inventar
-    assertThat(text(first, "$.totalSumNew")).isEqualTo("26400.00");
+    // valid(): 3400.00 in total from the single values 5 to 7, the sums 1 to 4 are 0.00
+    assertThat(text(first, "$.totalSumNew")).isEqualTo("28400.00");
     assertThat(text(first, "$.totalSumPrevious")).isEqualTo("3400.00");
     assertThat(text(first, "$.positions[0].value")).isEqualTo("25000.00");
 
@@ -271,7 +271,7 @@ class MandatePositionsIT extends MandateIntegrationTest {
             "geändert",
             v.internalNote(),
             v.vatDeductible(),
-            MandateTestData.sums("1000.50", "1", "0", "0.10", "0.20", "300", "0", "0", "99.20"));
+            MandateTestData.sums("0", "1", "0", "0", "0", "0", "2000", "1300.80", "99.20"));
     ObjectNode body = JSON.createObjectNode();
     body.put("version", 1);
     body.set("content", JSON.valueToTree(wrong));
@@ -298,17 +298,66 @@ class MandatePositionsIT extends MandateIntegrationTest {
             "geändert",
             v.internalNote(),
             v.vatDeductible(),
-            MandateTestData.sums("1000.50", "100", "0", "0.10", "0.20", "300", "0", "0", "99.20"));
+            MandateTestData.sums("0", "100", "0", "0", "0", "0", "2000", "1300.80", "99.20"));
     updateMandate(a, id, 1, right);
     MvcResult read = get(a, "/api/mandates/" + id);
     assertThat(text(read, "$.content.publicNote")).isEqualTo("geändert");
     assertThat(text(read, "$.positions[0].title")).isEqualTo("Mähwerk");
   }
 
-  /** Artwechsel entfernt Fahrzeugangaben nur mit Bestätigung; Entfernen stellt Summe frei. */
+  /**
+   * Letzte Position verschoben oder entfernt: die Summe ohne Positionen zeigt 0,00, die Gesamtsumme
+   * neu folgt, alt nach 001 FR-019 (spec 017 US1 Szenarien 1 und 3).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Letzte Position verschoben oder entfernt: Summe 0,00, Gesamtsummen nach FR-019")
+  void lastPositionMovedOrRemoved() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    MvcResult added = add(a, id, 0, general("Mähwerk", "1000", "2"));
+    String positionId = text(added, "$.positions[0].id");
+    // valid(): 3400.00 from the single values 5 to 7
+    assertThat(text(added, "$.totalSumNew")).isEqualTo("5400.00");
+
+    PositionInput commercial =
+        new PositionInput(
+            "GENERAL",
+            "deadStockCommercial",
+            "Mähwerk",
+            "1000",
+            "2",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+    MvcResult moved = change(a, id, positionId, 1, commercial, false);
+    assertThat(moved.getResponse().getStatus()).isEqualTo(200);
+    assertThat(text(moved, "$.content.insuredSums.deadStock")).isEqualTo("0.00");
+    assertThat(text(moved, "$.content.insuredSums.deadStockCommercial")).isEqualTo("2000.00");
+    assertThat(text(moved, "$.totalSumNew")).isEqualTo("5400.00");
+    assertThat(text(moved, "$.totalSumPrevious")).isEqualTo("3400.00");
+
+    MvcResult removed =
+        a.browser()
+            .send(delete("/api/mandates/" + id + "/positions/" + positionId).param("version", "2"));
+    assertThat(removed.getResponse().getStatus()).isEqualTo(200);
+    assertThat(text(removed, "$.content.insuredSums.deadStockCommercial")).isEqualTo("0.00");
+    assertThat(text(removed, "$.totalSumNew")).isEqualTo("3400.00");
+    assertThat(text(removed, "$.totalSumPrevious")).isEqualTo("5400.00");
+  }
+
+  /**
+   * Artwechsel entfernt Fahrzeugangaben nur mit Bestätigung; Entfernen setzt die Summe auf 0,00.
+   */
   @Test
   @DisplayName(
-      "Artwechsel entfernt Fahrzeugangaben nur mit Bestätigung; Entfernen stellt Summe frei")
+      "Artwechsel entfernt Fahrzeugangaben nur mit Bestätigung; Entfernen setzt die Summe auf 0,00")
   void kindChangeAndRemoval() throws Exception {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
@@ -328,8 +377,8 @@ class MandatePositionsIT extends MandateIntegrationTest {
             .send(delete("/api/mandates/" + id + "/positions/" + positionId).param("version", "2"));
     assertThat(removed.getResponse().getStatus()).isEqualTo(200);
     assertThat((List<?>) JsonPath.read(body(removed), "$.positions")).isEmpty();
-    // The sum keeps its last value and can be entered again.
-    assertThat(text(removed, "$.content.insuredSums.deadStock")).isEqualTo("45000.00");
+    // Without positions the sum is 0.00 (017 FR-001, replaces 010 US1 scenario 2).
+    assertThat(text(removed, "$.content.insuredSums.deadStock")).isEqualTo("0.00");
   }
 
   /**
@@ -661,7 +710,8 @@ class MandatePositionsIT extends MandateIntegrationTest {
   }
 
   /**
-   * Sends {@code updateMandate} with the valid test data, VAT-deductible and the given sums.
+   * Sends {@code updateMandate} with the valid test data, VAT-deductible and the given sums; the
+   * other sums 1 to 4 are 0.00.
    *
    * @param person the trusted person
    * @param id the mandate
@@ -680,6 +730,32 @@ class MandatePositionsIT extends MandateIntegrationTest {
       String household,
       @org.jspecify.annotations.Nullable String rate)
       throws Exception {
+    return becomeDeductible(person, id, version, "0", deadStock, household, rate);
+  }
+
+  /**
+   * Sends {@code updateMandate} with the valid test data, VAT-deductible and the given sums.
+   *
+   * @param person the trusted person
+   * @param id the mandate
+   * @param version the version
+   * @param harvest Erntewerte
+   * @param deadStock Totes Inventar
+   * @param household Häusliches Inventar
+   * @param rate the rate for the positions, or {@code null}
+   * @return the response
+   * @throws Exception if the request fails
+   */
+  @SuppressWarnings("TooManyParameters") // the sums of one test request
+  private static MvcResult becomeDeductible(
+      TrustedPerson person,
+      String id,
+      long version,
+      String harvest,
+      String deadStock,
+      String household,
+      @org.jspecify.annotations.Nullable String rate)
+      throws Exception {
     MandateInput v = MandateTestData.valid();
     MandateInput deductible =
         new MandateInput(
@@ -694,7 +770,7 @@ class MandatePositionsIT extends MandateIntegrationTest {
             v.internalNote(),
             true,
             MandateTestData.sums(
-                "1000.50", deadStock, "0", "0.10", "0.20", household, "0", "0", "99.20"));
+                harvest, deadStock, "0", "0", "0", household, "2000", "1300.80", "99.20"));
     ObjectNode body = JSON.createObjectNode();
     body.put("version", version);
     body.set("content", JSON.valueToTree(deductible));
@@ -739,6 +815,13 @@ class MandatePositionsIT extends MandateIntegrationTest {
     MvcResult unconverted = becomeDeductible(a, id, 2, "200.00", "119.00", null);
     assertThat(unconverted.getResponse().getStatus()).isEqualTo(422);
     assertThat(body(unconverted)).contains("COMPUTED_FROM_POSITIONS");
+
+    // A sum without positions stays 0.00 after the conversion (017 FR-002).
+    MvcResult harvestEntered = becomeDeductible(a, id, 2, "840.34", "200.00", "119.00", "19");
+    assertThat(harvestEntered.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(harvestEntered))
+        .contains("insuredSums.harvestValue")
+        .contains("COMPUTED_FROM_POSITIONS");
 
     MvcResult converted = becomeDeductible(a, id, 2, "200.00", "119.00", "19");
     assertThat(converted.getResponse().getStatus()).isEqualTo(200);

@@ -65,8 +65,12 @@ entfernen); Antwort jeder Änderung ist das Mandat mit neuer Version.
 **Daten zusätzlich**: `positions` im verschlüsselten Inhalt (höchstens 200);
 `mandate_photos` (Bild und Vorschau, mit dem Datenschlüssel des Mandats verschlüsselt).
 
-**Regeln zusätzlich**: Hat eine Versicherungssumme Positionen, rechnet der Server sie als
-Σ Betrag × Anzahl (`PositionSums`); eine abweichende Eingabe ist `COMPUTED_FROM_POSITIONS`.
+**Regeln zusätzlich**: Die Versicherungssummen 1 bis 4 (`InsuredSums.POSITION_SUMS`) sind immer
+Σ Betrag × Anzahl ihrer Positionen, ohne Positionen 0,00 (`PositionSums`, 017, ADR 0018); jede
+abweichende Eingabe, auch beim Anlegen, ist `COMPUTED_FROM_POSITIONS`. Gespeicherte Inhalte
+werden beim Lesen neu berechnet (`ContentProtection.decrypt` →
+`StoredContent.withSumsFromPositions()`), die Gesamtsummen folgen 001 FR-019. Nur die
+Einzelwerte 5 bis 7 werden von Hand erfasst.
 Fotos werden nur als JPEG/PNG angenommen, vor dem Dekodieren auf 40 MP begrenzt und ohne
 Metadaten neu geschrieben (`PhotoProcessing`). Ersetzen, Entfernen, Fehlanlage, Widerspruch,
 `REDUCE` und Grabstein entfernen die Fotos; Schlüsselwechsel verschlüsselt sie um.

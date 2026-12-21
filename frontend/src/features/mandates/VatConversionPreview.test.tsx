@@ -29,7 +29,27 @@ const GROSS_SUMS = {
 };
 
 /**
- * A stored mandate of a farm.
+ * A general position with quantity 1 whose amount makes up a whole sum.
+ *
+ * @param insuredSum the field name of the sum
+ * @param amount the amount
+ * @returns the position
+ */
+function wholeSum(insuredSum: string, amount: string): NonNullable<Mandate['positions']>[number] {
+  return {
+    id: insuredSum.padEnd(22, 'x').slice(0, 22),
+    kind: 'GENERAL',
+    insuredSum,
+    title: insuredSum,
+    amount,
+    quantity: '1',
+    value: amount,
+    hasPhoto: false,
+  };
+}
+
+/**
+ * A stored mandate of a farm; the sums 1 to 4 follow one position each (017 FR-001).
  *
  * @param vatDeductible the stored value of "Optierend"
  * @param name the name of the policyholder
@@ -45,7 +65,24 @@ function farm(vatDeductible: boolean | null, name = 'Hof Mustermann'): Mandate {
       vatDeductible,
       insuredSums: GROSS_SUMS,
     },
+    positions: [
+      wholeSum('harvestValue', '10700.00'),
+      wholeSum('deadStock', '119000.00'),
+      wholeSum('deadStockSingleItems', '2380.00'),
+      wholeSum('livestock', '23800.00'),
+      wholeSum('householdContents', '50000.00'),
+    ],
   };
+}
+
+/**
+ * The shown amount of a sum 1 to 4, which is never typed (017 FR-005).
+ *
+ * @param label the label of the sum with its number
+ * @returns the shown amount
+ */
+function shown(label: string): HTMLElement {
+  return screen.getByRole('status', { name: label });
 }
 
 /** The rates the administrators offer (here the legal defaults with notes). */
@@ -170,13 +207,13 @@ describe('Erklärung „Optierend“', () => {
     stubServer({});
     const router = createMemoryRouter([{ path: '/', element: <MandateCreatePage /> }]);
     render(<RouterProvider router={router} />);
-    fireEvent.change(field('Erntewerte'), { target: { value: '119' } });
+    fireEvent.change(field('Vorsorgeversicherung'), { target: { value: '119' } });
     await chooseVat('Ja');
     expect(
-      screen.getByText(/Alle Summen außer Häuslichem Inventar ohne Umsatzsteuer \(netto\)/),
+      screen.getByText('Optierend: Die Einzelwerte 5 bis 7 ohne Umsatzsteuer (netto) eintragen.'),
     ).toBeVisible();
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
-    expect(field('Erntewerte')).toHaveValue('119');
+    expect(field('Vorsorgeversicherung')).toHaveValue('119');
   });
 });
 
@@ -198,11 +235,12 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     const household = rows.find((row) => row.textContent.startsWith('4. Häusliches Inventar'));
     expect(household).toHaveTextContent('50.000,00 €unverändert (privat)50.000,00 €');
     expect(within(preview()).getByRole('radio', { name: /^19 %/ })).toBeChecked();
-    // 224.920,00 € before; 50.000 + 174.920 / 1,19 = 50.000 + 146.991,60 after
+    // 224.920,00 € before; after: 50.000 + positions per piece rounded up to 50 € (9.000 +
+    // 100.000 + 2.000 + 20.000) + single values 19.040 / 1,19 = 16.000
     const total = rows.find((row) => row.textContent.startsWith('Gesamte'));
-    expect(total).toHaveTextContent('224.920,00 €196.991,60 €');
+    expect(total).toHaveTextContent('224.920,00 €197.000,00 €');
     // nothing changed in the form yet
-    expect(field('Totes Inventar')).toHaveValue('119.000,00');
+    expect(shown('2a) Totes Inventar')).toHaveTextContent('119.000,00 €');
   });
 
   it('informiert über 7 % und rechnet nach Auswahl damit', async () => {
@@ -220,16 +258,17 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     const requests = await renderEdit(farm(null));
     await chooseYesWithPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Umgerechnete Beträge übernehmen' }));
-    expect(field('Totes Inventar')).toHaveValue('100.000,00');
-    expect(field('Häusliches Inventar')).toHaveValue('50.000,00');
+    expect(shown('2a) Totes Inventar')).toHaveTextContent('100.000,00 €');
+    expect(shown('4. Häusliches Inventar')).toHaveTextContent('50.000,00 €');
     // the preview still shows the amounts before the conversion
     expect(within(preview()).getAllByText('119.000,00 €')).toHaveLength(1);
 
     await userEvent.click(within(preview()).getByRole('radio', { name: /^7 %/ }));
-    expect(field('Totes Inventar')).toHaveValue('111.214,95');
+    // 119.000 / 1,07 = 111.214,95, rounded up per piece to full 50 €
+    expect(shown('2a) Totes Inventar')).toHaveTextContent('111.250,00 €');
 
     await userEvent.click(screen.getByRole('button', { name: 'Übernahme rückgängig machen' }));
-    expect(field('Totes Inventar')).toHaveValue('119.000,00');
+    expect(shown('2a) Totes Inventar')).toHaveTextContent('119.000,00 €');
 
     await userEvent.click(within(preview()).getByRole('radio', { name: /^19 %/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Umgerechnete Beträge übernehmen' }));
@@ -262,11 +301,11 @@ describe('Vorschau beim Wechsel auf optierend', () => {
       ],
     };
     const requests = await renderEdit(stored);
-    expect(field('Totes Inventar')).toHaveAttribute('readonly');
+    expect(screen.queryByRole('textbox', { name: /Totes Inventar$/ })).toBeNull();
     await chooseYesWithPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Umgerechnete Beträge übernehmen' }));
     // 59.501,00 / 1,19 = 50.000,84 per piece, rounded up to 50.050,00, × 2
-    expect(field('Totes Inventar')).toHaveValue('100.100,00');
+    expect(shown('2a) Totes Inventar')).toHaveTextContent('100.100,00 €');
     await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
     await waitFor(() => {
       expect(requests.some((r) => r.call === `PUT ${PATH}`)).toBe(true);
@@ -301,9 +340,9 @@ describe('Vorschau beim Wechsel auf optierend', () => {
     await chooseVat('keine Angabe');
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
     expect(sheet()).toBeNull();
-    expect(field('Totes Inventar')).toHaveValue('100.000,00');
+    expect(shown('2a) Totes Inventar')).toHaveTextContent('100.000,00 €');
     await userEvent.click(screen.getByRole('button', { name: 'Übernahme rückgängig machen' }));
-    expect(field('Totes Inventar')).toHaveValue('119.000,00');
+    expect(shown('2a) Totes Inventar')).toHaveTextContent('119.000,00 €');
   });
 
   it('zeigt keine Vorschau, wenn das Mandat schon optierend ist, aber den Hinweis beim Widerruf', async () => {
@@ -365,7 +404,7 @@ describe('Vorschau beim Wechsel auf optierend', () => {
 
   it('markiert nicht lesbare Beträge', async () => {
     await renderEdit(farm(null));
-    fireEvent.change(field('Totes Inventar'), { target: { value: '12,3,4' } });
+    fireEvent.change(field('Feuerwehrkosten'), { target: { value: '12,3,4' } });
     await chooseYesWithPreview();
     expect(within(preview()).getAllByText('nicht umrechenbar').length).toBeGreaterThan(0);
   });

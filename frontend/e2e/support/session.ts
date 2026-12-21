@@ -68,34 +68,33 @@ export async function personPage(browser: Browser, username: string): Promise<Pa
 }
 
 /**
- * Creates a mandate over the API of the logged in page; all data is invented.
+ * Creates a mandate over the API of the logged in page; all data is invented. The sums 1 to 4 are
+ * 0.00 because a new mandate has no positions (017 FR-002); the total is the precautionary cover
+ * plus 800 € fire brigade costs, without clearance costs.
  *
  * @param page the logged in page
  * @param name the name of the policyholder
- * @param harvestValue the first insured sum; all others are 100
+ * @param precautionaryCover the precautionary cover (sum 5)
  * @returns the public ID
  */
 export async function createMandate(
   page: Page,
   name: string,
-  harvestValue = '100',
+  precautionaryCover = '100',
 ): Promise<string> {
   return page.evaluate(
-    async ([policyholder, first]) => {
+    async ([policyholder, precaution]) => {
       const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
-      const fields = [
-        'deadStock',
-        'deadStockCommercial',
-        'deadStockSingleItems',
-        'livestock',
-        'householdContents',
-        'precautionaryCover',
-        'fireBrigadeCosts',
-        'clearanceAndSalvageCosts',
-      ];
       const sums = {
-        harvestValue: first,
-        ...Object.fromEntries(fields.map((field) => [field, '100'])),
+        harvestValue: '0',
+        deadStock: '0',
+        deadStockCommercial: '0',
+        deadStockSingleItems: '0',
+        livestock: '0',
+        householdContents: '0',
+        precautionaryCover: precaution,
+        fireBrigadeCosts: '800',
+        clearanceAndSalvageCosts: '0',
       };
       const response = await fetch('/api/mandates', {
         method: 'POST',
@@ -127,7 +126,7 @@ export async function createMandate(
       }
       return ((await response.json()) as { id: string }).id;
     },
-    [name, harvestValue] as const,
+    [name, precautionaryCover] as const,
   );
 }
 

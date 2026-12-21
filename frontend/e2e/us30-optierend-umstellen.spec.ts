@@ -5,8 +5,16 @@
  * Uses the fresh test accounts `e2e.83` and `e2e.84`. All data is invented.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { createFarmMandate, field } from './support/mandates';
+import { addWholeSumPositions, createFarmMandate, field } from './support/mandates';
 import { loggedInAs } from './support/session';
+
+/** Gross amounts of the farm positions; the sums 1 to 4 follow them (017 FR-001). */
+const FARM_POSITIONS = {
+  deadStock: '119000.00',
+  deadStockSingleItems: '2380.00',
+  livestock: '23800.00',
+  householdContents: '50000.00',
+};
 
 /**
  * Opens the edit page of a mandate and sets "Optierend" to "Ja".
@@ -28,6 +36,7 @@ test('US2: Vorschau mit 19 %, Übernahme, Speichern; keine Anfrage außer dem Sp
 }) => {
   await loggedInAs(page, 'e2e.83');
   const id = await createFarmMandate(page, 'Hof Umstellung');
+  await addWholeSumPositions(page, id, FARM_POSITIONS);
   const origin = new URL(page.url()).origin;
   await switchToOptierend(page, id);
   const requests: string[] = [];
@@ -43,18 +52,22 @@ test('US2: Vorschau mit 19 %, Übernahme, Speichern; keine Anfrage außer dem Sp
     preview.getByRole('row', { name: /^4\. Häusliches Inventar 50\.000,00 € unverändert/ }),
   ).toBeVisible();
   await expect(preview.getByRole('radio', { name: /^19 %/ })).toBeChecked();
-  await expect(field(page, 'Totes Inventar')).toHaveValue('119.000,00');
+  const deadStock = page.getByRole('status', { name: '2a) Totes Inventar' });
+  await expect(deadStock).toHaveText('119.000,00 €');
 
   await page.getByRole('button', { name: 'Umgerechnete Beträge übernehmen' }).click();
-  await expect(field(page, 'Totes Inventar')).toHaveValue('100.000,00');
-  await expect(field(page, 'Häusliches Inventar')).toHaveValue('50.000,00');
+  await expect(deadStock).toHaveText('100.000,00 €');
+  await expect(page.getByRole('status', { name: '4. Häusliches Inventar' })).toHaveText(
+    '50.000,00 €',
+  );
   expect(requests.filter((r) => !r.includes('/api/auth/session'))).toEqual([]);
 
   await page.getByRole('button', { name: 'Änderungen speichern' }).click();
   await expect(page).toHaveURL(new RegExp(`/mandate/${id}$`));
-  // 50.000 + (174.920 / 1,19 = 146.991,60)
-  await expect(page.getByText('196.991,60').first()).toBeVisible();
-  await expect(page.getByText('224.920,00').first()).toBeVisible();
+  // 50.000 + positions per piece rounded up to 50 € (100.000 + 2.000 + 20.000) + single values
+  // 19.040 / 1,19 = 16.000; before 214.220
+  await expect(page.getByText('188.000,00').first()).toBeVisible();
+  await expect(page.getByText('214.220,00').first()).toBeVisible();
   expect(requests.every((r) => r.split(' ')[1]?.startsWith(origin) === true)).toBe(true);
 });
 
@@ -63,6 +76,7 @@ test('US3: Druckbild zeigt nur das Blatt, ohne Bankverbindung und Bemerkungen, e
 }) => {
   await loggedInAs(page, 'e2e.84');
   const id = await createFarmMandate(page, 'Hof Druck');
+  await addWholeSumPositions(page, id, FARM_POSITIONS);
   await switchToOptierend(page, id);
   await page.getByRole('radio', { name: /^7 %/ }).check();
 
@@ -72,7 +86,8 @@ test('US3: Druckbild zeigt nur das Blatt, ohne Bankverbindung und Bemerkungen, e
   await expect(page.locator('#root')).toBeHidden();
   await expect(sheet).toContainText('Vorschau – noch nicht gespeichert');
   await expect(sheet).toContainText('Hof Druck');
-  await expect(sheet).toContainText('10.000,00 €');
+  // 119.000 / 1,07 = 111.214,95, rounded up per piece to full 50 €
+  await expect(sheet).toContainText('111.250,00 €');
   await expect(sheet).toContainText('§ 24 Abs. 4 UStG');
   await expect(sheet).not.toContainText('DE89');
   await expect(sheet).not.toContainText('Hofweg');

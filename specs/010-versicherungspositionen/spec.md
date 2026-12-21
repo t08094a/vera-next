@@ -64,7 +64,8 @@ umsortieren und eine entfernen; Summe, Gesamtsumme und Änderungsprotokoll nachr
    „Totes Inventar“ 25.000,00 € und nicht mehr von Hand änderbar, und die Gesamtsummen sind nach
    001 FR-018/FR-019 fortgeschrieben.
 2. **Given** eine Summe mit Positionen, **When** die letzte Position entfernt wird, **Then** ist
-   die Summe wieder von Hand erfassbar und behält ihren letzten Wert.
+   die Summe wieder von Hand erfassbar und behält ihren letzten Wert. *(Geändert durch 017: Die
+   Summe zeigt dann 0,00 €; die Summen 1 bis 4 sind nie von Hand erfassbar.)*
 3. **Given** Positionen mit und ohne Sortierreihenfolge, **Then** zeigt VERA zuerst die mit
    Reihenfolge aufsteigend, danach die übrigen nach Titel.
 4. **Given** eine gespeicherte Änderung an Positionen, **Then** steht sie im Änderungsprotokoll
@@ -160,7 +161,8 @@ Standortdaten nicht gespeichert sind.
 - **FR-005**: Hat eine Versicherungssumme mindestens eine Position, MUSS der Server sie als
   Summe von Betrag × Anzahl ihrer Positionen berechnen; eine von außen gesendete abweichende
   Summe wird abgewiesen. Ohne Positionen bleibt sie frei erfassbar. Die Gesamtsummen folgen
-  001 FR-018/FR-019.
+  001 FR-018/FR-019. *(Geändert durch 017 FR-001: Ohne Positionen ist die Summe 0,00 €; frei
+  erfasst werden nur die Einzelwerte 5 bis 7.)*
 - **FR-006**: Positionen MÜSSEN angezeigt werden: zuerst mit Sortierreihenfolge aufsteigend,
   dann ohne, jeweils nach Titel; Gleichstand nach Anlagezeitpunkt.
 - **FR-007**: Je Mandat höchstens 200 Positionen.

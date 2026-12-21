@@ -46,13 +46,13 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
         internalNote: null,
         vatDeductible: null,
         insuredSums: {
-          harvestValue: '100.00',
+          harvestValue: '0.00',
           deadStock: '0.00',
           deadStockCommercial: '0.00',
           deadStockSingleItems: '0.00',
           livestock: '0.00',
           householdContents: '0.00',
-          precautionaryCover: '0.00',
+          precautionaryCover: '100.00',
           fireBrigadeCosts: '0.00',
           clearanceAndSalvageCosts: '0.00',
         },
@@ -103,7 +103,7 @@ describe('MandateEditPage', () => {
     });
     const router = renderEdit();
     await screen.findByRole('heading', { name: 'Mandat 10042 bearbeiten' });
-    expect(field('Erntewerte')).toHaveValue('100,00');
+    expect(field('Vorsorgeversicherung')).toHaveValue('100,00');
     expect(field('IBAN')).toHaveValue('DE89 3704 0044 0532 0130 00');
     expect(screen.queryByLabelText(/^Unterlagen ausgehändigt am/)).toBeNull();
 
@@ -192,5 +192,93 @@ describe('MandateEditPage', () => {
 
     expect(await screen.findByText(/nicht mehr geändert oder entfernt/)).toBeVisible();
     expect(field('Unterlagen ausgehändigt am')).toHaveValue('2026-11-25');
+  });
+
+  /**
+   * A stored mandate with other sums.
+   *
+   * @param sums the sums to change
+   * @returns the answer
+   */
+  function withSums(sums: Record<string, string>): StubAnswer {
+    const content = (mandate().body as { content: { insuredSums: Record<string, string> } })
+      .content;
+    return mandate({ content: { ...content, insuredSums: { ...content.insuredSums, ...sums } } });
+  }
+
+  it('zeigt die Summen 1 bis 4 des Mandats nur an und sendet sie unverändert (017 US2 Szenario 2)', async () => {
+    const requests = stubServer({
+      [`GET ${PATH}`]: withSums({ deadStock: '2500.00', householdContents: '800.00' }),
+      [`PUT ${PATH}`]: mandate({ version: 3 }),
+    });
+    renderEdit();
+    await screen.findByRole('heading', { name: 'Mandat 10042 bearbeiten' });
+
+    expect(screen.getByRole('status', { name: '2a) Totes Inventar' })).toHaveTextContent(
+      '2.500,00 €',
+    );
+    expect(screen.getByRole('status', { name: '4. Häusliches Inventar' })).toHaveTextContent(
+      '800,00 €',
+    );
+    expect(screen.queryByRole('textbox', { name: /Totes Inventar$/ })).toBeNull();
+    fireEvent.change(field('Feuerwehrkosten'), { target: { value: '5.000' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
+
+    await waitFor(() => {
+      expect(requests.some((r) => r.call === `PUT ${PATH}`)).toBe(true);
+    });
+    const sent = requests.find((r) => r.call === `PUT ${PATH}`)?.body as {
+      content: { insuredSums: Record<string, string> };
+    };
+    expect(sent.content.insuredSums.deadStock).toBe('2500.00');
+    expect(sent.content.insuredSums.householdContents).toBe('800.00');
+    expect(sent.content.insuredSums.fireBrigadeCosts).toBe('5000.00');
+  });
+
+  it('kürzt nach gelöschten Positionen die Aufräumungskosten beim Öffnen, gespeichert erst mit „Speichern“ (017 FR-007)', async () => {
+    const requests = stubServer({
+      [`GET ${PATH}`]: withSums({
+        precautionaryCover: '0.00',
+        fireBrigadeCosts: '5000.00',
+        clearanceAndSalvageCosts: '1000.00',
+      }),
+      'GET /api/organisation/sum-limits': { status: 200, body: { clearanceMaxPercent: '15' } },
+    });
+    renderEdit();
+    await screen.findByRole('heading', { name: 'Mandat 10042 bearbeiten' });
+
+    expect(screen.getByRole('status', { name: '1. Erntewerte' })).toHaveTextContent('0,00 €');
+    await waitFor(() => {
+      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('882,35');
+    });
+    expect(
+      screen.getByText('Gedeckelt auf 15,0 % der Gesamtsumme: Höchstbetrag 882,35 € eingesetzt.'),
+    ).toBeVisible();
+    expect(requests.some((r) => r.call === `PUT ${PATH}`)).toBe(false);
+  });
+
+  it('zeigt COMPUTED_FROM_POSITIONS an der Anzeige der Summe', async () => {
+    stubServer({
+      [`GET ${PATH}`]: mandate(),
+      [`PUT ${PATH}`]: {
+        status: 422,
+        body: {
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'insuredSums.deadStock', code: 'COMPUTED_FROM_POSITIONS' }],
+        },
+      },
+    });
+    renderEdit();
+    await screen.findByRole('heading', { name: 'Mandat 10042 bearbeiten' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
+
+    const message = await screen.findByText(
+      'Diese Summe ergibt sich aus den Positionen. Bitte die Seite neu laden.',
+    );
+    const shown = screen.getByRole('status', { name: '2a) Totes Inventar' });
+    expect(shown.getAttribute('aria-describedby')).toContain(message.id);
+    expect(screen.getByRole('alert')).toHaveTextContent('Es wurde nichts gespeichert.');
   });
 });

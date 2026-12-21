@@ -269,7 +269,10 @@ class UpdateMandateIT extends MandateIntegrationTest {
         .isEqualTo(MandateTestData.NAME);
   }
 
-  /** Scenario 5: raising a sum by 5,000 moves the total from 100,000 to 105,000. */
+  /**
+   * Scenario 5: raising a sum by 5,000 moves the total from 100,000 to 105,000; changed through the
+   * single values, because the sums 1 to 4 follow the positions (017 FR-002).
+   */
   @Test
   @DisplayName("Summe 100.000 € um 5.000 € erhöht: neu 105.000, alt 100.000")
   void totalsAfterRaise() throws Exception {
@@ -280,7 +283,7 @@ class UpdateMandateIT extends MandateIntegrationTest {
             with(
                 true,
                 null,
-                MandateTestData.sums("100000", "0", "0", "0", "0", "0", "0", "0", "0")));
+                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
 
     MvcResult result =
         update(
@@ -290,12 +293,12 @@ class UpdateMandateIT extends MandateIntegrationTest {
             with(
                 true,
                 null,
-                MandateTestData.sums("100000", "5000", "0", "0", "0", "0", "0", "0", "0")));
+                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "5000", "0")));
 
     assertThat((String) JsonPath.read(body(result), "$.totalSumNew")).isEqualTo("105000.00");
     assertThat((String) JsonPath.read(body(result), "$.totalSumPrevious")).isEqualTo("100000.00");
     assertThat(log(id, "UPDATED").get(0).getList("fields", String.class))
-        .containsExactly("insuredSums.deadStock", "totalSumNew", "totalSumPrevious");
+        .containsExactly("insuredSums.fireBrigadeCosts", "totalSumNew", "totalSumPrevious");
   }
 
   /** Scenario 6: a change that keeps the total leaves both totals unchanged. */
@@ -309,7 +312,7 @@ class UpdateMandateIT extends MandateIntegrationTest {
             with(
                 true,
                 null,
-                MandateTestData.sums("100000", "0", "0", "0", "0", "0", "0", "0", "0")));
+                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
 
     MvcResult result =
         update(
@@ -319,12 +322,44 @@ class UpdateMandateIT extends MandateIntegrationTest {
             with(
                 true,
                 null,
-                MandateTestData.sums("95000", "5000", "0", "0", "0", "0", "0", "0", "0")));
+                MandateTestData.sums("0", "0", "0", "0", "0", "0", "95000", "5000", "0")));
 
     assertThat((String) JsonPath.read(body(result), "$.totalSumNew")).isEqualTo("100000.00");
     assertThat((String) JsonPath.read(body(result), "$.totalSumPrevious")).isEqualTo("0.00");
     assertThat(log(id, "UPDATED").get(0).getList("fields", String.class))
-        .containsExactly("insuredSums.harvestValue", "insuredSums.deadStock");
+        .containsExactly("insuredSums.precautionaryCover", "insuredSums.fireBrigadeCosts");
+  }
+
+  /**
+   * A sum 1 to 4 without positions can no longer be entered: any value other than 0.00 is rejected,
+   * nothing is stored; a stale version is reported first (spec 017 FR-002, US1 scenario 4, plan
+   * T-S2).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Summe ohne Positionen ungleich 0,00 abgewiesen; veraltete Version zuerst")
+  void sumWithoutPositionsCannotBeEntered() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = create(a, MandateTestData.valid());
+    MandateInput entered =
+        with(
+            true,
+            null,
+            MandateTestData.sums("0", "5000", "0", "0", "0", "0", "2000", "1300.80", "99.20"));
+
+    MvcResult rejected = update(a, id, 0, entered);
+    assertThat(rejected.getResponse().getStatus()).isEqualTo(422);
+    List<String> fields = JsonPath.read(body(rejected), "$.errors[*].field");
+    List<String> codes = JsonPath.read(body(rejected), "$.errors[*].code");
+    assertThat(fields).containsExactly("insuredSums.deadStock");
+    assertThat(codes).containsExactly("COMPUTED_FROM_POSITIONS");
+    assertThat(body(rejected)).doesNotContain("5000");
+    assertThat(log(id, "UPDATED")).isEmpty();
+
+    MvcResult stale = update(a, id, 3, entered);
+    assertThat(stale.getResponse().getStatus()).isEqualTo(409);
+    assertThat(body(stale)).contains("STALE_VERSION");
   }
 
   /** Saving without change creates no version, no log entry and counts nothing. */

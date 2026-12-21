@@ -8,11 +8,13 @@ import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.PositionSums;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Sums from positions (spec 010 FR-005, SC-002; tasks.md T004). */
+/** Sums from positions (spec 010 FR-005, SC-002; spec 017 FR-001, tasks.md T002). */
 class PositionSumsTest {
 
   private static final BigDecimal TEN = new BigDecimal("10.00");
@@ -54,9 +56,10 @@ class PositionSumsTest {
     return new InsuredSums(TEN, TEN, TEN, TEN, TEN, TEN, TEN, TEN, TEN);
   }
 
-  /** Summe mit Positionen = Summe aus Betrag mal Anzahl, auf den Cent. */
+  /** Summe mit Positionen = Summe aus Betrag mal Anzahl, auf den Cent; ohne Positionen 0,00. */
   @Test
-  @DisplayName("Summe mit Positionen = Summe aus Betrag mal Anzahl, auf den Cent")
+  @DisplayName(
+      "Summe mit Positionen = Summe aus Betrag mal Anzahl, auf den Cent; ohne Positionen 0,00")
   void computed() {
     InsuredSums sums =
         PositionSums.apply(
@@ -66,17 +69,53 @@ class PositionSumsTest {
                 position("deadStock", "0.01", 3),
                 position("livestock", "0", 1)));
     assertThat(sums.deadStock()).isEqualByComparingTo("25001.03");
+    assertThat(sums.deadStock().scale()).isEqualTo(2);
     assertThat(sums.livestock()).isEqualByComparingTo("0.00");
-    assertThat(sums.harvestValue()).isEqualByComparingTo(TEN);
-    assertThat(sums.total()).isEqualByComparingTo("25071.03");
+    assertThat(sums.harvestValue()).isEqualTo(new BigDecimal("0.00"));
+    assertThat(sums.deadStockCommercial()).isEqualTo(new BigDecimal("0.00"));
+    assertThat(sums.deadStockSingleItems()).isEqualTo(new BigDecimal("0.00"));
+    assertThat(sums.householdContents()).isEqualTo(new BigDecimal("0.00"));
+    assertThat(sums.total()).isEqualByComparingTo("25031.03");
   }
 
-  /** Ohne Positionen bleiben die eingegebenen Summen. */
+  /**
+   * Ohne Positionen sind alle Summen 1 bis 4 0,00; die Einzelwerte 5 bis 7 bleiben (017 FR-001,
+   * FR-004).
+   */
   @Test
-  @DisplayName("Ohne Positionen bleiben die eingegebenen Summen")
+  @DisplayName("Ohne Positionen sind alle Summen 1 bis 4 0,00; die Einzelwerte 5 bis 7 bleiben")
   void withoutPositions() {
-    assertThat(PositionSums.apply(entered(), List.of())).isEqualTo(entered());
-    assertThat(PositionSums.computed(List.of())).isEmpty();
+    InsuredSums sums = PositionSums.apply(entered(), List.of());
+    for (String field : InsuredSums.POSITION_SUMS) {
+      assertThat(sums.byField().get(field)).as(field).isEqualTo(new BigDecimal("0.00"));
+    }
+    assertThat(sums.precautionaryCover()).isEqualTo(TEN);
+    assertThat(sums.fireBrigadeCosts()).isEqualTo(TEN);
+    assertThat(sums.clearanceAndSalvageCosts()).isEqualTo(TEN);
+  }
+
+  /** Positionen unter 4 in mehreren Gebäuden und Räumen zählen alle (015, 016). */
+  @Test
+  @DisplayName("Positionen unter 4 in mehreren Gebäuden und Räumen zählen alle")
+  void householdContentsAcrossBuildings() {
+    InsuredSums sums =
+        PositionSums.apply(
+            entered(),
+            List.of(
+                position("householdContents", "1000", 1).withGroup("room-1"),
+                position("householdContents", "250.50", 2).withGroup("misc-building-2")));
+    assertThat(sums.householdContents()).isEqualByComparingTo("1501.00");
+  }
+
+  /** Positionssummen und Einzelwerte teilen die neun Felder ohne Überschneidung. */
+  @Test
+  @DisplayName("Positionssummen und Einzelwerte teilen die neun Felder ohne Überschneidung")
+  void fieldPartition() {
+    Set<String> union = new HashSet<>(InsuredSums.POSITION_SUMS);
+    union.addAll(InsuredSums.SINGLE_VALUES);
+    assertThat(union).containsExactlyInAnyOrderElementsOf(InsuredSums.FIELDS);
+    assertThat(InsuredSums.POSITION_SUMS).doesNotContainAnyElementsOf(InsuredSums.SINGLE_VALUES);
+    assertThat(InsuredSums.POSITION_SUMS).hasSize(6);
   }
 
   /** Summen über dem Höchstbetrag werden erkannt. */

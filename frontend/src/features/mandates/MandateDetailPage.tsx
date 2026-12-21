@@ -13,7 +13,13 @@ import { formatDate } from '../../shared/format/date';
 import { checkIban, formatIban } from '../../shared/format/iban';
 import { BankInfo } from '../../shared/banking/BankInfo';
 import { SUM_FIELDS, type Mandate } from './mandateFormValues';
-import { DEAD_STOCK_FIELDS, DEAD_STOCK_GROUP, deadStockSubtotal, sumLabel } from './sumGroups';
+import {
+  DEAD_STOCK_FIELDS,
+  DEAD_STOCK_GROUP,
+  deadStockSubtotal,
+  isPositionSum,
+  sumLabel,
+} from './sumGroups';
 import { statusText } from './mandateStatus';
 import { clearanceWorkHint } from './harvest';
 import { getSumLimits, type SumLimits } from './sumLimitsApi';
@@ -26,7 +32,6 @@ import { revokeTermination, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 import { PositionsSection } from './PositionsSection';
-import { computedSums } from './positionsApi';
 
 /** Open dialog of the page. */
 type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
@@ -169,7 +174,6 @@ export function MandateDetailPage(): React.JSX.Element {
   }
 
   const archived = mandate.status === 'ARCHIVED';
-  const computed = computedSums(mandate);
   const limitHints = {
     ...sumLimitHints(mandate.content.insuredSums, limits?.clearanceMaxPercent),
     harvestValue: clearanceWorkHint(mandate, limits),
@@ -391,7 +395,7 @@ export function MandateDetailPage(): React.JSX.Element {
             )}
             <Entry label={sumLabel(field)}>
               {formatAmount(content.insuredSums[field])}
-              {computed.has(field) && <span className="hint"> (aus Positionen)</span>}
+              {isPositionSum(field) && <span className="hint"> (aus Positionen)</span>}
               {limitHints[field] !== undefined && (
                 <span className="hint limit-hint" role="note">
                   {' '}

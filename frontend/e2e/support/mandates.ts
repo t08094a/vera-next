@@ -62,7 +62,8 @@ export async function createMandateWithIban(page: Page, iban: string): Promise<P
 }
 
 /**
- * Creates a mandate of a farm with gross sums and without a statement on "Optierend" (008).
+ * Creates a mandate of a farm with gross single values and without a statement on "Optierend" (008).
+ * The sums 1 to 4 are 0.00 until positions are added (017 FR-001, FR-002).
  *
  * @param page the logged in page
  * @param name the name of the policyholder
@@ -80,12 +81,12 @@ export async function createFarmMandate(page: Page, name: string): Promise<strin
       publicNote: 'öffentliche Bemerkung',
       vatDeductible: null,
       insuredSums: {
-        harvestValue: '10700.00',
-        deadStock: '119000.00',
+        harvestValue: '0.00',
+        deadStock: '0.00',
         deadStockCommercial: '0.00',
-        deadStockSingleItems: '2380.00',
-        livestock: '23800.00',
-        householdContents: '50000.00',
+        deadStockSingleItems: '0.00',
+        livestock: '0.00',
+        householdContents: '0.00',
         precautionaryCover: '11900.00',
         fireBrigadeCosts: '5950.00',
         clearanceAndSalvageCosts: '1190.00',
@@ -101,4 +102,44 @@ export async function createFarmMandate(page: Page, name: string): Promise<strin
     }
     return ((await response.json()) as { id: string }).id;
   }, name);
+}
+
+/**
+ * Adds one general position with quantity 1 per given sum over the API of the logged in page, so
+ * that the sum shows this amount (017 FR-001: the sums 1 to 4 follow their positions).
+ *
+ * @param page the logged in page
+ * @param id the mandate
+ * @param amounts amount per field name of a sum 1 to 4, for example `{ deadStock: '119000.00' }`
+ */
+export async function addWholeSumPositions(
+  page: Page,
+  id: string,
+  amounts: Readonly<Record<string, string>>,
+): Promise<void> {
+  await page.evaluate(
+    async ([mandateId, entries]) => {
+      const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
+      const path = `/api/mandates/${mandateId}`;
+      let version = ((await (await fetch(path)).json()) as { version: number }).version;
+      for (const [insuredSum, amount] of entries) {
+        const response = await fetch(`${path}/positions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': decodeURIComponent(token),
+          },
+          body: JSON.stringify({
+            version,
+            position: { kind: 'GENERAL', insuredSum, title: 'Bestand', amount, quantity: '1' },
+          }),
+        });
+        if (response.status !== 200) {
+          throw new Error(`position failed: ${String(response.status)}`);
+        }
+        version = ((await response.json()) as { version: number }).version;
+      }
+    },
+    [id, Object.entries(amounts)] as const,
+  );
 }

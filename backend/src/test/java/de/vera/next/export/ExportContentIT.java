@@ -72,7 +72,7 @@ class ExportContentIT extends ExportWebTest {
     assertThat(one.has("bemerkungIntern")).isFalse();
     assertThat(one.has("zustaendig")).isFalse();
     assertThat(one.path("bankverbindung").path("iban").asString()).isEqualTo(MandateTestData.IBAN);
-    assertThat(one.path("versicherungssummen").path("erntewert").asString()).isEqualTo("1000.50");
+    assertThat(one.path("versicherungssummen").path("erntewert").asString()).isEqualTo("0.00");
     assertThat(one.path("status").asString()).isEqualTo("AKTIV");
     JsonNode two = mandates.get(1);
     assertThat(two.path("versicherungsnehmer").path("name").asString()).isEqualTo(SPECIAL);

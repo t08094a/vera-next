@@ -17,7 +17,6 @@ import {
 import { MandateForm } from './MandateForm';
 import { fromInput, type Mandate, type MandateInput } from './mandateFormValues';
 import { RESTORE_PROBLEMS } from './restoreProblem';
-import { computedSums } from './positionsApi';
 
 /** Messages of failed loads and saves. */
 const PROBLEMS: Readonly<Record<string, string>> = {
@@ -169,7 +168,6 @@ export function MandateEditPage(): React.JSX.Element {
         stored={{
           mandateNumber: mandate.mandateNumber,
           policyholderName: mandate.content.policyholder.name,
-          computedSums: computedSums(mandate),
           positions: mandate.positions ?? [],
         }}
       />

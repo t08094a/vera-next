@@ -122,11 +122,12 @@ class MandateRetentionService implements MandateRetention {
       return false;
     }
     MandateDocument mandate = MandateDocument.fromBson(found);
-    StoredContent stored = protection.decrypt(mandate);
+    // Reduce the content as stored: the sums computed on read must not be written here (017 R2).
+    StoredContent stored = protection.decryptStored(mandate);
     StoredContent reduced =
         new StoredContent(withoutNotMandatory(stored.content()), stored.totals());
     byte[] ciphertext = protection.encrypt(reduced, mandate.dataKey(), mandateId);
-    if (!reduced.equals(protection.decrypt(withContent(mandate, ciphertext)))) {
+    if (!reduced.equals(protection.decryptStored(withContent(mandate, ciphertext)))) {
       throw new IllegalStateException("Mandate content differs after re-encryption");
     }
     Update update =

@@ -251,6 +251,8 @@ class LocalRetentionSeeder implements ApplicationRunner {
         "öffentliche Bemerkung",
         "interne Bemerkung",
         true,
-        new InsuredSumsInput("100", "100", "100", "100", "100", "100", "100", "100", "100"));
+        // The sums 1 to 4 of a new mandate are 0.00 (017 FR-002); the single values keep the
+        // total of 900 € with clearance costs below the highest share.
+        new InsuredSumsInput("0", "0", "0", "0", "0", "0", "400", "400", "100"));
   }
 }

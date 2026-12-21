@@ -6,17 +6,14 @@
 import { expect, test, type Page, type Response } from '@playwright/test';
 import { loggedInAs } from './support/session';
 
-/** Labels of the nine insured sums. */
-const SUMS = [
-  'Erntewerte',
-  'Totes Inventar',
-  'Totes Inventar Gewerbebetrieb',
-  'Totes Inventar Einzelstücke',
-  'Lebendes Inventar',
-  'Häusliches Inventar',
-  'Vorsorgeversicherung',
-  'Feuerwehrkosten',
-  'Aufräumungs- und Rettungskosten',
+/**
+ * Typed amounts of the single values 5 to 7; the sums 1 to 4 are only shown with 0,00 € (017
+ * FR-005), and the clearance costs (1 Euro) stay below their highest share (feature 013).
+ */
+const SINGLE_VALUES: readonly (readonly [string, string])[] = [
+  ['Vorsorgeversicherung', '9,00'],
+  ['Feuerwehrkosten', '8,00'],
+  ['Aufräumungs- und Rettungskosten', '1,00'],
 ];
 
 /**
@@ -41,8 +38,7 @@ async function openForm(page: Page): Promise<void> {
 }
 
 /**
- * Fills every required field validly; sums 9 down to 1 Euro, so the clearance and salvage
- * costs (1 Euro) stay below their highest share (feature 013).
+ * Fills every required field validly; only the single values 5 to 7 are typed.
  *
  * @param page the page with the form
  */
@@ -55,8 +51,8 @@ async function fillRequired(page: Page): Promise<void> {
   await field(page, 'Kontoinhaber').fill('Erika Mustermann');
   await field(page, 'IBAN').fill('DE89 3704 0044 0532 0130 00');
   await field(page, 'Gültig ab').fill('2026-01-01');
-  for (const [index, label] of SUMS.entries()) {
-    await field(page, label).fill(`${String(SUMS.length - index)},00`);
+  for (const [label, amount] of SINGLE_VALUES) {
+    await field(page, label).fill(amount);
   }
 }
 
@@ -92,7 +88,8 @@ test('1 und 3: gültiges Mandat wird angelegt; Nummer und Summen setzt das Syste
     totalSumPrevious: string;
   };
   expect(String(mandate.mandateNumber)).toMatch(/^\d{5}$/);
-  expect(mandate.totalSumNew).toBe('45.00');
+  // 9 + 8 + 1 from the single values; the sums 1 to 4 are 0.00 (017)
+  expect(mandate.totalSumNew).toBe('18.00');
   expect(mandate.totalSumPrevious).toBe('0.00');
   await expect(page).toHaveURL(new RegExp(`/mandate/${mandate.id}$`));
 });

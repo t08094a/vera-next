@@ -238,3 +238,27 @@ describe('Erntewerte bei der Umrechnung (014 FR-010, FR-011)', () => {
     expect(row?.after).toBe('24100.00');
   });
 });
+
+describe('convertSums ohne Positionen (017)', () => {
+  it('lässt Summen 1 bis 4 ohne Positionen bei 0,00 und rechnet nur 5 bis 7 mit dem Satz um', () => {
+    const sums = {
+      harvestValue: '0,00',
+      deadStock: '0,00',
+      deadStockCommercial: '0,00',
+      deadStockSingleItems: '0,00',
+      livestock: '0,00',
+      householdContents: '0,00',
+      precautionaryCover: '11.900',
+      fireBrigadeCosts: '5.950',
+      clearanceAndSalvageCosts: '1.190',
+    };
+    const rows = convertSums(sums, '19');
+    const after = Object.fromEntries(rows.map((row) => [row.field, row.after]));
+    expect(after.harvestValue).toBe('0.00');
+    expect(after.deadStock).toBe('0.00');
+    expect(after.householdContents).toBe('0.00');
+    expect(after.precautionaryCover).toBe('10000.00');
+    expect(after.fireBrigadeCosts).toBe('5000.00');
+    expect(after.clearanceAndSalvageCosts).toBe('1000.00');
+  });
+});

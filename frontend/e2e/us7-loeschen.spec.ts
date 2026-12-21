@@ -64,19 +64,18 @@ async function call(
  * @returns the body
  */
 function creation(creationRequestId: string, handover: string | null): unknown {
-  const sums = Object.fromEntries(
-    [
-      'harvestValue',
-      'deadStock',
-      'deadStockCommercial',
-      'deadStockSingleItems',
-      'livestock',
-      'householdContents',
-      'precautionaryCover',
-      'fireBrigadeCosts',
-      'clearanceAndSalvageCosts',
-    ].map((field) => [field, '100']),
-  );
+  // The sums 1 to 4 of a new mandate are 0.00 (017 FR-002); only the single values carry amounts.
+  const sums = {
+    harvestValue: '0',
+    deadStock: '0',
+    deadStockCommercial: '0',
+    deadStockSingleItems: '0',
+    livestock: '0',
+    householdContents: '0',
+    precautionaryCover: '100',
+    fireBrigadeCosts: '100',
+    clearanceAndSalvageCosts: '0',
+  };
   return {
     creationRequestId,
     content: {

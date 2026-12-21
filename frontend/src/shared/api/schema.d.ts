@@ -2155,6 +2155,13 @@ export interface components {
             publicNote?: components["schemas"]["Note"];
             internalNote?: components["schemas"]["Note"];
             vatDeductible?: boolean | null;
+            /**
+             * @description harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock und
+             *     householdContents ergeben sich immer aus Betrag × Anzahl der Positionen ihrer Summe, ohne
+             *     Positionen 0.00 (017 FR-001). In der Eingabe sind sie Pflicht und müssen genau diesen Wert
+             *     haben, beim Anlegen also 0.00 (017 FR-002). Von Hand erfasst werden nur
+             *     precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts.
+             */
             insuredSums: {
                 harvestValue: components["schemas"]["Amount"];
                 deadStock: components["schemas"]["Amount"];
@@ -2187,12 +2194,13 @@ export interface components {
             /** @description true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann */
             retentionReduced?: boolean;
             version: number;
+            /** @description Die Summen 1 bis 4 gespeicherter Mandate werden beim Lesen aus den Positionen berechnet; totalSumNew und totalSumPrevious folgen nach 001 FR-019 (017 FR-006) */
             content: components["schemas"]["MandateInput"];
             totalSumNew: components["schemas"]["TotalAmount"];
             totalSumPrevious: components["schemas"]["TotalAmount"];
             /** @description Bank der deutschen IBAN aus dem Verzeichnis in Gebrauch, je Antwort ermittelt und nie gespeichert (007 FR-008); null ohne IBAN, bei ausländischer IBAN oder unbekannter Bankleitzahl */
             bank?: components["schemas"]["Bank"] | null;
-            /** @description Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Eine Versicherungssumme mit Positionen ist die Summe von Betrag × Anzahl (FR-005). */
+            /** @description Positionen in Anzeigereihenfolge (010 FR-006): mit Sortierreihenfolge aufsteigend, dann nach Titel. Die Versicherungssummen 1 bis 4 sind die Summe von Betrag × Anzahl ihrer Positionen, ohne Positionen 0,00 (017 FR-001). */
             positions?: components["schemas"]["Position"][];
             /** @description Gruppen in Anzeigereihenfolge. Unter householdContents je Gebäude in der Reihenfolge der Gebäude erst die Räume in ihrer Reihenfolge (016 FR-006b), dann HOUSEHOLD_MISC und HOUSEHOLD_NON_OWNER; unter anderen Summen mit Sortierreihenfolge aufsteigend, dann nach Bezeichnung (015 FR-005). Höchstens 50 Gruppen ohne Standardgruppen. Zwischensummen sind reine Anzeige. */
             positionGroups?: components["schemas"]["PositionGroup"][];
@@ -4214,9 +4222,13 @@ export interface operations {
                 };
             };
             /**
-             * @description Feldfehler; u. a. insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT, wenn die Aufräumungs-
-             *     und Rettungskosten über dem Höchstbetrag liegen (übrige Summen × p ÷ (100 − p), auf Cent
-             *     abgerundet, p = Höchstanteil aus /api/organisation/sum-limits; 013 FR-012)
+             * @description Feldfehler; u. a. insuredSums.<Summe 1 bis 4> COMPUTED_FROM_POSITIONS, wenn eine der Summen
+             *     harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock oder
+             *     householdContents nicht 0.00 ist (ein neues Mandat hat keine Positionen; 017 FR-002), und
+             *     insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT, wenn die Aufräumungs- und
+             *     Rettungskosten über dem Höchstbetrag liegen (übrige Summen × p ÷ (100 − p), auf Cent
+             *     abgerundet, p = Höchstanteil aus /api/organisation/sum-limits; 013 FR-012). Geprüft wird
+             *     COMPUTED_FROM_POSITIONS vor ABOVE_LIMIT.
              */
             422: {
                 headers: {
@@ -4292,8 +4304,12 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             /**
-             * @description Feldfehler; u. a. insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT (013 FR-012), geprüft
-             *     mit den Summen nach einer etwaigen Umrechnung der Positionen
+             * @description Feldfehler; u. a. insuredSums.<Summe 1 bis 4> COMPUTED_FROM_POSITIONS, wenn eine der Summen
+             *     harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock oder
+             *     householdContents von Betrag × Anzahl ihrer Positionen abweicht, ohne Positionen von 0.00
+             *     (017 FR-002), und insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT (013 FR-012); beides
+             *     geprüft mit den Summen nach einer etwaigen Umrechnung der Positionen,
+             *     COMPUTED_FROM_POSITIONS vor ABOVE_LIMIT
              */
             422: {
                 headers: {

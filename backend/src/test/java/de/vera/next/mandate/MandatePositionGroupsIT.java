@@ -465,4 +465,40 @@ class MandatePositionGroupsIT extends MandateIntegrationTest {
     MvcResult foreign = addGroup(b, id, 2, room("ATTIC", "Dachboden"));
     assertThat(foreign.getResponse().getStatus()).isEqualTo(404);
   }
+
+  /**
+   * Raum unter 4 bzw. Gruppe unter 2a mit den letzten Positionen löschen: die Summe zeigt 0,00
+   * (spec 017 US1 Szenario 2, SC-004).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Raum oder Gruppe mit den letzten Positionen gelöscht: Summe 0,00")
+  void lastPositionsRemovedWithGroup() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    String kitchenId =
+        (String) read(addGroup(a, id, 0, room("KITCHEN", "Küche")), "$.positionGroups[0].id");
+    MvcResult stable =
+        addGroup(
+            a, id, 1, new PositionGroupInput("deadStock", "CATTLE_STABLE", "Rinderstall", null));
+    List<String> stableIds =
+        JsonPath.read(body(stable), "$.positionGroups[?(@.insuredSum=='deadStock')].id");
+    String stableId = stableIds.getFirst();
+    addPosition(a, id, 2, position(HOUSEHOLD, "Herd", "800", kitchenId));
+    MvcResult filled = addPosition(a, id, 3, position("deadStock", "Melkstand", "5000", stableId));
+    assertThat((String) read(filled, "$.content.insuredSums.householdContents"))
+        .isEqualTo("800.00");
+    assertThat((String) read(filled, "$.content.insuredSums.deadStock")).isEqualTo("5000.00");
+
+    MvcResult noKitchen = removeGroup(a, id, kitchenId, 4, true);
+    assertThat(noKitchen.getResponse().getStatus()).isEqualTo(200);
+    assertThat((String) read(noKitchen, "$.content.insuredSums.householdContents"))
+        .isEqualTo("0.00");
+
+    MvcResult noStable = removeGroup(a, id, stableId, 5, true);
+    assertThat(noStable.getResponse().getStatus()).isEqualTo(200);
+    assertThat((String) read(noStable, "$.content.insuredSums.deadStock")).isEqualTo("0.00");
+    assertThat((String) read(noStable, "$.totalSumNew")).isEqualTo("3400.00");
+  }
 }

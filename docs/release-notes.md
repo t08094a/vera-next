@@ -3,6 +3,36 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 017 – Summen nur aus Positionen
+
+**Grundlage**: specs/017-summen-aus-positionen, ADR 0018, Issue #98
+
+### Vor dem Einspielen
+
+- **Bestätigen, dass kein Produktivmandat Summen 1 bis 4 ohne Positionen hat.** Ab dieser Version
+  zeigen die Summen 1 (Erntewerte), 2a–2c, 3 und 4 immer die Summe ihrer Positionen; von Hand
+  eingetragene Werte ohne Positionen erscheinen mit 0,00 € und werden nicht übernommen. Die
+  Gesamtsumme „neu“ folgt, „alt“ ist dann der bisherige Wert; Beitragslauf und Export nutzen die
+  berechneten Werte.
+- Keine Änderung an Datenbank oder Rolle `veraApp` und keine Migration: die Summen werden beim
+  Lesen berechnet und mit der nächsten Änderung gespeichert.
+- OpenAPI 1.20.0: keine neuen Felder; `POST /api/mandates` lehnt jetzt Summen 1 bis 4 ungleich
+  0,00 mit `COMPUTED_FROM_POSITIONS` ab, `PUT /api/mandates/{mandateId}` auch Summen ohne
+  Positionen ungleich 0,00.
+- E2E: Testkonten bis `e2e.90` (CI-Seeds angepasst).
+
+### Sichtbare Änderungen
+
+- Im Mandatsformular sind die Summen 1 bis 4 nur eine Anzeige, bei einem neuen Mandat 0,00 €.
+  Eingegeben werden nur noch Vorsorgeversicherung, Feuerwehrkosten sowie Aufräumungs- und
+  Rettungskosten.
+- Nach dem Löschen der letzten Position einer Summe, auch mit einem Raum, einer Gruppe oder einem
+  Gebäude, zeigt die Summe 0,00 €.
+- Die Mandatsseite kennzeichnet die Summen 1 bis 4 immer mit „(aus Positionen)“.
+- Hinweise, Vorsorge-Vorschlag und Höchstbetrag der Aufräumungskosten (013) rechnen bei einem neuen
+  Mandat mit 0,00 € für die Summen 1 bis 4; die Aufräumungskosten werden am besten nach den
+  Positionen eingetragen.
+
 ## Feature 016 – Standardgruppen, Räume und Gebäude im Häuslichen Inventar
 
 **Grundlage**: specs/016-hausrat-standardgruppen, ADR 0017

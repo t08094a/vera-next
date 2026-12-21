@@ -199,7 +199,9 @@ function convertedPosition(position: PositionAmount, rate: string): string | und
  *
  * A sum with positions (010 FR-030) is the total of its positions, each converted per piece,
  * rounded up to full 50 € and multiplied by its quantity, exactly as the server converts them when
- * the change is saved.
+ * the change is saved. The sums 1 to 4 always follow their positions (017 FR-001): without
+ * positions they are 0.00 and stay 0.00, so only the single values 5 to 7 are converted with the
+ * rate itself.
  *
  * @param sums the sums as typed in the form (German format)
  * @param chosenRate the chosen VAT rate as the API carries it

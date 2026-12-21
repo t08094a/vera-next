@@ -119,6 +119,15 @@ describe('MandateDetailPage', () => {
     expect(within(sums).getByText('2.000,10')).toBeVisible();
   });
 
+  it('kennzeichnet die Summen 1 bis 4 immer als „aus Positionen“, auch bei 0,00 € (017)', async () => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate() });
+
+    renderView();
+
+    const sums = await screen.findByRole('region', { name: 'Versicherungssummen in Euro' });
+    expect(within(sums).getAllByText('(aus Positionen)')).toHaveLength(6);
+  });
+
   it('weist auf eine gespeicherte IBAN hin, die die Länderregeln verletzt (007 R8)', async () => {
     const stored = mandate();
     const body = stored.body as { content: { bankAccount: { iban: string } } };

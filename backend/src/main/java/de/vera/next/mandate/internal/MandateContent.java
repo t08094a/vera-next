@@ -25,7 +25,8 @@ import org.jspecify.annotations.Nullable;
  * @param publicNote public remark, optional
  * @param internalNote internal remark, optional
  * @param vatDeductible whether VAT is deductible; {@code null} means no statement
- * @param insuredSums the nine insured sums; a sum with positions is their total (010 FR-005)
+ * @param insuredSums the nine insured sums; the sums 1 to 4 ({@link InsuredSums#POSITION_SUMS}) are
+ *     the totals of their positions, 0.00 without positions (017 FR-001)
  * @param positions the insurance positions (spec 010), empty if none; missing in content stored
  *     before 010
  * @param groups the position groups (spec 015), empty if none; missing in content stored before
@@ -549,8 +550,22 @@ public record MandateContent(
             "clearanceAndSalvageCosts");
 
     /**
+     * Field names of the sums 1 to 4, which always follow from their positions: amount times
+     * quantity, 0.00 without positions; never entered by hand (spec 017 FR-001, FR-002). Together
+     * with {@link #SINGLE_VALUES} they make up {@link #FIELDS}.
+     */
+    public static final Set<String> POSITION_SUMS =
+        Set.of(
+            "harvestValue",
+            "deadStock",
+            "deadStockCommercial",
+            "deadStockSingleItems",
+            "livestock",
+            "householdContents");
+
+    /**
      * Field names of the sums that are single values: only a manually entered amount, no positions
-     * (spec 012 FR-005).
+     * (spec 012 FR-005, spec 017 FR-004).
      */
     public static final Set<String> SINGLE_VALUES =
         Set.of("precautionaryCover", "fireBrigadeCosts", "clearanceAndSalvageCosts");

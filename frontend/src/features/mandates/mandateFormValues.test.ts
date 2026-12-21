@@ -84,4 +84,40 @@ describe('mandateFormValues', () => {
     expect(back.email).toBe('');
     expect(back.publicNote).toBe('');
   });
+
+  it('leeres Formular: Summen 1 bis 4 mit 0,00, Einzelwerte leer (017 FR-005)', () => {
+    expect(EMPTY_VALUES.sums.harvestValue).toBe('0,00');
+    expect(EMPTY_VALUES.sums.deadStock).toBe('0,00');
+    expect(EMPTY_VALUES.sums.deadStockCommercial).toBe('0,00');
+    expect(EMPTY_VALUES.sums.deadStockSingleItems).toBe('0,00');
+    expect(EMPTY_VALUES.sums.livestock).toBe('0,00');
+    expect(EMPTY_VALUES.sums.householdContents).toBe('0,00');
+    expect(EMPTY_VALUES.sums.precautionaryCover).toBe('');
+    expect(EMPTY_VALUES.sums.fireBrigadeCosts).toBe('');
+    expect(EMPTY_VALUES.sums.clearanceAndSalvageCosts).toBe('');
+
+    const conversion = toInput({
+      ...EMPTY_VALUES,
+      sums: {
+        ...EMPTY_VALUES.sums,
+        precautionaryCover: '0',
+        fireBrigadeCosts: '0',
+        clearanceAndSalvageCosts: '0',
+      },
+    });
+    expect(conversion.ok).toBe(true);
+    if (conversion.ok) {
+      expect(conversion.input.insuredSums.householdContents).toBe('0.00');
+    }
+  });
+
+  it('übernimmt die Summen 1 bis 4 eines Mandats unverändert in die Eingabe', () => {
+    const conversion = toInput(VALUES);
+    expect(conversion.ok).toBe(true);
+    if (!conversion.ok) {
+      return;
+    }
+    const back = toInput(fromInput(conversion.input));
+    expect(back.ok && back.input.insuredSums.harvestValue).toBe('1234567.80');
+  });
 });

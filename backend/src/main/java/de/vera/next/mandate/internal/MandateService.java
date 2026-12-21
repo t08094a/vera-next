@@ -166,6 +166,8 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     ValidatedMandate checked = validator.validate(input, now);
+    // A new mandate has no positions, so each of the sums 1 to 4 must be 0.00 (017 FR-002).
+    requireSumsOfPositions(checked.content().insuredSums(), List.of());
     ClearanceCap.require(checked.content().insuredSums(), clearanceLimit.clearanceMaxPercent());
     if (mandates.createdAndDeleted(owner, creationRequestId)) {
       throw new StateConflictException("ALREADY_CREATED");
@@ -430,23 +432,27 @@ public class MandateService {
   }
 
   /**
-   * Rejects an entered sum that differs from the total of its positions (spec 010 FR-005).
+   * Rejects an entered sum 1 to 4 that differs from the total of its positions, or from 0.00
+   * without positions; never corrects it (spec 017 FR-002, research R3). One field error per sum,
+   * in contract order; the error names field and code only, no amount.
    *
    * @param entered the entered sums
-   * @param positions the stored positions
+   * @param positions the positions the sums must follow; empty for a new mandate
    * @throws ValidationFailedException with {@code COMPUTED_FROM_POSITIONS}
    */
   private static void requireSumsOfPositions(
       MandateContent.InsuredSums entered, List<Position> positions) {
     Map<String, BigDecimal> enteredByField = entered.byField();
     List<FieldError> errors = new ArrayList<>();
-    PositionSums.totals(positions)
-        .forEach((field, total) -> {
-          BigDecimal value = enteredByField.get(field);
-          if (value == null || value.compareTo(total) != 0) {
-            errors.add(new FieldError("insuredSums." + field, "COMPUTED_FROM_POSITIONS"));
-          }
-        });
+    for (Map.Entry<String, BigDecimal> expected :
+        PositionSums.apply(entered, positions).byField().entrySet()) {
+      String field = expected.getKey();
+      BigDecimal value = enteredByField.get(field);
+      if (MandateContent.InsuredSums.POSITION_SUMS.contains(field)
+          && (value == null || value.compareTo(expected.getValue()) != 0)) {
+        errors.add(new FieldError("insuredSums." + field, "COMPUTED_FROM_POSITIONS"));
+      }
+    }
     if (!errors.isEmpty()) {
       throw new ValidationFailedException(errors);
     }

@@ -70,7 +70,10 @@ export interface MandateFormValues {
   readonly sums: Readonly<Record<SumField, string>>;
 }
 
-/** Values of an empty creation form; direct debit is preset to "Ja" (contracts/ui.md). */
+/**
+ * Values of an empty creation form; direct debit is preset to "Ja" (contracts/ui.md). A new mandate
+ * has no positions, so the sums 1 to 4 are 0,00 € and only shown (spec 017 FR-005).
+ */
 export const EMPTY_VALUES: MandateFormValues = {
   name: '',
   phone: '',
@@ -90,12 +93,12 @@ export const EMPTY_VALUES: MandateFormValues = {
   internalNote: '',
   vatDeductible: '',
   sums: {
-    harvestValue: '',
-    deadStock: '',
-    deadStockCommercial: '',
-    deadStockSingleItems: '',
-    livestock: '',
-    householdContents: '',
+    harvestValue: '0,00',
+    deadStock: '0,00',
+    deadStockCommercial: '0,00',
+    deadStockSingleItems: '0,00',
+    livestock: '0,00',
+    householdContents: '0,00',
     precautionaryCover: '',
     fireBrigadeCosts: '',
     clearanceAndSalvageCosts: '',
