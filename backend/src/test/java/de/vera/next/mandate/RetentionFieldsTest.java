@@ -63,11 +63,11 @@ class RetentionFieldsTest {
   }
 
   /**
-   * Nicht pflichtig sind genau Kontaktdaten, Bemerkungen, Mitglied seit, optierend, Aushändigung.
+   * Nicht pflichtig sind genau Kontaktdaten, Bemerkungen, Mitglied seit, Aushändigung (004 FR-003,
+   * ohne „optierend“ seit 018 FR-009).
    */
   @Test
-  @DisplayName(
-      "nicht pflichtig sind genau Kontaktdaten, Bemerkungen, Mitglied seit, optierend, Aushändigung")
+  @DisplayName("nicht pflichtig sind genau Kontaktdaten, Bemerkungen, Mitglied seit, Aushändigung")
   void notMandatoryAsInTheSpec() {
     assertThat(RetentionFields.notMandatory())
         .containsExactlyInAnyOrder(
@@ -77,7 +77,6 @@ class RetentionFieldsTest {
             "publicNote",
             "internalNote",
             "memberSince",
-            "vatDeductible",
             "documentsHandedOverOn",
             "positions.*.description",
             "positions.*.internalNote",
@@ -136,6 +135,14 @@ class RetentionFieldsTest {
                 "validFrom",
                 "termination.endsOn"))
         .allSatisfy(field -> assertThat(RetentionFields.of(field)).contains(Kind.MANDATORY));
+  }
+
+  /** „Optierend“ ist pflichtig wie die Summen, deren Wertansatz es bestimmt (018 FR-009). */
+  @Test
+  @DisplayName("optierend ist pflichtig wie die Summen (018)")
+  void vatDeductibleIsMandatory() {
+    assertThat(RetentionFields.of("vatDeductible")).contains(Kind.MANDATORY);
+    assertThat(RetentionFields.isNotMandatory("vatDeductible")).isFalse();
   }
 
   /** Unbekannte Felder haben keine Klasse. */

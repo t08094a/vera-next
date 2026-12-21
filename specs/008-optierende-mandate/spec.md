@@ -199,7 +199,9 @@ Desktop-Browser und einem Mobiltelefon prüfen (nur das Blatt, keine Navigation,
   Hinweis, dass die Angabe vom Mitglied stammt und VERA keine Steuerberatung ist, und die
   Rechtsgrundlagen.
 - **FR-003**: Ist „Ja“ gewählt, MUSS das Formular bei den Versicherungssummen darauf hinweisen,
-  dass alle Summen außer Häuslichem Inventar ohne Umsatzsteuer gelten.
+  dass alle Summen außer Häuslichem Inventar ohne Umsatzsteuer gelten. *(Ergänzt durch 018: Der
+  Hinweis nennt auch die Positionen; das Positionsformular weist vor dem Betrag auf netto bzw. bei
+  Häuslichem Inventar brutto hin, und die Mandatsseite kennzeichnet die Summen.)*
 - **FR-004**: Wechselt „Optierend“ bei der Bearbeitung von einem gespeicherten Wert ungleich
   „Ja“ auf „Ja“, MUSS eine Vorschau erscheinen: je Summe bisheriger Betrag, Satz,
   umgerechneter Betrag; Häusliches Inventar unverändert mit Begründung; Gesamtsumme vorher und

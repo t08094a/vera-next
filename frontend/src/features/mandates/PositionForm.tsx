@@ -41,6 +41,8 @@ import {
   isDeadStock,
   isSingleValue,
   sumLabel,
+  valueBasis,
+  type ValueBasis,
 } from './sumGroups';
 import {
   createPosition,
@@ -406,6 +408,13 @@ function harvestInput(values: Values, harvest: HarvestCheck): HarvestInput {
   };
 }
 
+/** The notice above the amount of an optierendes mandate, by value basis (spec 018 FR-003). */
+const BASIS_NOTICES: Readonly<Record<ValueBasis, string>> = {
+  netto: 'Optierendes Mandat: Betrag netto (ohne Umsatzsteuer) eingeben.',
+  brutto:
+    'Häusliches Inventar: Betrag immer brutto (mit Umsatzsteuer) eingeben, auch bei optierenden Mandaten.',
+};
+
 /**
  * The position dialog.
  *
@@ -415,6 +424,7 @@ function harvestInput(values: Values, harvest: HarvestCheck): HarvestInput {
 export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const { mandate, position, onDone, onCancel } = props;
   const titleId = useId();
+  const basisId = useId();
   const [values, setValues] = useState<Values>(() => initialValues(position));
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -423,6 +433,9 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const [references, setReferences] = useState<ReferenceValues | undefined>(undefined);
   const removesDetails = removedDetails(position, values.kind);
   const vatDeductible = mandate.content.vatDeductible === true;
+  // The stored value counts: positions are entered on the stored mandate (018 research R2).
+  const basis = valueBasis(mandate.content.vatDeductible, values.insuredSum);
+  const basisNote = basis === undefined ? undefined : basisId;
   const harvest = checkHarvest(values);
   const isHarvest = values.kind === 'HARVEST';
   const calculated = isHarvest && harvest.crop !== undefined && harvest.crop.inputs !== 'amount';
@@ -561,6 +574,8 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
    * @param options.errorKey field path of server errors, if not the key
    * @param options.inputMode the input mode
    * @param options.type the input type
+   * @param options.describedBy the ID of a notice the field also refers to, such as the value
+   *   basis of an optierendes mandate (018 FR-003)
    * @returns the field
    */
   function textField(
@@ -572,6 +587,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
       readonly errorKey?: string;
       readonly inputMode?: 'decimal' | 'numeric';
       readonly type?: 'text' | 'date';
+      readonly describedBy?: string | undefined;
     } = {},
   ): React.JSX.Element {
     return (
@@ -581,20 +597,25 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
         hint={options.hint}
         error={errors[options.errorKey ?? key]}
       >
-        {(id, describedBy) => (
-          <input
-            id={id}
-            type={options.type ?? 'text'}
-            inputMode={options.inputMode}
-            autoComplete="off"
-            aria-describedby={describedBy === '' ? undefined : describedBy}
-            aria-invalid={errors[options.errorKey ?? key] === undefined ? undefined : true}
-            value={values[key]}
-            onChange={(event) => {
-              set(key, event.target.value);
-            }}
-          />
-        )}
+        {(id, fieldDescribedBy) => {
+          const describedBy = [options.describedBy, fieldDescribedBy]
+            .filter((part) => part !== undefined && part !== '')
+            .join(' ');
+          return (
+            <input
+              id={id}
+              type={options.type ?? 'text'}
+              inputMode={options.inputMode}
+              autoComplete="off"
+              aria-describedby={describedBy === '' ? undefined : describedBy}
+              aria-invalid={errors[options.errorKey ?? key] === undefined ? undefined : true}
+              value={values[key]}
+              onChange={(event) => {
+                set(key, event.target.value);
+              }}
+            />
+          );
+        }}
       </Field>
     );
   }
@@ -766,6 +787,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
             required: true,
             inputMode: 'decimal',
             errorKey: 'harvest.price',
+            describedBy: basisNote,
           })}
         {crop !== undefined &&
           crop.inputs !== 'amount' &&
@@ -775,6 +797,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
             required: true,
             inputMode: 'decimal',
             hint: 'Beispiel: 1.234,50',
+            describedBy: basisNote,
           })}
         {calculated && (
           <p role="status">
@@ -866,6 +889,12 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               </select>
             )}
           </Field>
+          {basis !== undefined && (
+            // A plain notice, never a confirmation (018 clarification 2026-12-21).
+            <p id={basisId} className="notice">
+              {BASIS_NOTICES[basis]}
+            </p>
+          )}
           {groupField()}
           {isHarvest && harvestFields()}
           {!isHarvest && textField('title', 'Titel', { required: true })}
@@ -874,6 +903,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               required: true,
               inputMode: 'decimal',
               hint: 'Beispiel: 1.234,50',
+              describedBy: basisNote,
             })}
           {!isHarvest &&
             textField('quantity', 'Anzahl', { inputMode: 'numeric', hint: 'leer = 1' })}

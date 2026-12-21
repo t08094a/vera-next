@@ -3,6 +3,32 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 018 – Netto oder brutto bei optierenden Mandaten
+
+**Grundlage**: specs/018-netto-brutto-positionen, Issue #58
+
+### Vor dem Einspielen
+
+- Keine Änderung an Datenbank, API oder Export. E2E: Testkonten bis `e2e.91` (CI-Seeds
+  angepasst).
+- Speicherdauer: „optierend“ wird jetzt wie die Versicherungssummen bis X+11 aufbewahrt statt ab
+  X+4 gelöscht, weil es angibt, ob die Summen netto oder brutto gelten (018 FR-008). Der Entwurf
+  der Datenschutzhinweise (`specs/004-aufbewahrung-loeschung/drafts/datenschutzhinweise-speicherdauer.entwurf.md`)
+  ist angepasst.
+
+### Sichtbare Änderungen
+
+- Bei optierenden Mandaten weist das Positionsformular vor dem Betrag darauf hin, ihn netto (ohne
+  Umsatzsteuer) einzugeben; bei „4. Häusliches Inventar“ immer brutto. Keine Bestätigung nötig.
+- Das Mandatsformular weist bei „Optierend: Ja“ darauf hin, dass alle Beträge außer Häuslichem
+  Inventar netto gelten, auch die Positionen.
+- Die Mandatsseite kennzeichnet bei optierenden Mandaten die Summen und die Überschriften der
+  Positionen mit „netto“ bzw. bei 4 mit „brutto“, auch im Druck.
+- Eine Nutzung je Position (betrieblich/privat) gibt es nicht: außer dem Häuslichen Inventar gilt
+  alles als betrieblich.
+- Archivierte Mandate zeigen nach Ablauf der Frist X+4 weiter „Optierend“ (Abschnitt „Steuer“)
+  und die Kennzeichnung; der Hinweis auf die gelöschten Angaben nennt „optierend“ nicht mehr.
+
 ## Feature 017 – Summen nur aus Positionen
 
 **Grundlage**: specs/017-summen-aus-positionen, ADR 0018, Issue #98

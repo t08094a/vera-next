@@ -724,8 +724,10 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       <fieldset>
         <legend>Versicherungssummen in Euro</legend>
         {optierend && (
-          <p className="hint">
-            Optierend: Die Einzelwerte 5 bis 7 ohne Umsatzsteuer (netto) eintragen.
+          // Follows the value in the form, so it shows as soon as „Ja“ is chosen (018 FR-004).
+          <p className="notice">
+            Optierend: Alle Beträge außer Häuslichem Inventar netto (ohne Umsatzsteuer) eingeben,
+            auch die Positionen auf der Mandatsseite. Häusliches Inventar immer brutto.
           </p>
         )}
         <p className="hint">

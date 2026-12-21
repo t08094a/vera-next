@@ -210,7 +210,9 @@ describe('Erklärung „Optierend“', () => {
     fireEvent.change(field('Vorsorgeversicherung'), { target: { value: '119' } });
     await chooseVat('Ja');
     expect(
-      screen.getByText('Optierend: Die Einzelwerte 5 bis 7 ohne Umsatzsteuer (netto) eintragen.'),
+      screen.getByText(
+        'Optierend: Alle Beträge außer Häuslichem Inventar netto (ohne Umsatzsteuer) eingeben, auch die Positionen auf der Mandatsseite. Häusliches Inventar immer brutto.',
+      ),
     ).toBeVisible();
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
     expect(field('Vorsorgeversicherung')).toHaveValue('119');

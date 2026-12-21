@@ -15,7 +15,7 @@ import { loggedInAs } from './support/session';
 
 /** The hint above the values of a reduced mandate (004 contracts/ui.md: Mandate). */
 const HINT =
-  /Kontaktdaten, Bemerkungen, ‚Mitglied seit‘, ‚optierend‘ und die Aushändigung der Unterlagen wurden nach Ablauf der Aufbewahrungsfrist gelöscht\./;
+  /Kontaktdaten, Bemerkungen, ‚Mitglied seit‘ und die Aushändigung der Unterlagen wurden nach Ablauf der Aufbewahrungsfrist gelöscht\./;
 
 /**
  * Opens an archived mandate of the logged in trusted person.
@@ -46,9 +46,16 @@ test('US3-1, US3-3, US3-6: Angaben ab X+4 gelöscht, Mandat bleibt ohne Export s
   await openArchived(page, 'Aufbewahrung Ende vor fünf Jahren');
   await expect(page.getByText(HINT)).toBeVisible();
   await expect(page.getByText('DE89 3704 0044 0532 0130 00')).toBeVisible();
-  for (const label of ['Telefon', 'E-Mail', 'Mitglied seit', 'Bemerkung (intern)', 'Optierend']) {
+  for (const label of ['Telefon', 'E-Mail', 'Mitglied seit', 'Bemerkung (intern)']) {
     await expect(page.getByText(label, { exact: true })).toHaveCount(0);
   }
+  // „Optierend“ stays with the sums and keeps their netto/brutto marks (018 FR-009).
+  const tax = page.getByRole('region', { name: 'Steuer' });
+  await expect(tax.getByText('Optierend', { exact: true })).toBeVisible();
+  await expect(tax.getByText('Ja', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Versicherungssummen in Euro' }).getByText('brutto'),
+  ).toBeVisible();
 
   await openArchived(page, 'Aufbewahrung Ende im Vorjahr');
   await expect(page.getByText(HINT)).toHaveCount(0);

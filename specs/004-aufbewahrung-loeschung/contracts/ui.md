@@ -57,7 +57,8 @@ Dialog zur erneuten Anmeldung, danach wird die Aktion wiederholt.
 ## Mandate (Vertrauensperson)
 
 - Archiviertes Mandat mit `retentionReduced`: Hinweis über den Angaben „Kontaktdaten,
-  Bemerkungen, ‚Mitglied seit‘, ‚optierend‘ und die Aushändigung der Unterlagen wurden nach
-  Ablauf der Aufbewahrungsfrist gelöscht.“ Die Felder fehlen und werden nicht als leer angezeigt.
+  Bemerkungen, ‚Mitglied seit‘ und die Aushändigung der Unterlagen wurden nach Ablauf der
+  Aufbewahrungsfrist gelöscht.“ Die Felder fehlen und werden nicht als leer angezeigt.
+  „Optierend“ bleibt im Abschnitt „Steuer“ sichtbar (018 FR-008).
 - `503 RESTORE_IN_PROGRESS` in Liste oder Detail: „Die Mandate sind wegen Wartungsarbeiten
   vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.“

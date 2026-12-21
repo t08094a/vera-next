@@ -96,7 +96,9 @@ public final class RetentionFields {
           "groups.*.buildingId",
           "groups.*.position",
           "buildings.*.name",
-          "buildings.*.position");
+          "buildings.*.position",
+          // Feature 018 (FR-009): whether the sums are netto or brutto, like the sums themselves.
+          "vatDeductible");
 
   /** Field paths of the content, of the document and of the change log without retention duty. */
   private static final Set<String> NOT_MANDATORY =
@@ -107,7 +109,6 @@ public final class RetentionFields {
           "memberSince",
           "publicNote",
           "internalNote",
-          "vatDeductible",
           "documentsHandedOverOn",
           // Feature 010 (FR-031): descriptions, remarks, order and photo of the positions.
           "positions.*.description",
