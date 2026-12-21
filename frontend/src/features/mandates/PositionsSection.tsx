@@ -18,6 +18,8 @@ import {
   deadStockSubtotal,
   isDeadStock,
   sumLabel,
+  valueBasis,
+  type ValueBasis,
 } from './sumGroups';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, shrinkPhoto } from './photoResize';
 import { calculationText, cropType, vatHint } from './harvest';
@@ -121,6 +123,14 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const positions = mandate.positions ?? [];
   const groups = mandate.positionGroups ?? [];
+  /**
+   * How the amounts of a sum count, shown for an optierendes mandate only (spec 018 FR-005).
+   *
+   * @param field the field name of the sum
+   * @returns `netto`, `brutto` or `undefined`
+   */
+  const basisOf = (field: string): ValueBasis | undefined =>
+    valueBasis(mandate.content.vatDeductible, field);
   const layout = layoutOf(mandate);
   const conflicts = conflictingRoomIds(mandate);
   const drag = useHouseholdDrag(layout, editable && busy === undefined, (next) => {
@@ -551,6 +561,9 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
             <section aria-label={sumLabel(field)} className="position-group">
               <h3>
                 {sumLabel(field)}: {formatAmount(mandate.content.insuredSums[field])} €
+                {basisOf(field) !== undefined && (
+                  <span className="hint value-basis"> {basisOf(field)}</span>
+                )}
               </h3>
               {field === 'harvestValue' &&
                 harvestPartLines(group).map((line) => (

@@ -125,6 +125,53 @@ describe('PositionsSection', () => {
     expect(within(group).getByText('nur intern')).toBeVisible();
   });
 
+  it('kennzeichnet bei optierend die Überschriften netto bzw. bei 4 brutto (018)', () => {
+    const building = 'w'.repeat(22);
+    const misc: PositionGroup = {
+      id: 's'.repeat(22),
+      insuredSum: 'householdContents',
+      kind: 'HOUSEHOLD_MISC',
+      name: 'Sonstiges häusliches Inventar',
+      sortOrder: null,
+      buildingId: building,
+    };
+    const optierend = withPositions([
+      tractor(),
+      tractor({ id: 'h'.repeat(22), insuredSum: 'householdContents', groupId: misc.id }),
+    ]);
+    render(
+      <PositionsSection
+        mandate={{
+          ...optierend,
+          positionGroups: [misc],
+          buildings: [{ id: building, name: 'Wohnhaus' }],
+          content: { ...optierend.content, vatDeductible: true },
+        }}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    const deadStock = screen.getByRole('region', { name: '2a) Totes Inventar' });
+    expect(within(deadStock).getByText('netto', { selector: 'h3 span' })).toBeVisible();
+    const household = screen.getByRole('region', { name: '4. Häusliches Inventar' });
+    expect(within(household).getByText('brutto', { selector: 'h3 span' })).toBeVisible();
+  });
+
+  it('kennzeichnet bei nicht optierenden Mandaten keine Überschrift (018)', () => {
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor()])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/^(netto|brutto)$/, { selector: 'h3 span' })).toBeNull();
+  });
+
   it('druckt unter 4 keine leeren Räume und Standardgruppen und keine Schaltflächen (016)', () => {
     const building = 'h'.repeat(22);
     /**

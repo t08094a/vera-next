@@ -10,6 +10,7 @@ import {
   POSITION_SUM_FIELDS,
   SINGLE_VALUE_FIELDS,
   sumLabel,
+  valueBasis,
 } from './sumGroups';
 
 describe('sumGroups', () => {
@@ -53,5 +54,14 @@ describe('sumGroups', () => {
     expect(POSITION_SUM_FIELDS.filter((field) => SINGLE_VALUE_FIELDS.includes(field))).toEqual([]);
     expect(POSITION_SUM_FIELDS.every((field) => isPositionSum(field))).toBe(true);
     expect(SINGLE_VALUE_FIELDS.some((field) => isPositionSum(field))).toBe(false);
+  });
+
+  it('leitet den Wertansatz aus „optierend“ und der Summe ab (018 FR-001)', () => {
+    for (const field of SUM_FIELDS) {
+      expect(valueBasis(true, field)).toBe(field === 'householdContents' ? 'brutto' : 'netto');
+      expect(valueBasis(false, field)).toBeUndefined();
+      expect(valueBasis(null, field)).toBeUndefined();
+      expect(valueBasis(undefined, field)).toBeUndefined();
+    }
   });
 });

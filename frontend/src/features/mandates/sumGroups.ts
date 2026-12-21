@@ -53,6 +53,28 @@ export function isPositionSum(field: string): boolean {
   return POSITION_SUM_FIELDS.some((sum) => sum === field);
 }
 
+/** How the amounts of a sum count: without VAT (`netto`) or with VAT (`brutto`) (spec 018). */
+export type ValueBasis = 'netto' | 'brutto';
+
+/**
+ * How the amounts of a sum count for a mandate (spec 018 FR-001): for an optierendes mandate all
+ * sums are without VAT except the household contents, which are always with VAT. For any other
+ * mandate nothing is marked, because everything counts with VAT as before.
+ *
+ * @param vatDeductible the value of „optierend“ of the mandate
+ * @param field the field name of the sum
+ * @returns `netto` or `brutto` for an optierendes mandate, otherwise `undefined`
+ */
+export function valueBasis(
+  vatDeductible: boolean | null | undefined,
+  field: string,
+): ValueBasis | undefined {
+  if (vatDeductible !== true) {
+    return undefined;
+  }
+  return field === 'householdContents' ? 'brutto' : 'netto';
+}
+
 /** Sums that are single values: one amount typed by hand, no positions (FR-005). */
 export const SINGLE_VALUE_FIELDS: readonly SumField[] = [
   'precautionaryCover',

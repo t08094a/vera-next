@@ -114,7 +114,7 @@ kann also nie fällig sein (FR-004), auch wenn der Archivierungslauf ausfällt.
 | pflichtig (bis X+10) | nicht pflichtig (Löschung ab X+4) |
 |----------------------|-----------------------------------|
 | `policyholder.name`, `address.*`, `insuredSums.*`, `mandateNumber`, `bankAccount.*` | `policyholder.contact.*` (Telefon, Mobil, E-Mail) |
-| Auslegung: `directDebit`, `validFrom`, `termination.*`, `status` | `publicNote`, `internalNote`, `memberSince`, `vatDeductible` („optierend“), `documentsHandedOverOn` |
+| Auslegung: `directDebit`, `validFrom`, `termination.*`, `status`; seit 018 FR-008 `vatDeductible` („optierend“, Wertansatz der Summen) | `publicNote`, `internalNote`, `memberSince`, `documentsHandedOverOn` |
 
 **Rationale**: Die Spec nennt `directDebit`, `validFrom` und `termination` nicht ausdrücklich.
 Sie bestimmen Beitrag und Einzug, gehören also zu Buchungsbelegen und Beitragsberechnung, und

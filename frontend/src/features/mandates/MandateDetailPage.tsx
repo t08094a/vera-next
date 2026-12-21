@@ -19,6 +19,8 @@ import {
   deadStockSubtotal,
   isPositionSum,
   sumLabel,
+  valueBasis,
+  type ValueBasis,
 } from './sumGroups';
 import { statusText } from './mandateStatus';
 import { clearanceWorkHint } from './harvest';
@@ -174,6 +176,14 @@ export function MandateDetailPage(): React.JSX.Element {
   }
 
   const archived = mandate.status === 'ARCHIVED';
+  /**
+   * How the amounts of a sum count, shown for an optierendes mandate only (spec 018 FR-005).
+   *
+   * @param field the field name of the sum
+   * @returns `netto`, `brutto` or `undefined`
+   */
+  const basisOf = (field: string): ValueBasis | undefined =>
+    valueBasis(content.vatDeductible, field);
   const limitHints = {
     ...sumLimitHints(mandate.content.insuredSums, limits?.clearanceMaxPercent),
     harvestValue: clearanceWorkHint(mandate, limits),
@@ -314,8 +324,8 @@ export function MandateDetailPage(): React.JSX.Element {
       )}
       {reduced && (
         <p>
-          Kontaktdaten, Bemerkungen, ‚Mitglied seit‘, ‚optierend‘ und die Aushändigung der
-          Unterlagen wurden nach Ablauf der Aufbewahrungsfrist gelöscht.
+          Kontaktdaten, Bemerkungen, ‚Mitglied seit‘ und die Aushändigung der Unterlagen wurden nach
+          Ablauf der Aufbewahrungsfrist gelöscht.
         </p>
       )}
       <Group title="Versicherungsnehmer">
@@ -378,13 +388,16 @@ export function MandateDetailPage(): React.JSX.Element {
           </>
         )}
       </Group>
-      {!reduced && (
-        <Group title="Bemerkungen und Steuer">
-          <Entry label="Bemerkung (öffentlich)">{optional(content.publicNote)}</Entry>
-          <Entry label="Bemerkung (intern)">{optional(content.internalNote)}</Entry>
-          <Entry label="Optierend">{vat}</Entry>
-        </Group>
-      )}
+      {/* „Optierend“ stays after the retention period: it says how the sums count (018 FR-009). */}
+      <Group title={reduced ? 'Steuer' : 'Bemerkungen und Steuer'}>
+        {!reduced && (
+          <>
+            <Entry label="Bemerkung (öffentlich)">{optional(content.publicNote)}</Entry>
+            <Entry label="Bemerkung (intern)">{optional(content.internalNote)}</Entry>
+          </>
+        )}
+        <Entry label="Optierend">{vat}</Entry>
+      </Group>
       <Group title="Versicherungssummen in Euro">
         {SUM_FIELDS.map((field) => (
           <Fragment key={field}>
@@ -396,6 +409,9 @@ export function MandateDetailPage(): React.JSX.Element {
             <Entry label={sumLabel(field)}>
               {formatAmount(content.insuredSums[field])}
               {isPositionSum(field) && <span className="hint"> (aus Positionen)</span>}
+              {basisOf(field) !== undefined && (
+                <span className="hint value-basis"> {basisOf(field)}</span>
+              )}
               {limitHints[field] !== undefined && (
                 <span className="hint limit-hint" role="note">
                   {' '}

@@ -61,7 +61,8 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(content.memberSince()).isNull();
     assertThat(content.publicNote()).isNull();
     assertThat(content.internalNote()).isNull();
-    assertThat(content.vatDeductible()).isNull();
+    // „optierend“ says whether the sums are netto or brutto and stays with them (018 FR-009).
+    assertThat(content.vatDeductible()).isTrue();
     assertThat(content.policyholder().name()).isEqualTo(RetentionTestMandates.NAME);
     assertThat(content.bankAccount().iban()).isEqualTo(RetentionTestMandates.IBAN);
     assertThat(content.address().city()).isEqualTo("München");

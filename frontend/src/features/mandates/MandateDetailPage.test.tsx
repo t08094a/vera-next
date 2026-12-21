@@ -128,6 +128,100 @@ describe('MandateDetailPage', () => {
     expect(within(sums).getAllByText('(aus Positionen)')).toHaveLength(6);
   });
 
+  describe('Wertansatz netto/brutto (018)', () => {
+    /**
+     * The shown value of a sum.
+     *
+     * @param sums the region of the sums
+     * @param label the label of the sum
+     * @returns the value
+     */
+    function valueOf(sums: HTMLElement, label: string): HTMLElement {
+      const term = within(sums).getByText(label, { selector: 'dt' });
+      const value = term.parentElement?.querySelector('dd');
+      if (!(value instanceof HTMLElement)) {
+        throw new Error(`no value for ${label}`);
+      }
+      return value;
+    }
+
+    /**
+     * The mandate with another value of „optierend“.
+     *
+     * @param vatDeductible the value
+     * @param extra other fields to change
+     * @returns the answer
+     */
+    function withVat(
+      vatDeductible: boolean | null,
+      extra: Record<string, unknown> = {},
+    ): StubAnswer {
+      const content = (mandate().body as { content: Record<string, unknown> }).content;
+      return mandate({ ...extra, content: { ...content, vatDeductible } });
+    }
+
+    it('zeigt bei optierend „netto“ an 1 bis 3 und 5 bis 7, „brutto“ an 4; Beschriftungen bleiben', async () => {
+      stubServer({ [`GET /api/mandates/${ID}`]: withVat(true) });
+      renderView();
+      const sums = await screen.findByRole('region', { name: 'Versicherungssummen in Euro' });
+
+      for (const label of [
+        '1. Erntewerte',
+        '2a) Totes Inventar',
+        '3. Lebendes Inventar',
+        '5. Vorsorgeversicherung (Einzelwert)',
+        '7. Aufräumungs- und Rettungskosten (Einzelwert)',
+      ]) {
+        expect(valueOf(sums, label)).toContainElement(
+          within(valueOf(sums, label)).getByText('netto'),
+        );
+      }
+      expect(within(valueOf(sums, '4. Häusliches Inventar')).getByText('brutto')).toBeVisible();
+    });
+
+    it('zeigt bei nicht optierenden Mandaten keinen Zusatz', async () => {
+      for (const vat of [false, null]) {
+        stubServer({ [`GET /api/mandates/${ID}`]: withVat(vat) });
+        const { unmount } = render(
+          <RouterProvider
+            router={createMemoryRouter([{ path: '/mandate/:id', element: <MandateDetailPage /> }], {
+              initialEntries: [`/mandate/${ID}`],
+            })}
+          />,
+        );
+        const sums = await screen.findByRole('region', { name: 'Versicherungssummen in Euro' });
+        expect(within(sums).queryByText(/^(netto|brutto)$/)).toBeNull();
+        unmount();
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('kennzeichnet auch archivierte optierende Mandate', async () => {
+      stubServer({ [`GET /api/mandates/${ID}`]: withVat(true, { status: 'ARCHIVED' }) });
+      renderView();
+      const sums = await screen.findByRole('region', { name: 'Versicherungssummen in Euro' });
+      expect(within(valueOf(sums, '4. Häusliches Inventar')).getByText('brutto')).toBeVisible();
+    });
+
+    it('zeigt „Optierend“ und die Kennzeichnung auch nach Ablauf der Frist (FR-009)', async () => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: withVat(true, {
+          status: 'ARCHIVED',
+          retentionReduced: true,
+        }),
+      });
+      renderView();
+      const sums = await screen.findByRole('region', { name: 'Versicherungssummen in Euro' });
+
+      expect(within(valueOf(sums, '1. Erntewerte')).getByText('netto')).toBeVisible();
+      expect(within(valueOf(sums, '4. Häusliches Inventar')).getByText('brutto')).toBeVisible();
+      const tax = screen.getByRole('region', { name: 'Steuer' });
+      expect(within(tax).getByText('Optierend')).toBeVisible();
+      expect(within(tax).getByText('Ja')).toBeVisible();
+      expect(within(tax).queryByText(/Bemerkung/)).toBeNull();
+    });
+  });
+
   it('weist auf eine gespeicherte IBAN hin, die die Länderregeln verletzt (007 R8)', async () => {
     const stored = mandate();
     const body = stored.body as { content: { bankAccount: { iban: string } } };
@@ -251,7 +345,7 @@ describe('MandateDetailPage', () => {
 
     expect(
       await screen.findByText(
-        /Kontaktdaten, Bemerkungen, ‚Mitglied seit‘, ‚optierend‘ und die Aushändigung der Unterlagen wurden nach Ablauf der Aufbewahrungsfrist gelöscht\./,
+        /Kontaktdaten, Bemerkungen, ‚Mitglied seit‘ und die Aushändigung der Unterlagen wurden nach Ablauf der Aufbewahrungsfrist gelöscht\./,
       ),
     ).toBeVisible();
     expect(
@@ -268,7 +362,6 @@ describe('MandateDetailPage', () => {
       'Unterlagen ausgehändigt am',
       'Bemerkung (öffentlich)',
       'Bemerkung (intern)',
-      'Optierend',
     ]) {
       expect(screen.queryByText(label)).toBeNull();
     }

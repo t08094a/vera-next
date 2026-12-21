@@ -27,7 +27,9 @@ test('1–3: Erklärung, Hinweis auf Netto-Summen, Anlage ohne Umrechnung', asyn
   await field(page, 'Gültig ab').fill('2026-01-01');
   await field(page, 'Optierend').selectOption('Ja');
   await expect(
-    page.getByText('Optierend: Die Einzelwerte 5 bis 7 ohne Umsatzsteuer (netto) eintragen.'),
+    page.getByText(
+      /^Optierend: Alle Beträge außer Häuslichem Inventar netto \(ohne Umsatzsteuer\)/,
+    ),
   ).toBeVisible();
   await expect(page.getByRole('region', { name: /Vorschau/ })).toHaveCount(0);
   // the sums 1 to 4 are only shown with 0,00 € (017 FR-005)

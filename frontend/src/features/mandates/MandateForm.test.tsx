@@ -126,14 +126,21 @@ describe('MandateCreatePage', () => {
     ).toBeVisible();
   });
 
-  it('nennt im Optierend-Hinweis nur die Einzelwerte 5 bis 7', async () => {
+  it('weist bei „Ja“ für alle Bereiche außer 4 auf Nettowerte hin, sonst nicht (018 FR-004)', async () => {
     stubServer({});
     renderPage();
-    await userEvent.selectOptions(field('Optierend'), 'Ja');
+    const NOTICE =
+      'Optierend: Alle Beträge außer Häuslichem Inventar netto (ohne Umsatzsteuer) eingeben, auch die Positionen auf der Mandatsseite. Häusliches Inventar immer brutto.';
+    expect(screen.queryByText(NOTICE)).toBeNull();
 
-    expect(
-      screen.getByText('Optierend: Die Einzelwerte 5 bis 7 ohne Umsatzsteuer (netto) eintragen.'),
-    ).toBeVisible();
+    await userEvent.selectOptions(field('Optierend'), 'Ja');
+    expect(screen.getByText(NOTICE)).toBeVisible();
+    expect(screen.queryByText(/Die Einzelwerte 5 bis 7 ohne Umsatzsteuer/)).toBeNull();
+
+    await userEvent.selectOptions(field('Optierend'), 'Nein');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    await userEvent.selectOptions(field('Optierend'), 'keine Angabe');
+    expect(screen.queryByText(NOTICE)).toBeNull();
   });
 
   it('fordert keine Speicherung zur Vervollständigung an', () => {

@@ -214,7 +214,8 @@ class MandateRetentionService implements MandateRetention {
         null,
         null,
         null,
-        null,
+        // „optierend“ says whether the sums are netto or brutto and stays with them (018 FR-009).
+        content.vatDeductible(),
         content.insuredSums(),
         content.positions().stream().map(MandateRetentionService::withoutNotMandatory).toList(),
         content.groups().stream()

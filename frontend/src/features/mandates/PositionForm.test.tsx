@@ -113,4 +113,65 @@ describe('PositionForm', () => {
     expect(document.querySelector('script')).toBeNull();
     expect(room).toHaveValue(MISC.id);
   });
+
+  describe('Hinweis netto/brutto (018)', () => {
+    /** The text for amounts without VAT. */
+    const NET = 'Optierendes Mandat: Betrag netto (ohne Umsatzsteuer) eingeben.';
+    /** The text for household contents. */
+    const GROSS =
+      'Häusliches Inventar: Betrag immer brutto (mit Umsatzsteuer) eingeben, auch bei optierenden Mandaten.';
+
+    /**
+     * The mandate with a value of „optierend“.
+     *
+     * @param vatDeductible the value
+     * @returns the mandate
+     */
+    function withVat(vatDeductible: boolean | null): Mandate {
+      return { ...MANDATE, content: { ...MANDATE.content, vatDeductible } };
+    }
+
+    it('zeigt bei optierend vor dem Betrag „netto“, bei 4 sofort „brutto“', async () => {
+      render(<PositionForm mandate={withVat(true)} onDone={vi.fn()} onCancel={vi.fn()} />);
+
+      const net = screen.getByText(NET);
+      const amount = screen.getByLabelText(/^Betrag je Stück in Euro/);
+      expect(amount.getAttribute('aria-describedby')).toContain(net.id);
+      expect(net.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+      await userEvent.selectOptions(
+        screen.getByLabelText(/Versicherungssumme/),
+        'householdContents',
+      );
+
+      expect(screen.queryByText(NET)).toBeNull();
+      const gross = screen.getByText(GROSS);
+      expect(
+        screen.getByLabelText(/^Betrag je Stück in Euro/).getAttribute('aria-describedby'),
+      ).toContain(gross.id);
+    });
+
+    it('verweist bei Erntewerten am Preis auf den Hinweis', async () => {
+      render(<PositionForm mandate={withVat(true)} onDone={vi.fn()} onCancel={vi.fn()} />);
+
+      await userEvent.selectOptions(screen.getByLabelText(/Versicherungssumme/), 'harvestValue');
+      await userEvent.selectOptions(screen.getByLabelText(/^Fruchtart/), 'GRAIN');
+
+      const net = screen.getByText(NET);
+      expect(
+        screen.getByLabelText(/^Preis ohne Umsatzsteuer/).getAttribute('aria-describedby'),
+      ).toContain(net.id);
+    });
+
+    it('zeigt bei nicht optierenden Mandaten keinen Hinweis', () => {
+      for (const vat of [false, null]) {
+        const { unmount } = render(
+          <PositionForm mandate={withVat(vat)} onDone={vi.fn()} onCancel={vi.fn()} />,
+        );
+        expect(screen.queryByText(NET)).toBeNull();
+        expect(screen.queryByText(GROSS)).toBeNull();
+        unmount();
+      }
+    });
+  });
 });
