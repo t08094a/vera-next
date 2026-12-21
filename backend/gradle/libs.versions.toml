@@ -2,7 +2,7 @@
 # regenerate gradle/verification-metadata.xml afterwards.
 
 [versions]
-spring-boot = "4.2.0"
+spring-boot = "4.2.1"
 spring-modulith = "2.2.0"
 mongodb-spring-session = "4.0.0"
 tink = "1.24.0"
