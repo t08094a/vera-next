@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @param internalNote internal remark
  * @param vatDeductible whether VAT is deductible; {@code null} means no statement
  * @param insuredSums the nine insured sums
+ * @param commercialOperation whether the insured farm is commercial (019 FR-003); missing means no
  */
 public record MandateInput(
     @Nullable PolicyholderInput policyholder,
@@ -33,7 +34,51 @@ public record MandateInput(
     @Nullable String publicNote,
     @Nullable String internalNote,
     @Nullable Boolean vatDeductible,
-    @Nullable InsuredSumsInput insuredSums) {
+    @Nullable InsuredSumsInput insuredSums,
+    @Nullable Boolean commercialOperation) {
+
+  /**
+   * A mandate without the statement whether the farm is commercial, as before 019.
+   *
+   * @param policyholder the insured person
+   * @param address the address
+   * @param directDebit whether a direct debit mandate exists
+   * @param bankAccount the bank account
+   * @param validFrom start of the insurance, ISO date
+   * @param memberSince membership date, ISO date
+   * @param documentsHandedOverOn handover of policy and statutes, ISO date
+   * @param publicNote public remark
+   * @param internalNote internal remark
+   * @param vatDeductible whether VAT is deductible
+   * @param insuredSums the nine insured sums
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of the mandate form
+  public MandateInput(
+      @Nullable PolicyholderInput policyholder,
+      @Nullable AddressInput address,
+      @Nullable Boolean directDebit,
+      @Nullable BankAccountInput bankAccount,
+      @Nullable String validFrom,
+      @Nullable String memberSince,
+      @Nullable String documentsHandedOverOn,
+      @Nullable String publicNote,
+      @Nullable String internalNote,
+      @Nullable Boolean vatDeductible,
+      @Nullable InsuredSumsInput insuredSums) {
+    this(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        documentsHandedOverOn,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        insuredSums,
+        null);
+  }
 
   /**
    * Hides all values.

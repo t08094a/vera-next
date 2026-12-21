@@ -1130,6 +1130,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/single-item-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Heute gültige Regeln für Einzelstücke über der Wertgrenze (019 FR-014)
+         * @description Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Ohne Einstellung gilt die Voreinstellung 50000 / 50 / 10 / 50000.
+         */
+        get: operations["getSingleItemRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reference-values": {
         parameters: {
             query?: never;
@@ -1297,6 +1317,34 @@ export interface paths {
          *     Untergrenze nicht kleiner als Obergrenze: OUT_OF_RANGE an harvestClearanceMinPercent; 014 FR-012).
          */
         put: operations["changeSumLimits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/single-item-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle Zeiträume der Regeln für Einzelstücke mit Version und letzter Änderung (019 FR-014) */
+        get: operations["getAdminSingleItemRules"];
+        /**
+         * Regeln für Einzelstücke ändern (erneute Anmeldung ≤ 5 min; 019 FR-014, FR-015)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld SINGLE_ITEM_RULES,
+         *     alter und neuer Stand) und Sicherheitsereignis ORGANISATION_CHANGED. Laufende Pläne behalten
+         *     die Fassung zum Datum ihrer ersten Abschreibung (019 FR-011). Fehlercodes an
+         *     periods[i].<feld>: REQUIRED, INVALID_FORMAT, INVALID_DATE, OUT_OF_RANGE (valueLimit und floor
+         *     1 bis 999999999, outsideSharePercent 1 bis 99, depreciationPercent 0.1 bis 100),
+         *     FLOOR_ABOVE_LIMIT (an floor), FIRST_FROM (erster Zeitraum nicht ab 1900-01-01, an validFrom),
+         *     GAP bzw. OVERLAP (an validFrom), OPEN_END (letzter Zeitraum mit Ende oder früherer ohne Ende,
+         *     an validUntil); periods mit TOO_MANY (über 50).
+         */
+        put: operations["changeSingleItemRules"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1672,6 +1720,48 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @description Eine Fassung der Regeln für Einzelstücke (019 data-model SingleItemRulesPeriod) */
+        SingleItemRules: {
+            valueLimit: components["schemas"]["TotalAmount"];
+            outsideSharePercent: components["schemas"]["HarvestPercent"];
+            depreciationPercent: components["schemas"]["HarvestPercent"];
+            floor: components["schemas"]["TotalAmount"];
+        };
+        SingleItemRulesPeriod: {
+            /** Format: date */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description fehlt beim letzten
+             */
+            validUntil?: string;
+            valueLimit: components["schemas"]["TotalAmount"];
+            outsideSharePercent: components["schemas"]["HarvestPercent"];
+            depreciationPercent: components["schemas"]["HarvestPercent"];
+            floor: components["schemas"]["TotalAmount"];
+        };
+        AdminSingleItemRules: {
+            /** @description lückenlos ab 1900-01-01, aufsteigend, der letzte offen */
+            periods: components["schemas"]["SingleItemRulesPeriod"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        SingleItemRulesPeriodInput: {
+            validFrom?: string | null;
+            validUntil?: string | null;
+            valueLimit?: string | null;
+            outsideSharePercent?: string | null;
+            depreciationPercent?: string | null;
+            floor?: string | null;
+        };
+        SingleItemRulesChange: {
+            periods: components["schemas"]["SingleItemRulesPeriodInput"][];
+            /** Format: int64 */
+            version: number;
+        };
         ReferenceYield: {
             /** @enum {string} */
             culture: "GRAIN" | "POTATOES" | "SUGAR_BEET" | "SILAGE_MAIZE" | "FORAGE";
@@ -1976,7 +2066,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -2155,6 +2245,8 @@ export interface components {
             publicNote?: components["schemas"]["Note"];
             internalNote?: components["schemas"]["Note"];
             vatDeductible?: boolean | null;
+            /** @description Versicherungsbetrieb ist gewerblich (019 FR-003); fehlt oder null = Nein */
+            commercialOperation?: boolean | null;
             /**
              * @description harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock und
              *     householdContents ergeben sich immer aus Betrag × Anzahl der Positionen ihrer Summe, ohne
@@ -2206,6 +2298,37 @@ export interface components {
             positionGroups?: components["schemas"]["PositionGroup"][];
             /** @description Gebäude unter 4. Häusliches Inventar in ihrer Reihenfolge (016 FR-006a); das erste ist das erste Gebäude. Immer mindestens eines. */
             buildings?: components["schemas"]["Building"][];
+            /** @description Abschreibungspläne der Einzelstücke und Werte zum heutigen Tag (019 FR-010, FR-013); fehlt ohne Plan. Berechnet, nie gespeichert; ändert weder Summen noch Gesamtsummen. */
+            depreciation?: components["schemas"]["Depreciation"];
+        };
+        Depreciation: {
+            /** @description Summe 2c und Vorsorge zum heutigen Tag (Europe/Berlin) */
+            today: {
+                /** Format: date */
+                date: string;
+                deadStockSingleItems: components["schemas"]["TotalAmount"];
+                precautionaryCover: components["schemas"]["TotalAmount"];
+            };
+            plans: components["schemas"]["DepreciationPlan"][];
+        };
+        DepreciationPlan: {
+            positionId: components["schemas"]["RandomId"];
+            /** Format: date */
+            firstDepreciationOn: string;
+            rules: components["schemas"]["SingleItemRules"];
+            rows: components["schemas"]["DepreciationRow"][];
+        };
+        DepreciationRow: {
+            /**
+             * Format: date
+             * @description Stichtag 1. Januar
+             */
+            from: string;
+            amount: components["schemas"]["TotalAmount"];
+            /** @description auf die Untergrenze gekappt */
+            capped: boolean;
+            insuredSum: components["schemas"]["TotalAmount"];
+            precautionaryTotal: components["schemas"]["TotalAmount"];
         };
         /**
          * @description Art einer Gruppe (015 FR-002): Räume nur unter householdContents, Ställe nur unter deadStock, GENERAL unter jeder Summe mit Positionen. HOUSEHOLD_MISC („Sonstiges häusliches Inventar“) und HOUSEHOLD_NON_OWNER („Nicht Hauseigent. o. häusliches Inventar“) sind die Standardgruppen jedes Gebäudes (016 FR-001); nur der Server legt sie an
@@ -2281,6 +2404,7 @@ export interface components {
             machine?: components["schemas"]["MachineInput"] | null;
             measure?: components["schemas"]["MeasureInput"] | null;
             harvest?: components["schemas"]["HarvestInput"] | null;
+            singleItem?: components["schemas"]["SingleItemInput"] | null;
             /** @description Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM. Unter householdContents ohne Angabe: Sonstiges häusliches Inventar des ersten Gebäudes (016 FR-004) */
             groupId?: string | null;
         };
@@ -2319,6 +2443,59 @@ export interface components {
             price?: string | null;
             /** @description Nur bei berechneten Erntewerten optierender Mandate: Wert vor der Aufrundung auf volle 50 € (014 FR-011) */
             unroundedAmount?: components["schemas"]["TotalAmount"] | null;
+        };
+        /**
+         * @description Einzelstück über der Wertgrenze (019 FR-001 bis FR-007): genau bei deadStock,
+         *     deadStockCommercial und deadStockSingleItems mit Betrag je Stück über der heute gültigen
+         *     Wertgrenze Pflicht, sonst 422 NOT_ALLOWED an singleItem (fehlt es dort: REQUIRED).
+         *     firstDepreciationOn Pflicht genau unter deadStockSingleItems (REQUIRED), ein 1. Januar
+         *     (sonst NOT_JANUARY_FIRST) von 1900 bis laufendes Jahr + 1 (sonst DATE_RANGE), unter
+         *     deadStock/deadStockCommercial NOT_ALLOWED. Unter deadStockSingleItems ist quantity 1
+         *     (SINGLE_ITEM_QUANTITY an quantity). model, yearOfManufacture, registrationPlate und
+         *     serialNumber nur bei kind GENERAL (sonst NOT_ALLOWED; Kfz und Maschine nutzen vehicle bzw.
+         *     machine); Formate wie VehicleInput/MachineInput (FORMAT, RANGE, LENGTH,
+         *     INVALID_CHARACTERS). acquiredOn ab 1900, nicht in der Zukunft (FORMAT, DATE_RANGE); price
+         *     wie Amount, größer 0 (FORMAT, RANGE). Die Wertgrenze kommt aus den Einstellungen
+         *     (getSingleItemRules), nicht aus dem Code.
+         */
+        SingleItemInput: {
+            /** @description Mehr als der Anteil aus den Regeln außerhalb des Versicherungsbetriebs eingesetzt; Pflicht */
+            mostlyUsedOutside?: boolean | null;
+            /** @description Gehört zu einer fremdarbeitenden Bruchteilsgemeinschaft; Pflicht */
+            contractingCommunity?: boolean | null;
+            /**
+             * Format: date
+             * @description Erste Abschreibung zum
+             */
+            firstDepreciationOn?: string | null;
+            /**
+             * Format: date
+             * @description Anschaffungsdatum, nicht in der Zukunft
+             */
+            acquiredOn?: string | null;
+            /** @description Preis wie Amount, größer 0; bei optierenden Mandaten ohne Umsatzsteuer (018) */
+            price?: string | null;
+            /** @description Bauart/Typ */
+            model?: string | null;
+            /** @description Baujahr, ganze Zahl von 1900 bis zum laufenden Jahr */
+            yearOfManufacture?: string | null;
+            /** @description Polizeiliches Kennzeichen wie VehicleInput */
+            registrationPlate?: string | null;
+            /** @description Maschinen- bzw. Fahrgestellnummer wie MachineInput */
+            serialNumber?: string | null;
+        };
+        SingleItem: {
+            mostlyUsedOutside: boolean;
+            contractingCommunity: boolean;
+            /** Format: date */
+            firstDepreciationOn?: string | null;
+            /** Format: date */
+            acquiredOn?: string | null;
+            price?: components["schemas"]["TotalAmount"] | null;
+            model?: string | null;
+            yearOfManufacture?: string | null;
+            registrationPlate?: string | null;
+            serialNumber?: string | null;
         };
         /** @description Fahrzeugangaben, nur bei kind VEHICLE; Kennzeichen oder FIN ist Pflicht */
         VehicleInput: {
@@ -2369,6 +2546,7 @@ export interface components {
             machine?: components["schemas"]["MachineInput"] | null;
             measure?: components["schemas"]["MeasureInput"] | null;
             harvest?: components["schemas"]["Harvest"] | null;
+            singleItem?: components["schemas"]["SingleItem"] | null;
             /** @description Gruppe der Position; unter householdContents immer gesetzt (016 FR-004) */
             groupId?: string | null;
         };
@@ -5092,6 +5270,28 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getSingleItemRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fassung, deren Zeitraum heute (Europe/Berlin) enthält */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleItemRules"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getReferenceValues: {
         parameters: {
             query?: never;
@@ -5445,6 +5645,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminSumLimits"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminSingleItemRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und ohne lastChangedAt, solange die Voreinstellung ab 01.01.1900 gilt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSingleItemRules"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeSingleItemRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SingleItemRulesChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSingleItemRules"];
                 };
             };
             400: components["responses"]["BadRequest"];

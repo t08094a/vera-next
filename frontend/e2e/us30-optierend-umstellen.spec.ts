@@ -8,9 +8,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { addWholeSumPositions, createFarmMandate, field } from './support/mandates';
 import { loggedInAs } from './support/session';
 
-/** Gross amounts of the farm positions; the sums 1 to 4 follow them (017 FR-001). */
+/**
+ * Gross amounts of the farm positions; the sums 1 to 4 follow them (017 FR-001). Totes Inventar
+ * as 4 × 29.750 € = 119.000 €, below the value limit of single items (019).
+ */
 const FARM_POSITIONS = {
-  deadStock: '119000.00',
+  deadStock: { amount: '29750.00', quantity: '4' },
   deadStockSingleItems: '2380.00',
   livestock: '23800.00',
   householdContents: '50000.00',
@@ -86,8 +89,8 @@ test('US3: Druckbild zeigt nur das Blatt, ohne Bankverbindung und Bemerkungen, e
   await expect(page.locator('#root')).toBeHidden();
   await expect(sheet).toContainText('Vorschau – noch nicht gespeichert');
   await expect(sheet).toContainText('Hof Druck');
-  // 119.000 / 1,07 = 111.214,95, rounded up per piece to full 50 €
-  await expect(sheet).toContainText('111.250,00 €');
+  // 29.750 / 1,07 = 27.803,74 per piece, rounded up to full 50 € = 27.850; × 4 = 111.400
+  await expect(sheet).toContainText('111.400,00 €');
   await expect(sheet).toContainText('§ 24 Abs. 4 UStG');
   await expect(sheet).not.toContainText('DE89');
   await expect(sheet).not.toContainText('Hofweg');

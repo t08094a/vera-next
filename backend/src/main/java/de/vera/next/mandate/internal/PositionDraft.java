@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
  *     crops the amount is the value without rounding to 50 €
  * @param groupId the ID of the group the position is assigned to, optional (015 FR-003); checked
  *     against the groups of the mandate when applied
+ * @param singleItem the details of a single item above the value limit, optional (019)
  */
 public record PositionDraft(
     PositionKind kind,
@@ -39,7 +40,8 @@ public record PositionDraft(
     @Nullable MachineDetails machine,
     @Nullable Measure measure,
     @Nullable HarvestDetails harvest,
-    @Nullable String groupId) {
+    @Nullable String groupId,
+    @Nullable SingleItemDetails singleItem) {
 
   /**
    * Builds the stored position.
@@ -67,7 +69,8 @@ public record PositionDraft(
         measure,
         harvest,
         createdAt,
-        groupId);
+        groupId,
+        singleItem);
   }
 
   /**

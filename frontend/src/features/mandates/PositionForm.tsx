@@ -8,7 +8,10 @@
  * new positions are harvest values: the crop type decides the inputs, and the browser shows the
  * amount the server will calculate (014 FR-001 to FR-011, contracts/ui.md). The server checks
  * everything again and answers with the mandate. If the chosen sum has groups (rooms, stables,
- * free groups of spec 015), the position may be put into one; changing the sum clears it.
+ * free groups of spec 015), the position may be put into one; changing the sum clears it. In the
+ * dead stock a position above the value limit of the settings is a single item: the form asks for
+ * its conditions and details, in 2c also for the first depreciation (019 FR-001 to FR-007,
+ * FR-018).
  */
 import { useEffect, useId, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
@@ -34,6 +37,14 @@ import {
 } from './positionGroups';
 import { priceHint, yieldHint } from './reference';
 import { getReferenceValues, type ReferenceValues } from './referenceApi';
+import {
+  belongsToSingleItems,
+  defaultFirstDepreciation,
+  germanPercent,
+  isSingleItem,
+  SINGLE_ITEMS,
+} from './singleItem';
+import type { SingleItemRules } from './singleItemRulesApi';
 import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
 import {
   DEAD_STOCK_FIELDS,
@@ -60,6 +71,7 @@ import {
   type MachineInput,
   type MeasureInput,
   type PositionKind,
+  type SingleItemInput,
   type VehicleInput,
 } from './positionsApi';
 
@@ -77,6 +89,11 @@ export interface PositionFormProps {
   readonly onDone: (mandate: Mandate) => void;
   /** Called on cancel; nothing has been changed. */
   readonly onCancel: () => void;
+  /**
+   * The rules for single items valid today (019); without them the form asks for no single item
+   * details and the server reports missing ones.
+   */
+  readonly singleItemRules?: SingleItemRules | undefined;
 }
 
 /** Values of the form as typed. */
@@ -111,6 +128,15 @@ interface Values {
   yieldUnit: string;
   harvestQuantity: string;
   price: string;
+  itemOutside: 'yes' | 'no';
+  itemCommunity: 'yes' | 'no';
+  itemFirst: string;
+  itemAcquired: string;
+  itemPrice: string;
+  itemModel: string;
+  itemYear: string;
+  itemPlate: string;
+  itemSerial: string;
 }
 
 /** The sum of the harvest values (014 FR-001). */
@@ -130,9 +156,11 @@ const AMOUNT_MESSAGES: Readonly<Record<string, string>> = {
  * The values of a stored position, or of a new one.
  *
  * @param position the position, if any
+ * @param validFrom „gültig ab“ of the mandate, for the default of the first depreciation
  * @returns the values
  */
-function initialValues(position: Position | undefined): Values {
+function initialValues(position: Position | undefined, validFrom: string): Values {
+  const item = position?.singleItem;
   const vehicle = position?.vehicle;
   const machine = position?.machine;
   const measure = position?.measure;
@@ -170,6 +198,15 @@ function initialValues(position: Position | undefined): Values {
     yieldUnit: position?.harvest?.yieldUnit ?? '',
     harvestQuantity: germanNumber(position?.harvest?.quantity),
     price: storedPrice(position),
+    itemOutside: item?.mostlyUsedOutside === true ? 'yes' : 'no',
+    itemCommunity: item?.contractingCommunity === true ? 'yes' : 'no',
+    itemFirst: item?.firstDepreciationOn ?? defaultFirstDepreciation(validFrom),
+    itemAcquired: item?.acquiredOn ?? '',
+    itemPrice: item?.price === null || item?.price === undefined ? '' : formatAmount(item.price),
+    itemModel: item?.model ?? '',
+    itemYear: item?.yearOfManufacture ?? '',
+    itemPlate: item?.registrationPlate ?? '',
+    itemSerial: item?.serialNumber ?? '',
   };
 }
 
@@ -325,9 +362,15 @@ function optionalText(text: string): string | null {
  * @param values the typed values
  * @param amount the amount in API format
  * @param harvest the checked harvest inputs
+ * @param singleItem the single item details, or null
  * @returns the input
  */
-function toInput(values: Values, amount: string, harvest: HarvestCheck): PositionInput {
+function toInput(
+  values: Values,
+  amount: string,
+  harvest: HarvestCheck,
+  singleItem: SingleItemInput | null,
+): PositionInput {
   const vehicle: VehicleInput | null =
     values.kind === 'VEHICLE'
       ? {
@@ -373,7 +416,51 @@ function toInput(values: Values, amount: string, harvest: HarvestCheck): Positio
     machine,
     measure,
     harvest: values.kind === 'HARVEST' ? harvestInput(values, harvest) : null,
+    singleItem,
   };
+}
+
+/**
+ * The single item details for the server (019 FR-002, FR-004, FR-007): the first depreciation only
+ * in 2c, model, year, plate and number only for kind „Allgemein“.
+ *
+ * @param values the typed values
+ * @param price the price in API format, or null
+ * @returns the input
+ */
+function singleItemInput(values: Values, price: string | null): SingleItemInput {
+  const general = values.kind === 'GENERAL';
+  return {
+    mostlyUsedOutside: values.itemOutside === 'yes',
+    contractingCommunity: values.itemCommunity === 'yes',
+    firstDepreciationOn: values.insuredSum === SINGLE_ITEMS ? optionalText(values.itemFirst) : null,
+    acquiredOn: optionalText(values.itemAcquired),
+    price,
+    model: general ? optionalText(values.itemModel) : null,
+    yearOfManufacture: general ? optionalText(values.itemYear) : null,
+    registrationPlate: general ? optionalText(values.itemPlate) : null,
+    serialNumber: general ? optionalText(values.itemSerial) : null,
+  };
+}
+
+/** Message when the server requires single item details the form did not ask for (019). */
+const MISSING_SINGLE_ITEM =
+  'Für diesen Betrag sind Angaben zum Einzelstück nötig. Die Regeln dafür konnten nicht geladen werden; bitte die Seite neu laden.';
+
+/** Messages of server errors at single item details that differ from the general ones. */
+const SINGLE_ITEM_MESSAGES: Readonly<Record<string, string>> = {
+  NOT_ALLOWED: 'Diese Angabe gehört nicht zu diesem Einzelstück.',
+  DATE_RANGE: 'Das Datum liegt außerhalb des erlaubten Bereichs.',
+};
+
+/**
+ * An amount of the rules in whole euro, for example `50.000 €`.
+ *
+ * @param amount the amount in API format
+ * @returns the text
+ */
+function wholeEuro(amount: string): string {
+  return `${formatAmount(amount).replace(/,00$/, '')} €`;
 }
 
 /**
@@ -422,10 +509,12 @@ const BASIS_NOTICES: Readonly<Record<ValueBasis, string>> = {
  * @returns the dialog
  */
 export function PositionForm(props: PositionFormProps): React.JSX.Element {
-  const { mandate, position, onDone, onCancel } = props;
+  const { mandate, position, onDone, onCancel, singleItemRules } = props;
   const titleId = useId();
   const basisId = useId();
-  const [values, setValues] = useState<Values>(() => initialValues(position));
+  const [values, setValues] = useState<Values>(() =>
+    initialValues(position, mandate.content.validFrom),
+  );
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
@@ -442,6 +531,32 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const factors = calculated ? harvest.factors : undefined;
   const unrounded = factors === undefined ? undefined : harvestValue(factors);
   const shownAmount = factors === undefined ? undefined : harvestAmount(factors, vatDeductible);
+  const typedAmount = parseAmount(values.amount);
+  // Stored details stay in the dead stock, also below the value limit, so that a change of the
+  // rules or of the amount does not delete them (019 FR-011).
+  const keepsItem =
+    !isHarvest &&
+    position?.singleItem !== null &&
+    position?.singleItem !== undefined &&
+    isDeadStock(values.insuredSum);
+  const singleItem =
+    keepsItem ||
+    (!isHarvest &&
+      isSingleItem(
+        singleItemRules,
+        values.insuredSum,
+        values.kind,
+        typedAmount.ok ? typedAmount.value : undefined,
+      ));
+  const inSingleItems = values.insuredSum === SINGLE_ITEMS;
+  const belongsTo2c =
+    singleItem &&
+    belongsToSingleItems(
+      values.insuredSum,
+      values.itemOutside === 'yes',
+      values.itemCommunity === 'yes',
+      mandate.content.commercialOperation === true,
+    );
 
   useEffect(() => {
     if (!isHarvest || references !== undefined) {
@@ -536,6 +651,19 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     if (removesDetails !== undefined && !confirmRemoval) {
       local.kind = `Bitte bestätigen, dass ${removesDetails} entfernt werden.`;
     }
+    const quantity = values.quantity.trim();
+    if (singleItem && inSingleItems && quantity !== '' && quantity !== '1') {
+      local.quantity = FIELD_MESSAGES.SINGLE_ITEM_QUANTITY ?? '';
+    }
+    let itemPrice: string | null = null;
+    if (singleItem && values.itemPrice.trim() !== '') {
+      const parsed = parseAmount(values.itemPrice);
+      if (parsed.ok) {
+        itemPrice = parsed.value;
+      } else {
+        local['singleItem.price'] = AMOUNT_MESSAGES[parsed.error] ?? '';
+      }
+    }
     setErrors(local);
     if (!amount.ok || Object.keys(local).length > 0) {
       return;
@@ -543,7 +671,12 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     setSending(true);
     setFailure(undefined);
     try {
-      const input = toInput(values, amount.value, harvest);
+      const input = toInput(
+        values,
+        amount.value,
+        harvest,
+        singleItem ? singleItemInput(values, itemPrice) : null,
+      );
       onDone(
         position === undefined
           ? await createPosition(mandate, input)
@@ -553,8 +686,14 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
       if (error instanceof ApiProblem && error.fieldErrors.length > 0) {
         const fromServer: Record<string, string> = {};
         for (const fieldError of error.fieldErrors) {
+          const special =
+            fieldError.field === 'singleItem' && fieldError.code === 'REQUIRED'
+              ? MISSING_SINGLE_ITEM
+              : fieldError.field.startsWith('singleItem')
+                ? SINGLE_ITEM_MESSAGES[fieldError.code]
+                : undefined;
           fromServer[fieldError.field] =
-            FIELD_MESSAGES[fieldError.code] ?? positionProblemText(error);
+            special ?? FIELD_MESSAGES[fieldError.code] ?? positionProblemText(error);
         }
         setErrors(fromServer);
       }
@@ -697,6 +836,98 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
           />
         )}
       </Field>
+    );
+  }
+
+  /**
+   * A yes/no choice as radio buttons in a fieldset.
+   *
+   * @param key the value
+   * @param legend the question
+   * @returns the fieldset
+   */
+  function yesNo(key: 'itemOutside' | 'itemCommunity', legend: string): React.JSX.Element {
+    return (
+      <fieldset className="yes-no">
+        <legend>{legend}</legend>
+        {(['no', 'yes'] as const).map((choice) => (
+          <label key={choice}>
+            <input
+              type="radio"
+              name={`${titleId}-${key}`}
+              checked={values[key] === choice}
+              onChange={() => {
+                set(key, choice);
+              }}
+            />
+            {choice === 'yes' ? 'Ja' : 'Nein'}
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
+
+  /**
+   * The details of a single item above the value limit (019 contracts/ui.md: Positionsformular).
+   *
+   * @param rules the rules of today, or undefined if they could not be loaded
+   * @returns the fieldset
+   */
+  function singleItemFields(rules: SingleItemRules | undefined): React.JSX.Element {
+    return (
+      <fieldset>
+        <legend>
+          {rules === undefined
+            ? 'Einzelstück über der Wertgrenze'
+            : `Einzelstück über ${wholeEuro(rules.valueLimit)}`}
+        </legend>
+        {yesNo(
+          'itemOutside',
+          rules === undefined
+            ? 'Überwiegend außerhalb des Versicherungsbetriebs eingesetzt'
+            : `Mehr als ${germanPercent(rules.outsideSharePercent)} % außerhalb des Versicherungsbetriebs eingesetzt`,
+        )}
+        {yesNo('itemCommunity', 'Gehört zu einer fremdarbeitenden Bruchteilsgemeinschaft')}
+        {belongsTo2c && (
+          <p className="notice">
+            Dieser Gegenstand gehört nach 2c (Totes Inventar Einzelstücke) und wird dort
+            abgeschrieben.
+          </p>
+        )}
+        {inSingleItems &&
+          textField('itemFirst', 'Erste Abschreibung zum', {
+            required: true,
+            type: 'date',
+            errorKey: 'singleItem.firstDepreciationOn',
+            hint: 'immer ein 1. Januar; im Jahr der Aufnahme wird nicht abgeschrieben',
+          })}
+        {textField('itemAcquired', 'Anschaffungsdatum', {
+          type: 'date',
+          errorKey: 'singleItem.acquiredOn',
+        })}
+        {textField('itemPrice', 'Preis in Euro', {
+          inputMode: 'decimal',
+          errorKey: 'singleItem.price',
+          hint: 'optional; Beispiel: 1.234,50',
+          describedBy: basisNote,
+        })}
+        {values.kind === 'GENERAL' && (
+          <>
+            {textField('itemModel', 'Bauart / Typ', { errorKey: 'singleItem.model' })}
+            {textField('itemYear', 'Baujahr', {
+              inputMode: 'numeric',
+              errorKey: 'singleItem.yearOfManufacture',
+              hint: 'vierstellig, z. B. 2015',
+            })}
+            {textField('itemPlate', 'Polizeiliches Kennzeichen', {
+              errorKey: 'singleItem.registrationPlate',
+            })}
+            {textField('itemSerial', 'Maschinen- bzw. Fahrgestellnummer', {
+              errorKey: 'singleItem.serialNumber',
+            })}
+          </>
+        )}
+      </fieldset>
     );
   }
 
@@ -906,7 +1137,16 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               describedBy: basisNote,
             })}
           {!isHarvest &&
-            textField('quantity', 'Anzahl', { inputMode: 'numeric', hint: 'leer = 1' })}
+            textField('quantity', 'Anzahl', {
+              inputMode: 'numeric',
+              hint: singleItem && inSingleItems ? 'Einzelstück: immer 1' : 'leer = 1',
+            })}
+          {errors.singleItem !== undefined && (
+            <p role="alert" className="field-error">
+              {errors.singleItem}
+            </p>
+          )}
+          {singleItem && singleItemFields(singleItemRules)}
           {textField('sortOrder', 'Sortierreihenfolge', {
             inputMode: 'numeric',
             hint: 'optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben',

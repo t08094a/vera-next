@@ -98,7 +98,10 @@ const NO_POSITIONS: readonly PositionAmount[] = [];
 
 /** Text fields of the form with label, API path and limits. */
 interface TextField {
-  readonly key: Exclude<keyof MandateFormValues, 'directDebit' | 'vatDeductible' | 'sums'>;
+  readonly key: Exclude<
+    keyof MandateFormValues,
+    'directDebit' | 'vatDeductible' | 'commercialOperation' | 'sums'
+  >;
   readonly path: string;
   readonly label: string;
   readonly required?: boolean;
@@ -679,6 +682,29 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
               <option value="">keine Angabe</option>
               <option value="true">Ja</option>
               <option value="false">Nein</option>
+            </select>
+          )}
+        </Field>
+        <Field
+          label="Versicherungsbetrieb ist gewerblich"
+          hint="Ja: Einzelstücke über der Wertgrenze in 2c werden jährlich abgeschrieben."
+        >
+          {(id, describedBy) => (
+            <select
+              id={id}
+              name="commercialOperation"
+              autoComplete="off"
+              aria-describedby={describedBy}
+              value={values.commercialOperation ? 'true' : 'false'}
+              onChange={(event) => {
+                setValues((current) => ({
+                  ...current,
+                  commercialOperation: event.target.value === 'true',
+                }));
+              }}
+            >
+              <option value="false">Nein</option>
+              <option value="true">Ja</option>
             </select>
           )}
         </Field>

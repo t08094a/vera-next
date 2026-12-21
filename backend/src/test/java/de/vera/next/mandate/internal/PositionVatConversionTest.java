@@ -104,4 +104,49 @@ class PositionVatConversionTest {
         .isEqualByComparingTo("17.20");
     assertThat(converted.get(1).amount().toPlainString()).isEqualTo("10000.00");
   }
+
+  /** Der Preis eines Einzelstücks wird wie der Betrag netto, auf volle Cent (019 FR-004). */
+  @Test
+  @DisplayName("Einzelstück: Preis netto auf Cent, Betrag auf 50 € aufgerundet (019)")
+  void singleItemPrice() {
+    SingleItemDetails item =
+        new SingleItemDetails(
+            false,
+            true,
+            java.time.LocalDate.of(2022, 1, 1),
+            null,
+            new BigDecimal("59500"),
+            null,
+            null,
+            null,
+            null);
+    Position position =
+        new Position(
+            "s",
+            PositionKind.GENERAL,
+            "deadStockSingleItems",
+            "Mähdrescher",
+            new BigDecimal("59500"),
+            1,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            java.time.Instant.EPOCH,
+            null,
+            item);
+
+    Position converted =
+        PositionVatConversion.convert(java.util.List.of(position), "19").getFirst();
+
+    assertThat(converted.amount()).isEqualByComparingTo("50000.00");
+    assertThat(converted.singleItem()).isNotNull();
+    assertThat(converted.singleItem().price()).isEqualByComparingTo("50000.00");
+    assertThat(converted.singleItem().firstDepreciationOn()).isEqualTo(item.firstDepreciationOn());
+  }
 }

@@ -1,10 +1,12 @@
 package de.vera.next.mandate.internal.web;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import de.vera.next.banking.Bank;
 import de.vera.next.banking.BankDirectory;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.MandateContent.Contact;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
+import de.vera.next.mandate.internal.MandateDepreciation;
 import de.vera.next.mandate.internal.MandateView;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
 import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
@@ -41,6 +43,8 @@ import org.jspecify.annotations.Nullable;
  * @param positions the positions in display order (spec 010 FR-006)
  * @param positionGroups the position groups in display order (spec 015 FR-005, 016 FR-010)
  * @param buildings the buildings under the household contents in their order (spec 016 FR-006a)
+ * @param depreciation the depreciation plans of the single items and the sums 2c and 5 on today
+ *     (019 FR-010, FR-013); null without plan, then left out of the answer
  */
 public record MandateResponse(
     String id,
@@ -58,16 +62,19 @@ public record MandateResponse(
     @Nullable BankResponse bank,
     List<PositionResponse> positions,
     List<PositionGroupResponse> positionGroups,
-    List<BuildingResponse> buildings) {
+    List<BuildingResponse> buildings,
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable DepreciationResponse depreciation) {
 
   /**
    * Builds the answer.
    *
    * @param view the decrypted mandate
    * @param banks the bank sort code directory in use
+   * @param depreciation the computation of the depreciation plans (019)
    * @return the answer
    */
-  static MandateResponse of(MandateView view, BankDirectory banks) {
+  static MandateResponse of(
+      MandateView view, BankDirectory banks, MandateDepreciation depreciation) {
     MandateContent content = view.stored().content();
     MandateContent.BankAccount account = content.bankAccount();
     return new MandateResponse(
@@ -88,7 +95,8 @@ public record MandateResponse(
             : banks.findForIban(account.iban()).map(BankResponse::of).orElse(null),
         PositionResponse.of(content.positions(), Boolean.TRUE.equals(content.vatDeductible())),
         PositionGroupResponse.of(content.groups()),
-        BuildingResponse.of(content.buildings()));
+        BuildingResponse.of(content.buildings()),
+        depreciation.of(content).map(DepreciationResponse::of).orElse(null));
   }
 
   /**
@@ -151,7 +159,8 @@ public record MandateResponse(
             MandateContent.plain(sums.householdContents()),
             MandateContent.plain(sums.precautionaryCover()),
             MandateContent.plain(sums.fireBrigadeCosts()),
-            MandateContent.plain(sums.clearanceAndSalvageCosts())));
+            MandateContent.plain(sums.clearanceAndSalvageCosts())),
+        content.commercialOperation());
   }
 
   /**

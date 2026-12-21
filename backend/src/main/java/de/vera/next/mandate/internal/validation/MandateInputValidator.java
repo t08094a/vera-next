@@ -155,7 +155,11 @@ public class MandateInputValidator {
             publicNote,
             internalNote,
             input.vatDeductible(),
-            required(sums)),
+            required(sums),
+            List.of(),
+            List.of(),
+            null,
+            input.commercialOperation()),
         documentsHandedOverOn);
   }
 

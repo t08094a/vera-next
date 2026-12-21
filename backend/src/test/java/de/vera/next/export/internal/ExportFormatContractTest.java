@@ -59,7 +59,9 @@ class ExportFormatContractTest {
           "versicherungssummen.gesamt",
           "beendigung.art",
           "beendigung.eingangAm",
-          "beendigung.endetAm");
+          "beendigung.endetAm",
+          // Feature 019 (FR-016): in both kinds of export.
+          "gewerblich");
 
   /** Columns of „Zusätzlich nur im Vollexport“. */
   private static final List<String> FULL_ONLY =
@@ -163,6 +165,11 @@ class ExportFormatContractTest {
       assertThat(machine.path("maschine").path("art").asString()).isEqualTo("LADE_TRANSPORTGERAET");
       assertThat(machine.path("menge").path("wert").asString()).isEqualTo("18.5");
       assertThat(machine.path("menge").path("einheit").asString()).isEqualTo("M3");
+      JsonNode item = machine.path("einzelstueck");
+      assertThat(item.path("ueberwiegendAusserhalb").isBoolean()).isTrue();
+      assertThat(item.path("ueberwiegendAusserhalb").asBoolean()).isTrue();
+      assertThat(item.path("fremdarbeitendeBruchteilsgemeinschaft").asBoolean()).isFalse();
+      assertThat(item.path("preis").asString()).isEqualTo("11900.00");
 
       JsonNode harvest = byKind(positions, "ERNTEWERT").path("erntewert");
       assertThat(harvest.path("fruchtart").asString()).isEqualTo("SONDERKULTUR");
@@ -475,6 +482,9 @@ class ExportFormatContractTest {
     values.put(machine + "machine.machineType", "LOADING_AND_TRANSPORT");
     values.put(machine + "measure.value", "18.5");
     values.put(machine + "measure.unit", "CUBIC_METRE");
+    values.put(machine + "singleItem.mostlyUsedOutside", "true");
+    values.put(machine + "singleItem.contractingCommunity", "false");
+    values.put(machine + "singleItem.price", "11900");
     String harvest = "positions.DDDDDDDDDDDDDDDDDDDDDD.";
     values.put(harvest + "kind", "HARVEST");
     values.put(harvest + "insuredSum", "harvestValue");

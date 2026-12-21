@@ -67,6 +67,8 @@ export interface MandateFormValues {
   readonly publicNote: string;
   readonly internalNote: string;
   readonly vatDeductible: VatChoice;
+  /** Versicherungsbetrieb ist gewerblich (019 FR-003); Nein if not stated. */
+  readonly commercialOperation: boolean;
   readonly sums: Readonly<Record<SumField, string>>;
 }
 
@@ -92,6 +94,7 @@ export const EMPTY_VALUES: MandateFormValues = {
   publicNote: '',
   internalNote: '',
   vatDeductible: '',
+  commercialOperation: false,
   sums: {
     harvestValue: '0,00',
     deadStock: '0,00',
@@ -167,6 +170,7 @@ export function toInput(values: MandateFormValues): Conversion {
       publicNote: optional(values.publicNote),
       internalNote: optional(values.internalNote),
       vatDeductible: values.vatDeductible === '' ? null : values.vatDeductible === 'true',
+      commercialOperation: values.commercialOperation,
       insuredSums: sums as Record<SumField, string>,
     },
   };
@@ -208,6 +212,7 @@ export function fromInput(content: MandateInput): MandateFormValues {
         : content.vatDeductible
           ? 'true'
           : 'false',
+    commercialOperation: content.commercialOperation === true,
     sums,
   };
 }

@@ -1,6 +1,7 @@
 package de.vera.next.mandate.internal.web;
 
 import de.vera.next.banking.BankDirectory;
+import de.vera.next.mandate.internal.MandateDepreciation;
 import de.vera.next.mandate.internal.MandateHouseholdOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -28,16 +29,22 @@ class HouseholdOrderController {
 
   private final MandateHouseholdOrder order;
   private final BankDirectory banks;
+  private final MandateDepreciation depreciation;
 
   /**
    * Creates the controller.
    *
    * @param order the order of the household contents
    * @param banks the bank sort code directory in use, for the answer
+   * @param depreciation the depreciation plans of single items, for the answer (019)
    */
-  HouseholdOrderController(MandateHouseholdOrder order, ObjectProvider<BankDirectory> banks) {
+  HouseholdOrderController(
+      MandateHouseholdOrder order,
+      ObjectProvider<BankDirectory> banks,
+      MandateDepreciation depreciation) {
     this.order = order;
     this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
+    this.depreciation = depreciation;
   }
 
   /**
@@ -51,7 +58,8 @@ class HouseholdOrderController {
       consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse reorder(@PathVariable String mandateId, @Valid @RequestBody OrderRequest body) {
-    return MandateResponse.of(order.reorder(mandateId, body.version(), body.order()), banks);
+    return MandateResponse.of(
+        order.reorder(mandateId, body.version(), body.order()), banks, depreciation);
   }
 
   /**

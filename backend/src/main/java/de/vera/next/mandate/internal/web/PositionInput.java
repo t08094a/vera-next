@@ -23,6 +23,8 @@ import org.jspecify.annotations.Nullable;
  * @param measure the measure with unit, only for {@code GENERAL} and {@code MACHINE}
  * @param harvest the harvest value inputs, only for {@code HARVEST} (014)
  * @param groupId the ID of a group of the same sum, optional (015)
+ * @param singleItem the details of a single item above the value limit, only in the dead stock
+ *     (019)
  */
 public record PositionInput(
     @Nullable String kind,
@@ -38,7 +40,60 @@ public record PositionInput(
     @Nullable MachineInput machine,
     @Nullable MeasureInput measure,
     @Nullable HarvestInput harvest,
-    @Nullable String groupId) {
+    @Nullable String groupId,
+    @Nullable SingleItemInput singleItem) {
+
+  /**
+   * A position without single item details, as before 019.
+   *
+   * @param kind the kind
+   * @param insuredSum the field name of the insured sum
+   * @param title the title
+   * @param amount the amount per piece
+   * @param quantity the number of pieces
+   * @param sortOrder the sort order
+   * @param description the description
+   * @param internalNote the internal remark
+   * @param publicNote the remark for the policyholder
+   * @param vehicle the vehicle details
+   * @param machine the machine details
+   * @param measure the measure with unit
+   * @param harvest the harvest value inputs
+   * @param groupId the group ID
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of a position
+  public PositionInput(
+      @Nullable String kind,
+      @Nullable String insuredSum,
+      @Nullable String title,
+      @Nullable String amount,
+      @Nullable String quantity,
+      @Nullable String sortOrder,
+      @Nullable String description,
+      @Nullable String internalNote,
+      @Nullable String publicNote,
+      @Nullable VehicleInput vehicle,
+      @Nullable MachineInput machine,
+      @Nullable MeasureInput measure,
+      @Nullable HarvestInput harvest,
+      @Nullable String groupId) {
+    this(
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        vehicle,
+        machine,
+        measure,
+        harvest,
+        groupId,
+        null);
+  }
 
   /**
    * A position without a group.
@@ -86,6 +141,7 @@ public record PositionInput(
         machine,
         measure,
         harvest,
+        null,
         null);
   }
 
@@ -202,6 +258,41 @@ public record PositionInput(
     @Override
     public String toString() {
       return "HarvestInput[redacted]";
+    }
+  }
+
+  /**
+   * The details of a single item above the value limit as entered (019 FR-002, FR-004, FR-007).
+   *
+   * @param mostlyUsedOutside used more than the share of the rules outside the insured farm
+   * @param contractingCommunity belongs to a contracting co-ownership
+   * @param firstDepreciationOn the 1st of January of the first depreciation, ISO date, only in 2c
+   * @param acquiredOn the day of acquisition, ISO date
+   * @param price the price, decimal text
+   * @param model the type, only for {@code GENERAL}
+   * @param yearOfManufacture the year of manufacture, integer text, only for {@code GENERAL}
+   * @param registrationPlate the registration plate, only for {@code GENERAL}
+   * @param serialNumber the machine or chassis number, only for {@code GENERAL}
+   */
+  public record SingleItemInput(
+      @Nullable Boolean mostlyUsedOutside,
+      @Nullable Boolean contractingCommunity,
+      @Nullable String firstDepreciationOn,
+      @Nullable String acquiredOn,
+      @Nullable String price,
+      @Nullable String model,
+      @Nullable String yearOfManufacture,
+      @Nullable String registrationPlate,
+      @Nullable String serialNumber) {
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "SingleItemInput[redacted]";
     }
   }
 }

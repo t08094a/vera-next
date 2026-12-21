@@ -16,6 +16,7 @@ import de.vera.next.mandate.internal.MeasureUnit;
 import de.vera.next.mandate.internal.PositionDraft;
 import de.vera.next.mandate.internal.PositionGroup;
 import de.vera.next.mandate.internal.PositionKind;
+import de.vera.next.mandate.internal.SingleItemDetails;
 import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.VehicleType;
 import de.vera.next.mandate.internal.web.BuildingInput;
@@ -25,7 +26,10 @@ import de.vera.next.mandate.internal.web.PositionInput;
 import de.vera.next.mandate.internal.web.PositionInput.HarvestInput;
 import de.vera.next.mandate.internal.web.PositionInput.MachineInput;
 import de.vera.next.mandate.internal.web.PositionInput.MeasureInput;
+import de.vera.next.mandate.internal.web.PositionInput.SingleItemInput;
 import de.vera.next.mandate.internal.web.PositionInput.VehicleInput;
+import de.vera.next.organisation.SingleItemRuleValues;
+import de.vera.next.organisation.SingleItemRules;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.math.BigDecimal;
@@ -36,8 +40,11 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -105,15 +112,35 @@ public class PositionValidator {
   private static final Pattern HARVEST_DECIMAL =
       Pattern.compile("(0|[1-9][0-9]{0,7})(\\.[0-9]{1,2})?");
 
+  /** Sum 2c, dead stock single items, where single items are written off (019 FR-006). */
+  private static final String SINGLE_ITEMS = "deadStockSingleItems";
+
+  /** The sums of the dead stock, where single items above the value limit exist (019 FR-002). */
+  private static final Set<String> DEAD_STOCK =
+      Set.of("deadStock", "deadStockCommercial", SINGLE_ITEMS);
+
   private final Clock clock;
+  private final SingleItemRules rules;
 
   /**
-   * Creates the validator.
+   * Creates the validator with the rules for single items of the settings.
+   *
+   * @param clock the clock for "not in the future"
+   * @param rules the rules for single items (019 FR-014)
+   */
+  @Autowired
+  public PositionValidator(Clock clock, SingleItemRules rules) {
+    this.clock = clock;
+    this.rules = rules;
+  }
+
+  /**
+   * Creates the validator with the default rules for single items, for tests.
    *
    * @param clock the clock for "not in the future"
    */
   public PositionValidator(Clock clock) {
-    this.clock = clock;
+    this(clock, DefaultRules.INSTANCE);
   }
 
   /**
@@ -172,6 +199,8 @@ public class PositionValidator {
     if (groupId != null && !ID.matcher(groupId).matches()) {
       errors.add(new FieldError("groupId", "FORMAT"));
     }
+    SingleItemDetails singleItem =
+        singleItem(input.singleItem(), kind, insuredSum, amount, quantity, errors);
     if (!errors.isEmpty()) {
       throw new ValidationFailedException(errors);
     }
@@ -189,7 +218,212 @@ public class PositionValidator {
         machine,
         measure,
         harvest,
-        groupId);
+        groupId,
+        singleItem);
+  }
+
+  /**
+   * Checks the details of a single item above the value limit (019 FR-001 to FR-007; data-model.md:
+   * SingleItemDetails). They belong only to positions of the dead stock and are required there when
+   * the amount per piece is above the value limit valid today; below it they may stay. In sum 2c
+   * they need the first depreciation and quantity 1.
+   *
+   * @param input the input, or null
+   * @param kind the checked kind, or null
+   * @param insuredSum the checked sum, or null
+   * @param amount the checked amount per piece, or null
+   * @param quantity the checked quantity, or null
+   * @param errors collected errors
+   * @return the details, or null if absent or invalid
+   */
+  private @Nullable SingleItemDetails singleItem(
+      @Nullable SingleItemInput input,
+      @Nullable PositionKind kind,
+      @Nullable String insuredSum,
+      @Nullable BigDecimal amount,
+      @Nullable Integer quantity,
+      List<FieldError> errors) {
+    if (kind == null || insuredSum == null || amount == null) {
+      return null;
+    }
+    if (kind == PositionKind.HARVEST || !DEAD_STOCK.contains(insuredSum)) {
+      if (input != null) {
+        errors.add(new FieldError("singleItem", "NOT_ALLOWED"));
+      }
+      return null;
+    }
+    if (input == null) {
+      // Above the value limit of today the details are required; below it a position may keep
+      // them, so that a change of the rules or of the amount does not delete them (019 FR-011).
+      if (amount.compareTo(rules.today().valueLimit()) > 0) {
+        errors.add(new FieldError("singleItem", "REQUIRED"));
+      }
+      return null;
+    }
+    boolean inSingleItems = SINGLE_ITEMS.equals(insuredSum);
+    if (inSingleItems && quantity != null && quantity != 1) {
+      errors.add(new FieldError("quantity", "SINGLE_ITEM_QUANTITY"));
+    }
+    int before = errors.size();
+    Boolean outside = input.mostlyUsedOutside();
+    if (outside == null) {
+      errors.add(new FieldError("singleItem.mostlyUsedOutside", "REQUIRED"));
+    }
+    Boolean community = input.contractingCommunity();
+    if (community == null) {
+      errors.add(new FieldError("singleItem.contractingCommunity", "REQUIRED"));
+    }
+    LocalDate today = LocalDate.ofInstant(clock.instant(), BERLIN);
+    LocalDate first = null;
+    if (inSingleItems) {
+      first = firstDepreciation(input.firstDepreciationOn(), today, errors);
+    } else if (strip(input.firstDepreciationOn()) != null) {
+      errors.add(new FieldError("singleItem.firstDepreciationOn", "NOT_ALLOWED"));
+    }
+    LocalDate acquiredOn = pastDate("singleItem.acquiredOn", input.acquiredOn(), today, errors);
+    BigDecimal price = price(input.price(), errors);
+    String model = null;
+    Integer year = null;
+    String plate = null;
+    String serialNumber = null;
+    if (kind == PositionKind.GENERAL) {
+      model = text("singleItem.model", input.model(), VEHICLE_TEXT, false, false, errors);
+      year =
+          wholeNumber(
+              "singleItem.yearOfManufacture",
+              input.yearOfManufacture(),
+              EARLIEST_YEAR,
+              today.getYear(),
+              errors);
+      plate = plate("singleItem.registrationPlate", input.registrationPlate(), errors);
+      serialNumber = serialNumber("singleItem.serialNumber", input.serialNumber(), errors);
+    } else {
+      notAllowed("singleItem.model", input.model(), errors);
+      notAllowed("singleItem.yearOfManufacture", input.yearOfManufacture(), errors);
+      notAllowed("singleItem.registrationPlate", input.registrationPlate(), errors);
+      notAllowed("singleItem.serialNumber", input.serialNumber(), errors);
+    }
+    if (errors.size() > before || outside == null || community == null) {
+      return null;
+    }
+    return new SingleItemDetails(
+        outside, community, first, acquiredOn, price, model, year, plate, serialNumber);
+  }
+
+  /**
+   * Checks the first depreciation of a single item in sum 2c: required, a 1st of January from 1900
+   * to next year (019 FR-007).
+   *
+   * @param value the value
+   * @param today today in Europe/Berlin
+   * @param errors collected errors
+   * @return the date, or null
+   */
+  private static @Nullable LocalDate firstDepreciation(
+      @Nullable String value, LocalDate today, List<FieldError> errors) {
+    String field = "singleItem.firstDepreciationOn";
+    if (strip(value) == null) {
+      errors.add(new FieldError(field, "REQUIRED"));
+      return null;
+    }
+    LocalDate date = date(field, value, errors);
+    if (date == null) {
+      return null;
+    }
+    if (date.getDayOfMonth() != 1 || date.getMonthValue() != 1) {
+      errors.add(new FieldError(field, "NOT_JANUARY_FIRST"));
+      return null;
+    }
+    if (date.getYear() < EARLIEST_YEAR || date.getYear() > today.getYear() + 1) {
+      errors.add(new FieldError(field, "DATE_RANGE"));
+      return null;
+    }
+    return date;
+  }
+
+  /**
+   * Checks an optional date from 1900 to today.
+   *
+   * @param field the field path
+   * @param value the value
+   * @param today today in Europe/Berlin
+   * @param errors collected errors
+   * @return the date, or null
+   */
+  private static @Nullable LocalDate pastDate(
+      String field, @Nullable String value, LocalDate today, List<FieldError> errors) {
+    if (strip(value) == null) {
+      return null;
+    }
+    LocalDate date = date(field, value, errors);
+    if (date != null && (date.isBefore(EARLIEST) || date.isAfter(today))) {
+      errors.add(new FieldError(field, "DATE_RANGE"));
+      return null;
+    }
+    return date;
+  }
+
+  /**
+   * Parses a date in the form {@code yyyy-MM-dd}.
+   *
+   * @param field the field path
+   * @param value the value; the callers pass only non-empty values
+   * @param errors collected errors
+   * @return the date, or null if missing or invalid
+   */
+  private static @Nullable LocalDate date(
+      String field, @Nullable String value, List<FieldError> errors) {
+    String text = strip(value);
+    if (text == null) {
+      errors.add(new FieldError(field, "REQUIRED"));
+      return null;
+    }
+    try {
+      if (DATE.matcher(text).matches()) {
+        return LocalDate.parse(text);
+      }
+    } catch (DateTimeException e) {
+      // reported below
+    }
+    errors.add(new FieldError(field, "FORMAT"));
+    return null;
+  }
+
+  /**
+   * Checks the optional price of a single item: like an amount, above 0.
+   *
+   * @param value the value
+   * @param errors collected errors
+   * @return the price, or null
+   */
+  private static @Nullable BigDecimal price(@Nullable String value, List<FieldError> errors) {
+    String text = strip(value);
+    if (text == null) {
+      return null;
+    }
+    if (!AMOUNT.matcher(text).matches()) {
+      errors.add(new FieldError("singleItem.price", "FORMAT"));
+      return null;
+    }
+    BigDecimal price = new BigDecimal(text).setScale(2);
+    if (price.signum() == 0) {
+      errors.add(new FieldError("singleItem.price", "RANGE"));
+      return null;
+    }
+    return price;
+  }
+
+  /**
+   * Refuses a value that the kind keeps elsewhere (019 FR-004).
+   *
+   * @param field the field path
+   * @param value the value
+   * @param errors collected errors
+   */
+  private static void notAllowed(String field, @Nullable String value, List<FieldError> errors) {
+    if (strip(value) != null) {
+      errors.add(new FieldError(field, "NOT_ALLOWED"));
+    }
   }
 
   /**
@@ -595,7 +829,7 @@ public class PositionValidator {
       return null;
     }
     int before = errors.size();
-    String plate = plate(input.registrationPlate(), errors);
+    String plate = plate("vehicle.registrationPlate", input.registrationPlate(), errors);
     String manufacturer =
         text("vehicle.manufacturer", input.manufacturer(), VEHICLE_TEXT, false, false, errors);
     String model = text("vehicle.model", input.model(), VEHICLE_TEXT, false, false, errors);
@@ -628,7 +862,7 @@ public class PositionValidator {
     String manufacturer =
         text("machine.manufacturer", input.manufacturer(), VEHICLE_TEXT, true, false, errors);
     String model = text("machine.model", input.model(), VEHICLE_TEXT, false, false, errors);
-    String serialNumber = serialNumber(input.serialNumber(), errors);
+    String serialNumber = serialNumber("machine.serialNumber", input.serialNumber(), errors);
     LocalDate today = LocalDate.ofInstant(clock.instant(), BERLIN);
     Integer year =
         wholeNumber(
@@ -649,21 +883,23 @@ public class PositionValidator {
   /**
    * Checks the serial number of a machine and writes it in upper case.
    *
+   * @param field the field path
    * @param value the value
    * @param errors collected errors
    * @return the serial number, or null
    */
-  private static @Nullable String serialNumber(@Nullable String value, List<FieldError> errors) {
+  private static @Nullable String serialNumber(
+      String field, @Nullable String value, List<FieldError> errors) {
     String text = strip(value);
     if (text == null) {
       return null;
     }
     if (!SERIAL_CHARACTERS.matcher(text).matches()) {
-      errors.add(new FieldError("machine.serialNumber", "INVALID_CHARACTERS"));
+      errors.add(new FieldError(field, "INVALID_CHARACTERS"));
       return null;
     }
     if (text.codePointCount(0, text.length()) > SERIAL_NUMBER) {
-      errors.add(new FieldError("machine.serialNumber", "LENGTH"));
+      errors.add(new FieldError(field, "LENGTH"));
       return null;
     }
     return text.toUpperCase(Locale.GERMAN);
@@ -728,21 +964,23 @@ public class PositionValidator {
   /**
    * Checks the registration plate and writes it in upper case (research R10).
    *
+   * @param field the field path
    * @param value the value
    * @param errors collected errors
    * @return the plate, or null
    */
-  private static @Nullable String plate(@Nullable String value, List<FieldError> errors) {
+  private static @Nullable String plate(
+      String field, @Nullable String value, List<FieldError> errors) {
     String text = strip(value);
     if (text == null) {
       return null;
     }
     if (!PLATE_CHARACTERS.matcher(text).matches()) {
-      errors.add(new FieldError("vehicle.registrationPlate", "INVALID_CHARACTERS"));
+      errors.add(new FieldError(field, "INVALID_CHARACTERS"));
       return null;
     }
     if (text.codePointCount(0, text.length()) > PLATE) {
-      errors.add(new FieldError("vehicle.registrationPlate", "LENGTH"));
+      errors.add(new FieldError(field, "LENGTH"));
       return null;
     }
     return text.toUpperCase(Locale.GERMAN);
@@ -886,5 +1124,20 @@ public class PositionValidator {
       throw new IllegalStateException("Checked value missing without field error");
     }
     return value;
+  }
+
+  /** The default rules for single items, for the validator of tests. */
+  private enum DefaultRules implements SingleItemRules {
+    INSTANCE;
+
+    @Override
+    public Optional<SingleItemRuleValues> validOn(LocalDate day) {
+      return Optional.of(SingleItemRuleValues.DEFAULT);
+    }
+
+    @Override
+    public SingleItemRuleValues today() {
+      return SingleItemRuleValues.DEFAULT;
+    }
   }
 }

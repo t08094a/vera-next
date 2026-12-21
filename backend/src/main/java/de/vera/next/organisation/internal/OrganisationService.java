@@ -9,6 +9,7 @@ import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.RecentReauthentication;
 import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
+import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
 import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.OrganisationValidation.ValidDetails;
@@ -72,6 +73,9 @@ public class OrganisationService {
 
   /** History field of the range of the clearance work in sum 1 (014 research R5). */
   static final String HARVEST_CLEARANCE_RANGE = "HARVEST_CLEARANCE_RANGE";
+
+  /** History field of the rules for single items (019 FR-014). */
+  static final String SINGLE_ITEM_RULES = "SINGLE_ITEM_RULES";
 
   private final MongoTemplate mongo;
   private final OrganisationStore store;
@@ -271,6 +275,98 @@ public class OrganisationService {
       throw new StateConflictException(STALE_VERSION);
     }
     return store.vatRates();
+  }
+
+  /**
+   * Replaces the rules for single items (019 FR-014, FR-015). Like a change of the VAT rates:
+   * renewed login, the version read before, document, history entry with old and new state and
+   * security event in one transaction; without a difference nothing is written. Running plans keep
+   * the version valid on their first depreciation (FR-011).
+   *
+   * @param periods the checked periods by first day
+   * @param version the version the change is based on; 0 while the default applies
+   * @param request the request, for the renewed login and the source address
+   * @return the stored rules
+   * @throws ReauthenticationRequiredException without renewed login
+   * @throws StateConflictException {@code STALE_VERSION} if the version is outdated
+   */
+  public StoredSingleItemRules changeSingleItemRules(
+      List<SingleItemRulesPeriod> periods, long version, HttpServletRequest request) {
+    Administrator admin = Administrator.current();
+    requireReauthentication(admin, request);
+    StoredSingleItemRules current = store.singleItemRules();
+    if (current.version() != version) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    String before = SingleItemRulesPeriod.summary(current.periods());
+    String after = SingleItemRulesPeriod.summary(periods);
+    if (before.equals(after)) {
+      return current;
+    }
+    Instant now = clock.instant();
+    List<Document> periodDocuments =
+        periods.stream().map(OrganisationService::periodDocument).toList();
+    List<Document> changes = new ArrayList<>();
+    addChange(changes, SINGLE_ITEM_RULES, before, after);
+    try {
+      inTransaction(() -> {
+        if (version == 0L) {
+          mongo.insert(
+              new Document("_id", OrganisationCollections.SINGLE_ITEM_RULES_ID)
+                  .append("version", 1L)
+                  .append("periods", periodDocuments)
+                  .append("lastChangedAt", Date.from(now))
+                  .append("lastChangedBy", admin.id().value())
+                  .append("lastChangedByName", admin.name()),
+              OrganisationCollections.ORGANISATION);
+        } else {
+          long modified =
+              mongo
+                  .updateFirst(
+                      Query.query(
+                          where("_id")
+                              .is(OrganisationCollections.SINGLE_ITEM_RULES_ID)
+                              .and("version")
+                              .is(version)),
+                      new Update()
+                          .inc("version", 1L)
+                          .set("periods", periodDocuments)
+                          .set("lastChangedAt", Date.from(now))
+                          .set("lastChangedBy", admin.id().value())
+                          .set("lastChangedByName", admin.name()),
+                      OrganisationCollections.ORGANISATION)
+                  .getModifiedCount();
+          if (modified != 1) {
+            throw new StateConflictException(STALE_VERSION);
+          }
+        }
+        String entry = writeHistory(admin, now, "CHANGED", changes);
+        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, SINGLE_ITEM_RULES);
+      });
+    } catch (DuplicateKeyException concurrent) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    return store.singleItemRules();
+  }
+
+  /**
+   * Builds the stored form of a period of the rules for single items; days as {@code yyyy-MM-dd},
+   * numbers as plain decimal text, an open end without {@code validUntil}.
+   *
+   * @param period the period
+   * @return the document
+   */
+  private static Document periodDocument(SingleItemRulesPeriod period) {
+    Document document =
+        new Document("validFrom", period.validFrom().toString())
+            .append("valueLimit", period.values().valueLimit().toPlainString())
+            .append("outsideSharePercent", period.values().outsideSharePercent().toPlainString())
+            .append("depreciationPercent", period.values().depreciationPercent().toPlainString())
+            .append("floor", period.values().floor().toPlainString());
+    if (period.validUntil() != null) {
+      document.append("validUntil", period.validUntil().toString());
+    }
+    return document;
   }
 
   /**

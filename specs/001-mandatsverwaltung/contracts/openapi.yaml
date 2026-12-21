@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.20.0
+  version: 1.21.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1592,6 +1592,19 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/organisation/single-item-rules:
+    get:
+      tags: [organisation]
+      operationId: getSingleItemRules
+      summary: Heute gültige Regeln für Einzelstücke über der Wertgrenze (019 FR-014)
+      description: Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Ohne Einstellung gilt die Voreinstellung 50000 / 50 / 10 / 50000.
+      responses:
+        "200":
+          description: Fassung, deren Zeitraum heute (Europe/Berlin) enthält
+          content: { application/json: { schema: { $ref: "#/components/schemas/SingleItemRules" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/reference-values:
     get:
       tags: [reference]
@@ -1804,6 +1817,47 @@ paths:
         "200":
           description: Gespeichert
           content: { application/json: { schema: { $ref: "#/components/schemas/AdminSumLimits" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/organisation/single-item-rules:
+    get:
+      tags: [organisation]
+      operationId: getAdminSingleItemRules
+      summary: Alle Zeiträume der Regeln für Einzelstücke mit Version und letzter Änderung (019 FR-014)
+      responses:
+        "200":
+          description: Version 0 und ohne lastChangedAt, solange die Voreinstellung ab 01.01.1900 gilt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminSingleItemRules" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeSingleItemRules
+      summary: Regeln für Einzelstücke ändern (erneute Anmeldung ≤ 5 min; 019 FR-014, FR-015)
+      description: |
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld SINGLE_ITEM_RULES,
+        alter und neuer Stand) und Sicherheitsereignis ORGANISATION_CHANGED. Laufende Pläne behalten
+        die Fassung zum Datum ihrer ersten Abschreibung (019 FR-011). Fehlercodes an
+        periods[i].<feld>: REQUIRED, INVALID_FORMAT, INVALID_DATE, OUT_OF_RANGE (valueLimit und floor
+        1 bis 999999999, outsideSharePercent 1 bis 99, depreciationPercent 0.1 bis 100),
+        FLOOR_ABOVE_LIMIT (an floor), FIRST_FROM (erster Zeitraum nicht ab 1900-01-01, an validFrom),
+        GAP bzw. OVERLAP (an validFrom), OPEN_END (letzter Zeitraum mit Ende oder früherer ohne Ende,
+        an validUntil); periods mit TOO_MANY (über 50).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SingleItemRulesChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminSingleItemRules" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
@@ -2312,6 +2366,61 @@ components:
         harvestClearanceMinPercent: { type: string, maxLength: 10 }
         harvestClearanceMaxPercent: { type: string, maxLength: 10 }
         version: { type: integer, format: int64, minimum: 0 }
+    SingleItemRules:
+      description: Eine Fassung der Regeln für Einzelstücke (019 data-model SingleItemRulesPeriod)
+      type: object
+      additionalProperties: false
+      required: [valueLimit, outsideSharePercent, depreciationPercent, floor]
+      properties:
+        valueLimit: { $ref: "#/components/schemas/TotalAmount" }
+        outsideSharePercent: { $ref: "#/components/schemas/HarvestPercent" }
+        depreciationPercent: { $ref: "#/components/schemas/HarvestPercent" }
+        floor: { $ref: "#/components/schemas/TotalAmount" }
+    SingleItemRulesPeriod:
+      type: object
+      additionalProperties: false
+      required: [validFrom, valueLimit, outsideSharePercent, depreciationPercent, floor]
+      properties:
+        validFrom: { type: string, format: date }
+        validUntil: { type: string, format: date, description: fehlt beim letzten, offenen Zeitraum }
+        valueLimit: { $ref: "#/components/schemas/TotalAmount" }
+        outsideSharePercent: { $ref: "#/components/schemas/HarvestPercent" }
+        depreciationPercent: { $ref: "#/components/schemas/HarvestPercent" }
+        floor: { $ref: "#/components/schemas/TotalAmount" }
+    AdminSingleItemRules:
+      type: object
+      additionalProperties: false
+      required: [periods, version]
+      properties:
+        periods:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: lückenlos ab 1900-01-01, aufsteigend, der letzte offen
+          items: { $ref: "#/components/schemas/SingleItemRulesPeriod" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    SingleItemRulesPeriodInput:
+      type: object
+      additionalProperties: false
+      properties:
+        validFrom: { type: [string, "null"], maxLength: 10 }
+        validUntil: { type: [string, "null"], maxLength: 10 }
+        valueLimit: { type: [string, "null"], maxLength: 15 }
+        outsideSharePercent: { type: [string, "null"], maxLength: 10 }
+        depreciationPercent: { type: [string, "null"], maxLength: 10 }
+        floor: { type: [string, "null"], maxLength: 15 }
+    SingleItemRulesChange:
+      type: object
+      additionalProperties: false
+      required: [periods, version]
+      properties:
+        periods:
+          type: array
+          maxItems: 51
+          items: { $ref: "#/components/schemas/SingleItemRulesPeriodInput" }
+        version: { type: integer, format: int64, minimum: 0 }
     ReferenceYield:
       type: object
       additionalProperties: false
@@ -2712,7 +2821,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -2966,6 +3075,7 @@ components:
         publicNote: { $ref: "#/components/schemas/Note" }
         internalNote: { $ref: "#/components/schemas/Note" }
         vatDeductible: { type: [boolean, "null"] }
+        commercialOperation: { type: [boolean, "null"], description: "Versicherungsbetrieb ist gewerblich (019 FR-003); fehlt oder null = Nein" }
         insuredSums:
           type: object
           additionalProperties: false
@@ -3037,6 +3147,52 @@ components:
           maxItems: 20
           description: "Gebäude unter 4. Häusliches Inventar in ihrer Reihenfolge (016 FR-006a); das erste ist das erste Gebäude. Immer mindestens eines."
           items: { $ref: "#/components/schemas/Building" }
+        depreciation:
+          description: "Abschreibungspläne der Einzelstücke und Werte zum heutigen Tag (019 FR-010, FR-013); fehlt ohne Plan. Berechnet, nie gespeichert; ändert weder Summen noch Gesamtsummen."
+          $ref: "#/components/schemas/Depreciation"
+
+    Depreciation:
+      type: object
+      additionalProperties: false
+      required: [today, plans]
+      properties:
+        today:
+          type: object
+          additionalProperties: false
+          required: [date, deadStockSingleItems, precautionaryCover]
+          description: Summe 2c und Vorsorge zum heutigen Tag (Europe/Berlin)
+          properties:
+            date: { type: string, format: date }
+            deadStockSingleItems: { $ref: "#/components/schemas/TotalAmount" }
+            precautionaryCover: { $ref: "#/components/schemas/TotalAmount" }
+        plans:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/DepreciationPlan" }
+
+    DepreciationPlan:
+      type: object
+      additionalProperties: false
+      required: [positionId, firstDepreciationOn, rules, rows]
+      properties:
+        positionId: { $ref: "#/components/schemas/RandomId" }
+        firstDepreciationOn: { type: string, format: date }
+        rules: { $ref: "#/components/schemas/SingleItemRules" }
+        rows:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/DepreciationRow" }
+
+    DepreciationRow:
+      type: object
+      additionalProperties: false
+      required: [from, amount, capped, insuredSum, precautionaryTotal]
+      properties:
+        from: { type: string, format: date, description: Stichtag 1. Januar }
+        amount: { $ref: "#/components/schemas/TotalAmount" }
+        capped: { type: boolean, description: auf die Untergrenze gekappt }
+        insuredSum: { $ref: "#/components/schemas/TotalAmount" }
+        precautionaryTotal: { $ref: "#/components/schemas/TotalAmount" }
 
     GroupKind:
       type: string
@@ -3132,6 +3288,10 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/HarvestInput" }
             - { type: "null" }
+        singleItem:
+          oneOf:
+            - { $ref: "#/components/schemas/SingleItemInput" }
+            - { type: "null" }
         groupId: { type: [string, "null"], description: "Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM. Unter householdContents ohne Angabe: Sonstiges häusliches Inventar des ersten Gebäudes (016 FR-004)" }
 
     HarvestCropType:
@@ -3171,6 +3331,51 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/TotalAmount" }
             - { type: "null" }
+
+    SingleItemInput:
+      type: object
+      additionalProperties: false
+      description: |
+        Einzelstück über der Wertgrenze (019 FR-001 bis FR-007): genau bei deadStock,
+        deadStockCommercial und deadStockSingleItems mit Betrag je Stück über der heute gültigen
+        Wertgrenze Pflicht, sonst 422 NOT_ALLOWED an singleItem (fehlt es dort: REQUIRED).
+        firstDepreciationOn Pflicht genau unter deadStockSingleItems (REQUIRED), ein 1. Januar
+        (sonst NOT_JANUARY_FIRST) von 1900 bis laufendes Jahr + 1 (sonst DATE_RANGE), unter
+        deadStock/deadStockCommercial NOT_ALLOWED. Unter deadStockSingleItems ist quantity 1
+        (SINGLE_ITEM_QUANTITY an quantity). model, yearOfManufacture, registrationPlate und
+        serialNumber nur bei kind GENERAL (sonst NOT_ALLOWED; Kfz und Maschine nutzen vehicle bzw.
+        machine); Formate wie VehicleInput/MachineInput (FORMAT, RANGE, LENGTH,
+        INVALID_CHARACTERS). acquiredOn ab 1900, nicht in der Zukunft (FORMAT, DATE_RANGE); price
+        wie Amount, größer 0 (FORMAT, RANGE). Die Wertgrenze kommt aus den Einstellungen
+        (getSingleItemRules), nicht aus dem Code.
+      properties:
+        mostlyUsedOutside: { type: [boolean, "null"], description: "Mehr als der Anteil aus den Regeln außerhalb des Versicherungsbetriebs eingesetzt; Pflicht" }
+        contractingCommunity: { type: [boolean, "null"], description: "Gehört zu einer fremdarbeitenden Bruchteilsgemeinschaft; Pflicht" }
+        firstDepreciationOn: { type: [string, "null"], format: date, description: Erste Abschreibung zum }
+        acquiredOn: { type: [string, "null"], format: date, description: "Anschaffungsdatum, nicht in der Zukunft" }
+        price: { type: [string, "null"], description: "Preis wie Amount, größer 0; bei optierenden Mandaten ohne Umsatzsteuer (018)" }
+        model: { type: [string, "null"], maxLength: 100, description: Bauart/Typ }
+        yearOfManufacture: { type: [string, "null"], description: "Baujahr, ganze Zahl von 1900 bis zum laufenden Jahr" }
+        registrationPlate: { type: [string, "null"], maxLength: 15, description: Polizeiliches Kennzeichen wie VehicleInput }
+        serialNumber: { type: [string, "null"], maxLength: 30, description: "Maschinen- bzw. Fahrgestellnummer wie MachineInput" }
+
+    SingleItem:
+      type: object
+      additionalProperties: false
+      required: [mostlyUsedOutside, contractingCommunity]
+      properties:
+        mostlyUsedOutside: { type: boolean }
+        contractingCommunity: { type: boolean }
+        firstDepreciationOn: { type: [string, "null"], format: date }
+        acquiredOn: { type: [string, "null"], format: date }
+        price:
+          oneOf:
+            - { $ref: "#/components/schemas/TotalAmount" }
+            - { type: "null" }
+        model: { type: [string, "null"] }
+        yearOfManufacture: { type: [string, "null"] }
+        registrationPlate: { type: [string, "null"] }
+        serialNumber: { type: [string, "null"] }
 
     VehicleInput:
       type: object
@@ -3236,6 +3441,10 @@ components:
         harvest:
           oneOf:
             - { $ref: "#/components/schemas/Harvest" }
+            - { type: "null" }
+        singleItem:
+          oneOf:
+            - { $ref: "#/components/schemas/SingleItem" }
             - { type: "null" }
         groupId: { type: [string, "null"], description: "Gruppe der Position; unter householdContents immer gesetzt (016 FR-004)" }
 

@@ -162,6 +162,7 @@ speichern, eine Menge ohne Einheit und eine negative Menge abweisen lassen.
 
 - Erntewert-Berechnung (ha × dt × € bzw. m³ × €) und ihre Hinweisgrenzen.
 - Gruppen für Räume und Ställe.
-- Art „Einzelstück über 50.000 €“ mit Anschaffungsdaten.
+- Art „Einzelstück über 50.000 €“ mit Anschaffungsdaten. (Umgesetzt durch 019 ohne eigene Art:
+  Einzelstück-Angaben an Positionen des Toten Inventars über der Wertgrenze der Einstellungen.)
 - Übernahme von Daten aus dem Altsystem.
 - Gesonderte Ausweisung von Mähdreschern oder Schleppern in Ausgaben.

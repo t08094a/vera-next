@@ -144,7 +144,7 @@ Vertrauensperson einen höheren Wert eingeben und den gesetzten Höchstbetrag pr
   sein, also alle neun Summen einschließlich der Vorsorge; anders als im Altsystem ohne
   Aufrunden.
 - **FR-002**: VERA MUSS einen Hinweis zeigen, wenn die Vorsorge mehr als 20 % der Grundlage
-  beträgt; Speichern bleibt möglich.
+  beträgt; Speichern bleibt möglich. (Ergänzt durch 019 FR-009: Hinweise und Vorschlag rechnen nur mit den erfassten Werten; Beträge, die durch die Abschreibung von Einzelstücken in die Vorsorge fließen, lösen keinen Hinweis aus.)
 - **FR-003**: VERA MUSS einen Hinweis zeigen, wenn die Feuerwehrkosten unter 5.000 € liegen,
   auch bei 0 €; Speichern bleibt möglich.
 - **FR-004**: VERA MUSS einen Hinweis zeigen, wenn die Aufräumungs- und Rettungskosten weniger

@@ -592,4 +592,32 @@ describe('MandateCreatePage', () => {
       expect(requests.map((r) => r.call)).not.toContain('POST /api/mandates');
     });
   });
+
+  describe('Versicherungsbetrieb gewerblich (019 FR-003)', () => {
+    it('bietet Ja/Nein mit Nein vorausgewählt und sendet die Angabe', async () => {
+      const requests = stubServer({ 'POST /api/mandates': CREATED });
+      renderPage();
+
+      const choice = screen.getByLabelText('Versicherungsbetrieb ist gewerblich');
+      expect(choice).toHaveValue('false');
+      fillRequired();
+      await userEvent.selectOptions(choice, 'true');
+      await userEvent.click(screen.getByRole('button', { name: /Mandat anlegen|Speichern/ }));
+
+      await waitFor(() => {
+        expect(lastCreation(requests).content.commercialOperation).toBe(true);
+      });
+    });
+
+    it('sendet ohne Auswahl „Nein“', async () => {
+      const requests = stubServer({ 'POST /api/mandates': CREATED });
+      renderPage();
+      fillRequired();
+      await userEvent.click(screen.getByRole('button', { name: /Mandat anlegen|Speichern/ }));
+
+      await waitFor(() => {
+        expect(lastCreation(requests).content.commercialOperation).toBe(false);
+      });
+    });
+  });
 });

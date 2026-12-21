@@ -2,11 +2,15 @@ package de.vera.next.organisation.internal.web;
 
 import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.PublicOrganisation;
+import de.vera.next.organisation.SingleItemRuleValues;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
+import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
 import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.VatRate;
 import de.vera.next.organisation.internal.VatRateKind;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -159,5 +163,70 @@ final class OrganisationViews {
       view.put("lastChangedBy", stored.lastChangedByName());
     }
     return view;
+  }
+
+  /**
+   * Builds the answer with one version of the rules for single items (SingleItemRules, 019).
+   *
+   * @param values the rules
+   * @return the answer with amounts in two decimal places and percentages without trailing zeros
+   */
+  static Map<String, Object> singleItemRules(SingleItemRuleValues values) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("valueLimit", amount(values.valueLimit()));
+    view.put("outsideSharePercent", percent(values.outsideSharePercent()));
+    view.put("depreciationPercent", percent(values.depreciationPercent()));
+    view.put("floor", amount(values.floor()));
+    return view;
+  }
+
+  /**
+   * Builds the answer for administrators with all periods, version and last change
+   * (AdminSingleItemRules, 019).
+   *
+   * @param stored the rules
+   * @return the answer
+   */
+  static Map<String, Object> adminSingleItemRules(StoredSingleItemRules stored) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put(
+        "periods",
+        stored.periods().stream()
+            .map(period -> {
+              Map<String, Object> entry = new LinkedHashMap<>();
+              entry.put("validFrom", period.validFrom().toString());
+              if (period.validUntil() != null) {
+                entry.put("validUntil", period.validUntil().toString());
+              }
+              entry.putAll(singleItemRules(period.values()));
+              return entry;
+            })
+            .toList());
+    view.put("version", stored.version());
+    if (stored.lastChangedAt() != null) {
+      view.put("lastChangedAt", stored.lastChangedAt().toInstant().toString());
+      view.put("lastChangedBy", stored.lastChangedByName());
+    }
+    return view;
+  }
+
+  /**
+   * Formats an amount in euro with two decimal places.
+   *
+   * @param amount the amount
+   * @return for example {@code 50000.00}
+   */
+  private static String amount(BigDecimal amount) {
+    return amount.setScale(2, RoundingMode.UNNECESSARY).toPlainString();
+  }
+
+  /**
+   * Formats a percentage without trailing zeros.
+   *
+   * @param value the value
+   * @return for example {@code 7.5} or {@code 10}
+   */
+  private static String percent(BigDecimal value) {
+    return value.stripTrailingZeros().toPlainString();
   }
 }

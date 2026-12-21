@@ -82,6 +82,7 @@ class MandateModuleTest {
   @MockitoBean private UsageLimiter limiter;
   @MockitoBean private de.vera.next.organisation.TodayVatRates vatRates;
   @MockitoBean private de.vera.next.organisation.ClearanceCostLimit clearanceLimit;
+  @MockitoBean private de.vera.next.organisation.SingleItemRules singleItemRules;
 
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();
@@ -102,6 +103,10 @@ class MandateModuleTest {
     MongoTestSupport.resetDatabase();
     logIn(Authorities.TRUSTED_PERSON_ROLE, Authorities.PASSWORD_FACTOR, Authorities.PASSKEY_FACTOR);
     when(clearanceLimit.clearanceMaxPercent()).thenReturn(new java.math.BigDecimal(15));
+    when(singleItemRules.today())
+        .thenReturn(de.vera.next.organisation.SingleItemRuleValues.DEFAULT);
+    when(singleItemRules.validOn(org.mockito.ArgumentMatchers.any()))
+        .thenReturn(java.util.Optional.of(de.vera.next.organisation.SingleItemRuleValues.DEFAULT));
     when(protector.newDataKey())
         .thenAnswer(call -> {
           byte[] key = new byte[16];

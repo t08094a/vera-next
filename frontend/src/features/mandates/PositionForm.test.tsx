@@ -1,10 +1,11 @@
 /**
  * Tests of the choice of room or standard group in the position form (spec 016 FR-004, FR-008).
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { testMandate } from '../../test/mandates';
+import { stubServer } from '../../test/session';
 import type { Mandate } from './mandateFormValues';
 import { PositionForm } from './PositionForm';
 import type { PositionGroup } from './positionGroups';
@@ -172,6 +173,236 @@ describe('PositionForm', () => {
         expect(screen.queryByText(GROSS)).toBeNull();
         unmount();
       }
+    });
+  });
+
+  describe('Einzelstück über der Wertgrenze (019)', () => {
+    /** The rules of today with the defaults. */
+    const RULES = {
+      valueLimit: '50000.00',
+      outsideSharePercent: '50',
+      depreciationPercent: '10',
+      floor: '50000.00',
+    };
+    /** The mandate valid from 2021. */
+    const FROM_2021: Mandate = {
+      ...MANDATE,
+      content: { ...MANDATE.content, validFrom: '2021-01-01' },
+    };
+
+    /**
+     * Opens the form for a new position under a sum and types the amount.
+     *
+     * @param sum the sum
+     * @param amount the amount as typed
+     * @param mandate the mandate
+     */
+    async function typeAmount(
+      sum: string,
+      amount: string,
+      mandate: Mandate = FROM_2021,
+    ): Promise<void> {
+      render(
+        <PositionForm
+          mandate={mandate}
+          singleItemRules={RULES}
+          onDone={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      await userEvent.selectOptions(screen.getByLabelText(/Versicherungssumme/), sum);
+      await userEvent.type(screen.getByLabelText(/^Titel/), 'Mähdrescher');
+      await userEvent.type(screen.getByLabelText(/^Betrag je Stück in Euro/), amount);
+    }
+
+    it('zeigt den Abschnitt in 2c über der Wertgrenze mit Bedingungen und Datum', async () => {
+      await typeAmount('deadStockSingleItems', '140.000');
+
+      const section = screen.getByRole('group', { name: /Einzelstück über 50.000 €/ });
+      const outside = within(section).getByRole('group', {
+        name: /Mehr als 50 % außerhalb des Versicherungsbetriebs eingesetzt/,
+      });
+      expect(within(outside).getByRole('radio', { name: 'Nein' })).toBeChecked();
+      expect(
+        within(section).getByRole('group', { name: /fremdarbeitenden Bruchteilsgemeinschaft/ }),
+      ).toBeVisible();
+      expect(within(section).getByLabelText(/^Erste Abschreibung zum/)).toHaveValue('2022-01-01');
+      expect(within(section).getByLabelText(/^Bauart \/ Typ/)).toBeVisible();
+      expect(within(section).getByLabelText(/^Preis in Euro/)).toBeVisible();
+    });
+
+    it('zeigt nichts bis zur Wertgrenze und außerhalb des Toten Inventars', async () => {
+      await typeAmount('deadStockSingleItems', '50.000');
+      expect(screen.queryByRole('group', { name: /Einzelstück/ })).toBeNull();
+      await userEvent.selectOptions(screen.getByLabelText(/Versicherungssumme/), 'livestock');
+      expect(screen.queryByRole('group', { name: /Einzelstück/ })).toBeNull();
+    });
+
+    it('fragt in 2a kein Datum ab und weist bei einer Bedingung auf 2c hin', async () => {
+      await typeAmount('deadStock', '70.000');
+      const section = screen.getByRole('group', { name: /Einzelstück/ });
+      expect(within(section).queryByLabelText(/^Erste Abschreibung zum/)).toBeNull();
+      expect(screen.queryByText(/gehört nach 2c/)).toBeNull();
+
+      const outside = within(section).getByRole('group', { name: /außerhalb/ });
+      await userEvent.click(within(outside).getByRole('radio', { name: 'Ja' }));
+
+      expect(screen.getByText(/gehört nach 2c \(Totes Inventar Einzelstücke\)/)).toBeVisible();
+    });
+
+    it('weist bei gewerblichem Betrieb in 2b auf 2c hin', async () => {
+      await typeAmount('deadStockCommercial', '70.000', {
+        ...FROM_2021,
+        content: { ...FROM_2021.content, commercialOperation: true },
+      });
+      expect(screen.getByText(/gehört nach 2c/)).toBeVisible();
+    });
+
+    it('zeigt die Zusatzangaben der Art Allgemein nicht bei Maschinen', async () => {
+      await typeAmount('deadStockSingleItems', '140.000');
+      await userEvent.selectOptions(screen.getByLabelText(/^Art/), 'MACHINE');
+      const section = screen.getByRole('group', { name: /Einzelstück/ });
+      expect(within(section).queryByLabelText(/^Bauart \/ Typ/)).toBeNull();
+      expect(within(section).getByLabelText(/^Anschaffungsdatum/)).toBeVisible();
+    });
+
+    it('weist bei optierend am Preis auf netto hin', async () => {
+      await typeAmount('deadStockSingleItems', '140.000', {
+        ...FROM_2021,
+        content: { ...FROM_2021.content, vatDeductible: true },
+      });
+      const net = screen.getByText(
+        'Optierendes Mandat: Betrag netto (ohne Umsatzsteuer) eingeben.',
+      );
+      expect(screen.getByLabelText(/^Preis in Euro/).getAttribute('aria-describedby')).toContain(
+        net.id,
+      );
+    });
+
+    it('sendet die Angaben, in 2c mit Datum; unter der Wertgrenze ohne', async () => {
+      const requests = stubServer({
+        [`POST /api/mandates/${MANDATE.id}/positions`]: { status: 200, body: FROM_2021 },
+      });
+      await typeAmount('deadStockSingleItems', '140.000');
+      await userEvent.type(screen.getByLabelText(/^Preis in Euro/), '119.000');
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+      expect(requests[0]?.body).toMatchObject({
+        position: {
+          insuredSum: 'deadStockSingleItems',
+          quantity: '1',
+          singleItem: {
+            mostlyUsedOutside: false,
+            contractingCommunity: false,
+            firstDepreciationOn: '2022-01-01',
+            price: '119000.00',
+          },
+        },
+      });
+    });
+
+    it('sendet unter der Wertgrenze kein singleItem', async () => {
+      const requests = stubServer({
+        [`POST /api/mandates/${MANDATE.id}/positions`]: { status: 200, body: FROM_2021 },
+      });
+      await typeAmount('deadStockSingleItems', '20.000');
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+      expect(requests[0]?.body).toMatchObject({ position: { singleItem: null } });
+    });
+
+    it('zeigt Feldfehler des Servers am Feld', async () => {
+      stubServer({
+        [`POST /api/mandates/${MANDATE.id}/positions`]: {
+          status: 422,
+          body: {
+            status: 422,
+            code: 'VALIDATION_FAILED',
+            errors: [{ field: 'singleItem.firstDepreciationOn', code: 'NOT_JANUARY_FIRST' }],
+          },
+        },
+      });
+      await typeAmount('deadStockSingleItems', '140.000');
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+      expect(await screen.findByText('Bitte einen 1. Januar wählen.')).toBeVisible();
+    });
+
+    it('lehnt in 2c eine Anzahl über 1 im Formular ab, ohne zu senden', async () => {
+      const requests = stubServer({});
+      await typeAmount('deadStockSingleItems', '140.000');
+      const quantity = screen.getByLabelText(/^Anzahl/);
+      await userEvent.clear(quantity);
+      await userEvent.type(quantity, '3');
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+      expect(
+        screen.getByText('Ein Einzelstück über der Wertgrenze hat die Anzahl 1.'),
+      ).toBeVisible();
+      expect(requests).toHaveLength(0);
+    });
+
+    it('behält gespeicherte Angaben unter der Wertgrenze', async () => {
+      const requests = stubServer({
+        [`PUT /api/mandates/${MANDATE.id}/positions/${'p'.repeat(22)}`]: {
+          status: 200,
+          body: FROM_2021,
+        },
+      });
+      const stored = {
+        id: 'p'.repeat(22),
+        kind: 'GENERAL' as const,
+        insuredSum: 'deadStockSingleItems',
+        title: 'Mähdrescher',
+        amount: '40000.00',
+        quantity: '1',
+        value: '40000.00',
+        hasPhoto: false,
+        singleItem: {
+          mostlyUsedOutside: true,
+          contractingCommunity: false,
+          firstDepreciationOn: '2022-01-01',
+        },
+      };
+      render(
+        <PositionForm
+          mandate={FROM_2021}
+          position={stored}
+          singleItemRules={RULES}
+          onDone={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByRole('group', { name: /Einzelstück/ })).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+      const sent = requests.find((request) => request.call.startsWith('PUT'));
+      expect(sent?.body).toMatchObject({
+        position: { singleItem: { mostlyUsedOutside: true, firstDepreciationOn: '2022-01-01' } },
+      });
+    });
+
+    it('erklärt fehlende Einzelstück-Angaben, wenn die Regeln nicht geladen sind', async () => {
+      stubServer({
+        [`POST /api/mandates/${MANDATE.id}/positions`]: {
+          status: 422,
+          body: {
+            status: 422,
+            code: 'VALIDATION_FAILED',
+            errors: [{ field: 'singleItem', code: 'REQUIRED' }],
+          },
+        },
+      });
+      render(<PositionForm mandate={FROM_2021} onDone={vi.fn()} onCancel={vi.fn()} />);
+      await userEvent.selectOptions(
+        screen.getByLabelText(/Versicherungssumme/),
+        'deadStockSingleItems',
+      );
+      await userEvent.type(screen.getByLabelText(/^Titel/), 'Mähdrescher');
+      await userEvent.type(screen.getByLabelText(/^Betrag je Stück in Euro/), '140.000');
+      await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+      expect(await screen.findByText(/Angaben zum Einzelstück nötig/)).toBeVisible();
     });
   });
 });

@@ -90,6 +90,13 @@ final class ExportFormat {
           field("anschrift.ort", "address.city", "Ort"),
           new Field("gueltigAb", "validFrom", Type.DATE, true, false, "Mandat gültig ab"),
           new Field("lastschrift", "directDebit", Type.BOOLEAN, true, false, "Lastschrift"),
+          new Field(
+              "gewerblich",
+              "commercialOperation",
+              Type.BOOLEAN,
+              false,
+              false,
+              "Versicherungsbetrieb ist gewerblich (seit 019); fehlt = nein"),
           field(
               "bankverbindung.kontoinhaber",
               "bankAccount.accountHolder",

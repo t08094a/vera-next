@@ -159,4 +159,56 @@ class StoredContentTest {
     assertThat(reduced.content().insuredSums()).isEqualTo(stored.insuredSums());
     assertThat(reduced.totals()).isEqualTo(totals);
   }
+
+  /** Die Kürzung nach X+4 behält Einzelstück-Angaben und „gewerblich“ (019 FR-016). */
+  @Test
+  @DisplayName("Kürzung behält Einzelstück-Angaben und gewerblich")
+  void reductionKeepsSingleItems() {
+    SingleItemDetails item =
+        new SingleItemDetails(
+            true, false, java.time.LocalDate.of(2022, 1, 1), null, null, "Typ", null, null, null);
+    Position position =
+        new Position(
+            "p".repeat(22),
+            PositionKind.GENERAL,
+            "deadStockSingleItems",
+            "Mähdrescher",
+            new BigDecimal("140000"),
+            1,
+            null,
+            "Beschreibung",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            java.time.Instant.EPOCH,
+            null,
+            item);
+    MandateContent base = content(sums(ZERO, ZERO, HUNDRED), List.of(position));
+    MandateContent stored =
+        new MandateContent(
+            base.policyholder(),
+            base.address(),
+            base.directDebit(),
+            base.bankAccount(),
+            base.validFrom(),
+            base.memberSince(),
+            base.publicNote(),
+            base.internalNote(),
+            base.vatDeductible(),
+            base.insuredSums(),
+            base.positions(),
+            base.groups(),
+            base.buildings(),
+            Boolean.TRUE);
+
+    MandateContent reduced = MandateRetentionService.withoutNotMandatory(stored);
+
+    assertThat(reduced.commercialOperation()).isTrue();
+    assertThat(reduced.positions().getFirst().singleItem()).isEqualTo(item);
+    assertThat(reduced.positions().getFirst().description()).isNull();
+  }
 }

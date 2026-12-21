@@ -793,4 +793,51 @@ describe('PositionsSection', () => {
       expect(within(group).queryByText(/darunter Aufräumarbeiten/)).toBeNull();
     });
   });
+
+  describe('Hinweis „gehört nach 2c“ (019 FR-018)', () => {
+    /**
+     * A general position with single item details.
+     *
+     * @param insuredSum the sum
+     * @param outside used mostly outside the farm
+     * @returns the position
+     */
+    function item(insuredSum: string, outside: boolean): Position {
+      return {
+        id: POSITION_ID,
+        kind: 'GENERAL',
+        insuredSum,
+        title: 'Mähdrescher',
+        amount: '70000.00',
+        quantity: '1',
+        value: '70000.00',
+        hasPhoto: false,
+        singleItem: { mostlyUsedOutside: outside, contractingCommunity: false },
+      };
+    }
+
+    it('zeigt den Hinweis an einer Position in 2a mit einer Bedingung', () => {
+      render(
+        <PositionsSection
+          mandate={withPositions([item('deadStock', true)])}
+          editable
+          reduced={false}
+          onChanged={vi.fn()}
+        />,
+      );
+      expect(screen.getByText(/gehört nach 2c \(Totes Inventar Einzelstücke\)/)).toBeVisible();
+    });
+
+    it('zeigt keinen Hinweis ohne Bedingung oder in 2c', () => {
+      render(
+        <PositionsSection
+          mandate={withPositions([item('deadStock', false)])}
+          editable
+          reduced={false}
+          onChanged={vi.fn()}
+        />,
+      );
+      expect(screen.queryByText(/gehört nach 2c/)).toBeNull();
+    });
+  });
 });

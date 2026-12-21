@@ -530,7 +530,26 @@ class MandatePositionsIT extends MandateIntegrationTest {
     assertThat(add(a, id, 5, general("X", "1", "1")).getResponse().getStatus()).isEqualTo(409);
     MvcResult invalid = add(a, id, 0, general(" ", "abc", "0"));
     assertThat(invalid.getResponse().getStatus()).isEqualTo(422);
-    MvcResult tooLarge = add(a, id, 0, general("Riesig", "999999999.99", "2"));
+    // Under Lebendes Inventar, because in the dead stock the amount would make a single item (019).
+    MvcResult tooLarge =
+        add(
+            a,
+            id,
+            0,
+            new PositionInput(
+                "GENERAL",
+                "livestock",
+                "Riesig",
+                "999999999.99",
+                "2",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null));
     assertThat(tooLarge.getResponse().getStatus()).isEqualTo(422);
     assertThat(body(tooLarge)).contains("SUM_TOO_LARGE");
   }

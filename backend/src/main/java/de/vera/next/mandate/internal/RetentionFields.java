@@ -98,7 +98,19 @@ public final class RetentionFields {
           "buildings.*.name",
           "buildings.*.position",
           // Feature 018 (FR-009): whether the sums are netto or brutto, like the sums themselves.
-          "vatDeductible");
+          "vatDeductible",
+          // Feature 019 (FR-016): single items above the value limit and the commercial farm
+          // decide the depreciation of sum 2c, like the sums themselves.
+          "commercialOperation",
+          "positions.*.singleItem.mostlyUsedOutside",
+          "positions.*.singleItem.contractingCommunity",
+          "positions.*.singleItem.firstDepreciationOn",
+          "positions.*.singleItem.acquiredOn",
+          "positions.*.singleItem.price",
+          "positions.*.singleItem.model",
+          "positions.*.singleItem.yearOfManufacture",
+          "positions.*.singleItem.registrationPlate",
+          "positions.*.singleItem.serialNumber");
 
   /** Field paths of the content, of the document and of the change log without retention duty. */
   private static final Set<String> NOT_MANDATORY =

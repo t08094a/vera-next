@@ -19,6 +19,9 @@ export type VehicleInput = components['schemas']['VehicleInput'];
 /** The machine details of a position. */
 export type MachineInput = components['schemas']['MachineInput'];
 
+/** Inputs of a single item above the value limit (019). */
+export type SingleItemInput = components['schemas']['SingleItemInput'];
+
 /** The measure with unit of a position. */
 export type MeasureInput = components['schemas']['MeasureInput'];
 
@@ -270,4 +273,6 @@ export const FIELD_MESSAGES: Readonly<Record<string, string>> = {
   KIND_NOT_ALLOWED: 'Diese Art passt nicht zur gewählten Versicherungssumme.',
   TOO_LARGE: 'Der berechnete Betrag ist zu groß.',
   GROUP_NOT_IN_SUM: 'Bitte eine Gruppe dieser Versicherungssumme wählen.',
+  NOT_JANUARY_FIRST: 'Bitte einen 1. Januar wählen.',
+  SINGLE_ITEM_QUANTITY: 'Ein Einzelstück über der Wertgrenze hat die Anzahl 1.',
 };

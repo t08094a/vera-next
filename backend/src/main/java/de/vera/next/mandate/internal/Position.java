@@ -31,6 +31,8 @@ import org.jspecify.annotations.Nullable;
  * @param harvest the harvest value inputs, exactly for kind {@code HARVEST} (014)
  * @param createdAt time of creation, for the order on equal sort keys
  * @param groupId the ID of the group of the same sum the position belongs to, optional (015)
+ * @param singleItem the details of a single item above the value limit, optional, not for kind
+ *     {@code HARVEST}; model, year, plate and number only for kind {@code GENERAL} (019)
  */
 public record Position(
     String id,
@@ -49,7 +51,8 @@ public record Position(
     @Nullable Measure measure,
     @Nullable HarvestDetails harvest,
     Instant createdAt,
-    @Nullable String groupId) {
+    @Nullable String groupId,
+    @Nullable SingleItemDetails singleItem) {
 
   /**
    * Checks the kind rule and normalizes the amount.
@@ -76,7 +79,73 @@ public record Position(
     if (quantity < 1) {
       throw new IllegalArgumentException("Quantity at least 1");
     }
+    if (singleItem != null
+        && (kind == PositionKind.HARVEST
+            || (kind != PositionKind.GENERAL && singleItem.hasDescription()))) {
+      throw new IllegalArgumentException("Single item details not for this kind (019 FR-004)");
+    }
     amount = amount.setScale(2);
+  }
+
+  /**
+   * A position without single item details, as before 019.
+   *
+   * @param id the ID
+   * @param kind the kind
+   * @param insuredSum the field name of the insured sum
+   * @param title the title
+   * @param amount the amount per piece
+   * @param quantity the number of pieces
+   * @param sortOrder the sort order, optional
+   * @param description the description, optional
+   * @param internalNote the internal remark, optional
+   * @param publicNote the remark for the policyholder, optional
+   * @param photoId the ID of the photo, optional
+   * @param vehicle the vehicle details
+   * @param machine the machine details
+   * @param measure the measure, optional
+   * @param harvest the harvest value inputs
+   * @param createdAt time of creation
+   * @param groupId the group ID, optional
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of a position
+  public Position(
+      String id,
+      PositionKind kind,
+      String insuredSum,
+      String title,
+      BigDecimal amount,
+      int quantity,
+      @Nullable Integer sortOrder,
+      @Nullable String description,
+      @Nullable String internalNote,
+      @Nullable String publicNote,
+      @Nullable String photoId,
+      @Nullable VehicleDetails vehicle,
+      @Nullable MachineDetails machine,
+      @Nullable Measure measure,
+      @Nullable HarvestDetails harvest,
+      Instant createdAt,
+      @Nullable String groupId) {
+    this(
+        id,
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        photoId,
+        vehicle,
+        machine,
+        measure,
+        harvest,
+        createdAt,
+        groupId,
+        null);
   }
 
   /**
@@ -170,7 +239,8 @@ public record Position(
         measure,
         harvest,
         createdAt,
-        groupId);
+        groupId,
+        singleItem);
   }
 
   /**
@@ -197,7 +267,8 @@ public record Position(
         measure,
         harvest,
         createdAt,
-        groupId);
+        groupId,
+        singleItem);
   }
 
   /**
@@ -226,7 +297,36 @@ public record Position(
         measure,
         newHarvest,
         createdAt,
-        groupId);
+        groupId,
+        singleItem);
+  }
+
+  /**
+   * Returns the position with other single item details (019).
+   *
+   * @param newSingleItem the details
+   * @return the changed position
+   */
+  public Position withSingleItem(SingleItemDetails newSingleItem) {
+    return new Position(
+        id,
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        photoId,
+        vehicle,
+        machine,
+        measure,
+        harvest,
+        createdAt,
+        groupId,
+        newSingleItem);
   }
 
   /**
@@ -253,7 +353,8 @@ public record Position(
         measure,
         harvest,
         createdAt,
-        newGroupId);
+        newGroupId,
+        singleItem);
   }
 
   /**
@@ -298,6 +399,9 @@ public record Position(
     }
     if (groupId != null) {
       values.put(prefix + "groupId", groupId);
+    }
+    if (singleItem != null) {
+      singleItem.putValues(values, prefix + "singleItem.");
     }
   }
 

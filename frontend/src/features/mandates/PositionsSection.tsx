@@ -56,6 +56,8 @@ import {
   VEHICLE_TYPES,
   type Position,
 } from './positionsApi';
+import { belongsToSingleItems } from './singleItem';
+import type { SingleItemRules } from './singleItemRulesApi';
 
 /** The busy marker while a new order is saved. */
 const ORDER_BUSY = 'household-order';
@@ -71,6 +73,8 @@ export interface PositionsSectionProps {
   readonly editable: boolean;
   /** Whether values without retention duty were deleted (004 FR-003). */
   readonly reduced: boolean;
+  /** The rules for single items valid today, for the position form (019); optional. */
+  readonly singleItemRules?: SingleItemRules | undefined;
   /**
    * Called with the mandate after a change.
    *
@@ -117,7 +121,7 @@ function vehicleTypeLabel(value: string | null | undefined): string | undefined 
  * @returns the section
  */
 export function PositionsSection(props: PositionsSectionProps): React.JSX.Element {
-  const { mandate, editable, reduced, onChanged } = props;
+  const { mandate, editable, reduced, onChanged, singleItemRules } = props;
   const [dialog, setDialog] = useState<Dialog>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<string | undefined>(undefined);
@@ -253,6 +257,26 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
   }
 
   /**
+   * Whether a single item outside 2c meets a condition and so belongs to 2c (019 FR-018).
+   *
+   * @param position the position
+   * @returns whether the hint appears
+   */
+  function belongsTo2c(position: Position): boolean {
+    const item = position.singleItem;
+    return (
+      item !== null &&
+      item !== undefined &&
+      belongsToSingleItems(
+        position.insuredSum as SumField,
+        item.mostlyUsedOutside,
+        item.contractingCommunity,
+        mandate.content.commercialOperation === true,
+      )
+    );
+  }
+
+  /**
    * The list of positions with their actions.
    *
    * @param list the positions
@@ -264,6 +288,12 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         {list.map((position) => (
           <li key={position.id} className="position">
             <PositionView mandate={mandate} position={position} reduced={reduced} />
+            {belongsTo2c(position) && (
+              <p className="notice">
+                Dieser Gegenstand gehört nach 2c (Totes Inventar Einzelstücke) und wird dort
+                abgeschrieben.
+              </p>
+            )}
             {editable && (
               <div className="actions">
                 <button
@@ -584,6 +614,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         <PositionForm
           mandate={mandate}
           position={dialog.position}
+          singleItemRules={singleItemRules}
           onDone={done}
           onCancel={() => {
             setDialog(undefined);

@@ -105,24 +105,37 @@ export async function createFarmMandate(page: Page, name: string): Promise<strin
 }
 
 /**
- * Adds one general position with quantity 1 per given sum over the API of the logged in page, so
- * that the sum shows this amount (017 FR-001: the sums 1 to 4 follow their positions).
+ * Adds one general position per given sum over the API of the logged in page, so that the sum
+ * shows amount × quantity (017 FR-001: the sums 1 to 4 follow their positions). In the dead stock
+ * an amount per piece above the value limit (019) would need single item details, so larger sums
+ * there are given as several pieces.
  *
  * @param page the logged in page
  * @param id the mandate
- * @param amounts amount per field name of a sum 1 to 4, for example `{ deadStock: '119000.00' }`
+ * @param amounts amount per piece, or amount and quantity, per field name of a sum 1 to 4, for
+ *   example `{ livestock: '23800.00', deadStock: { amount: '29750.00', quantity: '4' } }`
  */
 export async function addWholeSumPositions(
   page: Page,
   id: string,
-  amounts: Readonly<Record<string, string>>,
+  amounts: Readonly<
+    Record<string, string | { readonly amount: string; readonly quantity: string }>
+  >,
 ): Promise<void> {
+  const entries = Object.entries(amounts).map(
+    ([insuredSum, value]) =>
+      [
+        insuredSum,
+        typeof value === 'string' ? value : value.amount,
+        typeof value === 'string' ? '1' : value.quantity,
+      ] as const,
+  );
   await page.evaluate(
     async ([mandateId, entries]) => {
       const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
       const path = `/api/mandates/${mandateId}`;
       let version = ((await (await fetch(path)).json()) as { version: number }).version;
-      for (const [insuredSum, amount] of entries) {
+      for (const [insuredSum, amount, quantity] of entries) {
         const response = await fetch(`${path}/positions`, {
           method: 'POST',
           headers: {
@@ -131,7 +144,7 @@ export async function addWholeSumPositions(
           },
           body: JSON.stringify({
             version,
-            position: { kind: 'GENERAL', insuredSum, title: 'Bestand', amount, quantity: '1' },
+            position: { kind: 'GENERAL', insuredSum, title: 'Bestand', amount, quantity },
           }),
         });
         if (response.status !== 200) {
@@ -140,6 +153,6 @@ export async function addWholeSumPositions(
         version = ((await response.json()) as { version: number }).version;
       }
     },
-    [id, Object.entries(amounts)] as const,
+    [id, entries] as const,
   );
 }
