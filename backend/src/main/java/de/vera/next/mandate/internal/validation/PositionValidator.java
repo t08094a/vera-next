@@ -367,13 +367,17 @@ public class PositionValidator {
    * Parses a date in the form {@code yyyy-MM-dd}.
    *
    * @param field the field path
-   * @param value the value, not empty
+   * @param value the value; the callers pass only non-empty values
    * @param errors collected errors
-   * @return the date, or null if invalid
+   * @return the date, or null if missing or invalid
    */
   private static @Nullable LocalDate date(
       String field, @Nullable String value, List<FieldError> errors) {
-    String text = required(strip(value));
+    String text = strip(value);
+    if (text == null) {
+      errors.add(new FieldError(field, "REQUIRED"));
+      return null;
+    }
     try {
       if (DATE.matcher(text).matches()) {
         return LocalDate.parse(text);
