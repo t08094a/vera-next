@@ -9,6 +9,7 @@ import { formatAmount } from '../../shared/format/amount';
 import { formatDate, formatDateTime } from '../../shared/format/date';
 import type { Mandate } from './mandateFormValues';
 import { VersionSummaryView } from './VersionSummaryView';
+import { DocumentDownload } from './DocumentDownload';
 import {
   getHistory,
   KIND_NAMES,
@@ -113,7 +114,13 @@ export function VersionHistory(props: VersionHistoryProps): React.JSX.Element {
               </details>
               <Link to={`/mandate/${mandate.id}/version/${String(version.number)}`}>
                 Version {version.number} ansehen
-              </Link>
+              </Link>{' '}
+              <DocumentDownload
+                mandateId={mandate.id}
+                mandateNumber={mandate.mandateNumber}
+                number={version.number}
+                label="Dokument (PDF)"
+              />
             </li>
           ))}
         </ol>

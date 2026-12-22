@@ -931,6 +931,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/versions/{number}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        /** @description Beim Abschluss gespeichertes PDF der Version (021 FR-002, FR-013 bis FR-015, FR-019): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store; Lesezugriff wird protokolliert. Stimmt die Prüfsumme nicht, 409 DOCUMENT_DAMAGED und Sicherheitsereignis DOCUMENT_INTEGRITY_FAILED. */
+        get: operations["getVersionDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/history": {
         parameters: {
             query?: never;
@@ -1440,6 +1460,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/organisation/letterhead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Briefkopf und feste Texte des Versicherungsscheins mit Version (021 FR-011, FR-018) */
+        get: operations["getAdminLetterhead"];
+        /**
+         * Briefkopf und feste Texte ändern (erneute Anmeldung ≤ 5 min; 021 FR-011)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld LETTERHEAD bzw.
+         *     DOCUMENT_TEXTS) und Sicherheitsereignis ORGANISATION_CHANGED, beide ohne Werte. Gilt für
+         *     Versionen, die danach abgeschlossen werden. Fehlercodes je Feld: REQUIRED (Texte),
+         *     TOO_LONG, INVALID_CHARACTERS; bankIban wie 007 (INVALID_IBAN). Passen Kopf oder Fuß des
+         *     Versicherungsscheins mit diesem Briefkopf nicht auf die Seite, TOO_LONG_FOR_DOCUMENT an
+         *     documentHeader bzw. documentFooter (021 FR-020); nichts wird gekürzt. Ist der Briefkopf danach
+         *     vollständig, entstehen fehlende Dokumente früherer Versionen im Hintergrund (FR-015a).
+         */
+        put: operations["changeLetterhead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/letterhead/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Probedokument mit erfundenen Daten und dem eingegebenen Briefkopf (021 FR-020)
+         * @description Speichert nichts. Fehlercodes wie bei changeLetterhead, auch TOO_LONG_FOR_DOCUMENT; version
+         *     wird nur auf Vorhandensein geprüft.
+         */
+        post: operations["sampleLetterheadDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/organisation/single-item-rules": {
         parameters: {
             query?: never;
@@ -1817,6 +1885,7 @@ export interface components {
             harvestClearanceMinPercent: components["schemas"]["HarvestPercent"];
             harvestClearanceMaxPercent: components["schemas"]["HarvestPercent"];
             versionValidFromMonths: components["schemas"]["VersionValidFromMonths"];
+            tractorValueLimit: components["schemas"]["TotalAmount"];
         };
         /** @description Höchstens so viele Monate darf „gültig ab“ einer Version ab Version 2 in der Zukunft liegen (020 FR-019); 1 bis 36, Voreinstellung 12 */
         VersionValidFromMonths: number;
@@ -1827,6 +1896,7 @@ export interface components {
             harvestClearanceMinPercent: components["schemas"]["HarvestPercent"];
             harvestClearanceMaxPercent: components["schemas"]["HarvestPercent"];
             versionValidFromMonths: components["schemas"]["VersionValidFromMonths"];
+            tractorValueLimit: components["schemas"]["TotalAmount"];
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -1839,6 +1909,44 @@ export interface components {
             harvestClearanceMaxPercent: string;
             /** @description 1 bis 36 (020 FR-019); fehlt: gespeicherter Wert bleibt */
             versionValidFromMonths?: number;
+            /** @description Grenze „Schlepper über …“ (021 FR-017), 0.01 bis 10000000.00; fehlt: gespeicherter Wert bleibt */
+            tractorValueLimit?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Briefkopf und feste Texte des Versicherungsscheins (021 FR-011, FR-018) */
+        AdminLetterhead: {
+            website?: string | null;
+            managerName?: string | null;
+            officeAddress?: string | null;
+            officePhone?: string | null;
+            chairman?: string | null;
+            board?: string | null;
+            bankAccountHolder?: string | null;
+            bankIban?: string | null;
+            bankName?: string | null;
+            mutualityText: string;
+            taxNoticeText: string;
+            receiptText: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        LetterheadChange: {
+            website?: string | null;
+            managerName?: string | null;
+            officeAddress?: string | null;
+            officePhone?: string | null;
+            chairman?: string | null;
+            board?: string | null;
+            bankAccountHolder?: string | null;
+            bankIban?: string | null;
+            bankName?: string | null;
+            mutualityText: string;
+            taxNoticeText: string;
+            receiptText: string;
             /** Format: int64 */
             version: number;
         };
@@ -2188,7 +2296,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "VERSION_VALID_FROM_MONTHS";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -2426,6 +2534,8 @@ export interface components {
             openVersion?: components["schemas"]["OpenVersion"];
             /** @description Letzte abgeschlossene Version (020 FR-012); fehlt, solange Version 1 offen ist. Liegt validFrom in der Zukunft, gilt bis dahin die vorige Version. */
             lastVersion?: components["schemas"]["LastVersion"];
+            /** @description Nur bei offener Version: Briefkopf des Versicherungsscheins ohne Pflichtangaben (Anschrift und Telefon der Geschäftsstelle, Geschäftsführer, 1. Vorsitzender, Bankverbindung des Vereins; 021 FR-011); die Version lässt sich dann nicht abschließen (FR-021) */
+            letterheadIncomplete?: boolean;
         };
         OpenVersion: {
             number: number;
@@ -2741,7 +2851,7 @@ export interface components {
             /** @description Ausführung */
             variant?: string | null;
             /** @enum {string|null} */
-            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER" | null;
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER" | null;
         };
         /** @description Menge mit Einheit, nur bei kind GENERAL und MACHINE (011 FR-020 bis FR-023); beide oder keines. Ändert weder Betrag noch Summe. */
         MeasureInput: {
@@ -3081,7 +3191,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen) */
+        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021) */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -4612,7 +4722,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description Codes: ALREADY_CREATED (mit mandateId), MANDATE_NUMBERS_EXHAUSTED */
+            /** @description Codes: ALREADY_CREATED (mit mandateId), MANDATE_NUMBERS_EXHAUSTED; seit 021 SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben, 021 FR-021) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4986,6 +5096,44 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getVersionDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description DOCUMENT_DAMAGED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };
@@ -6138,6 +6286,101 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminLetterhead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und ohne lastChangedAt, solange die Voreinstellung gilt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLetterhead"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeLetterhead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterheadChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLetterhead"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    sampleLetterheadDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterheadChange"];
+            };
+        };
+        responses: {
+            /** @description Probedokument als Anhang Probedokument-Versicherungsschein.pdf, Cache-Control no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["Invalid"];
         };
     };

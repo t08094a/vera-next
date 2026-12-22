@@ -35,6 +35,7 @@ export type HarvestInput = components['schemas']['HarvestInput'];
 export const MACHINE_TYPES: readonly { readonly value: string; readonly label: string }[] = [
   { value: 'SOIL_AND_CROP_CARE', label: 'Bodenbearbeitung, Saat und Pflege' },
   { value: 'HARVESTER', label: 'Erntemaschine' },
+  { value: 'COMBINE_HARVESTER', label: 'Mähdrescher' },
   { value: 'LOADING_AND_TRANSPORT', label: 'Lade- und Transportgerät' },
   { value: 'INDOOR_AND_INSTALLATIONS', label: 'Innenwirtschaft und Anlagen' },
   { value: 'WORKSHOP', label: 'Werkstatt' },

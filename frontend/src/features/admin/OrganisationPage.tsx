@@ -24,6 +24,7 @@ import {
   type OrganisationInput,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { LetterheadSection } from './LetterheadSection';
 
 /** The inputs of the form. */
 interface Draft {
@@ -70,6 +71,9 @@ const HISTORY_FIELDS: Readonly<
   CLEARANCE_LIMIT: 'Höchstanteil Aufräumungskosten (%)',
   HARVEST_CLEARANCE_RANGE: 'Spanne Aufräumarbeiten im Erntewert (%)',
   VERSION_VALID_FROM_MONTHS: '„Gültig ab“ einer Version höchstens (Monate)',
+  TRACTOR_VALUE_LIMIT: 'Grenze „Schlepper über …“ (€)',
+  LETTERHEAD: 'Briefkopf des Versicherungsscheins',
+  DOCUMENT_TEXTS: 'Feste Texte des Versicherungsscheins',
   SINGLE_ITEM_RULES: 'Regeln für Einzelstücke',
 };
 
@@ -399,6 +403,15 @@ export function OrganisationPage(): React.JSX.Element {
         </form>
       )}
       {loaded !== null && loaded !== undefined && (
+        <LetterheadSection
+          renewed={renewed}
+          onRenewalNeeded={() => {
+            setRenewal('none');
+            void refresh();
+          }}
+        />
+      )}
+      {loaded !== null && loaded !== undefined && (
         <>
           <h2>Änderungsverlauf</h2>
           {history.length === 0 && <p>Keine Einträge.</p>}
@@ -422,8 +435,10 @@ export function OrganisationPage(): React.JSX.Element {
                       <ul>
                         {entry.changes.map((change) => (
                           <li key={change.field}>
-                            {HISTORY_FIELDS[change.field]}: vorher {historyValue(change.before)},
-                            jetzt {historyValue(change.after)}
+                            {HISTORY_FIELDS[change.field]}
+                            {change.field === 'LETTERHEAD' || change.field === 'DOCUMENT_TEXTS'
+                              ? ' geändert'
+                              : `: vorher ${historyValue(change.before)}, jetzt ${historyValue(change.after)}`}
                           </li>
                         ))}
                       </ul>

@@ -50,6 +50,8 @@ import org.jspecify.annotations.Nullable;
  *     (019 FR-010, FR-013); null without plan, then left out of the answer
  * @param openVersion the version in progress with its preview (020), if any
  * @param lastVersion the last closed version (020), if any
+ * @param letterheadIncomplete only with open version: the letterhead still lacks its main parts
+ *     (021), otherwise missing
  */
 public record MandateResponse(
     String id,
@@ -70,7 +72,8 @@ public record MandateResponse(
     List<BuildingResponse> buildings,
     @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable DepreciationResponse depreciation,
     @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable OpenVersionResponse openVersion,
-    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable LastVersionResponse lastVersion) {
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable LastVersionResponse lastVersion,
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Boolean letterheadIncomplete) {
 
   /**
    * Builds the answer.
@@ -79,13 +82,15 @@ public record MandateResponse(
    * @param banks the bank sort code directory in use
    * @param depreciation the computation of the depreciation plans (019)
    * @param versions the versions of the insurance certificate (020)
+   * @param letterheadIncomplete whether the letterhead still lacks its main parts (021)
    * @return the answer
    */
   static MandateResponse of(
       MandateView view,
       BankDirectory banks,
       MandateDepreciation depreciation,
-      MandateVersions versions) {
+      MandateVersions versions,
+      boolean letterheadIncomplete) {
     OpenVersion open = view.document().openVersion();
     MandateContent content = view.stored().content();
     MandateContent.BankAccount account = content.bankAccount();
@@ -115,7 +120,8 @@ public record MandateResponse(
                 open.number(),
                 open.startedAt(),
                 versions.preview(view).map(VersionSummaryResponse::of).orElse(null)),
-        versions.latest(view.document().id()).map(LastVersionResponse::of).orElse(null));
+        versions.latest(view.document().id()).map(LastVersionResponse::of).orElse(null),
+        (open != null && letterheadIncomplete) ? Boolean.TRUE : null);
   }
 
   /**

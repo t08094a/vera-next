@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.22.0
+  version: 1.24.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -975,7 +975,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409":
-          description: "Codes: ALREADY_CREATED (mit mandateId), MANDATE_NUMBERS_EXHAUSTED"
+          description: "Codes: ALREADY_CREATED (mit mandateId), MANDATE_NUMBERS_EXHAUSTED; seit 021 SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben, 021 FR-021)"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422":
           description: |
@@ -1234,6 +1234,28 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/versions/{number}/document:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - { name: number, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 100000 } }
+    get:
+      tags: [mandates]
+      operationId: getVersionDocument
+      description: "Beim Abschluss gespeichertes PDF der Version (021 FR-002, FR-013 bis FR-015, FR-019): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store; Lesezugriff wird protokolliert. Stimmt die Prüfsumme nicht, 409 DOCUMENT_DAMAGED und Sicherheitsereignis DOCUMENT_INTEGRITY_FAILED."
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Das PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: DOCUMENT_DAMAGED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/mandates/{mandateId}/history:
@@ -2001,6 +2023,68 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/admin/organisation/letterhead:
+    get:
+      tags: [organisation]
+      operationId: getAdminLetterhead
+      summary: Briefkopf und feste Texte des Versicherungsscheins mit Version (021 FR-011, FR-018)
+      responses:
+        "200":
+          description: Version 0 und ohne lastChangedAt, solange die Voreinstellung gilt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminLetterhead" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeLetterhead
+      summary: Briefkopf und feste Texte ändern (erneute Anmeldung ≤ 5 min; 021 FR-011)
+      description: |
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld LETTERHEAD bzw.
+        DOCUMENT_TEXTS) und Sicherheitsereignis ORGANISATION_CHANGED, beide ohne Werte. Gilt für
+        Versionen, die danach abgeschlossen werden. Fehlercodes je Feld: REQUIRED (Texte),
+        TOO_LONG, INVALID_CHARACTERS; bankIban wie 007 (INVALID_IBAN). Passen Kopf oder Fuß des
+        Versicherungsscheins mit diesem Briefkopf nicht auf die Seite, TOO_LONG_FOR_DOCUMENT an
+        documentHeader bzw. documentFooter (021 FR-020); nichts wird gekürzt. Ist der Briefkopf danach
+        vollständig, entstehen fehlende Dokumente früherer Versionen im Hintergrund (FR-015a).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LetterheadChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminLetterhead" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/organisation/letterhead/sample:
+    post:
+      tags: [organisation]
+      operationId: sampleLetterheadDocument
+      summary: Probedokument mit erfundenen Daten und dem eingegebenen Briefkopf (021 FR-020)
+      description: |
+        Speichert nichts. Fehlercodes wie bei changeLetterhead, auch TOO_LONG_FOR_DOCUMENT; version
+        wird nur auf Vorhandensein geprüft.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LetterheadChange" } } }
+      responses:
+        "200":
+          description: Probedokument als Anhang Probedokument-Versicherungsschein.pdf, Cache-Control no-store
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+
   /api/admin/organisation/single-item-rules:
     get:
       tags: [organisation]
@@ -2431,7 +2515,7 @@ components:
       description: Nicht vorhanden ODER fremd; beide Fälle sind identisch
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     Conflict:
-      description: "Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen)"
+      description: "Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021)"
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     Invalid:
       description: Feldfehler; nichts gespeichert (Sicherheitsereignis INPUT_REJECTED)
@@ -2511,12 +2595,13 @@ components:
     SumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, tractorValueLimit]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
         harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
         harvestClearanceMaxPercent: { $ref: "#/components/schemas/HarvestPercent" }
         versionValidFromMonths: { $ref: "#/components/schemas/VersionValidFromMonths" }
+        tractorValueLimit: { $ref: "#/components/schemas/TotalAmount" }
     VersionValidFromMonths:
       description: "Höchstens so viele Monate darf „gültig ab“ einer Version ab Version 2 in der Zukunft liegen (020 FR-019); 1 bis 36, Voreinstellung 12"
       type: integer
@@ -2529,12 +2614,13 @@ components:
     AdminSumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, version]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, tractorValueLimit, version]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
         harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
         harvestClearanceMaxPercent: { $ref: "#/components/schemas/HarvestPercent" }
         versionValidFromMonths: { $ref: "#/components/schemas/VersionValidFromMonths" }
+        tractorValueLimit: { $ref: "#/components/schemas/TotalAmount" }
         version: { type: integer, format: int64, minimum: 0 }
         lastChangedAt: { type: string, format: date-time }
         lastChangedBy: { type: string }
@@ -2547,6 +2633,46 @@ components:
         harvestClearanceMinPercent: { type: string, maxLength: 10 }
         harvestClearanceMaxPercent: { type: string, maxLength: 10 }
         versionValidFromMonths: { type: integer, description: "1 bis 36 (020 FR-019); fehlt: gespeicherter Wert bleibt" }
+        tractorValueLimit: { type: string, maxLength: 20, description: "Grenze „Schlepper über …“ (021 FR-017), 0.01 bis 10000000.00; fehlt: gespeicherter Wert bleibt" }
+        version: { type: integer, format: int64, minimum: 0 }
+    AdminLetterhead:
+      description: "Briefkopf und feste Texte des Versicherungsscheins (021 FR-011, FR-018)"
+      type: object
+      additionalProperties: false
+      required: [mutualityText, taxNoticeText, receiptText, version]
+      properties:
+        website: { type: [string, "null"] }
+        managerName: { type: [string, "null"] }
+        officeAddress: { type: [string, "null"] }
+        officePhone: { type: [string, "null"] }
+        chairman: { type: [string, "null"] }
+        board: { type: [string, "null"] }
+        bankAccountHolder: { type: [string, "null"] }
+        bankIban: { type: [string, "null"] }
+        bankName: { type: [string, "null"] }
+        mutualityText: { type: string }
+        taxNoticeText: { type: string }
+        receiptText: { type: string }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    LetterheadChange:
+      type: object
+      additionalProperties: false
+      required: [mutualityText, taxNoticeText, receiptText, version]
+      properties:
+        website: { type: [string, "null"], maxLength: 200 }
+        managerName: { type: [string, "null"], maxLength: 200 }
+        officeAddress: { type: [string, "null"], maxLength: 300 }
+        officePhone: { type: [string, "null"], maxLength: 30 }
+        chairman: { type: [string, "null"], maxLength: 200 }
+        board: { type: [string, "null"], maxLength: 500 }
+        bankAccountHolder: { type: [string, "null"], maxLength: 70 }
+        bankIban: { type: [string, "null"], maxLength: 42 }
+        bankName: { type: [string, "null"], maxLength: 100 }
+        mutualityText: { type: string, maxLength: 500 }
+        taxNoticeText: { type: string, maxLength: 500 }
+        receiptText: { type: string, maxLength: 500 }
         version: { type: integer, format: int64, minimum: 0 }
     SingleItemRules:
       description: Eine Fassung der Regeln für Einzelstücke (019 data-model SingleItemRulesPeriod)
@@ -3003,7 +3129,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, VERSION_VALID_FROM_MONTHS]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -3338,6 +3464,9 @@ components:
         lastVersion:
           description: "Letzte abgeschlossene Version (020 FR-012); fehlt, solange Version 1 offen ist. Liegt validFrom in der Zukunft, gilt bis dahin die vorige Version."
           $ref: "#/components/schemas/LastVersion"
+        letterheadIncomplete:
+          type: boolean
+          description: "Nur bei offener Version: Briefkopf des Versicherungsscheins ohne Pflichtangaben (Anschrift und Telefon der Geschäftsstelle, Geschäftsführer, 1. Vorsitzender, Bankverbindung des Vereins; 021 FR-011); die Version lässt sich dann nicht abschließen (FR-021)"
 
     OpenVersion:
       type: object
@@ -3718,7 +3847,7 @@ components:
         serialNumber: { type: [string, "null"], maxLength: 30, description: "Fahrgestell- oder Seriennummer; Buchstaben, Ziffern, - / . und Leerzeichen; gespeichert in Großbuchstaben" }
         yearOfManufacture: { type: [string, "null"], description: "Baujahr, ganze Zahl von 1900 bis zum laufenden Jahr" }
         variant: { type: [string, "null"], maxLength: 200, description: Ausführung }
-        machineType: { type: [string, "null"], enum: [SOIL_AND_CROP_CARE, HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER, null] }
+        machineType: { type: [string, "null"], enum: [SOIL_AND_CROP_CARE, HARVESTER, COMBINE_HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER, null] }
 
     MeasureInput:
       type: object

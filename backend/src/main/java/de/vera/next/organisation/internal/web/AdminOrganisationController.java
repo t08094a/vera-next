@@ -2,6 +2,8 @@ package de.vera.next.organisation.internal.web;
 
 import de.vera.next.organisation.internal.Administrator;
 import de.vera.next.organisation.internal.ClearanceLimitValidation;
+import de.vera.next.organisation.internal.LetterheadInput;
+import de.vera.next.organisation.internal.LetterheadValidation;
 import de.vera.next.organisation.internal.OrganisationHistory;
 import de.vera.next.organisation.internal.OrganisationInput;
 import de.vera.next.organisation.internal.OrganisationReviews;
@@ -237,6 +239,57 @@ class AdminOrganisationController {
     ClearanceLimitValidation.SumLimits limits = ClearanceLimitValidation.forChange(input);
     long version = Objects.requireNonNull(input.version());
     return OrganisationViews.adminSumLimits(service.changeSumLimits(limits, version, request));
+  }
+
+  /**
+   * Reads the letterhead and fixed texts of the insurance certificate (021 FR-011).
+   *
+   * @return 200 with the letterhead, version and last change
+   */
+  @GetMapping("/letterhead")
+  Map<String, Object> letterhead() {
+    return OrganisationViews.adminLetterhead(store.letterhead());
+  }
+
+  /**
+   * Changes the letterhead and fixed texts of the insurance certificate (021 FR-011).
+   *
+   * @param input the values with the version read before
+   * @param request the request
+   * @return 200 with the stored letterhead
+   */
+  @PutMapping(path = "/letterhead", consumes = MediaType.APPLICATION_JSON_VALUE)
+  Map<String, Object> changeLetterhead(
+      @RequestBody LetterheadInput input, HttpServletRequest request) {
+    de.vera.next.organisation.LetterheadValues values = LetterheadValidation.forChange(input);
+    long version = Objects.requireNonNull(input.version());
+    return OrganisationViews.adminLetterhead(service.changeLetterhead(values, version, request));
+  }
+
+  /**
+   * A sample certificate with invented data and the entered letterhead, before it is stored (021
+   * FR-020); nothing is stored.
+   *
+   * @param input the entered values
+   * @return 200 with the PDF as attachment, never cached
+   */
+  @PostMapping(
+      path = "/letterhead/sample",
+      consumes = MediaType.APPLICATION_JSON_VALUE,
+      produces = MediaType.APPLICATION_PDF_VALUE)
+  ResponseEntity<byte[]> sampleDocument(@RequestBody LetterheadInput input) {
+    Administrator.current();
+    de.vera.next.organisation.LetterheadValues values = LetterheadValidation.forChange(input);
+    return ResponseEntity.ok()
+        .contentType(MediaType.APPLICATION_PDF)
+        .header(
+            org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+            org.springframework.http.ContentDisposition.attachment()
+                .filename("Probedokument-Versicherungsschein.pdf")
+                .build()
+                .toString())
+        .cacheControl(org.springframework.http.CacheControl.noStore())
+        .body(service.sampleDocument(values));
   }
 
   /**

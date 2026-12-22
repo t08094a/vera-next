@@ -48,6 +48,8 @@ public class MandateVersions {
   private final ContentProtection protection;
   private final MandatePhotoStore photos;
   private final VersionRules rules;
+  private final VersionDocuments documents;
+  private final MandateVersionDocumentStore documentStore;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
@@ -59,6 +61,8 @@ public class MandateVersions {
    * @param protection the encryption
    * @param photos the photos, to keep only existing ones on restored positions
    * @param rules the valid-from limit set by administrators (FR-019)
+   * @param documents the creation of the PDF of a version (021)
+   * @param documentStore the stored PDFs (021)
    * @param clock time source
    */
   MandateVersions(
@@ -67,7 +71,11 @@ public class MandateVersions {
       ContentProtection protection,
       MandatePhotoStore photos,
       VersionRules rules,
+      VersionDocuments documents,
+      MandateVersionDocumentStore documentStore,
       Clock clock) {
+    this.documents = documents;
+    this.documentStore = documentStore;
     this.mandates = mandates;
     this.versions = versions;
     this.protection = protection;
@@ -107,7 +115,8 @@ public class MandateVersions {
               null,
               ChangeAction.VERSION_OPENED,
               List.of(new FieldChange("versionNumber", null, Integer.toString(number))),
-              UsageKind.MANDATE_CHANGE);
+              UsageKind.MANDATE_CHANGE,
+              null);
         });
   }
 
@@ -157,6 +166,8 @@ public class MandateVersions {
                   protection.encryptSummary(
                       summary, current.dataKey(), current.id(), open.number()),
                   null);
+          // The PDF is created before the transaction and stored with the version (021 FR-002).
+          VersionDocument document = documents.create(current, closed, stored);
           return new VersionStepResult(
               stored.content(),
               null,
@@ -165,7 +176,8 @@ public class MandateVersions {
               List.of(
                   new FieldChange("versionNumber", null, Integer.toString(open.number())),
                   new FieldChange("versionValidFrom", null, from.toString())),
-              UsageKind.MANDATE_CHANGE);
+              UsageKind.MANDATE_CHANGE,
+              document);
         });
   }
 
@@ -201,7 +213,8 @@ public class MandateVersions {
                   null,
                   ChangeAction.VERSION_DISCARDED,
                   List.of(new FieldChange("versionNumber", Integer.toString(open.number()), null)),
-                  UsageKind.MANDATE_CHANGE);
+                  UsageKind.MANDATE_CHANGE,
+                  null);
             });
     photos.remove(removed.ids);
     return view;
@@ -252,7 +265,8 @@ public class MandateVersions {
                   null,
                   ChangeAction.VERSION_ITEM_RESET,
                   List.of(new FieldChange("versionResetItem", null, kind + ":" + itemId)),
-                  UsageKind.POSITION_CHANGE);
+                  UsageKind.POSITION_CHANGE,
+                  null);
             });
     photos.remove(removed.ids);
     return view;
@@ -348,6 +362,47 @@ public class MandateVersions {
                 version,
                 protection.decryptSummary(version, view.document().dataKey()),
                 snapshot(view.document(), version)));
+  }
+
+  /**
+   * The stored PDF of a closed version of an own mandate (021 FR-013 to FR-015); the read is
+   * recorded. A damaged document is never delivered.
+   *
+   * @param id the mandate
+   * @param number the version number
+   * @return the mandate number and the PDF, or empty if the version or its document does not exist
+   * @throws StateConflictException {@code DOCUMENT_DAMAGED} if the checksum does not match
+   */
+  public Optional<StoredPdf> document(String id, int number) {
+    MandateView view = mandates.readOwn(id);
+    MandateDocument mandate = view.document();
+    Optional<VersionDocument> stored = documentStore.find(mandate.id(), number);
+    if (stored.isEmpty()) {
+      return Optional.empty();
+    }
+    Optional<byte[]> pdf = documents.read(mandate, stored.get());
+    if (pdf.isEmpty()) {
+      mandates.recordDocumentIntegrityFailure(mandate.id());
+      throw new StateConflictException("DOCUMENT_DAMAGED");
+    }
+    return Optional.of(new StoredPdf(mandate.mandateNumber(), number, pdf.get()));
+  }
+
+  /**
+   * A PDF to deliver.
+   *
+   * @param mandateNumber the mandate number, for the file name
+   * @param versionNumber the version number, for the file name
+   * @param pdf the document
+   */
+  // The document is handed to the web layer once; equals and hashCode are not used.
+  @SuppressWarnings("ArrayRecordComponent")
+  public record StoredPdf(int mandateNumber, int versionNumber, byte[] pdf) {
+
+    @Override
+    public String toString() {
+      return "StoredPdf[mandateNumber=" + mandateNumber + ", version=" + versionNumber + "]";
+    }
   }
 
   /**

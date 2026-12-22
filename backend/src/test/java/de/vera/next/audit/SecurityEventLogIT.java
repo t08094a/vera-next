@@ -327,7 +327,8 @@ class SecurityEventLogIT {
             "CONTRIBUTION_FILE_CREATED",
             "CONTRIBUTION_REJECTED",
             "REFERENCE_VALUES_ADOPTED",
-            "REFERENCE_VALUES_REJECTED");
+            "REFERENCE_VALUES_REJECTED",
+            "DOCUMENT_INTEGRITY_FAILED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");

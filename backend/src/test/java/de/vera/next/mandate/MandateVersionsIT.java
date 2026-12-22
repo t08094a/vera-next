@@ -257,6 +257,7 @@ class MandateVersionsIT extends MandateIntegrationTest {
 
     assertThat(deleted.getResponse().getStatus()).isEqualTo(204);
     assertThat(count("mandate_versions", new Document("mandateId", id))).isZero();
+    assertThat(count("mandate_version_documents", new Document("mandateId", id))).isZero();
   }
 
   /**

@@ -35,11 +35,17 @@ class EraseIT extends RetentionProcessTest {
     archived("m-2", 10002, "2030-12-31");
     Document first = RetentionTestMandates.closedVersion(protector, find("mandates", "m-1"));
     Document second = RetentionTestMandates.closedVersion(protector, find("mandates", "m-2"));
-    asAdministrator(db -> db.getCollection("mandate_versions").insertMany(List.of(first, second)));
+    asAdministrator(db -> {
+      db.getCollection("mandate_versions").insertMany(List.of(first, second));
+      // 021 FR-015: the stored PDF goes with the mandate.
+      db.getCollection("mandate_version_documents")
+          .insertOne(new Document("_id", "d-1").append("mandateId", "m-1").append("number", 1));
+    });
 
     assertThat(inTransaction(() -> mandates.erase("m-1", 5L, NOW))).isTrue();
     // 020 FR-014: the versions go with the mandate.
     assertThat(count("mandate_versions", new Document("mandateId", "m-1"))).isZero();
+    assertThat(count("mandate_version_documents", new Document("mandateId", "m-1"))).isZero();
     assertThat(count("mandate_versions", new Document("mandateId", "m-2"))).isEqualTo(1);
 
     assertThat(find("mandates", "m-1"))

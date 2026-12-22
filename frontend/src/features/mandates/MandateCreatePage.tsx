@@ -16,6 +16,8 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   ...RESTORE_PROBLEMS,
   USAGE_LIMIT_EXCEEDED:
     'Heute wurden bereits 10 Mandate angelegt. Weitere Anlagen sind ab morgen möglich.',
+  SETTINGS_INCOMPLETE:
+    'Mandate können erst angelegt werden, wenn ein Administrator den Briefkopf des Versicherungsscheins unter „Organisation“ vollständig gepflegt hat.',
   MANDATE_NUMBERS_EXHAUSTED:
     'Es sind keine Mandatsnummern mehr frei. Bitte die Geschäftsstelle informieren.',
   SECURITY_EVENT_NOT_RECORDED:

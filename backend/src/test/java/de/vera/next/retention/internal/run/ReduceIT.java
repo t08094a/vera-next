@@ -105,7 +105,11 @@ class ReduceIT extends RetentionProcessTest {
     firstApprovalDone();
     archived("m-1", 10001, "2030-12-31");
     Document version = RetentionTestMandates.closedVersion(protector, find("mandates", "m-1"));
-    asAdministrator(db -> db.getCollection("mandate_versions").insertOne(version));
+    asAdministrator(db -> {
+      db.getCollection("mandate_versions").insertOne(version);
+      db.getCollection("mandate_version_documents")
+          .insertOne(new Document("_id", "d-1").append("mandateId", "m-1").append("number", 1));
+    });
     assertThat(
             RetentionTestMandates.versionSummaryFields(protector, find("mandates", "m-1"), version))
         .contains("publicNote");
@@ -116,6 +120,8 @@ class ReduceIT extends RetentionProcessTest {
     Document mandate = find("mandates", "m-1");
     Document reduced = find("mandate_versions", version.getString("_id"));
     assertThat(reduced).containsKey("reducedAt");
+    // 021 FR-015: the PDF of the version is a contract document and stays until X+11.
+    assertThat(find("mandate_version_documents", "d-1")).isNotNull();
     MandateContent snapshot = RetentionTestMandates.versionContent(protector, mandate, reduced);
     assertThat(snapshot.policyholder().contact()).isNull();
     assertThat(snapshot.publicNote()).isNull();

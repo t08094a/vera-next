@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal.web;
 
+import de.vera.next.mandate.internal.DisplayOrder;
 import de.vera.next.mandate.internal.HarvestCalculation;
 import de.vera.next.mandate.internal.HarvestDetails;
 import de.vera.next.mandate.internal.MachineDetails;
@@ -62,11 +63,7 @@ public record PositionResponse(
     @Nullable SingleItemOutput singleItem) {
 
   /** Order of FR-006: with sort order first, ascending; then by title; then by creation. */
-  private static final Comparator<Position> ORDER =
-      Comparator.comparingInt(
-              (Position p) -> p.sortOrder() == null ? Integer.MAX_VALUE : p.sortOrder())
-          .thenComparing(Position::title, String.CASE_INSENSITIVE_ORDER)
-          .thenComparing(Position::createdAt);
+  private static final Comparator<Position> ORDER = DisplayOrder.POSITIONS;
 
   /**
    * Converts the positions in display order.

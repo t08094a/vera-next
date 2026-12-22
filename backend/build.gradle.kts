@@ -83,6 +83,8 @@ dependencies {
     // Feature 005: AES-256-verschlüsseltes ZIP (WinZip-AES), research R4, ADR 0011
     implementation(libs.zip4j)
     implementation(libs.pdfbox)
+    // Feature 021 (research R1): the insurance certificate as PDF; core module only.
+    implementation(libs.openpdf)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.webmvc.test)

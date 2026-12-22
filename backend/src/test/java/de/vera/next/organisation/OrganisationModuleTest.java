@@ -13,10 +13,10 @@ class OrganisationModuleTest {
 
   private static final ApplicationModules MODULES = ApplicationModules.of(VeraApplication.class);
 
-  /** organisation nutzt nur shared, audit und identity; identity kennt organisation nicht. */
+  /** organisation nutzt nur shared, audit, identity und banking (IBAN des Briefkopfs, 021). */
   @Test
   @DisplayName(
-      "organisation nutzt nur shared, audit und identity; identity kennt organisation nicht")
+      "organisation nutzt nur shared, audit, identity, banking; identity kennt organisation nicht")
   void dependencies() {
     ApplicationModule organisation = MODULES.getModuleByName("organisation").orElseThrow();
     ApplicationModule identity = MODULES.getModuleByName("identity").orElseThrow();
@@ -26,7 +26,7 @@ class OrganisationModuleTest {
                 .getDirectDependencies(MODULES)
                 .uniqueModules()
                 .map(module -> module.getIdentifier().toString()))
-        .isSubsetOf("shared", "audit", "identity");
+        .isSubsetOf("shared", "audit", "identity", "banking");
     assertThat(identity.getDirectDependencies(MODULES).contains(organisation)).isFalse();
   }
 }

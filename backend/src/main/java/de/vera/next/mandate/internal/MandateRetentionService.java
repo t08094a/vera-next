@@ -53,6 +53,7 @@ class MandateRetentionService implements MandateRetention {
   private final ContentProtection protection;
   private final MandatePhotoStore photos;
   private final MandateVersionStore versions;
+  private final MandateVersionDocumentStore documents;
 
   /**
    * Creates the service.
@@ -62,18 +63,21 @@ class MandateRetentionService implements MandateRetention {
    * @param protection encryption of the content
    * @param photos the photos of the positions (spec 010 FR-031)
    * @param versions the closed versions, reduced and erased with the mandate (spec 020 FR-014)
+   * @param documents the stored PDFs of the versions, erased with the mandate (spec 021 FR-015)
    */
   MandateRetentionService(
       MongoTemplate mongo,
       ChangeLogRetention changeLog,
       ContentProtection protection,
       MandatePhotoStore photos,
-      MandateVersionStore versions) {
+      MandateVersionStore versions,
+      MandateVersionDocumentStore documents) {
     this.mongo = mongo;
     this.changeLog = changeLog;
     this.protection = protection;
     this.photos = photos;
     this.versions = versions;
+    this.documents = documents;
   }
 
   @Override
@@ -367,6 +371,8 @@ class MandateRetentionService implements MandateRetention {
     changeLog.removeAll(mandateId);
     photos.removeAllOf(mandateId);
     versions.removeAllOf(mandateId);
+    // 021 FR-015: the stored PDFs stay at the reduction and go with the mandate.
+    documents.removeAllOf(mandateId);
     return true;
   }
 

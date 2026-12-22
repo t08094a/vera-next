@@ -194,6 +194,37 @@ class SumLimitsIT extends IdentityIntegrationTest {
     assertThat(json(kept).path("versionValidFromMonths").asInt()).isEqualTo(24);
   }
 
+  /** 021 FR-017: Grenze „Schlepper über …“, Vorgabe 50.000,00, Bereich und Verlauf. */
+  @Test
+  @DisplayName("021: Grenze für Schlepper: Vorgabe 50000.00, 0,01 bis 10 Mio., Verlauf")
+  void tractorValueLimit() throws Exception {
+    admin.reauthenticate();
+    assertThat(json(trustedPerson().send(get(TRUSTED))).path("tractorValueLimit").asString())
+        .isEqualTo("50000.00");
+
+    assertThat(change(body(0, "15").put("tractorValueLimit", "0")).getResponse().getStatus())
+        .isEqualTo(422);
+    assertThat(
+            change(body(0, "15").put("tractorValueLimit", "10000000.01")).getResponse().getStatus())
+        .isEqualTo(422);
+    MvcResult invalid = change(body(0, "15").put("tractorValueLimit", "60.000"));
+    assertThat(invalid.getResponse().getStatus()).isEqualTo(422);
+    assertThat(invalid.getResponse().getContentAsString()).contains("INVALID_FORMAT");
+
+    MvcResult changed = change(body(0, "15").put("tractorValueLimit", "60000"));
+    assertThat(changed.getResponse().getStatus()).isEqualTo(200);
+    assertThat(json(changed).path("tractorValueLimit").asString()).isEqualTo("60000.00");
+    Document change =
+        mongo
+            .getCollection("organisation_history")
+            .find()
+            .first()
+            .getList("changes", Document.class)
+            .getFirst();
+    assertThat(change.getString("field")).isEqualTo("TRACTOR_VALUE_LIMIT");
+    assertThat(change.getString("after")).isEqualTo("60000.00");
+  }
+
   /** Vertrauensperson darf lesen, aber nicht ändern; Administrator nicht über den Lesepfad. */
   @Test
   @DisplayName("Vertrauensperson darf lesen, aber nicht ändern; ohne Anmeldung 401")

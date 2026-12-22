@@ -85,6 +85,13 @@ class MandateModuleTest {
   @MockitoBean private de.vera.next.organisation.SingleItemRules singleItemRules;
   @MockitoBean private de.vera.next.organisation.VersionRules versionRules;
 
+  // Started at ApplicationReadyEvent, the bootstrap of the documents reads the letterhead.
+  @MockitoBean(answers = org.mockito.Answers.RETURNS_MOCKS)
+  private de.vera.next.organisation.Letterhead letterhead;
+
+  @MockitoBean private de.vera.next.organisation.OrganisationDirectory organisationDirectory;
+  @MockitoBean private de.vera.next.identity.AccountDirectory accountDirectory;
+
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();
 

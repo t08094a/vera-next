@@ -75,3 +75,13 @@ erste Änderung legt es an, vorher gilt die Voreinstellung mit Version 0. Verlau
 Fassung) und `GET`/`PUT /api/admin/organisation/single-item-rules`.
 
 **Tests**: `SingleItemRulesPeriodTest`, `SingleItemRulesValidationTest`, `SingleItemRulesIT`.
+
+## Ergänzung Feature 021
+
+Briefkopf und feste Texte des Versicherungsscheins (021 FR-011, FR-018): Dokument `letterhead` in
+`organisation`, `LetterheadValidation`, `OrganisationService.changeLetterhead` (erneute Anmeldung,
+Version, Verlauf `LETTERHEAD`/`DOCUMENT_TEXTS` ohne Werte, Sicherheitsereignis), veröffentlicht als
+`Letterhead`/`LetterheadValues`; Endpunkte `GET`/`PUT /api/admin/organisation/letterhead`. Neue
+Prüfgrenze `tractorValueLimit` (Verlauf `TRACTOR_VALUE_LIMIT`), veröffentlicht über `VersionRules`.
+
+**Tests**: `LetterheadIT`, `SumLimitsIT`, `ClearanceLimitValidationTest`.

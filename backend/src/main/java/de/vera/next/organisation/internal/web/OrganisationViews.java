@@ -1,8 +1,10 @@
 package de.vera.next.organisation.internal.web;
 
 import de.vera.next.organisation.AccessContact;
+import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.SingleItemRuleValues;
+import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
@@ -147,6 +149,36 @@ final class OrganisationViews {
     view.put("harvestClearanceMinPercent", stored.harvestClearanceMinPercent());
     view.put("harvestClearanceMaxPercent", stored.harvestClearanceMaxPercent());
     view.put("versionValidFromMonths", stored.versionValidFromMonths());
+    view.put("tractorValueLimit", stored.tractorValueLimit());
+    return view;
+  }
+
+  /**
+   * Builds the answer with the letterhead for administrators (AdminLetterhead, 021).
+   *
+   * @param stored the letterhead
+   * @return the answer
+   */
+  static Map<String, Object> adminLetterhead(StoredLetterhead stored) {
+    LetterheadValues values = stored.values();
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("website", values.website());
+    view.put("managerName", values.managerName());
+    view.put("officeAddress", values.officeAddress());
+    view.put("officePhone", values.officePhone());
+    view.put("chairman", values.chairman());
+    view.put("board", values.board());
+    view.put("bankAccountHolder", values.bankAccountHolder());
+    view.put("bankIban", values.bankIban());
+    view.put("bankName", values.bankName());
+    view.put("mutualityText", values.mutualityText());
+    view.put("taxNoticeText", values.taxNoticeText());
+    view.put("receiptText", values.receiptText());
+    view.put("version", stored.version());
+    if (stored.lastChangedAt() != null) {
+      view.put("lastChangedAt", stored.lastChangedAt().toInstant().toString());
+      view.put("lastChangedBy", stored.lastChangedByName());
+    }
     return view;
   }
 

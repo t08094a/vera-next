@@ -165,7 +165,48 @@ public final class MongoTestSupport {
         }
       }
       database.getCollection("organisation").insertOne(testOrganisation());
+      database.getCollection("organisation").insertOne(testLetterhead());
     }
+  }
+
+  /**
+   * Removes the letterhead that {@link #resetDatabase()} creates, for tests of an instance whose
+   * administrator has not maintained it yet (021 FR-021).
+   */
+  public static void removeLetterhead() {
+    try (MongoClient client = openAdministratorClient()) {
+      client
+          .getDatabase(DATABASE)
+          .getCollection("organisation")
+          .deleteOne(new Document("_id", "letterhead"));
+    }
+  }
+
+  /**
+   * Builds the complete letterhead every test database starts with: without it no mandate can be
+   * created (021 FR-021). All values are invented.
+   *
+   * @return the stored document
+   */
+  public static Document testLetterhead() {
+    java.util.Date created = java.util.Date.from(java.time.Instant.parse("2026-01-01T00:00:00Z"));
+    return new Document("_id", "letterhead")
+        .append("version", 1L)
+        .append("website", "www.example.org")
+        .append("managerName", "Gerda Geschäftsführung")
+        .append("officeAddress", "Beispielweg 1, 12345 Musterstadt")
+        .append("officePhone", "01234 5678")
+        .append("chairman", "Max Vorsitz")
+        .append("board", "Anna Zweit")
+        .append("bankAccountHolder", "Testverein für Brandfälle")
+        .append("bankIban", "DE02120300000000202051")
+        .append("bankName", "Beispielbank")
+        .append("mutualityText", "Inhaltsversicherung auf Gegenseitigkeit.")
+        .append("taxNoticeText", "Steuern sind enthalten.")
+        .append("receiptText", "Unterlagen erhalten.")
+        .append("lastChangedAt", created)
+        .append("lastChangedBy", "test")
+        .append("lastChangedByName", "test");
   }
 
   /**

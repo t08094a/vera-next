@@ -16,7 +16,6 @@ import de.vera.next.identity.AccountProvisioning;
 import de.vera.next.identity.internal.administration.ManagedAccountView;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -42,13 +41,15 @@ class ModuleStructureTest {
           Map.entry("protection", Set.of("shared")),
           Map.entry("audit", Set.of("shared", "protection")),
           Map.entry("identity", Set.of("shared", "audit")),
-          Map.entry("mandate", Set.of("shared", "protection", "audit", "banking", "organisation")),
+          Map.entry(
+              "mandate",
+              Set.of("shared", "protection", "audit", "banking", "organisation", "identity")),
           Map.entry("banking", Set.of("shared", "audit")),
           Map.entry("web", Set.of("shared", "audit")),
           Map.entry("maintenance", Set.of("shared", "identity", "mandate", "audit")),
           Map.entry("retention", Set.of("shared", "audit", "identity", "mandate")),
           Map.entry("export", Set.of("shared", "audit", "identity", "mandate")),
-          Map.entry("organisation", Set.of("shared", "audit", "identity")),
+          Map.entry("organisation", Set.of("shared", "audit", "identity", "banking")),
           Map.entry("contribution", Set.of("shared", "audit", "identity", "mandate", "banking")),
           Map.entry("reference", Set.of("shared", "audit")));
 
@@ -63,7 +64,11 @@ class ModuleStructureTest {
   /** Published interface of {@code mandate} for {@code export} only (005 contracts/modules.md). */
   private static final String MANDATE_EXPORT = "de.vera.next.mandate.MandateExport";
 
-  /** Published interface of {@code identity} for {@code export} only (005 contracts/modules.md). */
+  /**
+   * Published interface of {@code identity} for {@code export} (005 contracts/modules.md) and, for
+   * the user name of the trusted person on the insurance certificate, {@code VersionDocuments} (021
+   * FR-009).
+   */
   private static final String ACCOUNT_DIRECTORY = "de.vera.next.identity.AccountDirectory";
 
   /** Published interface of {@code audit} for {@code mandate} only (005 contracts/modules.md). */
@@ -404,16 +409,22 @@ class ModuleStructureTest {
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("de.vera.next");
 
-    for (String published : List.of(MANDATE_EXPORT, ACCOUNT_DIRECTORY)) {
-      ArchRuleDefinition.noClasses()
-          .that()
-          .resideOutsideOfPackages(
-              "de.vera.next.export..", published.substring(0, published.lastIndexOf('.')) + "..")
-          .should()
-          .dependOnClassesThat()
-          .haveFullyQualifiedName(published)
-          .check(classes);
-    }
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackages("de.vera.next.export..", "de.vera.next.mandate..")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName(MANDATE_EXPORT)
+        .check(classes);
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackages("de.vera.next.export..", "de.vera.next.identity..")
+        .and()
+        .doNotHaveFullyQualifiedName("de.vera.next.mandate.internal.VersionDocuments")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName(ACCOUNT_DIRECTORY)
+        .check(classes);
     ArchRuleDefinition.noClasses()
         .that()
         .resideOutsideOfPackages("de.vera.next.mandate..", "de.vera.next.audit..")

@@ -12,6 +12,7 @@ import de.vera.next.mandate.internal.validation.MandateInputValidator;
 import de.vera.next.mandate.internal.validation.ValidatedMandate;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.organisation.ClearanceCostLimit;
+import de.vera.next.organisation.Letterhead;
 import de.vera.next.organisation.TodayVatRates;
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.CorrelationIds;
@@ -96,8 +97,10 @@ public class MandateService {
   private final TransactionTemplate transactions;
   private final MandatePhotoStore photos;
   private final MandateVersionStore versions;
+  private final MandateVersionDocumentStore versionDocuments;
   private final TodayVatRates vatRates;
   private final ClearanceCostLimit clearanceLimit;
+  private final Letterhead letterhead;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
@@ -115,8 +118,10 @@ public class MandateService {
    * @param transactionManager the MongoDB transaction manager
    * @param photos the photos of the positions, removed with the mandate (spec 010 FR-031)
    * @param versions the closed versions, removed with the mandate (spec 020 FR-014)
+   * @param versionDocuments the PDFs of the versions, removed with the mandate (spec 021 FR-015)
    * @param vatRates the VAT rates of today, for converting positions (spec 010 FR-030)
    * @param clearanceLimit the highest share of the clearance costs (spec 013 FR-012)
+   * @param letterhead the letterhead; without it no mandate is created (spec 021 FR-021)
    * @param clock time source
    */
   @SuppressWarnings("TooManyParameters") // each dependency is one concern of the operation
@@ -132,8 +137,10 @@ public class MandateService {
       PlatformTransactionManager transactionManager,
       MandatePhotoStore photos,
       MandateVersionStore versions,
+      MandateVersionDocumentStore versionDocuments,
       TodayVatRates vatRates,
       ClearanceCostLimit clearanceLimit,
+      Letterhead letterhead,
       Clock clock) {
     this.trustedPersons = trustedPersons;
     this.validator = validator;
@@ -146,8 +153,10 @@ public class MandateService {
     this.transactions = new TransactionTemplate(transactionManager);
     this.photos = photos;
     this.versions = versions;
+    this.versionDocuments = versionDocuments;
     this.vatRates = vatRates;
     this.clearanceLimit = clearanceLimit;
+    this.letterhead = letterhead;
     this.clock = clock;
   }
 
@@ -163,12 +172,17 @@ public class MandateService {
    * @return the mandate, and whether it was created now
    * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
    * @throws de.vera.next.shared.ValidationFailedException if the input is invalid
-   * @throws StateConflictException {@code ALREADY_CREATED} or {@code MANDATE_NUMBERS_EXHAUSTED}
+   * @throws StateConflictException {@code SETTINGS_INCOMPLETE} while the letterhead lacks a
+   *     required part (021 FR-021), {@code ALREADY_CREATED} or {@code MANDATE_NUMBERS_EXHAUSTED}
    * @throws de.vera.next.shared.UsageLimitExceededException after 10 creations of the day
    * @throws de.vera.next.audit.SecurityEventNotRecordedException if the read is not recorded
    */
   public Creation create(UUID creationRequestId, MandateInput input) {
     UserId owner = trustedPersons.current();
+    // Every certificate of the mandate carries the letterhead as it is at closing (021 FR-021).
+    if (letterhead.current().incomplete()) {
+      throw new StateConflictException("SETTINGS_INCOMPLETE");
+    }
     Instant now = clock.instant();
     ValidatedMandate checked = validator.validate(input, now);
     // A new mandate has no positions, so each of the sums 1 to 4 must be 0.00 (017 FR-002).
@@ -417,6 +431,7 @@ public class MandateService {
    * @param action the action in the change log
    * @param details fields of the step for the change log besides the changed content
    * @param usage the usage limit the step counts against (020 FR-022)
+   * @param document the PDF of the closed version, stored with it (021 FR-002), or {@code null}
    */
   record VersionStepResult(
       MandateContent content,
@@ -424,7 +439,8 @@ public class MandateService {
       @Nullable MandateVersion closed,
       ChangeAction action,
       List<FieldChange> details,
-      UsageKind usage) {}
+      UsageKind usage,
+      @Nullable VersionDocument document) {}
 
   /**
    * Performs a step of the versioning of an own active mandate (020 FR-002, FR-005, FR-010,
@@ -513,6 +529,10 @@ public class MandateService {
     if (closed != null) {
       versions.insert(closed);
     }
+    VersionDocument document = result.document();
+    if (document != null) {
+      versionDocuments.insert(document);
+    }
     changeLog.record(
         new ChangeRecord(
             ChangeActor.user(owner),
@@ -524,6 +544,23 @@ public class MandateService {
             Map.of(),
             now));
     return updated;
+  }
+
+  /**
+   * Records that the stored PDF of a version is damaged (021 FR-015); no contents.
+   *
+   * @param mandateId the mandate
+   */
+  void recordDocumentIntegrityFailure(String mandateId) {
+    events.record(
+        new SecurityEvent(
+            clock.instant(),
+            SecurityEventType.DOCUMENT_INTEGRITY_FAILED,
+            trustedPersons.current(),
+            sourceAddress(),
+            CorrelationIds.current(),
+            List.of(mandateId),
+            null));
   }
 
   /**
@@ -970,6 +1007,7 @@ public class MandateService {
           }
           photos.removeAllOf(current.id());
           versions.removeAllOf(current.id());
+          versionDocuments.removeAllOf(current.id());
           changeLog.record(
               new ChangeRecord(
                   ChangeActor.user(owner),

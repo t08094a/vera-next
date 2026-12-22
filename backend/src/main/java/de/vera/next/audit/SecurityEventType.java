@@ -286,5 +286,11 @@ public enum SecurityEventType {
    * Fetched reference values were refused (014 FR-016, FR-018): actor {@code SYSTEM}, the source as
    * kind and the reason as constant; the values in use stay.
    */
-  REFERENCE_VALUES_REJECTED
+  REFERENCE_VALUES_REJECTED,
+
+  /**
+   * The stored PDF of a version did not match its checksum or could not be decrypted (021 FR-015):
+   * actor the trusted person, the mandate ID; never contents. Nothing was delivered.
+   */
+  DOCUMENT_INTEGRITY_FAILED
 }
