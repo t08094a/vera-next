@@ -33,7 +33,7 @@ public record PositionGroupResponse(
    * @return the answers
    */
   static List<PositionGroupResponse> of(List<PositionGroup> groups) {
-    return DisplayOrder.groups(groups).stream()
+    return DisplayOrder.sortedGroups(groups).stream()
         .map(g ->
             new PositionGroupResponse(
                 g.id(),

@@ -35,7 +35,7 @@ public final class DisplayOrder {
    * @param groups the stored groups
    * @return the groups in display order
    */
-  public static List<PositionGroup> groups(List<PositionGroup> groups) {
+  public static List<PositionGroup> sortedGroups(List<PositionGroup> groups) {
     Stream<PositionGroup> others =
         groups.stream()
             .filter(g -> !InsuredSums.HOUSEHOLD_CONTENTS.equals(g.insuredSum()))

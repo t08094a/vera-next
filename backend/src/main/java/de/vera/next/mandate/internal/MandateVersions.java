@@ -395,9 +395,22 @@ public class MandateVersions {
    * @param versionNumber the version number, for the file name
    * @param pdf the document
    */
-  // The document is handed to the web layer once; equals and hashCode are not used.
+  // equals and hashCode below compare the content of the document.
   @SuppressWarnings("ArrayRecordComponent")
   public record StoredPdf(int mandateNumber, int versionNumber, byte[] pdf) {
+
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof StoredPdf that
+          && mandateNumber == that.mandateNumber
+          && versionNumber == that.versionNumber
+          && java.util.Arrays.equals(pdf, that.pdf);
+    }
+
+    @Override
+    public int hashCode() {
+      return java.util.Objects.hash(mandateNumber, versionNumber, java.util.Arrays.hashCode(pdf));
+    }
 
     @Override
     public String toString() {

@@ -388,7 +388,7 @@ public class InsuranceDocument {
   private void contents(Document document, DocumentInput input) {
     MandateContent content = input.content();
     Map<String, BigDecimal> values = content.insuredSums().byField();
-    List<PositionGroup> groups = DisplayOrder.groups(content.groups());
+    List<PositionGroup> groups = DisplayOrder.sortedGroups(content.groups());
     for (String sum : POSITION_SUMS) {
       List<Position> positions =
           content.positions().stream().filter(p -> sum.equals(p.insuredSum())).toList();
