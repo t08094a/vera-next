@@ -320,6 +320,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               null,
               TRUSTED),
           new Operation(
+              "getVersionDocument",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/versions/1/document",
+              null,
+              TRUSTED),
+          new Operation(
               "getVersionHistory",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/history",
@@ -602,6 +608,26 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.PUT,
               "/api/admin/organisation/sum-limits",
               "{\"version\":0,\"clearanceMaxPercent\":\"12\"}",
+              ADMINS),
+          new Operation(
+              "getAdminLetterhead",
+              HttpMethod.GET,
+              "/api/admin/organisation/letterhead",
+              null,
+              ADMINS),
+          new Operation(
+              "sampleLetterheadDocument",
+              HttpMethod.POST,
+              "/api/admin/organisation/letterhead/sample",
+              "{\"version\":0,\"mutualityText\":\"a\",\"taxNoticeText\":\"b\","
+                  + "\"receiptText\":\"c\"}",
+              ADMINS),
+          new Operation(
+              "changeLetterhead",
+              HttpMethod.PUT,
+              "/api/admin/organisation/letterhead",
+              "{\"version\":0,\"mutualityText\":\"a\",\"taxNoticeText\":\"b\","
+                  + "\"receiptText\":\"c\"}",
               ADMINS),
           new Operation(
               "getAdminOrganisation", HttpMethod.GET, "/api/admin/organisation", null, ADMINS),

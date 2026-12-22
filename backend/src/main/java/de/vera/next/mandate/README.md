@@ -132,3 +132,17 @@ Löschung (004) erfassen die Versionen mit.
 **Tests**: `VersionChangesTest`, `VersionResetTest`, `VersionHistoryTest`,
 `MandateVersionStoreIT`, `MandateVersionsIT`, `VersionBootstrapIT`, `DatabaseRoleIT`,
 `ContributionIT`, `MandateExportIT`, `ReduceIT`, `EraseIT`, `MarkerValueLeakIT`.
+
+## Ergänzung Feature 021
+
+Versicherungsschein als PDF (specs/021-versicherungsschein-dokument, ADR 0021): Beim Abschluss
+erzeugt `VersionDocuments` mit `document.InsuranceDocument` (OpenPDF) das Dokument aus Schnappschuss,
+Briefkopf (`organisation.Letterhead`), Benutzerkennung (`identity.AccountDirectory`), Bank
+(`banking.BankDirectory`) und Grenze für Schlepper (`organisation.VersionRules`) und speichert es
+verschlüsselt in `mandate_version_documents` (`MandateVersionDocumentStore`). `MandateVersions.document`
+liefert es nach Prüfsummenvergleich aus. `DisplayOrder` hält die Reihenfolge von Positionen und
+Gruppen für Mandatsseite und Dokument. Löschung, Schlüsselpflege und Startschritt erfassen die
+Dokumente.
+
+**Tests**: `DocumentFiguresTest`, `InsuranceDocumentTest`, `VersionDocumentIT`,
+`VersionDocumentFailureIT`, `VersionBootstrapIT`, `MaintenanceIT`, `EraseIT`, `ReduceIT`.

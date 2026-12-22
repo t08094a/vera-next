@@ -19,7 +19,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -144,6 +148,29 @@ class VersionController {
         PositionGroupResponse.of(content.groups()),
         BuildingResponse.of(content.buildings()),
         depreciation.of(content).map(DepreciationResponse::of).orElse(null));
+  }
+
+  /**
+   * Operation {@code getVersionDocument}: the PDF stored at closing (021 FR-013 to FR-015, FR-019).
+   *
+   * @param mandateId the mandate
+   * @param number the number
+   * @return the PDF as attachment, never cached
+   */
+  @GetMapping(path = "/versions/{number}/document", produces = MediaType.APPLICATION_PDF_VALUE)
+  ResponseEntity<byte[]> document(
+      @PathVariable String mandateId, @PathVariable @Min(1) @Max(MAX_NUMBER) int number) {
+    MandateVersions.StoredPdf stored =
+        versions.document(mandateId, number).orElseThrow(ResourceNotAccessibleException::new);
+    String name =
+        "Versicherungsschein-" + stored.mandateNumber() + "-V" + stored.versionNumber() + ".pdf";
+    return ResponseEntity.ok()
+        .contentType(MediaType.APPLICATION_PDF)
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment().filename(name).build().toString())
+        .cacheControl(CacheControl.noStore())
+        .body(stored.pdf());
   }
 
   /**

@@ -11,6 +11,7 @@ import { formatIban } from '../../shared/format/iban';
 import { SUM_FIELDS, type SumField } from './mandateFormValues';
 import { sumLabel, valueBasis } from './sumGroups';
 import { VersionSummaryView } from './VersionSummaryView';
+import { DocumentDownload } from './DocumentDownload';
 import { getVersion, KIND_NAMES, type VersionState } from './versionsApi';
 
 /** Result of loading, remembered with its key. */
@@ -173,6 +174,13 @@ export function MandateVersionPage(): React.JSX.Element {
           </tbody>
         </table>
       )}
+      <p>
+        <DocumentDownload
+          mandateId={id}
+          number={version.number}
+          label="Dokument herunterladen (PDF)"
+        />
+      </p>
       <h2>Zusammenfassung</h2>
       <VersionSummaryView summary={version.summary} />
       {back}

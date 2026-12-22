@@ -43,6 +43,15 @@ public final class ClearanceLimitValidation {
   /** Largest number of months for the valid-from date of a version (020 FR-019). */
   static final int MAX_VERSION_VALID_FROM_MONTHS = 36;
 
+  /** Limit of the line „Schlepper über …“ until changed (021 FR-017). */
+  public static final String DEFAULT_TRACTOR_VALUE_LIMIT = "50000.00";
+
+  /** Format of the tractor limit: euros with up to two decimals (021 FR-017). */
+  private static final Pattern TRACTOR_LIMIT = Pattern.compile("[0-9]{1,8}(?:\\.[0-9]{1,2})?");
+
+  /** Largest tractor limit (021 FR-017). */
+  private static final BigDecimal MAX_TRACTOR_LIMIT = new BigDecimal("10000000.00");
+
   /** Largest bound of the range. */
   private static final BigDecimal HUNDRED = new BigDecimal(100);
 
@@ -60,12 +69,15 @@ public final class ClearanceLimitValidation {
    * @param harvestClearanceMaxPercent upper bound of the clearance work in sum 1
    * @param versionValidFromMonths months for the valid-from date of a version (020 FR-019), or
    *     {@code null} to keep the stored value
+   * @param tractorValueLimit the tractor limit with two decimals (021 FR-017), or {@code null} to
+   *     keep the stored value
    */
   public record SumLimits(
       String clearanceMaxPercent,
       String harvestClearanceMinPercent,
       String harvestClearanceMaxPercent,
-      @Nullable Integer versionValidFromMonths) {}
+      @Nullable Integer versionValidFromMonths,
+      @Nullable String tractorValueLimit) {}
 
   /**
    * Checks the input of a change.
@@ -108,10 +120,34 @@ public final class ClearanceLimitValidation {
         && (months < MIN_VERSION_VALID_FROM_MONTHS || months > MAX_VERSION_VALID_FROM_MONTHS)) {
       errors.add(new FieldError("versionValidFromMonths", "OUT_OF_RANGE"));
     }
+    String tractor = tractorLimit(input.tractorValueLimit(), errors);
     if (!errors.isEmpty() || percent == null || low == null || high == null) {
       throw new ValidationFailedException(errors);
     }
-    return new SumLimits(percent, low, high, months);
+    return new SumLimits(percent, low, high, months, tractor);
+  }
+
+  /**
+   * Checks the tractor limit (021 FR-017).
+   *
+   * @param value the entered text, or {@code null} to keep the stored value
+   * @param errors collected errors
+   * @return the value with two decimals, or {@code null}
+   */
+  private static @Nullable String tractorLimit(@Nullable String value, List<FieldError> errors) {
+    if (value == null) {
+      return null;
+    }
+    if (!TRACTOR_LIMIT.matcher(value).matches()) {
+      errors.add(new FieldError("tractorValueLimit", "INVALID_FORMAT"));
+      return null;
+    }
+    BigDecimal amount = new BigDecimal(value).setScale(2);
+    if (amount.signum() <= 0 || amount.compareTo(MAX_TRACTOR_LIMIT) > 0) {
+      errors.add(new FieldError("tractorValueLimit", "OUT_OF_RANGE"));
+      return null;
+    }
+    return amount.toPlainString();
   }
 
   /**

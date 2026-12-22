@@ -24,6 +24,9 @@ public final class OrganisationCollections {
    */
   public static final String SUM_LIMITS_ID = "sum_limits";
 
+  /** ID of the letterhead of the insurance certificate in {@link #ORGANISATION} (021 FR-011). */
+  public static final String LETTERHEAD_ID = "letterhead";
+
   /** ID of the document with the rules for single items (019 FR-014), absent until a change. */
   public static final String SINGLE_ITEM_RULES_ID = "single_item_rules";
 

@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { CloseVersionDialog, isoDay } from './CloseVersionDialog';
 import type { Mandate } from './mandateFormValues';
 import { VersionSummaryView } from './VersionSummaryView';
+import { DocumentDownload } from './DocumentDownload';
 import {
   discardVersion,
   KIND_NAMES,
@@ -100,6 +101,23 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
             {formatDate(last.validFrom)}, abgeschlossen am {formatDateTime(last.closedAt)}
           </p>
         )
+      )}
+      {last !== undefined && open === undefined && (
+        <p className="document">
+          <DocumentDownload
+            mandateId={mandate.id}
+            mandateNumber={mandate.mandateNumber}
+            number={last.number}
+            label="Dokument herunterladen (PDF)"
+          />{' '}
+          <span className="hint">Bitte ausdrucken und unterschreiben lassen.</span>
+        </p>
+      )}
+      {open !== undefined && mandate.letterheadIncomplete === true && !archived && (
+        <p role="note">
+          Der Briefkopf des Versicherungsscheins ist noch nicht vollständig gepflegt. Die Version
+          lässt sich erst abschließen, wenn ein Administrator ihn unter „Organisation“ gepflegt hat.
+        </p>
       )}
       {open !== undefined && last !== undefined && (
         <p className="hint">

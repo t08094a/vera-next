@@ -1,0 +1,50 @@
+package de.vera.next.mandate.internal.document;
+
+import de.vera.next.mandate.internal.MandateContent;
+import de.vera.next.mandate.internal.VersionKind;
+import de.vera.next.organisation.LetterheadValues;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Everything the insurance certificate of a version shows, as it is at closing (021 FR-002,
+ * FR-012).
+ *
+ * @param organisationName the name of the association (006), or empty
+ * @param letterhead the letterhead and texts at closing
+ * @param mandateNumber the mandate number
+ * @param versionNumber the number of the version
+ * @param kind the kind of the version (020 FR-009)
+ * @param validFrom from when the version applies
+ * @param closedAt when the version was closed, the „Stand“ of the document
+ * @param content the snapshot of the version
+ * @param totalSumNew the total of this version
+ * @param totalSumPrevious the total of the previous version
+ * @param trustedPerson the user name of the responsible trusted person (until #74)
+ * @param bankName the bank of the IBAN at closing, if known
+ * @param bic the BIC of the bank at closing, if known
+ * @param tractorLimit the limit of „Schlepper über …“ at closing
+ */
+public record DocumentInput(
+    String organisationName,
+    LetterheadValues letterhead,
+    int mandateNumber,
+    int versionNumber,
+    VersionKind kind,
+    LocalDate validFrom,
+    Instant closedAt,
+    MandateContent content,
+    BigDecimal totalSumNew,
+    BigDecimal totalSumPrevious,
+    String trustedPerson,
+    @Nullable String bankName,
+    @Nullable String bic,
+    BigDecimal tractorLimit) {
+
+  @Override
+  public String toString() {
+    return "DocumentInput[mandateNumber=" + mandateNumber + ", version=" + versionNumber + "]";
+  }
+}

@@ -22,4 +22,9 @@ class VersionRulesService implements VersionRules {
   public int validFromMaxMonths() {
     return store.sumLimits().versionValidFromMonths();
   }
+
+  @Override
+  public java.math.BigDecimal tractorValueLimit() {
+    return new java.math.BigDecimal(store.sumLimits().tractorValueLimit());
+  }
 }

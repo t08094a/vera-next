@@ -162,6 +162,10 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     outside.add(headers(get(a, "/api/mandates/" + id + "/versions")));
     outside.add(headers(get(a, "/api/mandates/" + id + "/versions/1")));
     outside.add(headers(get(a, "/api/mandates/" + id + "/history")));
+    // 021 FR-019: the PDF leaves only as body; file name and headers carry no values.
+    MvcResult pdf = get(a, "/api/mandates/" + id + "/versions/1/document");
+    assertThat(pdf.getResponse().getStatus()).isEqualTo(200);
+    outside.add(headers(pdf));
     MvcResult terminated =
         postJson(
             a,
@@ -191,6 +195,9 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     }
     for (Document version : mongo.getCollection("mandate_versions").find()) {
       outside.add(version.toJson());
+    }
+    for (Document document : mongo.getCollection("mandate_version_documents").find()) {
+      outside.add(document.toJson());
     }
     outside.add(output.getAll());
 

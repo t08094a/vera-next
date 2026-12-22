@@ -273,3 +273,13 @@ berichtigt; berichtigt werden die aktuellen Stammdaten (Art. 16 DSGVO, 020 Assum
 Auskunft über ein Mandat (Art. 15 DSGVO) umfasst auch seine Versionen; das Lesen einer Version
 steht im Lesezugriffsprotokoll (020 FR-022).
 
+## Ergänzung Feature 021 (Versicherungsschein als Dokument)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Gespeichertes PDF je abgeschlossener Version `mandate_version_documents` (Versicherungsschein und Inhalt mit Stammdaten zum Abschluss, Benutzerkennung der Vertrauensperson; verschlüsselt) | Vertragsdokument: bleibt bei der Kürzung (X+4) vollständig erhalten, gelöscht mit dem Mandat (X+11, Fehlanlage, Widerspruch) und nach Wiederherstellung erneut | 021 FR-015; Art. 6 Abs. 1 lit. b, c DSGVO; § 257 HGB, § 147 AO |
+| Briefkopf des Versicherungsscheins `organisation/letterhead` (Angaben des Vereins, Namen von Geschäftsführer und Vorstand) | solange die Instanz besteht; Verlauf ohne Werte | 021 FR-011 |
+
+Eine Auskunft nach Art. 15 DSGVO über ein Mandat umfasst die gespeicherten Dokumente; eine
+Auskunft an eine Vertrauensperson umfasst ihre Benutzerkennung in diesen Dokumenten.
+

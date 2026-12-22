@@ -213,4 +213,50 @@ describe('VersionBar', () => {
     expect(derivedKind(2, '100.00', '50.00')).toBe('DECREASE');
     expect(derivedKind(2, '100.00', '100.00')).toBe('DATA_CHANGE');
   });
+
+  it('bietet das Dokument der letzten Version zum Herunterladen an (021 FR-013)', () => {
+    renderBar(
+      testMandate({
+        lastVersion: {
+          number: 3,
+          validFrom: '2026-01-01',
+          closedAt: '2026-02-01T10:00:00Z',
+          kind: 'INCREASE',
+        },
+      }),
+    );
+    expect(screen.getByRole('button', { name: 'Dokument herunterladen (PDF)' })).toBeVisible();
+    expect(screen.getByText('Bitte ausdrucken und unterschreiben lassen.')).toBeVisible();
+  });
+
+  it('weist bei offener Version auf den fehlenden Briefkopf hin (021)', () => {
+    renderBar(
+      testMandate({
+        openVersion: { number: 1, startedAt: '2026-11-29T09:00:00Z', preview: EMPTY },
+        letterheadIncomplete: true,
+      }),
+    );
+    expect(
+      screen.getByText(/Die Version lässt sich erst abschließen, wenn ein Administrator/),
+    ).toBeVisible();
+  });
+
+  it('meldet, wenn das Dokument beim Abschluss nicht erzeugt werden konnte (021 FR-002)', async () => {
+    stubServer({
+      [`POST ${BASE}/versions/open/close`]: {
+        status: 409,
+        body: { status: 409, code: 'DOCUMENT_FAILED' },
+      },
+    });
+    renderBar(
+      testMandate({
+        openVersion: { number: 1, startedAt: '2026-11-29T09:00:00Z', preview: PREVIEW },
+      }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Version abschließen …' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Das Dokument konnte nicht erzeugt werden',
+    );
+  });
 });

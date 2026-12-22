@@ -3,6 +3,7 @@ package de.vera.next.organisation.internal;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.organisation.AccessContact;
+import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.OrganisationDirectory;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.SingleItemRuleValues;
@@ -129,6 +130,7 @@ public class OrganisationStore implements OrganisationDirectory {
           ClearanceLimitValidation.DEFAULT_HARVEST_MIN_PERCENT,
           ClearanceLimitValidation.DEFAULT_HARVEST_MAX_PERCENT,
           ClearanceLimitValidation.DEFAULT_VERSION_VALID_FROM_MONTHS,
+          ClearanceLimitValidation.DEFAULT_TRACTOR_VALUE_LIMIT,
           0L,
           null,
           null);
@@ -136,6 +138,7 @@ public class OrganisationStore implements OrganisationDirectory {
     String low = document.getString("harvestClearanceMinPercent");
     String high = document.getString("harvestClearanceMaxPercent");
     Number months = document.get("versionValidFromMonths", Number.class);
+    String tractor = document.getString("tractorValueLimit");
     return new StoredSumLimits(
         document.getString("clearanceMaxPercent"),
         low == null ? ClearanceLimitValidation.DEFAULT_HARVEST_MIN_PERCENT : low,
@@ -143,6 +146,41 @@ public class OrganisationStore implements OrganisationDirectory {
         months == null
             ? ClearanceLimitValidation.DEFAULT_VERSION_VALID_FROM_MONTHS
             : months.intValue(),
+        tractor == null ? ClearanceLimitValidation.DEFAULT_TRACTOR_VALUE_LIMIT : tractor,
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
+   * Reads the letterhead of the insurance certificate (021 FR-011, FR-018). Until an administrator
+   * changes it, the defaults apply with version 0.
+   *
+   * @return the letterhead with version and last change
+   */
+  public StoredLetterhead letterhead() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.LETTERHEAD_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredLetterhead(LetterheadValues.defaults(), 0L, null, null);
+    }
+    return new StoredLetterhead(
+        new LetterheadValues(
+            document.getString("website"),
+            document.getString("managerName"),
+            document.getString("officeAddress"),
+            document.getString("officePhone"),
+            document.getString("chairman"),
+            document.getString("board"),
+            document.getString("bankAccountHolder"),
+            document.getString("bankIban"),
+            document.getString("bankName"),
+            document.getString("mutualityText"),
+            document.getString("taxNoticeText"),
+            document.getString("receiptText")),
         document.get("version", Number.class).longValue(),
         document.getDate("lastChangedAt"),
         document.getString("lastChangedByName"));
@@ -243,6 +281,8 @@ public class OrganisationStore implements OrganisationDirectory {
    * @param harvestClearanceMaxPercent upper bound of the clearance work in sum 1 (014), default 30
    * @param versionValidFromMonths months the valid-from date of a version may lie in the future
    *     (020 FR-019), default 12
+   * @param tractorValueLimit limit of the line „Schlepper über …“ with two decimals (021 FR-017),
+   *     default 50000.00
    * @param version version for changes; 0 while the default applies
    * @param lastChangedAt time of the last change, or {@code null} for the default
    * @param lastChangedByName user name of the administrator of the last change, or {@code null}
@@ -252,6 +292,21 @@ public class OrganisationStore implements OrganisationDirectory {
       String harvestClearanceMinPercent,
       String harvestClearanceMaxPercent,
       int versionValidFromMonths,
+      String tractorValueLimit,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
+
+  /**
+   * The letterhead with version and last change (021 FR-011).
+   *
+   * @param values the letterhead and texts
+   * @param version version for changes; 0 while the defaults apply
+   * @param lastChangedAt time of the last change, or {@code null} for the defaults
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredLetterhead(
+      LetterheadValues values,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}

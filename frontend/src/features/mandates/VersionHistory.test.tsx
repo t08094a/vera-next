@@ -71,6 +71,7 @@ describe('VersionHistory', () => {
       'href',
       `/mandate/${MANDATE_ID}/version/1`,
     );
+    expect(screen.getByRole('button', { name: 'Dokument (PDF)' })).toBeVisible();
     expect(
       screen.getByRole('cell', { name: 'hinzugekommen V1 (02.01.2026), entfernt V2 (04.03.2026)' }),
     ).toBeVisible();
@@ -126,7 +127,10 @@ describe('MandateVersionPage', () => {
     ).toBeVisible();
     expect(screen.getByText(/Alter Weg 12a/)).toBeVisible();
     expect(screen.getByRole('note')).toHaveTextContent('Stand beim Abschluss');
-    expect(screen.queryByRole('button')).toBeNull();
+    // Read only: the download of the document is the only button.
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Dokument herunterladen (PDF)',
+    ]);
   });
 });
 

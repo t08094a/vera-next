@@ -8,6 +8,11 @@ import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.identity.RecentReauthentication;
 import de.vera.next.organisation.AccessContact;
+import de.vera.next.organisation.CertificateLayout;
+import de.vera.next.organisation.LetterheadCompleted;
+import de.vera.next.organisation.LetterheadTooLongException;
+import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
@@ -17,6 +22,8 @@ import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.TransactionRetries;
+import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.shared.ValidationFailedException.FieldError;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +36,8 @@ import java.util.Objects;
 import java.util.UUID;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -77,6 +86,15 @@ public class OrganisationService {
   /** Field of the history: months for the valid-from date of a version (020 FR-019). */
   static final String VERSION_VALID_FROM_MONTHS = "VERSION_VALID_FROM_MONTHS";
 
+  /** Field of the history: letterhead of the insurance certificate, without values (021). */
+  static final String LETTERHEAD = "LETTERHEAD";
+
+  /** Field of the history: fixed texts of the insurance certificate, without values (021). */
+  static final String DOCUMENT_TEXTS = "DOCUMENT_TEXTS";
+
+  /** Field of the history: limit of the line „Schlepper über …“ (021 FR-017). */
+  static final String TRACTOR_VALUE_LIMIT = "TRACTOR_VALUE_LIMIT";
+
   /** History field of the rules for single items (019 FR-014). */
   static final String SINGLE_ITEM_RULES = "SINGLE_ITEM_RULES";
 
@@ -86,6 +104,8 @@ public class OrganisationService {
   private final RecentReauthentication reauthentication;
   private final TransactionTemplate transactions;
   private final Clock clock;
+  private final ObjectProvider<CertificateLayout> layout;
+  private final ApplicationEventPublisher publisher;
 
   /**
    * Creates the service.
@@ -96,6 +116,8 @@ public class OrganisationService {
    * @param reauthentication check of the renewed login
    * @param transactionManager transactions of MongoDB
    * @param clock time source
+   * @param layout the layout of the insurance certificate; only where the module mandate runs
+   * @param publisher the event of a completed letterhead
    */
   OrganisationService(
       MongoTemplate mongo,
@@ -103,13 +125,17 @@ public class OrganisationService {
       SecurityEventLog events,
       RecentReauthentication reauthentication,
       PlatformTransactionManager transactionManager,
-      Clock clock) {
+      Clock clock,
+      ObjectProvider<CertificateLayout> layout,
+      ApplicationEventPublisher publisher) {
     this.mongo = mongo;
     this.store = store;
     this.events = events;
     this.reauthentication = reauthentication;
     this.transactions = new TransactionTemplate(transactionManager);
     this.clock = clock;
+    this.layout = layout;
+    this.publisher = publisher;
   }
 
   /**
@@ -184,6 +210,10 @@ public class OrganisationService {
     }
     if (changes.isEmpty()) {
       return current;
+    }
+    if (!details.name().equals(before.name())) {
+      // The name stands in the head of the certificate (021 FR-020).
+      requireFits(details.name(), store.letterhead().values());
     }
     Instant now = clock.instant();
     Update update = new Update().inc("version", 1L);
@@ -373,6 +403,179 @@ public class OrganisationService {
   }
 
   /**
+   * Changes the letterhead and the fixed texts of the insurance certificate (021 FR-011). Without
+   * difference nothing is stored or logged. History and security event name the changed parts
+   * ({@code LETTERHEAD}, {@code DOCUMENT_TEXTS}) without values.
+   *
+   * @param values the checked values
+   * @param version the version the change is based on; 0 while the defaults apply
+   * @param request the request, for the renewed login and the source address
+   * @return the stored letterhead
+   * @throws ReauthenticationRequiredException without renewed login
+   * @throws StateConflictException {@code STALE_VERSION} if the version is outdated
+   */
+  public StoredLetterhead changeLetterhead(
+      LetterheadValues values, long version, HttpServletRequest request) {
+    Administrator admin = Administrator.current();
+    requireReauthentication(admin, request);
+    StoredLetterhead current = store.letterhead();
+    if (current.version() != version) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    LetterheadValues before = current.values();
+    List<Document> changes = new ArrayList<>();
+    if (!java.util.Objects.equals(heading(before), heading(values))) {
+      changes.add(new Document("field", LETTERHEAD));
+    }
+    if (!java.util.Objects.equals(texts(before), texts(values))) {
+      changes.add(new Document("field", DOCUMENT_TEXTS));
+    }
+    if (changes.isEmpty()) {
+      return current;
+    }
+    requireFits(organisationName(), values);
+    Instant now = clock.instant();
+    String kind = changes.getFirst().getString("field");
+    Document fields =
+        new Document("website", values.website())
+            .append("managerName", values.managerName())
+            .append("officeAddress", values.officeAddress())
+            .append("officePhone", values.officePhone())
+            .append("chairman", values.chairman())
+            .append("board", values.board())
+            .append("bankAccountHolder", values.bankAccountHolder())
+            .append("bankIban", values.bankIban())
+            .append("bankName", values.bankName())
+            .append("mutualityText", values.mutualityText())
+            .append("taxNoticeText", values.taxNoticeText())
+            .append("receiptText", values.receiptText())
+            .append("lastChangedAt", Date.from(now))
+            .append("lastChangedBy", admin.id().value())
+            .append("lastChangedByName", admin.name());
+    try {
+      inTransaction(() -> {
+        if (version == 0L) {
+          Document created =
+              new Document("_id", OrganisationCollections.LETTERHEAD_ID).append("version", 1L);
+          created.putAll(fields);
+          mongo.insert(created, OrganisationCollections.ORGANISATION);
+        } else {
+          Update update = new Update().inc("version", 1L);
+          fields.forEach(update::set);
+          long modified =
+              mongo
+                  .updateFirst(
+                      Query.query(
+                          where("_id")
+                              .is(OrganisationCollections.LETTERHEAD_ID)
+                              .and("version")
+                              .is(version)),
+                      update,
+                      OrganisationCollections.ORGANISATION)
+                  .getModifiedCount();
+          if (modified != 1) {
+            throw new StateConflictException(STALE_VERSION);
+          }
+        }
+        String entry = writeHistory(admin, now, "CHANGED", changes);
+        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, kind);
+      });
+    } catch (DuplicateKeyException concurrent) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    if (!values.incomplete()) {
+      publisher.publishEvent(new LetterheadCompleted());
+    }
+    return store.letterhead();
+  }
+
+  /**
+   * A sample certificate with invented data and this letterhead, before it is stored (021 FR-020).
+   *
+   * @param values the checked letterhead
+   * @return the PDF
+   * @throws ValidationFailedException {@code TOO_LONG_FOR_DOCUMENT} if head or foot do not fit
+   */
+  public byte[] sampleDocument(LetterheadValues values) {
+    try {
+      return layout.getObject().sample(organisationName(), values);
+    } catch (LetterheadTooLongException tooLong) {
+      throw tooLongFor(tooLong);
+    }
+  }
+
+  /**
+   * Requires that head and foot of the certificate fit with this name and letterhead (021 FR-020).
+   *
+   * @param name the name of the association
+   * @param values the letterhead
+   * @throws ValidationFailedException {@code TOO_LONG_FOR_DOCUMENT} on the part that overflows
+   */
+  private void requireFits(String name, LetterheadValues values) {
+    CertificateLayout certificate = layout.getIfAvailable();
+    if (certificate == null) {
+      return;
+    }
+    try {
+      certificate.sample(name, values);
+    } catch (LetterheadTooLongException tooLong) {
+      throw tooLongFor(tooLong);
+    }
+  }
+
+  /**
+   * The field error of a letterhead that does not fit.
+   *
+   * @param tooLong the overflow
+   * @return the exception with field {@code documentHeader} or {@code documentFooter}
+   */
+  private static ValidationFailedException tooLongFor(LetterheadTooLongException tooLong) {
+    String field =
+        tooLong.part() == LetterheadTooLongException.Part.HEADER
+            ? "documentHeader"
+            : "documentFooter";
+    return new ValidationFailedException(List.of(new FieldError(field, "TOO_LONG_FOR_DOCUMENT")));
+  }
+
+  /**
+   * The name of the association for the head of the certificate.
+   *
+   * @return the name, or empty before the organisation exists
+   */
+  private String organisationName() {
+    return store.stored().map(stored -> stored.details().name()).orElse("");
+  }
+
+  /**
+   * The parts of the letterhead without the texts, for the comparison.
+   *
+   * @param values the letterhead
+   * @return the parts in order
+   */
+  private static List<@Nullable String> heading(LetterheadValues values) {
+    return java.util.Arrays.asList(
+        values.website(),
+        values.managerName(),
+        values.officeAddress(),
+        values.officePhone(),
+        values.chairman(),
+        values.board(),
+        values.bankAccountHolder(),
+        values.bankIban(),
+        values.bankName());
+  }
+
+  /**
+   * The fixed texts, for the comparison.
+   *
+   * @param values the letterhead
+   * @return the texts in order
+   */
+  private static List<String> texts(LetterheadValues values) {
+    return List.of(values.mutualityText(), values.taxNoticeText(), values.receiptText());
+  }
+
+  /**
    * Changes the check limits: the highest share of the clearance costs (013 FR-010, FR-011) and the
    * range of the clearance work in sum 1 (014 FR-012). Without difference nothing is stored or
    * logged.
@@ -397,6 +600,8 @@ public class OrganisationService {
     String high = limits.harvestClearanceMaxPercent();
     Integer entered = limits.versionValidFromMonths();
     int months = entered == null ? current.versionValidFromMonths() : entered;
+    String enteredTractor = limits.tractorValueLimit();
+    String tractor = enteredTractor == null ? current.tractorValueLimit() : enteredTractor;
     List<Document> changes = new ArrayList<>();
     addChange(changes, CLEARANCE_LIMIT, current.clearanceMaxPercent(), percent);
     addChange(
@@ -409,6 +614,7 @@ public class OrganisationService {
         VERSION_VALID_FROM_MONTHS,
         Integer.toString(current.versionValidFromMonths()),
         Integer.toString(months));
+    addChange(changes, TRACTOR_VALUE_LIMIT, current.tractorValueLimit(), tractor);
     if (changes.isEmpty()) {
       return current;
     }
@@ -424,6 +630,7 @@ public class OrganisationService {
                   .append("harvestClearanceMinPercent", low)
                   .append("harvestClearanceMaxPercent", high)
                   .append("versionValidFromMonths", months)
+                  .append("tractorValueLimit", tractor)
                   .append("lastChangedAt", Date.from(now))
                   .append("lastChangedBy", admin.id().value())
                   .append("lastChangedByName", admin.name()),
@@ -443,6 +650,7 @@ public class OrganisationService {
                           .set("harvestClearanceMinPercent", low)
                           .set("harvestClearanceMaxPercent", high)
                           .set("versionValidFromMonths", months)
+                          .set("tractorValueLimit", tractor)
                           .set("lastChangedAt", Date.from(now))
                           .set("lastChangedBy", admin.id().value())
                           .set("lastChangedByName", admin.name()),

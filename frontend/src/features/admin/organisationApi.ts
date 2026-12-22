@@ -2,7 +2,7 @@
  * Requests of the organisation administration (006 contracts/openapi.yaml, tag organisation).
  */
 import type { components } from '../../shared/api/schema';
-import { apiRequest } from '../../shared/api/client';
+import { apiDownload, apiRequest, type DownloadedFile } from '../../shared/api/client';
 
 /** Details for administrators with version and last change (AdminOrganisation). */
 export type AdminOrganisation = components['schemas']['AdminOrganisation'];
@@ -146,4 +146,42 @@ export function changeSingleItemRules(
     '/api/admin/organisation/single-item-rules',
     change,
   );
+}
+
+/** Letterhead and fixed texts of the insurance certificate with version (AdminLetterhead, 021). */
+export type AdminLetterhead = components['schemas']['AdminLetterhead'];
+
+/** A change of the letterhead (LetterheadChange, 021). */
+export type LetterheadChange = components['schemas']['LetterheadChange'];
+
+/**
+ * Loads the letterhead of the insurance certificate (021 FR-011).
+ *
+ * @returns the letterhead; version 0 means the defaults were never changed
+ */
+export function getAdminLetterhead(): Promise<AdminLetterhead> {
+  return apiRequest<AdminLetterhead>('GET', '/api/admin/organisation/letterhead');
+}
+
+/**
+ * Changes the letterhead (021 FR-011); needs a renewed login and fails with `STALE_VERSION` if
+ * someone changed it in the meantime.
+ *
+ * @param change the values and the version read before
+ * @returns the stored letterhead
+ */
+export function changeLetterhead(change: LetterheadChange): Promise<AdminLetterhead> {
+  return apiRequest<AdminLetterhead>('PUT', '/api/admin/organisation/letterhead', change);
+}
+
+/**
+ * Downloads a sample certificate with invented data and the entered letterhead; nothing is stored
+ * (021 FR-020). Fails with `TOO_LONG_FOR_DOCUMENT` at `documentHeader` or `documentFooter` if head
+ * or foot do not fit on the page.
+ *
+ * @param change the entered letterhead
+ * @returns the PDF
+ */
+export function sampleLetterheadDocument(change: LetterheadChange): Promise<DownloadedFile> {
+  return apiDownload('/api/admin/organisation/letterhead/sample', change);
 }

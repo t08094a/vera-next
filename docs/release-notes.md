@@ -3,6 +3,39 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 021 – Versicherungsschein als DIN-A4-Dokument
+
+**Grundlage**: specs/021-versicherungsschein-dokument, ADR 0021, Issue #70
+
+### Vor dem Einspielen
+
+- Datenbankrollen neu einspielen (`app-role.js`, `retention-role.js`, `maintenance-role.js`):
+  neue Sammlung `mandate_version_documents`, die Anwendung darf sie nicht ändern.
+- Neue Abhängigkeit OpenPDF 4.0.1 (Kernmodul, Prüfsummen in `verification-metadata.xml`).
+- OpenAPI 1.24.0; E2E-Testkonten bis `e2e.94`.
+
+### Direkt nach dem Einspielen
+
+- **Bis ein Administrator den Briefkopf vollständig gepflegt hat, können keine Mandate angelegt
+  und keine Versionen abgeschlossen werden** (Meldung an die Vertrauenspersonen). Pflichtangaben
+  unter „Organisation“: Anschrift und Telefon der Geschäftsstelle, Geschäftsführer,
+  1. Vorsitzender, Kontoinhaber, IBAN und Bank des Vereins; die drei festen Texte sind
+  voreingestellt. Mit „Probedokument herunterladen (PDF)“ lässt sich das Ergebnis vorher ansehen.
+- Sobald der Briefkopf vollständig gespeichert ist, erhalten die vor 021 abgeschlossenen Versionen
+  ihr Dokument einmalig im aktuellen Layout, im Hintergrund und ohne Neustart (gekürzte Versionen
+  nicht).
+
+### Sichtbare Änderungen
+
+- Beim Abschluss einer Version entsteht das Dokument (Seite 1 Versicherungsschein, ab Seite 2
+  Inhalt) und wird gespeichert. „Dokument herunterladen (PDF)“ in der Versionsleiste, in der Liste
+  „Versionen“ und auf der Seite einer Version; jeder Abruf liefert dieselbe Datei.
+- Neue Maschinenart „Mähdrescher“; neue Prüfgrenze „Schlepper über … €“ (Voreinstellung 50.000).
+- Ein Briefkopf, mit dem Kopf oder Fuß des Versicherungsscheins nicht auf die Seite passen, wird
+  beim Speichern abgelehnt; nichts wird gekürzt.
+- Das gespeicherte Dokument bleibt als Vertragsdokument bei der Kürzung (X+4) erhalten und wird
+  mit dem Mandat gelöscht (`docs/data-retention.md`).
+
 ## Feature 020 – Versionierung des Versicherungsscheins
 
 **Grundlage**: specs/020-versionierung-versicherungsschein, ADR 0020, Issues #54, #55, #56

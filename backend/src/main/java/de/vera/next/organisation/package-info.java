@@ -6,7 +6,7 @@
  */
 @ApplicationModule(
     displayName = "Organisation",
-    allowedDependencies = {"shared", "audit", "identity"})
+    allowedDependencies = {"shared", "audit", "identity", "banking"})
 @NullMarked
 package de.vera.next.organisation;
 

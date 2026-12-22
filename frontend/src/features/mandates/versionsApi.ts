@@ -30,6 +30,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'version:NO_CHANGES':
     'Diese Version enthält keine Änderung. Sie kann nicht abgeschlossen, nur verworfen werden.',
   'itemId:NOT_CHANGED': 'Dieses Element ist in dieser Version unverändert.',
+  DOCUMENT_FAILED:
+    'Das Dokument konnte nicht erzeugt werden, bitte später erneut versuchen. Die Version ist noch nicht abgeschlossen.',
+  SETTINGS_INCOMPLETE:
+    'Die Version lässt sich erst abschließen, wenn ein Administrator den Briefkopf des Versicherungsscheins unter „Organisation“ vollständig gepflegt hat.',
   VERSION_NOT_OPEN: 'Es ist keine Version in Bearbeitung. Bitte die Seite neu laden.',
   VERSION_ALREADY_OPEN: 'Es ist bereits eine Version in Bearbeitung.',
   FIRST_VERSION:
@@ -167,4 +171,15 @@ export function getVersion(mandateId: string, number: number): Promise<VersionSt
  */
 export function getHistory(mandate: Pick<Mandate, 'id'>): Promise<VersionHistory> {
   return apiRequest<VersionHistory>('GET', `${base(mandate)}/history`);
+}
+
+/**
+ * The path of the PDF stored at closing a version (021 FR-013); a plain link downloads it.
+ *
+ * @param mandateId the mandate
+ * @param number the version number
+ * @returns the path
+ */
+export function documentPath(mandateId: string, number: number): string {
+  return `${base({ id: mandateId })}/versions/${String(number)}/document`;
 }

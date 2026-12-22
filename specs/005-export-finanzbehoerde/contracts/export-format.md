@@ -82,7 +82,7 @@ Positionen werden nie exportiert (010 FR-032).
 | `maschine.fabrikat` | Text | ja bei `MASCHINE` | seit 011, nur bei `MASCHINE` |
 | `maschine.typ`, `.seriennummer`, `.ausfuehrung` | Text? | | nur bei `MASCHINE` |
 | `maschine.baujahr` | Ganzzahl? | | nur bei `MASCHINE` |
-| `maschine.art` | Text? | | `BODENBEARBEITUNG_SAAT_PFLEGE`, `ERNTEMASCHINE`, `LADE_TRANSPORTGERAET`, `INNENWIRTSCHAFT_ANLAGEN`, `WERKSTATT`, `SONSTIGES` |
+| `maschine.art` | Text? | | `BODENBEARBEITUNG_SAAT_PFLEGE`, `ERNTEMASCHINE`, `MAEHDRESCHER` (seit 021), `LADE_TRANSPORTGERAET`, `INNENWIRTSCHAFT_ANLAGEN`, `WERKSTATT`, `SONSTIGES` |
 | `menge.wert` | Text? | ja mit `menge` | seit 011, bei `ALLGEMEIN` und `MASCHINE`; Dezimalzahl mit Punkt, höchstens drei Nachkommastellen |
 | `menge.einheit` | Text? | ja mit `menge` | `T`, `DT`, `KG`, `M3`, `L`, `M2`, `M`, `KW` |
 | `erntewert.fruchtart` | Text | ja bei `ERNTEWERT` | seit 014: `GETREIDE`, `STROH`, `FUTTER`, `HACKFRUECHTE`, `SONDERKULTUR`, `FUTTERZUKAUF`, `SILOMAIS`, `VORRAETE_ALTE_ERNTE`, `AUFRAEUMARBEITEN` |

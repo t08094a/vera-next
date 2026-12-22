@@ -100,6 +100,14 @@ class MaintenanceIT extends MandateIntegrationSupport {
     String second = createMandate(a, MandateTestData.withHandover("2026-11-20"));
     String deleted = createMandate(a);
     postJson(a, "/api/mandates/" + deleted + "/deletion", "{\"version\":0,\"confirmed\":true}");
+    // 020/021: a closed version and its PDF are encrypted with the same data key.
+    String closed = createMandate(a);
+    closeVersion(a, closed);
+    String versionsBefore = body(get(a, "/api/mandates/" + closed + "/versions"));
+    byte[] pdfBefore =
+        get(a, "/api/mandates/" + closed + "/versions/1/document")
+            .getResponse()
+            .getContentAsByteArray();
     Map<String, String> contentBefore = new HashMap<>();
     Map<String, WrappedDataKey> keysBefore = new HashMap<>();
     Map<String, byte[]> valuesBefore = new HashMap<>();
@@ -117,7 +125,14 @@ class MaintenanceIT extends MandateIntegrationSupport {
     String summary =
         operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.REENCRYPT, null));
 
-    assertThat(summary).startsWith("Neu verschlüsselt: 2 Mandate, 2 Protokolleinträge");
+    assertThat(summary).startsWith("Neu verschlüsselt: 3 Mandate, 4 Protokolleinträge");
+    a = logInAgain(a);
+    assertThat(body(get(a, "/api/mandates/" + closed + "/versions"))).isEqualTo(versionsBefore);
+    assertThat(
+            get(a, "/api/mandates/" + closed + "/versions/1/document")
+                .getResponse()
+                .getContentAsByteArray())
+        .isEqualTo(pdfBefore);
     for (String id : List.of(first, second)) {
       Document mandate = mongo.getCollection("mandates").find(new Document("_id", id)).first();
       assertThat(mandate).isNotNull();

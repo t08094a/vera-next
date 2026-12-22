@@ -31,6 +31,8 @@ const retentionCollections = {
   mandate_photos: ['find', 'remove'],
   // Feature 020 (FR-014): versions are reduced like the mandate and erased with it.
   mandate_versions: ['find', 'update', 'remove'],
+  // Feature 021 (FR-015): the PDF stays at the reduction and is erased with the mandate.
+  mandate_version_documents: ['find', 'remove'],
 };
 
 // The retention process starts the same application context as the web application without web

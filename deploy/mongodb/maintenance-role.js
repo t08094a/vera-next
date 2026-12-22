@@ -25,6 +25,11 @@ const maintenancePrivileges = [
     resource: { db: MAINTENANCE_DATABASE, collection: 'mandate_versions' },
     actions: ['find', 'update'],
   },
+  // Feature 021: the key maintenance re-encrypts the stored PDFs of the versions.
+  {
+    resource: { db: MAINTENANCE_DATABASE, collection: 'mandate_version_documents' },
+    actions: ['find', 'update'],
+  },
 ];
 const inherited = [{ role: 'veraApp', db: MAINTENANCE_DATABASE }];
 

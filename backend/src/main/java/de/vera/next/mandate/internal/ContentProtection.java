@@ -23,6 +23,9 @@ class ContentProtection {
   /** Kind of protected data of the snapshot of a closed version (020 FR-021). */
   static final String VERSION_CONTENT = "mandate_versions.content";
 
+  /** Kind of protected data of the PDF of a closed version (021 FR-015). */
+  static final String VERSION_DOCUMENT = "mandate_version_documents.content";
+
   /** Kind of protected data of the summary of a closed version (020 FR-021). */
   static final String VERSION_SUMMARY = "mandate_versions.summary";
 
@@ -199,6 +202,32 @@ class ContentProtection {
             key,
             versionContext(VERSION_SUMMARY, version.mandateId(), version.number()));
     return JSON.readValue(plaintext, VersionSummary.class);
+  }
+
+  /**
+   * Encrypts the PDF of a closed version, bound to mandate and number (021 FR-015).
+   *
+   * @param pdf the document
+   * @param key the data key of the mandate
+   * @param mandateId the mandate ID
+   * @param number the version number
+   * @return the ciphertext
+   */
+  byte[] encryptDocument(byte[] pdf, WrappedDataKey key, String mandateId, int number) {
+    return protector.encrypt(pdf, key, versionContext(VERSION_DOCUMENT, mandateId, number));
+  }
+
+  /**
+   * Decrypts the PDF of a closed version; a document of another mandate or number is rejected.
+   *
+   * @param ciphertext the stored ciphertext
+   * @param key the data key of the mandate
+   * @param mandateId the mandate ID
+   * @param number the version number
+   * @return the document
+   */
+  byte[] decryptDocument(byte[] ciphertext, WrappedDataKey key, String mandateId, int number) {
+    return protector.decrypt(ciphertext, key, versionContext(VERSION_DOCUMENT, mandateId, number));
   }
 
   /**

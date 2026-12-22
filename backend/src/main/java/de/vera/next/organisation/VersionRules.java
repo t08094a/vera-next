@@ -9,4 +9,11 @@ public interface VersionRules {
    * @return the months, from 1 to 36; 12 until an administrator changes it
    */
   int validFromMaxMonths();
+
+  /**
+   * The limit of the line „Schlepper über …“ on the insurance certificate (021 FR-017).
+   *
+   * @return the amount in euros with two decimals; 50000.00 until an administrator changes it
+   */
+  java.math.BigDecimal tractorValueLimit();
 }

@@ -4,6 +4,7 @@ import de.vera.next.banking.BankDirectory;
 import de.vera.next.mandate.internal.MandateDepreciation;
 import de.vera.next.mandate.internal.MandateVersions;
 import de.vera.next.mandate.internal.MandateView;
+import de.vera.next.organisation.Letterhead;
 import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ class MandateResponses {
   private final BankDirectory banks;
   private final MandateDepreciation depreciation;
   private final MandateVersions versions;
+  private final Letterhead letterhead;
 
   /**
    * Creates the component.
@@ -26,14 +28,17 @@ class MandateResponses {
    * @param banks the bank sort code directory in use; only the web application has one
    * @param depreciation the depreciation plans of single items
    * @param versions the versions of the insurance certificate
+   * @param letterhead the letterhead of the insurance certificate (021)
    */
   MandateResponses(
       ObjectProvider<BankDirectory> banks,
       MandateDepreciation depreciation,
-      MandateVersions versions) {
+      MandateVersions versions,
+      Letterhead letterhead) {
     this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
     this.depreciation = depreciation;
     this.versions = versions;
+    this.letterhead = letterhead;
   }
 
   /**
@@ -43,6 +48,7 @@ class MandateResponses {
    * @return the answer
    */
   MandateResponse of(MandateView view) {
-    return MandateResponse.of(view, banks, depreciation, versions);
+    boolean incomplete = view.document().openVersion() != null && letterhead.current().incomplete();
+    return MandateResponse.of(view, banks, depreciation, versions, incomplete);
   }
 }

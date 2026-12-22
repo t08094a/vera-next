@@ -6,8 +6,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Directory of accounts for an export, only for the module {@code export} (005
- * contracts/modules.md). Never hands out factors, states or other account data.
+ * Directory of accounts for an export, for the module {@code export} (005 contracts/modules.md),
+ * and of user names for the insurance certificate, for {@code VersionDocuments} in {@code mandate}
+ * (021 FR-009). Never hands out factors, states or other account data.
  */
 public interface AccountDirectory {
 

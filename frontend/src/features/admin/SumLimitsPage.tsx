@@ -29,7 +29,8 @@ type LimitField =
   | 'clearanceMaxPercent'
   | 'harvestClearanceMinPercent'
   | 'harvestClearanceMaxPercent'
-  | 'versionValidFromMonths';
+  | 'versionValidFromMonths'
+  | 'tractorValueLimit';
 
 /** Values as typed, in German format. */
 type LimitValues = Readonly<Record<LimitField, string>>;
@@ -59,6 +60,12 @@ const FIELD_MESSAGES: Readonly<Record<LimitField, Readonly<Record<string, string
     INVALID_FORMAT: 'Bitte eine ganze Zahl eingeben, zum Beispiel 12.',
     OUT_OF_RANGE: 'Die Anzahl muss zwischen 1 und 36 Monaten liegen.',
   },
+  tractorValueLimit: {
+    REQUIRED: 'Bitte einen Betrag eingeben.',
+    INVALID_FORMAT:
+      'Bitte einen Betrag ohne Tausenderpunkt mit höchstens zwei Nachkommastellen eingeben, zum Beispiel 50000.',
+    OUT_OF_RANGE: 'Der Betrag muss zwischen 0,01 € und 10.000.000 € liegen.',
+  },
 };
 
 /** Labels and hints of the fields. */
@@ -87,6 +94,11 @@ const FIELDS: readonly {
     label: '„Gültig ab“ einer Version höchstens … Monate in der Zukunft',
     hint: '1 bis 36 ganze Monate; Vorgabe 12 (Versionierung des Versicherungsscheins)',
   },
+  {
+    field: 'tractorValueLimit',
+    label: 'Schlepper über … € (Zeile auf dem Versicherungsschein)',
+    hint: 'Betrag in Euro ohne Tausenderpunkt; Vorgabe 50000',
+  },
 ];
 
 /**
@@ -101,6 +113,7 @@ function typed(limits: AdminSumLimits): LimitValues {
     harvestClearanceMinPercent: limits.harvestClearanceMinPercent.replace('.', ','),
     harvestClearanceMaxPercent: limits.harvestClearanceMaxPercent.replace('.', ','),
     versionValidFromMonths: String(limits.versionValidFromMonths),
+    tractorValueLimit: limits.tractorValueLimit.replace('.', ','),
   };
 }
 
@@ -212,6 +225,7 @@ export function SumLimitsPage(): React.JSX.Element {
         harvestClearanceMinPercent: apiPercent(values.harvestClearanceMinPercent),
         harvestClearanceMaxPercent: apiPercent(values.harvestClearanceMaxPercent),
         versionValidFromMonths: Number(months),
+        tractorValueLimit: apiPercent(values.tractorValueLimit),
       });
       setLoaded(saved);
       setValues(typed(saved));

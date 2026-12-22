@@ -178,7 +178,8 @@ class DatabaseRoleIT {
         new Document("_id", "organisation"), new Document("$inc", new Document("version", 1L)));
     assertUnauthorized(() -> organisation.deleteOne(new Document("_id", "organisation")));
     assertUnauthorized(organisation::drop);
-    assertThat(organisation.countDocuments()).isEqualTo(1);
+    // Organisation and letterhead (021) of the test database.
+    assertThat(organisation.countDocuments(new Document("_id", "organisation"))).isEqualTo(1);
 
     MongoCollection<Document> reviews = database.getCollection("organisation_reviews");
     reviews.updateOne(
@@ -236,6 +237,29 @@ class DatabaseRoleIT {
 
     versions.deleteOne(new Document("_id", "v-1"));
     assertThat(versions.countDocuments()).isZero();
+  }
+
+  /**
+   * 021: the PDF of a closed version is inserted, read and removed with its mandate by the
+   * application, never changed; the retention run may only remove it (research R3, FR-015).
+   */
+  @Test
+  @DisplayName("021: Dokumente anlegen, lesen, mit dem Mandat löschen ja, ändern nein")
+  void applicationOnVersionDocuments() {
+    MongoCollection<Document> documents = database.getCollection("mandate_version_documents");
+    documents.insertOne(new Document("_id", "d-1").append("mandateId", "m-1").append("number", 1));
+    assertThat(documents.find(new Document("_id", "d-1")).first()).isNotNull();
+    assertUnauthorized(() ->
+        documents.updateOne(
+            new Document("_id", "d-1"), new Document("$set", new Document("number", 2))));
+    assertUnauthorized(
+        () -> documents.replaceOne(new Document("_id", "d-1"), new Document("_id", "d-1")));
+    MongoCollection<Document> asRun = asRetention.getCollection("mandate_version_documents");
+    assertUnauthorized(() ->
+        asRun.updateOne(
+            new Document("_id", "d-1"), new Document("$set", new Document("number", 3))));
+    asRun.deleteOne(new Document("_id", "d-1"));
+    assertThat(documents.countDocuments()).isZero();
   }
 
   /** 010: photos are inserted, replaced and removed by the application (research R2). */

@@ -33,6 +33,7 @@ function server(
         harvestClearanceMinPercent: '7.5',
         harvestClearanceMaxPercent: '30',
         versionValidFromMonths: 12,
+        tractorValueLimit: '50000.00',
         version: 0,
       },
     },
@@ -109,6 +110,7 @@ describe('SumLimitsPage', () => {
         harvestClearanceMinPercent: '10',
         harvestClearanceMaxPercent: '25',
         versionValidFromMonths: 12,
+        tractorValueLimit: '50000.00',
         version: 1,
         lastChangedAt: '2030-01-02T10:00:00Z',
         lastChangedBy: 'admin.a',
@@ -134,6 +136,7 @@ describe('SumLimitsPage', () => {
       harvestClearanceMinPercent: '7.5',
       harvestClearanceMaxPercent: '30',
       versionValidFromMonths: 12,
+      tractorValueLimit: '50000.00',
     });
     expect(share()).toHaveValue('12,5');
     expect(screen.getByText(/Zuletzt geändert am .* von admin.a/)).toBeVisible();
@@ -270,5 +273,11 @@ describe('SumLimitsPage', () => {
       await screen.findByText('Bitte eine ganze Zahl eingeben, zum Beispiel 12.'),
     ).toBeVisible();
     expect(requests.some((r) => r.call === 'PUT /api/admin/organisation/sum-limits')).toBe(false);
+  });
+
+  it('zeigt die Grenze für Schlepper im deutschen Format (021 FR-017)', async () => {
+    stubServer(server());
+    await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
+    expect(await screen.findByLabelText(/^Schlepper über/)).toHaveValue('50000,00');
   });
 });

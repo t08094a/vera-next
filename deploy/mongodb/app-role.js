@@ -78,6 +78,9 @@ const collections = {
   // Feature 020 (research R2, FR-006): closed versions of the insurance certificate are inserted
   // and read, and removed only with their mandate (erroneous creation, objection); never changed.
   mandate_versions: ['find', 'insert', 'remove'],
+  // Feature 021 (research R3, FR-015): the PDF of a closed version is inserted with it, read and
+  // removed only with the mandate; never changed.
+  mandate_version_documents: ['find', 'insert', 'remove'],
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({
