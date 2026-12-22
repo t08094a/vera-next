@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.mongodb.MongoWriteException;
 import de.vera.next.mandate.MandateRetention;
+import de.vera.next.mandate.internal.RetentionTestMandates;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
@@ -31,8 +33,14 @@ class EraseIT extends RetentionProcessTest {
   void eraseLeavesTombstone() {
     archived("m-1", 10001, "2030-12-31");
     archived("m-2", 10002, "2030-12-31");
+    Document first = RetentionTestMandates.closedVersion(protector, find("mandates", "m-1"));
+    Document second = RetentionTestMandates.closedVersion(protector, find("mandates", "m-2"));
+    asAdministrator(db -> db.getCollection("mandate_versions").insertMany(List.of(first, second)));
 
     assertThat(inTransaction(() -> mandates.erase("m-1", 5L, NOW))).isTrue();
+    // 020 FR-014: the versions go with the mandate.
+    assertThat(count("mandate_versions", new Document("mandateId", "m-1"))).isZero();
+    assertThat(count("mandate_versions", new Document("mandateId", "m-2"))).isEqualTo(1);
 
     assertThat(find("mandates", "m-1"))
         .containsOnlyKeys(

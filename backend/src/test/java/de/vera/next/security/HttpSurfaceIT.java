@@ -86,6 +86,7 @@ class HttpSurfaceIT extends MandateIntegrationTest {
             "/verwaltung/beitragseinzug",
             "/verwaltung/pruefgrenzen",
             "/verwaltung/einzelstuecke",
+            "/mandate/AAAAAAAAAAAAAAAAAAAAAA/version/1",
             "/beitragseinzug")) {
       MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
       assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);

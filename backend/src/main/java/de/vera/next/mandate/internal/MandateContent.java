@@ -386,6 +386,47 @@ public record MandateContent(
   }
 
   /**
+   * Field paths of the insurance certificate besides positions, groups, rooms and buildings (020
+   * FR-003): only changeable in an open version.
+   */
+  public static final List<String> CERTIFICATE_FIELDS =
+      List.of(
+          "policyholder.name",
+          "publicNote",
+          "vatDeductible",
+          "commercialOperation",
+          "insuredSums.precautionaryCover",
+          "insuredSums.fireBrigadeCosts",
+          "insuredSums.clearanceAndSalvageCosts");
+
+  /**
+   * Returns this content with the insurance certificate of another one (020 FR-003, FR-004): the
+   * master data of this content stay, positions, groups, rooms, buildings, the sums, name of the
+   * policyholder, public note, „optierend“ and „gewerblich“ come from the other. Used to discard a
+   * version and to compose the effective state (FR-017, FR-018).
+   *
+   * @param certificate the content whose certificate is taken
+   * @return the combined content
+   */
+  public MandateContent withCertificateOf(MandateContent certificate) {
+    return new MandateContent(
+        new Policyholder(certificate.policyholder().name(), policyholder.contact()),
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        certificate.publicNote(),
+        internalNote,
+        certificate.vatDeductible(),
+        certificate.insuredSums(),
+        certificate.positions(),
+        certificate.groups(),
+        certificate.buildings(),
+        certificate.commercialOperation());
+  }
+
+  /**
    * Returns the content with other positions and the sums that follow from them (010 FR-005).
    *
    * @param newPositions the positions

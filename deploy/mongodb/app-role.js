@@ -75,6 +75,9 @@ const collections = {
   reference_yields: noRemove,
   reference_price_issues: noRemove,
   reference_status: noRemove,
+  // Feature 020 (research R2, FR-006): closed versions of the insurance certificate are inserted
+  // and read, and removed only with their mandate (erroneous creation, objection); never changed.
+  mandate_versions: ['find', 'insert', 'remove'],
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

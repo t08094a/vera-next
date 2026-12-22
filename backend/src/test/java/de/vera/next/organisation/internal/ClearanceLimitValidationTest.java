@@ -59,7 +59,7 @@ class ClearanceLimitValidationTest {
   @Test
   @DisplayName("fehlende Werte und negative Version abgewiesen")
   void refusesMissingValues() {
-    assertThat(codes(new SumLimitsInput(null, null, "7.5", "30")))
+    assertThat(codes(new SumLimitsInput(null, null, "7.5", "30", null)))
         .containsExactly(
             new FieldError("version", "REQUIRED"),
             new FieldError("clearanceMaxPercent", "REQUIRED"));
@@ -82,7 +82,7 @@ class ClearanceLimitValidationTest {
   @DisplayName("gültige Spannen der Aufräumarbeiten angenommen")
   void acceptsValidRanges(String low, String high, String storedLow, String storedHigh) {
     ClearanceLimitValidation.SumLimits limits =
-        ClearanceLimitValidation.forChange(new SumLimitsInput(0L, "15", low, high));
+        ClearanceLimitValidation.forChange(new SumLimitsInput(0L, "15", low, high, null));
     assertThat(limits.harvestClearanceMinPercent()).isEqualTo(storedLow);
     assertThat(limits.harvestClearanceMaxPercent()).isEqualTo(storedHigh);
   }
@@ -91,17 +91,17 @@ class ClearanceLimitValidationTest {
   @Test
   @DisplayName("ungültige Spannen der Aufräumarbeiten abgewiesen")
   void refusesBadRanges() {
-    assertThat(codes(new SumLimitsInput(0L, "15", "30", "30")))
+    assertThat(codes(new SumLimitsInput(0L, "15", "30", "30", null)))
         .containsExactly(new FieldError("harvestClearanceMinPercent", "OUT_OF_RANGE"));
-    assertThat(codes(new SumLimitsInput(0L, "15", "31", "30")))
+    assertThat(codes(new SumLimitsInput(0L, "15", "31", "30", null)))
         .containsExactly(new FieldError("harvestClearanceMinPercent", "OUT_OF_RANGE"));
-    assertThat(codes(new SumLimitsInput(0L, "15", "7.5", "100.1")))
+    assertThat(codes(new SumLimitsInput(0L, "15", "7.5", "100.1", null)))
         .containsExactly(new FieldError("harvestClearanceMaxPercent", "OUT_OF_RANGE"));
-    assertThat(codes(new SumLimitsInput(0L, "15", "7,5", "1000")))
+    assertThat(codes(new SumLimitsInput(0L, "15", "7,5", "1000", null)))
         .containsExactly(
             new FieldError("harvestClearanceMinPercent", "INVALID_FORMAT"),
             new FieldError("harvestClearanceMaxPercent", "INVALID_FORMAT"));
-    assertThat(codes(new SumLimitsInput(0L, "15", null, "")))
+    assertThat(codes(new SumLimitsInput(0L, "15", null, "", null)))
         .containsExactly(
             new FieldError("harvestClearanceMinPercent", "REQUIRED"),
             new FieldError("harvestClearanceMaxPercent", "REQUIRED"));
@@ -115,7 +115,7 @@ class ClearanceLimitValidationTest {
    * @return the input
    */
   private static SumLimitsInput input(@Nullable Long version, @Nullable String percent) {
-    return new SumLimitsInput(version, percent, "7.5", "30");
+    return new SumLimitsInput(version, percent, "7.5", "30", null);
   }
 
   /**

@@ -62,6 +62,71 @@ public final class RetentionTestMandates {
   }
 
   /**
+   * A closed version 1 of a stored mandate with its content as snapshot and the summary against an
+   * empty certificate (spec 020), encrypted with the data key of the mandate.
+   *
+   * @param protector the encryption
+   * @param stored the stored mandate
+   * @return the document of the collection {@code mandate_versions}
+   */
+  public static Document closedVersion(DataProtector protector, Document stored) {
+    ContentProtection protection = new ContentProtection(protector);
+    MandateDocument mandate = MandateDocument.fromBson(stored);
+    StoredContent content = protection.decryptStored(mandate);
+    VersionSummary summary = VersionChanges.between(null, content.content());
+    return new MandateVersion(
+            "v-" + mandate.id(),
+            mandate.id(),
+            1,
+            mandate.createdAt(),
+            mandate.createdAt(),
+            content.content().validFrom(),
+            VersionKind.NEW,
+            summary.totals().after(),
+            summary.totals().before(),
+            protection.encryptVersion(content, mandate.dataKey(), mandate.id(), 1),
+            protection.encryptSummary(summary, mandate.dataKey(), mandate.id(), 1),
+            null)
+        .toBson();
+  }
+
+  /**
+   * Decrypts the snapshot of a stored version (spec 020).
+   *
+   * @param protector the encryption
+   * @param mandate the stored mandate
+   * @param version the stored version
+   * @return the snapshot content
+   */
+  public static MandateContent versionContent(
+      DataProtector protector, Document mandate, Document version) {
+    return new ContentProtection(protector)
+        .decryptVersion(
+            MandateVersion.fromBson(version), MandateDocument.fromBson(mandate).dataKey())
+        .content();
+  }
+
+  /**
+   * Decrypts the summary of a stored version and lists its fields (spec 020).
+   *
+   * @param protector the encryption
+   * @param mandate the stored mandate
+   * @param version the stored version
+   * @return the field names of the summary entries of positions and values
+   */
+  public static java.util.List<String> versionSummaryFields(
+      DataProtector protector, Document mandate, Document version) {
+    VersionSummary summary =
+        new ContentProtection(protector)
+            .decryptSummary(
+                MandateVersion.fromBson(version), MandateDocument.fromBson(mandate).dataKey());
+    java.util.List<String> fields = new java.util.ArrayList<>();
+    summary.positions().forEach(change -> change.fields().forEach(f -> fields.add(f.field())));
+    summary.values().forEach(value -> fields.add(value.field()));
+    return fields;
+  }
+
+  /**
    * Decrypts the stored content of a mandate.
    *
    * @param protector the encryption

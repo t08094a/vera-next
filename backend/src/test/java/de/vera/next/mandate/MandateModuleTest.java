@@ -83,6 +83,7 @@ class MandateModuleTest {
   @MockitoBean private de.vera.next.organisation.TodayVatRates vatRates;
   @MockitoBean private de.vera.next.organisation.ClearanceCostLimit clearanceLimit;
   @MockitoBean private de.vera.next.organisation.SingleItemRules singleItemRules;
+  @MockitoBean private de.vera.next.organisation.VersionRules versionRules;
 
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();

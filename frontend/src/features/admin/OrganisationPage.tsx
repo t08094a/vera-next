@@ -69,6 +69,7 @@ const HISTORY_FIELDS: Readonly<
   VAT_RATES: 'Umsatzsteuersätze',
   CLEARANCE_LIMIT: 'Höchstanteil Aufräumungskosten (%)',
   HARVEST_CLEARANCE_RANGE: 'Spanne Aufräumarbeiten im Erntewert (%)',
+  VERSION_VALID_FROM_MONTHS: '„Gültig ab“ einer Version höchstens (Monate)',
   SINGLE_ITEM_RULES: 'Regeln für Einzelstücke',
 };
 

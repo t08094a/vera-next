@@ -834,6 +834,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** @description Abgeschlossene Versionen des Versicherungsscheins mit Zusammenfassung, älteste zuerst (020 US3, US5); Lesezugriff wird protokolliert (FR-022) */
+        get: operations["listVersions"];
+        put?: never;
+        /** @description „Versicherungsschein aktualisieren“: neue Version aus der letzten abgeschlossenen (020 FR-002) */
+        post: operations["openVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/versions/open/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Schließt die offene Version ab (020 FR-005, FR-006): Schnappschuss mit allen Stammdaten, Zusammenfassung, Art, Gesamtsummen; danach unveränderlich */
+        post: operations["closeVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/versions/open/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Verwirft die offene Version ab Version 2 (020 FR-017): Versicherungsschein wie in der letzten abgeschlossenen Version, Stammdaten bleiben */
+        post: operations["discardVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/versions/open/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Setzt eine Position, Gruppe, einen Raum oder ein Gebäude auf den Stand zu Beginn der Version zurück (020 FR-010, #55) */
+        post: operations["resetVersionItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        /** @description Stand einer abgeschlossenen Version mit den Stammdaten zum Abschluss (020 FR-004, FR-012); Lesezugriff wird protokolliert */
+        get: operations["getVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** @description Historie je Position, Gruppe, Raum und Gebäude über alle abgeschlossenen Versionen (020 FR-008), abgeleitet aus den Zusammenfassungen */
+        get: operations["getVersionHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/termination": {
         parameters: {
             query?: never;
@@ -1700,13 +1816,17 @@ export interface components {
             clearanceMaxPercent: components["schemas"]["LimitPercent"];
             harvestClearanceMinPercent: components["schemas"]["HarvestPercent"];
             harvestClearanceMaxPercent: components["schemas"]["HarvestPercent"];
+            versionValidFromMonths: components["schemas"]["VersionValidFromMonths"];
         };
+        /** @description Höchstens so viele Monate darf „gültig ab“ einer Version ab Version 2 in der Zukunft liegen (020 FR-019); 1 bis 36, Voreinstellung 12 */
+        VersionValidFromMonths: number;
         /** @description Spanne der Aufräumarbeiten im Erntewert, 0 bis 100 mit höchstens einer Nachkommastelle, ohne „.0“ (014 FR-012) */
         HarvestPercent: string;
         AdminSumLimits: {
             clearanceMaxPercent: components["schemas"]["LimitPercent"];
             harvestClearanceMinPercent: components["schemas"]["HarvestPercent"];
             harvestClearanceMaxPercent: components["schemas"]["HarvestPercent"];
+            versionValidFromMonths: components["schemas"]["VersionValidFromMonths"];
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -1717,6 +1837,8 @@ export interface components {
             clearanceMaxPercent: string;
             harvestClearanceMinPercent: string;
             harvestClearanceMaxPercent: string;
+            /** @description 1 bis 36 (020 FR-019); fehlt: gespeicherter Wert bleibt */
+            versionValidFromMonths?: number;
             /** Format: int64 */
             version: number;
         };
@@ -2066,7 +2188,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "VERSION_VALID_FROM_MONTHS";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -2300,6 +2422,106 @@ export interface components {
             buildings?: components["schemas"]["Building"][];
             /** @description Abschreibungspläne der Einzelstücke und Werte zum heutigen Tag (019 FR-010, FR-013); fehlt ohne Plan. Berechnet, nie gespeichert; ändert weder Summen noch Gesamtsummen. */
             depreciation?: components["schemas"]["Depreciation"];
+            /** @description Version des Versicherungsscheins in Bearbeitung (020 FR-001, FR-012); fehlt ohne offene Version. Der Inhalt des Mandats ist dann der Entwurf; wirksam ist die letzte abgeschlossene Version (FR-018). */
+            openVersion?: components["schemas"]["OpenVersion"];
+            /** @description Letzte abgeschlossene Version (020 FR-012); fehlt, solange Version 1 offen ist. Liegt validFrom in der Zukunft, gilt bis dahin die vorige Version. */
+            lastVersion?: components["schemas"]["LastVersion"];
+        };
+        OpenVersion: {
+            number: number;
+            /** Format: date-time */
+            startedAt: string;
+            /** @description Netto-Änderungen gegen den Stand zu Beginn der Version, Vorschau der Zusammenfassung (020 FR-007, FR-011) */
+            preview?: components["schemas"]["VersionSummary"];
+        };
+        LastVersion: {
+            number: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date-time */
+            closedAt: string;
+            kind: components["schemas"]["VersionKind"];
+        };
+        /**
+         * @description Art der Version, abgeleitet aus der Gesamtsumme gegen die Vorversion (020 FR-009): NEW Neuaufnahme, INCREASE Erhöhung, DECREASE Reduzierung, DATA_CHANGE Datenänderung
+         * @enum {string}
+         */
+        VersionKind: "NEW" | "INCREASE" | "DECREASE" | "DATA_CHANGE";
+        /** @description Zusammenfassung einer Version (020 FR-011): netto gegen den Stand zu Beginn der Version */
+        VersionSummary: {
+            positions: components["schemas"]["VersionItemChange"][];
+            groups: components["schemas"]["VersionNamedChange"][];
+            buildings: components["schemas"]["VersionNamedChange"][];
+            /** @description Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.name, publicNote */
+            values: components["schemas"]["VersionFieldChange"][];
+            totals: {
+                before: components["schemas"]["TotalAmount"];
+                after: components["schemas"]["TotalAmount"];
+            };
+        };
+        VersionItemChange: {
+            id: string;
+            /** @enum {string} */
+            change: "ADDED" | "CHANGED" | "REMOVED";
+            title: string;
+            /** @description Geänderte Felder mit alt und neu; bei neuen und entfernten Positionen alle Felder. group ist die Bezeichnung der Gruppe. */
+            fields: components["schemas"]["VersionFieldChange"][];
+        };
+        VersionNamedChange: {
+            id: string;
+            /** @enum {string} */
+            change: "ADDED" | "RENAMED" | "REMOVED";
+            name: string;
+            before?: string | null;
+            after?: string | null;
+        };
+        VersionFieldChange: {
+            field: string;
+            before?: string | null;
+            after?: string | null;
+        };
+        VersionListEntry: {
+            number: number;
+            /** @enum {string} */
+            status: "CLOSED";
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            closedAt: string;
+            /** Format: date */
+            validFrom: string;
+            kind: components["schemas"]["VersionKind"];
+            totalSumNew: components["schemas"]["TotalAmount"];
+            totalSumPrevious: components["schemas"]["TotalAmount"];
+            summary: components["schemas"]["VersionSummary"];
+        };
+        VersionList: {
+            items: components["schemas"]["VersionListEntry"][];
+        };
+        /** @description Stand einer abgeschlossenen Version mit den Stammdaten zum Abschluss (020 FR-004, FR-012); nur lesbar */
+        VersionState: {
+            version: components["schemas"]["VersionListEntry"];
+            content: components["schemas"]["MandateInput"];
+            positions: components["schemas"]["Position"][];
+            positionGroups: components["schemas"]["PositionGroup"][];
+            buildings: components["schemas"]["Building"][];
+            depreciation?: components["schemas"]["Depreciation"] | null;
+        };
+        VersionHistory: {
+            items: {
+                /** @enum {string} */
+                kind: "POSITION" | "GROUP" | "BUILDING";
+                id: string;
+                /** @description Zuletzt bekannte Bezeichnung */
+                name: string;
+                events: {
+                    versionNumber: number;
+                    /** Format: date-time */
+                    closedAt: string;
+                    /** @enum {string} */
+                    change: "ADDED" | "CHANGED" | "RENAMED" | "REMOVED";
+                }[];
+            }[];
         };
         Depreciation: {
             /** @description Summe 2c und Vorsorge zum heutigen Tag (Europe/Berlin) */
@@ -2859,7 +3081,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE */
+        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen) */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -4543,6 +4765,255 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    listVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versionen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    openVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Mandat mit offener Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    closeVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * Format: date
+                     * @description Ab Version 2 Pflicht: frühestens heute, höchstens heute plus versionValidFromMonths Monate, nicht vor der Vorversion (FR-005, FR-019); bei Version 1 ignoriert, es gilt „gültig ab“ des Mandats
+                     */
+                    validFrom?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Mandat nach dem Abschluss */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description validFrom mit REQUIRED, FORMAT oder DATE_RANGE; version mit NO_CHANGES (Version ohne Änderung) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    discardVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Mandat nach dem Verwerfen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    resetVersionItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /** @enum {string} */
+                    kind: "POSITION" | "GROUP" | "BUILDING";
+                    itemId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Mandat nach dem Zurücksetzen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description kind mit FORMAT; itemId mit NOT_CHANGED (unbekannt oder unverändert) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stand der Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getVersionHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Historie */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionHistory"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };
     };

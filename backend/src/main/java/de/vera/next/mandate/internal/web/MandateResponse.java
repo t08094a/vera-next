@@ -7,7 +7,10 @@ import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.MandateContent.Contact;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.MandateDepreciation;
+import de.vera.next.mandate.internal.MandateVersion;
+import de.vera.next.mandate.internal.MandateVersions;
 import de.vera.next.mandate.internal.MandateView;
+import de.vera.next.mandate.internal.OpenVersion;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
 import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
 import de.vera.next.mandate.internal.web.MandateInput.ContactInput;
@@ -45,6 +48,8 @@ import org.jspecify.annotations.Nullable;
  * @param buildings the buildings under the household contents in their order (spec 016 FR-006a)
  * @param depreciation the depreciation plans of the single items and the sums 2c and 5 on today
  *     (019 FR-010, FR-013); null without plan, then left out of the answer
+ * @param openVersion the version in progress with its preview (020), if any
+ * @param lastVersion the last closed version (020), if any
  */
 public record MandateResponse(
     String id,
@@ -63,7 +68,9 @@ public record MandateResponse(
     List<PositionResponse> positions,
     List<PositionGroupResponse> positionGroups,
     List<BuildingResponse> buildings,
-    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable DepreciationResponse depreciation) {
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable DepreciationResponse depreciation,
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable OpenVersionResponse openVersion,
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable LastVersionResponse lastVersion) {
 
   /**
    * Builds the answer.
@@ -71,10 +78,15 @@ public record MandateResponse(
    * @param view the decrypted mandate
    * @param banks the bank sort code directory in use
    * @param depreciation the computation of the depreciation plans (019)
+   * @param versions the versions of the insurance certificate (020)
    * @return the answer
    */
   static MandateResponse of(
-      MandateView view, BankDirectory banks, MandateDepreciation depreciation) {
+      MandateView view,
+      BankDirectory banks,
+      MandateDepreciation depreciation,
+      MandateVersions versions) {
+    OpenVersion open = view.document().openVersion();
     MandateContent content = view.stored().content();
     MandateContent.BankAccount account = content.bankAccount();
     return new MandateResponse(
@@ -96,7 +108,47 @@ public record MandateResponse(
         PositionResponse.of(content.positions(), Boolean.TRUE.equals(content.vatDeductible())),
         PositionGroupResponse.of(content.groups()),
         BuildingResponse.of(content.buildings()),
-        depreciation.of(content).map(DepreciationResponse::of).orElse(null));
+        depreciation.of(content).map(DepreciationResponse::of).orElse(null),
+        open == null
+            ? null
+            : new OpenVersionResponse(
+                open.number(),
+                open.startedAt(),
+                versions.preview(view).map(VersionSummaryResponse::of).orElse(null)),
+        versions.latest(view.document().id()).map(LastVersionResponse::of).orElse(null));
+  }
+
+  /**
+   * The version in progress (020 FR-012) with the preview of its summary (FR-011).
+   *
+   * @param number the number
+   * @param startedAt when it was opened
+   * @param preview the net changes so far
+   */
+  public record OpenVersionResponse(
+      int number, Instant startedAt, @Nullable VersionSummaryResponse preview) {}
+
+  /**
+   * The last closed version (020 FR-012).
+   *
+   * @param number the number
+   * @param validFrom from when it applies
+   * @param closedAt when it was closed
+   * @param kind the derived kind
+   */
+  public record LastVersionResponse(
+      int number, LocalDate validFrom, Instant closedAt, String kind) {
+
+    /**
+     * Converts a stored version.
+     *
+     * @param version the version
+     * @return the answer
+     */
+    static LastVersionResponse of(MandateVersion version) {
+      return new LastVersionResponse(
+          version.number(), version.validFrom(), version.closedAt(), version.kind().name());
+    }
   }
 
   /**
@@ -126,8 +178,7 @@ public record MandateResponse(
    * @param documentsHandedOverOn the handover date
    * @return the content as input
    */
-  private static MandateInput input(
-      MandateContent content, @Nullable LocalDate documentsHandedOverOn) {
+  static MandateInput input(MandateContent content, @Nullable LocalDate documentsHandedOverOn) {
     Contact contact = content.policyholder().contact();
     MandateContent.BankAccount bank = content.bankAccount();
     InsuredSums sums = content.insuredSums();

@@ -204,7 +204,10 @@ class LocalRetentionSeeder implements ApplicationRunner {
                   "termination",
                   new Document("kind", "ORDINARY").append("endsOn", endsOn.toString()))
               .set("createdAt", at(LocalDate.of(year - RUNNING_YEARS, 1, 2)))
-              .set("updatedAt", at(endsOn.minusMonths(RUNNING_YEARS)));
+              .set("updatedAt", at(endsOn.minusMonths(RUNNING_YEARS)))
+              // Without open version the start of the web application gives it a closed version
+              // 1 from this content (020 research R8), so it counts for the export.
+              .unset("openVersion");
     } else {
       Date deletedAt = at(LocalDate.of(year, ERRONEOUS_MONTH, 2));
       update =

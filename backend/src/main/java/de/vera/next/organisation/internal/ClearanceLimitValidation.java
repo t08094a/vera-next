@@ -34,6 +34,15 @@ public final class ClearanceLimitValidation {
   /** Usual upper bound of the clearance work in sum 1 until an administrator changes it (014). */
   public static final String DEFAULT_HARVEST_MAX_PERCENT = "30";
 
+  /** Months the valid-from date of a version may lie in the future until changed (020 FR-019). */
+  public static final int DEFAULT_VERSION_VALID_FROM_MONTHS = 12;
+
+  /** Smallest number of months for the valid-from date of a version (020 FR-019). */
+  static final int MIN_VERSION_VALID_FROM_MONTHS = 1;
+
+  /** Largest number of months for the valid-from date of a version (020 FR-019). */
+  static final int MAX_VERSION_VALID_FROM_MONTHS = 36;
+
   /** Largest bound of the range. */
   private static final BigDecimal HUNDRED = new BigDecimal(100);
 
@@ -49,11 +58,14 @@ public final class ClearanceLimitValidation {
    * @param clearanceMaxPercent the highest share of the clearance costs without trailing zeros
    * @param harvestClearanceMinPercent lower bound of the clearance work in sum 1
    * @param harvestClearanceMaxPercent upper bound of the clearance work in sum 1
+   * @param versionValidFromMonths months for the valid-from date of a version (020 FR-019), or
+   *     {@code null} to keep the stored value
    */
   public record SumLimits(
       String clearanceMaxPercent,
       String harvestClearanceMinPercent,
-      String harvestClearanceMaxPercent) {}
+      String harvestClearanceMaxPercent,
+      @Nullable Integer versionValidFromMonths) {}
 
   /**
    * Checks the input of a change.
@@ -91,10 +103,15 @@ public final class ClearanceLimitValidation {
     if (low != null && high != null && new BigDecimal(low).compareTo(new BigDecimal(high)) >= 0) {
       errors.add(new FieldError("harvestClearanceMinPercent", "OUT_OF_RANGE"));
     }
+    Integer months = input.versionValidFromMonths();
+    if (months != null
+        && (months < MIN_VERSION_VALID_FROM_MONTHS || months > MAX_VERSION_VALID_FROM_MONTHS)) {
+      errors.add(new FieldError("versionValidFromMonths", "OUT_OF_RANGE"));
+    }
     if (!errors.isEmpty() || percent == null || low == null || high == null) {
       throw new ValidationFailedException(errors);
     }
-    return new SumLimits(percent, low, high);
+    return new SumLimits(percent, low, high, months);
   }
 
   /**

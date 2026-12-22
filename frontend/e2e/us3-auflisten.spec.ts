@@ -28,8 +28,12 @@ test('1 bis 3 und 5: jede Person sieht und öffnet nur eigene Mandate', async ({
   await expect(a).toHaveURL(new RegExp(`/mandate/${ownId}$`));
   await expect(a.getByText('DE89 3704 0044 0532 0130 00')).toBeVisible();
   await expect(a.getByText('test@example.org')).toBeVisible();
-  await expect(a.getByText('öffentliche Bemerkung')).toBeVisible();
-  await expect(a.getByText('900,00')).toBeVisible();
+  await expect(
+    a.getByRole('region', { name: 'Bemerkungen und Steuer' }).getByText('öffentliche Bemerkung'),
+  ).toBeVisible();
+  await expect(
+    a.getByRole('region', { name: 'Versicherungssummen in Euro' }).getByText('900,00'),
+  ).toBeVisible();
 
   await a.goto(`/mandate/${foreignId}`);
   const foreign = await a.getByRole('alert').textContent();

@@ -39,6 +39,13 @@ public record ChangeRecord(
       EnumSet.of(ChangeAction.DELETED, ChangeAction.OBJECTED);
 
   /**
+   * Actions the system may record without user: the archiving, and version 1 of mandates that
+   * existed before the versioning (020 research R8).
+   */
+  private static final Set<ChangeAction> SYSTEM_ACTIONS =
+      EnumSet.of(ChangeAction.ARCHIVED, ChangeAction.VERSION_CLOSED);
+
+  /**
    * Checks the rules of the data model and copies the collections.
    *
    * @param actor user or system
@@ -57,8 +64,9 @@ public record ChangeRecord(
     if (changes.isEmpty()) {
       throw new IllegalArgumentException("A change log entry names at least one field");
     }
-    if (actor.isSystem() && action != ChangeAction.ARCHIVED) {
-      throw new IllegalArgumentException("Only the archiving may be recorded without user");
+    if (actor.isSystem() && !SYSTEM_ACTIONS.contains(action)) {
+      throw new IllegalArgumentException(
+          "Only the archiving and version 1 of existing mandates are recorded without user");
     }
     boolean hasValues = changes.stream().anyMatch(FieldChange::hasValues);
     if (hasValues && WITHOUT_VALUES.contains(action)) {

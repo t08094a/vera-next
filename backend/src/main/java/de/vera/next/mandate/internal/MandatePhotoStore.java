@@ -125,6 +125,23 @@ public class MandatePhotoStore {
   }
 
   /**
+   * IDs of the stored photos of a mandate, to keep only existing photos when a version restores a
+   * removed position (020 FR-010, FR-017).
+   *
+   * @param mandateId the mandate
+   * @return the IDs
+   */
+  Set<String> idsOf(String mandateId) {
+    Set<String> ids = new java.util.HashSet<>();
+    mongo
+        .getCollection(COLLECTION)
+        .find(new Document("mandateId", mandateId))
+        .projection(new Document("_id", 1))
+        .forEach(found -> ids.add(found.getString("_id")));
+    return ids;
+  }
+
+  /**
    * Removes all photos of a mandate, for its deletion.
    *
    * @param mandateId the mandate

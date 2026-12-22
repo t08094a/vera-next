@@ -22,5 +22,17 @@ public enum ChangeAction {
   DELETED,
 
   /** An objection deleted the mandate; field names and the two dates only. */
-  OBJECTED
+  OBJECTED,
+
+  /** A new version of the insurance certificate was opened (020 FR-013). */
+  VERSION_OPENED,
+
+  /** The open version was closed with its valid-from date (020 FR-013). */
+  VERSION_CLOSED,
+
+  /** The open version was discarded; the changed fields go back to the last closed version. */
+  VERSION_DISCARDED,
+
+  /** One element of the open version was reset to its state at the beginning of the version. */
+  VERSION_ITEM_RESET
 }

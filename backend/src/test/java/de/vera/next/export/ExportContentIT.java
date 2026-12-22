@@ -40,8 +40,8 @@ class ExportContentIT extends ExportWebTest {
   @DisplayName("Export erzeugen, öffnen, gegen schema.json prüfen, Kontrollsummen stimmen")
   void contentAndChecksums() throws Exception {
     TrustedPerson person = exporter();
-    String first = createMandate(person);
-    String second = createMandate(person, withName(SPECIAL));
+    String first = createClosedMandate(person);
+    String second = createClosedMandate(person, withName(SPECIAL));
     storeDirectly(second, new Document("termination", termination()));
     Map<String, Long> before = counts();
 
@@ -110,7 +110,7 @@ class ExportContentIT extends ExportWebTest {
   @DisplayName("jede Zeile hat feste Spalten nach schema.json")
   void tabular() throws Exception {
     TrustedPerson person = exporter();
-    createMandate(person);
+    createClosedMandate(person);
     Finished finished = export(person, TAX_AUDIT_ALL);
     Map<String, String> entries =
         open(

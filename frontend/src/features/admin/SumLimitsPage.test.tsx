@@ -32,6 +32,7 @@ function server(
         clearanceMaxPercent: '15',
         harvestClearanceMinPercent: '7.5',
         harvestClearanceMaxPercent: '30',
+        versionValidFromMonths: 12,
         version: 0,
       },
     },
@@ -107,6 +108,7 @@ describe('SumLimitsPage', () => {
         clearanceMaxPercent: '12.5',
         harvestClearanceMinPercent: '10',
         harvestClearanceMaxPercent: '25',
+        versionValidFromMonths: 12,
         version: 1,
         lastChangedAt: '2030-01-02T10:00:00Z',
         lastChangedBy: 'admin.a',
@@ -131,6 +133,7 @@ describe('SumLimitsPage', () => {
       clearanceMaxPercent: '12.5',
       harvestClearanceMinPercent: '7.5',
       harvestClearanceMaxPercent: '30',
+      versionValidFromMonths: 12,
     });
     expect(share()).toHaveValue('12,5');
     expect(screen.getByText(/Zuletzt geändert am .* von admin.a/)).toBeVisible();
@@ -251,5 +254,21 @@ describe('SumLimitsPage', () => {
 
     expect(await screen.findAllByText('Abruf ausgeschaltet.')).toHaveLength(2);
     expect(screen.getByText('Referenzpreise: noch keine Ausgabe übernommen.')).toBeVisible();
+  });
+
+  it('pflegt die Monate für „gültig ab“ einer Version (020 FR-019)', async () => {
+    const requests = stubServer(server());
+
+    await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
+    const months = await screen.findByLabelText(/^„Gültig ab“ einer Version höchstens/);
+    expect(months).toHaveValue('12');
+    await userEvent.clear(months);
+    await userEvent.type(months, '1,5');
+    await userEvent.click(screen.getByRole('button', { name: 'Prüfgrenzen speichern' }));
+
+    expect(
+      await screen.findByText('Bitte eine ganze Zahl eingeben, zum Beispiel 12.'),
+    ).toBeVisible();
+    expect(requests.some((r) => r.call === 'PUT /api/admin/organisation/sum-limits')).toBe(false);
   });
 });

@@ -126,21 +126,31 @@ test('5 und 6: Gesamtsummen neu und alt nach der Regel', async ({ browser }) => 
   const page = await personPage(browser, 'e2e.34');
   const id = await createMandate(page, 'Emil Summe', '99200');
   await page.goto(`/mandate/${id}`);
-  await expect(page.getByText('100.000,00')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Versicherungssummen in Euro' }).getByText('100.000,00'),
+  ).toBeVisible();
 
   // 99.200 € precaution + 800 € fire brigade costs; the sums 1 to 4 follow positions (017)
   await edit(page, id);
   await field(page, 'Feuerwehrkosten').fill('5.800,00');
   await save(page);
   await expect(page).toHaveURL(new RegExp(`/mandate/${id}$`));
-  await expect(page.getByText('105.000,00')).toBeVisible();
-  await expect(page.getByText('100.000,00')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Versicherungssummen in Euro' }).getByText('105.000,00'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Versicherungssummen in Euro' }).getByText('100.000,00'),
+  ).toBeVisible();
 
   await edit(page, id);
   await field(page, 'Vorsorgeversicherung').fill('94.200');
   await field(page, 'Feuerwehrkosten').fill('10.800');
   await save(page);
   await expect(page).toHaveURL(new RegExp(`/mandate/${id}$`));
-  await expect(page.getByText('105.000,00')).toBeVisible();
-  await expect(page.getByText('100.000,00')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Versicherungssummen in Euro' }).getByText('105.000,00'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Versicherungssummen in Euro' }).getByText('100.000,00'),
+  ).toBeVisible();
 });

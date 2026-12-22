@@ -146,6 +146,7 @@ final class OrganisationViews {
     view.put("clearanceMaxPercent", stored.clearanceMaxPercent());
     view.put("harvestClearanceMinPercent", stored.harvestClearanceMinPercent());
     view.put("harvestClearanceMaxPercent", stored.harvestClearanceMaxPercent());
+    view.put("versionValidFromMonths", stored.versionValidFromMonths());
     return view;
   }
 

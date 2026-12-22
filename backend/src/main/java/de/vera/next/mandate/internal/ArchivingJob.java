@@ -133,7 +133,8 @@ public class ArchivingJob {
                     current.creationRequestId(),
                     current.createdAt(),
                     now,
-                    current.content());
+                    current.content(),
+                    current.openVersion());
             if (!mandates.replaceIfCurrent(next, current.version())) {
               return false;
             }

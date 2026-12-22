@@ -1,0 +1,180 @@
+package de.vera.next.mandate.internal;
+
+import static org.springframework.data.mongodb.core.query.Criteria.where;
+
+import de.vera.next.protection.WrappedDataKey;
+import java.util.List;
+import java.util.Optional;
+import org.bson.Document;
+import org.bson.types.Binary;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.stereotype.Component;
+
+/**
+ * The closed versions of the insurance certificate (020 research R2; data-model.md:
+ * MandateVersion). The application inserts, reads and removes them with their mandate, but never
+ * changes them; its database role has no update right on the collection. Only the key maintenance
+ * (maintenance role) and the retention run change them.
+ */
+@Component
+class MandateVersionStore {
+
+  /** Name of the collection. */
+  static final String COLLECTION = "mandate_versions";
+
+  private final MongoTemplate mongo;
+
+  /**
+   * Creates the store.
+   *
+   * @param mongo the template
+   */
+  MandateVersionStore(MongoTemplate mongo) {
+    this.mongo = mongo;
+  }
+
+  /**
+   * Inserts a closed version; a second version with the same number of the same mandate is rejected
+   * by the unique index.
+   *
+   * @param version the version
+   * @throws org.springframework.dao.DuplicateKeyException if the number is taken
+   */
+  void insert(MandateVersion version) {
+    mongo.insert(version.toBson(), COLLECTION);
+  }
+
+  /**
+   * All closed versions of a mandate by number.
+   *
+   * @param mandateId the mandate
+   * @return the versions, oldest first
+   */
+  List<MandateVersion> all(String mandateId) {
+    return mongo
+        .find(
+            Query.query(where("mandateId").is(mandateId))
+                .with(Sort.by(Sort.Direction.ASC, "number")),
+            Document.class,
+            COLLECTION)
+        .stream()
+        .map(MandateVersion::fromBson)
+        .toList();
+  }
+
+  /**
+   * One closed version.
+   *
+   * @param mandateId the mandate
+   * @param number the number
+   * @return the version, if closed
+   */
+  Optional<MandateVersion> find(String mandateId, int number) {
+    return Optional.ofNullable(
+            mongo.findOne(
+                Query.query(where("mandateId").is(mandateId).and("number").is(number)),
+                Document.class,
+                COLLECTION))
+        .map(MandateVersion::fromBson);
+  }
+
+  /**
+   * The closed version with the highest number.
+   *
+   * @param mandateId the mandate
+   * @return the latest version, if any
+   */
+  Optional<MandateVersion> latest(String mandateId) {
+    return Optional.ofNullable(
+            mongo.findOne(
+                Query.query(where("mandateId").is(mandateId))
+                    .with(Sort.by(Sort.Direction.DESC, "number"))
+                    .limit(1),
+                Document.class,
+                COLLECTION))
+        .map(MandateVersion::fromBson);
+  }
+
+  /**
+   * Whether a mandate has any closed version.
+   *
+   * @param mandateId the mandate
+   * @return true with at least version 1 closed
+   */
+  boolean hasAny(String mandateId) {
+    return mongo.exists(Query.query(where("mandateId").is(mandateId)), COLLECTION);
+  }
+
+  /**
+   * Removes all versions of a mandate, with the mandate (erroneous creation, objection; 020
+   * FR-014).
+   *
+   * @param mandateId the mandate
+   */
+  void removeAllOf(String mandateId) {
+    mongo.remove(Query.query(where("mandateId").is(mandateId)), COLLECTION);
+  }
+
+  /**
+   * Re-encrypts all versions of a mandate with a new data key, for the key maintenance; needs the
+   * update right of the maintenance role.
+   *
+   * @param protection the encryption
+   * @param mandateId the mandate
+   * @param oldKey the old data key
+   * @param newKey the new data key
+   * @return the number of re-encrypted versions
+   */
+  int reencrypt(
+      ContentProtection protection,
+      String mandateId,
+      WrappedDataKey oldKey,
+      WrappedDataKey newKey) {
+    List<MandateVersion> versions = all(mandateId);
+    for (MandateVersion version : versions) {
+      byte[] content =
+          protection.reencryptVersion(
+              version.content(),
+              ContentProtection.VERSION_CONTENT,
+              mandateId,
+              version.number(),
+              oldKey,
+              newKey);
+      byte[] summary =
+          protection.reencryptVersion(
+              version.summary(),
+              ContentProtection.VERSION_SUMMARY,
+              mandateId,
+              version.number(),
+              oldKey,
+              newKey);
+      mongo.updateFirst(
+          Query.query(where("_id").is(version.id())),
+          new Update().set("content", new Binary(content)).set("summary", new Binary(summary)),
+          COLLECTION);
+    }
+    return versions.size();
+  }
+
+  /**
+   * Stores the reduced snapshot and summary of a version (004 FR-003, 020 FR-014); only the
+   * retention run, whose role may update the collection, calls it.
+   *
+   * @param version the version as read
+   * @param content the reduced snapshot, encrypted
+   * @param summary the reduced summary, encrypted
+   * @param now the time of the reduction
+   */
+  void storeReduced(MandateVersion version, byte[] content, byte[] summary, java.time.Instant now) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(version.id())),
+        new Update()
+            .set("content", new Binary(content))
+            .set("summary", new Binary(summary))
+            .set("reducedAt", java.util.Date.from(now)),
+        COLLECTION);
+  }
+}

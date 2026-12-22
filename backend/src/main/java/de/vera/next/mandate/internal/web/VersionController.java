@@ -1,0 +1,271 @@
+package de.vera.next.mandate.internal.web;
+
+import de.vera.next.mandate.internal.MandateContent;
+import de.vera.next.mandate.internal.MandateDepreciation;
+import de.vera.next.mandate.internal.MandateVersion;
+import de.vera.next.mandate.internal.MandateVersions;
+import de.vera.next.mandate.internal.MandateVersions.ClosedVersion;
+import de.vera.next.mandate.internal.StoredContent;
+import de.vera.next.mandate.internal.VersionHistory;
+import de.vera.next.mandate.internal.VersionKind;
+import de.vera.next.shared.ResourceNotAccessibleException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.MediaType;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Endpoints of the versions of the insurance certificate (020 contracts/api.md). Only translates
+ * between HTTP and {@link MandateVersions}; the services check caller, ownership, status, version
+ * and limits.
+ */
+@RestController
+@Validated
+@RequestMapping(path = "/api/mandates/{mandateId}", produces = MediaType.APPLICATION_JSON_VALUE)
+class VersionController {
+
+  /** Largest version number accepted in a path. */
+  private static final int MAX_NUMBER = 100_000;
+
+  private final MandateVersions versions;
+  private final MandateResponses responses;
+  private final MandateDepreciation depreciation;
+
+  /**
+   * Creates the controller.
+   *
+   * @param versions the versions
+   * @param responses the answers with mandate
+   * @param depreciation the depreciation plans of single items, for the state of a version
+   */
+  VersionController(
+      MandateVersions versions, MandateResponses responses, MandateDepreciation depreciation) {
+    this.versions = versions;
+    this.responses = responses;
+    this.depreciation = depreciation;
+  }
+
+  /**
+   * Operation {@code openVersion}: „Versicherungsschein aktualisieren“ (US1).
+   *
+   * @param mandateId the mandate
+   * @param body the version of the mandate
+   * @return the mandate with the open version
+   */
+  @PostMapping(path = "/versions", consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse open(@PathVariable String mandateId, @Valid @RequestBody VersionRequest body) {
+    return responses.of(versions.open(mandateId, body.version()));
+  }
+
+  /**
+   * Operation {@code closeVersion} (US1, FR-005).
+   *
+   * @param mandateId the mandate
+   * @param body the version of the mandate and the valid-from date from version 2
+   * @return the mandate after closing
+   */
+  @PostMapping(path = "/versions/open/close", consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse close(@PathVariable String mandateId, @Valid @RequestBody CloseRequest body) {
+    return responses.of(versions.close(mandateId, body.version(), body.validFrom()));
+  }
+
+  /**
+   * Operation {@code discardVersion} (FR-017).
+   *
+   * @param mandateId the mandate
+   * @param body the version of the mandate
+   * @return the mandate after discarding
+   */
+  @PostMapping(path = "/versions/open/discard", consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse discard(@PathVariable String mandateId, @Valid @RequestBody VersionRequest body) {
+    return responses.of(versions.discard(mandateId, body.version()));
+  }
+
+  /**
+   * Operation {@code resetVersionItem} (US4, FR-010).
+   *
+   * @param mandateId the mandate
+   * @param body the version of the mandate, kind and ID of the element
+   * @return the mandate after the reset
+   */
+  @PostMapping(path = "/versions/open/reset", consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse reset(@PathVariable String mandateId, @Valid @RequestBody ResetRequest body) {
+    return responses.of(versions.reset(mandateId, body.version(), body.kind(), body.itemId()));
+  }
+
+  /**
+   * Operation {@code listVersions}: the closed versions with summary (US3, US5).
+   *
+   * @param mandateId the mandate
+   * @return the versions, oldest first
+   */
+  @GetMapping("/versions")
+  VersionList list(@PathVariable String mandateId) {
+    return new VersionList(versions.list(mandateId).stream().map(VersionEntry::of).toList());
+  }
+
+  /**
+   * Operation {@code getVersion}: the state of a closed version with the master data at closing
+   * (FR-004, FR-012).
+   *
+   * @param mandateId the mandate
+   * @param number the number
+   * @return the version
+   */
+  @GetMapping("/versions/{number}")
+  VersionState get(
+      @PathVariable String mandateId, @PathVariable @Min(1) @Max(MAX_NUMBER) int number) {
+    ClosedVersion closed =
+        versions.get(mandateId, number).orElseThrow(ResourceNotAccessibleException::new);
+    StoredContent snapshot = closed.snapshot();
+    if (snapshot == null) {
+      throw new ResourceNotAccessibleException();
+    }
+    MandateContent content = snapshot.content();
+    boolean net = Boolean.TRUE.equals(content.vatDeductible());
+    return new VersionState(
+        VersionEntry.of(closed),
+        MandateResponse.input(content, null),
+        PositionResponse.of(content.positions(), net),
+        PositionGroupResponse.of(content.groups()),
+        BuildingResponse.of(content.buildings()),
+        depreciation.of(content).map(DepreciationResponse::of).orElse(null));
+  }
+
+  /**
+   * Operation {@code getVersionHistory}: the history of every position, group, room and building
+   * (US3, FR-008).
+   *
+   * @param mandateId the mandate
+   * @return the history
+   */
+  @GetMapping("/history")
+  HistoryResponse history(@PathVariable String mandateId) {
+    return new HistoryResponse(versions.history(mandateId));
+  }
+
+  /**
+   * Body with the version of the mandate.
+   *
+   * @param version the version the step is based on
+   */
+  record VersionRequest(@NotNull @Min(0) Long version) {}
+
+  /**
+   * Body of {@code closeVersion}.
+   *
+   * @param version the version the step is based on
+   * @param validFrom the valid-from date as ISO text, from version 2
+   */
+  record CloseRequest(
+      @NotNull @Min(0) Long version,
+      @Nullable @Pattern(regexp = "[0-9]{4}-[0-9]{2}-[0-9]{2}") String validFrom) {}
+
+  /**
+   * Body of {@code resetVersionItem}.
+   *
+   * @param version the version the step is based on
+   * @param kind {@code POSITION}, {@code GROUP} or {@code BUILDING}
+   * @param itemId the ID of the element
+   */
+  record ResetRequest(
+      @NotNull @Min(0) Long version,
+      @Nullable @Pattern(regexp = "POSITION|GROUP|BUILDING") String kind,
+      @Nullable @Size(max = 64) String itemId) {}
+
+  /**
+   * The closed versions.
+   *
+   * @param items the versions, oldest first
+   */
+  record VersionList(List<VersionEntry> items) {}
+
+  /**
+   * A closed version (contracts/api.md: VersionListEntry).
+   *
+   * @param number the number
+   * @param status always {@code CLOSED} until #94
+   * @param startedAt when it was opened
+   * @param closedAt when it was closed
+   * @param validFrom from when it applies
+   * @param kind the derived kind
+   * @param totalSumNew the total of this version
+   * @param totalSumPrevious the total of the previous version
+   * @param summary the summary
+   */
+  record VersionEntry(
+      int number,
+      String status,
+      Instant startedAt,
+      Instant closedAt,
+      LocalDate validFrom,
+      String kind,
+      String totalSumNew,
+      String totalSumPrevious,
+      VersionSummaryResponse summary) {
+
+    /**
+     * Converts a closed version.
+     *
+     * @param closed the version with summary
+     * @return the entry
+     */
+    static VersionEntry of(ClosedVersion closed) {
+      MandateVersion version = closed.version();
+      return new VersionEntry(
+          version.number(),
+          "CLOSED",
+          version.startedAt(),
+          version.closedAt(),
+          version.validFrom(),
+          // Totals and kind from the encrypted summary, bound to mandate and number (FR-021).
+          VersionKind.of(
+                  version.number(),
+                  closed.summary().totals().before(),
+                  closed.summary().totals().after())
+              .name(),
+          MandateContent.plain(closed.summary().totals().after()),
+          MandateContent.plain(closed.summary().totals().before()),
+          VersionSummaryResponse.of(closed.summary()));
+    }
+  }
+
+  /**
+   * The state of a closed version (contracts/api.md: MandateVersion).
+   *
+   * @param version the version with summary
+   * @param content certificate and master data at closing
+   * @param positions the positions
+   * @param positionGroups the groups and rooms
+   * @param buildings the buildings
+   * @param depreciation the depreciation plans of single items, if any
+   */
+  record VersionState(
+      VersionEntry version,
+      MandateInput content,
+      List<PositionResponse> positions,
+      List<PositionGroupResponse> positionGroups,
+      List<BuildingResponse> buildings,
+      @Nullable DepreciationResponse depreciation) {}
+
+  /**
+   * The history.
+   *
+   * @param items one entry per position, group, room and building
+   */
+  record HistoryResponse(List<VersionHistory.Item> items) {}
+}

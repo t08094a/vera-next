@@ -23,7 +23,7 @@ class ExportEventsIT extends ExportWebTest {
   @DisplayName("EXPORT_CREATED mit Details; Prüfwert gleich SHA-256 der Datei")
   void created() throws Exception {
     TrustedPerson person = exporter();
-    createMandate(person);
+    createClosedMandate(person);
     String body =
         "{\"kind\":\"TAX_AUDIT\",\"scope\":{\"type\":\"TRUSTED_PERSON\",\"accountId\":\""
             + person.id().value()

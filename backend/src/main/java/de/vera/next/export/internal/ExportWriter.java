@@ -4,6 +4,7 @@ import de.vera.next.mandate.ExportKind;
 import de.vera.next.mandate.ExportScope;
 import de.vera.next.mandate.ExportedChange;
 import de.vera.next.mandate.ExportedMandate;
+import de.vera.next.mandate.ExportedVersion;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
@@ -136,6 +137,53 @@ final class ExportWriter implements AutoCloseable {
   }
 
   /**
+   * The closed versions of the insurance certificate (020 FR-015; export-format.md: Version).
+   *
+   * @param mandate the mandate
+   * @return one entry per version, oldest first
+   */
+  private static List<Map<String, Object>> versions(ExportedMandate mandate) {
+    List<Map<String, Object>> versions = new java.util.ArrayList<>();
+    for (ExportedVersion version : mandate.versions()) {
+      Map<String, Object> entry = new LinkedHashMap<>();
+      entry.put("nummer", version.number());
+      entry.put("gueltigAb", version.validFrom().toString());
+      entry.put("abgeschlossenAm", version.closedAt().toString());
+      entry.put("art", ExportFormat.versionKind(version.kind()));
+      entry.put("gesamtsummeNeu", version.totalSumNew());
+      entry.put("gesamtsummeAlt", version.totalSumPrevious());
+      List<Map<String, Object>> summary = new java.util.ArrayList<>();
+      for (ExportedVersion.Entry change : version.summary()) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("element", ExportFormat.versionElement(change.element()));
+        putIfPresent(item, "id", change.id());
+        item.put("aenderung", ExportFormat.versionChange(change.change()));
+        putIfPresent(item, "bezeichnung", change.name());
+        putIfPresent(item, "feld", change.field());
+        putIfPresent(item, "alterWert", change.before());
+        putIfPresent(item, "neuerWert", change.after());
+        summary.add(item);
+      }
+      entry.put("zusammenfassung", summary);
+      versions.add(entry);
+    }
+    return versions;
+  }
+
+  /**
+   * Puts a value only if present.
+   *
+   * @param target the map
+   * @param key the key
+   * @param value the value, or {@code null}
+   */
+  private static void putIfPresent(Map<String, Object> target, String key, @Nullable String value) {
+    if (value != null) {
+      target.put(key, value);
+    }
+  }
+
+  /**
    * Writes one mandate and buffers its history.
    *
    * @param mandate the mandate
@@ -168,6 +216,13 @@ final class ExportWriter implements AutoCloseable {
     List<Map<String, Object>> groups = ExportGroups.of(values, kind);
     if (!groups.isEmpty()) {
       tree.put("gruppen", groups);
+    }
+    if (kind == ExportKind.FULL && mandate.draft()) {
+      tree.put("entwurf", true);
+    }
+    List<Map<String, Object>> versions = versions(mandate);
+    if (!versions.isEmpty()) {
+      tree.put("versionen", versions);
     }
     String total = values.get("insuredSums.total");
     if (total != null) {

@@ -43,6 +43,7 @@ import {
   germanPercent,
   isSingleItem,
   SINGLE_ITEMS,
+  versionStart,
 } from './singleItem';
 import type { SingleItemRules } from './singleItemRulesApi';
 import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
@@ -513,7 +514,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const titleId = useId();
   const basisId = useId();
   const [values, setValues] = useState<Values>(() =>
-    initialValues(position, mandate.content.validFrom),
+    initialValues(position, versionStart(mandate)),
   );
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [failure, setFailure] = useState<string | undefined>(undefined);

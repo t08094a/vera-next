@@ -151,20 +151,31 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(JSON.writeValueAsString(changed)));
     outside.add(headers(updated));
+    // 020 FR-021: closing, opening, the list, a version and the history leak no values.
+    MvcResult closed =
+        postJson(a, "/api/mandates/" + id + "/versions/open/close", "{\"version\":1}");
+    assertThat(closed.getResponse().getStatus()).isEqualTo(200);
+    outside.add(headers(closed));
+    MvcResult opened = postJson(a, "/api/mandates/" + id + "/versions", "{\"version\":2}");
+    assertThat(opened.getResponse().getStatus()).isEqualTo(200);
+    outside.add(headers(opened));
+    outside.add(headers(get(a, "/api/mandates/" + id + "/versions")));
+    outside.add(headers(get(a, "/api/mandates/" + id + "/versions/1")));
+    outside.add(headers(get(a, "/api/mandates/" + id + "/history")));
     MvcResult terminated =
         postJson(
             a,
             "/api/mandates/" + id + "/termination",
-            "{\"version\":1,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
+            "{\"version\":3,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
     outside.add(headers(terminated));
     MvcResult revoked =
-        postJson(a, "/api/mandates/" + id + "/termination/revocation", "{\"version\":2}");
+        postJson(a, "/api/mandates/" + id + "/termination/revocation", "{\"version\":4}");
     outside.add(headers(revoked));
     MvcResult objected =
         postJson(
             a,
             "/api/mandates/" + id + "/objection",
-            "{\"version\":3,\"confirmed\":true,\"receivedOn\":\"2026-11-25\"}");
+            "{\"version\":5,\"confirmed\":true,\"receivedOn\":\"2026-11-25\"}");
     assertThat(objected.getResponse().getStatus()).isEqualTo(204);
     outside.add(body(objected) + headers(objected));
 
@@ -177,6 +188,9 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     }
     for (Document mandate : mongo.getCollection("mandates").find()) {
       outside.add(mandate.toJson());
+    }
+    for (Document version : mongo.getCollection("mandate_versions").find()) {
+      outside.add(version.toJson());
     }
     outside.add(output.getAll());
 

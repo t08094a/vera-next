@@ -1,0 +1,170 @@
+/**
+ * Requests of the versions of the insurance certificate (spec 020 contracts/api.md) and the German
+ * texts of their answers.
+ */
+import { ApiProblem, apiRequest } from '../../shared/api/client';
+import type { components } from '../../shared/api/schema';
+import type { Mandate } from './mandateFormValues';
+import { RESTORE_PROBLEMS } from './restoreProblem';
+
+/** Net changes of a version (FR-011). */
+export type VersionSummary = components['schemas']['VersionSummary'];
+/** A closed version with summary. */
+export type VersionListEntry = components['schemas']['VersionListEntry'];
+/** The state of a closed version. */
+export type VersionState = components['schemas']['VersionState'];
+/** The history of all elements. */
+export type VersionHistory = components['schemas']['VersionHistory'];
+/** Kind of a version. */
+export type VersionKind = components['schemas']['VersionKind'];
+/** Kind of an element that can be reset. */
+export type ResetKind = 'POSITION' | 'GROUP' | 'BUILDING';
+
+/** Messages of field errors and conflicts. */
+const MESSAGES: Readonly<Record<string, string>> = {
+  ...RESTORE_PROBLEMS,
+  'validFrom:REQUIRED': 'Bitte angeben, ab wann die Version gilt.',
+  'validFrom:FORMAT': 'Bitte ein gültiges Datum angeben.',
+  'validFrom:DATE_RANGE':
+    '„Gültig ab“ darf nicht vor heute, nicht nach der Grenze der Einstellungen und nicht vor „gültig ab“ der vorigen Version liegen.',
+  'version:NO_CHANGES':
+    'Diese Version enthält keine Änderung. Sie kann nicht abgeschlossen, nur verworfen werden.',
+  'itemId:NOT_CHANGED': 'Dieses Element ist in dieser Version unverändert.',
+  VERSION_NOT_OPEN: 'Es ist keine Version in Bearbeitung. Bitte die Seite neu laden.',
+  VERSION_ALREADY_OPEN: 'Es ist bereits eine Version in Bearbeitung.',
+  FIRST_VERSION:
+    'Version 1 kann nicht verworfen werden. Ein Mandat ohne Abschluss lässt sich als Fehlanlage löschen.',
+  STALE_VERSION: 'Das Mandat wurde inzwischen geändert. Bitte die Seite neu laden.',
+  ARCHIVED: 'Das Mandat ist archiviert und kann nicht mehr geändert werden.',
+  USAGE_LIMIT_EXCEEDED:
+    'Heute wurden bereits zu viele Änderungen gespeichert. Weitere Änderungen sind ab morgen möglich.',
+};
+
+/** Names of the kinds of a version (FR-009). */
+export const KIND_NAMES: Readonly<Record<VersionKind, string>> = {
+  NEW: 'Neuaufnahme',
+  INCREASE: 'Erhöhung',
+  DECREASE: 'Reduzierung',
+  DATA_CHANGE: 'Datenänderung',
+};
+
+/**
+ * Describes why a request failed.
+ *
+ * @param error the error
+ * @returns the German message
+ */
+export function versionProblemText(error: unknown): string {
+  if (error instanceof ApiProblem) {
+    const field = error.fieldErrors[0];
+    const key = field === undefined ? error.code : `${field.field}:${field.code}`;
+    const message = MESSAGES[key];
+    if (message !== undefined) {
+      return message;
+    }
+  }
+  return 'Die Aktion konnte nicht ausgeführt werden. Bitte später erneut versuchen.';
+}
+
+/**
+ * The path of the versions of a mandate.
+ *
+ * @param mandate the mandate
+ * @returns the path
+ */
+function base(mandate: Pick<Mandate, 'id'>): string {
+  return `/api/mandates/${encodeURIComponent(mandate.id)}`;
+}
+
+/**
+ * Opens a new version: „Versicherungsschein aktualisieren“ (FR-002).
+ *
+ * @param mandate the mandate as read
+ * @returns the mandate with the open version
+ */
+export function openVersion(mandate: Mandate): Promise<Mandate> {
+  return apiRequest<Mandate>('POST', `${base(mandate)}/versions`, { version: mandate.version });
+}
+
+/**
+ * Closes the open version (FR-005).
+ *
+ * @param mandate the mandate as read
+ * @param validFrom from when the version applies, from version 2
+ * @returns the mandate after closing
+ */
+export function closeVersion(mandate: Mandate, validFrom?: string): Promise<Mandate> {
+  return apiRequest<Mandate>('POST', `${base(mandate)}/versions/open/close`, {
+    version: mandate.version,
+    ...(validFrom === undefined ? {} : { validFrom }),
+  });
+}
+
+/**
+ * Discards the open version from version 2 (FR-017).
+ *
+ * @param mandate the mandate as read
+ * @returns the mandate after discarding
+ */
+export function discardVersion(mandate: Mandate): Promise<Mandate> {
+  return apiRequest<Mandate>('POST', `${base(mandate)}/versions/open/discard`, {
+    version: mandate.version,
+  });
+}
+
+/**
+ * Resets one element of the open version to its state at the beginning (FR-010).
+ *
+ * @param mandate the mandate as read
+ * @param kind the kind of element
+ * @param itemId its ID
+ * @returns the mandate after the reset
+ */
+export function resetVersionItem(
+  mandate: Mandate,
+  kind: ResetKind,
+  itemId: string,
+): Promise<Mandate> {
+  return apiRequest<Mandate>('POST', `${base(mandate)}/versions/open/reset`, {
+    version: mandate.version,
+    kind,
+    itemId,
+  });
+}
+
+/**
+ * The closed versions with summaries (US3, US5).
+ *
+ * @param mandate the mandate
+ * @returns the versions, oldest first
+ */
+export async function listVersions(
+  mandate: Pick<Mandate, 'id'>,
+): Promise<readonly VersionListEntry[]> {
+  const list = await apiRequest<components['schemas']['VersionList']>(
+    'GET',
+    `${base(mandate)}/versions`,
+  );
+  return list.items;
+}
+
+/**
+ * The state of a closed version (FR-012).
+ *
+ * @param mandateId the mandate
+ * @param number the number
+ * @returns the state
+ */
+export function getVersion(mandateId: string, number: number): Promise<VersionState> {
+  return apiRequest<VersionState>('GET', `${base({ id: mandateId })}/versions/${String(number)}`);
+}
+
+/**
+ * The history of every position, group, room and building (FR-008).
+ *
+ * @param mandate the mandate
+ * @returns the history
+ */
+export function getHistory(mandate: Pick<Mandate, 'id'>): Promise<VersionHistory> {
+  return apiRequest<VersionHistory>('GET', `${base(mandate)}/history`);
+}

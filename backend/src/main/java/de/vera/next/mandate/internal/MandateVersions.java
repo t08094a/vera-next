@@ -1,0 +1,523 @@
+package de.vera.next.mandate.internal;
+
+import de.vera.next.audit.ChangeAction;
+import de.vera.next.audit.FieldChange;
+import de.vera.next.mandate.internal.MandateService.VersionStepResult;
+import de.vera.next.organisation.VersionRules;
+import de.vera.next.shared.StateConflictException;
+import de.vera.next.shared.UsageKind;
+import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.shared.ValidationFailedException.FieldError;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+
+/**
+ * Versions of the insurance certificate (020 US1, US3, US4, US5; research R1, R4 to R7): open,
+ * close, discard and reset of the open version, and the closed versions with summary and history.
+ * The content of the mandate is the draft while a version is open; every closed version is an
+ * unchangeable snapshot in {@link MandateVersionStore}.
+ */
+@Service
+public class MandateVersions {
+
+  /** Time zone of calendar days. */
+  private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
+
+  /** ISO calendar date with four digit year. */
+  private static final Pattern ISO_DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
+
+  /** Longest ID of an element to reset. */
+  private static final int MAX_ITEM_ID = 64;
+
+  /** Random bytes of a version ID. */
+  private static final int ID_BYTES = 16;
+
+  private final MandateService mandates;
+  private final MandateVersionStore versions;
+  private final ContentProtection protection;
+  private final MandatePhotoStore photos;
+  private final VersionRules rules;
+  private final Clock clock;
+  private final SecureRandom random = new SecureRandom();
+
+  /**
+   * Creates the service.
+   *
+   * @param mandates the mandates
+   * @param versions the closed versions
+   * @param protection the encryption
+   * @param photos the photos, to keep only existing ones on restored positions
+   * @param rules the valid-from limit set by administrators (FR-019)
+   * @param clock time source
+   */
+  MandateVersions(
+      MandateService mandates,
+      MandateVersionStore versions,
+      ContentProtection protection,
+      MandatePhotoStore photos,
+      VersionRules rules,
+      Clock clock) {
+    this.mandates = mandates;
+    this.versions = versions;
+    this.protection = protection;
+    this.photos = photos;
+    this.rules = rules;
+    this.clock = clock;
+  }
+
+  /**
+   * Opens a new version from the last closed one: „Versicherungsschein aktualisieren“ (FR-002).
+   *
+   * @param id the mandate
+   * @param version the version of the mandate the step is based on
+   * @return the mandate after the step
+   * @throws StateConflictException {@code VERSION_ALREADY_OPEN}, {@code ARCHIVED} or {@code
+   *     STALE_VERSION}
+   */
+  public MandateView open(String id, long version) {
+    return mandates.versionStep(
+        id,
+        version,
+        (current, stored, now) -> {
+          if (current.openVersion() != null) {
+            throw new StateConflictException("VERSION_ALREADY_OPEN");
+          }
+          // A mandate without any version predates the versioning; the start of the application
+          // gives it version 1 first (research R8). Until then it cannot be opened.
+          int number =
+              versions
+                      .latest(current.id())
+                      .orElseThrow(() -> new StateConflictException("STALE_VERSION"))
+                      .number()
+                  + 1;
+          return new VersionStepResult(
+              stored.content(),
+              new OpenVersion(number, now),
+              null,
+              ChangeAction.VERSION_OPENED,
+              List.of(new FieldChange("versionNumber", null, Integer.toString(number))),
+              UsageKind.MANDATE_CHANGE);
+        });
+  }
+
+  /**
+   * Closes the open version (FR-005, FR-006, FR-011): stores the snapshot with all master data as
+   * they are now, the summary, the kind and the totals; the version can no longer be changed.
+   *
+   * @param id the mandate
+   * @param version the version of the mandate the step is based on
+   * @param validFrom the valid-from date from version 2 as ISO text; ignored for version 1, which
+   *     takes the valid-from date of the mandate
+   * @return the mandate after the step
+   * @throws StateConflictException {@code VERSION_NOT_OPEN}, {@code ARCHIVED} or {@code
+   *     STALE_VERSION}
+   * @throws ValidationFailedException field {@code validFrom} with {@code REQUIRED}, {@code FORMAT}
+   *     or {@code DATE_RANGE}; field {@code version} with {@code NO_CHANGES}
+   */
+  public MandateView close(String id, long version, @Nullable String validFrom) {
+    return mandates.versionStep(
+        id,
+        version,
+        (current, stored, now) -> {
+          OpenVersion open = requireOpen(current);
+          Optional<MandateVersion> previous = versions.latest(current.id());
+          MandateContent base = previous.map(p -> snapshot(current, p).content()).orElse(null);
+          VersionSummary summary = VersionChanges.between(base, stored.content());
+          LocalDate from =
+              open.number() == 1
+                  ? stored.content().validFrom()
+                  : validFrom(validFrom, previous.map(MandateVersion::validFrom).orElse(null));
+          if (open.number() > 1 && summary.isEmpty()) {
+            throw new ValidationFailedException(List.of(new FieldError("version", "NO_CHANGES")));
+          }
+          MandateVersion closed =
+              new MandateVersion(
+                  newId(),
+                  current.id(),
+                  open.number(),
+                  open.startedAt(),
+                  now,
+                  from,
+                  VersionKind.of(
+                      open.number(), summary.totals().before(), summary.totals().after()),
+                  summary.totals().after(),
+                  summary.totals().before(),
+                  protection.encryptVersion(stored, current.dataKey(), current.id(), open.number()),
+                  protection.encryptSummary(
+                      summary, current.dataKey(), current.id(), open.number()),
+                  null);
+          return new VersionStepResult(
+              stored.content(),
+              null,
+              closed,
+              ChangeAction.VERSION_CLOSED,
+              List.of(
+                  new FieldChange("versionNumber", null, Integer.toString(open.number())),
+                  new FieldChange("versionValidFrom", null, from.toString())),
+              UsageKind.MANDATE_CHANGE);
+        });
+  }
+
+  /**
+   * Discards the open version from version 2 (FR-017): the insurance certificate goes back to the
+   * last closed version, the master data stay, no version is created.
+   *
+   * @param id the mandate
+   * @param version the version of the mandate the step is based on
+   * @return the mandate after the step
+   * @throws StateConflictException {@code VERSION_NOT_OPEN}, {@code FIRST_VERSION}, {@code
+   *     ARCHIVED} or {@code STALE_VERSION}
+   */
+  public MandateView discard(String id, long version) {
+    PhotoIds removed = new PhotoIds();
+    MandateView view =
+        mandates.versionStep(
+            id,
+            version,
+            (current, stored, now) -> {
+              OpenVersion open = requireOpen(current);
+              MandateVersion previous =
+                  versions
+                      .latest(current.id())
+                      .orElseThrow(() -> new StateConflictException("FIRST_VERSION"));
+              MandateContent base = snapshot(current, previous).content();
+              MandateContent content =
+                  withExistingPhotos(current, stored.content().withCertificateOf(base));
+              removed.between(stored.content(), content);
+              return new VersionStepResult(
+                  content,
+                  null,
+                  null,
+                  ChangeAction.VERSION_DISCARDED,
+                  List.of(new FieldChange("versionNumber", Integer.toString(open.number()), null)),
+                  UsageKind.MANDATE_CHANGE);
+            });
+    photos.remove(removed.ids);
+    return view;
+  }
+
+  /**
+   * Resets one position, group, room or building of the open version to its state at the beginning
+   * of the version (FR-010, #55).
+   *
+   * @param id the mandate
+   * @param version the version of the mandate the step is based on
+   * @param kind {@code POSITION}, {@code GROUP} or {@code BUILDING}
+   * @param itemId the ID of the element
+   * @return the mandate after the step
+   * @throws StateConflictException {@code VERSION_NOT_OPEN}, {@code ARCHIVED} or {@code
+   *     STALE_VERSION}
+   * @throws ValidationFailedException field {@code kind} with {@code FORMAT}, field {@code itemId}
+   *     with {@code NOT_CHANGED}
+   */
+  public MandateView reset(
+      String id, long version, @Nullable String kind, @Nullable String itemId) {
+    if (kind == null || !VersionReset.KINDS.contains(kind)) {
+      throw new ValidationFailedException(List.of(new FieldError("kind", "FORMAT")));
+    }
+    if (itemId == null || itemId.isBlank() || itemId.length() > MAX_ITEM_ID) {
+      throw new ValidationFailedException(List.of(new FieldError("itemId", "NOT_CHANGED")));
+    }
+    VersionReset.Kind resetKind = VersionReset.Kind.valueOf(kind);
+    PhotoIds removed = new PhotoIds();
+    MandateView view =
+        mandates.versionStep(
+            id,
+            version,
+            (current, stored, now) -> {
+              OpenVersion open = requireOpen(current);
+              MandateContent base =
+                  versions
+                      .latest(current.id())
+                      .map(p -> snapshot(current, p).content())
+                      .orElse(null);
+              MandateContent content =
+                  withExistingPhotos(
+                      current, VersionReset.apply(base, stored.content(), resetKind, itemId));
+              removed.between(stored.content(), content);
+              return new VersionStepResult(
+                  content,
+                  open,
+                  null,
+                  ChangeAction.VERSION_ITEM_RESET,
+                  List.of(new FieldChange("versionResetItem", null, kind + ":" + itemId)),
+                  UsageKind.POSITION_CHANGE);
+            });
+    photos.remove(removed.ids);
+    return view;
+  }
+
+  /**
+   * The photos that a step takes away; removed after the step is stored, like the photo of a
+   * removed position (010 FR-031).
+   */
+  private static final class PhotoIds {
+
+    private final java.util.Set<String> ids = new java.util.HashSet<>();
+
+    /**
+     * Remembers the photos of the content before the step that the content after it no longer
+     * names; a repeated attempt of the step computes them anew.
+     *
+     * @param before the content before the step
+     * @param after the content after the step
+     */
+    void between(MandateContent before, MandateContent after) {
+      ids.clear();
+      before
+          .positions()
+          .forEach(position -> {
+            String photo = position.photoId();
+            if (photo != null) {
+              ids.add(photo);
+            }
+          });
+      after.positions().forEach(position -> ids.remove(position.photoId()));
+    }
+  }
+
+  /**
+   * The net changes of the open version so far, for the preview (FR-011).
+   *
+   * @param view the mandate
+   * @return the summary, or empty without open version
+   */
+  public Optional<VersionSummary> preview(MandateView view) {
+    if (view.document().openVersion() == null) {
+      return Optional.empty();
+    }
+    MandateContent base =
+        versions
+            .latest(view.document().id())
+            .map(p -> snapshot(view.document(), p).content())
+            .orElse(null);
+    return Optional.of(VersionChanges.between(base, view.stored().content()));
+  }
+
+  /**
+   * The last closed version of a mandate, for the mandate page (FR-012).
+   *
+   * @param mandateId the mandate
+   * @return the version without decrypted parts, if any
+   */
+  public Optional<MandateVersion> latest(String mandateId) {
+    return versions.latest(mandateId);
+  }
+
+  /**
+   * The closed versions of an own mandate with their summaries (US3, US5); the read is recorded.
+   *
+   * @param id the mandate
+   * @return the versions, oldest first
+   */
+  public List<ClosedVersion> list(String id) {
+    MandateView view = mandates.readOwn(id);
+    List<ClosedVersion> closed = new ArrayList<>();
+    for (MandateVersion version : versions.all(view.document().id())) {
+      closed.add(
+          new ClosedVersion(
+              version, protection.decryptSummary(version, view.document().dataKey()), null));
+    }
+    return closed;
+  }
+
+  /**
+   * One closed version of an own mandate with its snapshot (FR-012); the read is recorded.
+   *
+   * @param id the mandate
+   * @param number the number
+   * @return the version with summary and snapshot, or empty if not closed
+   */
+  public Optional<ClosedVersion> get(String id, int number) {
+    MandateView view = mandates.readOwn(id);
+    return versions
+        .find(view.document().id(), number)
+        .map(version ->
+            new ClosedVersion(
+                version,
+                protection.decryptSummary(version, view.document().dataKey()),
+                snapshot(view.document(), version)));
+  }
+
+  /**
+   * The history of every position, group, room and building of an own mandate (FR-008); the read is
+   * recorded.
+   *
+   * @param id the mandate
+   * @return the entries
+   */
+  public List<VersionHistory.Item> history(String id) {
+    return VersionHistory.of(list(id));
+  }
+
+  /**
+   * The state that applies on a day (FR-018; research R6): the insurance certificate of the closed
+   * version with the highest valid-from date on or before the day, with the current master data.
+   *
+   * @param document the mandate
+   * @param current its current content
+   * @param day the day, in Europe/Berlin
+   * @return the effective state, or empty if no version applies on that day
+   */
+  public Optional<StoredContent> effective(
+      MandateDocument document, StoredContent current, LocalDate day) {
+    MandateVersion applying = null;
+    for (MandateVersion version : versions.all(document.id())) {
+      if (!version.validFrom().isAfter(day)) {
+        applying = version;
+      }
+    }
+    if (applying == null) {
+      return Optional.empty();
+    }
+    StoredContent snapshot = snapshot(document, applying);
+    return Optional.of(
+        new StoredContent(
+            current.content().withCertificateOf(snapshot.content()), snapshot.totals()));
+  }
+
+  /**
+   * The insurance certificate of the last closed version with the current master data, for the full
+   * export of a mandate whose versions do not apply yet (FR-015).
+   *
+   * @param document the mandate
+   * @param current its current content
+   * @return the state, or empty without closed version
+   */
+  public Optional<StoredContent> latestState(MandateDocument document, StoredContent current) {
+    return versions
+        .latest(document.id())
+        .map(version -> snapshot(document, version))
+        .map(snapshot ->
+            new StoredContent(
+                current.content().withCertificateOf(snapshot.content()), snapshot.totals()));
+  }
+
+  /**
+   * Today in Europe/Berlin.
+   *
+   * @return the day
+   */
+  public LocalDate today() {
+    return LocalDate.now(clock.withZone(BERLIN));
+  }
+
+  /**
+   * A closed version with its decrypted parts.
+   *
+   * @param version the stored version
+   * @param summary its summary
+   * @param snapshot its snapshot, or {@code null} in lists
+   */
+  public record ClosedVersion(
+      MandateVersion version, VersionSummary summary, @Nullable StoredContent snapshot) {
+
+    @Override
+    public String toString() {
+      return "ClosedVersion[number=" + version.number() + "]";
+    }
+  }
+
+  /**
+   * The open version of a mandate.
+   *
+   * @param current the mandate
+   * @return the open version
+   * @throws StateConflictException {@code VERSION_NOT_OPEN}
+   */
+  private static OpenVersion requireOpen(MandateDocument current) {
+    OpenVersion open = current.openVersion();
+    if (open == null) {
+      throw new StateConflictException("VERSION_NOT_OPEN");
+    }
+    return open;
+  }
+
+  /**
+   * Checks the valid-from date of a version from version 2 (FR-005, FR-019): from today up to the
+   * limit of the settings, both included, and not before the previous version.
+   *
+   * @param text the entered date
+   * @param previous the valid-from date of the previous version, if any
+   * @return the date
+   * @throws ValidationFailedException field {@code validFrom}
+   */
+  private LocalDate validFrom(@Nullable String text, @Nullable LocalDate previous) {
+    if (text == null || text.isBlank()) {
+      throw new ValidationFailedException(List.of(new FieldError("validFrom", "REQUIRED")));
+    }
+    LocalDate date;
+    try {
+      if (!ISO_DATE.matcher(text).matches()) {
+        throw new DateTimeParseException("format", text, 0);
+      }
+      date = LocalDate.parse(text);
+    } catch (DateTimeParseException invalid) {
+      throw new ValidationFailedException(List.of(new FieldError("validFrom", "FORMAT")));
+    }
+    LocalDate today = today();
+    LocalDate last = today.plusMonths(rules.validFromMaxMonths());
+    if (date.isBefore(today)
+        || date.isAfter(last)
+        || (previous != null && date.isBefore(previous))) {
+      throw new ValidationFailedException(List.of(new FieldError("validFrom", "DATE_RANGE")));
+    }
+    return date;
+  }
+
+  /**
+   * The snapshot of a closed version.
+   *
+   * @param document the mandate
+   * @param version the version
+   * @return the decrypted snapshot
+   */
+  private StoredContent snapshot(MandateDocument document, MandateVersion version) {
+    return protection.decryptVersion(version, document.dataKey());
+  }
+
+  /**
+   * Removes references to photos that no longer exist from restored positions; a photo of a removed
+   * position is removed with it (010 FR-031) and is no part of the certificate (research R4).
+   *
+   * @param document the mandate
+   * @param content the content after the step
+   * @return the content with existing photos only
+   */
+  private MandateContent withExistingPhotos(MandateDocument document, MandateContent content) {
+    if (content.positions().stream().allMatch(position -> position.photoId() == null)) {
+      return content;
+    }
+    Set<String> existing = photos.idsOf(document.id());
+    List<Position> positions =
+        content.positions().stream()
+            .map(position ->
+                position.photoId() == null || existing.contains(position.photoId())
+                    ? position
+                    : position.withPhoto(null))
+            .toList();
+    return content.withBuildings(content.buildings(), content.groups(), positions);
+  }
+
+  /**
+   * Creates a version ID.
+   *
+   * @return 128 random bits in Base64url without padding
+   */
+  private String newId() {
+    byte[] bytes = new byte[ID_BYTES];
+    random.nextBytes(bytes);
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+  }
+}

@@ -26,7 +26,10 @@ const OVERRIDES: Readonly<Record<string, string>> = {
 
 /** The three values of the page. */
 type LimitField =
-  'clearanceMaxPercent' | 'harvestClearanceMinPercent' | 'harvestClearanceMaxPercent';
+  | 'clearanceMaxPercent'
+  | 'harvestClearanceMinPercent'
+  | 'harvestClearanceMaxPercent'
+  | 'versionValidFromMonths';
 
 /** Values as typed, in German format. */
 type LimitValues = Readonly<Record<LimitField, string>>;
@@ -51,6 +54,11 @@ const FIELD_MESSAGES: Readonly<Record<LimitField, Readonly<Record<string, string
       'Bitte eine Zahl mit höchstens einer Nachkommastelle eingeben, zum Beispiel 30.',
     OUT_OF_RANGE: 'Die Obergrenze muss zwischen 0 und 100 % liegen.',
   },
+  versionValidFromMonths: {
+    REQUIRED: 'Bitte eine Anzahl Monate eingeben.',
+    INVALID_FORMAT: 'Bitte eine ganze Zahl eingeben, zum Beispiel 12.',
+    OUT_OF_RANGE: 'Die Anzahl muss zwischen 1 und 36 Monaten liegen.',
+  },
 };
 
 /** Labels and hints of the fields. */
@@ -74,6 +82,11 @@ const FIELDS: readonly {
     label: 'Aufräumarbeiten im Erntewert: Obergrenze (%)',
     hint: '0 bis 100, eine Nachkommastelle; Vorgabe 30',
   },
+  {
+    field: 'versionValidFromMonths',
+    label: '„Gültig ab“ einer Version höchstens … Monate in der Zukunft',
+    hint: '1 bis 36 ganze Monate; Vorgabe 12 (Versionierung des Versicherungsscheins)',
+  },
 ];
 
 /**
@@ -87,6 +100,7 @@ function typed(limits: AdminSumLimits): LimitValues {
     clearanceMaxPercent: limits.clearanceMaxPercent.replace('.', ','),
     harvestClearanceMinPercent: limits.harvestClearanceMinPercent.replace('.', ','),
     harvestClearanceMaxPercent: limits.harvestClearanceMaxPercent.replace('.', ','),
+    versionValidFromMonths: String(limits.versionValidFromMonths),
   };
 }
 
@@ -180,6 +194,16 @@ export function SumLimitsPage(): React.JSX.Element {
     }
     setMessage(undefined);
     setFieldErrors({});
+    const months = values.versionValidFromMonths.trim();
+    if (!/^[0-9]{1,2}$/.test(months)) {
+      setFieldErrors({
+        versionValidFromMonths:
+          months === ''
+            ? 'Bitte eine Anzahl Monate eingeben.'
+            : 'Bitte eine ganze Zahl eingeben, zum Beispiel 12.',
+      });
+      return;
+    }
     setSaving(true);
     try {
       const saved = await changeSumLimits({
@@ -187,6 +211,7 @@ export function SumLimitsPage(): React.JSX.Element {
         clearanceMaxPercent: apiPercent(values.clearanceMaxPercent),
         harvestClearanceMinPercent: apiPercent(values.harvestClearanceMinPercent),
         harvestClearanceMaxPercent: apiPercent(values.harvestClearanceMaxPercent),
+        versionValidFromMonths: Number(months),
       });
       setLoaded(saved);
       setValues(typed(saved));

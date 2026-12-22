@@ -170,6 +170,10 @@ export function MandateEditPage(): React.JSX.Element {
           policyholderName: mandate.content.policyholder.name,
           positions: mandate.positions ?? [],
         }}
+        locked={{
+          certificate: mandate.openVersion === undefined,
+          validFrom: mandate.openVersion?.number !== 1,
+        }}
       />
       <Link to={`/mandate/${mandate.id}`}>Abbrechen</Link>
     </section>

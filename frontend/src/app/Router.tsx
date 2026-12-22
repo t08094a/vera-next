@@ -32,6 +32,7 @@ import { ResetPasswordPage } from '../features/reset/ResetPasswordPage';
 import { MandateCreatePage } from '../features/mandates/MandateCreatePage';
 import { MandateDetailPage } from '../features/mandates/MandateDetailPage';
 import { MandateEditPage } from '../features/mandates/MandateEditPage';
+import { MandateVersionPage } from '../features/mandates/MandateVersionPage';
 import { MandateListPage } from '../features/mandates/MandateListPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
@@ -192,6 +193,12 @@ const PAGES: readonly PageRoute[] = [
     ...TRUSTED,
     title: 'Mandat bearbeiten',
     page: MandateEditPage,
+  },
+  {
+    path: '/mandate/:id/version/:number',
+    ...TRUSTED,
+    title: 'Version des Versicherungsscheins',
+    page: MandateVersionPage,
   },
   {
     path: '/konto',

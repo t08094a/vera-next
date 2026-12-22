@@ -182,14 +182,39 @@ final class ExportFormat {
 
   /** Actions of the change log to the constant of the file. */
   private static final Map<String, String> ACTIONS =
+      Map.ofEntries(
+          Map.entry("CREATED", "ANGELEGT"),
+          Map.entry("UPDATED", "GEAENDERT"),
+          Map.entry("TERMINATED", "GEKUENDIGT"),
+          Map.entry("TERMINATION_REVOKED", "KUENDIGUNG_ZURUECKGENOMMEN"),
+          Map.entry("ARCHIVED", "ARCHIVIERT"),
+          Map.entry("DELETED", "GELOESCHT"),
+          Map.entry("OBJECTED", "WIDERSPROCHEN"),
+          // Feature 020: steps of the versioning of the insurance certificate.
+          Map.entry("VERSION_OPENED", "VERSION_GEOEFFNET"),
+          Map.entry("VERSION_CLOSED", "VERSION_ABGESCHLOSSEN"),
+          Map.entry("VERSION_DISCARDED", "VERSION_VERWORFEN"),
+          Map.entry("VERSION_ITEM_RESET", "ZURUECKGESETZT"));
+
+  /** Kind of a version to the constant of the file (020 FR-009). */
+  private static final Map<String, String> VERSION_KINDS =
       Map.of(
-          "CREATED", "ANGELEGT",
-          "UPDATED", "GEAENDERT",
-          "TERMINATED", "GEKUENDIGT",
-          "TERMINATION_REVOKED", "KUENDIGUNG_ZURUECKGENOMMEN",
-          "ARCHIVED", "ARCHIVIERT",
-          "DELETED", "GELOESCHT",
-          "OBJECTED", "WIDERSPROCHEN");
+          "NEW", "NEUAUFNAHME",
+          "INCREASE", "ERHOEHUNG",
+          "DECREASE", "REDUZIERUNG",
+          "DATA_CHANGE", "DATENAENDERUNG");
+
+  /** Element of a summary to the constant of the file (020 FR-011). */
+  private static final Map<String, String> VERSION_ELEMENTS =
+      Map.of("POSITION", "POSITION", "GROUP", "GRUPPE", "BUILDING", "GEBAEUDE", "VALUE", "ANGABE");
+
+  /** Change of a summary to the constant of the file (020 FR-011). */
+  private static final Map<String, String> VERSION_CHANGES =
+      Map.of(
+          "ADDED", "HINZUGEKOMMEN",
+          "CHANGED", "GEAENDERT",
+          "RENAMED", "UMBENANNT",
+          "REMOVED", "ENTFERNT");
 
   /** Status of the mandate module to the constant of the file. */
   private static final Map<String, String> STATUS =
@@ -244,6 +269,36 @@ final class ExportFormat {
         .map(Field::name)
         .distinct()
         .toList();
+  }
+
+  /**
+   * Converts the kind of a version (020 FR-009).
+   *
+   * @param kind {@code NEW}, {@code INCREASE}, {@code DECREASE} or {@code DATA_CHANGE}
+   * @return the constant of the file
+   */
+  static String versionKind(String kind) {
+    return VERSION_KINDS.getOrDefault(kind, kind);
+  }
+
+  /**
+   * Converts the element of a summary entry (020 FR-011).
+   *
+   * @param element {@code POSITION}, {@code GROUP}, {@code BUILDING} or {@code VALUE}
+   * @return the constant of the file
+   */
+  static String versionElement(String element) {
+    return VERSION_ELEMENTS.getOrDefault(element, element);
+  }
+
+  /**
+   * Converts the change of a summary entry (020 FR-011).
+   *
+   * @param change {@code ADDED}, {@code CHANGED}, {@code RENAMED} or {@code REMOVED}
+   * @return the constant of the file
+   */
+  static String versionChange(String change) {
+    return VERSION_CHANGES.getOrDefault(change, change);
   }
 
   /**
@@ -360,6 +415,7 @@ final class ExportFormat {
     defs.set("position", ExportPositions.schema(mapper, kind));
     defs.set("gruppe", ExportGroups.schema(mapper, kind));
     defs.set("gebaeude", ExportGroups.buildingSchema(mapper));
+    defs.set("version", version(mapper));
     return schema;
   }
 
@@ -470,8 +526,78 @@ final class ExportFormat {
         "gebaeude",
         "#/$defs/gebaeude",
         "Gebäude im häuslichen Inventar in ihrer Reihenfolge (016)");
+    array(
+        properties,
+        "versionen",
+        "#/$defs/version",
+        "Abgeschlossene Versionen des Versicherungsscheins, älteste zuerst (020); die Angaben des"
+            + " Mandats sind die der am Tag des Exports geltenden Version");
+    if (kind == ExportKind.FULL) {
+      bool(
+          properties,
+          "entwurf",
+          "Nur Vollexport: Version 1 wurde nie abgeschlossen, die Angaben sind ein Entwurf (020)");
+    }
     required(mandate, required.toArray(String[]::new));
     return mandate;
+  }
+
+  /**
+   * Schema of a closed version of the insurance certificate (020 FR-015).
+   *
+   * @param mapper the JSON mapper
+   * @return the schema
+   */
+  private static ObjectNode version(JsonMapper mapper) {
+    ObjectNode version =
+        object(mapper, "Eine abgeschlossene Version des Versicherungsscheins (020)");
+    ObjectNode properties = (ObjectNode) version.get("properties");
+    integer(properties, "nummer", "Nummer der Version, ab 1 lückenlos je Mandat");
+    pattern(properties, "gueltigAb", DATE_PATTERN, "Ab wann die Version gilt");
+    pattern(properties, "abgeschlossenAm", INSTANT_PATTERN, "Zeitpunkt des Abschlusses (UTC)");
+    ObjectNode kind = properties.putObject("art");
+    kind.put("type", "string")
+        .put("description", "Art der Version, aus der Gesamtsumme abgeleitet");
+    kind.putArray("enum")
+        .add("NEUAUFNAHME")
+        .add("ERHOEHUNG")
+        .add("REDUZIERUNG")
+        .add("DATENAENDERUNG");
+    pattern(properties, "gesamtsummeNeu", AMOUNT_PATTERN, "Gesamtsumme dieser Version");
+    pattern(properties, "gesamtsummeAlt", AMOUNT_PATTERN, "Gesamtsumme der Vorversion");
+    ObjectNode entry = object(mapper, "Ein Eintrag der Zusammenfassung");
+    ObjectNode entryProperties = (ObjectNode) entry.get("properties");
+    ObjectNode element = entryProperties.putObject("element");
+    element.put("type", "string").put("description", "Art des Elements");
+    element.putArray("enum").add("POSITION").add("GRUPPE").add("GEBAEUDE").add("ANGABE");
+    entryProperties.putObject("id").put("type", "string").put("description", "ID des Elements");
+    ObjectNode change = entryProperties.putObject("aenderung");
+    change.put("type", "string").put("description", "Art der Änderung");
+    change.putArray("enum").add("HINZUGEKOMMEN").add("GEAENDERT").add("UMBENANNT").add("ENTFERNT");
+    entryProperties
+        .putObject("bezeichnung")
+        .put("type", "string")
+        .put("description", "Titel oder Bezeichnung des Elements");
+    entryProperties
+        .putObject("feld")
+        .put("type", "string")
+        .put("description", "Geändertes Feld; beim Export für die Finanzbehörde nur pflichtige");
+    entryProperties.putObject("alterWert").put("type", "string").put("description", "Alter Wert");
+    entryProperties.putObject("neuerWert").put("type", "string").put("description", "Neuer Wert");
+    required(entry, "element", "aenderung");
+    ObjectNode summary = properties.putObject("zusammenfassung");
+    summary.put("type", "array").put("description", "Netto-Änderungen gegen die Vorversion");
+    summary.set("items", entry);
+    required(
+        version,
+        "nummer",
+        "gueltigAb",
+        "abgeschlossenAm",
+        "art",
+        "gesamtsummeNeu",
+        "gesamtsummeAlt",
+        "zusammenfassung");
+    return version;
   }
 
   /**
