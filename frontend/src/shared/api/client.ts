@@ -233,16 +233,21 @@ export async function apiDownload(path: string, body?: unknown): Promise<Downloa
 }
 
 /**
- * Sends a binary body with `PUT`, for the photo of a position (010 FR-022); same rules as
- * {@link apiRequest}.
+ * Sends a binary body, for the photo of a position (010 FR-022) and logos (022 FR-001); same rules
+ * as {@link apiRequest}. The content type is the type of the blob.
  *
  * @param path absolute path on the own origin
  * @param body the image
+ * @param method `PUT` to store, `POST` to check
  * @returns the JSON answer
  * @throws {SessionEndedError} on `401`, after starting the navigation to the login page
  * @throws {ApiProblem} on any other error status
  */
-export async function apiUpload<T>(path: string, body: Blob): Promise<T> {
+export async function apiUpload<T>(
+  path: string,
+  body: Blob,
+  method: 'PUT' | 'POST' = 'PUT',
+): Promise<T> {
   if (!path.startsWith('/') || path.startsWith('//')) {
     throw new TypeError('Only absolute paths on the own origin are allowed');
   }
@@ -252,7 +257,7 @@ export async function apiUpload<T>(path: string, body: Blob): Promise<T> {
     headers.set(CSRF_HEADER, token);
   }
   const response = await fetch(path, {
-    method: 'PUT',
+    method,
     headers,
     credentials: 'same-origin',
     redirect: 'error',

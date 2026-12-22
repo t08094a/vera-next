@@ -107,6 +107,25 @@ export function useOrganisation(): OrganisationState {
 /** Name of the application in the header and the window title. */
 export const APPLICATION_NAME = 'VERA next';
 
+/** A SHA-256 as the server sends it for the program logo. */
+const CHECKSUM = /^[0-9a-f]{64}$/;
+
+/**
+ * The address of the program logo (022 FR-007); the checksum makes a new logo a new address. Only
+ * ever used as source of an image, never inserted as markup.
+ *
+ * @param organisation the organisation, if known
+ * @returns the address, or `undefined` without logo
+ */
+export function programLogoUrl(
+  organisation: PublicOrganisation | null | undefined,
+): string | undefined {
+  const checksum = organisation?.programLogo;
+  return checksum !== undefined && CHECKSUM.test(checksum)
+    ? `/api/organisation/logo?v=${checksum}`
+    : undefined;
+}
+
 /**
  * Title of the application with the short name of the organisation (006 US2).
  *

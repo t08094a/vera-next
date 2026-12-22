@@ -13,6 +13,7 @@ jspecify = "1.0.1"
 zip4j = "2.11.6"
 pdfbox = "3.0.8"
 openpdf = "4.0.1"
+jsvg = "2.2.0"
 json-schema-validator = "3.0.9"
 errorprone = "2.53.0"
 nullaway = "0.14.4"
@@ -42,6 +43,7 @@ jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 openpdf = { module = "com.github.librepdf:openpdf", version.ref = "openpdf" }
+jsvg = { module = "com.github.weisj:jsvg", version.ref = "jsvg" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }

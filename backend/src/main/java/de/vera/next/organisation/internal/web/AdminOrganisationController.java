@@ -4,11 +4,11 @@ import de.vera.next.organisation.internal.Administrator;
 import de.vera.next.organisation.internal.ClearanceLimitValidation;
 import de.vera.next.organisation.internal.LetterheadInput;
 import de.vera.next.organisation.internal.LetterheadValidation;
+import de.vera.next.organisation.internal.LogoService;
 import de.vera.next.organisation.internal.OrganisationHistory;
 import de.vera.next.organisation.internal.OrganisationInput;
 import de.vera.next.organisation.internal.OrganisationReviews;
 import de.vera.next.organisation.internal.OrganisationService;
-import de.vera.next.organisation.internal.OrganisationService.ReauthenticationRequiredException;
 import de.vera.next.organisation.internal.OrganisationStore;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationValidation;
@@ -19,12 +19,12 @@ import de.vera.next.organisation.internal.SumLimitsInput;
 import de.vera.next.organisation.internal.VatRateKind;
 import de.vera.next.organisation.internal.VatRateValidation;
 import de.vera.next.organisation.internal.VatRatesInput;
-import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.shared.ValidationFailedException.FieldError;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.LinkedHashMap;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,7 +32,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -54,6 +53,7 @@ class AdminOrganisationController {
   private final OrganisationStore store;
   private final OrganisationHistory history;
   private final OrganisationReviews reviews;
+  private final LogoService logos;
 
   /**
    * Creates the controller.
@@ -62,16 +62,19 @@ class AdminOrganisationController {
    * @param store reading the organisation
    * @param history reading the change history
    * @param reviews the notice to the other administrators after a change (R-19)
+   * @param logos the check of a selected logo for the sample (022)
    */
   AdminOrganisationController(
       OrganisationService service,
       OrganisationStore store,
       OrganisationHistory history,
-      OrganisationReviews reviews) {
+      OrganisationReviews reviews,
+      LogoService logos) {
     this.service = service;
     this.store = store;
     this.history = history;
     this.reviews = reviews;
+    this.logos = logos;
   }
 
   /**
@@ -268,7 +271,7 @@ class AdminOrganisationController {
 
   /**
    * A sample certificate with invented data and the entered letterhead, before it is stored (021
-   * FR-020); nothing is stored.
+   * FR-020), optionally with the selected logo (022 FR-004); nothing is stored.
    *
    * @param input the entered values
    * @return 200 with the PDF as attachment, never cached
@@ -277,9 +280,11 @@ class AdminOrganisationController {
       path = "/letterhead/sample",
       consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = MediaType.APPLICATION_PDF_VALUE)
-  ResponseEntity<byte[]> sampleDocument(@RequestBody LetterheadInput input) {
+  ResponseEntity<byte[]> sampleDocument(@RequestBody LetterheadSampleInput input) {
     Administrator.current();
-    de.vera.next.organisation.LetterheadValues values = LetterheadValidation.forChange(input);
+    de.vera.next.organisation.LetterheadValues values =
+        LetterheadValidation.forChange(input.letterhead());
+    de.vera.next.organisation.LogoImage selected = selectedLogo(input.certificateLogo());
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_PDF)
         .header(
@@ -289,27 +294,34 @@ class AdminOrganisationController {
                 .build()
                 .toString())
         .cacheControl(org.springframework.http.CacheControl.noStore())
-        .body(service.sampleDocument(values));
+        .body(service.sampleDocument(values, selected));
   }
 
   /**
-   * Answers a missing renewed login.
+   * Checks the selected logo of the sample like an upload (022 FR-004, FR-012).
    *
-   * @param refused the refusal
-   * @return 403 {@code REAUTHENTICATION_REQUIRED}
+   * @param selected the selected logo, or {@code null}
+   * @return the checked logo, or {@code null} for the stored one
    */
-  @ExceptionHandler(ReauthenticationRequiredException.class)
-  ResponseEntity<Map<String, Object>> reauthenticationRequired(
-      ReauthenticationRequiredException refused) {
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("status", HttpStatus.FORBIDDEN.value());
-    body.put("code", "REAUTHENTICATION_REQUIRED");
-    String correlationId = CorrelationIds.current();
-    if (correlationId != null) {
-      body.put("correlationId", correlationId);
+  private de.vera.next.organisation.@Nullable LogoImage selectedLogo(
+      LetterheadSampleInput.@Nullable SelectedLogo selected) {
+    if (selected == null) {
+      return null;
     }
-    return ResponseEntity.status(HttpStatus.FORBIDDEN)
-        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-        .body(body);
+    de.vera.next.organisation.LogoImage.Type type;
+    try {
+      type =
+          de.vera.next.organisation.LogoImage.Type.valueOf(Objects.requireNonNull(selected.type()));
+    } catch (IllegalArgumentException | NullPointerException unknown) {
+      throw new ValidationFailedException(
+          List.of(new FieldError("certificateLogo", "UNSUPPORTED_TYPE")));
+    }
+    byte[] content;
+    try {
+      content = Base64.getDecoder().decode(Objects.requireNonNull(selected.content()));
+    } catch (IllegalArgumentException | NullPointerException malformed) {
+      throw new ValidationFailedException(List.of(new FieldError("certificateLogo", "UNREADABLE")));
+    }
+    return logos.checkSelected(type, content);
   }
 }

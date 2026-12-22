@@ -115,6 +115,178 @@ class VersionDocumentIT extends MandateIntegrationTest {
     assertThat(document(person, id, 3).getResponse().getStatus()).isEqualTo(404);
   }
 
+  /**
+   * A version closed after a logo was stored shows it; a stored logo that cannot be drawn is left
+   * out without refusing the closing; earlier documents stay byte-equal (022 FR-010, SC-003).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Logo: V1 mit Logo; nicht zeichenbares Logo → V2 ohne Logo; V1 byte-gleich")
+  void certificateLogo() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    byte[] png = de.vera.next.organisation.internal.logo.TestLogos.png(300, 120);
+    mongo
+        .getCollection("organisation")
+        .insertOne(
+            new Document("_id", "logo_certificate")
+                .append("version", 1L)
+                .append("type", "PNG")
+                .append("content", new org.bson.types.Binary(png))
+                .append("width", 300)
+                .append("height", 120)
+                .append("bytes", png.length)
+                .append("sha256", "0".repeat(64)));
+    closeVersion(person, id);
+    byte[] first = document(person, id, 1).getResponse().getContentAsByteArray();
+    assertThat(images(first)).isEqualTo(1);
+
+    mongo
+        .getCollection("organisation")
+        .updateOne(
+            new Document("_id", "logo_certificate"),
+            new Document(
+                "$set",
+                new Document("type", "SVG")
+                    .append(
+                        "content",
+                        new org.bson.types.Binary("kein svg".getBytes(StandardCharsets.UTF_8)))
+                    .append("version", 2L)));
+    openVersion(person, id);
+    addGeneralPosition(person, id, versionOf(person, id), "deadStock", "100.00");
+    MvcResult closed =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/versions/open/close",
+            "{\"version\":" + versionOf(person, id) + ",\"validFrom\":\"2026-11-29\"}");
+    assertThat(closed.getResponse().getStatus()).isEqualTo(200);
+    byte[] second = document(person, id, 2).getResponse().getContentAsByteArray();
+    assertThat(images(second)).isZero();
+    assertThat(document(person, id, 1).getResponse().getContentAsByteArray()).isEqualTo(first);
+  }
+
+  /**
+   * A logo with which the head no longer fits (two administrators changed logo and name at the same
+   * time) is left out at closing instead of refusing it (022 FR-010, code review 022).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Kopf passt nur ohne Logo: Abschluss gelingt, Dokument ohne Logo")
+  void logoLeftOutWhenHeadTooLong() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    byte[] wide = de.vera.next.organisation.internal.logo.TestLogos.png(400, 100);
+    de.vera.next.organisation.LogoImage logo =
+        new de.vera.next.organisation.LogoImage(
+            de.vera.next.organisation.LogoImage.Type.PNG, wide, 400, 100, "0".repeat(64));
+    de.vera.next.mandate.internal.document.InsuranceDocument builder =
+        new de.vera.next.mandate.internal.document.InsuranceDocument();
+    de.vera.next.organisation.LetterheadValues letterhead =
+        new de.vera.next.organisation.LetterheadValues(
+            "www.example.org",
+            "Gerda Geschäftsführung",
+            "Beispielweg 1, 12345 Musterstadt",
+            "01234 5678",
+            "Max Vorsitz",
+            "Anna Zweit",
+            "Beispielverein",
+            "DE89370400440532013000",
+            "Beispielbank",
+            de.vera.next.organisation.LetterheadValues.DEFAULT_MUTUALITY_TEXT,
+            de.vera.next.organisation.LetterheadValues.DEFAULT_TAX_NOTICE_TEXT,
+            de.vera.next.organisation.LetterheadValues.DEFAULT_RECEIPT_TEXT);
+    String name = null;
+    for (int words = 1; words <= 60 && name == null; words++) {
+      String candidate = String.join(" ", java.util.Collections.nCopies(words, "Beispielverein"));
+      if (fits(builder, candidate, letterhead, null)
+          && !fits(builder, candidate, letterhead, logo)) {
+        name = candidate;
+      }
+    }
+    assertThat(name).isNotNull();
+    try (MongoClient admin = MongoTestSupport.openAdministratorClient()) {
+      var organisation = admin.getDatabase(MongoTestSupport.DATABASE).getCollection("organisation");
+      organisation.updateOne(
+          new Document("_id", "organisation"), new Document("$set", new Document("name", name)));
+      organisation.replaceOne(
+          new Document("_id", "letterhead"),
+          new Document("_id", "letterhead")
+              .append("version", 2L)
+              .append("website", letterhead.website())
+              .append("managerName", letterhead.managerName())
+              .append("officeAddress", letterhead.officeAddress())
+              .append("officePhone", letterhead.officePhone())
+              .append("chairman", letterhead.chairman())
+              .append("board", letterhead.board())
+              .append("bankAccountHolder", letterhead.bankAccountHolder())
+              .append("bankIban", letterhead.bankIban())
+              .append("bankName", letterhead.bankName())
+              .append("mutualityText", letterhead.mutualityText())
+              .append("taxNoticeText", letterhead.taxNoticeText())
+              .append("receiptText", letterhead.receiptText()));
+      organisation.insertOne(
+          new Document("_id", "logo_certificate")
+              .append("version", 1L)
+              .append("type", "PNG")
+              .append("content", new org.bson.types.Binary(wide))
+              .append("width", 400)
+              .append("height", 100)
+              .append("bytes", wide.length)
+              .append("sha256", "0".repeat(64)));
+    }
+
+    closeVersion(person, id);
+
+    MvcResult document = document(person, id, 1);
+    assertThat(document.getResponse().getStatus()).isEqualTo(200);
+    assertThat(images(document.getResponse().getContentAsByteArray())).isZero();
+  }
+
+  /**
+   * Whether the head of a sample fits.
+   *
+   * @param builder the creation of the PDF
+   * @param name the name of the association
+   * @param letterhead the letterhead
+   * @param logo the logo, or {@code null}
+   * @return {@code true} if it fits
+   */
+  private static boolean fits(
+      de.vera.next.mandate.internal.document.InsuranceDocument builder,
+      String name,
+      de.vera.next.organisation.LetterheadValues letterhead,
+      de.vera.next.organisation.@org.jspecify.annotations.Nullable LogoImage logo) {
+    try {
+      builder.sample(name, letterhead, logo);
+      return true;
+    } catch (de.vera.next.organisation.LetterheadTooLongException tooLong) {
+      return false;
+    }
+  }
+
+  /**
+   * Counts the images in the head of page 1 of a PDF.
+   *
+   * @param pdf the PDF
+   * @return the number of image objects of page 1
+   * @throws Exception if the PDF cannot be read
+   */
+  private static int images(byte[] pdf) throws Exception {
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      int count = 0;
+      for (org.apache.pdfbox.cos.COSName name :
+          document.getPage(0).getResources().getXObjectNames()) {
+        if (document.getPage(0).getResources().getXObject(name)
+            instanceof org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject) {
+          count++;
+        }
+      }
+      return count;
+    }
+  }
+
   /** Foreign mandates and restricted mandates deliver nothing (FR-014). */
   @Test
   @DisplayName("fremdes Mandat 404; eingeschränktes Mandat ohne Dokument")

@@ -79,4 +79,28 @@ describe('OrganisationText', () => {
     expect(telHref('(((( ))))')).toBeUndefined();
     expect(telHref('0911;ext=1')).toBeUndefined();
   });
+
+  it('zeigt das Programm-Logo neben dem Namen, nur als Bild (022 FR-007)', async () => {
+    const checksum = 'b'.repeat(64);
+    stubServer({
+      'GET /api/organisation': {
+        status: 200,
+        body: {
+          name: 'Beispielverein',
+          shortName: 'BV',
+          accessContact: { label: 'Büro', phone: '+49 911 123456' },
+          programLogo: checksum,
+        },
+      },
+    });
+    render(
+      <OrganisationProvider>
+        <OrganisationIntro />
+      </OrganisationProvider>,
+    );
+
+    const logo = await screen.findByRole('img', { name: 'Beispielverein' });
+    expect(logo).toHaveAttribute('src', `/api/organisation/logo?v=${checksum}`);
+    expect(screen.getByText('Beispielverein')).toBeVisible();
+  });
 });

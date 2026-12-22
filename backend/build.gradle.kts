@@ -85,6 +85,8 @@ dependencies {
     implementation(libs.pdfbox)
     // Feature 021 (research R1): the insurance certificate as PDF; core module only.
     implementation(libs.openpdf)
+    // Feature 022 (research R1): SVG logos drawn into the PDF; no network, no scripting.
+    implementation(libs.jsvg)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.webmvc.test)

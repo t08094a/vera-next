@@ -4,6 +4,7 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.organisation.LogoImage;
 import de.vera.next.organisation.OrganisationDirectory;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.SingleItemRuleValues;
@@ -187,6 +188,75 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
+   * Reads a logo (022 data-model.md: Logo). Without document version 0 applies.
+   *
+   * @param usage program or certificate
+   * @return the logo with version and last change
+   */
+  public StoredLogo logo(LogoUsage usage) {
+    Document document =
+        mongo.findById(usage.documentId(), Document.class, OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredLogo(null, 0L, null, null);
+    }
+    String type = document.getString("type");
+    org.bson.types.Binary content = document.get("content", org.bson.types.Binary.class);
+    LogoImage image =
+        type == null || content == null
+            ? null
+            : new LogoImage(
+                LogoImage.Type.valueOf(type),
+                content.getData(),
+                document.getInteger("width"),
+                document.getInteger("height"),
+                document.getString("sha256"));
+    return new StoredLogo(
+        image,
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
+   * Reads only the checksum of a logo, without its content (022 FR-007; code review 022: the public
+   * details and the revalidation must not load up to 2 MB per request).
+   *
+   * @param usage program or certificate
+   * @return the SHA-256, or empty without logo
+   */
+  public Optional<String> logoChecksum(LogoUsage usage) {
+    Query query = Query.query(where("_id").is(usage.documentId()));
+    query.fields().include("sha256").include("type");
+    Document document = mongo.findOne(query, Document.class, OrganisationCollections.ORGANISATION);
+    if (document == null || document.getString("type") == null) {
+      return Optional.empty();
+    }
+    return Optional.ofNullable(document.getString("sha256"));
+  }
+
+  /**
+   * Reads the maximum size of logos (022 FR-008). Until an administrator changes it, 1,000,000
+   * bytes apply with version 0.
+   *
+   * @return the maximum size with version and last change
+   */
+  public StoredLogoSettings logoSettings() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.LOGO_SETTINGS_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredLogoSettings(LogoSettingsValidation.DEFAULT_MAX_BYTES, 0L, null, null);
+    }
+    return new StoredLogoSettings(
+        document.get("maxBytes", Number.class).longValue(),
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
    * Reads the rules for single items with their periods (019 FR-014). Until an administrator
    * changes them, the default applies from 01.01.1900 with version 0.
    *
@@ -293,6 +363,34 @@ public class OrganisationStore implements OrganisationDirectory {
       String harvestClearanceMaxPercent,
       int versionValidFromMonths,
       String tractorValueLimit,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
+
+  /**
+   * A logo with version and last change (022 data-model.md: Logo).
+   *
+   * @param image the logo, or {@code null} before the first storage and after removal
+   * @param version version for changes; 0 without document
+   * @param lastChangedAt time of the last change, or {@code null} without document
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredLogo(
+      @Nullable LogoImage image,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
+
+  /**
+   * The maximum size of logos with version and last change (022 data-model.md: LogoSettings).
+   *
+   * @param maxBytes the maximum size in bytes; default 1,000,000
+   * @param version version for changes; 0 while the default applies
+   * @param lastChangedAt time of the last change, or {@code null} for the default
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredLogoSettings(
+      long maxBytes,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}

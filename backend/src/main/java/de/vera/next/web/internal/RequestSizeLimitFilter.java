@@ -16,7 +16,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Limits request bodies to 64 KB (FR-044, research R10); only the upload of a photo of a position
- * may have 10 MB (spec 010 FR-022, research R5).
+ * may have 10 MB (spec 010 FR-022, research R5), the check and storage of a logo 2,000,000 bytes
+ * and the sample certificate with a selected logo in Base64 3 MB (spec 022 FR-002, research R8).
  *
  * <p>A declared length above the limit is rejected before anything is read. Without declared length
  * the body is counted while being read and reading stops with {@link RequestTooLargeException},
@@ -34,6 +35,20 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
   /** Maximum size of a photo upload (spec 010 FR-022). */
   public static final int MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
+  /** Largest check or storage of a logo: the highest settable maximum size (022 FR-002). */
+  public static final int MAX_LOGO_BYTES = 2_000_000;
+
+  /** Largest sample request: letterhead and a logo of 2,000,000 bytes in Base64 (022 R8). */
+  public static final int MAX_SAMPLE_BYTES = 3 * 1024 * 1024;
+
+  /** Path of a logo check or storage; the usage is exactly program or certificate. */
+  private static final java.util.regex.Pattern LOGO_PATH =
+      java.util.regex.Pattern.compile(
+          "/api/admin/organisation/logos/(program|certificate)(/check)?");
+
+  /** Path of the sample certificate. */
+  private static final String SAMPLE_PATH = "/api/admin/organisation/letterhead/sample";
+
   /** Path of a photo upload: {@code PUT /api/mandates/{id}/positions/{id}/photo}. */
   private static final java.util.regex.Pattern PHOTO_PATH =
       java.util.regex.Pattern.compile(
@@ -43,12 +58,26 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
    * The limit of a request.
    *
    * @param request the request
-   * @return 10 MB for a photo upload, otherwise 64 KB
+   * @return 10 MB for a photo upload, 2,000,000 bytes for a logo, 3 MB for the sample, otherwise 64
+   *     KB
    */
   static long limitOf(HttpServletRequest request) {
-    boolean photo =
-        "PUT".equals(request.getMethod()) && PHOTO_PATH.matcher(request.getRequestURI()).matches();
-    return photo ? MAX_PHOTO_BYTES : MAX_BYTES;
+    String method = request.getMethod();
+    String path = request.getRequestURI();
+    if ("PUT".equals(method) && PHOTO_PATH.matcher(path).matches()) {
+      return MAX_PHOTO_BYTES;
+    }
+    java.util.regex.Matcher logo = LOGO_PATH.matcher(path);
+    if (logo.matches()) {
+      boolean check = logo.group(2) != null;
+      if (check ? "POST".equals(method) : "PUT".equals(method)) {
+        return MAX_LOGO_BYTES;
+      }
+    }
+    if ("POST".equals(method) && SAMPLE_PATH.equals(path)) {
+      return MAX_SAMPLE_BYTES;
+    }
+    return MAX_BYTES;
   }
 
   /**

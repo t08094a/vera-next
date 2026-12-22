@@ -5,7 +5,7 @@
  * All values are output as text only. Links with `mailto:` or `tel:` are built only after the
  * format was checked again in the browser; otherwise the value is shown as plain text.
  */
-import { useOrganisation } from '../../app/OrganisationContext';
+import { programLogoUrl, useOrganisation } from '../../app/OrganisationContext';
 import type { PublicOrganisation } from '../../app/OrganisationContext';
 
 /** Contact for access questions (AccessContact). */
@@ -115,9 +115,22 @@ export function OrganisationIntro(): React.JSX.Element | null {
   if (organisation === null || organisation === undefined) {
     return null;
   }
+  const logo = programLogoUrl(organisation);
   return (
     <>
-      <p className="organisation-name">{organisation.name}</p>
+      <p className="organisation-name">
+        {logo !== undefined && (
+          <>
+            <img
+              className="organisation-logo"
+              src={logo}
+              alt={organisation.name}
+              height={48}
+            />{' '}
+          </>
+        )}
+        {organisation.name}
+      </p>
       <AccessContactBox contact={organisation.accessContact} />
     </>
   );

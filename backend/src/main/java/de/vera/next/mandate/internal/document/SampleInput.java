@@ -6,10 +6,12 @@ import de.vera.next.mandate.internal.Position;
 import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.VersionKind;
 import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.organisation.LogoImage;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Invented data of the sample certificate (021 FR-020); no real person, mandate or account. The
@@ -37,9 +39,11 @@ final class SampleInput {
    *
    * @param organisationName the name of the association
    * @param letterhead the letterhead to show
+   * @param logo the logo of the certificate, or {@code null}
    * @return the input
    */
-  static DocumentInput of(String organisationName, LetterheadValues letterhead) {
+  static DocumentInput of(
+      String organisationName, LetterheadValues letterhead, @Nullable LogoImage logo) {
     BigDecimal zero = BigDecimal.ZERO;
     Position position =
         new Position(
@@ -79,6 +83,7 @@ final class SampleInput {
     return new DocumentInput(
         organisationName,
         letterhead,
+        logo,
         MANDATE_NUMBER,
         1,
         VersionKind.NEW,

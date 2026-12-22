@@ -3,9 +3,11 @@ package de.vera.next.mandate.internal;
 import de.vera.next.mandate.internal.document.InsuranceDocument;
 import de.vera.next.organisation.CertificateLayout;
 import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.organisation.LogoImage;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-/** Sample certificates for the letterhead page of the administrators (021 FR-020). */
+/** Sample certificates for the letterhead and logo of the administrators (021 FR-020, 022). */
 @Component
 class CertificateLayoutService implements CertificateLayout {
 
@@ -21,7 +23,8 @@ class CertificateLayoutService implements CertificateLayout {
   }
 
   @Override
-  public byte[] sample(String organisationName, LetterheadValues letterhead) {
-    return builder.sample(organisationName, letterhead);
+  public byte[] sample(
+      String organisationName, LetterheadValues letterhead, @Nullable LogoImage logo) {
+    return builder.sample(organisationName, letterhead, logo);
   }
 }

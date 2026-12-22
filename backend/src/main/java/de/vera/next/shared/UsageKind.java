@@ -31,5 +31,8 @@ public enum UsageKind {
   POSITION_CHANGE,
 
   /** Upload of a photo (010 FR-022). */
-  PHOTO_UPLOAD
+  PHOTO_UPLOAD,
+
+  /** Check, sample with a selected file or storage of a logo, per hour (022 FR-012). */
+  LOGO_UPLOAD
 }

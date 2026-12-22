@@ -122,4 +122,31 @@ describe('Layout', () => {
     expect(screen.getByText('VERA next')).toBeVisible();
     expect(document.title).toBe('VERA next');
   });
+
+  it('zeigt das Programm-Logo nur als Bild mit dem Namen als Alternativtext (022 FR-007)', async () => {
+    const checksum = 'a'.repeat(64);
+    stubServer({
+      'GET /api/auth/session': session(),
+      'GET /api/organisation': { status: 200, body: { ...ORGANISATION, programLogo: checksum } },
+    });
+    renderFrame(true);
+
+    const logo = await screen.findByRole('img', { name: ORGANISATION.name });
+    expect(logo).toHaveAttribute('src', `/api/organisation/logo?v=${checksum}`);
+    expect(document.querySelector('svg, object, iframe, embed')).toBeNull();
+  });
+
+  it('zeigt ohne oder mit ungültiger Prüfsumme kein Logo (022 FR-007)', async () => {
+    stubServer({
+      'GET /api/auth/session': session(),
+      'GET /api/organisation': {
+        status: 200,
+        body: { ...ORGANISATION, programLogo: 'javascript:alert(1)' },
+      },
+    });
+    renderFrame(true);
+
+    expect(await screen.findByText('VERA next – BF & Co')).toBeVisible();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
 });

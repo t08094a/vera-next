@@ -3,6 +3,7 @@ package de.vera.next.mandate.internal.document;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.VersionKind;
 import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.organisation.LogoImage;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -14,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param organisationName the name of the association (006), or empty
  * @param letterhead the letterhead and texts at closing
+ * @param logo the logo of the certificate at closing, or {@code null} (022 FR-010)
  * @param mandateNumber the mandate number
  * @param versionNumber the number of the version
  * @param kind the kind of the version (020 FR-009)
@@ -30,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 public record DocumentInput(
     String organisationName,
     LetterheadValues letterhead,
+    @Nullable LogoImage logo,
     int mandateNumber,
     int versionNumber,
     VersionKind kind,
@@ -43,6 +46,35 @@ public record DocumentInput(
     @Nullable String bic,
     BigDecimal tractorLimit) {
 
+  /**
+   * The same input without logo, for a logo that cannot be drawn (022 FR-010).
+   *
+   * @return the input without logo
+   */
+  public DocumentInput withoutLogo() {
+    return new DocumentInput(
+        organisationName,
+        letterhead,
+        null,
+        mandateNumber,
+        versionNumber,
+        kind,
+        validFrom,
+        closedAt,
+        content,
+        totalSumNew,
+        totalSumPrevious,
+        trustedPerson,
+        bankName,
+        bic,
+        tractorLimit);
+  }
+
+  /**
+   * Describes the input without personal data.
+   *
+   * @return mandate and version number
+   */
   @Override
   public String toString() {
     return "DocumentInput[mandateNumber=" + mandateNumber + ", version=" + versionNumber + "]";

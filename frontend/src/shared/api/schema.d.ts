@@ -1224,6 +1224,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Programm-Logo, ohne Anmeldung (022 FR-007, FR-011)
+         * @description Nur als Bild einbinden (img). Antwort mit Content-Type des geprüften Typs,
+         *     X-Content-Type-Options nosniff, Content-Disposition inline, Cache-Control no-cache, ETag
+         *     (SHA-256) und der CSP der API (default-src 'none'; sandbox).
+         */
+        get: operations["getProgramLogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organisation/vat-rates": {
         parameters: {
             query?: never;
@@ -1497,11 +1519,103 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Probedokument mit erfundenen Daten und dem eingegebenen Briefkopf (021 FR-020)
+         * Probedokument mit erfundenen Daten und dem eingegebenen Briefkopf (021 FR-020, 022 FR-004)
          * @description Speichert nichts. Fehlercodes wie bei changeLetterhead, auch TOO_LONG_FOR_DOCUMENT; version
-         *     wird nur auf Vorhandensein geprüft.
+         *     wird nur auf Vorhandensein geprüft. Mit certificateLogo zeigt es diese Datei, geprüft wie
+         *     checkLogo (Feldfehler an certificateLogo, zählt zur Nutzungsgrenze); ohne das gespeicherte
+         *     Logo. Anfragen bis 3 MB.
          */
         post: operations["sampleLetterheadDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/logos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Beide Logos und die Höchstgröße mit Versionen (022 FR-001, FR-008) */
+        get: operations["getAdminLogos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/logos/{usage}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verwendung des Logos (022) */
+                usage: components["parameters"]["LogoUsage"];
+            };
+            cookie?: never;
+        };
+        /** Gespeichertes Logo als Bild, nur für Administratoren (022 FR-001) */
+        get: operations["getAdminLogoImage"];
+        /**
+         * Logo prüfen und speichern (erneute Anmeldung ≤ 5 min; 022 FR-001 bis FR-006)
+         * @description Prüft wie checkLogo, beim Versicherungsschein auch die Passung in den Kopf. Verlaufseintrag
+         *     PROGRAM_LOGO bzw. CERTIFICATE_LOGO (Typ, Größe, Prüfsumme) und Sicherheitsereignis
+         *     ORGANISATION_CHANGED ohne Werte. Zählt zur Nutzungsgrenze (FR-012).
+         */
+        put: operations["saveLogo"];
+        post?: never;
+        /** Logo entfernen; das Bild wird gelöscht (erneute Anmeldung ≤ 5 min; 022 FR-001) */
+        delete: operations["removeLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/logos/{usage}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verwendung des Logos (022) */
+                usage: components["parameters"]["LogoUsage"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ausgewählte Datei prüfen, nichts speichern (022 FR-001 bis FR-006)
+         * @description Erkennung am Inhalt; Feldfehler an logo: TOO_LARGE (über der Höchstgröße),
+         *     UNSUPPORTED_TYPE, FORBIDDEN_CONTENT, TEXT_NOT_ALLOWED, UNREADABLE, TOO_LONG_FOR_DOCUMENT
+         *     (nur certificate). Zählt zur Nutzungsgrenze (FR-012).
+         */
+        post: operations["checkLogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/logo-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Höchstgröße für Logos ändern (erneute Anmeldung ≤ 5 min; 022 FR-008)
+         * @description 100000 bis 2000000 in Schritten von 100000 (OUT_OF_RANGE an maxBytes). Verlaufseintrag
+         *     LOGO_MAX_BYTES und Sicherheitsereignis ORGANISATION_CHANGED.
+         */
+        put: operations["changeLogoSettings"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1847,6 +1961,8 @@ export interface components {
             name: string;
             shortName: string;
             accessContact: components["schemas"]["AccessContact"];
+            /** @description SHA-256 des Programm-Logos für die Adresse /api/organisation/logo?v=…; fehlt ohne Logo (022 FR-007) */
+            programLogo?: string;
         };
         /** @description Angaben für Administratoren mit Version und letzter Änderung (006 US3) */
         AdminOrganisation: {
@@ -1947,6 +2063,67 @@ export interface components {
             mutualityText: string;
             taxNoticeText: string;
             receiptText: string;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Eingaben für das Probedokument (021 FR-020) mit optionalem ausgewähltem Logo (022 FR-004) */
+        LetterheadSample: {
+            website?: string | null;
+            managerName?: string | null;
+            officeAddress?: string | null;
+            officePhone?: string | null;
+            chairman?: string | null;
+            board?: string | null;
+            bankAccountHolder?: string | null;
+            bankIban?: string | null;
+            bankName?: string | null;
+            mutualityText: string;
+            taxNoticeText: string;
+            receiptText: string;
+            /** Format: int64 */
+            version: number;
+            certificateLogo?: {
+                type: components["schemas"]["LogoType"];
+                /** @description Die ausgewählte Datei */
+                content: string;
+            };
+        };
+        /** @enum {string} */
+        LogoType: "PNG" | "SVG";
+        /** @description Ein Logo ohne Bild (022 data-model Logo); ohne type ist kein Logo gespeichert */
+        AdminLogo: {
+            type?: components["schemas"]["LogoType"];
+            width?: number;
+            height?: number;
+            bytes?: number;
+            sha256?: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        AdminLogos: {
+            program: components["schemas"]["AdminLogo"];
+            certificate: components["schemas"]["AdminLogo"];
+            settings: {
+                maxBytes: number;
+                /** Format: int64 */
+                version: number;
+                /** Format: date-time */
+                lastChangedAt?: string;
+                lastChangedBy?: string;
+            };
+        };
+        /** @description Ergebnis einer erfolgreichen Prüfung (022 FR-001) */
+        LogoCheck: {
+            type: components["schemas"]["LogoType"];
+            width: number;
+            height: number;
+            bytes: number;
+        };
+        LogoSettingsChange: {
+            maxBytes: number;
             /** Format: int64 */
             version: number;
         };
@@ -2296,7 +2473,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -3218,6 +3395,10 @@ export interface components {
         PositionId: components["schemas"]["RandomId"];
         /** @description Version des Mandats, auf der die Änderung beruht */
         Version: number;
+        /** @description Verwendung des Logos (022) */
+        LogoUsage: "program" | "certificate";
+        /** @description Version des Logos, auf der die Änderung beruht (0 vor dem ersten Speichern) */
+        LogoVersion: number;
     };
     requestBodies: {
         WebAuthnMessage: {
@@ -5842,6 +6023,35 @@ export interface operations {
             };
         };
     };
+    getProgramLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das Logo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/svg+xml": string;
+                };
+            };
+            /** @description Unverändert (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     getVatRates: {
         parameters: {
             query?: never;
@@ -6365,7 +6575,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LetterheadChange"];
+                "application/json": components["schemas"]["LetterheadSample"];
             };
         };
         responses: {
@@ -6382,6 +6592,258 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminLogos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logos (ohne Bild) und Höchstgröße */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLogos"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAdminLogoImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verwendung des Logos (022) */
+                usage: components["parameters"]["LogoUsage"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das Logo, Kopfzeilen wie getProgramLogo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/svg+xml": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveLogo: {
+        parameters: {
+            query: {
+                /** @description Version des Logos, auf der die Änderung beruht (0 vor dem ersten Speichern) */
+                version: components["parameters"]["LogoVersion"];
+            };
+            header?: never;
+            path: {
+                /** @description Verwendung des Logos (022) */
+                usage: components["parameters"]["LogoUsage"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/svg+xml": string;
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLogos"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION oder ORGANISATION_MISSING */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Größer als 2.000.000 Byte */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Weder image/png noch image/svg+xml */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    removeLogo: {
+        parameters: {
+            query: {
+                /** @description Version des Logos, auf der die Änderung beruht (0 vor dem ersten Speichern) */
+                version: components["parameters"]["LogoVersion"];
+            };
+            header?: never;
+            path: {
+                /** @description Verwendung des Logos (022) */
+                usage: components["parameters"]["LogoUsage"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLogos"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Verwendung des Logos (022) */
+                usage: components["parameters"]["LogoUsage"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/svg+xml": string;
+            };
+        };
+        responses: {
+            /** @description Gültig */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogoCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Größer als 2.000.000 Byte */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Weder image/png noch image/svg+xml */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    changeLogoSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogoSettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLogos"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
         };
     };
     getAdminSingleItemRules: {
