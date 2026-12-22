@@ -46,6 +46,32 @@ export function isSingleItem(
   );
 }
 
+/** What {@link versionStart} needs of a mandate. */
+export interface VersionedMandate {
+  /** The content with „gültig ab“ of the mandate. */
+  readonly content: { readonly validFrom: string };
+  /** The open version, if any. */
+  readonly openVersion?: { readonly number: number };
+}
+
+/**
+ * The day a new single item starts to be insured, for the default of its first depreciation (020
+ * research R11): in version 1 „gültig ab“ of the mandate; in a later open version its valid-from
+ * date is not yet fixed and lies today at the earliest, so today.
+ *
+ * @param mandate the mandate with its open version
+ * @param today today
+ * @returns the ISO date
+ */
+export function versionStart(mandate: VersionedMandate, today: Date = new Date()): string {
+  if (mandate.openVersion === undefined || mandate.openVersion.number <= 1) {
+    return mandate.content.validFrom;
+  }
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${String(today.getFullYear())}-${month}-${day}`;
+}
+
 /**
  * The default of the first depreciation: the 1st of January after „gültig ab“ of the mandate;
  * in the year of the start nothing is written off (019 FR-007).

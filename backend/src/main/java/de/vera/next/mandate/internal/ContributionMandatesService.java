@@ -7,6 +7,7 @@ import de.vera.next.mandate.RunningMandate;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.bson.Document;
@@ -31,6 +32,7 @@ class ContributionMandatesService implements ContributionMandates {
 
   private final MongoTemplate mongo;
   private final ContentProtection protection;
+  private final MandateVersions versions;
   private final Clock clock;
 
   /**
@@ -38,11 +40,14 @@ class ContributionMandatesService implements ContributionMandates {
    *
    * @param mongo database access
    * @param protection decryption of the content
+   * @param versions the effective state of the versions (020 FR-018)
    * @param clock time source
    */
-  ContributionMandatesService(MongoTemplate mongo, ContentProtection protection, Clock clock) {
+  ContributionMandatesService(
+      MongoTemplate mongo, ContentProtection protection, MandateVersions versions, Clock clock) {
     this.mongo = mongo;
     this.protection = protection;
+    this.versions = versions;
     this.clock = clock;
   }
 
@@ -70,7 +75,14 @@ class ContributionMandatesService implements ContributionMandates {
         if (termination != null && termination.endsOn().isBefore(day)) {
           return;
         }
-        StoredContent stored = protection.decrypt(mandate);
+        // Only the insurance certificate that applies on the day counts, never an open version
+        // (020 FR-018); without one the mandate is no existing contract on that day.
+        Optional<StoredContent> effective =
+            versions.effective(mandate, protection.decrypt(mandate), day);
+        if (effective.isEmpty()) {
+          return;
+        }
+        StoredContent stored = effective.get();
         MandateContent content = stored.content();
         if (content.validFrom().isAfter(day)) {
           return;

@@ -1,7 +1,5 @@
 package de.vera.next.mandate.internal.web;
 
-import de.vera.next.banking.BankDirectory;
-import de.vera.next.mandate.internal.MandateDepreciation;
 import de.vera.next.mandate.internal.MandateService;
 import de.vera.next.mandate.internal.MandateService.Creation;
 import de.vera.next.mandate.internal.MandateService.Listing;
@@ -12,10 +10,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
-import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,24 +40,17 @@ class MandateController {
   private static final int MAX_SIZE = 100;
 
   private final MandateService service;
-  private final BankDirectory banks;
-  private final MandateDepreciation depreciation;
+  private final MandateResponses responses;
 
   /**
    * Creates the controller.
    *
    * @param service the mandate service
-   * @param banks the bank sort code directory in use, for the bank of the IBAN (007 FR-008); only
-   *     the web application has one, processes without web server name no bank
-   * @param depreciation the depreciation plans of single items, for the answer (019)
+   * @param responses the answers with mandate
    */
-  MandateController(
-      MandateService service,
-      ObjectProvider<BankDirectory> banks,
-      MandateDepreciation depreciation) {
+  MandateController(MandateService service, MandateResponses responses) {
     this.service = service;
-    this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
-    this.depreciation = depreciation;
+    this.responses = responses;
   }
 
   /**
@@ -73,7 +62,7 @@ class MandateController {
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   ResponseEntity<MandateResponse> create(@Valid @RequestBody CreateMandateRequest body) {
     Creation creation = service.create(body.creationRequestId(), body.content());
-    MandateResponse response = MandateResponse.of(creation.mandate(), banks, depreciation);
+    MandateResponse response = responses.of(creation.mandate());
     if (!creation.created()) {
       return ResponseEntity.ok(response);
     }
@@ -109,7 +98,7 @@ class MandateController {
    */
   @GetMapping("/{mandateId}")
   MandateResponse get(@PathVariable String mandateId) {
-    return MandateResponse.of(service.get(mandateId), banks, depreciation);
+    return responses.of(service.get(mandateId));
   }
 
   /**
@@ -122,10 +111,8 @@ class MandateController {
   @PutMapping(path = "/{mandateId}", consumes = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse update(
       @PathVariable String mandateId, @Valid @RequestBody UpdateMandateRequest body) {
-    return MandateResponse.of(
-        service.update(mandateId, body.version(), body.content(), body.positionsVatRate()),
-        banks,
-        depreciation);
+    return responses.of(
+        service.update(mandateId, body.version(), body.content(), body.positionsVatRate()));
   }
 
   /**
@@ -157,10 +144,9 @@ class MandateController {
   @PostMapping(path = "/{mandateId}/termination", consumes = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse terminate(
       @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Terminate body) {
-    return MandateResponse.of(
-        service.terminate(mandateId, body.version(), body.kind(), body.receivedOn(), body.endsOn()),
-        banks,
-        depreciation);
+    return responses.of(
+        service.terminate(
+            mandateId, body.version(), body.kind(), body.receivedOn(), body.endsOn()));
   }
 
   /**
@@ -175,8 +161,7 @@ class MandateController {
       consumes = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse revokeTermination(
       @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Revoke body) {
-    return MandateResponse.of(
-        service.revokeTermination(mandateId, body.version()), banks, depreciation);
+    return responses.of(service.revokeTermination(mandateId, body.version()));
   }
 
   /**

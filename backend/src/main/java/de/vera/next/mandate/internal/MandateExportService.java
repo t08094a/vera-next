@@ -9,6 +9,7 @@ import de.vera.next.mandate.ExportKind;
 import de.vera.next.mandate.ExportScope;
 import de.vera.next.mandate.ExportedChange;
 import de.vera.next.mandate.ExportedMandate;
+import de.vera.next.mandate.ExportedVersion;
 import de.vera.next.mandate.MandateExport;
 import de.vera.next.shared.UserId;
 import java.time.Clock;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.bson.Document;
@@ -48,6 +50,8 @@ class MandateExportService implements MandateExport {
   private final MongoTemplate mongo;
   private final ContentProtection protection;
   private final ChangeLogExport changeLog;
+  private final MandateVersions versions;
+  private final MandateVersionStore versionStore;
   private final Clock clock;
 
   /**
@@ -56,13 +60,22 @@ class MandateExportService implements MandateExport {
    * @param mongo database access
    * @param protection decryption of the content
    * @param changeLog the change log with values
+   * @param versions the effective state of the versions (020 FR-018)
+   * @param versionStore the closed versions (020 FR-015)
    * @param clock time source
    */
   MandateExportService(
-      MongoTemplate mongo, ContentProtection protection, ChangeLogExport changeLog, Clock clock) {
+      MongoTemplate mongo,
+      ContentProtection protection,
+      ChangeLogExport changeLog,
+      MandateVersions versions,
+      MandateVersionStore versionStore,
+      Clock clock) {
     this.mongo = mongo;
     this.protection = protection;
     this.changeLog = changeLog;
+    this.versions = versions;
+    this.versionStore = versionStore;
     this.clock = clock;
   }
 
@@ -87,13 +100,38 @@ class MandateExportService implements MandateExport {
     Query query = Query.query(criteria).with(Sort.by("mandateNumber")).cursorBatchSize(BATCH);
     Instant now = clock.instant();
     Instant until = until(scope, now);
+    LocalDate today = LocalDate.ofInstant(now, BERLIN);
     try (Stream<Document> documents =
         mongo.stream(query, Document.class, MandateRepository.COLLECTION)) {
       documents.forEach(document -> {
         MandateDocument mandate = MandateDocument.fromBson(document);
-        StoredContent stored = protection.decrypt(mandate);
+        StoredContent current = protection.decrypt(mandate);
+        // The insurance certificate that applies on the day of the export (020 FR-018); without
+        // one the mandate is no existing contract and is left out of the export for the tax
+        // office, while the full export keeps it as draft (FR-015).
+        Optional<StoredContent> effective = versions.effective(mandate, current, today);
+        if (effective.isEmpty() && kind != ExportKind.FULL) {
+          return;
+        }
+        // A draft is only a mandate whose version 1 was never closed; a closed version that
+        // applies later is exported with its certificate.
+        Optional<StoredContent> closed =
+            effective.isPresent() ? effective : versions.latestState(mandate, current);
+        StoredContent stored = closed.orElse(current);
         if (inScope(scope, stored.content(), mandate.termination())) {
-          sink.accept(exported(mandate, stored, kind, now, history(mandate, kind, until)));
+          ExportedMandate base =
+              exported(mandate, stored, kind, now, history(mandate, kind, until));
+          sink.accept(
+              new ExportedMandate(
+                  base.mandateNumber(),
+                  base.status(),
+                  base.restricted(),
+                  base.reduced(),
+                  base.values(),
+                  base.owner(),
+                  base.history(),
+                  closed.isEmpty(),
+                  exportedVersions(mandate, kind, until)));
         }
       });
     }
@@ -212,6 +250,94 @@ class MandateExportService implements MandateExport {
       }
     }
     return history;
+  }
+
+  /**
+   * The closed versions of a mandate with their summaries, only fields of the kind (020 FR-015).
+   *
+   * @param mandate the stored mandate
+   * @param kind the kind of export
+   * @param until the last time to include, as for the history (research R7, R8)
+   * @return the versions closed until then, oldest first
+   */
+  private List<ExportedVersion> exportedVersions(
+      MandateDocument mandate, ExportKind kind, Instant until) {
+    List<ExportedVersion> exported = new java.util.ArrayList<>();
+    for (MandateVersion version : versionStore.all(mandate.id())) {
+      if (version.closedAt().isAfter(until)) {
+        continue;
+      }
+      VersionSummary summary = protection.decryptSummary(version, mandate.dataKey());
+      List<ExportedVersion.Entry> entries = new java.util.ArrayList<>();
+      for (VersionSummary.ItemChange position : summary.positions()) {
+        String prefix = "positions." + position.id() + ".";
+        boolean titleKept = kind == ExportKind.FULL || mandatory(prefix + "title");
+        String title = titleKept ? position.title() : null;
+        for (VersionSummary.FieldChange field : position.fields()) {
+          String path = prefix + ("group".equals(field.field()) ? "groupId" : field.field());
+          if (kind == ExportKind.FULL || mandatory(path)) {
+            entries.add(
+                new ExportedVersion.Entry(
+                    "POSITION",
+                    position.id(),
+                    position.change().name(),
+                    title,
+                    field.field(),
+                    field.before(),
+                    field.after()));
+          }
+        }
+      }
+      for (VersionSummary.NamedChange group : summary.groups()) {
+        entries.add(named("GROUP", group));
+      }
+      for (VersionSummary.NamedChange building : summary.buildings()) {
+        entries.add(named("BUILDING", building));
+      }
+      for (VersionSummary.FieldChange value : summary.values()) {
+        if (kind == ExportKind.FULL || mandatory(value.field())) {
+          entries.add(
+              new ExportedVersion.Entry(
+                  "VALUE",
+                  null,
+                  VersionSummary.Change.CHANGED.name(),
+                  null,
+                  value.field(),
+                  value.before(),
+                  value.after()));
+        }
+      }
+      exported.add(
+          new ExportedVersion(
+              version.number(),
+              version.validFrom(),
+              version.closedAt(),
+              // Totals and kind from the encrypted summary, bound to mandate and number (FR-021).
+              VersionKind.of(version.number(), summary.totals().before(), summary.totals().after())
+                  .name(),
+              MandateContent.plain(summary.totals().after()),
+              MandateContent.plain(summary.totals().before()),
+              entries));
+    }
+    return exported;
+  }
+
+  /**
+   * An entry of a group, room or building; names have retention duty (004).
+   *
+   * @param element {@code GROUP} or {@code BUILDING}
+   * @param change the change
+   * @return the entry
+   */
+  private static ExportedVersion.Entry named(String element, VersionSummary.NamedChange change) {
+    return new ExportedVersion.Entry(
+        element,
+        change.id(),
+        change.change().name(),
+        change.name(),
+        "name",
+        change.before(),
+        change.after());
   }
 
   /**

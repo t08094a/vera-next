@@ -20,6 +20,12 @@ class ContentProtection {
   /** Data type in the protection context. */
   static final String DATA_TYPE = "mandates";
 
+  /** Kind of protected data of the snapshot of a closed version (020 FR-021). */
+  static final String VERSION_CONTENT = "mandate_versions.content";
+
+  /** Kind of protected data of the summary of a closed version (020 FR-021). */
+  static final String VERSION_SUMMARY = "mandate_versions.summary";
+
   /** JSON of the stored content; independent of the web settings. */
   private static final ObjectMapper JSON =
       JsonMapper.builder().enable(StreamWriteFeature.WRITE_BIGDECIMAL_AS_PLAIN).build();
@@ -115,5 +121,118 @@ class ContentProtection {
    */
   byte[] encryptRaw(byte[] plaintext, WrappedDataKey key, String mandateId) {
     return protector.encrypt(plaintext, key, new ProtectionContext(DATA_TYPE, mandateId));
+  }
+
+  /**
+   * Encrypts the snapshot of a closed version, bound to mandate and number (020 FR-021).
+   *
+   * @param content the snapshot
+   * @param key the data key of the mandate
+   * @param mandateId the mandate ID
+   * @param number the version number
+   * @return the ciphertext
+   */
+  byte[] encryptVersion(StoredContent content, WrappedDataKey key, String mandateId, int number) {
+    return protector.encrypt(
+        JSON.writeValueAsBytes(content), key, versionContext(VERSION_CONTENT, mandateId, number));
+  }
+
+  /**
+   * Decrypts the snapshot of a closed version; a snapshot of another mandate or number is rejected
+   * by the cipher (020 FR-021).
+   *
+   * @param version the stored version
+   * @param key the data key of the mandate
+   * @return the snapshot with the sums 1 to 4 computed from its positions
+   */
+  StoredContent decryptVersion(MandateVersion version, WrappedDataKey key) {
+    byte[] plaintext =
+        protector.decrypt(
+            version.content(),
+            key,
+            versionContext(VERSION_CONTENT, version.mandateId(), version.number()));
+    return JSON.readValue(plaintext, StoredContent.class).withSumsFromPositions();
+  }
+
+  /**
+   * Decrypts the snapshot of a closed version exactly as stored, for the reduction of the retention
+   * run (004): computing the sums on read stores nothing.
+   *
+   * @param version the stored version
+   * @param key the data key of the mandate
+   * @return the snapshot as stored
+   */
+  StoredContent decryptVersionStored(MandateVersion version, WrappedDataKey key) {
+    byte[] plaintext =
+        protector.decrypt(
+            version.content(),
+            key,
+            versionContext(VERSION_CONTENT, version.mandateId(), version.number()));
+    return JSON.readValue(plaintext, StoredContent.class);
+  }
+
+  /**
+   * Encrypts the summary of a closed version, bound to mandate and number (020 FR-021).
+   *
+   * @param summary the summary
+   * @param key the data key of the mandate
+   * @param mandateId the mandate ID
+   * @param number the version number
+   * @return the ciphertext
+   */
+  byte[] encryptSummary(VersionSummary summary, WrappedDataKey key, String mandateId, int number) {
+    return protector.encrypt(
+        JSON.writeValueAsBytes(summary), key, versionContext(VERSION_SUMMARY, mandateId, number));
+  }
+
+  /**
+   * Decrypts the summary of a closed version (020 FR-021).
+   *
+   * @param version the stored version
+   * @param key the data key of the mandate
+   * @return the summary
+   */
+  VersionSummary decryptSummary(MandateVersion version, WrappedDataKey key) {
+    byte[] plaintext =
+        protector.decrypt(
+            version.summary(),
+            key,
+            versionContext(VERSION_SUMMARY, version.mandateId(), version.number()));
+    return JSON.readValue(plaintext, VersionSummary.class);
+  }
+
+  /**
+   * Re-encrypts a ciphertext of a version with a new data key, for the key maintenance.
+   *
+   * @param ciphertext the ciphertext
+   * @param dataType {@link #VERSION_CONTENT} or {@link #VERSION_SUMMARY}
+   * @param mandateId the mandate ID
+   * @param number the version number
+   * @param oldKey the old data key
+   * @param newKey the new data key
+   * @return the new ciphertext
+   */
+  @SuppressWarnings("TooManyParameters") // the parts of one re-encryption
+  byte[] reencryptVersion(
+      byte[] ciphertext,
+      String dataType,
+      String mandateId,
+      int number,
+      WrappedDataKey oldKey,
+      WrappedDataKey newKey) {
+    ProtectionContext context = versionContext(dataType, mandateId, number);
+    return protector.encrypt(protector.decrypt(ciphertext, oldKey, context), newKey, context);
+  }
+
+  /**
+   * The associated data of a version: kind, mandate and number.
+   *
+   * @param dataType the kind of protected data
+   * @param mandateId the mandate ID
+   * @param number the version number
+   * @return the context
+   */
+  private static ProtectionContext versionContext(String dataType, String mandateId, int number) {
+    return new ProtectionContext(dataType, mandateId + "/" + number);
   }
 }

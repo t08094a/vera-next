@@ -52,6 +52,7 @@ class MandateRetentionService implements MandateRetention {
   private final ChangeLogRetention changeLog;
   private final ContentProtection protection;
   private final MandatePhotoStore photos;
+  private final MandateVersionStore versions;
 
   /**
    * Creates the service.
@@ -60,16 +61,19 @@ class MandateRetentionService implements MandateRetention {
    * @param changeLog retention of change log entries
    * @param protection encryption of the content
    * @param photos the photos of the positions (spec 010 FR-031)
+   * @param versions the closed versions, reduced and erased with the mandate (spec 020 FR-014)
    */
   MandateRetentionService(
       MongoTemplate mongo,
       ChangeLogRetention changeLog,
       ContentProtection protection,
-      MandatePhotoStore photos) {
+      MandatePhotoStore photos,
+      MandateVersionStore versions) {
     this.mongo = mongo;
     this.changeLog = changeLog;
     this.protection = protection;
     this.photos = photos;
+    this.versions = versions;
   }
 
   @Override
@@ -142,7 +146,62 @@ class MandateRetentionService implements MandateRetention {
     }
     changeLog.stripValues(mandateId, RetentionFields::isNotMandatory, mandate.dataKey());
     photos.removeAllOf(mandateId);
+    reduceVersions(mandate, now);
     return true;
+  }
+
+  /**
+   * Deletes the values without retention duty from the snapshots and summaries of all closed
+   * versions (020 FR-014): the snapshot is reduced like the content, entries of the summary for
+   * such fields are removed.
+   *
+   * @param mandate the mandate
+   * @param now the time of the reduction
+   */
+  private void reduceVersions(MandateDocument mandate, Instant now) {
+    for (MandateVersion version : versions.all(mandate.id())) {
+      if (version.reducedAt() != null) {
+        continue;
+      }
+      StoredContent stored = protection.decryptVersionStored(version, mandate.dataKey());
+      StoredContent reduced =
+          new StoredContent(withoutNotMandatory(stored.content()), stored.totals());
+      VersionSummary summary = protection.decryptSummary(version, mandate.dataKey());
+      versions.storeReduced(
+          version,
+          protection.encryptVersion(reduced, mandate.dataKey(), mandate.id(), version.number()),
+          protection.encryptSummary(
+              withoutNotMandatory(summary), mandate.dataKey(), mandate.id(), version.number()),
+          now);
+    }
+  }
+
+  /**
+   * A summary without entries of fields without retention duty (020 FR-014).
+   *
+   * @param summary the summary
+   * @return the reduced summary
+   */
+  static VersionSummary withoutNotMandatory(VersionSummary summary) {
+    List<VersionSummary.ItemChange> positions =
+        summary.positions().stream()
+            .map(change ->
+                new VersionSummary.ItemChange(
+                    change.id(),
+                    change.change(),
+                    change.title(),
+                    change.fields().stream()
+                        .filter(field ->
+                            !RetentionFields.isNotMandatory(
+                                "positions." + change.id() + "." + field.field()))
+                        .toList()))
+            .toList();
+    List<VersionSummary.FieldChange> values =
+        summary.values().stream()
+            .filter(value -> !RetentionFields.isNotMandatory(value.field()))
+            .toList();
+    return new VersionSummary(
+        positions, summary.groups(), summary.buildings(), values, summary.totals());
   }
 
   @Override
@@ -284,7 +343,8 @@ class MandateRetentionService implements MandateRetention {
         mandate.createdAt(),
         mandate.updatedAt(),
         ciphertext,
-        mandate.retention());
+        mandate.retention(),
+        mandate.openVersion());
   }
 
   /**
@@ -306,6 +366,7 @@ class MandateRetentionService implements MandateRetention {
     }
     changeLog.removeAll(mandateId);
     photos.removeAllOf(mandateId);
+    versions.removeAllOf(mandateId);
     return true;
   }
 

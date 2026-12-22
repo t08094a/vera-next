@@ -24,6 +24,7 @@ class FrontendRoutes {
     "/mandate/neu",
     "/mandate/{id}",
     "/mandate/{id}/bearbeiten",
+    "/mandate/{id}/version/{number}",
     "/konto",
     "/konto-anlegen",
     "/konto-anlegen/passwort",

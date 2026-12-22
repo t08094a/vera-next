@@ -186,15 +186,19 @@ class ContributionIT extends MandateIntegrationTest {
         withRemovedPosition,
         addGeneralPosition(owner, withRemovedPosition, 0, "livestock", "100000"),
         1);
-    createMandate(owner, withoutDirectDebit());
-    String restricted = createMandate(owner);
+    // Only closed versions count for the contribution (020 FR-018).
+    closeVersion(owner, withRemovedPosition);
+    createClosedMandate(owner, withoutDirectDebit());
+    String restricted = createClosedMandate(owner);
     storeDirectly(
         restricted,
         new Document("retention", new Document("restrictedAt", Date.from(clock.instant()))));
-    createMandate(owner, startingIn2027());
-    String endingThisYear = createMandate(owner);
+    createClosedMandate(owner, startingIn2027());
+    String endingThisYear = createClosedMandate(owner);
+    // A mandate whose version 1 is still open is no existing contract (020 FR-018).
+    createMandate(owner);
     storeDirectly(endingThisYear, new Document("termination", termination("2026-12-31")));
-    String ended = createMandate(owner);
+    String ended = createClosedMandate(owner);
     storeDirectly(ended, new Document("termination", termination("2026-06-30")));
 
     MvcResult previewed = debit.browser().sendJson(post(OVERVIEW + "/preview"), choice(false));

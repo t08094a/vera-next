@@ -74,6 +74,9 @@ public class OrganisationService {
   /** History field of the range of the clearance work in sum 1 (014 research R5). */
   static final String HARVEST_CLEARANCE_RANGE = "HARVEST_CLEARANCE_RANGE";
 
+  /** Field of the history: months for the valid-from date of a version (020 FR-019). */
+  static final String VERSION_VALID_FROM_MONTHS = "VERSION_VALID_FROM_MONTHS";
+
   /** History field of the rules for single items (019 FR-014). */
   static final String SINGLE_ITEM_RULES = "SINGLE_ITEM_RULES";
 
@@ -392,6 +395,8 @@ public class OrganisationService {
     String percent = limits.clearanceMaxPercent();
     String low = limits.harvestClearanceMinPercent();
     String high = limits.harvestClearanceMaxPercent();
+    Integer entered = limits.versionValidFromMonths();
+    int months = entered == null ? current.versionValidFromMonths() : entered;
     List<Document> changes = new ArrayList<>();
     addChange(changes, CLEARANCE_LIMIT, current.clearanceMaxPercent(), percent);
     addChange(
@@ -399,6 +404,11 @@ public class OrganisationService {
         HARVEST_CLEARANCE_RANGE,
         range(current.harvestClearanceMinPercent(), current.harvestClearanceMaxPercent()),
         range(low, high));
+    addChange(
+        changes,
+        VERSION_VALID_FROM_MONTHS,
+        Integer.toString(current.versionValidFromMonths()),
+        Integer.toString(months));
     if (changes.isEmpty()) {
       return current;
     }
@@ -413,6 +423,7 @@ public class OrganisationService {
                   .append("clearanceMaxPercent", percent)
                   .append("harvestClearanceMinPercent", low)
                   .append("harvestClearanceMaxPercent", high)
+                  .append("versionValidFromMonths", months)
                   .append("lastChangedAt", Date.from(now))
                   .append("lastChangedBy", admin.id().value())
                   .append("lastChangedByName", admin.name()),
@@ -431,6 +442,7 @@ public class OrganisationService {
                           .set("clearanceMaxPercent", percent)
                           .set("harvestClearanceMinPercent", low)
                           .set("harvestClearanceMaxPercent", high)
+                          .set("versionValidFromMonths", months)
                           .set("lastChangedAt", Date.from(now))
                           .set("lastChangedBy", admin.id().value())
                           .set("lastChangedByName", admin.name()),

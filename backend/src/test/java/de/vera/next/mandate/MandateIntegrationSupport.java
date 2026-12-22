@@ -228,6 +228,85 @@ public abstract class MandateIntegrationSupport {
   }
 
   /**
+   * Reads the current version of a mandate over HTTP.
+   *
+   * @param person the logged in owner
+   * @param id the mandate
+   * @return the version
+   * @throws Exception if the request fails
+   */
+  protected long versionOf(TrustedPerson person, String id) throws Exception {
+    MvcResult result = get(person, "/api/mandates/" + id);
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    return ((Number) JsonPath.read(body(result), "$.version")).longValue();
+  }
+
+  /**
+   * Closes the open version of the insurance certificate (020); version 1 takes the valid-from date
+   * of the mandate, later versions today.
+   *
+   * @param person the logged in owner
+   * @param id the mandate
+   * @return the result
+   * @throws Exception if the request fails or is not accepted
+   */
+  protected MvcResult closeVersion(TrustedPerson person, String id) throws Exception {
+    String today =
+        java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("Europe/Berlin"))).toString();
+    MvcResult result =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/versions/open/close",
+            "{\"version\":" + versionOf(person, id) + ",\"validFrom\":\"" + today + "\"}");
+    assertThat(result.getResponse().getStatus()).as(body(result)).isEqualTo(200);
+    return result;
+  }
+
+  /**
+   * Creates a mandate with the valid input and closes its version 1, so it counts for contribution
+   * and export (020 FR-018).
+   *
+   * @param person the logged in person
+   * @return the public ID
+   * @throws Exception if a request fails
+   */
+  protected String createClosedMandate(TrustedPerson person) throws Exception {
+    return createClosedMandate(person, MandateTestData.valid());
+  }
+
+  /**
+   * Creates a mandate and closes its version 1 (020 FR-018).
+   *
+   * @param person the logged in person
+   * @param input the content
+   * @return the public ID
+   * @throws Exception if a request fails
+   */
+  protected String createClosedMandate(TrustedPerson person, MandateInput input) throws Exception {
+    String id = createMandate(person, input);
+    closeVersion(person, id);
+    return id;
+  }
+
+  /**
+   * Opens a new version of the insurance certificate (020).
+   *
+   * @param person the logged in owner
+   * @param id the mandate
+   * @return the result
+   * @throws Exception if the request fails or is not accepted
+   */
+  protected MvcResult openVersion(TrustedPerson person, String id) throws Exception {
+    MvcResult result =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/versions",
+            "{\"version\":" + versionOf(person, id) + "}");
+    assertThat(result.getResponse().getStatus()).as(body(result)).isEqualTo(200);
+    return result;
+  }
+
+  /**
    * Changes a stored mandate directly in the database, for states later stories create.
    *
    * @param id the public ID

@@ -144,7 +144,13 @@ public final class RetentionFields {
           "content",
           "deletedAt",
           "retention",
-          "erased");
+          "erased",
+          // Feature 020: the version in progress, and the version steps in the change log
+          // (number, valid-from date, reset element); no personal data.
+          "openVersion",
+          "versionNumber",
+          "versionValidFrom",
+          "versionResetItem");
 
   private static final Map<String, Kind> BY_FIELD =
       Stream.of(

@@ -284,6 +284,48 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0}",
               TRUSTED),
           new Operation(
+              "listVersions",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/versions",
+              null,
+              TRUSTED),
+          new Operation(
+              "openVersion",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/versions",
+              "{\"version\":0}",
+              TRUSTED),
+          new Operation(
+              "closeVersion",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/versions/open/close",
+              "{\"version\":0,\"validFrom\":\"2026-12-01\"}",
+              TRUSTED),
+          new Operation(
+              "discardVersion",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/versions/open/discard",
+              "{\"version\":0}",
+              TRUSTED),
+          new Operation(
+              "resetVersionItem",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/versions/open/reset",
+              "{\"version\":0,\"kind\":\"POSITION\",\"itemId\":\"" + MANDATE + "\"}",
+              TRUSTED),
+          new Operation(
+              "getVersion",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/versions/1",
+              null,
+              TRUSTED),
+          new Operation(
+              "getVersionHistory",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/history",
+              null,
+              TRUSTED),
+          new Operation(
               "deleteErroneousMandate",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/deletion",

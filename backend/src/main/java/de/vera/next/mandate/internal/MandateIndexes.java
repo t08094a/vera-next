@@ -57,6 +57,18 @@ class MandateIndexes implements SmartLifecycle {
     mongo
         .indexOps(MandatePhotoStore.COLLECTION)
         .createIndex(new Index().on("mandateId", Sort.Direction.ASC));
+    // Feature 020 (data-model.md: MandateVersion.number): one version per number and mandate; the
+    // collection exists before the first transaction writes to it.
+    if (!mongo.collectionExists(MandateVersionStore.COLLECTION)) {
+      mongo.createCollection(MandateVersionStore.COLLECTION);
+    }
+    mongo
+        .indexOps(MandateVersionStore.COLLECTION)
+        .createIndex(
+            new Index()
+                .on("mandateId", Sort.Direction.ASC)
+                .on("number", Sort.Direction.ASC)
+                .unique());
     if (!mongo.collectionExists(MandateNumberAllocator.COLLECTION)) {
       mongo.createCollection(MandateNumberAllocator.COLLECTION);
     }

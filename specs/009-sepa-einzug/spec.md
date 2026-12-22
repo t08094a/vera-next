@@ -284,7 +284,7 @@ und verlangt eine ausdrückliche Bestätigung, dass keine doppelte Abbuchung ent
   Tag) und eine Einzugsermächtigung mit gültiger Bankverbindung hat. Mandatsreferenz ist die
   Mandatsnummer, Datum der Unterschrift ist „gültig ab“, Zahler ist der Kontoinhaber mit IBAN;
   ein BIC wird nur angegeben, wenn die Formatversion ihn verlangt und er sich aus dem
-  Bankleitzahlenverzeichnis (007) ergibt. Sequenztyp ist für alle Lastschriften RCUR.
+  Bankleitzahlenverzeichnis (007) ergibt. Sequenztyp ist für alle Lastschriften RCUR. Seit 020 zählt der Versicherungsschein der Version, die am Erzeugungstag gilt; ein Mandat ohne solche Version fehlt (020 FR-018).
 - **FR-015**: Der Beitrag MUSS je Mandat berechnet werden als: Gesamtsumme neu am Erzeugungstag,
   aufgerundet auf volle 1.000 €, multipliziert mit dem Prämiensatz des Wirtschaftsjahres in
   Promille, kaufmännisch gerundet auf Cent, ohne Gleitkommarechnung. Es gibt keine Teilbeträge

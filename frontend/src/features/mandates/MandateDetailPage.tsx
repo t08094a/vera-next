@@ -36,6 +36,8 @@ import { RESTORE_PROBLEMS } from './restoreProblem';
 import { DepreciationPlans } from './DepreciationPlan';
 import { PositionsSection } from './PositionsSection';
 import { getSingleItemRules, type SingleItemRules } from './singleItemRulesApi';
+import { VersionBar } from './VersionBar';
+import { VersionHistory } from './VersionHistory';
 
 /** Open dialog of the page. */
 type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
@@ -357,6 +359,11 @@ export function MandateDetailPage(): React.JSX.Element {
           Ablauf der Aufbewahrungsfrist gelöscht.
         </p>
       )}
+      <VersionBar
+        mandate={mandate}
+        {...(limits === undefined ? {} : { maxMonths: limits.versionValidFromMonths })}
+        onChanged={changed}
+      />
       <Group title="Versicherungsnehmer">
         <Entry label="Name">{content.policyholder.name}</Entry>
         {!reduced && (
@@ -464,12 +471,14 @@ export function MandateDetailPage(): React.JSX.Element {
       </Group>
       <PositionsSection
         mandate={mandate}
-        editable={!archived}
+        // Positions, groups, rooms and buildings change only in an open version (020 FR-003).
+        editable={!archived && mandate.openVersion !== undefined}
         reduced={reduced}
         onChanged={changed}
         singleItemRules={singleItemRules}
       />
       <DepreciationPlans mandate={mandate} />
+      <VersionHistory mandate={mandate} />
       <Link to="/mandate">Zur Mandatsliste</Link>
     </section>
   );

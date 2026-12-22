@@ -122,13 +122,29 @@ Anzeige blendet ein einzelnes Gebäude aus, der Export enthält es immer.
 |------|-----|---------|-----------|
 | `bezeichnung` | Text | ja | eindeutig im Mandat; so in `gruppen[].gebaeude` und `positionen[].gebaeude` |
 
+### Version (seit 020, im Feld `versionen` eines Mandats)
+
+`versionen` enthält die abgeschlossenen Versionen des Versicherungsscheins, älteste zuerst; es
+fehlt ohne abgeschlossene Version. Die Angaben des Mandats sind die der am Tag des Exports
+geltenden Version mit den aktuellen Stammdaten. Beim Export für die Finanzbehörde fehlen Mandate
+ohne geltende Version; der Vollexport enthält sie mit `entwurf: true`.
+
+| Feld | Typ | Pflicht | Bedeutung |
+|------|-----|---------|-----------|
+| `nummer` | Ganzzahl | ja | ab 1, lückenlos je Mandat |
+| `gueltigAb` | Datum | ja | ab wann die Version gilt |
+| `abgeschlossenAm` | Zeitpunkt | ja | Abschluss |
+| `art` | Text | ja | `NEUAUFNAHME`, `ERHOEHUNG`, `REDUZIERUNG`, `DATENAENDERUNG` |
+| `gesamtsummeNeu`, `gesamtsummeAlt` | Betrag | ja | Gesamtsumme dieser und der vorigen Version |
+| `zusammenfassung` | Liste | ja | je Eintrag `element` (`POSITION`, `GRUPPE`, `GEBAEUDE`, `ANGABE`), `id`?, `aenderung` (`HINZUGEKOMMEN`, `GEAENDERT`, `UMBENANNT`, `ENTFERNT`), `bezeichnung`?, `feld`?, `alterWert`?, `neuerWert`?; bei `FINANZBEHOERDE` nur Felder mit Aufbewahrungspflicht |
+
 ### Verlaufseintrag
 
 | Feld | Typ | Bedeutung |
 |------|-----|-----------|
 | `mandatsnummer` | Ganzzahl | |
 | `zeitpunkt` | Zeitpunkt | ISO 8601, UTC |
-| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, … wie im Änderungsprotokoll |
+| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, … wie im Änderungsprotokoll |
 | `feld` | Text | Feldname wie in `mandate` (Punktschreibweise) |
 | `alterWert`, `neuerWert` | Text? | Werte als Text; Beträge mit zwei Nachkommastellen |
 

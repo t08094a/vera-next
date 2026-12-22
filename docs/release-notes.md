@@ -3,6 +3,34 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 020 – Versionierung des Versicherungsscheins
+
+**Grundlage**: specs/020-versionierung-versicherungsschein, ADR 0020, Issues #54, #55, #56
+
+### Vor dem Einspielen
+
+- Datenbankrollen neu einspielen (`deploy/mongodb/app-role.js`, `retention-role.js`,
+  `maintenance-role.js`): neue Sammlung `mandate_versions`, die Anwendung darf sie nicht ändern.
+- Bestandsmandate ohne Version erhalten beim ersten Start eine abgeschlossene Version 1 (gültig ab
+  wie das Mandat). OpenAPI 1.22.0; der Export behält Version 1 und erhält nur neue Felder
+  (`versionen`, im Vollexport `entwurf`). E2E: Testkonten bis `e2e.93`.
+
+### Sichtbare Änderungen
+
+- Die Mandatsseite zeigt oben den Versicherungsschein: die offene Version als Entwurf mit den
+  bisherigen Änderungen und „Zurücksetzen“ je Element, sonst die letzte abgeschlossene Version
+  mit „Versicherungsschein aktualisieren“.
+- Positionen, Gruppen, Räume, Gebäude, Name, öffentliche Bemerkung, Einzelwerte 5 bis 7,
+  „Optierend“ und „gewerblich“ sind nur in einer offenen Version änderbar. Anschrift, Kontakt,
+  Bankverbindung und die übrigen Stammdaten bleiben jederzeit änderbar.
+- „Version abschließen“ zeigt die Zusammenfassung als Vorschau; ab Version 2 mit „gültig ab“
+  (heute bis höchstens 12 Monate, einstellbar unter „Prüfgrenzen“). Ab Version 2 lässt sich eine
+  offene Version verwerfen.
+- Neuer Abschnitt „Versionen“ mit Zusammenfassungen, Historie je Element und der Seite einer
+  Version (nur lesbar, mit den Stammdaten zum Abschluss).
+- Beitragseinzug und Export an die Finanzbehörde berücksichtigen nur die am Stichtag geltende
+  abgeschlossene Version; ein neues Mandat zählt erst nach dem Abschluss von Version 1.
+
 ## Feature 019 – Einzelstücke über 50.000 € mit jährlicher Abschreibung
 
 **Grundlage**: specs/019-einzelstuecke-abschreibung, ADR 0019, Issue #92

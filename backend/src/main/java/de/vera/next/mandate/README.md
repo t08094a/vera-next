@@ -115,3 +115,20 @@ aufbewahrungspflichtig (`RetentionFields`) und stehen im Export.
 
 **Tests**: `DepreciationPlanTest`, `SingleItemDetailsTest`, `SingleItemValidationTest`,
 `MandateSingleItemIT`, `RetentionFieldsTest`, `StoredContentTest`, `MandateExportIT`.
+
+## Ergänzung Feature 020
+
+Versionen des Versicherungsscheins (specs/020-versionierung-versicherungsschein, ADR 0020):
+`MandateDocument.openVersion` kennzeichnet die offene Version; der Mandatsinhalt ist dann der
+Entwurf. `MandateVersions` öffnet, schließt ab, verwirft und setzt zurück, alles über
+`MandateService.versionStep` mit derselben Besitz-, Status- und Versionsprüfung wie jede Änderung.
+Abgeschlossene Versionen (`MandateVersion`) liegen verschlüsselt in `mandate_versions`
+(`MandateVersionStore`), gebunden an Mandat und Nummer; die Anwendung ändert sie nie.
+`VersionChanges` vergleicht netto, `VersionHistory` leitet die Historie ab, `VersionReset` setzt
+ein Element zurück. `MandateVersions.effective` liefert den am Stichtag wirksamen Stand für
+Beitragseinzug und Export. `VersionBootstrap` gibt Bestandsmandaten eine Version 1. Kürzung und
+Löschung (004) erfassen die Versionen mit.
+
+**Tests**: `VersionChangesTest`, `VersionResetTest`, `VersionHistoryTest`,
+`MandateVersionStoreIT`, `MandateVersionsIT`, `VersionBootstrapIT`, `DatabaseRoleIT`,
+`ContributionIT`, `MandateExportIT`, `ReduceIT`, `EraseIT`, `MarkerValueLeakIT`.

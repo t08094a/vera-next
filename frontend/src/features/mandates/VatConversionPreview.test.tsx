@@ -59,6 +59,8 @@ function farm(vatDeductible: boolean | null, name = 'Hof Mustermann'): Mandate {
   const base = testMandate();
   return {
     ...base,
+    // Changing „Optierend“ needs an open version of the insurance certificate (020 FR-003).
+    openVersion: { number: 2, startedAt: '2026-11-01T09:00:00Z' },
     content: {
       ...base.content,
       policyholder: { name, contact: null },

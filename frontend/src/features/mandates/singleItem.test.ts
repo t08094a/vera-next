@@ -4,6 +4,7 @@ import {
   defaultFirstDepreciation,
   germanPercent,
   isSingleItem,
+  versionStart,
 } from './singleItem';
 import type { SingleItemRules } from './singleItemRulesApi';
 
@@ -46,5 +47,16 @@ describe('Einzelstück über der Wertgrenze (019)', () => {
   it('schreibt Prozentwerte deutsch', () => {
     expect(germanPercent('7.5')).toBe('7,5');
     expect(germanPercent('50')).toBe('50');
+  });
+
+  it('beginnt eine spätere Version frühestens heute (020 research R11)', () => {
+    const today = new Date(2026, 10, 29);
+    const content = { validFrom: '2020-03-01' };
+    expect(versionStart({ content }, today)).toBe('2020-03-01');
+    expect(versionStart({ content, openVersion: { number: 1 } }, today)).toBe('2020-03-01');
+    expect(versionStart({ content, openVersion: { number: 2 } }, today)).toBe('2026-11-29');
+    expect(
+      defaultFirstDepreciation(versionStart({ content, openVersion: { number: 2 } }, today)),
+    ).toBe('2027-01-01');
   });
 });

@@ -98,6 +98,34 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(run.execute().reduced()).as("nicht noch einmal").isZero();
   }
 
+  /** Snapshots and summaries of closed versions are reduced with the mandate (020 FR-014). */
+  @Test
+  @DisplayName("020: Versionen werden mit gekürzt: Schnappschuss und Zusammenfassung")
+  void reducesVersions() {
+    firstApprovalDone();
+    archived("m-1", 10001, "2030-12-31");
+    Document version = RetentionTestMandates.closedVersion(protector, find("mandates", "m-1"));
+    asAdministrator(db -> db.getCollection("mandate_versions").insertOne(version));
+    assertThat(
+            RetentionTestMandates.versionSummaryFields(protector, find("mandates", "m-1"), version))
+        .contains("publicNote");
+
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+    assertThat(run.execute().reduced()).isEqualTo(1);
+
+    Document mandate = find("mandates", "m-1");
+    Document reduced = find("mandate_versions", version.getString("_id"));
+    assertThat(reduced).containsKey("reducedAt");
+    MandateContent snapshot = RetentionTestMandates.versionContent(protector, mandate, reduced);
+    assertThat(snapshot.policyholder().contact()).isNull();
+    assertThat(snapshot.publicNote()).isNull();
+    assertThat(snapshot.internalNote()).isNull();
+    assertThat(snapshot.policyholder().name()).isEqualTo(RetentionTestMandates.NAME);
+    assertThat(RetentionTestMandates.versionSummaryFields(protector, mandate, reduced))
+        .doesNotContain("publicNote")
+        .contains("policyholder.name");
+  }
+
   /** US3 scenario 5: a hold keeps all values; after it is gone the next run reduces. */
   @Test
   @DisplayName("Löschsperre: nichts entfernt; ohne Sperre beim nächsten Lauf")

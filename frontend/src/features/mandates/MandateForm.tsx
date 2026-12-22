@@ -81,7 +81,24 @@ export interface MandateFormProps {
    * on creation.
    */
   readonly stored?: StoredMandate;
+  /**
+   * Fields that need an open version of the insurance certificate (spec 020 FR-003, FR-004):
+   * without one, name, public note, single values 5 to 7, „Optierend“ and „gewerblich“ are read
+   * only; the valid-from date only while version 1 is open. Missing on creation.
+   */
+  readonly locked?: { readonly certificate: boolean; readonly validFrom: boolean };
 }
+
+/** Fields of the insurance certificate besides positions, groups and buildings (020 FR-003). */
+const CERTIFICATE_PATHS: readonly string[] = [
+  'policyholder.name',
+  'publicNote',
+  'vatDeductible',
+  'commercialOperation',
+  'insuredSums.precautionaryCover',
+  'insuredSums.fireBrigadeCosts',
+  'insuredSums.clearanceAndSalvageCosts',
+];
 
 /** What the conversion preview needs from the stored mandate. */
 export interface StoredMandate {
@@ -188,6 +205,11 @@ const HANDOVER: TextField = {
  */
 export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const [values, setValues] = useState<MandateFormValues>(props.initial ?? EMPTY_VALUES);
+  const lockedPaths = new Set<string>([
+    ...(props.locked?.certificate === true ? CERTIFICATE_PATHS : []),
+    ...(props.locked?.validFrom === true ? ['validFrom'] : []),
+  ]);
+  const certificateLocked = props.locked?.certificate === true;
   const [localErrors, setLocalErrors] = useState<readonly FieldError[]>([]);
   const [sending, setSending] = useState(false);
   const [ibanError, setIbanError] = useState<string | undefined>(undefined);
@@ -249,7 +271,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       (loaded) => {
         if (active) {
           setMaxPercent(loaded.clearanceMaxPercent);
-          setValues((current) => capped(current, loaded.clearanceMaxPercent));
+          setValues((current) => capped(current, loaded.clearanceMaxPercent, certificateLocked));
         }
       },
       (error: unknown) => {
@@ -261,7 +283,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
     return () => {
       active = false;
     };
-  }, []);
+  }, [certificateLocked]);
 
   /**
    * Sets the clearance costs to the highest amount if they are above it (013 FR-005) and
@@ -269,10 +291,16 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
    *
    * @param current the form values
    * @param percent the highest share
+   * @param locked whether the single values are read only without open version (020 FR-004);
+   *   they then stay as stored
    * @returns the values, with the highest amount if it was exceeded
    */
-  function capped(current: MandateFormValues, percent: string | undefined): MandateFormValues {
-    if (percent === undefined) {
+  function capped(
+    current: MandateFormValues,
+    percent: string | undefined,
+    locked: boolean,
+  ): MandateFormValues {
+    if (percent === undefined || locked) {
       return current;
     }
     const sums = readableSums(current.sums);
@@ -290,7 +318,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
 
   /** Lowers the clearance costs to the highest amount after a sum field was left (research R7). */
   function applyCap(): void {
-    setValues((current) => capped(current, maxPercent));
+    setValues((current) => capped(current, maxPercent, certificateLocked));
   }
 
   /** Shows the suggestion for the precaution (013 FR-009). */
@@ -399,7 +427,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       ibanInput.current?.focus();
       return;
     }
-    const checked = capped(values, maxPercent);
+    const checked = capped(values, maxPercent, certificateLocked);
     if (checked !== values) {
       setValues(checked);
     }
@@ -501,6 +529,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
             aria-required={field.required}
             aria-invalid={describedBy.includes('error')}
             aria-describedby={describedBy}
+            readOnly={lockedPaths.has(field.path)}
             value={values[field.key]}
             onChange={(event) => {
               setText(field.key, event.target.value);
@@ -545,7 +574,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
     const possible = precautionarySuggestion(readableSums(values.sums)) !== undefined;
     return (
       <div className="precaution-suggestion">
-        <button type="button" onClick={suggestPrecaution} disabled={!possible}>
+        <button type="button" onClick={suggestPrecaution} disabled={!possible || certificateLocked}>
           Vorsorge vorschlagen
         </button>
         {suggestion !== undefined && (
@@ -564,6 +593,14 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   return (
     <form method="post" autoComplete="off" noValidate onSubmit={(event) => void submit(event)}>
       <p className="hint">Mit * gekennzeichnete Felder sind Pflichtangaben.</p>
+      {certificateLocked && (
+        <p className="notice" role="note">
+          Keine Version des Versicherungsscheins in Bearbeitung: Name, Bemerkung (öffentlich), die
+          Einzelwerte 5 bis 7, „Optierend“ und „gewerblich“ sind nur lesbar. Zum Ändern auf der
+          Mandatsseite „Versicherungsschein aktualisieren“ wählen. Anschrift, Kontakt,
+          Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern.
+        </p>
+      )}
       <fieldset>
         <legend>Versicherungsnehmer</legend>
         {POLICYHOLDER.map(text)}
@@ -628,6 +665,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
               autoComplete="off"
               maxLength={2000}
               aria-describedby={describedBy}
+              readOnly={certificateLocked}
               value={values.publicNote}
               onChange={(event) => {
                 setText('publicNote', event.target.value);
@@ -671,6 +709,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
               name="vatDeductible"
               autoComplete="off"
               aria-describedby={describedBy}
+              disabled={certificateLocked}
               value={values.vatDeductible}
               onChange={(event) => {
                 setValues((current) => ({
@@ -695,6 +734,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
               name="commercialOperation"
               autoComplete="off"
               aria-describedby={describedBy}
+              disabled={certificateLocked}
               value={values.commercialOperation ? 'true' : 'false'}
               onChange={(event) => {
                 setValues((current) => ({
@@ -805,6 +845,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
                     aria-required
                     aria-invalid={describedBy.includes('error')}
                     aria-describedby={describedBy}
+                    readOnly={certificateLocked}
                     value={values.sums[field]}
                     onChange={(event) => {
                       if (field === 'clearanceAndSalvageCosts') {

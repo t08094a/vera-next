@@ -1,0 +1,206 @@
+/**
+ * The version of the insurance certificate on the mandate page (spec 020 FR-012, contracts/ui.md):
+ * the open version as draft with closing, discarding and the changes so far with „Zurücksetzen“,
+ * or the last closed version with „Versicherungsschein aktualisieren“.
+ */
+import { useState } from 'react';
+import { formatDate, formatDateTime } from '../../shared/format/date';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { CloseVersionDialog, isoDay } from './CloseVersionDialog';
+import type { Mandate } from './mandateFormValues';
+import { VersionSummaryView } from './VersionSummaryView';
+import {
+  discardVersion,
+  KIND_NAMES,
+  openVersion,
+  resetVersionItem,
+  versionProblemText,
+  type ResetKind,
+} from './versionsApi';
+
+/** Properties of the bar. */
+export interface VersionBarProps {
+  /** The mandate. */
+  readonly mandate: Mandate;
+  /** Months the valid-from date may lie in the future (FR-019), if loaded. */
+  readonly maxMonths?: number;
+  /** Today; the current day if missing. */
+  readonly today?: Date;
+  /**
+   * Called with the mandate after a step.
+   *
+   * @param mandate the mandate
+   */
+  readonly onChanged: (mandate: Mandate) => void;
+}
+
+/** Open dialog. */
+type Dialog = 'close' | 'discard' | undefined;
+
+/**
+ * The bar.
+ *
+ * @param props the properties
+ * @returns the bar
+ */
+export function VersionBar(props: VersionBarProps): React.JSX.Element {
+  const { mandate, maxMonths, onChanged } = props;
+  const [dialog, setDialog] = useState<Dialog>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const archived = mandate.status === 'ARCHIVED';
+  const open = mandate.openVersion;
+  const last = mandate.lastVersion;
+  const today = isoDay(props.today ?? new Date());
+
+  /**
+   * Runs a step and shows the mandate after it.
+   *
+   * @param step the request
+   */
+  async function run(step: () => Promise<Mandate>): Promise<void> {
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      onChanged(await step());
+      setDialog(undefined);
+    } catch (error: unknown) {
+      setDialog(undefined);
+      setProblem(versionProblemText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * Resets an element.
+   *
+   * @param kind the kind
+   * @param itemId the ID
+   */
+  function reset(kind: ResetKind, itemId: string): void {
+    void run(() => resetVersionItem(mandate, kind, itemId));
+  }
+
+  return (
+    <section aria-label="Version des Versicherungsscheins" className="version-bar">
+      <h2>Versicherungsschein</h2>
+      {open !== undefined ? (
+        <p className="status draft">
+          <strong>
+            Version {open.number} in Bearbeitung (Entwurf)
+            {archived ? ', nicht abgeschlossen' : ''}
+          </strong>{' '}
+          seit {formatDateTime(open.startedAt)}
+        </p>
+      ) : (
+        last !== undefined && (
+          <p className="status">
+            <strong>Version {last.number}</strong> ({KIND_NAMES[last.kind]}), gültig ab{' '}
+            {formatDate(last.validFrom)}, abgeschlossen am {formatDateTime(last.closedAt)}
+          </p>
+        )
+      )}
+      {open !== undefined && last !== undefined && (
+        <p className="hint">
+          Wirksam ist Version {last.number}, gültig ab {formatDate(last.validFrom)}.
+        </p>
+      )}
+      {last !== undefined && last.validFrom > today && (
+        <p role="note">
+          Version {last.number} gilt ab {formatDate(last.validFrom)}; bis dahin gilt die vorige
+          Version.
+        </p>
+      )}
+      {open?.number === 1 && !archived && (
+        <p role="note">
+          Das Mandat zählt erst nach dem Abschluss von Version 1 für Beitrag und Export.
+        </p>
+      )}
+      {open === undefined && !archived && (
+        <p className="hint">
+          Positionen, Gruppen, Räume, Gebäude, Name, öffentliche Bemerkung, die Einzelwerte 5 bis 7,
+          „Optierend“ und „gewerblich“ sind nur lesbar. Zum Ändern zuerst „Versicherungsschein
+          aktualisieren“.
+        </p>
+      )}
+      {problem !== undefined && <p role="alert">{problem}</p>}
+      {!archived && (
+        <div className="actions">
+          {open === undefined ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void run(() => openVersion(mandate))}
+            >
+              Versicherungsschein aktualisieren
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setDialog('close');
+                }}
+              >
+                Version abschließen …
+              </button>
+              {open.number > 1 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setDialog('discard');
+                  }}
+                >
+                  Version verwerfen …
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {open?.preview !== undefined && (
+        <details open={!archived}>
+          <summary>Änderungen dieser Version</summary>
+          <VersionSummaryView
+            summary={open.preview}
+            busy={busy}
+            {...(archived ? {} : { onReset: reset })}
+          />
+        </details>
+      )}
+      {dialog === 'close' && (
+        <CloseVersionDialog
+          mandate={mandate}
+          {...(maxMonths === undefined ? {} : { maxMonths })}
+          {...(props.today === undefined ? {} : { today: props.today })}
+          onDone={(closed) => {
+            setDialog(undefined);
+            onChanged(closed);
+          }}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog === 'discard' && open !== undefined && (
+        <ConfirmDialog
+          title={`Version ${String(open.number)} verwerfen`}
+          mandateNumber={String(mandate.mandateNumber)}
+          policyholder={mandate.content.policyholder.name}
+          consequences={[
+            'Alle Änderungen dieser Version gehen verloren.',
+            'Der Versicherungsschein kehrt zum Stand der letzten abgeschlossenen Version zurück; Stammdaten bleiben.',
+          ]}
+          confirmLabel="Version verwerfen"
+          onConfirm={() => void run(() => discardVersion(mandate))}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+    </section>
+  );
+}

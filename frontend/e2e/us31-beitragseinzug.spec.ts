@@ -7,14 +7,21 @@
  */
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { createMandate, loggedInAs, personPage, renewOnPage } from './support/session';
+import {
+  closeVersion,
+  createMandate,
+  loggedInAs,
+  personPage,
+  renewOnPage,
+} from './support/session';
 
 test('009: Einstellungen, Rolle Lastschrift, vier Augen, Vorschau und Datei', async ({
   page,
   browser,
 }) => {
   const person = await personPage(browser, 'e2e.85');
-  await createMandate(person, 'Beitrag Testhof', '250000');
+  // Only a closed version 1 counts for the contribution (020 FR-018).
+  await closeVersion(person, await createMandate(person, 'Beitrag Testhof', '250000'));
 
   await loggedInAs(page, 'e2eadmin.17', 'Freigaben');
   await page.getByRole('link', { name: 'Beitragseinzug' }).click();

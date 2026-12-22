@@ -211,6 +211,33 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> reviews.deleteOne(new Document("_id", "admin-1")));
   }
 
+  /**
+   * 020: closed versions of a mandate are inserted, read and removed with their mandate by the
+   * application, but never changed; only the retention run changes (reduction) and removes them
+   * (research R2, FR-006).
+   */
+  @Test
+  @DisplayName("020: Versionen anlegen, lesen, mit dem Mandat löschen ja, ändern nein")
+  void applicationOnMandateVersions() {
+    MongoCollection<Document> versions = database.getCollection("mandate_versions");
+    versions.insertOne(new Document("_id", "v-1").append("mandateId", "m-1").append("number", 1));
+    assertThat(versions.find(new Document("_id", "v-1")).first()).isNotNull();
+    assertUnauthorized(() ->
+        versions.updateOne(
+            new Document("_id", "v-1"), new Document("$set", new Document("number", 2))));
+    assertUnauthorized(
+        () -> versions.replaceOne(new Document("_id", "v-1"), new Document("_id", "v-1")));
+    assertUnauthorized(versions::drop);
+
+    MongoCollection<Document> asRun = asRetention.getCollection("mandate_versions");
+    asRun.updateOne(
+        new Document("_id", "v-1"), new Document("$set", new Document("reduced", true)));
+    assertThat(versions.find(new Document("_id", "v-1")).first().getBoolean("reduced")).isTrue();
+
+    versions.deleteOne(new Document("_id", "v-1"));
+    assertThat(versions.countDocuments()).isZero();
+  }
+
   /** 010: photos are inserted, replaced and removed by the application (research R2). */
   @Test
   @DisplayName("010: Fotos anlegen, ändern und entfernen ja")

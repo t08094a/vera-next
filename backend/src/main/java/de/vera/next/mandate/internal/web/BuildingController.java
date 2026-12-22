@@ -1,13 +1,9 @@
 package de.vera.next.mandate.internal.web;
 
-import de.vera.next.banking.BankDirectory;
 import de.vera.next.mandate.internal.MandateBuildings;
-import de.vera.next.mandate.internal.MandateDepreciation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import java.util.Optional;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,23 +26,17 @@ import org.springframework.web.bind.annotation.RestController;
 class BuildingController {
 
   private final MandateBuildings buildings;
-  private final BankDirectory banks;
-  private final MandateDepreciation depreciation;
+  private final MandateResponses responses;
 
   /**
    * Creates the controller.
    *
    * @param buildings the buildings
-   * @param banks the bank sort code directory in use, for the answer
-   * @param depreciation the depreciation plans of single items, for the answer (019)
+   * @param responses the answers with mandate
    */
-  BuildingController(
-      MandateBuildings buildings,
-      ObjectProvider<BankDirectory> banks,
-      MandateDepreciation depreciation) {
+  BuildingController(MandateBuildings buildings, MandateResponses responses) {
     this.buildings = buildings;
-    this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
-    this.depreciation = depreciation;
+    this.responses = responses;
   }
 
   /**
@@ -60,8 +50,7 @@ class BuildingController {
       consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse create(@PathVariable String mandateId, @Valid @RequestBody BuildingRequest body) {
-    return MandateResponse.of(
-        buildings.add(mandateId, body.version(), body.building()), banks, depreciation);
+    return responses.of(buildings.add(mandateId, body.version(), body.building()));
   }
 
   /**
@@ -80,10 +69,7 @@ class BuildingController {
       @PathVariable String mandateId,
       @PathVariable String buildingId,
       @Valid @RequestBody BuildingRequest body) {
-    return MandateResponse.of(
-        buildings.update(mandateId, buildingId, body.version(), body.building()),
-        banks,
-        depreciation);
+    return responses.of(buildings.update(mandateId, buildingId, body.version(), body.building()));
   }
 
   /**
@@ -102,10 +88,7 @@ class BuildingController {
       @PathVariable String buildingId,
       @RequestParam @Min(0) long version,
       @RequestParam(defaultValue = "false") boolean confirmContentsDeleted) {
-    return MandateResponse.of(
-        buildings.remove(mandateId, buildingId, version, confirmContentsDeleted),
-        banks,
-        depreciation);
+    return responses.of(buildings.remove(mandateId, buildingId, version, confirmContentsDeleted));
   }
 
   /**

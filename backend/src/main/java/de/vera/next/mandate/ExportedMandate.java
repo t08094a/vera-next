@@ -21,6 +21,9 @@ import org.jspecify.annotations.Nullable;
  *     full export, {@code documentsHandedOverOn}
  * @param owner the responsible trusted person, only for {@link ExportKind#FULL}
  * @param history the changes, oldest first, only fields of the kind
+ * @param draft whether the values are the draft of a version 1 that was never closed; only in a
+ *     full export (020 FR-015)
+ * @param versions the closed versions of the insurance certificate, oldest first (020 FR-015)
  */
 public record ExportedMandate(
     int mandateNumber,
@@ -29,7 +32,9 @@ public record ExportedMandate(
     boolean reduced,
     Map<String, String> values,
     @Nullable UserId owner,
-    List<ExportedChange> history) {
+    List<ExportedChange> history,
+    boolean draft,
+    List<ExportedVersion> versions) {
 
   /**
    * Copies the collections.
@@ -45,6 +50,29 @@ public record ExportedMandate(
   public ExportedMandate {
     values = Map.copyOf(values);
     history = List.copyOf(history);
+    versions = List.copyOf(versions);
+  }
+
+  /**
+   * Creates an exported mandate without versions.
+   *
+   * @param mandateNumber the mandate number
+   * @param status the status
+   * @param restricted whether restricted
+   * @param reduced whether reduced
+   * @param values the values
+   * @param owner the trusted person
+   * @param history the changes
+   */
+  public ExportedMandate(
+      int mandateNumber,
+      String status,
+      boolean restricted,
+      boolean reduced,
+      Map<String, String> values,
+      @Nullable UserId owner,
+      List<ExportedChange> history) {
+    this(mandateNumber, status, restricted, reduced, values, owner, history, false, List.of());
   }
 
   /**

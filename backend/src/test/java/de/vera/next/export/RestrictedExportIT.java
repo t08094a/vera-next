@@ -26,7 +26,7 @@ class RestrictedExportIT extends ExportWebTest {
   @DisplayName("eingeschränktes Mandat im Export, für die Vertrauensperson unsichtbar")
   void restrictedInExport() throws Exception {
     TrustedPerson person = exporter();
-    String id = createMandate(person);
+    String id = createClosedMandate(person);
     storeDirectly(
         id,
         new Document("status", "ARCHIVED")

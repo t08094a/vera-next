@@ -27,7 +27,7 @@ class MandateExportIT extends MandateIntegrationTest {
   @DisplayName("Finanzbehörde: nur pflichtige Felder, ohne Zuständigkeit")
   void taxAuditFieldsOnly() throws Exception {
     TrustedPerson person = loggedIn();
-    String id = createMandate(person);
+    String id = createClosedMandate(person);
     storeDirectly(id, new Document("documentsHandedOverOn", "2026-02-01"));
 
     ExportedMandate mandate = exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst();
@@ -68,13 +68,13 @@ class MandateExportIT extends MandateIntegrationTest {
   @DisplayName("archiviert, eingeschränkt, reduziert, gesperrt ja; gelöscht und Fehlanlagen nie")
   void inclusionsAndExclusions() throws Exception {
     TrustedPerson person = loggedIn();
-    String archived = createMandate(person);
-    String restricted = createMandate(person);
-    String reduced = createMandate(person);
-    String held = createMandate(person);
-    String erroneous = createMandate(person);
-    String tombstone = createMandate(person);
-    String terminated = createMandate(person);
+    String archived = createClosedMandate(person);
+    String restricted = createClosedMandate(person);
+    String reduced = createClosedMandate(person);
+    String held = createClosedMandate(person);
+    String erroneous = createClosedMandate(person);
+    String tombstone = createClosedMandate(person);
+    String terminated = createClosedMandate(person);
     Document ended = termination("2025-12-31");
     storeDirectly(archived, new Document("status", "ARCHIVED").append("termination", ended));
     storeDirectly(
@@ -120,8 +120,8 @@ class MandateExportIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     TrustedPerson b = loggedIn();
     TrustedPerson none = loggedIn();
-    String own = createMandate(a);
-    createMandate(b);
+    String own = createClosedMandate(a);
+    createClosedMandate(b);
 
     assertThat(exported(ExportScope.trustedPerson(a.id()), ExportKind.TAX_AUDIT))
         .extracting(ExportedMandate::mandateNumber)
@@ -134,8 +134,8 @@ class MandateExportIT extends MandateIntegrationTest {
   @DisplayName("Umfang Zeitraum: an mindestens einem Tag gültig, Grenztage eingeschlossen")
   void periodScope() throws Exception {
     TrustedPerson person = loggedIn();
-    String open = createMandate(person);
-    String ended = createMandate(person);
+    String open = createClosedMandate(person);
+    String ended = createClosedMandate(person);
     storeDirectly(ended, new Document("termination", termination("2026-03-31")));
 
     assertThat(numbers(period("2026-04-01", "2026-06-30"))).containsExactly(number(open));
@@ -158,11 +158,14 @@ class MandateExportIT extends MandateIntegrationTest {
     TrustedPerson person = loggedIn();
     String id = createMandate(person);
     String positionId = addGeneralPosition(person, id, 0, "deadStock", "5000");
+    closeVersion(person, id);
     assertThat(exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().values())
         .containsEntry("insuredSums.deadStock", "5000.00")
         .containsEntry("insuredSums.total", "8400.00");
 
-    removePosition(person, id, positionId, 1);
+    openVersion(person, id);
+    removePosition(person, id, positionId, versionOf(person, id));
+    closeVersion(person, id);
 
     assertThat(exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().values())
         .containsEntry("insuredSums.deadStock", "0.00")
@@ -183,6 +186,7 @@ class MandateExportIT extends MandateIntegrationTest {
     assertThat(
             postJson(person, "/api/mandates/" + id + "/positions", json).getResponse().getStatus())
         .isEqualTo(200);
+    closeVersion(person, id);
 
     ExportedMandate mandate = exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst();
 
@@ -210,6 +214,7 @@ class MandateExportIT extends MandateIntegrationTest {
     clock.advance(java.time.Duration.ofDays(1));
     person = logInAgain(person);
     updateMandate(person, id, 1, changed("+49 89 999999", "1200.00"));
+    closeVersion(person, id);
 
     List<ExportedChange> history =
         exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().history();
@@ -276,7 +281,7 @@ class MandateExportIT extends MandateIntegrationTest {
   @DisplayName("Vollexport: alle vorhandenen Angaben und Zuständigkeit, nur Umfang ALL")
   void full() throws Exception {
     TrustedPerson person = loggedIn();
-    String id = createMandate(person);
+    String id = createClosedMandate(person);
     storeDirectly(id, new Document("documentsHandedOverOn", "2026-02-01"));
 
     ExportedMandate mandate = exported(ExportScope.all(), ExportKind.FULL).getFirst();
@@ -290,6 +295,66 @@ class MandateExportIT extends MandateIntegrationTest {
     org.assertj.core.api.Assertions.assertThatThrownBy(
             () -> exported(ExportScope.trustedPerson(person.id()), ExportKind.FULL))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /**
+   * A closed version 1 that applies later is no draft: left out of the tax export on the day, in
+   * the full export with its certificate and without the draft mark (code review 2026-12-22).
+   */
+  @Test
+  @DisplayName("V1 abgeschlossen, gilt erst später: Finanzbehörde ohne, Vollexport kein Entwurf")
+  void closedFirstVersionInTheFuture() throws Exception {
+    TrustedPerson person = loggedIn();
+    var v = MandateTestData.valid();
+    createClosedMandate(
+        person,
+        new de.vera.next.mandate.internal.web.MandateInput(
+            v.policyholder(),
+            v.address(),
+            v.directDebit(),
+            v.bankAccount(),
+            "2027-01-01",
+            v.memberSince(),
+            v.documentsHandedOverOn(),
+            v.publicNote(),
+            v.internalNote(),
+            v.vatDeductible(),
+            v.insuredSums()));
+    String draft = createMandate(person);
+
+    assertThat(exported(ExportScope.all(), ExportKind.TAX_AUDIT)).isEmpty();
+    List<ExportedMandate> full = exported(ExportScope.all(), ExportKind.FULL);
+    assertThat(full).extracting(ExportedMandate::draft).containsExactly(false, true);
+    assertThat(full.getFirst().versions())
+        .singleElement()
+        .extracting(v1 -> v1.number())
+        .isEqualTo(1);
+    assertThat(byNumber(full, number(draft)).versions()).isEmpty();
+  }
+
+  /** An export of a period leaves out versions closed after it (code review 2026-12-22). */
+  @Test
+  @DisplayName("Zeitraum: nur Versionen, die bis zu seinem Ende abgeschlossen wurden")
+  void versionsUntilEndOfPeriod() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    addGeneralPosition(person, id, 0, "deadStock", "100");
+    closeVersion(person, id);
+    clock.advance(java.time.Duration.ofDays(40));
+    person = logInAgain(person);
+    openVersion(person, id);
+    addGeneralPosition(person, id, versionOf(person, id), "deadStock", "200");
+    closeVersion(person, id);
+
+    assertThat(
+            exported(period("2026-01-01", "2026-12-31"), ExportKind.TAX_AUDIT)
+                .getFirst()
+                .versions())
+        .extracting(version -> version.number())
+        .containsExactly(1);
+    assertThat(exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().versions())
+        .extracting(version -> version.number())
+        .containsExactly(1, 2);
   }
 
   /** Without mandates the export is empty. */

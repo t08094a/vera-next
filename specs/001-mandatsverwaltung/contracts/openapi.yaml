@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.21.0
+  version: 1.22.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1078,6 +1078,180 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/mandates/{mandateId}/versions:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    get:
+      tags: [mandates]
+      operationId: listVersions
+      description: "Abgeschlossene Versionen des Versicherungsscheins mit Zusammenfassung, älteste zuerst (020 US3, US5); Lesezugriff wird protokolliert (FR-022)"
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Versionen
+          content: { application/json: { schema: { $ref: "#/components/schemas/VersionList" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+    post:
+      tags: [mandates]
+      operationId: openVersion
+      description: "„Versicherungsschein aktualisieren“: neue Version aus der letzten abgeschlossenen (020 FR-002)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 0 }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Mandat mit offener Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/versions/open/close:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [mandates]
+      operationId: closeVersion
+      description: "Schließt die offene Version ab (020 FR-005, FR-006): Schnappschuss mit allen Stammdaten, Zusammenfassung, Art, Gesamtsummen; danach unveränderlich"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 0 }
+                validFrom: { type: string, format: date, description: "Ab Version 2 Pflicht: frühestens heute, höchstens heute plus versionValidFromMonths Monate, nicht vor der Vorversion (FR-005, FR-019); bei Version 1 ignoriert, es gilt „gültig ab“ des Mandats" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Mandat nach dem Abschluss
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422":
+          description: "validFrom mit REQUIRED, FORMAT oder DATE_RANGE; version mit NO_CHANGES (Version ohne Änderung)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/versions/open/discard:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [mandates]
+      operationId: discardVersion
+      description: "Verwirft die offene Version ab Version 2 (020 FR-017): Versicherungsschein wie in der letzten abgeschlossenen Version, Stammdaten bleiben"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 0 }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Mandat nach dem Verwerfen
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/versions/open/reset:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [mandates]
+      operationId: resetVersionItem
+      description: "Setzt eine Position, Gruppe, einen Raum oder ein Gebäude auf den Stand zu Beginn der Version zurück (020 FR-010, #55)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, kind, itemId]
+              properties:
+                version: { type: integer, minimum: 0 }
+                kind: { type: string, enum: [POSITION, GROUP, BUILDING] }
+                itemId: { type: string, maxLength: 64 }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Mandat nach dem Zurücksetzen
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422":
+          description: "kind mit FORMAT; itemId mit NOT_CHANGED (unbekannt oder unverändert)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/versions/{number}:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - { name: number, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 100000 } }
+    get:
+      tags: [mandates]
+      operationId: getVersion
+      description: "Stand einer abgeschlossenen Version mit den Stammdaten zum Abschluss (020 FR-004, FR-012); Lesezugriff wird protokolliert"
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Stand der Version
+          content: { application/json: { schema: { $ref: "#/components/schemas/VersionState" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/history:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    get:
+      tags: [mandates]
+      operationId: getVersionHistory
+      description: "Historie je Position, Gruppe, Raum und Gebäude über alle abgeschlossenen Versionen (020 FR-008), abgeleitet aus den Zusammenfassungen"
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Historie
+          content: { application/json: { schema: { $ref: "#/components/schemas/VersionHistory" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/mandates/{mandateId}/termination:
     parameters:
@@ -2257,7 +2431,7 @@ components:
       description: Nicht vorhanden ODER fremd; beide Fälle sind identisch
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     Conflict:
-      description: "Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE"
+      description: "Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen)"
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     Invalid:
       description: Feldfehler; nichts gespeichert (Sicherheitsereignis INPUT_REJECTED)
@@ -2337,11 +2511,17 @@ components:
     SumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
         harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
         harvestClearanceMaxPercent: { $ref: "#/components/schemas/HarvestPercent" }
+        versionValidFromMonths: { $ref: "#/components/schemas/VersionValidFromMonths" }
+    VersionValidFromMonths:
+      description: "Höchstens so viele Monate darf „gültig ab“ einer Version ab Version 2 in der Zukunft liegen (020 FR-019); 1 bis 36, Voreinstellung 12"
+      type: integer
+      minimum: 1
+      maximum: 36
     HarvestPercent:
       description: Spanne der Aufräumarbeiten im Erntewert, 0 bis 100 mit höchstens einer Nachkommastelle, ohne „.0“ (014 FR-012)
       type: string
@@ -2349,11 +2529,12 @@ components:
     AdminSumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, version]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, version]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
         harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
         harvestClearanceMaxPercent: { $ref: "#/components/schemas/HarvestPercent" }
+        versionValidFromMonths: { $ref: "#/components/schemas/VersionValidFromMonths" }
         version: { type: integer, format: int64, minimum: 0 }
         lastChangedAt: { type: string, format: date-time }
         lastChangedBy: { type: string }
@@ -2365,6 +2546,7 @@ components:
         clearanceMaxPercent: { type: string, maxLength: 10 }
         harvestClearanceMinPercent: { type: string, maxLength: 10 }
         harvestClearanceMaxPercent: { type: string, maxLength: 10 }
+        versionValidFromMonths: { type: integer, description: "1 bis 36 (020 FR-019); fehlt: gespeicherter Wert bleibt" }
         version: { type: integer, format: int64, minimum: 0 }
     SingleItemRules:
       description: Eine Fassung der Regeln für Einzelstücke (019 data-model SingleItemRulesPeriod)
@@ -2821,7 +3003,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, VERSION_VALID_FROM_MONTHS]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -3150,6 +3332,143 @@ components:
         depreciation:
           description: "Abschreibungspläne der Einzelstücke und Werte zum heutigen Tag (019 FR-010, FR-013); fehlt ohne Plan. Berechnet, nie gespeichert; ändert weder Summen noch Gesamtsummen."
           $ref: "#/components/schemas/Depreciation"
+        openVersion:
+          description: "Version des Versicherungsscheins in Bearbeitung (020 FR-001, FR-012); fehlt ohne offene Version. Der Inhalt des Mandats ist dann der Entwurf; wirksam ist die letzte abgeschlossene Version (FR-018)."
+          $ref: "#/components/schemas/OpenVersion"
+        lastVersion:
+          description: "Letzte abgeschlossene Version (020 FR-012); fehlt, solange Version 1 offen ist. Liegt validFrom in der Zukunft, gilt bis dahin die vorige Version."
+          $ref: "#/components/schemas/LastVersion"
+
+    OpenVersion:
+      type: object
+      additionalProperties: false
+      required: [number, startedAt]
+      properties:
+        number: { type: integer, minimum: 1 }
+        startedAt: { type: string, format: date-time }
+        preview:
+          description: "Netto-Änderungen gegen den Stand zu Beginn der Version, Vorschau der Zusammenfassung (020 FR-007, FR-011)"
+          $ref: "#/components/schemas/VersionSummary"
+    LastVersion:
+      type: object
+      additionalProperties: false
+      required: [number, validFrom, closedAt, kind]
+      properties:
+        number: { type: integer, minimum: 1 }
+        validFrom: { type: string, format: date }
+        closedAt: { type: string, format: date-time }
+        kind: { $ref: "#/components/schemas/VersionKind" }
+    VersionKind:
+      description: "Art der Version, abgeleitet aus der Gesamtsumme gegen die Vorversion (020 FR-009): NEW Neuaufnahme, INCREASE Erhöhung, DECREASE Reduzierung, DATA_CHANGE Datenänderung"
+      type: string
+      enum: [NEW, INCREASE, DECREASE, DATA_CHANGE]
+    VersionSummary:
+      description: "Zusammenfassung einer Version (020 FR-011): netto gegen den Stand zu Beginn der Version"
+      type: object
+      additionalProperties: false
+      required: [positions, groups, buildings, values, totals]
+      properties:
+        positions: { type: array, items: { $ref: "#/components/schemas/VersionItemChange" } }
+        groups: { type: array, items: { $ref: "#/components/schemas/VersionNamedChange" } }
+        buildings: { type: array, items: { $ref: "#/components/schemas/VersionNamedChange" } }
+        values:
+          type: array
+          description: "Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.name, publicNote"
+          items: { $ref: "#/components/schemas/VersionFieldChange" }
+        totals:
+          type: object
+          additionalProperties: false
+          required: [before, after]
+          properties:
+            before: { $ref: "#/components/schemas/TotalAmount" }
+            after: { $ref: "#/components/schemas/TotalAmount" }
+    VersionItemChange:
+      type: object
+      additionalProperties: false
+      required: [id, change, title, fields]
+      properties:
+        id: { type: string }
+        change: { type: string, enum: [ADDED, CHANGED, REMOVED] }
+        title: { type: string }
+        fields:
+          type: array
+          description: "Geänderte Felder mit alt und neu; bei neuen und entfernten Positionen alle Felder. group ist die Bezeichnung der Gruppe."
+          items: { $ref: "#/components/schemas/VersionFieldChange" }
+    VersionNamedChange:
+      type: object
+      additionalProperties: false
+      required: [id, change, name]
+      properties:
+        id: { type: string }
+        change: { type: string, enum: [ADDED, RENAMED, REMOVED] }
+        name: { type: string }
+        before: { type: [string, "null"] }
+        after: { type: [string, "null"] }
+    VersionFieldChange:
+      type: object
+      additionalProperties: false
+      required: [field]
+      properties:
+        field: { type: string }
+        before: { type: [string, "null"] }
+        after: { type: [string, "null"] }
+    VersionListEntry:
+      type: object
+      additionalProperties: false
+      required: [number, status, startedAt, closedAt, validFrom, kind, totalSumNew, totalSumPrevious, summary]
+      properties:
+        number: { type: integer, minimum: 1 }
+        status: { type: string, enum: [CLOSED] }
+        startedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+        validFrom: { type: string, format: date }
+        kind: { $ref: "#/components/schemas/VersionKind" }
+        totalSumNew: { $ref: "#/components/schemas/TotalAmount" }
+        totalSumPrevious: { $ref: "#/components/schemas/TotalAmount" }
+        summary: { $ref: "#/components/schemas/VersionSummary" }
+    VersionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/VersionListEntry" } }
+    VersionState:
+      description: "Stand einer abgeschlossenen Version mit den Stammdaten zum Abschluss (020 FR-004, FR-012); nur lesbar"
+      type: object
+      additionalProperties: false
+      required: [version, content, positions, positionGroups, buildings]
+      properties:
+        version: { $ref: "#/components/schemas/VersionListEntry" }
+        content: { $ref: "#/components/schemas/MandateInput" }
+        positions: { type: array, items: { $ref: "#/components/schemas/Position" } }
+        positionGroups: { type: array, items: { $ref: "#/components/schemas/PositionGroup" } }
+        buildings: { type: array, items: { $ref: "#/components/schemas/Building" } }
+        depreciation: { oneOf: [{ $ref: "#/components/schemas/Depreciation" }, { type: "null" }] }
+    VersionHistory:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, id, name, events]
+            properties:
+              kind: { type: string, enum: [POSITION, GROUP, BUILDING] }
+              id: { type: string }
+              name: { type: string, description: Zuletzt bekannte Bezeichnung, auch entfernter Elemente }
+              events:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [versionNumber, closedAt, change]
+                  properties:
+                    versionNumber: { type: integer, minimum: 1 }
+                    closedAt: { type: string, format: date-time }
+                    change: { type: string, enum: [ADDED, CHANGED, RENAMED, REMOVED] }
 
     Depreciation:
       type: object

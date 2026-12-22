@@ -12,9 +12,12 @@ import org.jspecify.annotations.Nullable;
  * @param clearanceMaxPercent the share in percent as decimal text
  * @param harvestClearanceMinPercent lower bound of the clearance work in sum 1, in percent
  * @param harvestClearanceMaxPercent upper bound of the clearance work in sum 1, in percent
+ * @param versionValidFromMonths how many months the valid-from date of a version may lie in the
+ *     future (020 FR-019); {@code null} keeps the stored value
  */
 public record SumLimitsInput(
     @Nullable Long version,
     @Nullable String clearanceMaxPercent,
     @Nullable String harvestClearanceMinPercent,
-    @Nullable String harvestClearanceMaxPercent) {}
+    @Nullable String harvestClearanceMaxPercent,
+    @Nullable Integer versionValidFromMonths) {}

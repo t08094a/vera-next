@@ -161,6 +161,39 @@ class SumLimitsIT extends IdentityIntegrationTest {
     assertThat(read.path("harvestClearanceMaxPercent").asString()).isEqualTo("25");
   }
 
+  /** 020 FR-019: Monate für „gültig ab“ einer Version, 1 bis 36, eigenes Verlaufsfeld. */
+  @Test
+  @DisplayName("020: „gültig ab“ höchstens … Monate: Vorgabe 12, 1 bis 36, Verlauf")
+  void versionValidFromMonths() throws Exception {
+    admin.reauthenticate();
+    assertThat(json(trustedPerson().send(get(TRUSTED))).path("versionValidFromMonths").asInt())
+        .isEqualTo(12);
+
+    MvcResult tooMany = change(body(0, "15").put("versionValidFromMonths", 37));
+    assertThat(tooMany.getResponse().getStatus()).isEqualTo(422);
+    assertThat(tooMany.getResponse().getContentAsString()).contains("versionValidFromMonths");
+    assertThat(change(body(0, "15").put("versionValidFromMonths", 0)).getResponse().getStatus())
+        .isEqualTo(422);
+
+    MvcResult changed = change(body(0, "15").put("versionValidFromMonths", 24));
+    assertThat(changed.getResponse().getStatus()).isEqualTo(200);
+    assertThat(json(changed).path("versionValidFromMonths").asInt()).isEqualTo(24);
+    Document change =
+        mongo
+            .getCollection("organisation_history")
+            .find()
+            .first()
+            .getList("changes", Document.class)
+            .getFirst();
+    assertThat(change.getString("field")).isEqualTo("VERSION_VALID_FROM_MONTHS");
+    assertThat(change.getString("before")).isEqualTo("12");
+    assertThat(change.getString("after")).isEqualTo("24");
+
+    // Without the field the stored value stays.
+    MvcResult kept = change(body(1, "16"));
+    assertThat(json(kept).path("versionValidFromMonths").asInt()).isEqualTo(24);
+  }
+
   /** Vertrauensperson darf lesen, aber nicht ändern; Administrator nicht über den Lesepfad. */
   @Test
   @DisplayName("Vertrauensperson darf lesen, aber nicht ändern; ohne Anmeldung 401")

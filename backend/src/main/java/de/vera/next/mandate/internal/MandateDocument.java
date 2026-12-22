@@ -29,6 +29,8 @@ import org.jspecify.annotations.Nullable;
  * @param updatedAt time of the last change
  * @param content the encrypted {@link StoredContent}
  * @param retention marks of the retention run (spec 004), {@code null} before any
+ * @param openVersion the version of the insurance certificate in progress (spec 020), {@code null}
+ *     without one
  */
 // The ciphertext is copied in and out; equals and hashCode are overridden below.
 @SuppressWarnings("ArrayRecordComponent")
@@ -45,7 +47,8 @@ public record MandateDocument(
     Instant createdAt,
     Instant updatedAt,
     byte[] content,
-    @Nullable RetentionMarks retention) {
+    @Nullable RetentionMarks retention,
+    @Nullable OpenVersion openVersion) {
 
   /** Copies the ciphertext so the record cannot be changed from outside. */
   public MandateDocument {
@@ -68,6 +71,7 @@ public record MandateDocument(
    * @param createdAt creation time
    * @param updatedAt last change
    * @param content encrypted content
+   * @param openVersion the version in progress, if any (spec 020)
    */
   public MandateDocument(
       String id,
@@ -81,7 +85,8 @@ public record MandateDocument(
       UUID creationRequestId,
       Instant createdAt,
       Instant updatedAt,
-      byte[] content) {
+      byte[] content,
+      @Nullable OpenVersion openVersion) {
     this(
         id,
         mandateNumber,
@@ -95,7 +100,32 @@ public record MandateDocument(
         createdAt,
         updatedAt,
         content,
-        null);
+        null,
+        openVersion);
+  }
+
+  /**
+   * Returns this mandate with another version in progress, for the steps of the versioning.
+   *
+   * @param version the version in progress, or {@code null}
+   * @return the copy
+   */
+  MandateDocument withOpenVersion(@Nullable OpenVersion version) {
+    return new MandateDocument(
+        id,
+        mandateNumber,
+        ownerId,
+        status,
+        documentsHandedOverOn,
+        termination,
+        dataKey,
+        this.version,
+        creationRequestId,
+        createdAt,
+        updatedAt,
+        content,
+        retention,
+        version);
   }
 
   /**
@@ -134,6 +164,9 @@ public record MandateDocument(
     if (retention != null) {
       document.append("retention", retention.toBson());
     }
+    if (openVersion != null) {
+      document.append("openVersion", openVersion.toBson());
+    }
     return document;
   }
 
@@ -158,7 +191,8 @@ public record MandateDocument(
         document.getDate("createdAt").toInstant(),
         document.getDate("updatedAt").toInstant(),
         document.get("content", Binary.class).getData(),
-        RetentionMarks.fromBson(document.get("retention", Document.class)));
+        RetentionMarks.fromBson(document.get("retention", Document.class)),
+        OpenVersion.fromBson(document.get("openVersion", Document.class)));
   }
 
   /**

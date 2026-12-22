@@ -1,13 +1,9 @@
 package de.vera.next.mandate.internal.web;
 
-import de.vera.next.banking.BankDirectory;
-import de.vera.next.mandate.internal.MandateDepreciation;
 import de.vera.next.mandate.internal.MandatePositionGroups;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import java.util.Optional;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,23 +26,17 @@ import org.springframework.web.bind.annotation.RestController;
 class PositionGroupController {
 
   private final MandatePositionGroups groups;
-  private final BankDirectory banks;
-  private final MandateDepreciation depreciation;
+  private final MandateResponses responses;
 
   /**
    * Creates the controller.
    *
    * @param groups the position groups
-   * @param banks the bank sort code directory in use, for the answer
-   * @param depreciation the depreciation plans of single items, for the answer (019)
+   * @param responses the answers with mandate
    */
-  PositionGroupController(
-      MandatePositionGroups groups,
-      ObjectProvider<BankDirectory> banks,
-      MandateDepreciation depreciation) {
+  PositionGroupController(MandatePositionGroups groups, MandateResponses responses) {
     this.groups = groups;
-    this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
-    this.depreciation = depreciation;
+    this.responses = responses;
   }
 
   /**
@@ -60,8 +50,7 @@ class PositionGroupController {
       consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse create(@PathVariable String mandateId, @Valid @RequestBody GroupRequest body) {
-    return MandateResponse.of(
-        groups.add(mandateId, body.version(), body.group()), banks, depreciation);
+    return responses.of(groups.add(mandateId, body.version(), body.group()));
   }
 
   /**
@@ -80,8 +69,7 @@ class PositionGroupController {
       @PathVariable String mandateId,
       @PathVariable String groupId,
       @Valid @RequestBody GroupRequest body) {
-    return MandateResponse.of(
-        groups.update(mandateId, groupId, body.version(), body.group()), banks, depreciation);
+    return responses.of(groups.update(mandateId, groupId, body.version(), body.group()));
   }
 
   /**
@@ -99,8 +87,7 @@ class PositionGroupController {
       @PathVariable String groupId,
       @RequestParam @Min(0) long version,
       @RequestParam(defaultValue = "false") boolean confirmPositionsDeleted) {
-    return MandateResponse.of(
-        groups.remove(mandateId, groupId, version, confirmPositionsDeleted), banks, depreciation);
+    return responses.of(groups.remove(mandateId, groupId, version, confirmPositionsDeleted));
   }
 
   /**

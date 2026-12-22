@@ -236,12 +236,20 @@ describe('MandateEditPage', () => {
   });
 
   it('kürzt nach gelöschten Positionen die Aufräumungskosten beim Öffnen, gespeichert erst mit „Speichern“ (017 FR-007)', async () => {
+    // Positions are removed in an open version, where the single values can be changed (020).
+    const removed = withSums({
+      precautionaryCover: '0.00',
+      fireBrigadeCosts: '5000.00',
+      clearanceAndSalvageCosts: '1000.00',
+    });
     const requests = stubServer({
-      [`GET ${PATH}`]: withSums({
-        precautionaryCover: '0.00',
-        fireBrigadeCosts: '5000.00',
-        clearanceAndSalvageCosts: '1000.00',
-      }),
+      [`GET ${PATH}`]: {
+        ...removed,
+        body: {
+          ...(removed.body as object),
+          openVersion: { number: 2, startedAt: '2026-11-29T09:00:00Z' },
+        },
+      },
       'GET /api/organisation/sum-limits': { status: 200, body: { clearanceMaxPercent: '15' } },
     });
     renderEdit();

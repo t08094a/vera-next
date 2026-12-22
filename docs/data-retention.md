@@ -259,3 +259,17 @@ nennen (z. B. „Geschäftsstelle“), keine private Adresse einer Person.
 
 Bankname, Ort und BIC zur IBAN werden nicht gespeichert, sondern bei jeder Antwort ermittelt
 (007 FR-008). Das Mandat speichert wie bisher nur Kontoinhaber und IBAN.
+
+## Ergänzung Feature 020 (Versionierung des Versicherungsscheins)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Abgeschlossene Versionen `mandate_versions`: Schnappschuss des Versicherungsscheins mit allen Stammdaten zum Abschluss, Zusammenfassung, „gültig ab“, Art, Gesamtsummen (verschlüsselt mit dem Datenschlüssel des Mandats) | wie das Mandat: Angaben ohne Aufbewahrungspflicht ab 1.1. X+4 auch in Schnappschüssen und Zusammenfassungen gelöscht, alles übrige ab 1.1. X+11; bei Fehlanlage und Widerspruch sofort | 020 FR-014, 004 |
+| Offene Version am Mandat (`openVersion`: Nummer, Beginn; keine personenbezogenen Daten) | solange das Mandat besteht | 020 FR-001 |
+
+Rechtsgrundlage für die Stammdaten in Versionen ist Art. 6 Abs. 1 lit. b und c DSGVO: Die Version
+belegt den vereinbarten Versicherungsschein mit den Angaben zum Abschluss. Eine Version wird nicht
+berichtigt; berichtigt werden die aktuellen Stammdaten (Art. 16 DSGVO, 020 Assumptions). Eine
+Auskunft über ein Mandat (Art. 15 DSGVO) umfasst auch seine Versionen; das Lesen einer Version
+steht im Lesezugriffsprotokoll (020 FR-022).
+

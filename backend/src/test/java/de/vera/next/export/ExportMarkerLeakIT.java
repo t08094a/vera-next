@@ -40,7 +40,7 @@ class ExportMarkerLeakIT extends ExportWebTest {
   void nowhere(CapturedOutput output) throws Exception {
     TrustedPerson person = exporter();
     MandateInput valid = MandateTestData.valid();
-    createMandate(
+    createClosedMandate(
         person,
         new MandateInput(
             new MandateInput.PolicyholderInput(MARKER, valid.policyholder().contact()),

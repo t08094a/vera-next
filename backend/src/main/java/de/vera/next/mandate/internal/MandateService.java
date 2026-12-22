@@ -38,6 +38,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -94,6 +95,7 @@ public class MandateService {
   private final UsageLimiter limiter;
   private final TransactionTemplate transactions;
   private final MandatePhotoStore photos;
+  private final MandateVersionStore versions;
   private final TodayVatRates vatRates;
   private final ClearanceCostLimit clearanceLimit;
   private final Clock clock;
@@ -112,6 +114,7 @@ public class MandateService {
    * @param limiter usage limits
    * @param transactionManager the MongoDB transaction manager
    * @param photos the photos of the positions, removed with the mandate (spec 010 FR-031)
+   * @param versions the closed versions, removed with the mandate (spec 020 FR-014)
    * @param vatRates the VAT rates of today, for converting positions (spec 010 FR-030)
    * @param clearanceLimit the highest share of the clearance costs (spec 013 FR-012)
    * @param clock time source
@@ -128,6 +131,7 @@ public class MandateService {
       UsageLimiter limiter,
       PlatformTransactionManager transactionManager,
       MandatePhotoStore photos,
+      MandateVersionStore versions,
       TodayVatRates vatRates,
       ClearanceCostLimit clearanceLimit,
       Clock clock) {
@@ -141,6 +145,7 @@ public class MandateService {
     this.limiter = limiter;
     this.transactions = new TransactionTemplate(transactionManager);
     this.photos = photos;
+    this.versions = versions;
     this.vatRates = vatRates;
     this.clearanceLimit = clearanceLimit;
     this.clock = clock;
@@ -324,12 +329,17 @@ public class MandateService {
     ValidatedMandate checked = validator.validate(input, current.createdAt());
     requireHandoverChangeable(current, checked, now);
     StoredContent before = protection.decrypt(current);
+    requireCertificateUnchanged(current, before.content(), checked.content(), positionsVatRate);
     List<Position> positions = before.content().positions();
     if (positionsVatRate != null) {
       positions = converted(before.content(), checked.content(), positions, positionsVatRate);
     }
     requireSumsOfPositions(checked.content().insuredSums(), positions);
-    ClearanceCap.require(checked.content().insuredSums(), clearanceLimit.clearanceMaxPercent());
+    // Without open version the single values are unchanged (checked above); a limit lowered since
+    // the last version must not block a change of master data (020 FR-004).
+    if (current.openVersion() != null) {
+      ClearanceCap.require(checked.content().insuredSums(), clearanceLimit.clearanceMaxPercent());
+    }
     return storeContent(
         owner,
         current,
@@ -343,6 +353,198 @@ public class MandateService {
   }
 
   /**
+   * Rejects changes of the insurance certificate without open version and of the valid-from date of
+   * the mandate after version 1 (020 FR-003, FR-004; research R3); master data stay changeable. One
+   * field error per changed field, never a silent correction.
+   *
+   * @param current the stored mandate
+   * @param stored the stored content
+   * @param entered the checked input
+   * @param positionsVatRate the requested conversion of the positions, if any
+   * @throws ValidationFailedException with {@code VERSION_NOT_OPEN} per field
+   */
+  private static void requireCertificateUnchanged(
+      MandateDocument current,
+      MandateContent stored,
+      MandateContent entered,
+      @Nullable String positionsVatRate) {
+    OpenVersion open = current.openVersion();
+    List<FieldError> errors = new ArrayList<>();
+    if (open == null) {
+      Map<String, String> before = stored.values();
+      Map<String, String> after = entered.values();
+      for (String field : MandateContent.CERTIFICATE_FIELDS) {
+        if (!java.util.Objects.equals(before.get(field), after.get(field))) {
+          errors.add(new FieldError(field, "VERSION_NOT_OPEN"));
+        }
+      }
+      if (positionsVatRate != null) {
+        errors.add(new FieldError("positionsVatRate", "VERSION_NOT_OPEN"));
+      }
+    }
+    if ((open == null || open.number() != 1) && !stored.validFrom().equals(entered.validFrom())) {
+      errors.add(new FieldError("validFrom", "VERSION_NOT_OPEN"));
+    }
+    if (!errors.isEmpty()) {
+      throw new ValidationFailedException(errors);
+    }
+  }
+
+  /**
+   * One step of the versioning of the insurance certificate (020 research R7), computed from the
+   * stored mandate; may throw {@link ValidationFailedException} or {@link StateConflictException}.
+   */
+  @FunctionalInterface
+  interface VersionStep {
+
+    /**
+     * Computes the step.
+     *
+     * @param current the stored mandate, own, active and of the expected version
+     * @param stored its decrypted content
+     * @param now the time of the step
+     * @return what to store
+     */
+    VersionStepResult apply(MandateDocument current, StoredContent stored, Instant now);
+  }
+
+  /**
+   * What a step of the versioning stores.
+   *
+   * @param content the content after the step
+   * @param openVersion the version in progress after the step, or {@code null}
+   * @param closed the version closed by the step, or {@code null}
+   * @param action the action in the change log
+   * @param details fields of the step for the change log besides the changed content
+   * @param usage the usage limit the step counts against (020 FR-022)
+   */
+  record VersionStepResult(
+      MandateContent content,
+      @Nullable OpenVersion openVersion,
+      @Nullable MandateVersion closed,
+      ChangeAction action,
+      List<FieldChange> details,
+      UsageKind usage) {}
+
+  /**
+   * Performs a step of the versioning of an own active mandate (020 FR-002, FR-005, FR-010,
+   * FR-017): same checks, version and change log as every change; the mandate, the closed version
+   * and the change log entry are stored in one transaction.
+   *
+   * @param id the public ID
+   * @param version the version the step is based on
+   * @param step computes the step
+   * @return the mandate after the step
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED} or {@code STALE_VERSION}
+   */
+  MandateView versionStep(String id, long version, VersionStep step) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    requireChangeable(owner, current, version, now);
+    StoredContent before = protection.decrypt(current);
+    VersionStepResult result = step.apply(current, before, now);
+    StoredContent after =
+        new StoredContent(
+            result.content(), before.totals().afterChange(result.content().insuredSums()));
+    List<FieldChange> changes = new ArrayList<>(result.details());
+    changes.addAll(
+        MandateChanges.between(
+            MandateChanges.values(before, current.documentsHandedOverOn()),
+            MandateChanges.values(after, current.documentsHandedOverOn())));
+    MandateDocument updated = null;
+    for (int attempt = 1; updated == null; attempt++) {
+      try {
+        updated =
+            transactions.execute(status -> storeStep(owner, current, after, result, changes, now));
+      } catch (DuplicateKeyException taken) {
+        throw new StateConflictException("STALE_VERSION");
+      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
+        if (attempt == MAX_ATTEMPTS) {
+          throw conflict;
+        }
+        TransactionRetries.pauseAfter(attempt);
+      }
+    }
+    recordRead(owner, id);
+    return MandateDeadlines.view(updated, after, clock.instant());
+  }
+
+  /**
+   * Stores a step of the versioning; runs inside the transaction.
+   *
+   * @param owner the trusted person
+   * @param current the stored mandate
+   * @param after the content after the step
+   * @param result the step
+   * @param changes the change log fields
+   * @param now the time of the step
+   * @return the stored mandate
+   */
+  @SuppressWarnings("TooManyParameters") // the parts of one step
+  private MandateDocument storeStep(
+      UserId owner,
+      MandateDocument current,
+      StoredContent after,
+      VersionStepResult result,
+      List<FieldChange> changes,
+      Instant now) {
+    limiter.consume(owner, result.usage());
+    MandateDocument updated =
+        new MandateDocument(
+            current.id(),
+            current.mandateNumber(),
+            current.ownerId(),
+            current.status(),
+            current.documentsHandedOverOn(),
+            current.termination(),
+            current.dataKey(),
+            current.version() + 1,
+            current.creationRequestId(),
+            current.createdAt(),
+            now,
+            protection.encrypt(after, current.dataKey(), current.id()),
+            result.openVersion());
+    if (!mandates.replaceIfCurrent(updated, current.version())) {
+      throw new StateConflictException("STALE_VERSION");
+    }
+    MandateVersion closed = result.closed();
+    if (closed != null) {
+      versions.insert(closed);
+    }
+    changeLog.record(
+        new ChangeRecord(
+            ChangeActor.user(owner),
+            SUBJECT_TYPE,
+            current.id(),
+            result.action(),
+            changes,
+            current.dataKey(),
+            Map.of(),
+            now));
+    return updated;
+  }
+
+  /**
+   * Reads an own mandate for the versions and records the read (020 FR-022, ADR 0007): the closed
+   * versions, their summaries and the history are read like the mandate.
+   *
+   * @param id the public ID
+   * @return the stored mandate and its decrypted content
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   */
+  MandateView readOwn(String id) {
+    UserId owner = trustedPersons.current();
+    limiter.consume(owner, UsageKind.MANDATE_READ);
+    Instant now = clock.instant();
+    MandateDocument found = findOwnOrReject(owner, id, now);
+    MandateView view = MandateDeadlines.view(found, protection.decrypt(found), now);
+    recordRead(owner, id);
+    return view;
+  }
+
+  /**
    * Changes the content of an own active mandate by a function, for the positions (spec 010 FR-001,
    * FR-005, FR-008). The same checks, limits, version and change log apply as for {@link #update}.
    *
@@ -352,13 +554,17 @@ public class MandateService {
    *     ValidationFailedException}
    * @return the mandate after the change
    * @throws ResourceNotAccessibleException if the mandate is not an own one
-   * @throws StateConflictException {@code ARCHIVED} or {@code STALE_VERSION}
+   * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION} or, without open version
+   *     of the insurance certificate, {@code VERSION_NOT_OPEN} (020 FR-003)
    */
   MandateView changeContent(String id, long version, ContentChange change) {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
     requireChangeable(owner, current, version, now);
+    if (current.openVersion() == null) {
+      throw new StateConflictException("VERSION_NOT_OPEN");
+    }
     StoredContent before = protection.decrypt(current);
     MandateContent after = change.apply(before.content(), current, now);
     return storeContent(
@@ -763,6 +969,7 @@ public class MandateService {
             throw new StateConflictException("STALE_VERSION");
           }
           photos.removeAllOf(current.id());
+          versions.removeAllOf(current.id());
           changeLog.record(
               new ChangeRecord(
                   ChangeActor.user(owner),
@@ -930,7 +1137,8 @@ public class MandateService {
                       current.creationRequestId(),
                       current.createdAt(),
                       now,
-                      current.content());
+                      current.content(),
+                      current.openVersion());
               if (!mandates.replaceIfCurrent(next, current.version())) {
                 throw new StateConflictException("STALE_VERSION");
               }
@@ -1028,7 +1236,8 @@ public class MandateService {
             current.creationRequestId(),
             current.createdAt(),
             now,
-            protection.encrypt(after, current.dataKey(), current.id()));
+            protection.encrypt(after, current.dataKey(), current.id()),
+            current.openVersion());
     if (!mandates.replaceIfCurrent(updated, current.version())) {
       throw new StateConflictException("STALE_VERSION");
     }
@@ -1108,7 +1317,8 @@ public class MandateService {
             creationRequestId,
             now,
             now,
-            protection.encrypt(stored, key, id));
+            protection.encrypt(stored, key, id),
+            new OpenVersion(1, now));
     mandates.insert(document);
     changeLog.record(
         new ChangeRecord(

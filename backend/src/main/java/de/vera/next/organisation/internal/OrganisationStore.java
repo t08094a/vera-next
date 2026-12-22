@@ -128,16 +128,21 @@ public class OrganisationStore implements OrganisationDirectory {
           ClearanceLimitValidation.DEFAULT_PERCENT,
           ClearanceLimitValidation.DEFAULT_HARVEST_MIN_PERCENT,
           ClearanceLimitValidation.DEFAULT_HARVEST_MAX_PERCENT,
+          ClearanceLimitValidation.DEFAULT_VERSION_VALID_FROM_MONTHS,
           0L,
           null,
           null);
     }
     String low = document.getString("harvestClearanceMinPercent");
     String high = document.getString("harvestClearanceMaxPercent");
+    Number months = document.get("versionValidFromMonths", Number.class);
     return new StoredSumLimits(
         document.getString("clearanceMaxPercent"),
         low == null ? ClearanceLimitValidation.DEFAULT_HARVEST_MIN_PERCENT : low,
         high == null ? ClearanceLimitValidation.DEFAULT_HARVEST_MAX_PERCENT : high,
+        months == null
+            ? ClearanceLimitValidation.DEFAULT_VERSION_VALID_FROM_MONTHS
+            : months.intValue(),
         document.get("version", Number.class).longValue(),
         document.getDate("lastChangedAt"),
         document.getString("lastChangedByName"));
@@ -236,6 +241,8 @@ public class OrganisationStore implements OrganisationDirectory {
    * @param clearanceMaxPercent the share in percent without trailing zeros, for example {@code 15}
    * @param harvestClearanceMinPercent lower bound of the clearance work in sum 1 (014), default 7.5
    * @param harvestClearanceMaxPercent upper bound of the clearance work in sum 1 (014), default 30
+   * @param versionValidFromMonths months the valid-from date of a version may lie in the future
+   *     (020 FR-019), default 12
    * @param version version for changes; 0 while the default applies
    * @param lastChangedAt time of the last change, or {@code null} for the default
    * @param lastChangedByName user name of the administrator of the last change, or {@code null}
@@ -244,6 +251,7 @@ public class OrganisationStore implements OrganisationDirectory {
       String clearanceMaxPercent,
       String harvestClearanceMinPercent,
       String harvestClearanceMaxPercent,
+      int versionValidFromMonths,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}

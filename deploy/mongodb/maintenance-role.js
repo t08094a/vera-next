@@ -20,6 +20,11 @@ const maintenancePrivileges = [
     resource: { db: MAINTENANCE_DATABASE, collection: 'change_log' },
     actions: ['find', 'update'],
   },
+  // Feature 020: the key maintenance re-encrypts the closed versions with the new data key.
+  {
+    resource: { db: MAINTENANCE_DATABASE, collection: 'mandate_versions' },
+    actions: ['find', 'update'],
+  },
 ];
 const inherited = [{ role: 'veraApp', db: MAINTENANCE_DATABASE }];
 
