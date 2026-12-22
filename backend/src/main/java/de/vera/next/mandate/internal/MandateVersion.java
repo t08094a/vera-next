@@ -142,6 +142,7 @@ public record MandateVersion(
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, mandateId, number);
+    // Only fields that equals compares: the ID and the ciphertexts.
+    return Objects.hash(id, Arrays.hashCode(content), Arrays.hashCode(summary));
   }
 }
