@@ -16,6 +16,8 @@ import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.VehicleType;
 import de.vera.next.mandate.internal.VersionKind;
 import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.organisation.LogoImage;
+import de.vera.next.organisation.LogoNotDrawableException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -25,6 +27,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -214,7 +217,7 @@ class InsuranceDocumentTest {
             letterhead.receiptText());
 
     org.assertj.core.api.Assertions.assertThatThrownBy(
-            () -> builder.sample("Beispielverein", longBoard))
+            () -> builder.sample("Beispielverein", longBoard, null))
         .isInstanceOf(de.vera.next.organisation.LetterheadTooLongException.class)
         .extracting("part")
         .isEqualTo(de.vera.next.organisation.LetterheadTooLongException.Part.HEADER);
@@ -228,7 +231,8 @@ class InsuranceDocumentTest {
   @Test
   @DisplayName("Probedokument: Briefkopf mit erfundenen Daten, zwei Seiten")
   void sample() throws Exception {
-    byte[] pdf = builder.sample("Beispielverein", input(content(positions(), "")).letterhead());
+    byte[] pdf =
+        builder.sample("Beispielverein", input(content(positions(), "")).letterhead(), null);
     try (PDDocument document = Loader.loadPDF(pdf)) {
       assertThat(document.getNumberOfPages()).isEqualTo(2);
       assertThat(page(document, 1)).contains("Beispielverein").contains("Probedokument");
@@ -273,6 +277,7 @@ class InsuranceDocumentTest {
             LetterheadValues.DEFAULT_MUTUALITY_TEXT,
             LetterheadValues.DEFAULT_TAX_NOTICE_TEXT,
             LetterheadValues.DEFAULT_RECEIPT_TEXT),
+        null,
         10042,
         1,
         VersionKind.NEW,
@@ -446,5 +451,312 @@ class InsuranceDocumentTest {
         null,
         Instant.EPOCH,
         groupId);
+  }
+
+  // ---------------------------------------------------------------- logo (022)
+
+  /** Width of the page margin of the head in points (InsuranceDocument.SIDE). */
+  private static final float SIDE = 42f;
+
+  /** 40 mm and 25 mm in points (022 FR-004). */
+  private static final float MAX_WIDTH = 40 * 72f / 25.4f;
+
+  /** 25 mm in points. */
+  private static final float MAX_HEIGHT = 25 * 72f / 25.4f;
+
+  /** Lowest point of the head: page height minus top distance and height of the head. */
+  private static final float HEAD_BOTTOM = 841.9f - 30f - 78f;
+
+  /**
+   * A PNG logo stands at the top left of every page, fitted into 40 × 25 mm without distortion; the
+   * text of the head moves to the right (022 FR-004).
+   *
+   * @throws Exception if the PDF cannot be read
+   */
+  @Test
+  @DisplayName("Logo (PNG) im Kopf jeder Seite links, höchstens 40 × 25 mm, Text rückt nach rechts")
+  void pngLogoInHead() throws Exception {
+    LogoImage logo = logo(LogoImage.Type.PNG, pngBytes(300, 120), 300, 120);
+    byte[] pdf = builder.create(withLogo(input(content(positions(), "")), logo));
+
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      assertThat(document.getNumberOfPages()).isGreaterThanOrEqualTo(2);
+      for (int page = 0; page < document.getNumberOfPages(); page++) {
+        List<Placed> placed = placed(document, page);
+        assertThat(placed).hasSize(1);
+        Placed image = placed.getFirst();
+        assertThat(image.form()).isFalse();
+        assertThat(image.width()).isCloseTo(MAX_WIDTH, org.assertj.core.data.Offset.offset(0.5f));
+        assertThat(image.height())
+            .isCloseTo(MAX_WIDTH * 120 / 300, org.assertj.core.data.Offset.offset(0.5f));
+        assertThat(image.x()).isCloseTo(SIDE, org.assertj.core.data.Offset.offset(0.5f));
+      }
+      assertThat(firstX(document, 1, "Beispielverein")).isGreaterThan(SIDE + MAX_WIDTH);
+    }
+  }
+
+  /**
+   * An SVG logo is drawn as vector form, not embedded as file; a high logo is limited to 25 mm (022
+   * FR-004, FR-010).
+   *
+   * @throws Exception if the PDF cannot be read
+   */
+  @Test
+  @DisplayName("Logo (SVG) als Zeichnung ohne eingebettete Datei, hohes Logo höchstens 25 mm")
+  void svgLogoAsDrawing() throws Exception {
+    byte[] svg =
+        ("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"200\">"
+                + "<rect width=\"100\" height=\"200\" fill=\"#1a5f8a\"/></svg>")
+            .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    byte[] pdf =
+        builder.create(
+            withLogo(input(content(positions(), "")), logo(LogoImage.Type.SVG, svg, 100, 200)));
+
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      List<Placed> placed = placed(document, 0);
+      assertThat(placed).hasSize(1);
+      assertThat(placed.getFirst().form()).isTrue();
+      assertThat(placed.getFirst().height())
+          .isCloseTo(MAX_HEIGHT, org.assertj.core.data.Offset.offset(0.5f));
+      assertThat(placed.getFirst().width())
+          .isCloseTo(MAX_HEIGHT / 2, org.assertj.core.data.Offset.offset(0.5f));
+      assertThat(document.getDocumentCatalog().getNames()).isNull();
+      assertThat(new String(pdf, java.nio.charset.StandardCharsets.ISO_8859_1))
+          .doesNotContain("/EmbeddedFile")
+          .doesNotContain("/JavaScript");
+    }
+  }
+
+  /**
+   * Without logo the head has no image and the name starts at the margin (022 SC-005).
+   *
+   * @throws Exception if the PDF cannot be read
+   */
+  @Test
+  @DisplayName("Ohne Logo: kein Bild im Kopf, Name am Rand wie bisher")
+  void withoutLogo() throws Exception {
+    byte[] pdf = builder.create(input(content(positions(), "")));
+
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      assertThat(placed(document, 0)).isEmpty();
+      assertThat(firstX(document, 1, "Beispielverein"))
+          .isCloseTo(SIDE, org.assertj.core.data.Offset.offset(1f));
+    }
+  }
+
+  /** A logo that cannot be drawn is reported, so that closing can leave it out (022 FR-010). */
+  @Test
+  @DisplayName("Nicht zeichenbares Logo wird gemeldet")
+  void logoNotDrawable() {
+    LogoImage broken =
+        logo(
+            LogoImage.Type.SVG,
+            "kein svg".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            100,
+            100);
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> builder.create(withLogo(input(content(positions(), "")), broken)))
+        .isInstanceOf(LogoNotDrawableException.class);
+  }
+
+  /**
+   * The logo narrows the head: a long name that fits without logo overflows next to a wide logo,
+   * despite the closer lines (022 FR-004, FR-005).
+   */
+  @Test
+  @DisplayName("Mit breitem Logo wird ein Kopf zu lang, der ohne Logo passt")
+  void logoNarrowsHead() {
+    LetterheadValues letterhead = input(content(positions(), "")).letterhead();
+    LogoImage wide = logo(LogoImage.Type.PNG, pngBytes(400, 100), 400, 100);
+    boolean found = false;
+    for (int words = 1; words <= 60 && !found; words++) {
+      String name = String.join(" ", java.util.Collections.nCopies(words, "Beispielverein"));
+      found = fits(name, letterhead, null) && !fits(name, letterhead, wide);
+    }
+    assertThat(found).isTrue();
+  }
+
+  /**
+   * Whether the head fits.
+   *
+   * @param name the name of the association
+   * @param letterhead the letterhead
+   * @param logo the logo, or {@code null}
+   * @return {@code true} if the sample can be created
+   */
+  private boolean fits(String name, LetterheadValues letterhead, @Nullable LogoImage logo) {
+    try {
+      builder.sample(name, letterhead, logo);
+      return true;
+    } catch (de.vera.next.organisation.LetterheadTooLongException tooLong) {
+      return false;
+    }
+  }
+
+  /**
+   * The input with a logo.
+   *
+   * @param input the input
+   * @param logo the logo
+   * @return the input with the logo
+   */
+  private static DocumentInput withLogo(DocumentInput input, LogoImage logo) {
+    return new DocumentInput(
+        input.organisationName(),
+        input.letterhead(),
+        logo,
+        input.mandateNumber(),
+        input.versionNumber(),
+        input.kind(),
+        input.validFrom(),
+        input.closedAt(),
+        input.content(),
+        input.totalSumNew(),
+        input.totalSumPrevious(),
+        input.trustedPerson(),
+        input.bankName(),
+        input.bic(),
+        input.tractorLimit());
+  }
+
+  /**
+   * A logo for the tests.
+   *
+   * @param type the type
+   * @param content the bytes
+   * @param width the width
+   * @param height the height
+   * @return the logo
+   */
+  private static LogoImage logo(LogoImage.Type type, byte[] content, int width, int height) {
+    return new LogoImage(type, content, width, height, "0".repeat(64));
+  }
+
+  /**
+   * A PNG of the given size.
+   *
+   * @param width the width
+   * @param height the height
+   * @return the PNG
+   */
+  private static byte[] pngBytes(int width, int height) {
+    java.awt.image.BufferedImage image =
+        new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+    try {
+      javax.imageio.ImageIO.write(image, "png", out);
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+    return out.toByteArray();
+  }
+
+  /**
+   * An image or form drawn on a page.
+   *
+   * @param form whether it is a form (vector drawing) instead of an image
+   * @param x the left edge in points
+   * @param y the lower edge in points
+   * @param width the width in points
+   * @param height the height in points
+   */
+  private record Placed(boolean form, float x, float y, float width, float height) {}
+
+  /**
+   * The images and forms drawn directly on a page.
+   *
+   * @param document the document
+   * @param page the page, from 0
+   * @return the drawn objects
+   * @throws java.io.IOException if the page cannot be read
+   */
+  private static List<Placed> placed(PDDocument document, int page) throws java.io.IOException {
+    List<Placed> found = new java.util.ArrayList<>();
+    org.apache.pdfbox.contentstream.PDFStreamEngine engine =
+        new org.apache.pdfbox.contentstream.PDFStreamEngine() {
+          private int depth;
+
+          {
+            addOperator(new org.apache.pdfbox.contentstream.operator.state.Concatenate(this));
+            addOperator(new org.apache.pdfbox.contentstream.operator.state.Save(this));
+            addOperator(new org.apache.pdfbox.contentstream.operator.state.Restore(this));
+            addOperator(new org.apache.pdfbox.contentstream.operator.DrawObject(this));
+          }
+
+          @Override
+          protected void processOperator(
+              org.apache.pdfbox.contentstream.operator.Operator operator,
+              List<org.apache.pdfbox.cos.COSBase> operands)
+              throws java.io.IOException {
+            if ("Do".equals(operator.getName()) && depth == 0) {
+              org.apache.pdfbox.pdmodel.graphics.PDXObject object =
+                  getResources().getXObject((org.apache.pdfbox.cos.COSName) operands.getFirst());
+              org.apache.pdfbox.util.Matrix ctm =
+                  getGraphicsState().getCurrentTransformationMatrix();
+              if (object
+                  instanceof org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject formObject) {
+                PDRectangle box = formObject.getBBox();
+                found.add(
+                    new Placed(
+                        true,
+                        ctm.getTranslateX(),
+                        ctm.getTranslateY(),
+                        box.getWidth() * ctm.getScalingFactorX(),
+                        box.getHeight() * ctm.getScalingFactorY()));
+              } else {
+                found.add(
+                    new Placed(
+                        false,
+                        ctm.getTranslateX(),
+                        ctm.getTranslateY(),
+                        ctm.getScalingFactorX(),
+                        ctm.getScalingFactorY()));
+              }
+              depth++;
+              try {
+                super.processOperator(operator, operands);
+              } finally {
+                depth--;
+              }
+              return;
+            }
+            super.processOperator(operator, operands);
+          }
+        };
+    engine.processPage(document.getPage(page));
+    // Only the head; the page count of the footer is a form, too.
+    return found.stream().filter(object -> object.y() > HEAD_BOTTOM).toList();
+  }
+
+  /**
+   * The left edge of the first occurrence of a text on a page.
+   *
+   * @param document the document
+   * @param page the page, from 1
+   * @param text the text
+   * @return the x position in points
+   * @throws java.io.IOException if the page cannot be read
+   */
+  private static float firstX(PDDocument document, int page, String text)
+      throws java.io.IOException {
+    float[] x = {-1};
+    PDFTextStripper stripper =
+        new PDFTextStripper() {
+          @Override
+          protected void writeString(
+              String string, List<org.apache.pdfbox.text.TextPosition> positions)
+              throws java.io.IOException {
+            int at = string.indexOf(text);
+            if (x[0] < 0 && at >= 0) {
+              x[0] = positions.get(at).getXDirAdj();
+            }
+            super.writeString(string, positions);
+          }
+        };
+    stripper.setStartPage(page);
+    stripper.setEndPage(page);
+    stripper.getText(document);
+    return x[0];
   }
 }

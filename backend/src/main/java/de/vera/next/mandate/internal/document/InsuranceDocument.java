@@ -12,6 +12,8 @@ import de.vera.next.mandate.internal.VehicleDetails;
 import de.vera.next.mandate.internal.VersionKind;
 import de.vera.next.organisation.LetterheadTooLongException;
 import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.organisation.LogoImage;
+import de.vera.next.organisation.LogoNotDrawableException;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -133,6 +135,9 @@ public class InsuranceDocument {
   /** Height of the header. */
   private static final float HEADER_HEIGHT = 78f;
 
+  /** Leading of the head next to a logo, as factor of the font size (022, Jochen 2026-12-22). */
+  private static final float HEAD_LEADING_WITH_LOGO = 1.2f;
+
   /** Leading of the footer of the contents: four lines fit, for the longest name. */
   private static final float FOOTER_LEADING = 8f;
 
@@ -200,6 +205,8 @@ public class InsuranceDocument {
    *
    * @param input everything the document shows
    * @return the PDF
+   * @throws LetterheadTooLongException if head or foot do not fit
+   * @throws LogoNotDrawableException if the logo cannot be drawn (022 FR-010)
    */
   public byte[] create(DocumentInput input) {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -229,11 +236,14 @@ public class InsuranceDocument {
    *
    * @param organisationName the name of the association
    * @param letterhead the letterhead
+   * @param logo the logo of the certificate, or {@code null} (022 FR-004)
    * @return the PDF
    * @throws LetterheadTooLongException if head or foot do not fit
+   * @throws LogoNotDrawableException if the logo cannot be drawn
    */
-  public byte[] sample(String organisationName, LetterheadValues letterhead) {
-    return create(SampleInput.of(organisationName, letterhead));
+  public byte[] sample(
+      String organisationName, LetterheadValues letterhead, @Nullable LogoImage logo) {
+    return create(SampleInput.of(organisationName, letterhead, logo));
   }
 
   // ---------------------------------------------------------------- page 1
@@ -720,6 +730,7 @@ public class InsuranceDocument {
   private final class Frame extends PdfPageEventHelper {
     private final DocumentInput input;
     private @Nullable PdfTemplate total;
+    private LogoDrawing.@Nullable PlacedLogo logo;
     private boolean contents;
 
     /**
@@ -734,6 +745,8 @@ public class InsuranceDocument {
     @Override
     public void onOpenDocument(PdfWriter writer, Document document) {
       total = writer.getDirectContent().createTemplate(PAGE_COUNT_WIDTH, PAGE_COUNT_HEIGHT);
+      LogoImage image = input.logo();
+      logo = image == null ? null : LogoDrawing.prepare(writer, image);
     }
 
     @Override
@@ -765,18 +778,26 @@ public class InsuranceDocument {
     private void header(PdfContentByte canvas, Document document) {
       LetterheadValues letterhead = input.letterhead();
       float top = document.getPageSize().getHeight() - HEADER_TOP;
-      float width = document.getPageSize().getWidth() - 2 * SIDE - CODE_AREA - WIDE_GAP;
+      float left = SIDE;
+      LogoDrawing.PlacedLogo placed = logo;
+      if (placed != null) {
+        // The logo stands left of the name (022 FR-004); the text moves by its width.
+        placed.image().setAbsolutePosition(SIDE, top - placed.height());
+        canvas.addImage(placed.image());
+        left = SIDE + placed.width() + LogoDrawing.GAP;
+      }
+      float right = document.getPageSize().getWidth() - SIDE - CODE_AREA - WIDE_GAP;
       ColumnText column = new ColumnText(canvas);
-      column.setSimpleColumn(SIDE, top - HEADER_HEIGHT, SIDE + width, top);
+      column.setSimpleColumn(left, top - HEADER_HEIGHT, right, top);
       Paragraph name =
-          new Paragraph(PdfText.printable(input.organisationName()), font(bold, NAME_SIZE));
+          headLine(PdfText.printable(input.organisationName()), font(bold, NAME_SIZE), placed);
       column.addElement(name);
       if (letterhead.website() != null) {
         column.addElement(
-            new Paragraph(PdfText.printable(letterhead.website()), font(regular, NOTE_SIZE)));
+            headLine(PdfText.printable(letterhead.website()), font(regular, NOTE_SIZE), placed));
       }
       Paragraph title =
-          new Paragraph(contents ? "Inhalt" : "Versicherungsschein", font(bold, TITLE_SIZE));
+          headLine(contents ? "Inhalt" : "Versicherungsschein", font(bold, TITLE_SIZE), placed);
       title.setSpacingBefore(2);
       column.addElement(title);
       String office =
@@ -790,8 +811,8 @@ public class InsuranceDocument {
               .collect(Collectors.joining(" · "));
       if (!office.isEmpty()) {
         column.addElement(
-            new Paragraph(
-                "Geschäftsstelle: " + PdfText.printable(office), font(regular, FINE_SIZE)));
+            headLine(
+                "Geschäftsstelle: " + PdfText.printable(office), font(regular, FINE_SIZE), placed));
       }
       String board =
           Stream.of(letterhead.chairman(), oneLine(letterhead.board()))
@@ -799,12 +820,30 @@ public class InsuranceDocument {
               .collect(Collectors.joining(", "));
       if (!board.isEmpty()) {
         column.addElement(
-            new Paragraph("Vorstand: " + PdfText.printable(board), font(regular, FINE_SIZE)));
+            headLine("Vorstand: " + PdfText.printable(board), font(regular, FINE_SIZE), placed));
       }
       // The area at the top right stays free for the check code of #73 (FR-010).
       if (ColumnText.hasMoreText(column.go())) {
         throw new LetterheadTooLongException(LetterheadTooLongException.Part.HEADER);
       }
+    }
+
+    /**
+     * A line of the head. Next to a logo the text column is narrower, so the lines are set closer
+     * (1.2 times the font size instead of 1.5, Jochen 2026-12-22); without logo the head stays as
+     * before (022 FR-004, SC-005).
+     *
+     * @param text the text
+     * @param font the font
+     * @param placed the logo, or {@code null}
+     * @return the paragraph
+     */
+    private Paragraph headLine(String text, Font font, LogoDrawing.@Nullable PlacedLogo placed) {
+      Paragraph line = new Paragraph(text, font);
+      if (placed != null) {
+        line.setLeading(font.getSize() * HEAD_LEADING_WITH_LOGO);
+      }
+      return line;
     }
 
     /**

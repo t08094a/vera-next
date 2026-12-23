@@ -12,12 +12,15 @@ import de.vera.next.organisation.CertificateLayout;
 import de.vera.next.organisation.LetterheadCompleted;
 import de.vera.next.organisation.LetterheadTooLongException;
 import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.organisation.LogoImage;
+import de.vera.next.organisation.LogoNotDrawableException;
 import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
 import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.OrganisationValidation.ValidDetails;
+import de.vera.next.organisation.internal.logo.LogoRejectedException;
 import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
@@ -94,6 +97,12 @@ public class OrganisationService {
 
   /** Field of the history: limit of the line „Schlepper über …“ (021 FR-017). */
   static final String TRACTOR_VALUE_LIMIT = "TRACTOR_VALUE_LIMIT";
+
+  /**
+   * Largest sample certificate with a logo: 4 MB, so that a document with many positions stays
+   * below the limit of 5 MB of a stored document (021 FR-002, code review 022).
+   */
+  static final int MAX_SAMPLE_WITH_LOGO = 4 * 1024 * 1024;
 
   /** History field of the rules for single items (019 FR-014). */
   static final String SINGLE_ITEM_RULES = "SINGLE_ITEM_RULES";
@@ -491,21 +500,49 @@ public class OrganisationService {
 
   /**
    * A sample certificate with invented data and this letterhead, before it is stored (021 FR-020).
+   * A selected logo is shown instead of the stored one (022 FR-004); it was checked like an upload.
    *
    * @param values the checked letterhead
+   * @param selected the selected, not yet stored logo, or {@code null} for the stored one
    * @return the PDF
-   * @throws ValidationFailedException {@code TOO_LONG_FOR_DOCUMENT} if head or foot do not fit
+   * @throws ValidationFailedException {@code TOO_LONG_FOR_DOCUMENT} if head or foot do not fit,
+   *     {@code UNREADABLE} at {@code certificateLogo} if the selected logo cannot be drawn
    */
-  public byte[] sampleDocument(LetterheadValues values) {
+  public byte[] sampleDocument(LetterheadValues values, @Nullable LogoImage selected) {
+    CertificateLayout certificate = layout.getObject();
+    LogoImage logo = selected != null ? selected : store.logo(LogoUsage.CERTIFICATE).image();
     try {
-      return layout.getObject().sample(organisationName(), values);
+      return certificate.sample(organisationName(), values, logo);
+    } catch (LetterheadTooLongException tooLong) {
+      throw tooLongFor(tooLong);
+    } catch (LogoNotDrawableException notDrawable) {
+      if (selected != null) {
+        throw new ValidationFailedException(
+            List.of(new FieldError("certificateLogo", LogoRejectedException.UNREADABLE)));
+      }
+      // A stored logo that cannot be drawn is left out, as at closing (022 FR-010).
+      return sampleWithoutLogo(certificate, values);
+    }
+  }
+
+  /**
+   * The sample without logo.
+   *
+   * @param certificate the layout
+   * @param values the letterhead
+   * @return the PDF
+   */
+  private byte[] sampleWithoutLogo(CertificateLayout certificate, LetterheadValues values) {
+    try {
+      return certificate.sample(organisationName(), values, null);
     } catch (LetterheadTooLongException tooLong) {
       throw tooLongFor(tooLong);
     }
   }
 
   /**
-   * Requires that head and foot of the certificate fit with this name and letterhead (021 FR-020).
+   * Requires that head and foot of the certificate fit with this name and letterhead and the stored
+   * logo of the certificate (021 FR-020, 022 FR-005).
    *
    * @param name the name of the association
    * @param values the letterhead
@@ -516,10 +553,43 @@ public class OrganisationService {
     if (certificate == null) {
       return;
     }
+    LogoImage logo = store.logo(LogoUsage.CERTIFICATE).image();
     try {
-      certificate.sample(name, values);
+      certificate.sample(name, values, logo);
     } catch (LetterheadTooLongException tooLong) {
       throw tooLongFor(tooLong);
+    } catch (LogoNotDrawableException notDrawable) {
+      // Documents leave such a logo out (022 FR-010); the letterhead must fit without it.
+      sampleWithoutLogo(certificate, values);
+    }
+  }
+
+  /**
+   * Requires that the head of the certificate fits with this logo and the stored name and
+   * letterhead (022 FR-005).
+   *
+   * @param logo the checked logo
+   * @param field the field of the error: {@code logo} or {@code certificateLogo}
+   * @throws ValidationFailedException {@code TOO_LONG_FOR_DOCUMENT}, {@code UNREADABLE}, or {@code
+   *     TOO_LARGE} if the sample with the logo is larger than 4 MB (code review 022)
+   */
+  void requireLogoFits(LogoImage logo, String field) {
+    CertificateLayout certificate = layout.getIfAvailable();
+    if (certificate == null) {
+      return;
+    }
+    try {
+      byte[] sample = certificate.sample(organisationName(), store.letterhead().values(), logo);
+      if (sample.length > MAX_SAMPLE_WITH_LOGO) {
+        // The logo is embedded once per document; with it the document must stay well below 5 MB.
+        throw new ValidationFailedException(
+            List.of(new FieldError(field, LogoRejectedException.TOO_LARGE)));
+      }
+    } catch (LetterheadTooLongException tooLong) {
+      throw new ValidationFailedException(List.of(new FieldError(field, "TOO_LONG_FOR_DOCUMENT")));
+    } catch (LogoNotDrawableException notDrawable) {
+      throw new ValidationFailedException(
+          List.of(new FieldError(field, LogoRejectedException.UNREADABLE)));
     }
   }
 
@@ -711,7 +781,7 @@ public class OrganisationService {
    *
    * @param step the step
    */
-  private void inTransaction(Runnable step) {
+  void inTransaction(Runnable step) {
     for (int attempt = 1; ; attempt++) {
       try {
         transactions.executeWithoutResult(status -> step.run());
@@ -747,7 +817,7 @@ public class OrganisationService {
    * @param admin the administrator
    * @param request the request
    */
-  private void requireReauthentication(Administrator admin, HttpServletRequest request) {
+  void requireReauthentication(Administrator admin, HttpServletRequest request) {
     if (!reauthentication.bothFactorsWithin5Minutes(request)) {
       events.record(
           event(
@@ -769,8 +839,7 @@ public class OrganisationService {
    * @param changes changed fields with old and new values
    * @return the ID of the entry
    */
-  private String writeHistory(
-      Administrator admin, Instant now, String action, List<Document> changes) {
+  String writeHistory(Administrator admin, Instant now, String action, List<Document> changes) {
     String id = UUID.randomUUID().toString();
     mongo.insert(
         new Document("_id", id)
@@ -792,7 +861,7 @@ public class OrganisationService {
    * @param entry ID of the history entry
    * @param kind changed field groups as constant
    */
-  private void record(SecurityEventType type, Administrator admin, String entry, String kind) {
+  void record(SecurityEventType type, Administrator admin, String entry, String kind) {
     events.recordInTransaction(
         event(type, admin, List.of(entry), Map.of(SecurityEvent.DETAIL_KIND, kind), null));
   }
@@ -891,7 +960,7 @@ public class OrganisationService {
    * @param after new value, or {@code null}
    * @return {@code true} if the value differs
    */
-  private static boolean addChange(
+  static boolean addChange(
       List<Document> changes, String field, @Nullable String before, @Nullable String after) {
     if (Objects.equals(before, after)) {
       return false;

@@ -84,6 +84,12 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Photo uploads per day and person (010 FR-022). */
   private static final int PHOTO_UPLOADS_PER_DAY = 200;
 
+  /** Checks, samples with a file and storages of logos per hour (022 FR-012); fixed. */
+  private static final int LOGO_UPLOADS_PER_HOUR = 60;
+
+  /** Window of the logo uploads. */
+  private static final Duration LOGO_WINDOW = Duration.ofHours(1);
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -189,6 +195,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case EXPORT -> EXPORTS_PER_DAY;
       case POSITION_CHANGE -> POSITION_CHANGES_PER_DAY;
       case PHOTO_UPLOAD -> PHOTO_UPLOADS_PER_DAY;
+      case LOGO_UPLOAD -> LOGO_UPLOADS_PER_HOUR;
     };
   }
 
@@ -233,6 +240,10 @@ class MongoUsageLimiter implements UsageLimiter {
     if (kind == UsageKind.MANDATE_READ) {
       long index = now.getEpochSecond() / READ_WINDOW.toSeconds();
       return new Window("T" + index, Instant.ofEpochSecond((index + 1) * READ_WINDOW.toSeconds()));
+    }
+    if (kind == UsageKind.LOGO_UPLOAD) {
+      long index = now.getEpochSecond() / LOGO_WINDOW.toSeconds();
+      return new Window("H" + index, Instant.ofEpochSecond((index + 1) * LOGO_WINDOW.toSeconds()));
     }
     LocalDate day = LocalDate.ofInstant(now, BERLIN);
     return new Window(day.toString(), day.plusDays(1).atStartOfDay(BERLIN).toInstant());

@@ -6,7 +6,10 @@ import de.vera.next.identity.AccountDirectory;
 import de.vera.next.mandate.internal.document.DocumentInput;
 import de.vera.next.mandate.internal.document.InsuranceDocument;
 import de.vera.next.organisation.Letterhead;
+import de.vera.next.organisation.LetterheadTooLongException;
+import de.vera.next.organisation.LogoNotDrawableException;
 import de.vera.next.organisation.OrganisationDirectory;
+import de.vera.next.organisation.OrganisationLogo;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.VersionRules;
 import de.vera.next.shared.StateConflictException;
@@ -36,6 +39,7 @@ class VersionDocuments {
   private final AccountDirectory accounts;
   private final BankDirectory banks;
   private final VersionRules rules;
+  private final OrganisationLogo logos;
 
   /**
    * Creates the component.
@@ -47,6 +51,8 @@ class VersionDocuments {
    * @param accounts the user names of the trusted persons
    * @param banks the bank sort code directory in use; only the web application has one
    * @param rules the limit of „Schlepper über …“
+   * @param logos the logo of the certificate (022); none where the module organisation has no web
+   *     layer
    */
   VersionDocuments(
       InsuranceDocument builder,
@@ -55,7 +61,8 @@ class VersionDocuments {
       Letterhead letterhead,
       AccountDirectory accounts,
       ObjectProvider<BankDirectory> banks,
-      VersionRules rules) {
+      VersionRules rules,
+      ObjectProvider<OrganisationLogo> logos) {
     this.builder = builder;
     this.protection = protection;
     this.organisation = organisation;
@@ -63,6 +70,7 @@ class VersionDocuments {
     this.accounts = accounts;
     this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
     this.rules = rules;
+    this.logos = logos.getIfAvailable(() -> Optional::empty);
   }
 
   /**
@@ -83,7 +91,7 @@ class VersionDocuments {
     }
     byte[] pdf;
     try {
-      pdf = builder.create(input(mandate, version, snapshot));
+      pdf = createWithLogoIfPossible(input(mandate, version, snapshot), mandate, version);
     } catch (RuntimeException failure) {
       LOG.warn(
           "version_document_failed mandate={} version={} cause={}",
@@ -104,6 +112,42 @@ class VersionDocuments {
         sha256(pdf),
         pdf.length,
         version.closedAt());
+  }
+
+  /**
+   * Creates the PDF. The optional logo never makes closing fail (022 FR-010, Jochen 2026-12-22): if
+   * it cannot be drawn, if the head does not fit with it (two administrators may have stored logo
+   * and a longer letterhead at the same time) or if the PDF would be larger than 5 MB with it, the
+   * document is created without the logo.
+   *
+   * @param input everything the document shows
+   * @param mandate the mandate, for the log
+   * @param version the version, for the log
+   * @return the PDF
+   */
+  private byte[] createWithLogoIfPossible(
+      DocumentInput input, MandateDocument mandate, MandateVersion version) {
+    if (input.logo() == null) {
+      return builder.create(input);
+    }
+    String reason;
+    try {
+      byte[] pdf = builder.create(input);
+      if (pdf.length <= VersionDocument.MAX_SIZE) {
+        return pdf;
+      }
+      reason = "too_large";
+    } catch (LogoNotDrawableException notDrawable) {
+      reason = "not_drawable";
+    } catch (LetterheadTooLongException tooLong) {
+      reason = "head_too_long";
+    }
+    LOG.warn(
+        "certificate_logo_skipped mandate={} version={} reason={}",
+        mandate.id(),
+        version.number(),
+        reason);
+    return builder.create(input.withoutLogo());
   }
 
   /**
@@ -142,6 +186,7 @@ class VersionDocuments {
     return new DocumentInput(
         organisation.current().map(PublicOrganisation::name).orElse(""),
         letterhead.current(),
+        logos.certificate().orElse(null),
         mandate.mandateNumber(),
         version.number(),
         version.kind(),

@@ -2,7 +2,7 @@
  * Requests of the organisation administration (006 contracts/openapi.yaml, tag organisation).
  */
 import type { components } from '../../shared/api/schema';
-import { apiDownload, apiRequest, type DownloadedFile } from '../../shared/api/client';
+import { apiDownload, apiRequest, apiUpload, type DownloadedFile } from '../../shared/api/client';
 
 /** Details for administrators with version and last change (AdminOrganisation). */
 export type AdminOrganisation = components['schemas']['AdminOrganisation'];
@@ -184,4 +184,116 @@ export function changeLetterhead(change: LetterheadChange): Promise<AdminLetterh
  */
 export function sampleLetterheadDocument(change: LetterheadChange): Promise<DownloadedFile> {
   return apiDownload('/api/admin/organisation/letterhead/sample', change);
+}
+
+/** Both logos without image and the maximum size (AdminLogos, 022). */
+export type AdminLogos = components['schemas']['AdminLogos'];
+
+/** One logo without image (AdminLogo, 022). */
+export type AdminLogo = components['schemas']['AdminLogo'];
+
+/** Result of a successful check (LogoCheck, 022). */
+export type LogoCheck = components['schemas']['LogoCheck'];
+
+/** The two usages of a logo (022 FR-001). */
+export type LogoUsage = 'program' | 'certificate';
+
+/** A selected logo for the sample certificate (LetterheadSample.certificateLogo, 022 FR-004). */
+export type SelectedLogo = NonNullable<
+  components['schemas']['LetterheadSample']['certificateLogo']
+>;
+
+/**
+ * Loads both logos and the maximum size (022 FR-001, FR-008).
+ *
+ * @returns the logos
+ */
+export function getAdminLogos(): Promise<AdminLogos> {
+  return apiRequest<AdminLogos>('GET', '/api/admin/organisation/logos');
+}
+
+/**
+ * The address of a stored logo for administrators; the checksum makes a new logo a new address.
+ *
+ * @param usage program or certificate
+ * @param logo the stored logo
+ * @returns the address, or `undefined` without logo
+ */
+export function adminLogoUrl(usage: LogoUsage, logo: AdminLogo): string | undefined {
+  return logo.sha256 === undefined
+    ? undefined
+    : `/api/admin/organisation/logos/${usage}?v=${logo.sha256}`;
+}
+
+/**
+ * Checks a selected file without storing it (022 FR-001); fails with field errors at `logo`.
+ *
+ * @param usage program or certificate
+ * @param file the file with its type
+ * @returns type and size of the file
+ */
+export function checkLogo(usage: LogoUsage, file: Blob): Promise<LogoCheck> {
+  return apiUpload<LogoCheck>(`/api/admin/organisation/logos/${usage}/check`, file, 'POST');
+}
+
+/**
+ * Stores a logo (022 FR-001); needs a renewed login and fails with `STALE_VERSION` if someone
+ * changed it in the meantime.
+ *
+ * @param usage program or certificate
+ * @param file the file with its type
+ * @param version the version read before
+ * @returns the logos
+ */
+export function saveLogo(usage: LogoUsage, file: Blob, version: number): Promise<AdminLogos> {
+  return apiUpload<AdminLogos>(
+    `/api/admin/organisation/logos/${usage}?version=${String(version)}`,
+    file,
+  );
+}
+
+/**
+ * Removes a logo (022 FR-001); needs a renewed login.
+ *
+ * @param usage program or certificate
+ * @param version the version read before
+ * @returns the logos
+ */
+export function removeLogo(usage: LogoUsage, version: number): Promise<AdminLogos> {
+  return apiRequest<AdminLogos>(
+    'DELETE',
+    `/api/admin/organisation/logos/${usage}?version=${String(version)}`,
+  );
+}
+
+/**
+ * Changes the maximum size of logos (022 FR-008); needs a renewed login.
+ *
+ * @param maxBytes the maximum size in bytes
+ * @param version the version read before
+ * @returns the logos
+ */
+export function changeLogoSettings(maxBytes: number, version: number): Promise<AdminLogos> {
+  return apiRequest<AdminLogos>('PUT', '/api/admin/organisation/logo-settings', {
+    maxBytes,
+    version,
+  });
+}
+
+/**
+ * Downloads a sample certificate with the stored letterhead and the selected, not yet stored logo
+ * (022 FR-004); nothing is stored.
+ *
+ * @param letterhead the letterhead to show
+ * @param logo the selected logo
+ * @returns the PDF
+ */
+export function sampleWithLogo(
+  letterhead: LetterheadChange,
+  logo: SelectedLogo,
+): Promise<DownloadedFile> {
+  return apiDownload('/api/admin/organisation/letterhead/sample', {
+    ...letterhead,
+    certificateLogo: logo,
+  });
 }

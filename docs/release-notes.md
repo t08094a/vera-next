@@ -3,6 +3,30 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 022 – Logo der Organisation
+
+**Grundlage**: specs/022-organisation-logo, ADR 0022, Issue #105
+
+### Vor dem Einspielen
+
+- Neue Abhängigkeit JSVG 2.2.0 (`com.github.weisj:jsvg`, Prüfsummen in `verification-metadata.xml`).
+- OpenAPI 1.25.0; E2E-Administratoren bis `e2eadmin.20`.
+- Keine neuen Sammlungen und keine neuen Datenbankrechte: Logos liegen in `organisation`.
+
+### Sichtbare Änderungen
+
+- Unter „Verwaltung → Organisation → Logos“ wählen Administratoren je ein Logo (PNG oder SVG) für
+  den Versicherungsschein und für die Programmoberfläche, prüfen es (Vorschau, Probedokument) und
+  speichern es mit erneuter Anmeldung. Ein SVG mit Text, Skripten oder externen Verweisen wird
+  abgelehnt; Schriftzüge bitte in Pfade umwandeln.
+- Das Logo des Versicherungsscheins steht links neben dem Vereinsnamen im Kopf jeder Seite
+  (höchstens 40 × 25 mm) von Versionen, die danach abgeschlossen werden; die Zeilen des Kopfes
+  stehen daneben etwas enger. Bereits erzeugte Dokumente bleiben unverändert.
+- Das Programm-Logo steht in der Kopfzeile und auf Anmeldeseite, Kontoanlage und Zurücksetzen
+  neben dem Namen der Organisation; es ist ohne Anmeldung abrufbar.
+- Die Höchstgröße für Logos (Vorgabe 1 MB, 0,1 bis 2,0 MB) ist auf derselben Seite einstellbar.
+- Beide Logos sind freiwillig; ohne Logo bleibt alles wie bisher.
+
 ## Feature 021 – Versicherungsschein als DIN-A4-Dokument
 
 **Grundlage**: specs/021-versicherungsschein-dokument, ADR 0021, Issue #70

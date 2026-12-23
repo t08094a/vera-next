@@ -182,6 +182,9 @@ class SecurityConfiguration {
                 // 006 FR-008, FR-009: name and access contact of the organisation for everybody.
                 .requestMatchers(HttpMethod.GET, "/api/organisation")
                 .permitAll()
+                // 022 FR-007: the program logo next to the name, for everybody; image only.
+                .requestMatchers(HttpMethod.GET, "/api/organisation/logo")
+                .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/registration/invitation")

@@ -30,6 +30,9 @@ public final class OrganisationCollections {
   /** ID of the document with the rules for single items (019 FR-014), absent until a change. */
   public static final String SINGLE_ITEM_RULES_ID = "single_item_rules";
 
+  /** ID of the document with the maximum size of logos (022 FR-008), absent until a change. */
+  public static final String LOGO_SETTINGS_ID = "logo_settings";
+
   /** Which version of the organisation each administrator has reviewed (plan R-19). */
   public static final String REVIEWS = "organisation_reviews";
 

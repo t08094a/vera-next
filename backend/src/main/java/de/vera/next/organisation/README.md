@@ -85,3 +85,25 @@ Version, Verlauf `LETTERHEAD`/`DOCUMENT_TEXTS` ohne Werte, Sicherheitsereignis),
 Prüfgrenze `tractorValueLimit` (Verlauf `TRACTOR_VALUE_LIMIT`), veröffentlicht über `VersionRules`.
 
 **Tests**: `LetterheadIT`, `SumLimitsIT`, `ClearanceLimitValidationTest`.
+
+## Ergänzung Feature 022
+
+Logos der Organisation (specs/022-organisation-logo, ADR 0022): Dokumente `logo_program`,
+`logo_certificate` (Typ, Inhalt, Abmessungen, Größe, SHA-256, Version, letzte Änderung) und
+`logo_settings` (Höchstgröße, Vorgabe 1.000.000 Byte mit Version 0) in `organisation`.
+`internal.logo` prüft Dateien (`LogoChecks`: Größe, Typ am Inhalt; `PngLogoCheck` schreibt neu,
+`SvgLogoCheck` mit Positivliste und Probezeichnung durch JSVG; feste Grenzen in `LogoLimits`).
+`LogoService` prüft, speichert und entfernt mit erneuter Anmeldung, Version, Verlauf
+(`PROGRAM_LOGO`, `CERTIFICATE_LOGO`, `LOGO_MAX_BYTES`, Werte nur Typ/Größe/Prüfsumme),
+Sicherheitsereignis und Nutzungsgrenze `LOGO_UPLOAD`; er setzt den veröffentlichten Port
+`OrganisationLogo` um. `OrganisationService` prüft die Passung des Kopfes mit Logo
+(`requireLogoFits`, Briefkopf und Name mit gespeichertem Logo) und zeigt im Probedokument das
+ausgewählte Logo. Endpunkte: `GET /api/organisation/logo` (ohne Anmeldung, nur Bild),
+`programLogo` in `GET /api/organisation`, `LogoController` unter `/api/admin/organisation/logos`
+und `/logo-settings`; `ReauthenticationAdvice` beantwortet fehlende erneute Anmeldung für beide
+Verwaltungs-Controller.
+
+**Veröffentlicht zusätzlich**: `OrganisationLogo`, `LogoImage`, `LogoNotDrawableException`;
+`CertificateLayout.sample` mit Logo.
+
+**Tests**: `SvgLogoCheckTest`, `PngLogoCheckTest`, `LogoIT`; `AuthorizationMatrixIT`.

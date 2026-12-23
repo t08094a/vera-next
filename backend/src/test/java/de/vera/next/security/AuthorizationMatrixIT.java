@@ -629,6 +629,40 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0,\"mutualityText\":\"a\",\"taxNoticeText\":\"b\","
                   + "\"receiptText\":\"c\"}",
               ADMINS),
+          // 022: logos of the organisation; the program logo is public (FR-007).
+          new Operation("getProgramLogo", HttpMethod.GET, "/api/organisation/logo", null, null),
+          new Operation(
+              "getAdminLogos", HttpMethod.GET, "/api/admin/organisation/logos", null, ADMINS),
+          new Operation(
+              "getAdminLogoImage",
+              HttpMethod.GET,
+              "/api/admin/organisation/logos/certificate",
+              null,
+              ADMINS),
+          new Operation(
+              "checkLogo",
+              HttpMethod.POST,
+              "/api/admin/organisation/logos/program/check",
+              null,
+              ADMINS),
+          new Operation(
+              "saveLogo",
+              HttpMethod.PUT,
+              "/api/admin/organisation/logos/program?version=0",
+              null,
+              ADMINS),
+          new Operation(
+              "removeLogo",
+              HttpMethod.DELETE,
+              "/api/admin/organisation/logos/program?version=0",
+              null,
+              ADMINS),
+          new Operation(
+              "changeLogoSettings",
+              HttpMethod.PUT,
+              "/api/admin/organisation/logo-settings",
+              "{\"maxBytes\":500000,\"version\":0}",
+              ADMINS),
           new Operation(
               "getAdminOrganisation", HttpMethod.GET, "/api/admin/organisation", null, ADMINS),
           new Operation(

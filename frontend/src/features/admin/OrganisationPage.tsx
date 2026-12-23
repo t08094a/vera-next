@@ -25,6 +25,7 @@ import {
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
 import { LetterheadSection } from './LetterheadSection';
+import { LogoSection } from './LogoSection';
 
 /** The inputs of the form. */
 interface Draft {
@@ -75,6 +76,9 @@ const HISTORY_FIELDS: Readonly<
   LETTERHEAD: 'Briefkopf des Versicherungsscheins',
   DOCUMENT_TEXTS: 'Feste Texte des Versicherungsscheins',
   SINGLE_ITEM_RULES: 'Regeln für Einzelstücke',
+  PROGRAM_LOGO: 'Logo für die Programmoberfläche',
+  CERTIFICATE_LOGO: 'Logo für den Versicherungsschein',
+  LOGO_MAX_BYTES: 'Höchstgröße für Logos (Byte)',
 };
 
 /** Messages of this page that replace the general ones. */
@@ -404,6 +408,15 @@ export function OrganisationPage(): React.JSX.Element {
       )}
       {loaded !== null && loaded !== undefined && (
         <LetterheadSection
+          renewed={renewed}
+          onRenewalNeeded={() => {
+            setRenewal('none');
+            void refresh();
+          }}
+        />
+      )}
+      {loaded !== null && loaded !== undefined && (
+        <LogoSection
           renewed={renewed}
           onRenewalNeeded={() => {
             setRenewal('none');

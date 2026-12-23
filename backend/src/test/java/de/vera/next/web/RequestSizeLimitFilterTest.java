@@ -130,4 +130,56 @@ class RequestSizeLimitFilterTest {
     assertThat(seen.get().getInputStream().readAllBytes())
         .hasSize(RequestSizeLimitFilter.MAX_BYTES);
   }
+
+  /**
+   * Runs the filter with a declared length and tells whether the request was passed on.
+   *
+   * @param method the method
+   * @param path the path
+   * @param length the declared length
+   * @return {@code true} if the request reached the next filter
+   * @throws Exception if the filter fails
+   */
+  private static boolean passes(String method, String path, int length) throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest(method, path);
+    request.setContent(new byte[length]);
+    AtomicReference<ServletRequest> seen = new AtomicReference<>();
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    new RequestSizeLimitFilter().doFilter(request, response, (req, res) -> seen.set(req));
+    return seen.get() != null;
+  }
+
+  /** Check and storage of a logo may have 2,000,000 bytes, not more (022 FR-002, research R8). */
+  @Test
+  @DisplayName("Logo prüfen und speichern: bis 2.000.000 Byte, darüber 413")
+  void logoLimit() throws Exception {
+    String check = "/api/admin/organisation/logos/certificate/check";
+    String store = "/api/admin/organisation/logos/program";
+    assertThat(passes("POST", check, RequestSizeLimitFilter.MAX_LOGO_BYTES)).isTrue();
+    assertThat(passes("POST", check, RequestSizeLimitFilter.MAX_LOGO_BYTES + 1)).isFalse();
+    assertThat(passes("PUT", store, RequestSizeLimitFilter.MAX_LOGO_BYTES)).isTrue();
+    assertThat(passes("PUT", store, RequestSizeLimitFilter.MAX_LOGO_BYTES + 1)).isFalse();
+  }
+
+  /** Other usages, methods and the settings keep 64 KB (022 contracts/api.md). */
+  @Test
+  @DisplayName("Andere Verwendungen, Methoden und die Höchstgröße bleiben bei 64 KB")
+  void logoLimitOnlyForUsages() throws Exception {
+    int above = RequestSizeLimitFilter.MAX_BYTES + 1;
+    assertThat(passes("PUT", "/api/admin/organisation/logos/settings", above)).isFalse();
+    assertThat(passes("PUT", "/api/admin/organisation/logo-settings", above)).isFalse();
+    assertThat(passes("POST", "/api/admin/organisation/logos/program", above)).isFalse();
+    assertThat(passes("PUT", "/api/admin/organisation/logos/program/check", above)).isFalse();
+    assertThat(passes("PUT", "/api/admin/organisation/logos/other", above)).isFalse();
+  }
+
+  /** The sample with a selected logo in Base64 may have 3 MB (022 research R8). */
+  @Test
+  @DisplayName("Probedokument mit ausgewähltem Logo: bis 3 MB")
+  void sampleLimit() throws Exception {
+    String sample = "/api/admin/organisation/letterhead/sample";
+    assertThat(passes("POST", sample, RequestSizeLimitFilter.MAX_SAMPLE_BYTES)).isTrue();
+    assertThat(passes("POST", sample, RequestSizeLimitFilter.MAX_SAMPLE_BYTES + 1)).isFalse();
+    assertThat(passes("PUT", sample, RequestSizeLimitFilter.MAX_BYTES + 1)).isFalse();
+  }
 }

@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.24.0
+  version: 1.25.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
     __Host-XSRF-TOKEN, lokal XSRF-TOKEN). Unbekannte Felder, Typumwandlungen und doppelte JSON-Schlüssel werden mit 400
-    abgewiesen. Anfragen über 64 KB werden mit 413 abgewiesen (Foto-Upload einer Position: 10 MB, 010). Alle Antworten tragen
+    abgewiesen. Anfragen über 64 KB werden mit 413 abgewiesen (Foto-Upload einer Position: 10 MB, 010; Logo prüfen
+    und speichern: 2.000.000 Byte, Probedokument: 3 MB, 022). Alle Antworten tragen
     "Cache-Control: no-store". Fehlerantworten enthalten nie Eingabewerte.
     Zugriff ist standardmäßig verweigert.
     Mit Abschluss einer vollständigen Anmeldung wird das Cookie __Host-VERA_DEVICE gesetzt
@@ -1757,6 +1758,25 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/PublicOrganisation" } } }
         "204": { description: Noch keine Organisation angelegt }
 
+  /api/organisation/logo:
+    get:
+      tags: [organisation]
+      operationId: getProgramLogo
+      summary: Programm-Logo, ohne Anmeldung (022 FR-007, FR-011)
+      description: |
+        Nur als Bild einbinden (img). Antwort mit Content-Type des geprüften Typs,
+        X-Content-Type-Options nosniff, Content-Disposition inline, Cache-Control no-cache, ETag
+        (SHA-256) und der CSP der API (default-src 'none'; sandbox).
+      security: []
+      responses:
+        "200":
+          description: Das Logo
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/svg+xml: { schema: { type: string, format: binary } }
+        "304": { description: Unverändert (If-None-Match) }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/organisation/vat-rates:
     get:
       tags: [organisation]
@@ -2067,13 +2087,15 @@ paths:
     post:
       tags: [organisation]
       operationId: sampleLetterheadDocument
-      summary: Probedokument mit erfundenen Daten und dem eingegebenen Briefkopf (021 FR-020)
+      summary: Probedokument mit erfundenen Daten und dem eingegebenen Briefkopf (021 FR-020, 022 FR-004)
       description: |
         Speichert nichts. Fehlercodes wie bei changeLetterhead, auch TOO_LONG_FOR_DOCUMENT; version
-        wird nur auf Vorhandensein geprüft.
+        wird nur auf Vorhandensein geprüft. Mit certificateLogo zeigt es diese Datei, geprüft wie
+        checkLogo (Feldfehler an certificateLogo, zählt zur Nutzungsgrenze); ohne das gespeicherte
+        Logo. Anfragen bis 3 MB.
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: "#/components/schemas/LetterheadChange" } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/LetterheadSample" } } }
       responses:
         "200":
           description: Probedokument als Anhang Probedokument-Versicherungsschein.pdf, Cache-Control no-store
@@ -2084,6 +2106,135 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/organisation/logos:
+    get:
+      tags: [organisation]
+      operationId: getAdminLogos
+      summary: Beide Logos und die Höchstgröße mit Versionen (022 FR-001, FR-008)
+      responses:
+        "200":
+          description: Logos (ohne Bild) und Höchstgröße
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminLogos" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/organisation/logos/{usage}:
+    parameters:
+      - { $ref: "#/components/parameters/LogoUsage" }
+    get:
+      tags: [organisation]
+      operationId: getAdminLogoImage
+      summary: Gespeichertes Logo als Bild, nur für Administratoren (022 FR-001)
+      responses:
+        "200":
+          description: Das Logo, Kopfzeilen wie getProgramLogo
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/svg+xml: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [organisation]
+      operationId: saveLogo
+      summary: Logo prüfen und speichern (erneute Anmeldung ≤ 5 min; 022 FR-001 bis FR-006)
+      description: |
+        Prüft wie checkLogo, beim Versicherungsschein auch die Passung in den Kopf. Verlaufseintrag
+        PROGRAM_LOGO bzw. CERTIFICATE_LOGO (Typ, Größe, Prüfsumme) und Sicherheitsereignis
+        ORGANISATION_CHANGED ohne Werte. Zählt zur Nutzungsgrenze (FR-012).
+      parameters:
+        - { $ref: "#/components/parameters/LogoVersion" }
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+          image/svg+xml: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminLogos" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION oder ORGANISATION_MISSING
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "413": { description: Größer als 2.000.000 Byte }
+        "415": { description: Weder image/png noch image/svg+xml }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+    delete:
+      tags: [organisation]
+      operationId: removeLogo
+      summary: Logo entfernen; das Bild wird gelöscht (erneute Anmeldung ≤ 5 min; 022 FR-001)
+      parameters:
+        - { $ref: "#/components/parameters/LogoVersion" }
+      responses:
+        "200":
+          description: Entfernt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminLogos" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  /api/admin/organisation/logos/{usage}/check:
+    parameters:
+      - { $ref: "#/components/parameters/LogoUsage" }
+    post:
+      tags: [organisation]
+      operationId: checkLogo
+      summary: Ausgewählte Datei prüfen, nichts speichern (022 FR-001 bis FR-006)
+      description: |
+        Erkennung am Inhalt; Feldfehler an logo: TOO_LARGE (über der Höchstgröße),
+        UNSUPPORTED_TYPE, FORBIDDEN_CONTENT, TEXT_NOT_ALLOWED, UNREADABLE, TOO_LONG_FOR_DOCUMENT
+        (nur certificate). Zählt zur Nutzungsgrenze (FR-012).
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+          image/svg+xml: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Gültig
+          content: { application/json: { schema: { $ref: "#/components/schemas/LogoCheck" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: Größer als 2.000.000 Byte }
+        "415": { description: Weder image/png noch image/svg+xml }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/admin/organisation/logo-settings:
+    put:
+      tags: [organisation]
+      operationId: changeLogoSettings
+      summary: Höchstgröße für Logos ändern (erneute Anmeldung ≤ 5 min; 022 FR-008)
+      description: |
+        100000 bis 2000000 in Schritten von 100000 (OUT_OF_RANGE an maxBytes). Verlaufseintrag
+        LOGO_MAX_BYTES und Sicherheitsereignis ORGANISATION_CHANGED.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LogoSettingsChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminLogos" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/admin/organisation/single-item-rules:
     get:
@@ -2470,6 +2621,18 @@ components:
       required: true
       description: Version des Mandats, auf der die Änderung beruht
       schema: { type: integer, minimum: 0 }
+    LogoUsage:
+      name: usage
+      in: path
+      required: true
+      description: Verwendung des Logos (022)
+      schema: { type: string, enum: [program, certificate] }
+    LogoVersion:
+      name: version
+      in: query
+      required: true
+      description: Version des Logos, auf der die Änderung beruht (0 vor dem ersten Speichern)
+      schema: { type: integer, minimum: 0 }
 
   responses:
     WebAuthnMessage:
@@ -2558,6 +2721,10 @@ components:
         name: { type: string }
         shortName: { type: string }
         accessContact: { $ref: "#/components/schemas/AccessContact" }
+        programLogo:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: SHA-256 des Programm-Logos für die Adresse /api/organisation/logo?v=…; fehlt ohne Logo (022 FR-007)
     AdminOrganisation:
       description: Angaben für Administratoren mit Version und letzter Änderung (006 US3)
       type: object
@@ -2673,6 +2840,82 @@ components:
         mutualityText: { type: string, maxLength: 500 }
         taxNoticeText: { type: string, maxLength: 500 }
         receiptText: { type: string, maxLength: 500 }
+        version: { type: integer, format: int64, minimum: 0 }
+    LetterheadSample:
+      description: Eingaben für das Probedokument (021 FR-020) mit optionalem ausgewähltem Logo (022 FR-004)
+      type: object
+      additionalProperties: false
+      required: [mutualityText, taxNoticeText, receiptText, version]
+      properties:
+        website: { type: [string, "null"], maxLength: 200 }
+        managerName: { type: [string, "null"], maxLength: 200 }
+        officeAddress: { type: [string, "null"], maxLength: 300 }
+        officePhone: { type: [string, "null"], maxLength: 30 }
+        chairman: { type: [string, "null"], maxLength: 200 }
+        board: { type: [string, "null"], maxLength: 500 }
+        bankAccountHolder: { type: [string, "null"], maxLength: 70 }
+        bankIban: { type: [string, "null"], maxLength: 42 }
+        bankName: { type: [string, "null"], maxLength: 100 }
+        mutualityText: { type: string, maxLength: 500 }
+        taxNoticeText: { type: string, maxLength: 500 }
+        receiptText: { type: string, maxLength: 500 }
+        version: { type: integer, format: int64, minimum: 0 }
+        certificateLogo:
+          type: object
+          additionalProperties: false
+          required: [type, content]
+          properties:
+            type: { $ref: "#/components/schemas/LogoType" }
+            content: { type: string, contentEncoding: base64, description: Die ausgewählte Datei }
+    LogoType:
+      type: string
+      enum: [PNG, SVG]
+    AdminLogo:
+      description: Ein Logo ohne Bild (022 data-model Logo); ohne type ist kein Logo gespeichert
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        type: { $ref: "#/components/schemas/LogoType" }
+        width: { type: integer, minimum: 16, maximum: 5000 }
+        height: { type: integer, minimum: 16, maximum: 5000 }
+        bytes: { type: integer, minimum: 1 }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    AdminLogos:
+      type: object
+      additionalProperties: false
+      required: [program, certificate, settings]
+      properties:
+        program: { $ref: "#/components/schemas/AdminLogo" }
+        certificate: { $ref: "#/components/schemas/AdminLogo" }
+        settings:
+          type: object
+          additionalProperties: false
+          required: [maxBytes, version]
+          properties:
+            maxBytes: { type: integer, minimum: 100000, maximum: 2000000, multipleOf: 100000 }
+            version: { type: integer, format: int64, minimum: 0 }
+            lastChangedAt: { type: string, format: date-time }
+            lastChangedBy: { type: string }
+    LogoCheck:
+      description: Ergebnis einer erfolgreichen Prüfung (022 FR-001)
+      type: object
+      additionalProperties: false
+      required: [type, width, height, bytes]
+      properties:
+        type: { $ref: "#/components/schemas/LogoType" }
+        width: { type: integer }
+        height: { type: integer }
+        bytes: { type: integer }
+    LogoSettingsChange:
+      type: object
+      additionalProperties: false
+      required: [maxBytes, version]
+      properties:
+        maxBytes: { type: integer }
         version: { type: integer, format: int64, minimum: 0 }
     SingleItemRules:
       description: Eine Fassung der Regeln für Einzelstücke (019 data-model SingleItemRulesPeriod)
@@ -3129,7 +3372,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:

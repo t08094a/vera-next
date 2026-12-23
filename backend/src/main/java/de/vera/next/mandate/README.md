@@ -146,3 +146,15 @@ Dokumente.
 
 **Tests**: `DocumentFiguresTest`, `InsuranceDocumentTest`, `VersionDocumentIT`,
 `VersionDocumentFailureIT`, `VersionBootstrapIT`, `MaintenanceIT`, `EraseIT`, `ReduceIT`.
+
+## Ergänzung Feature 022
+
+Logo im Versicherungsschein (specs/022-organisation-logo, ADR 0022): `VersionDocuments` liest beim
+Abschluss das gespeicherte Logo über `organisation.OrganisationLogo` und gibt es mit
+`DocumentInput.logo` an `InsuranceDocument`; `document.LogoDrawing` zeichnet ein PNG als Bild, ein
+SVG mit JSVG (`DENY_EXTERNAL`) als Form, links im Kopf in höchstens 40 × 25 mm, die Zeilen des
+Kopfes daneben 1,2-fach. Kann das Logo nicht gezeichnet werden (`LogoNotDrawableException`),
+entsteht das Dokument ohne Logo (`certificate_logo_skipped`). `CertificateLayoutService.sample`
+nimmt das Logo für Probedokument und Passungsprüfung der Organisation.
+
+**Tests**: `InsuranceDocumentTest` (Logo), `VersionDocumentIT.certificateLogo`.

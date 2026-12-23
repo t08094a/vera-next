@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import { acknowledgeNotice } from '../features/auth/accountApi';
 import { formatDateTime } from '../shared/format/date';
-import { applicationTitle, useOrganisation } from './OrganisationContext';
+import { applicationTitle, programLogoUrl, useOrganisation } from './OrganisationContext';
 import { hasRole } from './Router';
 import { useSession } from './SessionContext';
 
@@ -22,6 +22,7 @@ export function Layout(): React.JSX.Element {
   const loggedIn = state !== undefined && state.step !== 'ANONYMOUS';
   const { organisation } = useOrganisation();
   const title = applicationTitle(organisation);
+  const logo = programLogoUrl(organisation);
 
   useEffect(() => {
     document.title = title;
@@ -48,6 +49,9 @@ export function Layout(): React.JSX.Element {
   return (
     <>
       <header className="app-header">
+        {logo !== undefined && organisation !== null && organisation !== undefined && (
+          <img className="app-logo" src={logo} alt={organisation.name} height={32} />
+        )}{' '}
         <span className="app-title">{title}</span>
         {state !== undefined &&
           (state.step === 'AUTHENTICATED' || state.step === 'AWAITING_APPROVAL') && (
