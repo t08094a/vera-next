@@ -13,12 +13,14 @@ import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.ProtectionContext;
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.protection.internal.TinkDataProtector;
+import de.vera.next.support.IdentityTestSupport;
 import java.nio.charset.StandardCharsets;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MvcResult;
 
 /**
  * Stored mandate data cannot be read without the key of the instance (tasks.md T108; SC-011,
@@ -83,6 +85,51 @@ class StoredDataEncryptionIT extends MandateIntegrationTest {
         .doesNotContain("Musterweg")
         .doesNotContain("1000.50")
         .doesNotContain("interne Bemerkung");
+  }
+
+  /**
+   * 023 FR-011: the details of a trusted person and their change log hold no readable values; the
+   * IBAN is shortened in the change log even inside the ciphertext.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("023: Angaben der Vertrauensperson und ihr Verlauf ohne lesbare Werte")
+  void trustedPersonDetailsEncrypted() throws Exception {
+    TrustedPerson a = loggedInWithoutDetails();
+    a.browser().reauthenticate(IdentityTestSupport.OWN_PASSWORD, a.passkey());
+    MvcResult saved =
+        a.browser()
+            .send(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                        "/api/trusted-person/details")
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"name\":\"Klara Klartext\",\"phone\":\"09876 54321\","
+                            + "\"bankAccount\":{\"accountHolder\":\"Klara Klartext\","
+                            + "\"iban\":\"DE75512108001245126199\"},\"version\":0}"));
+    assertThat(saved.getResponse().getStatus()).isEqualTo(200);
+    String id = a.id().value().toString();
+
+    String raw =
+        new String(
+                stored("trusted_person_details", new Document("_id", id))
+                    .get("content", Binary.class)
+                    .getData(),
+                StandardCharsets.ISO_8859_1)
+            + new String(
+                stored("change_log", new Document("subjectId", id))
+                    .get("changes", Binary.class)
+                    .getData(),
+                StandardCharsets.ISO_8859_1)
+            + stored("trusted_person_details", new Document("_id", id)).toJson()
+            + stored("change_log", new Document("subjectId", id)).toJson();
+
+    assertThat(raw)
+        .doesNotContain("Klartext")
+        .doesNotContain("09876")
+        .doesNotContain("DE75512108001245126199")
+        .doesNotContain("1245126199");
   }
 
   /** SC-011: the keyset of another instance reads neither data keys nor content. */

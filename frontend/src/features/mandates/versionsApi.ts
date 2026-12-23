@@ -34,6 +34,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
     'Das Dokument konnte nicht erzeugt werden, bitte später erneut versuchen. Die Version ist noch nicht abgeschlossen.',
   SETTINGS_INCOMPLETE:
     'Die Version lässt sich erst abschließen, wenn ein Administrator den Briefkopf des Versicherungsscheins unter „Organisation“ vollständig gepflegt hat.',
+  TRUSTED_PERSON_INCOMPLETE:
+    'Die Version lässt sich erst abschließen, wenn Sie Ihren Namen und Ihre Telefonnummer in den Einstellungen eingetragen haben.',
   VERSION_NOT_OPEN: 'Es ist keine Version in Bearbeitung. Bitte die Seite neu laden.',
   VERSION_ALREADY_OPEN: 'Es ist bereits eine Version in Bearbeitung.',
   FIRST_VERSION:

@@ -36,3 +36,12 @@ Datenschlüssel entschlüsselt; Einträge ohne Werte sind gekennzeichnet. Neue E
 SHA-256 in Hexadezimal).
 
 **Tests zusätzlich**: `ChangeLogExportIT`, `SecurityEventLogIT`.
+
+## Ergänzung Feature 023
+
+**Veröffentlicht zusätzlich**: `ChangeLogExport.newest` (neueste Einträge vor einem Zeitpunkt,
+seitenweise) und die Nutzung von `ChangeLogExport` durch `trustedperson` für den Verlauf der
+eigenen Angaben. Neue Ereignistypen `TRUSTED_PERSON_BANK_ACCOUNT_CHANGED` (Detail `action`) und
+`TRUSTED_PERSON_DETAILS_UNREADABLE`, beide ohne Werte.
+
+**Tests zusätzlich**: `SecurityEventLogIT`, `TrustedPersonDetailsIT`.

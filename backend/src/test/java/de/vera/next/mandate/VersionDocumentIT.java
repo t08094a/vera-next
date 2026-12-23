@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.mongodb.client.MongoClient;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
+import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.MongoTestSupport;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -358,6 +359,131 @@ class VersionDocumentIT extends MandateIntegrationTest {
                 MandateTestData.createBody(java.util.UUID.randomUUID(), MandateTestData.valid())));
     assertThat(creation.getResponse().getStatus()).isEqualTo(409);
     assertThat(body(creation)).contains("SETTINGS_INCOMPLETE");
+  }
+
+  /**
+   * The certificate shows name, phone, mobile and e-mail of the trusted person at closing, never
+   * her address or bank account; later changes leave stored documents byte-equal (023 US2, FR-003,
+   * FR-008, SC-002, SC-003).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("023: Angaben der Vertrauensperson auf dem Versicherungsschein, V1 bleibt gleich")
+  void trustedPersonOnCertificate() throws Exception {
+    TrustedPerson person = loggedInWithoutDetails();
+    person.browser().reauthenticate(IdentityTestSupport.OWN_PASSWORD, person.passkey());
+    saveDetails(person, "09123 777", 0);
+    String id = createMandate(person);
+    closeVersion(person, id);
+    byte[] first = document(person, id, 1).getResponse().getContentAsByteArray();
+
+    assertThat(text(first))
+        .contains("Erika Vertrauen")
+        .contains("09123 777")
+        .contains("Mobil Vertrauensperson")
+        .contains("0171 555")
+        .contains("erika@example.org")
+        .doesNotContain("Vertrauensgasse")
+        .doesNotContain("Kontoinhaberin Vertrauen")
+        .doesNotContain("DE75 5121")
+        .doesNotContain(person.username());
+
+    saveDetails(person, "09123 888", 1);
+    openVersion(person, id);
+    addGeneralPosition(person, id, versionOf(person, id), "deadStock", "100.00");
+    closeVersion(person, id);
+    assertThat(document(person, id, 1).getResponse().getContentAsByteArray()).isEqualTo(first);
+    assertThat(text(document(person, id, 2).getResponse().getContentAsByteArray()))
+        .contains("09123 888")
+        .doesNotContain("09123 777");
+  }
+
+  /**
+   * Without name and phone the trusted person can neither create mandates nor close versions;
+   * others are not affected, and an incomplete letterhead takes precedence (023 US3, FR-007).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("023: ohne Name und Telefon 409 TRUSTED_PERSON_INCOMPLETE, nur für diese Person")
+  void trustedPersonIncomplete() throws Exception {
+    TrustedPerson without = loggedInWithoutDetails();
+    TrustedPerson other = loggedIn();
+    String othersMandate = createMandate(other);
+
+    MvcResult creation = createRequest(without);
+    assertThat(creation.getResponse().getStatus()).isEqualTo(409);
+    assertThat(body(creation)).contains("TRUSTED_PERSON_INCOMPLETE");
+    assertThat(count("mandates", new Document("ownerId", without.id().value()))).isZero();
+    closeVersion(other, othersMandate);
+
+    storeDetails(without.id(), without.username());
+    String id = createMandate(without);
+    try (com.mongodb.client.MongoClient admin = MongoTestSupport.openAdministratorClient()) {
+      admin
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("trusted_person_details")
+          .deleteOne(new Document("_id", without.id().value().toString()));
+    }
+    updateMandate(without, id, versionOf(without, id), moved("Weiter änderbar"));
+    MvcResult closing =
+        postJson(
+            without,
+            "/api/mandates/" + id + "/versions/open/close",
+            "{\"version\":" + versionOf(without, id) + "}");
+    assertThat(closing.getResponse().getStatus()).isEqualTo(409);
+    assertThat(body(closing)).contains("TRUSTED_PERSON_INCOMPLETE");
+    assertThat(count("mandate_versions", new Document("mandateId", id))).isZero();
+
+    MongoTestSupport.removeLetterhead();
+    MvcResult both = createRequest(without);
+    assertThat(body(both)).contains("SETTINGS_INCOMPLETE");
+  }
+
+  /**
+   * Stores the details of a trusted person over HTTP, with all optional parts.
+   *
+   * @param person the logged in person, reauthenticated for the bank account
+   * @param phone the phone number
+   * @param version the version read before
+   * @throws Exception if the request fails
+   */
+  private void saveDetails(TrustedPerson person, String phone, long version) throws Exception {
+    MvcResult saved =
+        person
+            .browser()
+            .send(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                        "/api/trusted-person/details")
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .content(
+                        """
+                        {"name":"Erika Vertrauen","phone":"%s","mobile":"0171 555",
+                         "email":"erika@example.org",
+                         "address":{"street":"Vertrauensgasse","houseNumber":"7",
+                                    "postalCode":"91999","city":"Musterdorf"},
+                         "bankAccount":{"accountHolder":"Kontoinhaberin Vertrauen",
+                                        "iban":"DE75512108001245126199"},
+                         "version":%d}
+                        """
+                            .formatted(phone, version)));
+    assertThat(saved.getResponse().getStatus()).as(body(saved)).isEqualTo(200);
+  }
+
+  /**
+   * Requests the creation of a valid mandate.
+   *
+   * @param person the logged in person
+   * @return the answer
+   * @throws Exception if the request fails
+   */
+  private MvcResult createRequest(TrustedPerson person) throws Exception {
+    return postJson(
+        person,
+        "/api/mandates",
+        MandateTestData.json(
+            MandateTestData.createBody(java.util.UUID.randomUUID(), MandateTestData.valid())));
   }
 
   /**

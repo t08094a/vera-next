@@ -9,6 +9,7 @@ import de.vera.next.identity.AccountRole;
 import de.vera.next.identity.SessionTermination;
 import de.vera.next.identity.SetupCodes;
 import de.vera.next.mandate.MandateKeyMaintenance;
+import de.vera.next.trustedperson.TrustedPersonKeyMaintenance;
 import java.time.Clock;
 import java.util.List;
 import org.slf4j.Logger;
@@ -28,6 +29,7 @@ public class MaintenanceOperations {
 
   private final SessionTermination sessions;
   private final MandateKeyMaintenance keys;
+  private final TrustedPersonKeyMaintenance detailKeys;
   private final SetupCodes setupCodes;
   private final AccountProvisioning provisioning;
   private final AccountAdministration administration;
@@ -39,6 +41,7 @@ public class MaintenanceOperations {
    *
    * @param sessions ending of sessions
    * @param keys re-encryption of mandates
+   * @param detailKeys re-encryption of the details of trusted persons (023)
    * @param setupCodes setup codes for the first administrator (002)
    * @param provisioning roles as emergency path (002)
    * @param administration locks and resets of accounts (003)
@@ -49,6 +52,7 @@ public class MaintenanceOperations {
   MaintenanceOperations(
       SessionTermination sessions,
       MandateKeyMaintenance keys,
+      TrustedPersonKeyMaintenance detailKeys,
       SetupCodes setupCodes,
       AccountProvisioning provisioning,
       AccountAdministration administration,
@@ -56,6 +60,7 @@ public class MaintenanceOperations {
       Clock clock) {
     this.sessions = sessions;
     this.keys = keys;
+    this.detailKeys = detailKeys;
     this.setupCodes = setupCodes;
     this.provisioning = provisioning;
     this.administration = administration;
@@ -88,18 +93,24 @@ public class MaintenanceOperations {
       }
       case REENCRYPT -> {
         MandateKeyMaintenance.Report report = keys.reencryptAll();
+        TrustedPersonKeyMaintenance.Report details = detailKeys.reencryptAll();
         record(SecurityEventType.KEY_MAINTENANCE_PERFORMED);
         LOG.info(
-            "maintenance_reencrypted mandates={} changeLogEntries={} skipped={}",
+            "maintenance_reencrypted mandates={} changeLogEntries={} skipped={} details={}"
+                + " detailsSkipped={}",
             report.mandates(),
             report.changeLogEntries(),
-            report.skipped());
+            report.skipped(),
+            details.reencrypted(),
+            details.skipped());
         yield "Neu verschlüsselt: "
             + report.mandates()
             + " Mandate, "
             + report.changeLogEntries()
-            + " Protokolleinträge; übersprungen (bitte wiederholen): "
-            + report.skipped();
+            + " Protokolleinträge, "
+            + details.reencrypted()
+            + " Angaben von Vertrauenspersonen; übersprungen (bitte wiederholen): "
+            + (report.skipped() + details.skipped());
       }
       case SETUP_CODE -> {
         // The value is only in the answer printed on the console of the tool, never logged.

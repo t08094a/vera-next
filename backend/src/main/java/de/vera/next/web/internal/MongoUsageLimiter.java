@@ -87,8 +87,14 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Checks, samples with a file and storages of logos per hour (022 FR-012); fixed. */
   private static final int LOGO_UPLOADS_PER_HOUR = 60;
 
-  /** Window of the logo uploads. */
+  /** Window of the logo uploads and of the storages of the own details. */
   private static final Duration LOGO_WINDOW = Duration.ofHours(1);
+
+  /**
+   * Storages of the own details of a trusted person per hour (023 FR-010); fixed, so that a taken
+   * over session cannot flood the history.
+   */
+  private static final int DETAILS_SAVES_PER_HOUR = 60;
 
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
@@ -196,6 +202,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case POSITION_CHANGE -> POSITION_CHANGES_PER_DAY;
       case PHOTO_UPLOAD -> PHOTO_UPLOADS_PER_DAY;
       case LOGO_UPLOAD -> LOGO_UPLOADS_PER_HOUR;
+      case TRUSTED_PERSON_DETAILS_SAVE -> DETAILS_SAVES_PER_HOUR;
     };
   }
 
@@ -241,7 +248,7 @@ class MongoUsageLimiter implements UsageLimiter {
       long index = now.getEpochSecond() / READ_WINDOW.toSeconds();
       return new Window("T" + index, Instant.ofEpochSecond((index + 1) * READ_WINDOW.toSeconds()));
     }
-    if (kind == UsageKind.LOGO_UPLOAD) {
+    if (kind == UsageKind.LOGO_UPLOAD || kind == UsageKind.TRUSTED_PERSON_DETAILS_SAVE) {
       long index = now.getEpochSecond() / LOGO_WINDOW.toSeconds();
       return new Window("H" + index, Instant.ofEpochSecond((index + 1) * LOGO_WINDOW.toSeconds()));
     }

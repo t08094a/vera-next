@@ -39,6 +39,9 @@ public abstract class IdentityIntegrationTest {
 
   @Autowired protected TestPasswordCheck passwordCheck;
 
+  @Autowired
+  protected de.vera.next.trustedperson.internal.TrustedPersonDetailsStore trustedPersonDetails;
+
   /**
    * Connects the context to the test database as the restricted application user.
    *
@@ -86,6 +89,12 @@ public abstract class IdentityIntegrationTest {
             IdentityTestSupport.START_PASSWORD,
             IdentityTestSupport.OWN_PASSWORD,
             passkey);
+    // A trusted person stores her name and phone before her first mandate (023 FR-007).
+    trustedPersonDetails.seedIfAbsent(
+        de.vera.next.shared.UserId.of(account(username).get("_id", java.util.UUID.class)),
+        new de.vera.next.trustedperson.internal.TrustedPersonDetails(
+            "Test " + username, "+49 911 000000", null, null, null, null),
+        clock.instant());
     return username;
   }
 

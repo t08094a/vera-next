@@ -10,6 +10,7 @@ import { stubServer, type StubAnswer } from '../test/session';
 import { Layout } from './Layout';
 import { OrganisationProvider } from './OrganisationContext';
 import { SessionProvider } from './SessionContext';
+import { TrustedPersonProvider } from '../features/settings/TrustedPersonContext';
 
 /** The notice of the session state. */
 const NOTICE = {
@@ -88,6 +89,73 @@ describe('Layout', () => {
       expect(screen.queryByRole('region', { name: 'Hinweis zu Ihrem Konto' })).toBeNull();
     });
     expect(requests.map((r) => r.call)).toContain('POST /api/account/notice/acknowledgement');
+  });
+
+  it('weist ohne Name und Telefon auf die Einstellungen hin, bis sie gespeichert sind (023 FR-012)', async () => {
+    stubServer({
+      'GET /api/auth/session': session(),
+      'GET /api/trusted-person/details': { status: 200, body: { complete: false, version: 0 } },
+    });
+    const router = createMemoryRouter(
+      [{ element: <Layout />, children: [{ path: '/', element: <h1>Startseite</h1> }] }],
+      { initialEntries: ['/'] },
+    );
+    render(
+      <SessionProvider>
+        <TrustedPersonProvider>
+          <RouterProvider router={router} />
+        </TrustedPersonProvider>
+      </SessionProvider>,
+    );
+
+    const notice = await screen.findByText(/Bitte tragen Sie Ihren Namen und Ihre Telefonnummer/);
+    expect(notice).toHaveTextContent('keine Mandate anlegen und keine Versionen abschließen');
+    expect(screen.getAllByRole('link', { name: 'Einstellungen' }).length).toBeGreaterThan(0);
+  });
+
+  it('zeigt bei nicht lesbaren Angaben den Hinweis auf den Administrator (023 FR-011)', async () => {
+    stubServer({
+      'GET /api/auth/session': session(),
+      'GET /api/trusted-person/details': {
+        status: 409,
+        body: { status: 409, code: 'DETAILS_UNREADABLE' },
+      },
+    });
+    const router = createMemoryRouter(
+      [{ element: <Layout />, children: [{ path: '/', element: <h1>Startseite</h1> }] }],
+      { initialEntries: ['/'] },
+    );
+    render(
+      <SessionProvider>
+        <TrustedPersonProvider>
+          <RouterProvider router={router} />
+        </TrustedPersonProvider>
+      </SessionProvider>,
+    );
+
+    expect(await screen.findByText(/können nicht gelesen werden/)).toBeVisible();
+    expect(screen.queryByText(/Bitte tragen Sie Ihren Namen/)).toBeNull();
+  });
+
+  it('zeigt mit vollständigen Angaben keinen Hinweis (023 FR-012)', async () => {
+    stubServer({
+      'GET /api/auth/session': session(),
+      'GET /api/trusted-person/details': { status: 200, body: { complete: true, version: 1 } },
+    });
+    const router = createMemoryRouter(
+      [{ element: <Layout />, children: [{ path: '/', element: <h1>Startseite</h1> }] }],
+      { initialEntries: ['/'] },
+    );
+    render(
+      <SessionProvider>
+        <TrustedPersonProvider>
+          <RouterProvider router={router} />
+        </TrustedPersonProvider>
+      </SessionProvider>,
+    );
+
+    expect(await screen.findByRole('link', { name: 'Einstellungen' })).toBeVisible();
+    expect(screen.queryByText(/Bitte tragen Sie Ihren Namen/)).toBeNull();
   });
 
   it('zeigt ohne Hinweis nichts', async () => {

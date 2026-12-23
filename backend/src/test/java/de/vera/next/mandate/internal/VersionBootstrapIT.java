@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.organisation.LetterheadCompleted;
 import de.vera.next.support.MongoTestSupport;
+import de.vera.next.trustedperson.TrustedPersonDetailsCompleted;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,41 @@ class VersionBootstrapIT extends MandateIntegrationTest {
     mongo.getCollection("organisation").insertOne(MongoTestSupport.testLetterhead());
 
     events.publishEvent(new LetterheadCompleted());
+
+    long deadline = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
+    while (count("mandate_version_documents", new Document("mandateId", id)) == 0
+        && System.nanoTime() < deadline) {
+      Thread.sleep(50);
+    }
+    assertThat(count("mandate_version_documents", new Document("mandateId", id))).isEqualTo(1);
+  }
+
+  /**
+   * A missing document waits while its trusted person lacks name and phone; once she stores them,
+   * it is created without restart and shows her details at that time (023 FR-008, research R5).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("023: fehlendes Dokument wartet auf Name und Telefon, entsteht danach ohne Neustart")
+  void waitsForTrustedPersonDetails() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    mongo
+        .getCollection("mandates")
+        .updateOne(
+            new Document("_id", id), new Document("$unset", new Document("openVersion", "")));
+    bootstrap.run();
+    try (com.mongodb.client.MongoClient admin = MongoTestSupport.openAdministratorClient()) {
+      admin
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("trusted_person_details")
+          .deleteOne(new Document("_id", person.id().value().toString()));
+    }
+    assertThat(bootstrap.createMissingDocuments()).isZero();
+
+    storeDetails(person.id(), person.username());
+    events.publishEvent(new TrustedPersonDetailsCompleted(person.id()));
 
     long deadline = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
     while (count("mandate_version_documents", new Document("mandateId", id)) == 0

@@ -92,6 +92,9 @@ class MandateModuleTest {
   @MockitoBean private de.vera.next.organisation.OrganisationDirectory organisationDirectory;
   @MockitoBean private de.vera.next.identity.AccountDirectory accountDirectory;
 
+  // 023: name and phone of the trusted person, complete in these tests.
+  @MockitoBean private de.vera.next.trustedperson.TrustedPersonContact trustedPersonContact;
+
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();
 
@@ -111,6 +114,11 @@ class MandateModuleTest {
     MongoTestSupport.resetDatabase();
     logIn(Authorities.TRUSTED_PERSON_ROLE, Authorities.PASSWORD_FACTOR, Authorities.PASSKEY_FACTOR);
     when(clearanceLimit.clearanceMaxPercent()).thenReturn(new java.math.BigDecimal(15));
+    when(trustedPersonContact.complete(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+    when(trustedPersonContact.contact(org.mockito.ArgumentMatchers.any()))
+        .thenReturn(
+            java.util.Optional.of(
+                new de.vera.next.trustedperson.TrustedPersonLine("Test", "0911 1", null, null)));
     when(singleItemRules.today())
         .thenReturn(de.vera.next.organisation.SingleItemRuleValues.DEFAULT);
     when(singleItemRules.validOn(org.mockito.ArgumentMatchers.any()))

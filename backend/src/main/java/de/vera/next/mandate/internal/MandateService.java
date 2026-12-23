@@ -24,6 +24,7 @@ import de.vera.next.shared.UsageLimiter;
 import de.vera.next.shared.UserId;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
+import de.vera.next.trustedperson.TrustedPersonContact;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -101,6 +102,7 @@ public class MandateService {
   private final TodayVatRates vatRates;
   private final ClearanceCostLimit clearanceLimit;
   private final Letterhead letterhead;
+  private final TrustedPersonContact details;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
@@ -122,6 +124,8 @@ public class MandateService {
    * @param vatRates the VAT rates of today, for converting positions (spec 010 FR-030)
    * @param clearanceLimit the highest share of the clearance costs (spec 013 FR-012)
    * @param letterhead the letterhead; without it no mandate is created (spec 021 FR-021)
+   * @param details name and phone of the trusted person; without them no mandate is created (spec
+   *     023 FR-007)
    * @param clock time source
    */
   @SuppressWarnings("TooManyParameters") // each dependency is one concern of the operation
@@ -141,6 +145,7 @@ public class MandateService {
       TodayVatRates vatRates,
       ClearanceCostLimit clearanceLimit,
       Letterhead letterhead,
+      TrustedPersonContact details,
       Clock clock) {
     this.trustedPersons = trustedPersons;
     this.validator = validator;
@@ -157,6 +162,7 @@ public class MandateService {
     this.vatRates = vatRates;
     this.clearanceLimit = clearanceLimit;
     this.letterhead = letterhead;
+    this.details = details;
     this.clock = clock;
   }
 
@@ -173,7 +179,9 @@ public class MandateService {
    * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
    * @throws de.vera.next.shared.ValidationFailedException if the input is invalid
    * @throws StateConflictException {@code SETTINGS_INCOMPLETE} while the letterhead lacks a
-   *     required part (021 FR-021), {@code ALREADY_CREATED} or {@code MANDATE_NUMBERS_EXHAUSTED}
+   *     required part (021 FR-021), {@code TRUSTED_PERSON_INCOMPLETE} while her name or phone are
+   *     missing or unreadable (023 FR-007), {@code ALREADY_CREATED} or {@code
+   *     MANDATE_NUMBERS_EXHAUSTED}
    * @throws de.vera.next.shared.UsageLimitExceededException after 10 creations of the day
    * @throws de.vera.next.audit.SecurityEventNotRecordedException if the read is not recorded
    */
@@ -182,6 +190,10 @@ public class MandateService {
     // Every certificate of the mandate carries the letterhead as it is at closing (021 FR-021).
     if (letterhead.current().incomplete()) {
       throw new StateConflictException("SETTINGS_INCOMPLETE");
+    }
+    // Her name and phone stand on every certificate of the mandate (023 FR-007).
+    if (!details.complete(owner)) {
+      throw new StateConflictException(VersionDocuments.TRUSTED_PERSON_INCOMPLETE);
     }
     Instant now = clock.instant();
     ValidatedMandate checked = validator.validate(input, now);

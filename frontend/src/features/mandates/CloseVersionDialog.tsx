@@ -4,6 +4,13 @@
  * confirmation. A version without change cannot be closed.
  */
 import { useId, useState } from 'react';
+import { Link } from 'react-router';
+import { ApiProblem } from '../../shared/api/client';
+import {
+  DETAILS_MISSING,
+  DETAILS_UNREADABLE,
+  useTrustedPerson,
+} from '../settings/TrustedPersonContext';
 import type { Mandate } from './mandateFormValues';
 import { VersionSummaryView } from './VersionSummaryView';
 import { closeVersion, KIND_NAMES, versionProblemText, type VersionKind } from './versionsApi';
@@ -79,7 +86,9 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
       preview.groups.length === 0 &&
       preview.buildings.length === 0 &&
       preview.values.length === 0);
-  const blocked = number > 1 && empty;
+  const { complete, unreadable } = useTrustedPerson();
+  const detailsMissing = complete === false;
+  const blocked = (number > 1 && empty) || detailsMissing;
 
   /** Closes the version after the confirmation. */
   async function confirm(): Promise<void> {
@@ -88,7 +97,13 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
     try {
       onDone(await closeVersion(mandate, number > 1 ? validFrom : undefined));
     } catch (error: unknown) {
-      setProblem(versionProblemText(error));
+      const text = versionProblemText(error);
+      // Both settings missing: name both (023 FR-007).
+      setProblem(
+        error instanceof ApiProblem && error.code === 'SETTINGS_INCOMPLETE' && detailsMissing
+          ? `${text} ${unreadable ? DETAILS_UNREADABLE : DETAILS_MISSING}`
+          : text,
+      );
       setSending(false);
     }
   }
@@ -141,7 +156,15 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
           </p>
         )}
         <p>Nach dem Abschluss ist die Version unveränderlich.</p>
-        {blocked && (
+        {detailsMissing && unreadable && <p role="note">{DETAILS_UNREADABLE}</p>}
+        {detailsMissing && !unreadable && (
+          <p role="note">
+            Bitte tragen Sie zuerst Ihren Namen und Ihre Telefonnummer in den{' '}
+            <Link to="/einstellungen">Einstellungen</Link> ein. Sie stehen auf dem
+            Versicherungsschein; bis dahin lässt sich die Version nicht abschließen.
+          </p>
+        )}
+        {number > 1 && empty && (
           <p role="note">
             Diese Version enthält keine Änderung. Sie kann nicht abgeschlossen, nur verworfen
             werden.

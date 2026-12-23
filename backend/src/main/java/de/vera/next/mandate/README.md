@@ -158,3 +158,17 @@ entsteht das Dokument ohne Logo (`certificate_logo_skipped`). `CertificateLayout
 nimmt das Logo für Probedokument und Passungsprüfung der Organisation.
 
 **Tests**: `InsuranceDocumentTest` (Logo), `VersionDocumentIT.certificateLogo`.
+
+## Ergänzung Feature 023
+
+**Nutzt zusätzlich**: `trustedperson.TrustedPersonContact`. `MandateService.create` und
+`VersionDocuments.create` lehnen nach dem Briefkopf mit `TRUSTED_PERSON_INCOMPLETE` ab, solange
+Name oder Telefon der Vertrauensperson fehlen oder nicht lesbar sind. `DocumentInput.trustedPerson`
+ist eine `TrustedPersonLine` (statt der Benutzerkennung); `InsuranceDocument` zeigt Name und Telefon
+und darunter eine Zeile mit den gefüllten Angaben E-Mail und Mobil. Der Feldblock von Seite 1 ist
+dafür enger gesetzt (Zeilenabstand 1,15, Innenabstand 2 Punkt). `VersionBootstrap` erzeugt fehlende
+Dokumente erst mit vollständigen Angaben und erneut nach `TrustedPersonDetailsCompleted`.
+
+**Tests zusätzlich**: `InsuranceDocumentTest` (Zeile der Vertrauensperson, längste Eingaben),
+`VersionDocumentIT.trustedPersonOnCertificate`, `.trustedPersonIncomplete`,
+`VersionBootstrapIT.waitsForTrustedPersonDetails`.

@@ -27,6 +27,7 @@ import org.bson.Document;
 import org.bson.types.Binary;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
@@ -227,6 +228,44 @@ class MongoChangeLog
     Query query =
         Query.query(where("subjectId").is(subjectId).and("occurredAt").lte(Date.from(until)))
             .with(Sort.by("occurredAt", "_id"));
+    return read(query, key);
+  }
+
+  /**
+   * Returns the newest entries of a subject before a time, newest first (023 FR-009). Entries of
+   * one subject are written one per transaction, so two of them never share a millisecond in
+   * practice; the page boundary by time therefore loses none.
+   *
+   * @param subjectId the subject ID
+   * @param key the data key of the subject
+   * @param before only entries strictly before this time, or {@code null}
+   * @param limit the maximum number of entries
+   * @return the entries
+   */
+  @Override
+  public List<ChangeLogEntryValues> newest(
+      String subjectId,
+      WrappedDataKey key,
+      @org.jspecify.annotations.Nullable Instant before,
+      int limit) {
+    Criteria criteria = where("subjectId").is(subjectId);
+    if (before != null) {
+      criteria = criteria.and("occurredAt").lt(Date.from(before));
+    }
+    Query query =
+        Query.query(criteria).with(Sort.by(Sort.Direction.DESC, "occurredAt", "_id")).limit(limit);
+    return read(query, key);
+  }
+
+  /**
+   * Reads entries and decrypts their values. Entries whose values were removed (004, 001 FR-067)
+   * are marked and carry no values.
+   *
+   * @param query the query
+   * @param key the data key of the subject
+   * @return the entries in the order of the query
+   */
+  private List<ChangeLogEntryValues> read(Query query, WrappedDataKey key) {
     List<ChangeLogEntryValues> entries = new ArrayList<>();
     for (Document entry : mongo.find(query, Document.class, COLLECTION)) {
       UUID entryId = Objects.requireNonNull(entry.get("_id", UUID.class), "_id");

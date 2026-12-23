@@ -8,7 +8,7 @@
  */
 @ApplicationModule(
     displayName = "Maintenance",
-    allowedDependencies = {"shared", "identity", "mandate", "audit"})
+    allowedDependencies = {"shared", "identity", "mandate", "audit", "trustedperson"})
 @NullMarked
 package de.vera.next.maintenance;
 

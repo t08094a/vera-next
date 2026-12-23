@@ -18,6 +18,8 @@ import org.jspecify.annotations.Nullable;
  * @param lockedBy user name of the locking administrator, {@code Betreiber}, or null
  * @param lockNote note of the lock, or null
  * @param resetCodeExpiresAt end of the current reset code, also when expired, or null
+ * @param contactName name of the trusted person, read only, or null while not stored (023 FR-005)
+ * @param contactPhone phone of the trusted person, read only, or null while not stored (023 FR-005)
  */
 public record ManagedAccountView(
     String id,
@@ -28,7 +30,9 @@ public record ManagedAccountView(
     @Nullable String lockedAt,
     @Nullable String lockedBy,
     @Nullable String lockNote,
-    @Nullable String resetCodeExpiresAt) {
+    @Nullable String resetCodeExpiresAt,
+    @Nullable String contactName,
+    @Nullable String contactPhone) {
 
   /**
    * Copies the roles.
@@ -42,6 +46,8 @@ public record ManagedAccountView(
    * @param lockedBy actor of the lock
    * @param lockNote note of the lock
    * @param resetCodeExpiresAt end of the reset code
+   * @param contactName name of the trusted person
+   * @param contactPhone phone of the trusted person
    */
   public ManagedAccountView {
     roles = List.copyOf(roles);

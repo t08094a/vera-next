@@ -9,6 +9,8 @@ import de.vera.next.audit.ChangeRecord;
 import de.vera.next.audit.FieldChange;
 import de.vera.next.organisation.Letterhead;
 import de.vera.next.organisation.LetterheadCompleted;
+import de.vera.next.shared.StateConflictException;
+import de.vera.next.trustedperson.TrustedPersonDetailsCompleted;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.List;
@@ -137,10 +139,23 @@ class VersionBootstrap {
   }
 
   /**
+   * Creates the documents that waited for the details of a trusted person after she stored name and
+   * phone (023 FR-008), in the background so that her change is answered right away.
+   *
+   * @param completed the event
+   */
+  @EventListener
+  void afterTrustedPersonDetails(TrustedPersonDetailsCompleted completed) {
+    Thread.ofVirtual().name("version-documents").start(this::createMissingDocuments);
+  }
+
+  /**
    * Creates the PDF of every closed version that has none, in the layout of today (021 FR-015a):
    * versions closed before 021 and the versions 1 created above. Waits while the letterhead lacks a
-   * required part, since a stored document never changes. Reduced versions get none: their snapshot
-   * no longer holds what the document showed. A failure is logged and retried at the next start.
+   * required part, since a stored document never changes, and per mandate while its trusted person
+   * lacks name or phone (023 FR-008); the document then shows her details at its creation. Reduced
+   * versions get none: their snapshot no longer holds what the document showed. A failure is logged
+   * and retried at the next start.
    *
    * @return the number of documents created by this run
    */
@@ -214,6 +229,15 @@ class VersionBootstrap {
       return Boolean.TRUE.equals(stored);
     } catch (DuplicateKeyException concurrent) {
       // Another instance created the document in between.
+      return false;
+    } catch (StateConflictException waiting) {
+      // The trusted person has not stored name and phone yet (023 FR-008); tried again at the next
+      // start or after she stored them.
+      LOG.info(
+          "version_document_bootstrap_waiting mandate={} version={} reason={}",
+          mandateId,
+          number,
+          waiting.code());
       return false;
     } catch (RuntimeException failure) {
       LOG.warn(
