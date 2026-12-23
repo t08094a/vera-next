@@ -5,7 +5,8 @@
 # refuses shared CI addresses with 429 Too Many Requests.
 #
 # Usage: .github/scripts/gradle-seed.sh [further Gradle tasks]
-# Sets VERA_GRADLE_SEED for the following steps (compose.yaml, docker/build-push-action).
+# Sets VERA_GRADLE_SEED for the following steps (compose.yaml) and the step output dir
+# (docker/build-push-action; an output, unlike $GITHUB_ENV, is visible to workflow linters).
 set -euo pipefail
 
 # Maven Central may still refuse a download: up to three attempts, waiting 30 and then 60 seconds.
@@ -26,3 +27,4 @@ seed="$RUNNER_TEMP/gradle-seed"
 mkdir -p "$seed/caches"
 rsync -a --exclude '*.lock' --exclude 'gc.properties' "$HOME/.gradle/caches/modules-2" "$seed/caches/"
 echo "VERA_GRADLE_SEED=$seed" >> "$GITHUB_ENV"
+echo "dir=$seed" >> "$GITHUB_OUTPUT"
