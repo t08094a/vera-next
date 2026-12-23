@@ -121,4 +121,35 @@ class SqliteReaderTest {
     String notes = reader.table("client").getFirst().text("notizen");
     assertThat(notes).hasSize(9000).startsWith("Überlauf ").endsWith("Ende");
   }
+
+  /** A table on several levels of the B-tree, read in the order of the rows. */
+  @Test
+  @DisplayName("mehrstufiger B-Baum mit 2100 Zeilen")
+  void interiorPages() {
+    List<SqliteReader.Row> rows = new SqliteReader(plain("viele-zeilen.vera")).table("data");
+
+    assertThat(rows).hasSize(2100);
+    assertThat(rows).allSatisfy(row -> assertThat(row.integer("value")).isEqualTo(1L));
+  }
+
+  /** Values of other types: floating point, missing columns, unknown columns. */
+  @Test
+  @DisplayName("Gleitkommazahl, fehlende und unbekannte Spalten")
+  void otherValues() {
+    SqliteReader reader = new SqliteReader(plain("varianten.vera"));
+    SqliteReader.Row cows =
+        reader.table("data").stream()
+            .filter(row -> "3030003000030".equals(row.text("articleID")))
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(cows.integer("value")).isEqualTo(250L);
+    assertThat(cows.text("value")).isEqualTo("250");
+    assertThat(cows.text("unbekannt")).isNull();
+    assertThat(cows.integer("attribut1")).isNull();
+    assertThat(reader.table("client").getFirst().integer("netto")).isEqualTo(1L);
+    assertThat(
+            SqliteReader.columns("CREATE TABLE t (\"a\" TEXT, [b] INT, `c`, d, PRIMARY KEY (a))"))
+        .containsExactly("a", "b", "c", "d");
+  }
 }

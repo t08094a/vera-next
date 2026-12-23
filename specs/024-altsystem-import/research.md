@@ -9,10 +9,10 @@ Repository.
 ## R1 Entschlüsselung in Java
 
 **Decision**: `LegacyFileDecryptor` im Paket `mandate.internal.legacy` setzt das Verfahren von
-`vera-decrypt` mit JCE um: `AES/ECB/NoPadding` mit dem 16-Byte-Schlüssel; je Seite (4096 Byte,
-Seitennummer 1-basiert) ein OFB-Schlüsselstrom, dessen Startblock die Seitennummer als 32-Bit
-little endian mit 12 Nullbytes ist und der durch wiederholtes Verschlüsseln entsteht; XOR mit den
-Seitendaten; die Bytes 16 bis 23 der ersten Seite bleiben unverändert. Danach muss das Ergebnis mit
+`vera-decrypt` mit JCE um: je Seite (4096 Byte, Seitennummer 1-basiert) `AES/OFB/NoPadding` mit
+dem 16-Byte-Schlüssel und der Seitennummer als 32-Bit little endian mit 12 Nullbytes als IV (das
+Werkzeug bildet denselben OFB-Strom von Hand durch wiederholtes Verschlüsseln; seit der Prüfung
+durch SonarCloud am 2026-12-23 nutzt VERA next den OFB-Modus der JCE direkt); die Bytes 16 bis 23 der ersten Seite bleiben unverändert. Danach muss das Ergebnis mit
 `SQLite format 3\0` beginnen, sonst `FILE_UNREADABLE`. Eingaben, deren Länge kein Vielfaches von
 4096 ist, werden abgelehnt.
 
@@ -20,9 +20,9 @@ Der Schlüssel kommt aus `vera.legacy-import.key` (Umgebung `VERA_LEGACY_IMPORT_
 Zeichen, als Byte-Array gehalten, nie geloggt; `toString` zeigt nichts. Ohne Schlüssel gibt es den
 Import nicht (FR-001).
 
-**Rationale**: Keine neue Abhängigkeit; das Verfahren ist im Werkzeug belegt. AES-ECB als Baustein
-des OFB-Stroms ist hier kein Sicherheitsmangel von VERA next, sondern das Format des Altsystems; es
-wird nur gelesen.
+**Rationale**: Keine neue Abhängigkeit; das Verfahren ist im Werkzeug belegt. Der OFB-Modus ohne
+Authentisierung ist das Format des Altsystems und wird nur gelesen; die Prüfung des
+Datenbankkopfs und der eigene Leser mit Grenzen fangen falsche oder manipulierte Dateien ab.
 
 ## R2 SQLite nur im Speicher lesen: eigener Leser
 

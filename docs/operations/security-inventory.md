@@ -76,7 +76,7 @@ mitzupflegen (Constitution V).
 | Benutzerkennung der Kontoanlage (002) | `vp-` und 8 Zeichen aus 32 (≈ 40 Bit), `SecureRandom` | – | `identity` (002 research R11) |
 | Rücksetzcodes (003) | wie Einladungscodes: 12 Zeichen aus 31 (≈ 59 Bit), `SecureRandom`; gespeichert HMAC-SHA-256; Eingabe ohne Groß-/Kleinschreibung und Bindestriche | `VERA_INVITATION_KEY` | `identity` (003 research R4) |
 | Vorläufiges Passwort der Neueinrichtung (003) | Argon2id wie `passwordHash` | – | `identity` |
-| Dateien des Altsystems (024) | AES-128 als Baustein eines OFB-Stroms je Seite (Format des Altsystems, nur gelesen); Prüfung des SQLite-Kopfs | `VERA_LEGACY_IMPORT_KEY`, genau 16 Zeichen, Betriebsgeheimnis; nie im Repository, Log oder Fehler; nach der Umstellung entfernen | `mandate.internal.legacy` (024 research R1) |
+| Dateien des Altsystems (024) | AES-128 im OFB-Modus je Seite, Seitennummer als IV (Format des Altsystems, nur gelesen); Prüfung des SQLite-Kopfs | `VERA_LEGACY_IMPORT_KEY`, genau 16 Zeichen, Betriebsgeheimnis; nie im Repository, Log oder Fehler; nach der Umstellung entfernen | `mandate.internal.legacy` (024 research R1) |
 | Bezeichnung der Dateien einer Übernahme (024) | SHA-256 der verschlüsselten Datei | – | `mandate.internal.legacy` |
 | Zufall | `SecureRandom` | – | alle Module |
 

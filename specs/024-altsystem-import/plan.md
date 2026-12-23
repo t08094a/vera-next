@@ -21,7 +21,7 @@ bleibt er aus (R6).
 
 **Language/Version**: unverändert: Java 25 (Spring Boot 4.2, Spring Modulith 2.2), TypeScript 5.9
 
-**Primary Dependencies**: keine neuen; JCE (`AES/ECB/NoPadding` als Baustein des OFB-Stroms),
+**Primary Dependencies**: keine neuen; JCE (`AES/OFB/NoPadding` je Seite),
 `java.util.zip`, eigener SQLite-Leser; Multipart von Spring Web
 
 **Storage**: keine neue Sammlung für Inhalte; Einstellung `organisation/legacy_import`

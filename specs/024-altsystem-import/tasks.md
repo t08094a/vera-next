@@ -138,6 +138,7 @@ wird geprüft.
 - [X] T032 `MandatePositions.add`, `LegacyMandateMapper` und `MandateNumberAllocator.next` lesen die Prüfgrenzen statt fester Werte (200 bzw. 10000) in backend/src/main/java/de/vera/next/mandate/internal/; Tests `MandatePositionsIT.maxPositionsFromSettings`, `CreateMandateIT.firstNumberFromSettings`, `LegacyMandateMapperTest.tooManyPositions`
 - [X] T033 OpenAPI (`SumLimits`, `AdminSumLimits`, `SumLimitsChange`, Verlaufsfelder) und Seite „Prüfgrenzen“ mit beiden Feldern in frontend/src/features/admin/SumLimitsPage.tsx; Test `SumLimitsPage.test.tsx`
 - [X] T035 Feste Schutzgrenze 7 MB je Mandatsinhalt vor dem Verschlüsseln (`CONTENT_TOO_LARGE` an `positions`) in backend/src/main/java/de/vera/next/mandate/internal/ContentProtection.java, auch in der Vorschau der Übernahme (`MandateImports.check`); Test `ContentSizeLimitTest`; Texte in frontend/src/features/mandates/positionsApi.ts und LegacyImportPage.tsx (Jochen 2026-12-23)
+- [X] T036 SonarCloud (PR #109): Entschlüsselung mit `AES/OFB/NoPadding` je Seite statt eines OFB-Stroms von Hand mit `AES/ECB` (java:S5542); `LegacyPackageReader.Entry` mit `equals`, `hashCode` und `toString` über den Inhalt (java:S6218); Testdateien `varianten.vera`, `abgelehnt-zeilen.vera`, `viele-zeilen.vera` für ungetestete Zweige; strenges Datumsformat (`31.02.` ist kein Datum)
 - [X] T034 FR-015 bestätigt; Spec, Datenmodell, ADR 0024, Release-Hinweise, Aufbewahrung und Modul-README nachziehen
 
 ## Dependencies & Execution Order

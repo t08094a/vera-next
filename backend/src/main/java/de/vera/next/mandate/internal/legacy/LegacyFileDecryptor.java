@@ -6,16 +6,17 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
 import javax.crypto.Cipher;
+import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Decrypts a file of the old system VERA (024 FR-004, research R1) in memory.
  *
  * <p>The old system encrypts its SQLite databases page by page (4096 bytes): each page is XORed
- * with an OFB key stream of AES-128 whose first block is the page number (1-based, 32-bit little
- * endian) followed by 12 zero bytes; bytes 16 to 23 of the first page stay unencrypted. AES in ECB
- * mode is only the block function of that stream and part of the format of the old system, which is
- * only read here. The result must begin with the header of a SQLite database.
+ * with an OFB key stream of AES-128 whose initialisation vector is the page number (1-based, 32-bit
+ * little endian) followed by 12 zero bytes; bytes 16 to 23 of the first page stay unencrypted. That
+ * is AES in OFB mode per page, the format of the old system, which is only read here. The result
+ * must begin with the header of a SQLite database.
  */
 public final class LegacyFileDecryptor {
 
@@ -59,21 +60,16 @@ public final class LegacyFileDecryptor {
     }
     byte[] plain = new byte[encrypted.length];
     try {
-      Cipher cipher = Cipher.getInstance("AES/ECB/NoPadding");
-      cipher.init(Cipher.ENCRYPT_MODE, key);
-      byte[] block = new byte[BLOCK];
-      byte[] next = new byte[BLOCK];
+      // Each page is AES in OFB mode with the page number (32-bit little endian, then 12 zero
+      // bytes) as initialisation vector; decrypting and encrypting are the same in OFB.
+      Cipher cipher = Cipher.getInstance("AES/OFB/NoPadding");
+      byte[] iv = new byte[BLOCK];
       for (int page = 0; page < encrypted.length / PAGE_SIZE; page++) {
-        Arrays.fill(block, (byte) 0);
-        ByteBuffer.wrap(block).order(ByteOrder.LITTLE_ENDIAN).putInt(page + 1);
+        Arrays.fill(iv, (byte) 0);
+        ByteBuffer.wrap(iv).order(ByteOrder.LITTLE_ENDIAN).putInt(page + 1);
+        cipher.init(Cipher.DECRYPT_MODE, key, new IvParameterSpec(iv));
         int start = page * PAGE_SIZE;
-        for (int offset = 0; offset < PAGE_SIZE; offset += BLOCK) {
-          cipher.update(block, 0, BLOCK, next, 0);
-          System.arraycopy(next, 0, block, 0, BLOCK);
-          for (int i = 0; i < BLOCK; i++) {
-            plain[start + offset + i] = (byte) (encrypted[start + offset + i] ^ block[i]);
-          }
-        }
+        cipher.doFinal(encrypted, start, PAGE_SIZE, plain, start);
       }
     } catch (GeneralSecurityException e) {
       throw new IllegalStateException("AES is not available", e);

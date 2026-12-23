@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
@@ -83,7 +84,49 @@ public final class LegacyPackageReader {
    * @param error {@code TOO_LARGE}, or {@code null}
    */
   @SuppressWarnings("ArrayRecordComponent")
-  public record Entry(String id, String name, byte @Nullable [] content, @Nullable String error) {}
+  public record Entry(String id, String name, byte @Nullable [] content, @Nullable String error) {
+
+    /**
+     * Equal with the same ID, name, content and error.
+     *
+     * @param other the other object
+     * @return whether both are equal
+     */
+    @Override
+    public boolean equals(@Nullable Object other) {
+      return other instanceof Entry entry
+          && id.equals(entry.id)
+          && name.equals(entry.name)
+          && Arrays.equals(content, entry.content)
+          && Objects.equals(error, entry.error);
+    }
+
+    /**
+     * Hash of ID, name, content and error.
+     *
+     * @return the hash
+     */
+    @Override
+    public int hashCode() {
+      return Objects.hash(id, name, Arrays.hashCode(content), error);
+    }
+
+    /**
+     * Names ID, size and error only, never the content or the name.
+     *
+     * @return the text
+     */
+    @Override
+    public String toString() {
+      return "Entry[id="
+          + id
+          + ", bytes="
+          + (content == null ? 0 : content.length)
+          + ", error="
+          + error
+          + "]";
+    }
+  }
 
   /**
    * Reads an upload and hands out its files one after another.

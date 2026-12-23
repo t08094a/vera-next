@@ -40,6 +40,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -86,7 +87,8 @@ public class LegacyMandateMapper {
   private static final int HOUSE_NUMBER = 20;
   private static final int EURO_DIGITS = 9;
   private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
-  private static final DateTimeFormatter GERMAN_DATE = DateTimeFormatter.ofPattern("dd.MM.uuuu");
+  private static final DateTimeFormatter GERMAN_DATE =
+      DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
 
   /** Fields of the mandate that are left out when invalid (024 FR-006). */
   private static final Set<String> OPTIONAL =

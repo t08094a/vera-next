@@ -167,7 +167,7 @@ def print_row(datum, gueltig, gesamt, art="Neuaufnahme"):
     return row
 
 
-def database(client_row, rows, sums, prints, extra_clients=()):
+def database(client_row, rows, sums, prints, extra_clients=(), templates=()):
     """Builds the plain SQLite file in a temporary directory and returns its bytes."""
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "db.sqlite")
@@ -177,6 +177,10 @@ def database(client_row, rows, sums, prints, extra_clients=()):
             con.execute(statement)
         con.execute(
             "INSERT INTO article_template VALUES ('1010001000010','20','Getreide','','','','','','','','')")
+        for article, name in templates:
+            con.execute(
+                "INSERT INTO article_template (articleID, ascorder, name) VALUES (?, '1', ?)",
+                (article, name))
         for c in (client_row, *extra_clients):
             con.execute(f"INSERT INTO client ({','.join(c)}) VALUES ({','.join('?' * len(c))})",
                         list(c.values()))
@@ -307,6 +311,57 @@ def zip_bomb():
     return bytes(data)
 
 
+# Variants for the branches of the mapping: amount-only harvest value, VAT rounding, invalid plate,
+# single items with purchase data, units, a too long stable name, a name from the catalog of the
+# file, a row with a decimal value and ignored rows (only invented data).
+VARIANTS = [
+    ("1010001000010", 1000, {}),                                     # Getreide ohne Angaben
+    ("1010001000040", 3030, {1: "101", 3: "30"}),                    # Silomais, netto gerundet
+    ("1010001000031", 600, {2: "20", 3: "30"}),                      # Futter 2
+    ("1010001000999", 500, {1: "Heu im Lager"}),                     # Sonstiges der Summe 1
+    ("2121152115210", 8000, {2: "§§ ungültig", 3: "Golf"}),          # PKW mit ungültigem Kennzeichen
+    ("2121002100010", 70000, {2: "Lemken", 3: "Großgerät"}),          # Maschine über 50.000 EUR
+    ("2121102110010", 5000, {2: "Claas", 3: "Lexion", 4: "SN-1"}),   # Mähdrescher
+    ("2121352135000#1", 0, {1: "S" * 150}),                          # zu langer Name eines Stalls
+    ("2121352135010#1", 400, {2: "5"}),                              # Mastbuchten
+    ("2323002300999", 55000, {1: "Traktor alt", 2: "Typ X", 3: "AB-C 1", 4: "15.03.2010",
+                              5: "60000", 6: "01.01.2011"}),          # Einzelstück mit Kaufdaten
+    ("2121402140010", 300, {2: "5,5"}),                              # Düngemittel in Tonnen
+    ("4140604160010", 200, {2: "Ölofen"}),                            # Nicht Hauseigentümer
+    ("2121999999998", 150, {}),                                      # Name aus dem Katalog der Datei
+    ("2121152115170", 0, {2: "nur Text"}),                           # Zeile ohne Betrag
+    ("3030003000030", 250.0, {2: "2"}),                              # Betrag als Gleitkommazahl
+    ("5050005000010", 999, {}),                                      # Summe 5 steht in sums
+]
+
+
+def variants():
+    sums = {1: 5130, 2: 138850, 3: 250, 4: 200}
+    row = sums_row(sums, 1000, 500, 1000)
+    row["sumTotesInventarEinzelstuecke"] = "55.000"
+    person = client("90013", name="Hof Varianten", iban="DE00 0000 0000 0000 0000 00")
+    person.update({"firma": "Agrar Test GmbH", "netto": 1, "mitgliedseit": "01.03.1990"})
+    return database(person, VARIANTS, row,
+                    [print_row("2026-09-01 10:00:00", "01.09.2026", 140000)],
+                    templates=[("2121999999998", "Altgerät aus dem Katalog")])
+
+
+def rejected_rows():
+    row = sums_row({1: 0, 2: 100, 3: 0, 4: 0}, 0, 0, 0)
+    row["sumVorsorgeBis15Prozent"] = "abc"
+    rows = [("2121002100010", 100, {2: "Lemken"}), ("9999999999999", 50, {}),
+            ("2121002100020", -5, {2: "Lemken"})]
+    return database(client("90014", name="Hof Abgelehnt"), rows, row,
+                    [print_row("2026-10-01 10:00:00", "01.10.2026", 100)])
+
+
+def many_rows(count):
+    rows = [("3030003000030", 1, {2: "1"}) for _ in range(count)]
+    return database(client("90015", name="Hof Viele"), rows,
+                    sums_row({1: 0, 2: 0, 3: count, 4: 0}, 0, 0, 0),
+                    [print_row("2026-10-01 10:00:00", "01.10.2026", count)])
+
+
 def write(name, data):
     (HERE / name).write_bytes(data)
 
@@ -337,6 +392,9 @@ def main():
             extra_clients=[client("90009", name="Hof Doppelt Zwei")])),
         "falscher-schluessel.vera": encrypt(small("90010", 1000, "Hof Falsch"), WRONG_KEY),
     }
+    files["varianten.vera"] = encrypt(variants())
+    files["abgelehnt-zeilen.vera"] = encrypt(rejected_rows())
+    files["viele-zeilen.vera"] = encrypt(many_rows(2100))
     gueltig = files["gueltig-1.vera"]
     files["beschaedigt.vera"] = gueltig[:PAGE] + bytes(len(gueltig) - PAGE)
     files["pdf-als.vera"] = b"%PDF-1.7\n" + bytes(PAGE - 9)

@@ -231,4 +231,20 @@ class LegacyPackageReaderTest {
     }
     return out.toByteArray();
   }
+
+  /** Entries compare by content and never show it or their name in a text. */
+  @Test
+  @DisplayName("Einträge vergleichen den Inhalt, Text ohne Inhalt und Namen")
+  void entryValue() {
+    LegacyPackageReader.Entry a =
+        new LegacyPackageReader.Entry("i", "geheim.vera", new byte[] {1}, null);
+    LegacyPackageReader.Entry b =
+        new LegacyPackageReader.Entry("i", "geheim.vera", new byte[] {1}, null);
+    LegacyPackageReader.Entry c =
+        new LegacyPackageReader.Entry("i", "geheim.vera", null, "TOO_LARGE");
+
+    assertThat(a).isEqualTo(b).hasSameHashCodeAs(b).isNotEqualTo(c);
+    assertThat(a.toString()).doesNotContain("geheim").contains("bytes=1");
+    assertThat(c.toString()).contains("TOO_LARGE");
+  }
 }

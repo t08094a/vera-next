@@ -19,6 +19,9 @@ python3 generate.py
 | `abweichung.vera` | Summe weicht vom letzten Ausdruck ab |
 | `ungueltige-felder.vera` | PLZ mit vier Ziffern, Anschrift ohne Hausnummer |
 | `lange-notizen.vera` | Notizen mit 9.000 Zeichen auf Überlaufseiten |
+| `varianten.vera` | optierend, Firma, ungültige IBAN, Erntewerte ohne Angaben, Silomais mit Rundung, Futter 2, PKW mit ungültigem Kennzeichen, Maschine über 50.000 €, Einzelstück mit Kaufdaten, Maßeinheit, zu langer Stallname, Name aus dem Katalog der Datei, Zeile ohne Betrag, Gleitkommabetrag |
+| `abgelehnt-zeilen.vera` | ungültige Summe 5, unbekannte Summe, negativer Betrag |
+| `viele-zeilen.vera` | 2.100 Zeilen (mehrstufiger B-Baum, zu groß) |
 | `zwei-mandate.vera` | zwei Zeilen in `client` |
 | `falscher-schluessel.vera` | mit anderem Schlüssel verschlüsselt |
 | `beschaedigt.vera` | ab Seite 2 zerstört |

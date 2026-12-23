@@ -29,8 +29,8 @@ gebraucht.
   (001 FR-044).
 - **Nur im Speicher**: Paketleser (ZIP-Signatur am Inhalt, nur `.vera`, keine Pfade außerhalb,
   500 Einträge, 2 MB je Datei, 200 MB entpackt, Verhältnis 100, erst eine Prüfung des ganzen
-  Pakets, dann Datei für Datei), Entschlüsselung wie `vera-decrypt` (AES-128 als Baustein eines
-  OFB-Stroms je Seite; nur gelesen) und ein eigener, nur lesender **SQLite-Leser** in Java mit
+  Pakets, dann Datei für Datei), Entschlüsselung wie `vera-decrypt` (AES-128 im OFB-Modus je
+  Seite mit der Seitennummer als IV; nur gelesen) und ein eigener, nur lesender **SQLite-Leser** in Java mit
   Grenzen für Seiten, Tiefe, Zeilen und Längen. Klartext wird nach der Abbildung überschrieben.
 - **Abbildung über eine Tabelle** `legacy-articles.csv` aus dem Artikelkatalog des Altsystems;
   Stammdaten und Positionen laufen durch die Validatoren des Anlegens. Ungültige freiwillige

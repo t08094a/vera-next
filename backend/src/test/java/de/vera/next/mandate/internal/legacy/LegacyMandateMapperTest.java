@@ -383,4 +383,100 @@ class LegacyMandateMapperTest {
     assertThat(LegacyMandateMapper.decimal("80")).isEqualTo("80");
     assertThat(LegacyMandateMapper.decimal("x")).isNull();
   }
+
+  /**
+   * Variants of the mapping: VAT-deductible farm, amount-only harvest value, rounding, invalid
+   * plate, single items, units, names (024 FR-006, FR-008).
+   */
+  @Test
+  @DisplayName("Varianten: optierend, Erntewerte, Kennzeichen, Einzelstücke, Maßeinheit, Namen")
+  void variants() {
+    LegacyMandate mapped = mapper.map(plain("varianten.vera"), null);
+
+    assertThat(mapped.errors()).isEmpty();
+    MandateContent content = mapped.content();
+    assertThat(content.policyholder().name()).isEqualTo("Agrar Test GmbH");
+    assertThat(content.vatDeductible()).isTrue();
+    assertThat(content.directDebit()).isFalse();
+    assertThat(content.memberSince()).isEqualTo(LocalDate.of(1990, 3, 1));
+    assertThat(mapped.notes())
+        .contains(
+            new Message("OPTIONAL_OMITTED", "bankAccount"),
+            new Message("HARVEST_NOT_CALCULATED", "Getreide"),
+            new Message("HARVEST_AMOUNT_DIFFERS", "Silomais: 3030 → 3050.00"),
+            new Message("SINGLE_ITEM_REVIEW", "Anbaupflug"),
+            new Message("GROUP_NAME_OMITTED", "Schweinestall"),
+            new Message("ZERO_ROWS_IGNORED", "1"))
+        .extracting(Message::code)
+        .contains("POSITION_DETAIL_OMITTED", "UNKNOWN_ARTICLE");
+
+    Position grain = position(content, "Getreide");
+    assertThat(grain.harvest().cropType()).isEqualTo(CropType.OLD_HARVEST_STOCKS);
+    assertThat(grain.importReview()).isTrue();
+    assertThat(position(content, "Silomais").amount()).isEqualTo(euros(3050));
+    assertThat(position(content, "Futter 2").harvest().cropType())
+        .isEqualTo(CropType.PURCHASED_FEED);
+    assertThat(position(content, "Heu im Lager").amount()).isEqualTo(euros(500));
+    assertThat(position(content, "PKW").kind()).isEqualTo(PositionKind.GENERAL);
+    Position combine = position(content, "Mähdrescher");
+    assertThat(combine.machine().machineType()).isEqualTo(MachineType.COMBINE_HARVESTER);
+    assertThat(combine.machine().model()).isEqualTo("Lexion");
+    assertThat(combine.machine().serialNumber()).isEqualTo("SN-1");
+    assertThat(position(content, "Anbaupflug").singleItem()).isNotNull();
+    Position item = position(content, "Traktor alt");
+    assertThat(item.singleItem().acquiredOn()).isEqualTo(LocalDate.of(2010, 3, 15));
+    assertThat(item.singleItem().price()).isEqualByComparingTo("60000");
+    assertThat(item.singleItem().registrationPlate()).isEqualTo("AB-C 1");
+    assertThat(item.publicNote()).isEqualTo("Versicherungsbeginn: 01.01.2011");
+    Position fertilizer = position(content, "Düngemittel");
+    assertThat(fertilizer.measure().value()).isEqualByComparingTo("5.5");
+    assertThat(fertilizer.measure().unit().name()).isEqualTo("TONNE");
+    assertThat(position(content, "Altgerät aus dem Katalog").importReview()).isTrue();
+    assertThat(position(content, "Milchkühe").amount()).isEqualTo(euros(250));
+    assertThat(content.groups())
+        .filteredOn(g -> g.kind() == GroupKind.PIG_STABLE)
+        .extracting(PositionGroup::name)
+        .containsExactly("Schweinestall");
+    String nonOwner =
+        PositionGroup.standardGroupId(
+            content.buildings().getFirst().id(), GroupKind.HOUSEHOLD_NON_OWNER);
+    assertThat(position(content, "Heizung").groupId()).isEqualTo(nonOwner);
+    assertThat(content.insuredSums().precautionaryCover()).isEqualByComparingTo("1000");
+  }
+
+  /** Invalid sums, unknown sums and negative amounts reject the file and are named. */
+  @Test
+  @DisplayName("ungültige Summe 5, unbekannte Summe, negativer Betrag")
+  void rejectedRows() {
+    LegacyMandate mapped = mapper.map(plain("abgelehnt-zeilen.vera"), null);
+
+    assertThat(mapped.content()).isNull();
+    assertThat(mapped.errors())
+        .contains(
+            new Message("INVALID_FIELDS", "insuredSums.precautionaryCover"),
+            new Message("UNKNOWN_SUM", "9999999999999"),
+            new Message("INVALID_FIELDS", "positions.amount"));
+  }
+
+  /** More than 2000 rows are too large. */
+  @Test
+  @DisplayName("mehr als 2000 Zeilen: TOO_LARGE")
+  void tooManyRows() {
+    assertThat(mapper.map(plain("viele-zeilen.vera"), null).errors())
+        .containsExactly(new Message("TOO_LARGE", null));
+  }
+
+  /** German and ISO dates; dates of the old system that are none. */
+  @Test
+  @DisplayName("Datumsangaben des Altsystems")
+  void dates() {
+    assertThat(LegacyMandateMapper.germanDate("08.07.2026")).isEqualTo(LocalDate.of(2026, 7, 8));
+    assertThat(LegacyMandateMapper.germanDate("31.02.2026")).isNull();
+    assertThat(LegacyMandateMapper.germanDate(" ")).isNull();
+    assertThat(LegacyMandateMapper.decimal("-1")).isNull();
+    assertThat(LegacyMandateMapper.decimal("123456789")).isNull();
+    assertThat(LegacyMandateMapper.decimal("1,005")).isEqualTo("1.01");
+    assertThat(LegacyMandateMapper.euros("1234567890")).isNull();
+    assertThat(LegacyMandateMapper.euros("12,345")).isNull();
+  }
 }
