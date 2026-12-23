@@ -20,7 +20,7 @@ export interface StubAnswer {
 export interface StubRequest {
   /** Method and path, for example `POST /api/auth/login`. */
   readonly call: string;
-  /** Parsed JSON body, if any. */
+  /** Parsed JSON body, or the form data of a multipart request, if any. */
   readonly body: unknown;
 }
 
@@ -36,7 +36,12 @@ export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubR
     'fetch',
     vi.fn((url: string, init: RequestInit) => {
       const call = `${init.method ?? 'GET'} ${url}`;
-      const body = typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
+      const body =
+        typeof init.body === 'string'
+          ? (JSON.parse(init.body) as unknown)
+          : init.body instanceof FormData
+            ? init.body
+            : undefined;
       requests.push({ call, body });
       const answer = answers[call] ?? { status: 404, body: { status: 404, code: 'NOT_FOUND' } };
       const headers = {

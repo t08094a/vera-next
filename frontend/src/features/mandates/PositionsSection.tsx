@@ -755,6 +755,9 @@ function PositionView(props: {
           <span className="badge"> {KIND_LABELS[position.kind]}</span>
         )}
       </h4>
+      {position.importReview === true && (
+        <p className="review">Aus dem Altsystem übernommen – bitte prüfen</p>
+      )}
       {position.hasPhoto && (
         <a href={photoUrl(mandate, position.id, false)} target="_blank" rel="noopener noreferrer">
           <img

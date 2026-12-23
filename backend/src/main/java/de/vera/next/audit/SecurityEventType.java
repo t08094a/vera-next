@@ -304,5 +304,18 @@ public enum SecurityEventType {
    * The stored details of a trusted person could not be decrypted (023 FR-011): the account; never
    * contents. Creating mandates and closing versions stay locked for her.
    */
-  TRUSTED_PERSON_DETAILS_UNREADABLE
+  TRUSTED_PERSON_DETAILS_UNREADABLE,
+
+  /**
+   * A trusted person took over files of the old system (024 FR-013): numbers of files, imported,
+   * replaced, skipped and rejected ones; never contents or file names. Also for a preview, with the
+   * action {@code PREVIEW} and the numbers of importable and rejected files.
+   */
+  LEGACY_IMPORT_PERFORMED,
+
+  /**
+   * A package of the old system was rejected as a whole (024 FR-012): the reason as constant, for
+   * example {@code TOO_MANY_ENTRIES}; never contents or file names.
+   */
+  LEGACY_IMPORT_REJECTED
 }

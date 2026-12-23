@@ -22,6 +22,7 @@ class FrontendRoutes {
     "/erstanmeldung/passkey",
     "/mandate",
     "/mandate/neu",
+    "/mandate/uebernahme",
     "/mandate/{id}",
     "/mandate/{id}/bearbeiten",
     "/mandate/{id}/version/{number}",

@@ -24,6 +24,7 @@ interface ProblemBody {
   readonly correlationId?: unknown;
   readonly mandateId?: unknown;
   readonly errors?: unknown;
+  readonly reason?: unknown;
 }
 
 /** Name of the CSRF cookie in production (`__Host-` prefix) and locally over HTTP. */
@@ -68,6 +69,9 @@ export class ApiProblem extends Error {
   /** Seconds to wait from header `Retry-After`, for example after too many codes (002 FR-010). */
   retryAfterSeconds: number | undefined;
 
+  /** Reason of a refusal as constant, for example of a package of the old system (024 FR-012). */
+  reason: string | undefined;
+
   /**
    * Creates the error.
    *
@@ -92,6 +96,7 @@ export class ApiProblem extends Error {
     this.fieldErrors = fieldErrors;
     this.mandateId = mandateId;
     this.retryAfterSeconds = undefined;
+    this.reason = undefined;
   }
 }
 
@@ -275,6 +280,44 @@ export async function apiUpload<T>(
 }
 
 /**
+ * Sends a `multipart/form-data` body, only for the import from the old system (024 FR-012); same
+ * rules as {@link apiRequest}. The browser sets the content type with its boundary.
+ *
+ * @param path absolute path on the own origin
+ * @param form the parts
+ * @returns the JSON answer
+ * @throws {TypeError} if the path does not point to the own origin
+ * @throws {SessionEndedError} on `401`, after starting the navigation to the login page
+ * @throws {ApiProblem} on any other error status
+ */
+export async function apiMultipart<T>(path: string, form: FormData): Promise<T> {
+  if (!path.startsWith('/') || path.startsWith('//')) {
+    throw new TypeError('Only absolute paths on the own origin are allowed');
+  }
+  const headers = new Headers({ Accept: 'application/json' });
+  const token = csrfToken();
+  if (token !== undefined) {
+    headers.set(CSRF_HEADER, token);
+  }
+  const response = await fetch(path, {
+    method: 'POST',
+    headers,
+    credentials: 'same-origin',
+    redirect: 'error',
+    cache: 'no-store',
+    body: form,
+  });
+  if (response.status === UNAUTHORIZED) {
+    navigation.toLogin();
+    throw new SessionEndedError();
+  }
+  if (!response.ok) {
+    throw await problemOf(response);
+  }
+  return (await response.json()) as T;
+}
+
+/**
  * Reads the CSRF token from its cookie.
  *
  * @returns the token, or `undefined` if the server has not set it yet
@@ -313,6 +356,7 @@ async function problemOf(response: Response): Promise<ApiProblem> {
   );
   const retryAfter = Number.parseInt(response.headers.get('Retry-After') ?? '', 10);
   problem.retryAfterSeconds = Number.isFinite(retryAfter) ? retryAfter : undefined;
+  problem.reason = typeof body.reason === 'string' ? body.reason : undefined;
   return problem;
 }
 

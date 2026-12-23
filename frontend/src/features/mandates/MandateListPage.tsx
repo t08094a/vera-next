@@ -11,6 +11,7 @@ import { useSession } from '../../app/SessionContext';
 import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
 import { formatDate } from '../../shared/format/date';
+import { getLegacyImportStatus } from './legacyImportApi';
 import { statusText, type MandateStatus } from './mandateStatus';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 
@@ -65,6 +66,25 @@ export function MandateListPage(): React.JSX.Element {
   const shown = loaded?.key === key ? loaded : undefined;
   const result = shown?.result;
   const failure = shown?.failure;
+  const [importEnabled, setImportEnabled] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    // The link to the import only while an administrator has switched it on (024 contracts/ui.md).
+    getLegacyImportStatus().then(
+      (status) => {
+        if (current) {
+          setImportEnabled(status.enabled);
+        }
+      },
+      () => {
+        // Without answer the link stays hidden; the list itself does not depend on it.
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -120,6 +140,12 @@ export function MandateListPage(): React.JSX.Element {
       )}
       <p>
         <Link to="/mandate/neu">Neues Mandat</Link>
+        {importEnabled && (
+          <>
+            {' · '}
+            <Link to="/mandate/uebernahme">Aus dem Altsystem übernehmen</Link>
+          </>
+        )}
       </p>
       <div role="group" aria-label="Mandate anzeigen">
         <button

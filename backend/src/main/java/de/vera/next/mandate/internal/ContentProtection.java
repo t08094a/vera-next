@@ -3,6 +3,9 @@ package de.vera.next.mandate.internal;
 import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.ProtectionContext;
 import de.vera.next.protection.WrappedDataKey;
+import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.shared.ValidationFailedException.FieldError;
+import java.util.List;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.StreamWriteFeature;
 import tools.jackson.databind.ObjectMapper;
@@ -28,6 +31,13 @@ class ContentProtection {
 
   /** Kind of protected data of the summary of a closed version (020 FR-021). */
   static final String VERSION_SUMMARY = "mandate_versions.summary";
+
+  /**
+   * Largest content of a mandate in bytes before encryption (024, Jochen 2026-12-23): a document of
+   * MongoDB holds at most 16 MB, and a version stores its content together with the summary of its
+   * changes, so each part stays well below half of it. A fixed technical limit, not a setting.
+   */
+  static final int MAX_CONTENT_BYTES = 7 * 1024 * 1024;
 
   /** JSON of the stored content; independent of the web settings. */
   private static final ObjectMapper JSON =
@@ -63,7 +73,35 @@ class ContentProtection {
    */
   byte[] encrypt(StoredContent content, WrappedDataKey key, String mandateId) {
     return protector.encrypt(
-        JSON.writeValueAsBytes(content), key, new ProtectionContext(DATA_TYPE, mandateId));
+        storable(JSON.writeValueAsBytes(content)),
+        key,
+        new ProtectionContext(DATA_TYPE, mandateId));
+  }
+
+  /**
+   * Checks that content can be stored, without encrypting it (024).
+   *
+   * @param content the content
+   * @throws ValidationFailedException field {@code positions} with {@code CONTENT_TOO_LARGE}
+   */
+  void requireStorable(StoredContent content) {
+    storable(JSON.writeValueAsBytes(content));
+  }
+
+  /**
+   * Refuses content above {@link #MAX_CONTENT_BYTES} with a field error instead of letting the
+   * database fail; nothing is stored then.
+   *
+   * @param plaintext the serialized content
+   * @return the same bytes
+   * @throws ValidationFailedException field {@code positions} with {@code CONTENT_TOO_LARGE}
+   */
+  private static byte[] storable(byte[] plaintext) {
+    if (plaintext.length > MAX_CONTENT_BYTES) {
+      throw new ValidationFailedException(
+          List.of(new FieldError("positions", "CONTENT_TOO_LARGE")));
+    }
+    return plaintext;
   }
 
   /**
@@ -137,7 +175,9 @@ class ContentProtection {
    */
   byte[] encryptVersion(StoredContent content, WrappedDataKey key, String mandateId, int number) {
     return protector.encrypt(
-        JSON.writeValueAsBytes(content), key, versionContext(VERSION_CONTENT, mandateId, number));
+        storable(JSON.writeValueAsBytes(content)),
+        key,
+        versionContext(VERSION_CONTENT, mandateId, number));
   }
 
   /**

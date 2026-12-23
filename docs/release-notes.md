@@ -3,6 +3,52 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 024 – Mandate aus dem Altsystem übernehmen
+
+**Grundlage**: specs/024-altsystem-import, ADR 0024, Issue #76
+
+### Vor dem Einspielen
+
+- Neue Umgebungsvariable `VERA_LEGACY_IMPORT_KEY`: der Schlüssel des Altsystems VERA, genau 16
+  Zeichen. **Betriebsgeheimnis**: nur im Secret-Dienst, nie im Repository, in Tickets oder Logs.
+  Leer (Vorgabe) heißt: kein Import. Ein Schlüssel mit anderer Länge verhindert den Start.
+- Multipart ist jetzt eingeschaltet, wird aber nur für `POST /api/legacy-import/preview` und
+  `POST /api/legacy-import` ausgewertet (bis 25 MB, nur im Speicher); alle anderen Anfragen bleiben
+  bei JSON und 64 KB.
+- OpenAPI 1.27.0; E2E-Konten bis `e2e.96` und `e2eadmin.21`, E2E-Stack mit dem Testschlüssel der
+  künstlichen Dateien. Keine neue Abhängigkeit, keine neue Sammlung.
+
+### Nach dem Einspielen
+
+- Der Import ist ausgeschaltet. Für die Umstellung: Schlüssel setzen, als Administrator unter
+  „Organisation“ → „Import aus dem Altsystem“ einschalten (erneute Anmeldung).
+- **Nach der Umstellung wieder ausschalten und `VERA_LEGACY_IMPORT_KEY` entfernen.**
+- **Neue Mandatsnummern beginnen ab 30000** (Prüfgrenze „Erste Nummer neuer Mandate“, änderbar
+  von 10000 bis 99999). Bereits vergebene Nummern bleiben; der Zähler springt beim nächsten neuen
+  Mandat auf mindestens den eingestellten Wert.
+- Empfehlung: Vor der Umstellung keine neuen Mandate anlegen lassen. Wer es doch tut, kann eine
+  Nummer bekommen, die eine noch nicht übernommene Datei trägt; diese Datei fragt dann nach einer
+  anderen Nummer.
+
+### Sichtbare Änderungen
+
+- Neue Seite „Übernahme aus dem Altsystem“ für Vertrauenspersonen (Link auf „Meine Mandate“, nur
+  bei eingeschaltetem Import): ZIP-Paket oder einzelne `*.vera`, Vorschau je Datei mit Hinweisen und
+  Fehlern, Auswahl übernehmen, überspringen oder ersetzen, „gültig ab“ bei Dateien ohne Ausdruck,
+  Frage nach einer zugewiesenen Mandatsnummer bei Dateien ohne gültige Nummer.
+- Übernommene Mandate haben eine offene Version 1; die Vertrauensperson prüft sie und schließt sie
+  selbst ab. Positionen aus der Übernahme, die geprüft werden sollten, tragen den Hinweis „Aus dem
+  Altsystem übernommen – bitte prüfen“, bis sie einmal gespeichert sind.
+- Änderungsprotokoll und Export kennen den Vorgang `IMPORTED` bzw. `UEBERNOMMEN`.
+- Die Höchstzahl der Positionen je Mandat ist jetzt eine Prüfgrenze (Voreinstellung 5000 statt
+  fest 200, einstellbar von 100 bis 10000) und gilt für das Hinzufügen und die Übernahme.
+- Neue feste Schutzgrenze: Ein Mandat, dessen Inhalt größer als 7 MB würde, lässt sich nicht
+  speichern; die Oberfläche bittet dann, Texte zu kürzen oder Positionen zusammenzufassen. Das
+  entspricht grob einigen tausend voll beschriebenen Positionen; die Daten des Altsystems liegen
+  weit darunter.
+- Auf der Seite „Prüfgrenzen“ gibt es zwei neue Felder: „Höchstzahl der Positionen je Mandat“ und
+  „Erste Nummer neuer Mandate“; beide mit Verlauf.
+
 ## Feature 023 – Angaben der Vertrauensperson
 
 **Grundlage**: specs/023-vertrauensperson-daten, ADR 0023, Issue #74

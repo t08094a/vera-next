@@ -143,6 +143,39 @@ class MandatePositionsIT extends MandateIntegrationTest {
   }
 
   /**
+   * 024: the most positions of a mandate come from the check limits; one more is refused.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("024: Höchstzahl der Positionen aus den Prüfgrenzen")
+  void maxPositionsFromSettings() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    mongo
+        .getCollection("organisation")
+        .insertOne(
+            new org.bson.Document("_id", "sum_limits")
+                .append("version", 1L)
+                .append("clearanceMaxPercent", "15")
+                .append("maxPositions", 2));
+    addGeneralPosition(person, id, versionOf(person, id), "livestock", "100");
+    addGeneralPosition(person, id, versionOf(person, id), "livestock", "200");
+
+    MvcResult third =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/positions",
+            "{\"version\":"
+                + versionOf(person, id)
+                + ",\"position\":{\"kind\":\"GENERAL\",\"insuredSum\":\"livestock\","
+                + "\"title\":\"Dritte\",\"amount\":\"300\",\"quantity\":\"1\"}}");
+
+    assertThat(third.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(third)).contains("positions").contains("TOO_MANY");
+  }
+
+  /**
    * Sends {@code uploadPositionPhoto}.
    *
    * @param person the person

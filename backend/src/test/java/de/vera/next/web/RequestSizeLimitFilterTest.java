@@ -182,4 +182,21 @@ class RequestSizeLimitFilterTest {
     assertThat(passes("POST", sample, RequestSizeLimitFilter.MAX_SAMPLE_BYTES + 1)).isFalse();
     assertThat(passes("PUT", sample, RequestSizeLimitFilter.MAX_BYTES + 1)).isFalse();
   }
+
+  /** Only the two import endpoints of the old system may have 25 MB (024 FR-012). */
+  @Test
+  @DisplayName("Übernahme aus dem Altsystem: Vorschau und Übernahme bis 25 MB, sonst 64 KB")
+  void legacyImportLimit() throws Exception {
+    int limit = RequestSizeLimitFilter.MAX_LEGACY_IMPORT_BYTES;
+    assertThat(limit).isEqualTo(25 * 1024 * 1024);
+    assertThat(passes("POST", "/api/legacy-import/preview", limit)).isTrue();
+    assertThat(passes("POST", "/api/legacy-import/preview", limit + 1)).isFalse();
+    assertThat(passes("POST", "/api/legacy-import", limit)).isTrue();
+    assertThat(passes("POST", "/api/legacy-import", limit + 1)).isFalse();
+    int above = RequestSizeLimitFilter.MAX_BYTES + 1;
+    assertThat(passes("PUT", "/api/legacy-import", above)).isFalse();
+    assertThat(passes("GET", "/api/legacy-import/status", above)).isFalse();
+    assertThat(passes("POST", "/api/legacy-import/other", above)).isFalse();
+    assertThat(passes("PUT", "/api/admin/organisation/legacy-import", above)).isFalse();
+  }
 }

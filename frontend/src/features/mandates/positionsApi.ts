@@ -223,7 +223,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
     'Heute wurden bereits sehr viele Änderungen gespeichert. Weitere Änderungen sind ab morgen möglich.',
   PAYLOAD_TOO_LARGE: 'Das Foto ist größer als 10 MB.',
   UNSUPPORTED_MEDIA_TYPE: 'Bitte ein Foto im Format JPEG oder PNG wählen.',
-  'positions:TOO_MANY': 'Ein Mandat kann höchstens 200 Positionen haben.',
+  'positions:CONTENT_TOO_LARGE':
+    'Das Mandat wird mit dieser Änderung zu groß zum Speichern. Bitte Texte der Positionen kürzen oder Positionen zusammenfassen.',
+  'positions:TOO_MANY':
+    'Das Mandat hat bereits die Höchstzahl an Positionen, die die Prüfgrenzen erlauben.',
   'groupId:GROUP_NOT_IN_SUM':
     'Die gewählte Gruppe gehört nicht zu dieser Versicherungssumme. Bitte neu wählen.',
   'amount:SUM_TOO_LARGE':

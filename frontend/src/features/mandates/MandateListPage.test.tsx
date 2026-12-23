@@ -112,6 +112,33 @@ describe('MandateListPage', () => {
     );
   });
 
+  it('zeigt „Aus dem Altsystem übernehmen“ nur bei eingeschaltetem Import (024)', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      [ACTIVE]: page([]),
+      'GET /api/legacy-import/status': { status: 200, body: { enabled: true } },
+    });
+
+    await renderPage(<MandateListPage />, 'Meine Mandate');
+
+    expect(
+      await screen.findByRole('link', { name: 'Aus dem Altsystem übernehmen' }),
+    ).toHaveAttribute('href', '/mandate/uebernahme');
+  });
+
+  it('versteckt den Link, solange der Import aus ist (024)', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      [ACTIVE]: page([]),
+      'GET /api/legacy-import/status': { status: 200, body: { enabled: false } },
+    });
+
+    await renderPage(<MandateListPage />, 'Meine Mandate');
+
+    expect(await screen.findByText(/noch keine aktiven Mandate/)).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Aus dem Altsystem übernehmen' })).toBeNull();
+  });
+
   it('listet Mandate mit Nummer, Versicherungsnehmer, Ort, Gültig ab und Status', async () => {
     stubServer({
       'GET /api/auth/session': SESSION,

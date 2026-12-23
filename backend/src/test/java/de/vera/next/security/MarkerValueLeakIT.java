@@ -95,6 +95,65 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 024: names, addresses and notes of a file of the old system appear neither in the log nor in
+   * security events, error answers or headers of preview and import; the preview itself shows them
+   * to the trusted person only.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("024: Markerwerte einer Importdatei in keinem Log, Ereignis, Fehler oder Header")
+  void legacyMarkersNowhere(CapturedOutput output) throws Exception {
+    mongo
+        .getCollection("organisation")
+        .insertOne(
+            new org.bson.Document("_id", "legacy_import")
+                .append("enabled", true)
+                .append("version", 1L));
+    TrustedPerson a = loggedIn();
+    byte[] file = de.vera.next.mandate.internal.legacy.LegacyTestFiles.read("gueltig-1.vera");
+    String entryId = de.vera.next.mandate.internal.legacy.LegacyPackageReader.sha256(file);
+    List<String> outside = new ArrayList<>();
+
+    MvcResult preview =
+        a.browser()
+            .send(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(
+                        "/api/legacy-import/preview")
+                    .file(
+                        new org.springframework.mock.web.MockMultipartFile(
+                            "file", "gueltig-1.vera", null, file)));
+    assertThat(body(preview)).contains("Hof Testmann");
+    outside.add(headers(preview));
+    MvcResult imported =
+        a.browser()
+            .send(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(
+                        "/api/legacy-import")
+                    .file(
+                        new org.springframework.mock.web.MockMultipartFile(
+                            "file", "gueltig-1.vera", null, file))
+                    .file(
+                        new org.springframework.mock.web.MockMultipartFile(
+                            "decisions",
+                            "",
+                            MediaType.APPLICATION_JSON_VALUE,
+                            ("[{\"entryId\":\"" + entryId + "\",\"action\":\"REPLACE\"}]")
+                                .getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+    assertThat(imported.getResponse().getStatus()).isEqualTo(422);
+    outside.add(body(imported) + headers(imported));
+    for (org.bson.Document event : mongo.getCollection("security_events").find()) {
+      outside.add(event.toJson());
+    }
+    outside.add(output.getAll());
+
+    for (String marker : List.of("Hof Testmann", "Testweg", "Hofhund", "Kuhstall", "gueltig-1")) {
+      assertThat(outside).as(marker).noneMatch(text -> text.contains(marker));
+    }
+  }
+
+  /**
    * SC-008: zero occurrences of the markers outside the mandate answers themselves.
    *
    * @param output the captured technical log of the test

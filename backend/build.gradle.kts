@@ -248,6 +248,17 @@ tasks.register<JavaExec>("generateLocalSecrets") {
     args(envFile.absolutePath, if (project.hasProperty("overwrite")) "--overwrite" else "--keep")
 }
 
+tasks.register<JavaExec>("legacyBackupCheck") {
+    group = "local development"
+    description = "Checks a backup of the old system in memory and prints numbers only (024 research R4)."
+    classpath = localDev.runtimeClasspath
+    mainClass = "de.vera.next.mandate.localdev.LegacyBackupCheck"
+    args(project.findProperty("dir")?.toString() ?: "")
+    doFirst {
+        environment(readEnvFile(envFile).filterKeys { it == "VERA_LEGACY_IMPORT_KEY" })
+    }
+}
+
 tasks.register<BootRun>("bootRunLocal") {
     group = "local development"
     description = "Starts the application with profile 'local', test accounts and values from ../.env."

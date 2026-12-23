@@ -34,6 +34,8 @@ function server(
         harvestClearanceMaxPercent: '30',
         versionValidFromMonths: 12,
         tractorValueLimit: '50000.00',
+        maxPositions: 5000,
+        firstMandateNumber: 30000,
         version: 0,
       },
     },
@@ -111,6 +113,8 @@ describe('SumLimitsPage', () => {
         harvestClearanceMaxPercent: '25',
         versionValidFromMonths: 12,
         tractorValueLimit: '50000.00',
+        maxPositions: 5000,
+        firstMandateNumber: 30000,
         version: 1,
         lastChangedAt: '2030-01-02T10:00:00Z',
         lastChangedBy: 'admin.a',
@@ -137,9 +141,54 @@ describe('SumLimitsPage', () => {
       harvestClearanceMaxPercent: '30',
       versionValidFromMonths: 12,
       tractorValueLimit: '50000.00',
+      maxPositions: 5000,
+      firstMandateNumber: 30000,
     });
     expect(share()).toHaveValue('12,5');
     expect(screen.getByText(/Zuletzt geändert am .* von admin.a/)).toBeVisible();
+  });
+
+  it('pflegt Höchstzahl der Positionen und erste Mandatsnummer (024)', async () => {
+    const answers = server();
+    answers['PUT /api/admin/organisation/sum-limits'] = {
+      status: 200,
+      body: {
+        clearanceMaxPercent: '15',
+        harvestClearanceMinPercent: '7.5',
+        harvestClearanceMaxPercent: '30',
+        versionValidFromMonths: 12,
+        tractorValueLimit: '50000.00',
+        maxPositions: 8000,
+        firstMandateNumber: 40000,
+        version: 1,
+      },
+    };
+    const requests = stubServer(answers);
+
+    await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
+    await screen.findByText(/Es gelten die Vorgaben/);
+    const positions = screen.getByLabelText(/^Höchstzahl der Positionen je Mandat/);
+    const first = screen.getByLabelText(/^Erste Nummer neuer Mandate/);
+    expect(positions).toHaveValue('5000');
+    expect(first).toHaveValue('30000');
+    await userEvent.clear(first);
+    await userEvent.type(first, '300');
+    await userEvent.click(screen.getByRole('button', { name: 'Prüfgrenzen speichern' }));
+    expect(
+      await screen.findByText('Bitte eine fünfstellige Zahl eingeben, zum Beispiel 30000.'),
+    ).toBeVisible();
+
+    await userEvent.clear(positions);
+    await userEvent.type(positions, '8000');
+    await userEvent.clear(first);
+    await userEvent.type(first, '40000');
+    await userEvent.click(screen.getByRole('button', { name: 'Prüfgrenzen speichern' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Die Prüfgrenzen wurden gespeichert.',
+    );
+    const saved = requests.find((r) => r.call === 'PUT /api/admin/organisation/sum-limits');
+    expect(saved?.body).toMatchObject({ maxPositions: 8000, firstMandateNumber: 40000 });
   });
 
   it('zeigt Feldfehler des Servers am Feld', async () => {

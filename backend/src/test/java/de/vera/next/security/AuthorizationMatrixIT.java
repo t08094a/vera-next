@@ -648,6 +648,24 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/trusted-person/details/history",
               null,
               TRUSTED),
+          // 024: import from the old system; only trusted persons, the switch only administrators.
+          new Operation(
+              "getLegacyImportStatus", HttpMethod.GET, "/api/legacy-import/status", null, TRUSTED),
+          new Operation(
+              "previewLegacyImport", HttpMethod.POST, "/api/legacy-import/preview", "{}", TRUSTED),
+          new Operation("importLegacyFiles", HttpMethod.POST, "/api/legacy-import", "{}", TRUSTED),
+          new Operation(
+              "getLegacyImportSetting",
+              HttpMethod.GET,
+              "/api/admin/organisation/legacy-import",
+              null,
+              ADMINS),
+          new Operation(
+              "changeLegacyImportSetting",
+              HttpMethod.PUT,
+              "/api/admin/organisation/legacy-import",
+              "{\"enabled\":false,\"version\":0}",
+              ADMINS),
           // 022: logos of the organisation; the program logo is public (FR-007).
           new Operation("getProgramLogo", HttpMethod.GET, "/api/organisation/logo", null, null),
           new Operation(

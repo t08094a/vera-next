@@ -29,6 +29,7 @@ import { RegistrationCodePage } from '../features/registration/RegistrationCodeP
 import { RegistrationPasswordPage } from '../features/registration/RegistrationPasswordPage';
 import { ResetCodePage } from '../features/reset/ResetCodePage';
 import { ResetPasswordPage } from '../features/reset/ResetPasswordPage';
+import { LegacyImportPage } from '../features/mandates/LegacyImportPage';
 import { MandateCreatePage } from '../features/mandates/MandateCreatePage';
 import { MandateDetailPage } from '../features/mandates/MandateDetailPage';
 import { MandateEditPage } from '../features/mandates/MandateEditPage';
@@ -188,6 +189,12 @@ const PAGES: readonly PageRoute[] = [
   },
   { path: '/mandate', ...TRUSTED, title: 'Meine Mandate', page: MandateListPage },
   { path: '/mandate/neu', ...TRUSTED, title: 'Neues Mandat', page: MandateCreatePage },
+  {
+    path: '/mandate/uebernahme',
+    ...TRUSTED,
+    title: 'Übernahme aus dem Altsystem',
+    page: LegacyImportPage,
+  },
   { path: '/mandate/:id', ...TRUSTED, title: 'Mandat', page: MandateDetailPage },
   {
     path: '/mandate/:id/bearbeiten',

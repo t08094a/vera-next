@@ -11,10 +11,15 @@ spring:
   mvc:
     problemdetails:
       enabled: false
-  # Only JSON is accepted; no multipart parsing by the container (FR-044).
+  # Only JSON is accepted (FR-044). Multipart is parsed only for the two import endpoints of the
+  # old system (024 FR-012, LegacyMultipartResolver), in memory and never on disk.
   servlet:
     multipart:
-      enabled: false
+      enabled: true
+      max-file-size: 25MB
+      max-request-size: 25MB
+      # Above the largest request, so no part is ever written to a temporary file (024 FR-004).
+      file-size-threshold: 26MB
 
 vera:
   identity:
@@ -51,6 +56,10 @@ vera:
     # Overview page of the LfL-Preistelegramm; must start with https://www.lfl.bayern.de/.
     page-url: ${VERA_REFERENCE_PAGE_URL:https://www.lfl.bayern.de/iba/agrarmarkt/356221/index.php}
     genesis-url: https://genesis.destatis.de
+  legacy-import:
+    # Key of the old system VERA (024 FR-001), exactly 16 characters; an operating secret, never in
+    # the repository, a ticket or a log. Empty: no import. Remove it after the change of system.
+    key: ${VERA_LEGACY_IMPORT_KEY:}
 
 server:
   error:

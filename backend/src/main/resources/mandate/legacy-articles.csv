@@ -1,0 +1,453 @@
+# Abbildung der Artikel des Altsystems VERA auf VERA next (Feature 024, research R4).
+# Erzeugt aus dem Artikelkatalog des Altsystems (article_template); keine Mitgliederdaten.
+# Längste passende Vorsilbe gewinnt: Artikel (13 Stellen), Gruppe (7 Stellen), Summe (1 Stelle).
+# kind: HARVEST, MACHINE (Maschine, wenn ein Fabrikat angegeben ist), VEHICLE (Fahrzeug, wenn ein
+# Kennzeichen angegeben ist), GENERAL. attributes: Codes der Attribute 1 bis 8 (5 Typ, 10 Fabrikat,
+# 15 Fahrgestellnummer, 20 Länge in Meter, 25 Kennzeichen, 30 Anzahl, 35 Ausführung, 40 Beschreibung,
+# 45 Anzahl der Personen, 50 Baujahr, 55 Menge, 100 to, 105 cbm, 110 kg, 115 Liter, 120 Meter, 125 KW,
+# 130 dt, 135 ha, 140 qm, 405 Bauart/Type, 410 Kennzeichen/Fahrgestell Nr., 415 Anschaffungsdatum,
+# 420 Anschaffungspreis, 425 Versicherungsbeginn, 998 Bezeichnung bei Sonstiges, 999 Kommentar; P = Pflicht).
+articleIdPrefix;insuredSum;kind;group;machineType;cropType;vehicleType;title;attributes
+1;harvestValue;HARVEST;;;;;Erntewert;
+2;deadStock;GENERAL;;;;;Totes Inventar;
+3;livestock;GENERAL;;;;;Lebendes Inventar;
+4;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Häusliches Inventar;
+1010001;harvestValue;HARVEST;;;;;Erntewert;
+2121002;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Bodenbearbeitung;
+2121052;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Saat und Pflege;
+2121102;deadStock;MACHINE;;HARVESTER;;;Ernte;
+2121152;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Transport;
+2121202;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Innenwirtschaft;
+2121252;deadStock;MACHINE;;WORKSHOP;;;Haus- und Hofwerkstatt;
+2121302;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Rinderstall;
+2121352;deadStock;MACHINE;PIG_STABLE;INDOOR_AND_INSTALLATIONS;;;Schweinestall;
+2121392;deadStock;MACHINE;OTHER_STABLE;INDOOR_AND_INSTALLATIONS;;;sonstiger Stall;
+2121402;deadStock;GENERAL;;;;;Nicht aufgeführt;
+2222002;deadStockCommercial;MACHINE;;OTHER;;;Gewerbebetrieb;
+2323002;deadStockSingleItems;GENERAL;;;;;Einzelstück;
+3030003;livestock;GENERAL;;;;;Lebendes Inventar;
+4140004;householdContents;GENERAL;LIVING_ROOM;;;;Wohnzimmer;
+4140054;householdContents;GENERAL;BEDROOM;;;;Schlafzimmer;
+4140104;householdContents;GENERAL;KITCHEN;;;;Küche;
+4140154;householdContents;GENERAL;DINING_ROOM;;;;Esszimmer;
+4140204;householdContents;GENERAL;CHILDRENS_ROOM;;;;Kinderzimmer;
+4140254;householdContents;GENERAL;YOUTH_ROOM;;;;Jugendzimmer;
+4140304;householdContents;GENERAL;GUEST_ROOM;;;;Fremdenzimmer;
+4140354;householdContents;GENERAL;STUDY;;;;Büro;
+4140404;householdContents;GENERAL;SEWING_ROOM;;;;Näh- und Bügelzimmer;
+4140454;householdContents;GENERAL;HALLWAY;;;;Diele / Flur;
+4140504;householdContents;GENERAL;BATHROOM;;;;Bad;
+4140554;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Sonstiges häusliches Inventar;
+4140594;householdContents;GENERAL;OTHER_ROOM;;;;sonstiger Raum;
+4140604;householdContents;GENERAL;HOUSEHOLD_NON_OWNER;;;;Nicht Hauseigentümer;
+1010001000010;harvestValue;HARVEST;;;GRAIN;;Getreide;|||||||
+1010001000020;harvestValue;HARVEST;;;GRAIN;;Getreide 2;|||||||
+1010001000030;harvestValue;HARVEST;;;FORAGE;;Futter;|||||||
+1010001000031;harvestValue;HARVEST;;;PURCHASED_FEED;;Futter 2;|||||||
+1010001000040;harvestValue;HARVEST;;;SILAGE_MAIZE;;Silomais;|||||||
+1010001000050;harvestValue;HARVEST;;;ROOT_CROPS;;Hackfrüchte;|||||||
+1010001000051;harvestValue;HARVEST;;;ROOT_CROPS;;Hackfrüchte 2;|||||||
+1010001000060;harvestValue;HARVEST;;;OLD_HARVEST_STOCKS;;Vorräte aus alter Ernte;|||||||
+1010001000070;harvestValue;HARVEST;;;CLEARANCE_WORK;;Aufräumarbeiten;|||||||
+1010001000999;harvestValue;HARVEST;;;OLD_HARVEST_STOCKS;;Sonstiges;998|||||||
+2121002100010;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Anbaupflug;|10|40|||||999
+2121002100020;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Aufsattelpflug;|10|40|||||999
+2121002100030;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Scheibenpflug;|10|40|||||999
+2121002100040;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Tiefengrubber;|10|40|||||999
+2121002100050;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Grubber;|10|40|||||999
+2121002100060;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Kulturegge;|10|40|||||999
+2121002100070;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Kreiselegge;|10|40|||||999
+2121002100080;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Löffelegge;|10|40|||||999
+2121002100090;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Saatbeetkombination;|10|40|||||999
+2121002100100;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Ackeregge;|10|40|||||999
+2121002100110;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Saategge;|10|40|||||999
+2121002100120;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Netzegge;|10|40|||||999
+2121002100130;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Scheibenegge;|10|40|||||999
+2121002100140;deadStock;GENERAL;;;;;Fräse;|||||||999
+2121002100150;deadStock;GENERAL;;;;;Walzen;|||||||999
+2121002100160;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Säkombination;|10|40|||||999
+2121002100999;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Sonstiges;998|10|40|||||999
+2121052105010;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Sämaschine;|10|40|||||999
+2121052105020;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Düngerstreuer;|10|40|||||999
+2121052105030;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Kreiselstreuer;|10|40|||||999
+2121052105040;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Hackgerät;|10|40|||||999
+2121052105050;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Kartoffellegegerät;|10|40|||||999
+2121052105060;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Rübensägerät;|10|40|||||999
+2121052105070;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Maissägerät;|10|40|||||999
+2121052105080;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Pflanzenschutzspritze;|10|40|||||999
+2121052105090;deadStock;GENERAL;;;;;Drillkombination;|||||||999
+2121052105999;deadStock;MACHINE;;SOIL_AND_CROP_CARE;;;Sonstiges;998|10|40|||||999
+2121102110010;deadStock;MACHINE;;COMBINE_HARVESTER;;;Mähdrescher;|10P|5P|15P||||999
+2121102110020;deadStock;MACHINE;;HARVESTER;;;Großhäcksler Selbstfahrer;|10P|5P|15P||||999
+2121102110030;deadStock;MACHINE;;HARVESTER;;;Hochdruckpresse;|10|5|15||||999
+2121102110040;deadStock;MACHINE;;HARVESTER;;;Strohschläger;|10|5|15||||999
+2121102110050;deadStock;MACHINE;;HARVESTER;;;Feldhäcksler;|10|5|15||||999
+2121102110060;deadStock;MACHINE;;HARVESTER;;;Schleppermähwerk;|10|5|15||||999
+2121102110070;deadStock;MACHINE;;HARVESTER;;;Kreiselmäher;|10|5|15||||999
+2121102110080;deadStock;MACHINE;;HARVESTER;;;Handmotormäher;|10|5|15||||999
+2121102110090;deadStock;MACHINE;;HARVESTER;;;Motorsense;|10|5|15||||999
+2121102110100;deadStock;MACHINE;;HARVESTER;;;Kreiselheuer;|10|5|15||||999
+2121102110110;deadStock;MACHINE;;HARVESTER;;;Kreiselschwader;|10|5|15||||999
+2121102110120;deadStock;MACHINE;;HARVESTER;;;Quaderballenpresse;|10P|5P|15P||||999
+2121102110130;deadStock;MACHINE;;HARVESTER;;;Rundballenpresse;|10P|5P|15P||||999
+2121102110140;deadStock;MACHINE;;HARVESTER;;;Kartoffelvollernter;|10|5|15||||999
+2121102110150;deadStock;MACHINE;;HARVESTER;;;Kartoffel-Rübenroder;|10|5|15||||999
+2121102110160;deadStock;MACHINE;;HARVESTER;;;Krautschläger / Mulchgerät;|10|5|15||||999
+2121102110170;deadStock;MACHINE;;HARVESTER;;;Zuckerrübenvollernter;|10|5|15||||999
+2121102110180;deadStock;MACHINE;;HARVESTER;;;FR. Vollernter;|10|5|15||||999
+2121102110190;deadStock;MACHINE;;HARVESTER;;;Maishäcksler;|10|5|15||||999
+2121102110200;deadStock;MACHINE;;HARVESTER;;;Gebläsehäcksler;|20|10|5||||999
+2121102110210;deadStock;MACHINE;;HARVESTER;;;Futterreißer;|20|10|5||||999
+2121102110220;deadStock;MACHINE;;HARVESTER;;;Gebläseanlage;|20|10|5||||999
+2121102110230;deadStock;MACHINE;;HARVESTER;;;Heuaufzug;|10|5|15||||999
+2121102110240;deadStock;MACHINE;;HARVESTER;;;Heuverteiler;|10|5|15||||999
+2121102110250;deadStock;MACHINE;;HARVESTER;;;Rübenschlitten;|10|5|15||||999
+2121102110260;deadStock;MACHINE;;HARVESTER;;;Ballenwickelgerät;|10|5|15||||999
+2121102110270;deadStock;MACHINE;;HARVESTER;;;Mähkombination;|10|5|15||||999
+2121102110280;deadStock;MACHINE;;HARVESTER;;;Großschwader;|10|5|15||||999
+2121102110999;deadStock;MACHINE;;HARVESTER;;;Sonstiges;998|10|5|15||||999
+2121152115010;deadStock;VEHICLE;;LOADING_AND_TRANSPORT;;TRACTOR;Schlepper mit Zubehör;|25P|10P|50||||999
+2121152115020;deadStock;VEHICLE;;LOADING_AND_TRANSPORT;;TRACTOR;Schlepper oder Geräteträger;|25P|10P|50||||999
+2121152115030;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Kipper;|10|100|||||999
+2121152115040;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Ackerwagen;|10|100|||||999
+2121152115050;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Einachsanhänger;|10|100|||||999
+2121152115060;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Stalldungstreuer;|10|100|||||999
+2121152115070;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Ladewagen;|10|100|||||999
+2121152115080;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Silier- / Erntewagen;|10||||||999
+2121152115090;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Siloblockschneider;|10||||||999
+2121152115100;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Futtermischwagen;|10|5|||||999
+2121152115110;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Front- oder Hecklader;|10|5|||||999
+2121152115120;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Lader, Hofschlepper;|10|5|||||999
+2121152115130;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Lader, stationär;|10|5|||||999
+2121152115140;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Förderband;|10|5|||||999
+2121152115150;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Förderschnecke;|10|5|||||999
+2121152115160;deadStock;GENERAL;;;;;Schubkarren;|30||||||999
+2121152115170;deadStock;GENERAL;;;;;Dungkarren;|||||||999
+2121152115180;deadStock;GENERAL;;;;;Milchwagen;|||||||999
+2121152115190;deadStock;GENERAL;;;;;Sackkarren;|||||||999
+2121152115200;deadStock;GENERAL;;;;;Futterkarren;|||||||999
+2121152115210;deadStock;VEHICLE;;LOADING_AND_TRANSPORT;;CAR;PKW;|25|5|||||999
+2121152115220;deadStock;VEHICLE;;LOADING_AND_TRANSPORT;;MOTORCYCLE;Motorrad;|25|5|||||999
+2121152115230;deadStock;VEHICLE;;LOADING_AND_TRANSPORT;;MOTORCYCLE;Moped;|25|5|||||999
+2121152115240;deadStock;GENERAL;;;;;Fahrrad;|30||||||999
+2121152115250;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Bagger;|10|5|||||999
+2121152115260;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Viehanhänger;|10|5|||||999
+2121152115270;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Radlader;|10|5|||||999
+2121152115999;deadStock;MACHINE;;LOADING_AND_TRANSPORT;;;Sonstiges;998|10|5|40||||999
+2121202120010;deadStock;GENERAL;;;;;Jauchegrube;|105||||||999
+2121202120020;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Güllefass;|10|5|105||||999
+2121202120030;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Jauchefaß mit Wagen;|10|5|105||||999
+2121202120040;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Jauchepumpe;|10|5|||||999
+2121202120050;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Tauchschneidpumpe;|10|5|||||999
+2121202120060;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Güllemixer;|10|5|||||999
+2121202120070;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Futterdämpfer;|10|5|||||999
+2121202120080;deadStock;GENERAL;;;;;Förderschnecken;|30||||||999
+2121202120090;deadStock;GENERAL;;;;;Rübenschnitzer;|||||||999
+2121202120100;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Getreideannahme, kompl.;|10|5|35||||999
+2121202120110;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Körnergebläse;|10|5|20||||999
+2121202120120;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Elevatoren;|10|5|30||||999
+2121202120130;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Vorreiniger Getreide;|10|5|||||999
+2121202120140;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Getreidequetsche;|10|5|||||999
+2121202120150;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Schrotmühle;|10|5|||||999
+2121202120160;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Mahl- und Mischanlage;|10|5|35||||999
+2121202120170;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Kartoffelsortiermaschine;|10|5|||||999
+2121202120180;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Grünfuttersilo;|10|5|105||||999
+2121202120190;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Getreidesilo;|10|5|105||||999
+2121202120200;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Kraftfuttersilo;|10|5|105||||999
+2121202120210;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Elektromotor;|10|5|125||||999
+2121202120220;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Unterdachtrocknung, kompl.;|10|5|||||999
+2121202120230;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Getreidetrocknung, kompl.;|10|5|||||999
+2121202120240;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Getreidereinigungsanlage kompl.;|10|5|||||999
+2121202120250;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Getreidereinigungsmaschine;|10|5|||||999
+2121202120260;deadStock;GENERAL;;;;;Beizapparat;|||||||999
+2121202120270;deadStock;GENERAL;;;;;Steigleitern;|||||||999
+2121202120280;deadStock;GENERAL;;;;;Winde / Hebegeräte;|||||||999
+2121202120290;deadStock;GENERAL;;;;;Ketten aller Art;|||||||999
+2121202120300;deadStock;GENERAL;;;;;Wirtschaftsgeräte etc.;|||||||999
+2121202120310;deadStock;GENERAL;;;;;Gabeln, Hauen und Schaufeln;|||||||999
+2121202120320;deadStock;GENERAL;;;;;Beleuchtungskörper im Wi.Gebäude;|||||||999
+2121202120330;deadStock;GENERAL;;;;;Kraftanlagen im Wi.Gebäude;|||||||999
+2121202120340;deadStock;GENERAL;;;;;Kraftkabel;|20||||||999
+2121202120350;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Hochdruckreiniger;|10|5|||||999
+2121202120360;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Rückenspritze;|10|5|||||999
+2121202120370;deadStock;GENERAL;;;;;Säcke und Planen;|||||||999
+2121202120380;deadStock;GENERAL;;;;;Sojaschrot;|130||||||999
+2121202120390;deadStock;GENERAL;;;;;Zuckerrübenschnitzel;|130||||||999
+2121202120400;deadStock;GENERAL;;;;;Kraftfutter;|130||||||999
+2121202120410;deadStock;GENERAL;;;;;Zukaufgetreide;|130||||||999
+2121202120420;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Viehwaage;|10|5|||||999
+2121202120430;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Waage;|10|5|35||||999
+2121202120440;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Kreissäge;|10|5|||||999
+2121202120450;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Motorsägen;|10|5|30||||999
+2121202120460;deadStock;GENERAL;;;;;Bretter und Nutzholz;|||||||999
+2121202120470;deadStock;GENERAL;;;;;Brennholz;|||||||999
+2121202120480;deadStock;GENERAL;;;;;Heizöl;|115||||||999
+2121202120490;deadStock;GENERAL;;;;;Heizöltank;|||||||999
+2121202120500;deadStock;GENERAL;;;;;Öl und Fette;|||||||999
+2121202120510;deadStock;GENERAL;;;;;Diesel;|115||||||999
+2121202120520;deadStock;GENERAL;;;;;Dieselbehälter;|||||||999
+2121202120530;deadStock;GENERAL;;;;;Fässer und Büttnergeschirr;|||||||999
+2121202120540;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Hubwagen;|10|5|||||999
+2121202120550;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Notstromaggregat;|10|5|||||999
+2121202120560;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Gabelstabler;|10|5|||||999
+2121202120570;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Heizung;|10|5|||||999
+2121202120580;deadStock;GENERAL;;;;;Hackschnitzel;|55||||||999
+2121202120999;deadStock;MACHINE;;INDOOR_AND_INSTALLATIONS;;;Sonstiges;998|10|5|40||||999
+2121252125010;deadStock;MACHINE;;WORKSHOP;;;Betonmischer;|10|5|||||999
+2121252125020;deadStock;MACHINE;;WORKSHOP;;;Kompressor;|10|5|||||999
+2121252125030;deadStock;MACHINE;;WORKSHOP;;;Schweißapparat;|10|5|||||999
+2121252125040;deadStock;MACHINE;;WORKSHOP;;;Handkreissäge;|10|5|||||999
+2121252125050;deadStock;MACHINE;;WORKSHOP;;;Winkelschleifer;|10|5|||||999
+2121252125060;deadStock;MACHINE;;WORKSHOP;;;Schmirgelapparat;|10|5|||||999
+2121252125070;deadStock;MACHINE;;WORKSHOP;;;Bohrmaschinen;|10|5|30||||999
+2121252125080;deadStock;MACHINE;;WORKSHOP;;;Rasenmäher;|10|5|||||999
+2121252125090;deadStock;MACHINE;;WORKSHOP;;;Schleifstein;|10|5|||||999
+2121252125100;deadStock;MACHINE;;WORKSHOP;;;Schleifapparat;|10|5|||||999
+2121252125110;deadStock;GENERAL;;;;;Verlängerungskabel;|120||||||999
+2121252125120;deadStock;GENERAL;;;;;Klein-Werkzeug aller Art;|||||||999
+2121252125130;deadStock;MACHINE;;WORKSHOP;;;Schutzgasschweißgerät;|10|5|||||999
+2121252125140;deadStock;MACHINE;;WORKSHOP;;;Tischkreissäge;|10|5|||||999
+2121252125150;deadStock;MACHINE;;WORKSHOP;;;Hobelmaschine;|10|5|||||999
+2121252125160;deadStock;GENERAL;;;;;Ersatzteile;|||||||999
+2121252125170;deadStock;GENERAL;;;;;Werkstatteinrichtung;|||||||999
+2121252125180;deadStock;MACHINE;;WORKSHOP;;;Hebebühne;|10|5|||||999
+2121252125190;deadStock;MACHINE;;WORKSHOP;;;Akkuschrauber;|10|5|||||999
+2121252125999;deadStock;MACHINE;;WORKSHOP;;;Sonstiges;998|10|5|40||||999
+2121302130010;deadStock;GENERAL;CATTLE_STABLE;;;;Viehstände mit Anbindung;|30||||||999
+2121302130020;deadStock;GENERAL;CATTLE_STABLE;;;;Freßgitter;|30|120|||||999
+2121302130030;deadStock;GENERAL;CATTLE_STABLE;;;;Futtertrog;|||||||999
+2121302130040;deadStock;GENERAL;CATTLE_STABLE;;;;Tränkebecken;|||||||999
+2121302130050;deadStock;GENERAL;CATTLE_STABLE;;;;Wasserleitung;|||||||999
+2121302130060;deadStock;GENERAL;CATTLE_STABLE;;;;Entmistungsanlage;|||||||999
+2121302130070;deadStock;GENERAL;CATTLE_STABLE;;;;Fütterungsanlage;|||||||999
+2121302130080;deadStock;GENERAL;CATTLE_STABLE;;;;Be- und Entlüftung;|||||||999
+2121302130090;deadStock;GENERAL;CATTLE_STABLE;;;;Abwurfschächte;|||||||999
+2121302130100;deadStock;GENERAL;CATTLE_STABLE;;;;Spaltenboden;|140||||||999
+2121302130110;deadStock;GENERAL;CATTLE_STABLE;;;;Gitterroste;|140||||||999
+2121302130120;deadStock;GENERAL;CATTLE_STABLE;;;;Gummimatten;|140||||||999
+2121302130130;deadStock;GENERAL;CATTLE_STABLE;;;;Kälberbuchten;|||||||999
+2121302130140;deadStock;GENERAL;CATTLE_STABLE;;;;Bullenbuchten;|||||||999
+2121302130150;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Melkmaschine mit Rohre;|10|5|||||999
+2121302130160;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Absauganlage mit Rohre;|10|5|||||999
+2121302130170;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Melkstand, komplett;|10|5|||||999
+2121302130180;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Milchkühlgerät;|10|5|||||999
+2121302130190;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Hoftank-Milchwanne;|10|5|||||999
+2121302130200;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Wärmerückgewinnungsanlage;|10|5|||||999
+2121302130210;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Wasserboiler;|10|5|||||999
+2121302130220;deadStock;GENERAL;CATTLE_STABLE;;;;Spülbecken-Wanne;|||||||999
+2121302130230;deadStock;GENERAL;CATTLE_STABLE;;;;Tränkeautomaten für Kälber;|30||||||999
+2121302130240;deadStock;GENERAL;CATTLE_STABLE;;;;Futterautomat für Kälber;|30||||||999
+2121302130250;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Stallcomputer;|10|5|||||999
+2121302130260;deadStock;GENERAL;CATTLE_STABLE;;;;Stallbüro;|||||||999
+2121302130270;deadStock;GENERAL;CATTLE_STABLE;;;;Halsbänder;|30||||||999
+2121302130280;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Melkroboter;|10|5|||||999
+2121302130290;deadStock;GENERAL;CATTLE_STABLE;;;;Kälberiglo;|30||||||999
+2121302130999;deadStock;MACHINE;CATTLE_STABLE;INDOOR_AND_INSTALLATIONS;;;Sonstiges;998|10|5|40||||999
+2121352135010;deadStock;GENERAL;PIG_STABLE;;;;Mastbuchten;|30||||||999
+2121352135020;deadStock;GENERAL;PIG_STABLE;;;;Abferkelbuchten;|30||||||999
+2121352135030;deadStock;GENERAL;PIG_STABLE;;;;Einzelfreßplätze;|30||||||999
+2121352135040;deadStock;MACHINE;PIG_STABLE;INDOOR_AND_INSTALLATIONS;;;Futterautomaten;|10|5|30||||999
+2121352135050;deadStock;GENERAL;PIG_STABLE;;;;Futtertröge;|20||||||999
+2121352135060;deadStock;GENERAL;PIG_STABLE;;;;Vorratssilo;|30|100|||||999
+2121352135070;deadStock;GENERAL;PIG_STABLE;;;;Wasserleitung mit Tränken;|||||||999
+2121352135080;deadStock;GENERAL;PIG_STABLE;;;;Spaltenboden;|140||||||999
+2121352135090;deadStock;MACHINE;PIG_STABLE;INDOOR_AND_INSTALLATIONS;;;Be- und Entlüftung;|10|5|||||999
+2121352135100;deadStock;GENERAL;PIG_STABLE;;;;Entmistungsanlage;|||||||999
+2121352135110;deadStock;MACHINE;PIG_STABLE;INDOOR_AND_INSTALLATIONS;;;Fütterungsanlage;|10|5|||||999
+2121352135120;deadStock;MACHINE;PIG_STABLE;INDOOR_AND_INSTALLATIONS;;;Heizung;|10|5|||||999
+2121352135130;deadStock;MACHINE;PIG_STABLE;INDOOR_AND_INSTALLATIONS;;;Stallcomputer;|10|5|||||999
+2121352135140;deadStock;GENERAL;PIG_STABLE;;;;Stallbüro;|||||||999
+2121352135150;deadStock;GENERAL;PIG_STABLE;;;;Halsbänder;|30||||||999
+2121352135999;deadStock;MACHINE;PIG_STABLE;INDOOR_AND_INSTALLATIONS;;;Sonstiges;998|10|5|40||||999
+2121392139000;deadStock;GENERAL;OTHER_STABLE;;;;0;0|||||||999
+2121392139999;deadStock;GENERAL;OTHER_STABLE;;;;Sonstiges;998|40||||||999
+2121402140010;deadStock;GENERAL;;;;;Düngemittel;|100||100||||999
+2121402140020;deadStock;GENERAL;;;;;Pflanzenschutzmittel;|40|55|||||999
+2121402140999;deadStock;GENERAL;;;;;Sonstiges;998|40||||||999
+2222002200999;deadStockCommercial;GENERAL;;;;;Sonstiges;998|40||||||999
+2323002300999;deadStockSingleItems;GENERAL;;;;;Sonstiges;998|405|410|415|420|425||999
+3030003000010;livestock;GENERAL;;;;;Zuchtbulle;|30||||||999
+3030003000020;livestock;GENERAL;;;;;Mutterkühe;|30||||||999
+3030003000030;livestock;GENERAL;;;;;Milchkühe;|30||||||999
+3030003000040;livestock;GENERAL;;;;;Kalbin trächtig;|30||||||999
+3030003000050;livestock;GENERAL;;;;;Rinder;|30||||||999
+3030003000060;livestock;GENERAL;;;;;Kälber;|30||||||999
+3030003000070;livestock;GENERAL;;;;;Bullen bis 1 Jahr;|30||||||999
+3030003000080;livestock;GENERAL;;;;;Bullen über 1 Jahr;|30||||||999
+3030003000090;livestock;GENERAL;;;;;Sauen;|30||||||999
+3030003000100;livestock;GENERAL;;;;;Mastschweine;|30||||||999
+3030003000110;livestock;GENERAL;;;;;Läuferschweine (Vormast);|30||||||999
+3030003000120;livestock;GENERAL;;;;;Ferkel;|30||||||999
+3030003000130;livestock;GENERAL;;;;;Babyferkel;|30||||||999
+3030003000140;livestock;GENERAL;;;;;Eber;|30||||||999
+3030003000150;livestock;GENERAL;;;;;Ziegen;|30||||||999
+3030003000160;livestock;GENERAL;;;;;Schafe;|30||||||999
+3030003000170;livestock;GENERAL;;;;;Hühner;|30||||||999
+3030003000180;livestock;GENERAL;;;;;Puten;|30||||||999
+3030003000190;livestock;GENERAL;;;;;Gänse;|30||||||999
+3030003000200;livestock;GENERAL;;;;;Enten;|30||||||999
+3030003000210;livestock;GENERAL;;;;;Kaninchen / Hasen;|30||||||999
+3030003000220;livestock;GENERAL;;;;;Bienenvölker;|30||||||999
+3030003000230;livestock;GENERAL;;;;;Damwild;|30||||||999
+3030003000240;livestock;GENERAL;;;;;Pferde;|30||||||999
+3030003000250;livestock;GENERAL;;;;;Fohlen;|30||||||999
+3030003000999;livestock;GENERAL;;;;;Sonstiges;998|40||||||999
+4140004100010;householdContents;GENERAL;LIVING_ROOM;;;;Möbel einschl. Polstergarnitur;|40||||||999
+4140004100020;householdContents;GENERAL;LIVING_ROOM;;;;Teppich;|40||||||999
+4140004100030;householdContents;GENERAL;LIVING_ROOM;;;;Vorhänge und Leisten;|40||||||999
+4140004100040;householdContents;GENERAL;LIVING_ROOM;;;;Beleuchtungskörper;|40||||||999
+4140004100999;householdContents;GENERAL;LIVING_ROOM;;;;Sonstiges;998|40||||||999
+4140054105010;householdContents;GENERAL;BEDROOM;;;;Möbel;|40||||||999
+4140054105020;householdContents;GENERAL;BEDROOM;;;;Matratzen;|40||||||999
+4140054105030;householdContents;GENERAL;BEDROOM;;;;Bettzeug;|40||||||999
+4140054105040;householdContents;GENERAL;BEDROOM;;;;Bettumrandung;|40||||||999
+4140054105050;householdContents;GENERAL;BEDROOM;;;;Vorhänge und Leisten;|40||||||999
+4140054105060;householdContents;GENERAL;BEDROOM;;;;Beleuchtungskörper;|40||||||999
+4140054105999;householdContents;GENERAL;BEDROOM;;;;Sonstiges;998|40||||||999
+4140104110010;householdContents;GENERAL;KITCHEN;;;;Anbauküche;|40||||||999
+4140104110020;householdContents;GENERAL;KITCHEN;;;;Dunstabzug;|40||||||999
+4140104110030;householdContents;GENERAL;KITCHEN;;;;Eßecke;|40||||||999
+4140104110040;householdContents;GENERAL;KITCHEN;;;;Vorhänge und Leisten;|40||||||999
+4140104110050;householdContents;GENERAL;KITCHEN;;;;Beleuchtungskörper;|40||||||999
+4140104110999;householdContents;GENERAL;KITCHEN;;;;Sonstiges;998|40||||||999
+4140154115010;householdContents;GENERAL;DINING_ROOM;;;;Möbel;|40||||||999
+4140154115020;householdContents;GENERAL;DINING_ROOM;;;;Vorhänge und Leisten;|40||||||999
+4140154115030;householdContents;GENERAL;DINING_ROOM;;;;Beleuchtungskörper;|40||||||999
+4140154115999;householdContents;GENERAL;DINING_ROOM;;;;Sonstiges;998|40||||||999
+4140204120010;householdContents;GENERAL;CHILDRENS_ROOM;;;;Möbel;|40||||||999
+4140204120020;householdContents;GENERAL;CHILDRENS_ROOM;;;;Matratzen;|40||||||999
+4140204120030;householdContents;GENERAL;CHILDRENS_ROOM;;;;Bettzeug;|40||||||999
+4140204120040;householdContents;GENERAL;CHILDRENS_ROOM;;;;Bettumrandung;|40||||||999
+4140204120050;householdContents;GENERAL;CHILDRENS_ROOM;;;;Vorhänge und Leisten;|40||||||999
+4140204120060;householdContents;GENERAL;CHILDRENS_ROOM;;;;Beleuchtungskörper;|40||||||999
+4140204120999;householdContents;GENERAL;CHILDRENS_ROOM;;;;Sonstiges;998|40||||||999
+4140254125010;householdContents;GENERAL;YOUTH_ROOM;;;;Möbel;|40||||||999
+4140254125020;householdContents;GENERAL;YOUTH_ROOM;;;;Matratzen;|40||||||999
+4140254125030;householdContents;GENERAL;YOUTH_ROOM;;;;Bettzeug;|40||||||999
+4140254125040;householdContents;GENERAL;YOUTH_ROOM;;;;Bettumrandung;|40||||||999
+4140254125050;householdContents;GENERAL;YOUTH_ROOM;;;;Vorhänge und Leisten;|40||||||999
+4140254125060;householdContents;GENERAL;YOUTH_ROOM;;;;Beleuchtungskörper;|40||||||999
+4140254125999;householdContents;GENERAL;YOUTH_ROOM;;;;Sonstiges;998|40||||||999
+4140304130010;householdContents;GENERAL;GUEST_ROOM;;;;Möbel;|40||||||999
+4140304130020;householdContents;GENERAL;GUEST_ROOM;;;;Matratzen;|40||||||999
+4140304130030;householdContents;GENERAL;GUEST_ROOM;;;;Bettzeug;|40||||||999
+4140304130040;householdContents;GENERAL;GUEST_ROOM;;;;Bettumrandung;|40||||||999
+4140304130050;householdContents;GENERAL;GUEST_ROOM;;;;Vorhänge und Leisten;|40||||||999
+4140304130060;householdContents;GENERAL;GUEST_ROOM;;;;Beleuchtungskörper;|40||||||999
+4140304130999;householdContents;GENERAL;GUEST_ROOM;;;;Sonstiges;998|40||||||999
+4140354135010;householdContents;GENERAL;STUDY;;;;Möbel;|40||||||999
+4140354135020;householdContents;GENERAL;STUDY;;;;Vorhänge und Leisten;|40||||||999
+4140354135030;householdContents;GENERAL;STUDY;;;;Beleuchtungskörper;|40||||||999
+4140354135040;householdContents;GENERAL;STUDY;;;;Computer;|40||||||999
+4140354135050;householdContents;GENERAL;STUDY;;;;Telefonanlage;|40||||||999
+4140354135060;householdContents;GENERAL;STUDY;;;;Fax;|40||||||999
+4140354135999;householdContents;GENERAL;STUDY;;;;Sonstiges;998|40||||||999
+4140404140010;householdContents;GENERAL;SEWING_ROOM;;;;Möbel;|40||||||999
+4140404140020;householdContents;GENERAL;SEWING_ROOM;;;;Vorhänge und Leisten;|40||||||999
+4140404140030;householdContents;GENERAL;SEWING_ROOM;;;;Beleuchtungskörper;|40||||||999
+4140404140999;householdContents;GENERAL;SEWING_ROOM;;;;Sonstiges;998|40||||||999
+4140454145010;householdContents;GENERAL;HALLWAY;;;;Garderobe;|40||||||999
+4140454145020;householdContents;GENERAL;HALLWAY;;;;Teppich und Läufer;|40||||||999
+4140454145030;householdContents;GENERAL;HALLWAY;;;;Beleuchtungskörper;|40||||||999
+4140454145999;householdContents;GENERAL;HALLWAY;;;;Sonstiges;998|40||||||999
+4140504150010;householdContents;GENERAL;BATHROOM;;;;Möbel;|40||||||999
+4140504150020;householdContents;GENERAL;BATHROOM;;;;Teppich;|40||||||999
+4140504150030;householdContents;GENERAL;BATHROOM;;;;Toilettenartikel;|40||||||999
+4140504150040;householdContents;GENERAL;BATHROOM;;;;Vorhänge und Leisten;|40||||||999
+4140504150050;householdContents;GENERAL;BATHROOM;;;;Beleuchtungskörper;|40||||||999
+4140504150999;householdContents;GENERAL;BATHROOM;;;;Sonstiges;998|40||||||999
+4140554155010;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Bettzeug;|40|30|||||999
+4140554155020;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Bettstellen;|40|30|||||999
+4140554155030;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Matratzen;|40|30|||||999
+4140554155040;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kleiderschränke;|40|30|||||999
+4140554155050;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Zimmerbüfett;|40||||||999
+4140554155060;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Küchenbüfett;|40||||||999
+4140554155070;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Einbauschränke;|40||||||999
+4140554155080;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Sofa;|40||||||999
+4140554155090;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Tische;|40|30|||||999
+4140554155100;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Stühle;|40|30|||||999
+4140554155110;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Schreibschrank;|40||||||999
+4140554155120;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Schreibtisch;|40||||||999
+4140554155130;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Spiegel und Bilder;|40||||||999
+4140554155140;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Vorhänge und Leisten;|40||||||999
+4140554155150;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Waschtisch- Toilettentisch;|40||||||999
+4140554155160;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Nachtische;|40||||||999
+4140554155170;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kommode;|40||||||999
+4140554155180;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Wäschekorb;|40||||||999
+4140554155190;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kleider aller Art;|40|45|||||999
+4140554155200;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Wäsche, Stoffe und Decken;|40||||||999
+4140554155210;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Paar Schuhe und Stiefel;|40|30|||||999
+4140554155220;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Polstersessel;|40||||||999
+4140554155230;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Eckbänke;|40||||||999
+4140554155240;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Fernseher inkl. Satreceiver;|40||||||999
+4140554155250;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Fernsehtisch;|40||||||999
+4140554155260;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Videogerät;|40||||||999
+4140554155270;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Radio;|40||||||999
+4140554155280;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Musikschrank;|40||||||999
+4140554155290;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Plattenspieler und Platten;|40||||||999
+4140554155300;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Stereoanlage;|40||||||999
+4140554155310;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kassettenrekorder;|40||||||999
+4140554155320;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Musikinstrumente;|40||||||999
+4140554155330;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kühlschrank;|40||||||999
+4140554155340;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Gefriertruhe;|40|30|||||999
+4140554155350;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Waschautomat;|40||||||999
+4140554155360;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Wäscheschleuder;|40||||||999
+4140554155370;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Wäschetrockner;|40||||||999
+4140554155380;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Bügelautomat;|40||||||999
+4140554155390;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Nähmaschine;|40||||||999
+4140554155400;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Geschirrspülmaschine;|40||||||999
+4140554155410;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Küchenmaschine;|40||||||999
+4140554155420;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kaffeemaschine;|40||||||999
+4140554155430;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kleine Küchengeräte;|40||||||999
+4140554155440;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Besteck;|40||||||999
+4140554155450;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Geschirr und Porzellan;|40||||||999
+4140554155460;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Staubsauger;|40||||||999
+4140554155470;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Beleuchtungskörper;|40||||||999
+4140554155480;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Heizkissen und Wärmedecken;|40||||||999
+4140554155490;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Uhren;|40|30|||||999
+4140554155500;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Schmuckgegenstände;|40||||||999
+4140554155510;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Strickapparat;|40||||||999
+4140554155520;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Räucherschrank;|40||||||999
+4140554155530;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Waschkessel;|40||||||999
+4140554155540;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Backofen;|40||||||999
+4140554155550;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Vorräte an Lebensmitteln;|40||||||999
+4140554155560;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Vorräte an Getränken;|40||||||999
+4140554155570;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Bücher und Schreibzeug;|40||||||999
+4140554155580;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kinderspielzeug;|40||||||999
+4140554155590;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Elektroheizgeräte;|40||||||999
+4140554155600;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Elektrokleingeräte;|40||||||999
+4140554155610;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Fotoapparat;|40||||||999
+4140554155620;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Filmgerät komplett;|40||||||999
+4140554155630;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Fernsprecher;|40||||||999
+4140554155640;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Schreibmaschine;|40||||||999
+4140554155650;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Rechenmaschine;|40||||||999
+4140554155660;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Taschenrechner;|40||||||999
+4140554155670;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Videokamera;|40||||||999
+4140554155680;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Fitnessgeräte;|40||||||999
+4140554155690;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Telefonanlage;|40||||||999
+4140554155700;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Faxgeräte;|40||||||999
+4140554155710;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Modems;|40||||||999
+4140554155720;householdContents;GENERAL;HOUSEHOLD_MISC;;;;PC;|40||||||999
+4140554155730;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Drucker;|40||||||999
+4140554155740;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Scanner;|40||||||999
+4140554155750;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Sportgeräte;|40||||||999
+4140554155760;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Kinderwagen;|40||||||999
+4140554155770;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Koffer,Taschen und Lederwaren;|40||||||999
+4140554155780;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Schirme und Stöcke;|40||||||999
+4140554155790;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Garten-, Terassenmöbel;|40||||||999
+4140554155800;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Blumen und Kästen;|40||||||999
+4140554155810;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Aussteuer;|40||||||999
+4140554155820;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Heizung;|40||||||999
+4140554155830;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Herde;|40||||||999
+4140554155840;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Öfen;|40||||||999
+4140554155850;householdContents;GENERAL;HOUSEHOLD_MISC;;;;DVD-Player;|40||||||999
+4140554155860;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Handy / Smartphone;|40||||||999
+4140554155870;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Bargeld max. 1000 Euro;|40||||||999
+4140554155999;householdContents;GENERAL;HOUSEHOLD_MISC;;;;Sonstiges;998|40||||||999
+4140594159000;householdContents;GENERAL;OTHER_ROOM;;;;0;0|||||||999
+4140594159999;householdContents;GENERAL;OTHER_ROOM;;;;Sonstiges;998|40||||||999
+4140604160010;householdContents;GENERAL;HOUSEHOLD_NON_OWNER;;;;Heizung;|40||||||999
+4140604160020;householdContents;GENERAL;HOUSEHOLD_NON_OWNER;;;;Herde;|40||||||999
+4140604160030;householdContents;GENERAL;HOUSEHOLD_NON_OWNER;;;;Öfen;|40||||||999
+4140604160040;householdContents;GENERAL;HOUSEHOLD_NON_OWNER;;;;Badeeinrichtung;|40||||||999
+4140604160999;householdContents;GENERAL;HOUSEHOLD_NON_OWNER;;;;Sonstiges;998|40||||||999

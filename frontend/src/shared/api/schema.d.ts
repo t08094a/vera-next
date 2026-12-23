@@ -599,6 +599,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/legacy-import/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ob die Übernahme aus dem Altsystem verfügbar ist (024 FR-001) */
+        get: operations["getLegacyImportStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/legacy-import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vorschau je Datei eines Pakets oder einer einzelnen *.vera; speichert nichts (024 FR-003)
+         * @description Die Art der Datei wird am Inhalt erkannt (ZIP-Signatur, sonst einzelne Datei). Feste Grenzen
+         *     (FR-012): Anfrage 25 MB, je *.vera 2 MB entpackt, 500 Einträge, 200 MB entpackt, Verhältnis
+         *     100. Prüft Einstellung, Briefkopf (021) und Angaben der Vertrauensperson (023) wie beim
+         *     Anlegen. Höchstens 30 Vorschauen und Übernahmen je Stunde und Konto.
+         */
+        post: operations["previewLegacyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/legacy-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Übernimmt die gewählten Dateien, je Datei eine eigene Transaktion (024 FR-005, FR-007, FR-010)
+         * @description Dieselbe Datei wie in der Vorschau und je Eintrag eine Entscheidung; Einträge ohne
+         *     Entscheidung werden übersprungen. Alle Prüfungen werden wiederholt. Übernommene Mandate
+         *     entstehen mit offener Version 1 und dem Protokolleintrag IMPORTED; Ersetzen nur bei eigenem
+         *     Mandat ohne abgeschlossene Version (Protokoll UPDATED). Sicherheitsereignis
+         *     LEGACY_IMPORT_PERFORMED nur mit Zahlen.
+         */
+        post: operations["importLegacyFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trusted-person/details/history": {
         parameters: {
             query?: never;
@@ -1670,6 +1734,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/organisation/legacy-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schalter der Übernahme aus dem Altsystem (024 FR-001)
+         * @description Vom Schlüssel nur, ob er konfiguriert ist; nie der Schlüssel selbst.
+         */
+        get: operations["getLegacyImportSetting"];
+        /**
+         * Übernahme ein- oder ausschalten (erneute Anmeldung ≤ 5 min; 024 FR-001)
+         * @description Verlaufseintrag LEGACY_IMPORT (an/aus) und Sicherheitsereignis ORGANISATION_CHANGED mit kind
+         *     LEGACY_IMPORT. Einschalten ohne konfigurierten Schlüssel: 409 KEY_MISSING.
+         */
+        put: operations["changeLegacyImportSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/organisation/single-item-rules": {
         parameters: {
             query?: never;
@@ -2050,7 +2139,13 @@ export interface components {
             harvestClearanceMaxPercent: components["schemas"]["HarvestPercent"];
             versionValidFromMonths: components["schemas"]["VersionValidFromMonths"];
             tractorValueLimit: components["schemas"]["TotalAmount"];
+            maxPositions: components["schemas"]["MaxPositions"];
+            firstMandateNumber: components["schemas"]["FirstMandateNumber"];
         };
+        /** @description Höchstzahl der Positionen je Mandat (024, Jochen 2026-12-23); 100 bis 10000, Voreinstellung 5000 */
+        MaxPositions: number;
+        /** @description Erste Nummer neuer Mandate (024, Jochen 2026-12-23); 10000 bis 99999, Voreinstellung 30000. Aus dem Altsystem übernommene Mandate behalten ihre Nummer; der Zähler bleibt über jeder vergebenen oder übernommenen Nummer. */
+        FirstMandateNumber: number;
         /** @description Höchstens so viele Monate darf „gültig ab“ einer Version ab Version 2 in der Zukunft liegen (020 FR-019); 1 bis 36, Voreinstellung 12 */
         VersionValidFromMonths: number;
         /** @description Spanne der Aufräumarbeiten im Erntewert, 0 bis 100 mit höchstens einer Nachkommastelle, ohne „.0“ (014 FR-012) */
@@ -2061,6 +2156,8 @@ export interface components {
             harvestClearanceMaxPercent: components["schemas"]["HarvestPercent"];
             versionValidFromMonths: components["schemas"]["VersionValidFromMonths"];
             tractorValueLimit: components["schemas"]["TotalAmount"];
+            maxPositions: components["schemas"]["MaxPositions"];
+            firstMandateNumber: components["schemas"]["FirstMandateNumber"];
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -2075,6 +2172,10 @@ export interface components {
             versionValidFromMonths?: number;
             /** @description Grenze „Schlepper über …“ (021 FR-017), 0.01 bis 10000000.00; fehlt: gespeicherter Wert bleibt */
             tractorValueLimit?: string;
+            /** @description 100 bis 10000 (024); fehlt: gespeicherter Wert bleibt */
+            maxPositions?: number;
+            /** @description 10000 bis 99999 (024); fehlt: gespeicherter Wert bleibt */
+            firstMandateNumber?: number;
             /** Format: int64 */
             version: number;
         };
@@ -2169,6 +2270,98 @@ export interface components {
             width: number;
             height: number;
             bytes: number;
+        };
+        LegacyImportStatus: {
+            enabled: boolean;
+        };
+        LegacyImportSetting: {
+            enabled: boolean;
+            /** @description Ob im Betrieb ein Schlüssel konfiguriert ist */
+            keyConfigured: boolean;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        LegacyImportSettingChange: {
+            enabled: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Hinweis oder Fehler der Vorschau (024 data-model.md); detail nur für die Vertrauensperson */
+        LegacyMessage: {
+            /**
+             * @description Hinweise: OPTIONAL_OMITTED, POSITION_DETAIL_OMITTED, GROUP_NAME_OMITTED, UNKNOWN_ARTICLE,
+             *     SINGLE_ITEM_REVIEW, HARVEST_NOT_CALCULATED, HARVEST_AMOUNT_DIFFERS, TOTAL_DIFFERS,
+             *     ROWS_WITHOUT_ARTICLE, ZERO_ROWS_IGNORED. Fehler: FILE_UNREADABLE, NOT_ONE_MANDATE,
+             *     INVALID_FIELDS, UNKNOWN_SUM, NOTES_TOO_LONG, TOO_LARGE, TOO_MANY_POSITIONS,
+             *     TOO_MANY_GROUPS, CONTENT_TOO_LARGE, NUMBER_TWICE_IN_PACKAGE, NUMBER_TAKEN, NOT_REPLACEABLE und die Status
+             *     DUPLICATE_OWN_OPEN, DUPLICATE_OWN_CLOSED bei IMPORT
+             */
+            code: string;
+            /** @description Feldname, Bezeichnung oder Beträge */
+            detail?: string;
+        };
+        LegacyPreviewEntry: {
+            /** @description SHA-256 der verschlüsselten Datei */
+            entryId: string;
+            /** @description Nur für die Anzeige */
+            entryName: string;
+            /** @enum {string} */
+            status: "IMPORTABLE" | "DUPLICATE_OWN_OPEN" | "DUPLICATE_OWN_CLOSED" | "NUMBER_TAKEN" | "REJECTED";
+            needsMandateNumber: boolean;
+            needsValidFrom: boolean;
+            mandateNumber?: number | null;
+            policyholderName?: string | null;
+            totalSumNew?: components["schemas"]["TotalAmount"] | null;
+            lastPrintTotal?: components["schemas"]["TotalAmount"] | null;
+            /** Format: date */
+            validFrom?: string | null;
+            positionCount: number;
+            notes: components["schemas"]["LegacyMessage"][];
+            errors: components["schemas"]["LegacyMessage"][];
+        };
+        LegacyPreview: {
+            entries: components["schemas"]["LegacyPreviewEntry"][];
+            /** @description Übersprungene Einträge des Pakets */
+            skipped: string[];
+        };
+        LegacyAssignment: {
+            entryId: string;
+            mandateNumber: number;
+        };
+        LegacyDecision: {
+            entryId: string;
+            /** @enum {string} */
+            action: "IMPORT" | "SKIP" | "REPLACE";
+            /**
+             * Format: date
+             * @description Pflicht bei needsValidFrom
+             */
+            validFrom?: string;
+            /** @description Nur bei needsMandateNumber */
+            mandateNumber?: number;
+            /** @description Nur bei needsMandateNumber und ohne mandateNumber */
+            newNumber?: boolean;
+        };
+        LegacyImportResult: {
+            entryId: string;
+            /** @enum {string} */
+            outcome: "IMPORTED" | "REPLACED" | "SKIPPED" | "REJECTED";
+            mandateId?: components["schemas"]["RandomId"];
+            errors: components["schemas"]["LegacyMessage"][];
+        };
+        LegacyImportResults: {
+            results: components["schemas"]["LegacyImportResult"][];
+        };
+        /** @description Problem mit Grund der Ablehnung eines Pakets (024 FR-012) */
+        LegacyProblem: {
+            status: number;
+            code: string;
+            /** @enum {string} */
+            reason?: "TOO_MANY_ENTRIES" | "TOO_LARGE_UNPACKED" | "SUSPICIOUS_RATIO" | "NOT_A_ZIP" | "NO_VERA_FILES";
+            correlationId?: string;
         };
         LogoSettingsChange: {
             maxBytes: number;
@@ -2521,7 +2714,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -3178,6 +3371,8 @@ export interface components {
             singleItem?: components["schemas"]["SingleItem"] | null;
             /** @description Gruppe der Position; unter householdContents immer gesetzt (016 FR-004) */
             groupId?: string | null;
+            /** @description Aus dem Altsystem übernommen und seitdem nicht gespeichert (024 FR-008); hindert den Abschluss nicht */
+            importReview?: boolean;
         };
         Bank: {
             name: string;
@@ -4527,6 +4722,170 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    getLegacyImportStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ohne Einstellung oder Schlüssel false */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyImportStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    previewLegacyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description *.zip oder *.vera
+                     */
+                    file: string;
+                    /** @description Eingegebene Mandatsnummern für Dateien ohne gültige Nummer (FR-003) */
+                    assignments?: components["schemas"]["LegacyAssignment"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Vorschau; nichts gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description IMPORT_DISABLED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description SETTINGS_INCOMPLETE oder TRUSTED_PERSON_INCOMPLETE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Anfrage größer als 25 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description PACKAGE_REJECTED mit reason TOO_MANY_ENTRIES, TOO_LARGE_UNPACKED, SUSPICIOUS_RATIO,
+             *     NOT_A_ZIP oder NO_VERA_FILES; oder VALIDATION_FAILED für assignments
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["LegacyProblem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    importLegacyFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    decisions: components["schemas"]["LegacyDecision"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Ergebnis je Datei */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyImportResults"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description IMPORT_DISABLED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description SETTINGS_INCOMPLETE oder TRUSTED_PERSON_INCOMPLETE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Anfrage größer als 25 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description PACKAGE_REJECTED wie bei der Vorschau oder VALIDATION_FAILED: Entscheidung ohne passende
+             *     Datei (NOT_FOUND), REPLACE unzulässig (REPLACE_NOT_ALLOWED), validFrom fehlt oder ist
+             *     verboten (REQUIRED, NOT_ALLOWED), weder oder beide von mandateNumber und newNumber
+             *     (NUMBER_OR_NEW_NUMBER)
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["LegacyProblem"];
+                };
+            };
             429: components["responses"]["LimitExceeded"];
         };
     };
@@ -7076,6 +7435,73 @@ export interface operations {
             };
             422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
+        };
+    };
+    getLegacyImportSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und aus, solange kein Administrator den Schalter geändert hat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyImportSetting"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeLegacyImportSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegacyImportSettingChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyImportSetting"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION oder KEY_MISSING */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
         };
     };
     getAdminSingleItemRules: {

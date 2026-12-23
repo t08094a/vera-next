@@ -144,7 +144,7 @@ class CreateMandateIT extends MandateIntegrationTest {
     String id = text(result, "$.id");
     assertThat(id).matches("[A-Za-z0-9_-]{22}");
     assertThat(result.getResponse().getHeader("Location")).isEqualTo("/api/mandates/" + id);
-    assertThat(integer(result, "$.mandateNumber")).isEqualTo(10000);
+    assertThat(integer(result, "$.mandateNumber")).isEqualTo(30000);
     assertThat(text(result, "$.status")).isEqualTo("ACTIVE");
     assertThat(integer(result, "$.version")).isZero();
     assertThat(text(result, "$.totalSumNew")).isEqualTo("3400.00");
@@ -471,6 +471,34 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(numbers).hasSize(12).allMatch(n -> n >= 10000 && n <= 99999);
   }
 
+  /**
+   * 024: new numbers start at the number of the check limits (30000 by default); a counter above it
+   * stays, so no number is handed out twice.
+   */
+  @Test
+  @DisplayName("024: neue Nummern ab der eingestellten ersten Mandatsnummer")
+  void firstNumberFromSettings() throws Exception {
+    TrustedPerson person = loggedIn();
+    mongo
+        .getCollection("organisation")
+        .insertOne(
+            new Document("_id", "sum_limits")
+                .append("version", 1L)
+                .append("clearanceMaxPercent", "15")
+                .append("firstMandateNumber", 40000));
+
+    MvcResult first = create(person.browser(), MandateTestData.valid());
+    mongo
+        .getCollection("organisation")
+        .updateOne(
+            new Document("_id", "sum_limits"),
+            new Document("$set", new Document("firstMandateNumber", 35000)));
+    MvcResult second = create(person.browser(), MandateTestData.valid());
+
+    assertThat(integer(first, "$.mandateNumber")).isEqualTo(40000);
+    assertThat(integer(second, "$.mandateNumber")).isEqualTo(40001);
+  }
+
   /** FR-020: after 99999 no number is handed out again. */
   @Test
   @DisplayName("nach 99999 keine Nummer mehr: MANDATE_NUMBERS_EXHAUSTED")
@@ -505,7 +533,7 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(count("mandates", new Document())).isEqualTo(10);
     Document counter = mongo.getCollection("sequences").find().first();
     assertThat(counter).isNotNull();
-    assertThat(counter.getInteger("next")).isEqualTo(10010);
+    assertThat(counter.getInteger("next")).isEqualTo(30010);
     assertThat(count("security_events", new Document("type", "USAGE_LIMIT_EXCEEDED"))).isEqualTo(1);
   }
 

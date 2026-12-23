@@ -125,6 +125,31 @@ describe('PositionsSection', () => {
     expect(within(group).getByText('nur intern')).toBeVisible();
   });
 
+  it('kennzeichnet aus dem Altsystem übernommene Positionen zur Prüfung (024 FR-008)', () => {
+    render(
+      <PositionsSection
+        mandate={withPositions([
+          tractor({ importReview: true }),
+          tractor({ id: 'q'.repeat(22), title: 'Gespeichert', importReview: false }),
+        ])}
+        editable
+        reduced={false}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    expect(
+      within(screen.getByRole('article', { name: 'Traktor' })).getByText(
+        'Aus dem Altsystem übernommen – bitte prüfen',
+      ),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('article', { name: 'Gespeichert' })).queryByText(
+        /Aus dem Altsystem übernommen/,
+      ),
+    ).toBeNull();
+  });
+
   it('kennzeichnet bei optierend die Überschriften netto bzw. bei 4 brutto (018)', () => {
     const building = 'w'.repeat(22);
     const misc: PositionGroup = {

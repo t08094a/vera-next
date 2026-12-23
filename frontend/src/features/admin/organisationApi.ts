@@ -297,3 +297,32 @@ export function sampleWithLogo(
     certificateLogo: logo,
   });
 }
+
+/** The switch of the import from the old system (LegacyImportSetting, 024). */
+export type LegacyImportSetting = components['schemas']['LegacyImportSetting'];
+
+/**
+ * Loads the switch of the import from the old system (024 FR-001).
+ *
+ * @returns state, whether a key is configured, version and last change
+ */
+export function getLegacyImportSetting(): Promise<LegacyImportSetting> {
+  return apiRequest<LegacyImportSetting>('GET', '/api/admin/organisation/legacy-import');
+}
+
+/**
+ * Switches the import from the old system on or off; needs a renewed login (024 FR-001).
+ *
+ * @param enabled the new state
+ * @param version the version read before
+ * @returns the stored switch
+ */
+export function changeLegacyImportSetting(
+  enabled: boolean,
+  version: number,
+): Promise<LegacyImportSetting> {
+  return apiRequest<LegacyImportSetting>('PUT', '/api/admin/organisation/legacy-import', {
+    enabled,
+    version,
+  });
+}

@@ -33,6 +33,9 @@ public final class OrganisationCollections {
   /** ID of the document with the maximum size of logos (022 FR-008), absent until a change. */
   public static final String LOGO_SETTINGS_ID = "logo_settings";
 
+  /** ID of the switch of the import from the old system (024 FR-001), absent until a change. */
+  public static final String LEGACY_IMPORT_ID = "legacy_import";
+
   /** Which version of the organisation each administrator has reviewed (plan R-19). */
   public static final String REVIEWS = "organisation_reviews";
 

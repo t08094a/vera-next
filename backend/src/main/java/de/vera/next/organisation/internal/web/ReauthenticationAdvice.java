@@ -17,7 +17,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * the administration of the organisation and its logos. Ordered first, so that the general handler
  * of {@code ProblemResponses} for any exception never answers with 500 instead (code review 022).
  */
-@RestControllerAdvice(assignableTypes = {AdminOrganisationController.class, LogoController.class})
+@RestControllerAdvice(
+    assignableTypes = {
+      AdminOrganisationController.class,
+      LogoController.class,
+      LegacyImportSettingController.class
+    })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class ReauthenticationAdvice {
 

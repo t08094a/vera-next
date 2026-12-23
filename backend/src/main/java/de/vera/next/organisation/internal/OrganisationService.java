@@ -98,6 +98,12 @@ public class OrganisationService {
   /** Field of the history: limit of the line „Schlepper über …“ (021 FR-017). */
   static final String TRACTOR_VALUE_LIMIT = "TRACTOR_VALUE_LIMIT";
 
+  /** Field of the history: most positions of a mandate (024). */
+  static final String MAX_POSITIONS = "MAX_POSITIONS";
+
+  /** Field of the history: first number of new mandates (024). */
+  static final String FIRST_MANDATE_NUMBER = "FIRST_MANDATE_NUMBER";
+
   /**
    * Largest sample certificate with a logo: 4 MB, so that a document with many positions stays
    * below the limit of 5 MB of a stored document (021 FR-002, code review 022).
@@ -672,6 +678,10 @@ public class OrganisationService {
     int months = entered == null ? current.versionValidFromMonths() : entered;
     String enteredTractor = limits.tractorValueLimit();
     String tractor = enteredTractor == null ? current.tractorValueLimit() : enteredTractor;
+    Integer enteredPositions = limits.maxPositions();
+    int positions = enteredPositions == null ? current.maxPositions() : enteredPositions;
+    Integer enteredFirst = limits.firstMandateNumber();
+    int first = enteredFirst == null ? current.firstMandateNumber() : enteredFirst;
     List<Document> changes = new ArrayList<>();
     addChange(changes, CLEARANCE_LIMIT, current.clearanceMaxPercent(), percent);
     addChange(
@@ -685,6 +695,16 @@ public class OrganisationService {
         Integer.toString(current.versionValidFromMonths()),
         Integer.toString(months));
     addChange(changes, TRACTOR_VALUE_LIMIT, current.tractorValueLimit(), tractor);
+    addChange(
+        changes,
+        MAX_POSITIONS,
+        Integer.toString(current.maxPositions()),
+        Integer.toString(positions));
+    addChange(
+        changes,
+        FIRST_MANDATE_NUMBER,
+        Integer.toString(current.firstMandateNumber()),
+        Integer.toString(first));
     if (changes.isEmpty()) {
       return current;
     }
@@ -701,6 +721,8 @@ public class OrganisationService {
                   .append("harvestClearanceMaxPercent", high)
                   .append("versionValidFromMonths", months)
                   .append("tractorValueLimit", tractor)
+                  .append("maxPositions", positions)
+                  .append("firstMandateNumber", first)
                   .append("lastChangedAt", Date.from(now))
                   .append("lastChangedBy", admin.id().value())
                   .append("lastChangedByName", admin.name()),
@@ -721,6 +743,8 @@ public class OrganisationService {
                           .set("harvestClearanceMaxPercent", high)
                           .set("versionValidFromMonths", months)
                           .set("tractorValueLimit", tractor)
+                          .set("maxPositions", positions)
+                          .set("firstMandateNumber", first)
                           .set("lastChangedAt", Date.from(now))
                           .set("lastChangedBy", admin.id().value())
                           .set("lastChangedByName", admin.name()),

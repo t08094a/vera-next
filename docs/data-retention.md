@@ -297,3 +297,18 @@ gehören auf den Versicherungsschein, die Bankverbindung dient der Überweisung 
 (#88). Die Auskunft nach Art. 15 DSGVO über diese Daten gibt die Seite „Einstellungen“ mit dem
 vollständigen Verlauf; Sicherheitsereignisse zum eigenen Konto erteilt der Betrieb wie bisher. Die
 Angaben gehören nicht in den Export für die Finanzbehörde (005).
+
+## Ergänzung Feature 024 (Übernahme aus dem Altsystem)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Hochgeladene Dateien und Pakete des Altsystems, entschlüsselte Inhalte | nur während der Anfrage im Arbeitsspeicher; nie auf Platte, in der Datenbank oder im Log | 024 FR-004 |
+| Übernommene Mandate | wie jedes Mandat (001, 004) | 024 FR-007 |
+| Protokolleintrag `IMPORTED` (Werte verschlüsselt) | wie das Änderungsprotokoll des Mandats | 024 FR-013 |
+| Sicherheitsereignisse `LEGACY_IMPORT_PERFORMED`, `LEGACY_IMPORT_REJECTED` (nur Zahlen und Grund) | 731 Tage wie alle Sicherheitsereignisse | 024 FR-013 |
+| Schalter `organisation/legacy_import` und sein Verlauf | wie die übrigen Einstellungen (Verlauf 731 Tage) | 024 FR-001 |
+
+Rechtsgrundlage der Übernahme ist die Fortführung der bestehenden Verträge (Art. 6 Abs. 1 lit. b
+DSGVO); Verantwortlicher und Zweck bleiben gleich, deshalb ist keine eigene Information der
+Mitglieder vorgesehen (Jochen 2026-12-23). Name, Telefon und Fax der
+Vertrauensperson aus der Datei werden nicht gespeichert.

@@ -13,6 +13,10 @@ vera:
     cookie-host-prefix: false
     # Test value only (002 research R5).
     invitation-key: q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=
+  legacy-import:
+    # Test key of the artificial files in src/test/resources/legacy (024 research R10); never the key
+    # of the old system.
+    key: Testschluessel01
   bank-directory:
     # Tests never reach the Bundesbank; a small directory in the test resources (007).
     download: false

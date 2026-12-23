@@ -150,6 +150,8 @@ final class OrganisationViews {
     view.put("harvestClearanceMaxPercent", stored.harvestClearanceMaxPercent());
     view.put("versionValidFromMonths", stored.versionValidFromMonths());
     view.put("tractorValueLimit", stored.tractorValueLimit());
+    view.put("maxPositions", stored.maxPositions());
+    view.put("firstMandateNumber", stored.firstMandateNumber());
     return view;
   }
 

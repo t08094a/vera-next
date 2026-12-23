@@ -25,6 +25,7 @@ import {
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
 import { LetterheadSection } from './LetterheadSection';
+import { LegacyImportSection } from './LegacyImportSection';
 import { LogoSection } from './LogoSection';
 
 /** The inputs of the form. */
@@ -79,6 +80,9 @@ const HISTORY_FIELDS: Readonly<
   PROGRAM_LOGO: 'Logo für die Programmoberfläche',
   CERTIFICATE_LOGO: 'Logo für den Versicherungsschein',
   LOGO_MAX_BYTES: 'Höchstgröße für Logos (Byte)',
+  LEGACY_IMPORT: 'Import aus dem Altsystem',
+  MAX_POSITIONS: 'Höchstzahl der Positionen je Mandat',
+  FIRST_MANDATE_NUMBER: 'Erste Nummer neuer Mandate',
 };
 
 /** Messages of this page that replace the general ones. */
@@ -417,6 +421,15 @@ export function OrganisationPage(): React.JSX.Element {
       )}
       {loaded !== null && loaded !== undefined && (
         <LogoSection
+          renewed={renewed}
+          onRenewalNeeded={() => {
+            setRenewal('none');
+            void refresh();
+          }}
+        />
+      )}
+      {loaded !== null && loaded !== undefined && (
+        <LegacyImportSection
           renewed={renewed}
           onRenewalNeeded={() => {
             setRenewal('none');

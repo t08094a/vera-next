@@ -132,6 +132,8 @@ public class OrganisationStore implements OrganisationDirectory {
           ClearanceLimitValidation.DEFAULT_HARVEST_MAX_PERCENT,
           ClearanceLimitValidation.DEFAULT_VERSION_VALID_FROM_MONTHS,
           ClearanceLimitValidation.DEFAULT_TRACTOR_VALUE_LIMIT,
+          ClearanceLimitValidation.DEFAULT_MAX_POSITIONS,
+          ClearanceLimitValidation.DEFAULT_FIRST_MANDATE_NUMBER,
           0L,
           null,
           null);
@@ -140,6 +142,8 @@ public class OrganisationStore implements OrganisationDirectory {
     String high = document.getString("harvestClearanceMaxPercent");
     Number months = document.get("versionValidFromMonths", Number.class);
     String tractor = document.getString("tractorValueLimit");
+    Number positions = document.get("maxPositions", Number.class);
+    Number first = document.get("firstMandateNumber", Number.class);
     return new StoredSumLimits(
         document.getString("clearanceMaxPercent"),
         low == null ? ClearanceLimitValidation.DEFAULT_HARVEST_MIN_PERCENT : low,
@@ -148,6 +152,8 @@ public class OrganisationStore implements OrganisationDirectory {
             ? ClearanceLimitValidation.DEFAULT_VERSION_VALID_FROM_MONTHS
             : months.intValue(),
         tractor == null ? ClearanceLimitValidation.DEFAULT_TRACTOR_VALUE_LIMIT : tractor,
+        positions == null ? ClearanceLimitValidation.DEFAULT_MAX_POSITIONS : positions.intValue(),
+        first == null ? ClearanceLimitValidation.DEFAULT_FIRST_MANDATE_NUMBER : first.intValue(),
         document.get("version", Number.class).longValue(),
         document.getDate("lastChangedAt"),
         document.getString("lastChangedByName"));
@@ -257,6 +263,28 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
+   * Reads the switch of the import from the old system (024 FR-001). Until an administrator changes
+   * it, the import is off with version 0.
+   *
+   * @return the switch with version and last change
+   */
+  public StoredLegacyImport legacyImport() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.LEGACY_IMPORT_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredLegacyImport(false, 0L, null, null);
+    }
+    return new StoredLegacyImport(
+        Boolean.TRUE.equals(document.getBoolean("enabled")),
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
    * Reads the rules for single items with their periods (019 FR-014). Until an administrator
    * changes them, the default applies from 01.01.1900 with version 0.
    *
@@ -353,6 +381,8 @@ public class OrganisationStore implements OrganisationDirectory {
    *     (020 FR-019), default 12
    * @param tractorValueLimit limit of the line „Schlepper über …“ with two decimals (021 FR-017),
    *     default 50000.00
+   * @param maxPositions most positions of a mandate (024), default 5000
+   * @param firstMandateNumber first number of new mandates (024), default 30000
    * @param version version for changes; 0 while the default applies
    * @param lastChangedAt time of the last change, or {@code null} for the default
    * @param lastChangedByName user name of the administrator of the last change, or {@code null}
@@ -363,6 +393,8 @@ public class OrganisationStore implements OrganisationDirectory {
       String harvestClearanceMaxPercent,
       int versionValidFromMonths,
       String tractorValueLimit,
+      int maxPositions,
+      int firstMandateNumber,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}
@@ -391,6 +423,21 @@ public class OrganisationStore implements OrganisationDirectory {
    */
   public record StoredLogoSettings(
       long maxBytes,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
+
+  /**
+   * The switch of the import from the old system with version and last change (024 data-model.md:
+   * legacy_import).
+   *
+   * @param enabled whether an administrator switched the import on; off by default
+   * @param version version for changes; 0 while the default applies
+   * @param lastChangedAt time of the last change, or {@code null} for the default
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredLegacyImport(
+      boolean enabled,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}

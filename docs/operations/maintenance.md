@@ -301,3 +301,51 @@ Datenbank: Sammlungen `reference_yields`, `reference_price_issues`, `reference_s
 | `PAGE_CHANGED` | Übersichtsseite ohne passenden Link oder Tabelle mit anderen Spalten | Seite ansehen, ggf. `VERA_REFERENCE_PAGE_URL` anpassen oder Entwicklung informieren |
 | `ROW_MISSING`, `NOT_PDF`, `TOO_LARGE` | Telegramm anders aufgebaut oder nicht lesbar | Entwicklung informieren |
 | `IMPLAUSIBLE`, `OLDER_THAN_CURRENT` | Werte außerhalb der Bereiche oder ältere Ausgabe | Quelle prüfen; bei Verdacht auf Manipulation Abruf ausschalten |
+
+## Übernahme aus dem Altsystem (Feature 024)
+
+Vertrauenspersonen übernehmen ihre Mandate aus dem Altsystem VERA selbst (Seite „Übernahme aus dem
+Altsystem“). Der Betrieb stellt dafür nur den Schlüssel bereit; Administratoren schalten den
+Import ein und nach der Umstellung wieder aus (ADR 0024).
+
+### Einstellungen
+
+| Einstellung | Standard | Bedeutung |
+|-------------|----------|-----------|
+| `vera.legacy-import.key` (`VERA_LEGACY_IMPORT_KEY`) | leer | Schlüssel des Altsystems, genau 16 Zeichen. **Betriebsgeheimnis**: nur im Secret-Dienst, nie im Repository, in Tickets, Chats oder Logs. Leer: kein Import. Ein Schlüssel mit anderer Länge verhindert den Start. |
+
+### Schlüssel setzen und entfernen
+
+1. Schlüssel im Secret-Dienst als `VERA_LEGACY_IMPORT_KEY` hinterlegen und die Anwendung neu
+   starten. Lokal: in `.env` eintragen (die Datei gehört nie ins Repository).
+2. Ein Administrator schaltet unter „Organisation“ → „Import aus dem Altsystem“ ein (erneute
+   Anmeldung; Verlauf `LEGACY_IMPORT`, Ereignis `ORGANISATION_CHANGED`). Ohne Schlüssel bleibt
+   der Schalter gesperrt (`KEY_MISSING`).
+3. Nach der Umstellung: Import ausschalten, `VERA_LEGACY_IMPORT_KEY` aus dem Secret-Dienst
+   entfernen und neu starten. Der Schalter bleibt dann gesperrt.
+
+### Verhalten
+
+- Vorschau und Übernahme lesen Pakete und Dateien nur im Arbeitsspeicher; feste Grenzen: Anfrage
+  25 MB, je Datei 2 MB, 500 Einträge, 200 MB entpackt, Verhältnis 100, 30 Vorschauen oder
+  Übernahmen je Stunde und Konto.
+- Sicherheitsereignisse `LEGACY_IMPORT_PERFORMED` (Aktion `PREVIEW` oder `IMPORT`, Zahlen der
+  Dateien, übernommen, ersetzt, übersprungen, abgelehnt) und `LEGACY_IMPORT_REJECTED` (Grund des
+  abgelehnten Pakets). Das technische Log nennt nur Zähler und Korrelations-ID.
+- Der Zähler neuer Mandatsnummern steigt über jede übernommene Nummer. Vor der Umstellung möglichst
+  keine neuen Mandate anlegen lassen.
+
+### Prüfung einer echten Sicherung (nur lokal)
+
+`./gradlew -p backend legacyBackupCheck -Pdir=<Verzeichnis der Sicherung>` übernimmt die Dateien
+probeweise im Speicher und gibt nur Zahlen aus (Dateien, übernehmbar, abgelehnt je Grund, Hinweise
+je Art, Abweichungen je Summe zum letzten Ausdruck). Verschlüsselte Dateien brauchen
+`VERA_LEGACY_IMPORT_KEY` in `.env`. Ergebnisse, Dateien oder Auszüge gehören nie ins Repository.
+
+### Nachweise
+
+`LegacyFileDecryptorTest`, `SqliteReaderTest`, `LegacyPackageReaderTest`,
+`LegacyArticleMappingTest`, `LegacyMandateMapperTest`, `LegacyImportIT`, `LegacyImportSettingIT`,
+`LegacyImportLoadIT`, `MarkerValueLeakIT`, `HttpSurfaceIT`, `RequestSizeLimitFilterTest`; E2E
+`us43-altsystem-uebernahme.spec.ts`. Alle Testdateien sind künstlich
+(`backend/src/test/resources/legacy`, Testschlüssel nur für Tests).
