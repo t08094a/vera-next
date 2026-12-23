@@ -7,6 +7,7 @@ docs/operations/maintenance.md).
 `reencrypt`; Datenbankrolle `veraMaintenance` über `VERA_MAINTENANCE_MONGODB_URI`.
 
 **Nutzt**: `identity.SessionTermination`, `mandate.MandateKeyMaintenance`,
+`trustedperson.TrustedPersonKeyMaintenance` (seit 023: Angaben der Vertrauenspersonen),
 `audit.SecurityEventLog`. Keine eigenen Daten.
 
 **Regeln**: Der Befehlsläufer existiert nur mit gesetztem Befehl, also nie in der Webanwendung.

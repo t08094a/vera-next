@@ -292,5 +292,17 @@ public enum SecurityEventType {
    * The stored PDF of a version did not match its checksum or could not be decrypted (021 FR-015):
    * actor the trusted person, the mandate ID; never contents. Nothing was delivered.
    */
-  DOCUMENT_INTEGRITY_FAILED
+  DOCUMENT_INTEGRITY_FAILED,
+
+  /**
+   * A trusted person added, changed or removed the bank account of her details (023 FR-006): the
+   * action ({@code ADDED}, {@code CHANGED}, {@code REMOVED}); never IBAN or account holder.
+   */
+  TRUSTED_PERSON_BANK_ACCOUNT_CHANGED,
+
+  /**
+   * The stored details of a trusted person could not be decrypted (023 FR-011): the account; never
+   * contents. Creating mandates and closing versions stay locked for her.
+   */
+  TRUSTED_PERSON_DETAILS_UNREADABLE
 }

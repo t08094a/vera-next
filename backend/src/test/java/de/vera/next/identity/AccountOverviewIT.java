@@ -41,7 +41,9 @@ class AccountOverviewIT extends RegistrationIntegrationTest {
           "lockedAt",
           "lockedBy",
           "lockNote",
-          "resetCodeExpiresAt");
+          "resetCodeExpiresAt",
+          "contactName",
+          "contactPhone");
 
   private Administrator admin;
 
@@ -146,6 +148,94 @@ class AccountOverviewIT extends RegistrationIntegrationTest {
 
     assertThat(Arrays.stream(components).map(RecordComponent::getName))
         .containsExactlyInAnyOrderElementsOf(FIELDS);
+  }
+
+  /**
+   * Administrators see name and phone of trusted persons, read only, and nothing else of their
+   * details; without details both are null (023 US4, FR-005; data-model.md:
+   * ManagedAccountView.contactName, ManagedAccountView.contactPhone).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("023: Name und Telefon der Vertrauensperson, sonst keine Angaben")
+  void showsNameAndPhoneOnly() throws Exception {
+    String withDetails = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    String without = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    de.vera.next.shared.UserId detailed =
+        de.vera.next.shared.UserId.of(account(withDetails).get("_id", java.util.UUID.class));
+    try (com.mongodb.client.MongoClient client =
+        de.vera.next.support.MongoTestSupport.openAdministratorClient()) {
+      var details =
+          client
+              .getDatabase(de.vera.next.support.MongoTestSupport.DATABASE)
+              .getCollection("trusted_person_details");
+      details.deleteOne(new org.bson.Document("_id", detailed.value().toString()));
+      details.deleteOne(
+          new org.bson.Document(
+              "_id", account(without).get("_id", java.util.UUID.class).toString()));
+    }
+    trustedPersonDetails.seedIfAbsent(
+        detailed,
+        new de.vera.next.trustedperson.internal.TrustedPersonDetails(
+            "Erika Übersicht",
+            "09123 777",
+            "0171 555",
+            "erika@example.org",
+            new de.vera.next.trustedperson.internal.TrustedPersonDetails.Address(
+                "Geheimgasse", "7", "91999", "Musterdorf"),
+            new de.vera.next.trustedperson.internal.TrustedPersonDetails.BankAccount(
+                "Erika Übersicht", "DE75512108001245126199")),
+        clock.instant());
+
+    MvcResult result = admin.browser().send(get("/api/admin/accounts"));
+
+    String body = result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    Map<String, JsonNode> byName = new HashMap<>();
+    json(result).forEach(entry -> byName.put(entry.path("username").asString(), entry));
+    assertThat(byName.get(withDetails).path("contactName").asString()).isEqualTo("Erika Übersicht");
+    assertThat(byName.get(withDetails).path("contactPhone").asString()).isEqualTo("09123 777");
+    assertThat(byName.get(without).path("contactName").isNull()).isTrue();
+    assertThat(byName.get(without).path("contactPhone").isNull()).isTrue();
+    assertThat(body)
+        .doesNotContain("0171 555")
+        .doesNotContain("erika@example.org")
+        .doesNotContain("Geheimgasse")
+        .doesNotContain("DE75");
+  }
+
+  /**
+   * Unreadable details appear as not stored; reading the overview writes no event in the name of
+   * the trusted person (code review 023).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName(
+      "023: nicht lesbare Angaben als nicht gepflegt, kein Ereignis beim Lesen der Übersicht")
+  void unreadableDetailsWithoutEvent() throws Exception {
+    String damaged = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    try (com.mongodb.client.MongoClient client =
+        de.vera.next.support.MongoTestSupport.openAdministratorClient()) {
+      client
+          .getDatabase(de.vera.next.support.MongoTestSupport.DATABASE)
+          .getCollection("trusted_person_details")
+          .updateOne(
+              new org.bson.Document(
+                  "_id", account(damaged).get("_id", java.util.UUID.class).toString()),
+              new org.bson.Document(
+                  "$set",
+                  new org.bson.Document(
+                      "content", new org.bson.types.Binary(new byte[] {1, 2, 3}))));
+    }
+
+    MvcResult result = admin.browser().send(get("/api/admin/accounts"));
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    Map<String, JsonNode> byName = new HashMap<>();
+    json(result).forEach(entry -> byName.put(entry.path("username").asString(), entry));
+    assertThat(byName.get(damaged).path("contactName").isNull()).isTrue();
+    assertThat(events("TRUSTED_PERSON_DETAILS_UNREADABLE")).isZero();
   }
 
   /** A trusted person is refused and the attempt is recorded (US4-2, FR-001). */

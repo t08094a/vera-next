@@ -14,6 +14,7 @@ import de.vera.next.organisation.LetterheadTooLongException;
 import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.LogoImage;
 import de.vera.next.organisation.LogoNotDrawableException;
+import de.vera.next.trustedperson.TrustedPersonLine;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -137,6 +138,16 @@ public class InsuranceDocument {
 
   /** Leading of the head next to a logo, as factor of the font size (022, Jochen 2026-12-22). */
   private static final float HEAD_LEADING_WITH_LOGO = 1.2f;
+
+  /** Inner distance of the cells of the block of fields on page 1 (023, Jochen 2026-12-23). */
+  private static final float FIELD_PADDING = 2f;
+
+  /**
+   * Line spacing in the block of fields on page 1, as a multiple of the font size (023 FR-003,
+   * Jochen 2026-12-23): 1.15 instead of the default 1.5, so that the row with e-mail and mobile of
+   * the trusted person fits on page 1 even with the longest inputs.
+   */
+  private static final float FIELD_LEADING = 1.15f;
 
   /** Leading of the footer of the contents: four lines fit, for the longest name. */
   private static final float FOOTER_LEADING = 8f;
@@ -294,8 +305,10 @@ public class InsuranceDocument {
     table.setWidths(FIELD_WIDTHS);
     field(table, "Versicherungsnehmer", content.policyholder().name(), 1);
     field(table, "Mandatsnummer", Integer.toString(input.mandateNumber()), 1);
-    field(table, "Vertrauensperson", input.trustedPerson(), 1);
-    field(table, "Telefon Vertrauensperson", "", 1);
+    TrustedPersonLine trustedPerson = input.trustedPerson();
+    field(table, "Vertrauensperson", trustedPerson.name(), 1);
+    field(table, "Telefon Vertrauensperson", trustedPerson.phone(), 1);
+    trustedPersonContact(table, trustedPerson);
     field(table, "Straße", content.address().street() + " " + content.address().houseNumber(), 1);
     field(table, "Mitglied seit", PdfText.date(content.memberSince()), 1);
     field(table, "gültig ab", PdfText.date(input.validFrom()), 2);
@@ -314,6 +327,26 @@ public class InsuranceDocument {
     table.addCell(note);
     table.setSpacingAfter(2);
     return table;
+  }
+
+  /**
+   * The row with e-mail and mobile of the trusted person, only with the filled ones (023 FR-003):
+   * e-mail over three columns and mobile under her phone; a single one over all four; none, no row.
+   *
+   * @param table the block of fields
+   * @param trustedPerson the trusted person
+   */
+  private void trustedPersonContact(PdfPTable table, TrustedPersonLine trustedPerson) {
+    String email = trustedPerson.email();
+    String mobile = trustedPerson.mobile();
+    if (email != null && mobile != null) {
+      field(table, "E-Mail Vertrauensperson", email, FIELD_COLUMNS - 1);
+      field(table, "Mobil Vertrauensperson", mobile, 1);
+    } else if (email != null) {
+      field(table, "E-Mail Vertrauensperson", email, FIELD_COLUMNS);
+    } else if (mobile != null) {
+      field(table, "Mobil Vertrauensperson", mobile, FIELD_COLUMNS);
+    }
   }
 
   /**
@@ -980,8 +1013,10 @@ public class InsuranceDocument {
     PdfPCell cell = new PdfPCell();
     cell.setColspan(colspan);
     cell.setBorderWidth(BORDER_WIDTH);
-    cell.setPadding(SMALL_GAP);
-    cell.addElement(new Paragraph(label));
+    cell.setPadding(FIELD_PADDING);
+    Paragraph caption = new Paragraph(label);
+    caption.setLeading(LABEL_SIZE * FIELD_LEADING);
+    cell.addElement(caption);
     return cell;
   }
 
@@ -995,7 +1030,9 @@ public class InsuranceDocument {
    */
   private void field(PdfPTable table, String label, String value, int colspan) {
     PdfPCell cell = cell(label(label), colspan);
-    cell.addElement(new Paragraph(PdfText.printable(value), font(regular, TEXT_SIZE)));
+    Paragraph text = new Paragraph(PdfText.printable(value), font(regular, TEXT_SIZE));
+    text.setLeading(TEXT_SIZE * FIELD_LEADING);
+    cell.addElement(text);
     table.addCell(cell);
   }
 

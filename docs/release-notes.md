@@ -3,6 +3,38 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 023 – Angaben der Vertrauensperson
+
+**Grundlage**: specs/023-vertrauensperson-daten, ADR 0023, Issue #74
+
+### Vor dem Einspielen
+
+- Datenbankrollen neu einspielen (`deploy/mongodb/app-role.js`): neue Sammlung
+  `trusted_person_details` (Lesen, Einfügen, Ändern; kein Löschen). Die Wartungsrolle erbt sie.
+- OpenAPI 1.26.0; E2E-Konten bis `e2e.95` (`e2e.95` bleibt ohne Angaben).
+- Keine neue Abhängigkeit.
+
+### Nach dem Einspielen
+
+- **Alle Vertrauenspersonen sind zunächst gesperrt**: Bis sie unter „Einstellungen“ Name und
+  Telefon eingetragen haben, können sie keine Mandate anlegen und keine Versionen abschließen. Ein
+  Hinweis oben auf jeder Seite führt zu den Einstellungen. Mandate ansehen und bearbeiten geht
+  weiter. Bitte die Vertrauenspersonen vorab informieren.
+- Dokumente von Versionen vor 021, die noch keines haben, entstehen erst, wenn die zuständige
+  Vertrauensperson ihre Angaben gespeichert hat.
+
+### Sichtbare Änderungen
+
+- Neue Seite „Einstellungen“ für Vertrauenspersonen: Name und Telefon (Pflicht), Mobil, E-Mail,
+  Anschrift und Bankverbindung für die Einhebegebühr (freiwillig), mit Verlauf. Jede Änderung der
+  Bankverbindung verlangt eine erneute Anmeldung. Höchstens 60 Speichervorgänge je Stunde.
+- Der Versicherungsschein zeigt Name und Telefon der Vertrauensperson statt der Benutzerkennung,
+  darunter, wenn gefüllt, E-Mail und Mobil. Der Feldblock auf Seite 1 ist dafür etwas enger
+  gesetzt. Bereits erzeugte Dokumente bleiben unverändert.
+- Die Kontenübersicht der Verwaltung zeigt Name und Telefon der Vertrauenspersonen, nur lesend.
+- Die Schlüsselpflege des Wartungswerkzeugs verschlüsselt auch die Angaben der Vertrauenspersonen
+  neu; ihre Ausgabe nennt deren Anzahl.
+
 ## Feature 022 – Logo der Organisation
 
 **Grundlage**: specs/022-organisation-logo, ADR 0022, Issue #105

@@ -283,3 +283,17 @@ steht im Lesezugriffsprotokoll (020 FR-022).
 Eine Auskunft nach Art. 15 DSGVO über ein Mandat umfasst die gespeicherten Dokumente; eine
 Auskunft an eine Vertrauensperson umfasst ihre Benutzerkennung in diesen Dokumenten.
 
+## Ergänzung Feature 023 (Angaben der Vertrauensperson)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Angaben der Vertrauensperson `trusted_person_details` (Name, Telefon, Mobil, E-Mail, Anschrift, Bankverbindung; verschlüsselt mit eigenem Datenschlüssel) | solange das Konto besteht; das Löschen von Konten (eigenes Feature) muss sie mitlöschen | 023 FR-011 |
+| Verlauf der Angaben im Änderungsprotokoll (`subjectType` `TRUSTED_PERSON`, Werte verschlüsselt, IBAN gekürzt) | wie die Angaben | 023 FR-009, FR-011 |
+| Name, Telefon, Mobil und E-Mail im gespeicherten PDF einer Version | wie das Dokument (021 FR-015) | 023 FR-003 |
+| Sicherheitsereignisse `TRUSTED_PERSON_BANK_ACCOUNT_CHANGED`, `TRUSTED_PERSON_DETAILS_UNREADABLE` (ohne Werte) | 731 Tage wie alle Sicherheitsereignisse | 023 FR-006, FR-011 |
+
+Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO: Name und Kontaktdaten der Vertrauensperson
+gehören auf den Versicherungsschein, die Bankverbindung dient der Überweisung der Einhebegebühr
+(#88). Die Auskunft nach Art. 15 DSGVO über diese Daten gibt die Seite „Einstellungen“ mit dem
+vollständigen Verlauf; Sicherheitsereignisse zum eigenen Konto erteilt der Betrieb wie bisher. Die
+Angaben gehören nicht in den Export für die Finanzbehörde (005).

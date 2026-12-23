@@ -81,6 +81,9 @@ const collections = {
   // Feature 021 (research R3, FR-015): the PDF of a closed version is inserted with it, read and
   // removed only with the mandate; never changed.
   mandate_version_documents: ['find', 'insert', 'remove'],
+  // Feature 023 (research R2): the details of a trusted person are created and changed by herself,
+  // never removed by the application; removing them belongs to the deletion of accounts.
+  trusted_person_details: noRemove,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

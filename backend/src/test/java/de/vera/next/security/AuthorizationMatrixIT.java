@@ -629,6 +629,25 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0,\"mutualityText\":\"a\",\"taxNoticeText\":\"b\","
                   + "\"receiptText\":\"c\"}",
               ADMINS),
+          // 023: the own details of a trusted person; never another account (FR-005).
+          new Operation(
+              "getTrustedPersonDetails",
+              HttpMethod.GET,
+              "/api/trusted-person/details",
+              null,
+              TRUSTED),
+          new Operation(
+              "changeTrustedPersonDetails",
+              HttpMethod.PUT,
+              "/api/trusted-person/details",
+              "{\"name\":\"Matrix\",\"phone\":\"0911 1\",\"version\":0}",
+              TRUSTED),
+          new Operation(
+              "getTrustedPersonDetailsHistory",
+              HttpMethod.GET,
+              "/api/trusted-person/details/history",
+              null,
+              TRUSTED),
           // 022: logos of the organisation; the program logo is public (FR-007).
           new Operation("getProgramLogo", HttpMethod.GET, "/api/organisation/logo", null, null),
           new Operation(

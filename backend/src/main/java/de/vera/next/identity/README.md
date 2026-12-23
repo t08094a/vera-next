@@ -122,3 +122,12 @@ Wortmenge als leer.
 
 **Zugriffsregeln zusätzlich**: `GET /api/organisation` ohne Anmeldung; `/api/admin/organisation/**`
 wie alle `/api/admin/**`.
+
+## Ergänzung Feature 023
+
+**Veröffentlicht zusätzlich**: Port `AccountContactSource` (Name und Telefon je Konto), umgesetzt
+von `trustedperson`. `AccountOverviewService` ergänzt jede Zeile der Kontenübersicht um
+`contactName` und `contactPhone` (nur lesend, sonst `null`); weitere Angaben der Vertrauensperson
+kennt `identity` nicht. Ohne Umsetzung (nur Modultests) bleiben beide leer.
+
+**Tests zusätzlich**: `AccountOverviewIT.showsNameAndPhoneOnly`.

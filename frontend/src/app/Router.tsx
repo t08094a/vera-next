@@ -34,6 +34,7 @@ import { MandateDetailPage } from '../features/mandates/MandateDetailPage';
 import { MandateEditPage } from '../features/mandates/MandateEditPage';
 import { MandateVersionPage } from '../features/mandates/MandateVersionPage';
 import { MandateListPage } from '../features/mandates/MandateListPage';
+import { SettingsPage } from '../features/settings/SettingsPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
 
@@ -200,6 +201,7 @@ const PAGES: readonly PageRoute[] = [
     title: 'Version des Versicherungsscheins',
     page: MandateVersionPage,
   },
+  { path: '/einstellungen', ...TRUSTED, title: 'Einstellungen', page: SettingsPage },
   {
     path: '/konto',
     steps: ['AUTHENTICATED', 'AWAITING_APPROVAL'],

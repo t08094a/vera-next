@@ -43,15 +43,25 @@ class ModuleStructureTest {
           Map.entry("identity", Set.of("shared", "audit")),
           Map.entry(
               "mandate",
-              Set.of("shared", "protection", "audit", "banking", "organisation", "identity")),
+              Set.of(
+                  "shared",
+                  "protection",
+                  "audit",
+                  "banking",
+                  "organisation",
+                  "identity",
+                  "trustedperson")),
           Map.entry("banking", Set.of("shared", "audit")),
           Map.entry("web", Set.of("shared", "audit")),
-          Map.entry("maintenance", Set.of("shared", "identity", "mandate", "audit")),
+          Map.entry(
+              "maintenance", Set.of("shared", "identity", "mandate", "audit", "trustedperson")),
           Map.entry("retention", Set.of("shared", "audit", "identity", "mandate")),
           Map.entry("export", Set.of("shared", "audit", "identity", "mandate")),
           Map.entry("organisation", Set.of("shared", "audit", "identity", "banking")),
           Map.entry("contribution", Set.of("shared", "audit", "identity", "mandate", "banking")),
-          Map.entry("reference", Set.of("shared", "audit")));
+          Map.entry("reference", Set.of("shared", "audit")),
+          Map.entry(
+              "trustedperson", Set.of("shared", "audit", "protection", "identity", "banking")));
 
   /**
    * Published interface of {@code mandate} for the retention run only (004 contracts/modules.md).
@@ -65,9 +75,8 @@ class ModuleStructureTest {
   private static final String MANDATE_EXPORT = "de.vera.next.mandate.MandateExport";
 
   /**
-   * Published interface of {@code identity} for {@code export} (005 contracts/modules.md) and, for
-   * the user name of the trusted person on the insurance certificate, {@code VersionDocuments} (021
-   * FR-009).
+   * Published interface of {@code identity} for {@code export} (005 contracts/modules.md); since
+   * 023 the insurance certificate no longer needs the user name (021 FR-009, 023 FR-003).
    */
   private static final String ACCOUNT_DIRECTORY = "de.vera.next.identity.AccountDirectory";
 
@@ -399,7 +408,9 @@ class ModuleStructureTest {
 
   /**
    * The export interfaces have one user each; the export module never decrypts itself and is the
-   * only user of zip4j (005 contracts/modules.md, Architekturregeln).
+   * only user of zip4j (005 contracts/modules.md, Architekturregeln). Since 023 the module {@code
+   * trustedperson} also reads the change log with values, for the history of the own details (023
+   * FR-009, FR-011); the certificate no longer needs the user names.
    */
   @Test
   @DisplayName("005: Exportschnittstellen nur für den vorgesehenen Nutzer, zip4j nur im Export")
@@ -419,15 +430,14 @@ class ModuleStructureTest {
     ArchRuleDefinition.noClasses()
         .that()
         .resideOutsideOfPackages("de.vera.next.export..", "de.vera.next.identity..")
-        .and()
-        .doNotHaveFullyQualifiedName("de.vera.next.mandate.internal.VersionDocuments")
         .should()
         .dependOnClassesThat()
         .haveFullyQualifiedName(ACCOUNT_DIRECTORY)
         .check(classes);
     ArchRuleDefinition.noClasses()
         .that()
-        .resideOutsideOfPackages("de.vera.next.mandate..", "de.vera.next.audit..")
+        .resideOutsideOfPackages(
+            "de.vera.next.mandate..", "de.vera.next.audit..", "de.vera.next.trustedperson..")
         .should()
         .dependOnClassesThat()
         .haveFullyQualifiedName(CHANGE_LOG_EXPORT)

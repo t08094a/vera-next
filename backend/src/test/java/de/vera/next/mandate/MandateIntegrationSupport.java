@@ -13,6 +13,8 @@ import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.MongoTestSupport;
 import de.vera.next.support.SoftwarePasskey;
 import de.vera.next.support.TestClock;
+import de.vera.next.trustedperson.internal.TrustedPersonDetails;
+import de.vera.next.trustedperson.internal.TrustedPersonDetailsStore;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -44,6 +46,7 @@ public abstract class MandateIntegrationSupport {
   @Autowired protected AccountProvisioning provisioning;
   @Autowired protected TestClock clock;
   @Autowired protected MongoTemplate mongo;
+  @Autowired protected TrustedPersonDetailsStore trustedPersonDetails;
 
   /** Empties the database and sets the clock to 2026-11-29, 10:00 in Berlin. */
   @BeforeEach
@@ -59,6 +62,33 @@ public abstract class MandateIntegrationSupport {
    * @throws Exception if a request fails
    */
   protected TrustedPerson loggedIn() throws Exception {
+    TrustedPerson person = loggedInWithoutDetails();
+    storeDetails(person.id(), person.username());
+    return person;
+  }
+
+  /**
+   * Stores invented name and phone of a trusted person, as she would in her settings (023 FR-001);
+   * without them she can neither create mandates nor close versions (FR-007).
+   *
+   * @param id the account
+   * @param username the user name, part of the invented name
+   */
+  protected void storeDetails(UserId id, String username) {
+    trustedPersonDetails.seedIfAbsent(
+        id,
+        new TrustedPersonDetails("Test " + username, "+49 911 000000", null, null, null, null),
+        clock.instant());
+  }
+
+  /**
+   * A trusted person with completed initial setup, logged in with both factors, who has not stored
+   * her details yet (023 FR-007).
+   *
+   * @return the person and its browser
+   * @throws Exception if a request fails
+   */
+  protected TrustedPerson loggedInWithoutDetails() throws Exception {
     String username = IdentityTestSupport.newUsername();
     UserId id =
         provisioning.provision(

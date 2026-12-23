@@ -2,7 +2,6 @@ package de.vera.next.mandate.internal;
 
 import de.vera.next.banking.Bank;
 import de.vera.next.banking.BankDirectory;
-import de.vera.next.identity.AccountDirectory;
 import de.vera.next.mandate.internal.document.DocumentInput;
 import de.vera.next.mandate.internal.document.InsuranceDocument;
 import de.vera.next.organisation.Letterhead;
@@ -13,11 +12,12 @@ import de.vera.next.organisation.OrganisationLogo;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.VersionRules;
 import de.vera.next.shared.StateConflictException;
+import de.vera.next.trustedperson.TrustedPersonContact;
+import de.vera.next.trustedperson.TrustedPersonLine;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
-import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -30,13 +30,16 @@ import org.springframework.stereotype.Component;
 @Component
 class VersionDocuments {
 
+  /** Conflict code while name or phone of the trusted person are missing (023 FR-007). */
+  static final String TRUSTED_PERSON_INCOMPLETE = "TRUSTED_PERSON_INCOMPLETE";
+
   private static final Logger LOG = LoggerFactory.getLogger(VersionDocuments.class);
 
   private final InsuranceDocument builder;
   private final ContentProtection protection;
   private final OrganisationDirectory organisation;
   private final Letterhead letterhead;
-  private final AccountDirectory accounts;
+  private final TrustedPersonContact trustedPersons;
   private final BankDirectory banks;
   private final VersionRules rules;
   private final OrganisationLogo logos;
@@ -48,7 +51,7 @@ class VersionDocuments {
    * @param protection the encryption
    * @param organisation the name of the association
    * @param letterhead the letterhead in force
-   * @param accounts the user names of the trusted persons
+   * @param trustedPersons name and phone of the trusted persons (023)
    * @param banks the bank sort code directory in use; only the web application has one
    * @param rules the limit of „Schlepper über …“
    * @param logos the logo of the certificate (022); none where the module organisation has no web
@@ -59,7 +62,7 @@ class VersionDocuments {
       ContentProtection protection,
       OrganisationDirectory organisation,
       Letterhead letterhead,
-      AccountDirectory accounts,
+      TrustedPersonContact trustedPersons,
       ObjectProvider<BankDirectory> banks,
       VersionRules rules,
       ObjectProvider<OrganisationLogo> logos) {
@@ -67,7 +70,7 @@ class VersionDocuments {
     this.protection = protection;
     this.organisation = organisation;
     this.letterhead = letterhead;
-    this.accounts = accounts;
+    this.trustedPersons = trustedPersons;
     this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
     this.rules = rules;
     this.logos = logos.getIfAvailable(() -> Optional::empty);
@@ -81,17 +84,25 @@ class VersionDocuments {
    * @param snapshot the content of the version
    * @return the document to store with the version
    * @throws StateConflictException {@code SETTINGS_INCOMPLETE} while the letterhead lacks a
-   *     required part (FR-021), {@code DOCUMENT_FAILED} if it cannot be created or is larger than 5
-   *     MB; nothing is stored then (FR-002)
+   *     required part (FR-021), {@code TRUSTED_PERSON_INCOMPLETE} while name or phone of the
+   *     trusted person are missing or unreadable (023 FR-007), {@code DOCUMENT_FAILED} if it cannot
+   *     be created or is larger than 5 MB; nothing is stored then (FR-002)
    */
   VersionDocument create(MandateDocument mandate, MandateVersion version, StoredContent snapshot) {
     if (letterhead.current().incomplete()) {
       // A stored document never changes, so it is not created without the letterhead.
       throw new StateConflictException("SETTINGS_INCOMPLETE");
     }
+    // Read once: the document never mixes two states of the details (023 Edge Cases).
+    TrustedPersonLine trustedPerson =
+        trustedPersons
+            .contact(mandate.ownerId())
+            .orElseThrow(() -> new StateConflictException(TRUSTED_PERSON_INCOMPLETE));
     byte[] pdf;
     try {
-      pdf = createWithLogoIfPossible(input(mandate, version, snapshot), mandate, version);
+      pdf =
+          createWithLogoIfPossible(
+              input(mandate, version, snapshot, trustedPerson), mandate, version);
     } catch (RuntimeException failure) {
       LOG.warn(
           "version_document_failed mandate={} version={} cause={}",
@@ -174,15 +185,17 @@ class VersionDocuments {
    * @param mandate the mandate
    * @param version the version
    * @param snapshot its content
+   * @param trustedPerson name, phone, mobile and e-mail of the trusted person, read once
    * @return the input
    */
   private DocumentInput input(
-      MandateDocument mandate, MandateVersion version, StoredContent snapshot) {
+      MandateDocument mandate,
+      MandateVersion version,
+      StoredContent snapshot,
+      TrustedPersonLine trustedPerson) {
     MandateContent content = snapshot.content();
     MandateContent.BankAccount account = content.bankAccount();
     Optional<Bank> bank = account == null ? Optional.empty() : banks.findForIban(account.iban());
-    String trustedPerson =
-        accounts.usernames(Set.of(mandate.ownerId())).getOrDefault(mandate.ownerId(), "");
     return new DocumentInput(
         organisation.current().map(PublicOrganisation::name).orElse(""),
         letterhead.current(),

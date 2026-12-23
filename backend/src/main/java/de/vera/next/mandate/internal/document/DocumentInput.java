@@ -4,6 +4,7 @@ import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.VersionKind;
 import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.LogoImage;
+import de.vera.next.trustedperson.TrustedPersonLine;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,7 +25,8 @@ import org.jspecify.annotations.Nullable;
  * @param content the snapshot of the version
  * @param totalSumNew the total of this version
  * @param totalSumPrevious the total of the previous version
- * @param trustedPerson the user name of the responsible trusted person (until #74)
+ * @param trustedPerson name, phone, mobile and e-mail of the responsible trusted person at closing
+ *     (023 FR-003)
  * @param bankName the bank of the IBAN at closing, if known
  * @param bic the BIC of the bank at closing, if known
  * @param tractorLimit the limit of „Schlepper über …“ at closing
@@ -41,7 +43,7 @@ public record DocumentInput(
     MandateContent content,
     BigDecimal totalSumNew,
     BigDecimal totalSumPrevious,
-    String trustedPerson,
+    TrustedPersonLine trustedPerson,
     @Nullable String bankName,
     @Nullable String bic,
     BigDecimal tractorLimit) {
