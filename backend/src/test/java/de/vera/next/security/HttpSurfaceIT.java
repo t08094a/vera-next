@@ -66,6 +66,21 @@ class HttpSurfaceIT extends MandateIntegrationTest {
   }
 
   /**
+   * The settings of a trusted person (023) open the application on a reload, a bookmark or the link
+   * of the notice; the page contains no data.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("023: /einstellungen öffnet die Anwendung auch beim direkten Aufruf")
+  void servesSettingsPage() throws Exception {
+    MvcResult result = mvc.perform(MockMvcRequestBuilders.get("/einstellungen")).andReturn();
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    assertThat(result.getResponse().getForwardedUrl()).isEqualTo("/index.html");
+  }
+
+  /**
    * The routes of the retention administration (004), of the export (005) and of the organisation
    * (006), of the VAT rates (008) and of the contribution (009) open the application without login,
    * also on a reload; the page contains no data.

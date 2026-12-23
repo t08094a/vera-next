@@ -18,6 +18,7 @@ import de.vera.next.mandate.internal.VersionKind;
 import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.LogoImage;
 import de.vera.next.organisation.LogoNotDrawableException;
+import de.vera.next.trustedperson.TrustedPersonLine;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -45,7 +46,7 @@ class InsuranceDocumentTest {
 
   /** Page 1 holds every block in the order of the old system, A4 portrait, one page. */
   @Test
-  @DisplayName("Seite 1: Blöcke in Reihenfolge, A4 hoch, Benutzerkennung, Bank, ohne Fax")
+  @DisplayName("Seite 1: Blöcke in Reihenfolge, A4 hoch, Vertrauensperson, Bank, ohne Fax")
   void firstPage() throws Exception {
     byte[] pdf = builder.create(input(content(positions(), "Bemerkung für das Mitglied")));
     String sample = System.getenv("VERA_SAMPLE_PDF");
@@ -69,7 +70,8 @@ class InsuranceDocumentTest {
               "Versicherungsnehmer",
               "Hof Müller",
               "10042",
-              "e2e.vertrauen",
+              "Erika Vertrauen",
+              "09123 777",
               "Musterweg 1",
               "80331",
               "München",
@@ -123,10 +125,96 @@ class InsuranceDocumentTest {
             content.groups(),
             content.buildings(),
             content.commercialOperation());
-    try (PDDocument document = Loader.loadPDF(builder.create(input(longName)))) {
+    TrustedPersonLine longest =
+        new TrustedPersonLine(
+            "Q".repeat(200), "1".repeat(30), "2".repeat(30), "q".repeat(242) + "@example.org");
+    try (PDDocument document = Loader.loadPDF(builder.create(input(longName, longest)))) {
       String first = page(document, 1);
       assertThat(first).contains("Ende").contains("Datum, Unterschrift (Versicherungsnehmer)");
+      // 023: the longest details of the trusted person complete and without cut (FR-003).
+      // The extraction mixes the columns line by line, so count the characters of name and e-mail.
+      assertThat(first.chars().filter(c -> c == 'Q').count()).isEqualTo(200);
+      assertThat(first.chars().filter(c -> c == 'q').count()).isEqualTo(242);
+      assertThat(first).contains("Mobil Vertrauensperson").contains("@example.org");
       assertThat(page(document, 2)).startsWith("Beispielverein").contains("Inhalt");
+    }
+  }
+
+  /**
+   * Mobile and e-mail of the trusted person stand in a row of their own below her phone, only the
+   * filled ones; without both there is no row (023 FR-003).
+   *
+   * @throws Exception if the PDF cannot be read
+   */
+  @Test
+  @DisplayName("Vertrauensperson: Zeile mit E-Mail und Mobil nur mit gefüllten Angaben")
+  void trustedPersonContactRow() throws Exception {
+    MandateContent content = content(positions(), "Bemerkung");
+
+    String both =
+        firstPage(
+            input(
+                content,
+                new TrustedPersonLine(
+                    "Erika Vertrauen", "09123 777", "0171 555", "erika@example.org")));
+    String onlyMobile =
+        firstPage(
+            input(
+                content, new TrustedPersonLine("Erika Vertrauen", "09123 777", "0171 555", null)));
+    String onlyEmail =
+        firstPage(
+            input(
+                content,
+                new TrustedPersonLine("Erika Vertrauen", "09123 777", null, "erika@example.org")));
+    String none = firstPage(input(content));
+
+    assertThat(both)
+        .containsSubsequence(
+            "Erika Vertrauen",
+            "09123 777",
+            "E-Mail Vertrauensperson",
+            "Mobil Vertrauensperson",
+            "erika@example.org",
+            "0171 555",
+            "Straße");
+    assertThat(onlyMobile)
+        .contains("Mobil Vertrauensperson")
+        .doesNotContain("E-Mail Vertrauensperson");
+    assertThat(onlyEmail)
+        .contains("E-Mail Vertrauensperson")
+        .doesNotContain("Mobil Vertrauensperson");
+    assertThat(none)
+        .doesNotContain("Mobil Vertrauensperson")
+        .doesNotContain("E-Mail Vertrauensperson");
+  }
+
+  /**
+   * Characters the font cannot show appear as „?“ (021 FR-008), also for the trusted person.
+   *
+   * @throws Exception if the PDF cannot be read
+   */
+  @Test
+  @DisplayName("Vertrauensperson: nicht darstellbare Zeichen als „?“")
+  void trustedPersonUnprintable() throws Exception {
+    String first =
+        firstPage(
+            input(
+                content(positions(), "Bemerkung"),
+                new TrustedPersonLine("Erika \u4e2d Vertrauen", "09123 777", null, null)));
+
+    assertThat(first).contains("Erika ? Vertrauen");
+  }
+
+  /**
+   * The text of page 1 of a created PDF.
+   *
+   * @param input the input
+   * @return the text
+   * @throws Exception if the PDF cannot be read
+   */
+  private String firstPage(DocumentInput input) throws Exception {
+    try (PDDocument document = Loader.loadPDF(builder.create(input))) {
+      return page(document, 1);
     }
   }
 
@@ -262,6 +350,17 @@ class InsuranceDocumentTest {
    * @return the input
    */
   private static DocumentInput input(MandateContent content) {
+    return input(content, new TrustedPersonLine("Erika Vertrauen", "09123 777", null, null));
+  }
+
+  /**
+   * The input with an invented letterhead, association and trusted person.
+   *
+   * @param content the content
+   * @param trustedPerson the trusted person (023 FR-003)
+   * @return the input
+   */
+  private static DocumentInput input(MandateContent content, TrustedPersonLine trustedPerson) {
     return new DocumentInput(
         "Beispielverein",
         new LetterheadValues(
@@ -286,7 +385,7 @@ class InsuranceDocumentTest {
         content,
         content.insuredSums().total(),
         ZERO,
-        "e2e.vertrauen",
+        trustedPerson,
         "Beispielbank",
         "COBADEFFXXX",
         new BigDecimal("50000"));

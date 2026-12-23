@@ -143,6 +143,23 @@ function roleSwitchable(account: ManagedAccount, role: Role, own: boolean): bool
   return rolesChangeable(account) && (!own || SELF_GRANTABLE.includes(role));
 }
 
+/** Shown for a trusted person without stored name or phone (023 FR-005). */
+const NOT_STORED = 'nicht gepflegt';
+
+/**
+ * Name or phone of a trusted person, read only (023 FR-005); empty for other roles.
+ *
+ * @param account the row
+ * @param value the stored value, or `null`
+ * @returns the text of the cell
+ */
+function contactText(account: ManagedAccount, value: string | null | undefined): string {
+  if (!account.roles.includes('TRUSTED_PERSON')) {
+    return '';
+  }
+  return value ?? NOT_STORED;
+}
+
 /**
  * The page of accounts and roles.
  *
@@ -390,6 +407,8 @@ export function AccountsPage(): React.JSX.Element {
           <thead>
             <tr>
               <th scope="col">Benutzerkennung</th>
+              <th scope="col">Name</th>
+              <th scope="col">Telefon</th>
               <th scope="col">Rollen</th>
               <th scope="col">Zustand</th>
               <th scope="col">Vermerk</th>
@@ -409,6 +428,8 @@ export function AccountsPage(): React.JSX.Element {
               return (
                 <tr key={account.id}>
                   <td>{account.username}</td>
+                  <td>{contactText(account, account.contactName)}</td>
+                  <td>{contactText(account, account.contactPhone)}</td>
                   <td>
                     {ROLES.map(([role, label]) => (
                       <label key={role}>

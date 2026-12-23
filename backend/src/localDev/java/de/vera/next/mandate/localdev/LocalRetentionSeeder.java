@@ -53,7 +53,7 @@ import org.springframework.stereotype.Component;
 class LocalRetentionSeeder implements ApplicationRunner {
 
   /** Runs after the account seeder, which creates the owner. */
-  static final int AFTER_ACCOUNTS = 2;
+  static final int AFTER_ACCOUNTS = 3;
 
   private static final Logger LOG = LoggerFactory.getLogger(LocalRetentionSeeder.class);
 

@@ -1,10 +1,12 @@
 /**
  * Frame of every page: title with the short name of the organisation (006 US2), navigation by roles, after login "Abmelden" and the one-time notice
- * after an unlock (contracts/ui.md: Routen; 002 contracts/ui.md: Routen; 003 FR-009).
+ * after an unlock (contracts/ui.md: Routen; 002 contracts/ui.md: Routen; 003 FR-009). For a trusted person without name or phone a notice with a link
+ * to her settings (023 FR-012).
  */
 import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import { acknowledgeNotice } from '../features/auth/accountApi';
+import { DETAILS_UNREADABLE, useTrustedPerson } from '../features/settings/TrustedPersonContext';
 import { formatDateTime } from '../shared/format/date';
 import { applicationTitle, programLogoUrl, useOrganisation } from './OrganisationContext';
 import { hasRole } from './Router';
@@ -21,6 +23,8 @@ export function Layout(): React.JSX.Element {
   const notice = state?.step === 'AUTHENTICATED' ? state.notice : undefined;
   const loggedIn = state !== undefined && state.step !== 'ANONYMOUS';
   const { organisation } = useOrganisation();
+  const { complete, unreadable } = useTrustedPerson();
+  const trustedPerson = state?.step === 'AUTHENTICATED' && hasRole(state, 'TRUSTED_PERSON');
   const title = applicationTitle(organisation);
   const logo = programLogoUrl(organisation);
 
@@ -59,6 +63,7 @@ export function Layout(): React.JSX.Element {
               {state.step === 'AUTHENTICATED' && hasRole(state, 'TRUSTED_PERSON') && (
                 <>
                   <Link to="/mandate">Meine Mandate</Link>{' '}
+                  <Link to="/einstellungen">Einstellungen</Link>{' '}
                 </>
               )}
               {state.step === 'AUTHENTICATED' && hasRole(state, 'ADMINISTRATOR') && (
@@ -86,6 +91,18 @@ export function Layout(): React.JSX.Element {
         )}
       </header>
       <main>
+        {trustedPerson && unreadable && (
+          <p role="status" className="notice">
+            {DETAILS_UNREADABLE}
+          </p>
+        )}
+        {trustedPerson && complete === false && !unreadable && (
+          <p role="status" className="notice">
+            Bitte tragen Sie Ihren Namen und Ihre Telefonnummer in den{' '}
+            <Link to="/einstellungen">Einstellungen</Link> ein. Bis dahin können Sie keine Mandate
+            anlegen und keine Versionen abschließen.
+          </p>
+        )}
         {notice !== undefined && notice !== null && (
           <section aria-label="Hinweis zu Ihrem Konto" className="notice">
             <p>

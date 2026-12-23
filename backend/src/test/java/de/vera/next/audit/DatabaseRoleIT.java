@@ -385,6 +385,24 @@ class DatabaseRoleIT {
   }
 
   /**
+   * 023: the details of a trusted person are created and changed, never removed by the application
+   * (research R2; data-model.md: trusted_person_details._id, .version).
+   */
+  @Test
+  @DisplayName("023: Angaben der Vertrauensperson anlegen und ändern ja, entfernen nein")
+  void applicationOnTrustedPersonDetails() {
+    MongoCollection<Document> details = database.getCollection("trusted_person_details");
+    details.insertOne(new Document("_id", "tp-1").append("version", 1L));
+    details.updateOne(
+        new Document("_id", "tp-1"), new Document("$inc", new Document("version", 1L)));
+    assertThat(details.find(new Document("_id", "tp-1")).first())
+        .extracting(found -> found.get("version"))
+        .isEqualTo(2L);
+    assertUnauthorized(() -> details.deleteOne(new Document("_id", "tp-1")));
+    assertUnauthorized(details::drop);
+  }
+
+  /**
    * Inserts a document with administrator rights, as test setup.
    *
    * @param collection the collection

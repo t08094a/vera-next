@@ -6,7 +6,15 @@
  */
 @ApplicationModule(
     displayName = "Mandate",
-    allowedDependencies = {"shared", "protection", "audit", "banking", "organisation", "identity"})
+    allowedDependencies = {
+      "shared",
+      "protection",
+      "audit",
+      "banking",
+      "organisation",
+      "identity",
+      "trustedperson"
+    })
 @NullMarked
 package de.vera.next.mandate;
 

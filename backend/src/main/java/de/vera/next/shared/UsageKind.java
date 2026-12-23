@@ -34,5 +34,8 @@ public enum UsageKind {
   PHOTO_UPLOAD,
 
   /** Check, sample with a selected file or storage of a logo, per hour (022 FR-012). */
-  LOGO_UPLOAD
+  LOGO_UPLOAD,
+
+  /** Storage of the own details of a trusted person, per hour (023 FR-010). */
+  TRUSTED_PERSON_DETAILS_SAVE
 }

@@ -24,6 +24,8 @@ const ACCOUNTS = [
     roles: ['TRUSTED_PERSON'],
     status: 'ACTIVE',
     locked: false,
+    contactName: 'Erika Mustermann',
+    contactPhone: '09123 4567',
   },
   {
     id: 'id-locked',
@@ -127,6 +129,21 @@ describe('AccountsPage', () => {
     expect(within(other).getByRole('checkbox', { name: 'Administrator' })).not.toBeChecked();
     expect(within(other).getByRole('checkbox', { name: 'Export' })).not.toBeChecked();
     expect(within(other).getByRole('checkbox', { name: 'Lastschrift' })).not.toBeChecked();
+  });
+
+  it('zeigt Name und Telefon der Vertrauenspersonen nur lesend (023 FR-005)', async () => {
+    stubServer(server('2099-01-01T09:05:00Z'));
+
+    await renderPage(<AccountsPage />, 'Konten und Rollen');
+
+    const person = (await screen.findByText('vp-abcdefgh')).closest('tr') as HTMLElement;
+    expect(within(person).getByText('Erika Mustermann')).toBeVisible();
+    expect(within(person).getByText('09123 4567')).toBeVisible();
+    expect(within(person).queryByRole('textbox')).toBeNull();
+    const without = screen.getByText('vp-gesperrt').closest('tr') as HTMLElement;
+    expect(within(without).getAllByText('nicht gepflegt')).toHaveLength(2);
+    const admin = screen.getByText('admin.a').closest('tr') as HTMLElement;
+    expect(within(admin).queryByText('nicht gepflegt')).toBeNull();
   });
 
   it('zeigt den Zustand je Konto, bei gesperrten Konten den Vermerk', async () => {

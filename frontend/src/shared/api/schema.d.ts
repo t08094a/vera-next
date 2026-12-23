@@ -568,6 +568,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trusted-person/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eigene Angaben der Vertrauensperson (023 FR-001); nie die eines anderen Kontos
+         * @description Ohne gespeicherte Angaben sind alle Felder null, complete ist false und version 0.
+         *     409 DETAILS_UNREADABLE, wenn sich die gespeicherten Angaben nicht entschlüsseln lassen
+         *     (023 FR-011; Sicherheitsereignis TRUSTED_PERSON_DETAILS_UNREADABLE, keine Inhalte).
+         */
+        get: operations["getTrustedPersonDetails"];
+        /**
+         * Eigene Angaben speichern (023 FR-001 bis FR-010)
+         * @description Feldfehler nach 023 data-model.md (REQUIRED, INVALID_CHARACTERS, LENGTH, FORMAT, INCOMPLETE und
+         *     die Codes der IBAN-Prüfung aus 007). Jede Änderung der Bankverbindung (hinzufügen, Kontoinhaber
+         *     oder IBAN ändern, entfernen) verlangt eine erneute Anmeldung ≤ 5 min und schreibt das
+         *     Sicherheitsereignis TRUSTED_PERSON_BANK_ACCOUNT_CHANGED ohne IBAN und Kontoinhaber (FR-006).
+         *     Eintrag im Änderungsprotokoll mit verschlüsselten Werten, IBAN gekürzt (FR-009). Höchstens 60
+         *     Speichervorgänge je Stunde und Konto (FR-010).
+         */
+        put: operations["changeTrustedPersonDetails"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trusted-person/details/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vollständiger Verlauf der eigenen Angaben, neueste zuerst, seitenweise (023 FR-009, FR-011) */
+        get: operations["getTrustedPersonDetailsHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/accounts": {
         parameters: {
             query?: never;
@@ -2556,6 +2604,78 @@ export interface components {
             lockNote?: string | null;
             /** Format: date-time */
             resetCodeExpiresAt?: string | null;
+            /** @description Name der Vertrauensperson, nur lesend; null, solange nicht gepflegt (023 FR-005) */
+            contactName?: string | null;
+            /** @description Telefon der Vertrauensperson, nur lesend; null, solange nicht gepflegt (023 FR-005) */
+            contactPhone?: string | null;
+        };
+        /** @description Anschrift der Vertrauensperson; ganz oder gar nicht (023 FR-004) */
+        TrustedPersonAddress: {
+            street: string;
+            houseNumber: string;
+            postalCode: string;
+            city: string;
+        };
+        /** @description Bankverbindung für die Einhebegebühr; Kontoinhaber und IBAN nur gemeinsam (023 FR-004) */
+        TrustedPersonBankAccount: {
+            accountHolder: string;
+            /** @description Eingabe mit Leerzeichen in Vierergruppen erlaubt; gespeichert und ausgegeben ohne Leerzeichen */
+            iban: string;
+        };
+        TrustedPersonDetails: {
+            name: string | null;
+            phone: string | null;
+            mobile: string | null;
+            email: string | null;
+            address: components["schemas"]["TrustedPersonAddress"] | null;
+            bankAccount: components["schemas"]["TrustedPersonBankAccount"] | null;
+            /** @description Name und Telefon gespeichert (023 FR-002 */
+            complete: boolean;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        TrustedPersonDetailsInput: {
+            name?: string | null;
+            phone?: string | null;
+            mobile?: string | null;
+            email?: string | null;
+            address?: components["schemas"]["TrustedPersonAddressInput"] | null;
+            bankAccount?: components["schemas"]["TrustedPersonBankAccountInput"] | null;
+            /**
+             * Format: int64
+             * @description Der gelesene Stand (023 FR-010)
+             */
+            version: number;
+        };
+        TrustedPersonAddressInput: {
+            street?: string | null;
+            houseNumber?: string | null;
+            postalCode?: string | null;
+            city?: string | null;
+        };
+        TrustedPersonBankAccountInput: {
+            accountHolder?: string | null;
+            iban?: string | null;
+        };
+        TrustedPersonDetailsHistory: {
+            entries: components["schemas"]["TrustedPersonDetailsChange"][];
+            /** @description Es gibt ältere Einträge */
+            more: boolean;
+        };
+        TrustedPersonDetailsChange: {
+            /** Format: date-time */
+            occurredAt: string;
+            /** @enum {string} */
+            action: "CREATED" | "UPDATED";
+            changes: {
+                /** @enum {string} */
+                field: "name" | "phone" | "mobile" | "email" | "address" | "bankAccount.accountHolder" | "bankAccount.iban";
+                /** @description IBAN gekürzt (Länderkennung, …, letzte vier Stellen) */
+                old: string | null;
+                new: string | null;
+            }[];
         };
         PendingAccount: {
             /** Format: uuid */
@@ -3368,7 +3488,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021) */
+        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021); seit 023 TRUSTED_PERSON_INCOMPLETE (Name oder Telefon der Vertrauensperson fehlen oder sind nicht lesbar: kein Mandat anlegen, keine Version abschließen; SETTINGS_INCOMPLETE hat Vorrang; 023 FR-007) */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -4333,6 +4453,118 @@ export interface operations {
             };
         };
     };
+    getTrustedPersonDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die eigenen Angaben */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustedPersonDetails"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description DETAILS_UNREADABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeTrustedPersonDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrustedPersonDetailsInput"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustedPersonDetails"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION oder DETAILS_UNREADABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    getTrustedPersonDetailsHistory: {
+        parameters: {
+            query?: {
+                /** @description Zeitpunkt des ältesten Eintrags der vorigen Seite; ohne ihn die neuesten Einträge */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Höchstens 100 Einträge; more zeigt ältere Einträge an */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustedPersonDetailsHistory"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description DETAILS_UNREADABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listAccounts: {
         parameters: {
             query?: never;
@@ -4903,7 +5135,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description Codes: ALREADY_CREATED (mit mandateId), MANDATE_NUMBERS_EXHAUSTED; seit 021 SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben, 021 FR-021) */
+            /** @description Codes: ALREADY_CREATED (mit mandateId), MANDATE_NUMBERS_EXHAUSTED; seit 021 SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben, 021 FR-021); seit 023 TRUSTED_PERSON_INCOMPLETE (Name oder Telefon der Vertrauensperson fehlen, 023 FR-007) */
             409: {
                 headers: {
                     [name: string]: unknown;

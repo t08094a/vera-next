@@ -7,6 +7,7 @@ import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.VersionKind;
 import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.LogoImage;
+import de.vera.next.trustedperson.TrustedPersonLine;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -92,7 +93,8 @@ final class SampleInput {
         content,
         AMOUNT,
         zero,
-        "beispiel.vertrauensperson",
+        new TrustedPersonLine(
+            "Max Beispiel (Probedokument)", "09123 4567", "0171 1234567", "max@example.org"),
         "Beispielbank",
         null,
         TRACTOR_LIMIT);
