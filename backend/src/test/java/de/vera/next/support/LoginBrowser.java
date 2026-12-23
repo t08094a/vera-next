@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -338,7 +339,7 @@ public final class LoginBrowser {
    * @return the result
    * @throws Exception if a request fails
    */
-  public MvcResult send(MockHttpServletRequestBuilder request) throws Exception {
+  public MvcResult send(AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
     if (csrf == null) {
       perform(get("/api/auth/session"));
     }
@@ -355,7 +356,7 @@ public final class LoginBrowser {
    * @return the result
    * @throws Exception if the request fails
    */
-  public MvcResult perform(MockHttpServletRequestBuilder request) throws Exception {
+  public MvcResult perform(AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
     if (session != null) {
       request.cookie(session);
     }

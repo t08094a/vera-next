@@ -194,7 +194,9 @@ final class ExportFormat {
           Map.entry("VERSION_OPENED", "VERSION_GEOEFFNET"),
           Map.entry("VERSION_CLOSED", "VERSION_ABGESCHLOSSEN"),
           Map.entry("VERSION_DISCARDED", "VERSION_VERWORFEN"),
-          Map.entry("VERSION_ITEM_RESET", "ZURUECKGESETZT"));
+          Map.entry("VERSION_ITEM_RESET", "ZURUECKGESETZT"),
+          // Feature 024: a mandate created from a file of the old system.
+          Map.entry("IMPORTED", "UEBERNOMMEN"));
 
   /** Kind of a version to the constant of the file (020 FR-009). */
   private static final Map<String, String> VERSION_KINDS =

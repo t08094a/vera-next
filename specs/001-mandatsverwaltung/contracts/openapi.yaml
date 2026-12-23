@@ -1,13 +1,15 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.26.0
+  version: 1.27.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
     __Host-XSRF-TOKEN, lokal XSRF-TOKEN). Unbekannte Felder, Typumwandlungen und doppelte JSON-Schlüssel werden mit 400
     abgewiesen. Anfragen über 64 KB werden mit 413 abgewiesen (Foto-Upload einer Position: 10 MB, 010; Logo prüfen
-    und speichern: 2.000.000 Byte, Probedokument: 3 MB, 022). Alle Antworten tragen
+    und speichern: 2.000.000 Byte, Probedokument: 3 MB, 022; Vorschau und Übernahme aus dem Altsystem:
+    25 MB als multipart/form-data, 024). Ein Mandat, dessen Inhalt größer als 7 MB würde, wird mit
+    422 und dem Feldfehler positions CONTENT_TOO_LARGE abgewiesen (024). Alle Antworten tragen
     "Cache-Control: no-store". Fehlerantworten enthalten nie Eingabewerte.
     Zugriff ist standardmäßig verweigert.
     Mit Abschluss einer vollständigen Anmeldung wird das Cookie __Host-VERA_DEVICE gesetzt
@@ -55,6 +57,11 @@ tags:
     description: Referenzerträge (Destatis) und Referenzpreise (LfL-Preistelegramm) als Orientierung (014)
   - name: trusted-person
     description: Eigene Angaben der Vertrauensperson (023), nur Rolle TRUSTED_PERSON und nur das angemeldete Konto
+  - name: legacy-import
+    description: |
+      Übernahme von Mandaten aus dem Altsystem VERA (024), nur Rolle TRUSTED_PERSON; nur verfügbar,
+      wenn ein Administrator den Import eingeschaltet hat und im Betrieb der Schlüssel des Altsystems
+      konfiguriert ist. Inhalte und Dateinamen erscheinen nie in Fehlern, Logs oder Ereignissen.
 
 paths:
   /api/auth/session:
@@ -705,6 +712,112 @@ paths:
           description: STALE_VERSION oder DETAILS_UNREADABLE
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/legacy-import/status:
+    get:
+      tags: [legacy-import]
+      operationId: getLegacyImportStatus
+      summary: Ob die Übernahme aus dem Altsystem verfügbar ist (024 FR-001)
+      responses:
+        "200":
+          description: Ohne Einstellung oder Schlüssel false
+          content: { application/json: { schema: { $ref: "#/components/schemas/LegacyImportStatus" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/legacy-import/preview:
+    post:
+      tags: [legacy-import]
+      operationId: previewLegacyImport
+      summary: Vorschau je Datei eines Pakets oder einer einzelnen *.vera; speichert nichts (024 FR-003)
+      description: |
+        Die Art der Datei wird am Inhalt erkannt (ZIP-Signatur, sonst einzelne Datei). Feste Grenzen
+        (FR-012): Anfrage 25 MB, je *.vera 2 MB entpackt, 500 Einträge, 200 MB entpackt, Verhältnis
+        100. Prüft Einstellung, Briefkopf (021) und Angaben der Vertrauensperson (023) wie beim
+        Anlegen. Höchstens 30 Vorschauen und Übernahmen je Stunde und Konto.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "*.zip oder *.vera" }
+                assignments:
+                  type: array
+                  maxItems: 500
+                  description: Eingegebene Mandatsnummern für Dateien ohne gültige Nummer (FR-003)
+                  items: { $ref: "#/components/schemas/LegacyAssignment" }
+            encoding:
+              assignments: { contentType: application/json }
+      responses:
+        "200":
+          description: Vorschau; nichts gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/LegacyPreview" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: IMPORT_DISABLED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: SETTINGS_INCOMPLETE oder TRUSTED_PERSON_INCOMPLETE
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "413": { description: Anfrage größer als 25 MB }
+        "422":
+          description: |
+            PACKAGE_REJECTED mit reason TOO_MANY_ENTRIES, TOO_LARGE_UNPACKED, SUSPICIOUS_RATIO,
+            NOT_A_ZIP oder NO_VERA_FILES; oder VALIDATION_FAILED für assignments
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/LegacyProblem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/legacy-import:
+    post:
+      tags: [legacy-import]
+      operationId: importLegacyFiles
+      summary: Übernimmt die gewählten Dateien, je Datei eine eigene Transaktion (024 FR-005, FR-007, FR-010)
+      description: |
+        Dieselbe Datei wie in der Vorschau und je Eintrag eine Entscheidung; Einträge ohne
+        Entscheidung werden übersprungen. Alle Prüfungen werden wiederholt. Übernommene Mandate
+        entstehen mit offener Version 1 und dem Protokolleintrag IMPORTED; Ersetzen nur bei eigenem
+        Mandat ohne abgeschlossene Version (Protokoll UPDATED). Sicherheitsereignis
+        LEGACY_IMPORT_PERFORMED nur mit Zahlen.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, decisions]
+              properties:
+                file: { type: string, format: binary }
+                decisions:
+                  type: array
+                  maxItems: 500
+                  items: { $ref: "#/components/schemas/LegacyDecision" }
+            encoding:
+              decisions: { contentType: application/json }
+      responses:
+        "200":
+          description: Ergebnis je Datei
+          content: { application/json: { schema: { $ref: "#/components/schemas/LegacyImportResults" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: IMPORT_DISABLED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: SETTINGS_INCOMPLETE oder TRUSTED_PERSON_INCOMPLETE
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "413": { description: Anfrage größer als 25 MB }
+        "422":
+          description: |
+            PACKAGE_REJECTED wie bei der Vorschau oder VALIDATION_FAILED: Entscheidung ohne passende
+            Datei (NOT_FOUND), REPLACE unzulässig (REPLACE_NOT_ALLOWED), validFrom fehlt oder ist
+            verboten (REQUIRED, NOT_ALLOWED), weder oder beide von mandateNumber und newNumber
+            (NUMBER_OR_NEW_NUMBER)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/LegacyProblem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/trusted-person/details/history:
@@ -2307,6 +2420,42 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
+  /api/admin/organisation/legacy-import:
+    get:
+      tags: [organisation]
+      operationId: getLegacyImportSetting
+      summary: Schalter der Übernahme aus dem Altsystem (024 FR-001)
+      description: Vom Schlüssel nur, ob er konfiguriert ist; nie der Schlüssel selbst.
+      responses:
+        "200":
+          description: Version 0 und aus, solange kein Administrator den Schalter geändert hat
+          content: { application/json: { schema: { $ref: "#/components/schemas/LegacyImportSetting" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeLegacyImportSetting
+      summary: Übernahme ein- oder ausschalten (erneute Anmeldung ≤ 5 min; 024 FR-001)
+      description: |
+        Verlaufseintrag LEGACY_IMPORT (an/aus) und Sicherheitsereignis ORGANISATION_CHANGED mit kind
+        LEGACY_IMPORT. Einschalten ohne konfigurierten Schlüssel: 409 KEY_MISSING.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LegacyImportSettingChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/LegacyImportSetting" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION oder KEY_MISSING
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
   /api/admin/organisation/single-item-rules:
     get:
       tags: [organisation]
@@ -2833,13 +2982,25 @@ components:
     SumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, tractorValueLimit]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, tractorValueLimit, maxPositions, firstMandateNumber]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
         harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
         harvestClearanceMaxPercent: { $ref: "#/components/schemas/HarvestPercent" }
         versionValidFromMonths: { $ref: "#/components/schemas/VersionValidFromMonths" }
         tractorValueLimit: { $ref: "#/components/schemas/TotalAmount" }
+        maxPositions: { $ref: "#/components/schemas/MaxPositions" }
+        firstMandateNumber: { $ref: "#/components/schemas/FirstMandateNumber" }
+    MaxPositions:
+      description: "Höchstzahl der Positionen je Mandat (024, Jochen 2026-12-23); 100 bis 10000, Voreinstellung 5000"
+      type: integer
+      minimum: 100
+      maximum: 10000
+    FirstMandateNumber:
+      description: "Erste Nummer neuer Mandate (024, Jochen 2026-12-23); 10000 bis 99999, Voreinstellung 30000. Aus dem Altsystem übernommene Mandate behalten ihre Nummer; der Zähler bleibt über jeder vergebenen oder übernommenen Nummer."
+      type: integer
+      minimum: 10000
+      maximum: 99999
     VersionValidFromMonths:
       description: "Höchstens so viele Monate darf „gültig ab“ einer Version ab Version 2 in der Zukunft liegen (020 FR-019); 1 bis 36, Voreinstellung 12"
       type: integer
@@ -2852,13 +3013,15 @@ components:
     AdminSumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, tractorValueLimit, version]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, tractorValueLimit, maxPositions, firstMandateNumber, version]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
         harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
         harvestClearanceMaxPercent: { $ref: "#/components/schemas/HarvestPercent" }
         versionValidFromMonths: { $ref: "#/components/schemas/VersionValidFromMonths" }
         tractorValueLimit: { $ref: "#/components/schemas/TotalAmount" }
+        maxPositions: { $ref: "#/components/schemas/MaxPositions" }
+        firstMandateNumber: { $ref: "#/components/schemas/FirstMandateNumber" }
         version: { type: integer, format: int64, minimum: 0 }
         lastChangedAt: { type: string, format: date-time }
         lastChangedBy: { type: string }
@@ -2872,6 +3035,8 @@ components:
         harvestClearanceMaxPercent: { type: string, maxLength: 10 }
         versionValidFromMonths: { type: integer, description: "1 bis 36 (020 FR-019); fehlt: gespeicherter Wert bleibt" }
         tractorValueLimit: { type: string, maxLength: 20, description: "Grenze „Schlepper über …“ (021 FR-017), 0.01 bis 10000000.00; fehlt: gespeicherter Wert bleibt" }
+        maxPositions: { type: integer, description: "100 bis 10000 (024); fehlt: gespeicherter Wert bleibt" }
+        firstMandateNumber: { type: integer, description: "10000 bis 99999 (024); fehlt: gespeicherter Wert bleibt" }
         version: { type: integer, format: int64, minimum: 0 }
     AdminLetterhead:
       description: "Briefkopf und feste Texte des Versicherungsscheins (021 FR-011, FR-018)"
@@ -2981,6 +3146,111 @@ components:
         width: { type: integer }
         height: { type: integer }
         bytes: { type: integer }
+    LegacyImportStatus:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+    LegacyImportSetting:
+      type: object
+      additionalProperties: false
+      required: [enabled, keyConfigured, version]
+      properties:
+        enabled: { type: boolean }
+        keyConfigured: { type: boolean, description: Ob im Betrieb ein Schlüssel konfiguriert ist }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    LegacyImportSettingChange:
+      type: object
+      additionalProperties: false
+      required: [enabled, version]
+      properties:
+        enabled: { type: boolean }
+        version: { type: integer, format: int64, minimum: 0 }
+    LegacyMessage:
+      description: Hinweis oder Fehler der Vorschau (024 data-model.md); detail nur für die Vertrauensperson
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: |
+            Hinweise: OPTIONAL_OMITTED, POSITION_DETAIL_OMITTED, GROUP_NAME_OMITTED, UNKNOWN_ARTICLE,
+            SINGLE_ITEM_REVIEW, HARVEST_NOT_CALCULATED, HARVEST_AMOUNT_DIFFERS, TOTAL_DIFFERS,
+            ROWS_WITHOUT_ARTICLE, ZERO_ROWS_IGNORED. Fehler: FILE_UNREADABLE, NOT_ONE_MANDATE,
+            INVALID_FIELDS, UNKNOWN_SUM, NOTES_TOO_LONG, TOO_LARGE, TOO_MANY_POSITIONS,
+            TOO_MANY_GROUPS, CONTENT_TOO_LARGE, NUMBER_TWICE_IN_PACKAGE, NUMBER_TAKEN, NOT_REPLACEABLE und die Status
+            DUPLICATE_OWN_OPEN, DUPLICATE_OWN_CLOSED bei IMPORT
+        detail: { type: string, description: "Feldname, Bezeichnung oder Beträge" }
+    LegacyPreviewEntry:
+      type: object
+      additionalProperties: false
+      required: [entryId, entryName, status, needsMandateNumber, needsValidFrom, positionCount, notes, errors]
+      properties:
+        entryId: { type: string, pattern: "^[0-9a-f]{64}$", description: SHA-256 der verschlüsselten Datei }
+        entryName: { type: string, maxLength: 255, description: Nur für die Anzeige }
+        status: { type: string, enum: [IMPORTABLE, DUPLICATE_OWN_OPEN, DUPLICATE_OWN_CLOSED, NUMBER_TAKEN, REJECTED] }
+        needsMandateNumber: { type: boolean }
+        needsValidFrom: { type: boolean }
+        mandateNumber: { type: [integer, "null"] }
+        policyholderName: { type: [string, "null"] }
+        totalSumNew: { oneOf: [{ $ref: "#/components/schemas/TotalAmount" }, { type: "null" }] }
+        lastPrintTotal: { oneOf: [{ $ref: "#/components/schemas/TotalAmount" }, { type: "null" }] }
+        validFrom: { type: [string, "null"], format: date }
+        positionCount: { type: integer }
+        notes: { type: array, items: { $ref: "#/components/schemas/LegacyMessage" } }
+        errors: { type: array, items: { $ref: "#/components/schemas/LegacyMessage" } }
+    LegacyPreview:
+      type: object
+      additionalProperties: false
+      required: [entries, skipped]
+      properties:
+        entries: { type: array, items: { $ref: "#/components/schemas/LegacyPreviewEntry" } }
+        skipped: { type: array, items: { type: string }, description: Übersprungene Einträge des Pakets }
+    LegacyAssignment:
+      type: object
+      additionalProperties: false
+      required: [entryId, mandateNumber]
+      properties:
+        entryId: { type: string, pattern: "^[0-9a-f]{64}$" }
+        mandateNumber: { type: integer, minimum: 10000, maximum: 99999 }
+    LegacyDecision:
+      type: object
+      additionalProperties: false
+      required: [entryId, action]
+      properties:
+        entryId: { type: string, pattern: "^[0-9a-f]{64}$" }
+        action: { type: string, enum: [IMPORT, SKIP, REPLACE] }
+        validFrom: { type: string, format: date, description: Pflicht bei needsValidFrom, sonst verboten }
+        mandateNumber: { type: integer, minimum: 10000, maximum: 99999, description: Nur bei needsMandateNumber }
+        newNumber: { type: boolean, description: Nur bei needsMandateNumber und ohne mandateNumber }
+    LegacyImportResult:
+      type: object
+      additionalProperties: false
+      required: [entryId, outcome, errors]
+      properties:
+        entryId: { type: string }
+        outcome: { type: string, enum: [IMPORTED, REPLACED, SKIPPED, REJECTED] }
+        mandateId: { $ref: "#/components/schemas/RandomId" }
+        errors: { type: array, items: { $ref: "#/components/schemas/LegacyMessage" } }
+    LegacyImportResults:
+      type: object
+      additionalProperties: false
+      required: [results]
+      properties:
+        results: { type: array, items: { $ref: "#/components/schemas/LegacyImportResult" } }
+    LegacyProblem:
+      description: Problem mit Grund der Ablehnung eines Pakets (024 FR-012)
+      type: object
+      required: [status, code]
+      properties:
+        status: { type: integer }
+        code: { type: string }
+        reason: { type: string, enum: [TOO_MANY_ENTRIES, TOO_LARGE_UNPACKED, SUSPICIOUS_RATIO, NOT_A_ZIP, NO_VERA_FILES] }
+        correlationId: { type: string }
     LogoSettingsChange:
       type: object
       additionalProperties: false
@@ -3443,7 +3713,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -4318,6 +4588,9 @@ components:
             - { $ref: "#/components/schemas/SingleItem" }
             - { type: "null" }
         groupId: { type: [string, "null"], description: "Gruppe der Position; unter householdContents immer gesetzt (016 FR-004)" }
+        importReview:
+          type: boolean
+          description: Aus dem Altsystem übernommen und seitdem nicht gespeichert (024 FR-008); hindert den Abschluss nicht
 
     Bank:
       type: object

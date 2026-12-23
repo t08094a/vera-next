@@ -37,5 +37,8 @@ public enum UsageKind {
   LOGO_UPLOAD,
 
   /** Storage of the own details of a trusted person, per hour (023 FR-010). */
-  TRUSTED_PERSON_DETAILS_SAVE
+  TRUSTED_PERSON_DETAILS_SAVE,
+
+  /** Preview or import of files of the old system, per hour, fixed (024 FR-012). */
+  LEGACY_IMPORT
 }

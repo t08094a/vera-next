@@ -95,6 +95,12 @@ class MandateModuleTest {
   // 023: name and phone of the trusted person, complete in these tests.
   @MockitoBean private de.vera.next.trustedperson.TrustedPersonContact trustedPersonContact;
 
+  // 024: the switch of the import from the old system.
+  @MockitoBean private de.vera.next.organisation.LegacyImportSetting legacyImportSetting;
+
+  // 024: most positions and first number of new mandates from the check limits.
+  @MockitoBean private de.vera.next.organisation.MandateLimits mandateLimits;
+
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();
 
@@ -114,6 +120,8 @@ class MandateModuleTest {
     MongoTestSupport.resetDatabase();
     logIn(Authorities.TRUSTED_PERSON_ROLE, Authorities.PASSWORD_FACTOR, Authorities.PASSKEY_FACTOR);
     when(clearanceLimit.clearanceMaxPercent()).thenReturn(new java.math.BigDecimal(15));
+    when(mandateLimits.maxPositions()).thenReturn(5000);
+    when(mandateLimits.firstMandateNumber()).thenReturn(30000);
     when(trustedPersonContact.complete(org.mockito.ArgumentMatchers.any())).thenReturn(true);
     when(trustedPersonContact.contact(org.mockito.ArgumentMatchers.any()))
         .thenReturn(

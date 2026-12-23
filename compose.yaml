@@ -72,6 +72,9 @@ services:
       VERA_EXPORT_FULL_ENABLED: ${VERA_EXPORT_FULL_ENABLED:-false}
       # Daily download of the bank sort code directory from www.bundesbank.de (007); false without network.
       VERA_BANK_DIRECTORY_DOWNLOAD: ${VERA_BANK_DIRECTORY_DOWNLOAD:-true}
+      # Key of the old system for the import (024); empty by default, never committed. For tests the
+      # key of the artificial files in backend/src/test/resources/legacy.
+      VERA_LEGACY_IMPORT_KEY: ${VERA_LEGACY_IMPORT_KEY:-}
     tmpfs:
       - /run/vera-exports:mode=1777,size=256m
     ports:

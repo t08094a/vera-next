@@ -81,6 +81,32 @@ class HttpSurfaceIT extends MandateIntegrationTest {
   }
 
   /**
+   * The page of the import from the old system (024) opens the application on a reload; the page
+   * contains no data. Multipart is parsed only on the two import paths; elsewhere it is an
+   * unsupported type (024 FR-012, 001 FR-044).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("024: /mandate/uebernahme öffnet die Anwendung; Multipart nur für den Import")
+  void servesLegacyImportPage() throws Exception {
+    MvcResult page = mvc.perform(MockMvcRequestBuilders.get("/mandate/uebernahme")).andReturn();
+    assertThat(page.getResponse().getStatus()).isEqualTo(200);
+    assertThat(page.getResponse().getForwardedUrl()).isEqualTo("/index.html");
+
+    TrustedPerson person = loggedIn();
+    MvcResult elsewhere =
+        person
+            .browser()
+            .send(
+                MockMvcRequestBuilders.multipart("/api/mandates")
+                    .file(
+                        new org.springframework.mock.web.MockMultipartFile(
+                            "file", "x.vera", null, new byte[] {1, 2, 3})));
+    assertThat(elsewhere.getResponse().getStatus()).isEqualTo(415);
+  }
+
+  /**
    * The routes of the retention administration (004), of the export (005) and of the organisation
    * (006), of the VAT rates (008) and of the contribution (009) open the application without login,
    * also on a reload; the page contains no data.

@@ -3,6 +3,7 @@ package de.vera.next.mandate.internal;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.validation.PositionValidator;
 import de.vera.next.mandate.internal.web.PositionInput;
+import de.vera.next.organisation.MandateLimits;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
@@ -31,6 +32,7 @@ public class MandatePositions {
   private final MandateService mandates;
   private final PositionValidator validator;
   private final MandatePhotoStore photos;
+  private final MandateLimits limits;
   private final SecureRandom random = new SecureRandom();
 
   /**
@@ -39,11 +41,17 @@ public class MandatePositions {
    * @param mandates the mandate service
    * @param validator check of inputs
    * @param photos removal of photos of removed positions
+   * @param limits the most positions of a mandate from the check limits (024)
    */
-  MandatePositions(MandateService mandates, PositionValidator validator, MandatePhotoStore photos) {
+  MandatePositions(
+      MandateService mandates,
+      PositionValidator validator,
+      MandatePhotoStore photos,
+      MandateLimits limits) {
     this.mandates = mandates;
     this.validator = validator;
     this.photos = photos;
+    this.limits = limits;
   }
 
   /**
@@ -62,7 +70,7 @@ public class MandatePositions {
         mandateId,
         version,
         (content, document, now) -> {
-          if (content.positions().size() >= MandateContent.MAX_POSITIONS) {
+          if (content.positions().size() >= limits.maxPositions()) {
             throw new ValidationFailedException(List.of(new FieldError("positions", "TOO_MANY")));
           }
           requireGroup(content, draft);

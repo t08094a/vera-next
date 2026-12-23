@@ -45,3 +45,13 @@ eigenen Angaben. Neue Ereignistypen `TRUSTED_PERSON_BANK_ACCOUNT_CHANGED` (Detai
 `TRUSTED_PERSON_DETAILS_UNREADABLE`, beide ohne Werte.
 
 **Tests zusätzlich**: `SecurityEventLogIT`, `TrustedPersonDetailsIT`.
+
+## Ergänzung Feature 024
+
+**Veröffentlicht zusätzlich**: `ChangeAction.IMPORTED` (Anlage aus dem Altsystem, alle Felder wie
+`CREATED`; im Export `UEBERNOMMEN`), Ereignistypen `LEGACY_IMPORT_PERFORMED` (Details `action`,
+`files`, `imported`, `replaced`, `skipped`, `rejected`, nur Zahlen) und `LEGACY_IMPORT_REJECTED`
+(Detail `reason`). Neue zulässige Detailschlüssel in `SecurityEvent`: `files`, `imported`,
+`replaced`, `skipped`, `rejected`.
+
+**Tests zusätzlich**: `SecurityEventLogIT`, `LegacyImportIT`.

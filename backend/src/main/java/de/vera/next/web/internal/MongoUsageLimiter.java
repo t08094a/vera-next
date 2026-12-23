@@ -96,6 +96,9 @@ class MongoUsageLimiter implements UsageLimiter {
    */
   private static final int DETAILS_SAVES_PER_HOUR = 60;
 
+  /** Previews and imports of files of the old system per hour and account (024 FR-012). */
+  private static final int LEGACY_IMPORTS_PER_HOUR = 30;
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -203,6 +206,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case PHOTO_UPLOAD -> PHOTO_UPLOADS_PER_DAY;
       case LOGO_UPLOAD -> LOGO_UPLOADS_PER_HOUR;
       case TRUSTED_PERSON_DETAILS_SAVE -> DETAILS_SAVES_PER_HOUR;
+      case LEGACY_IMPORT -> LEGACY_IMPORTS_PER_HOUR;
     };
   }
 
@@ -248,7 +252,9 @@ class MongoUsageLimiter implements UsageLimiter {
       long index = now.getEpochSecond() / READ_WINDOW.toSeconds();
       return new Window("T" + index, Instant.ofEpochSecond((index + 1) * READ_WINDOW.toSeconds()));
     }
-    if (kind == UsageKind.LOGO_UPLOAD || kind == UsageKind.TRUSTED_PERSON_DETAILS_SAVE) {
+    if (kind == UsageKind.LOGO_UPLOAD
+        || kind == UsageKind.TRUSTED_PERSON_DETAILS_SAVE
+        || kind == UsageKind.LEGACY_IMPORT) {
       long index = now.getEpochSecond() / LOGO_WINDOW.toSeconds();
       return new Window("H" + index, Instant.ofEpochSecond((index + 1) * LOGO_WINDOW.toSeconds()));
     }

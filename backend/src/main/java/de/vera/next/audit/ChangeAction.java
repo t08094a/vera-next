@@ -24,6 +24,12 @@ public enum ChangeAction {
   /** An objection deleted the mandate; field names and the two dates only. */
   OBJECTED,
 
+  /**
+   * A mandate was created from a file of the old system (024 FR-013), with all fields like {@link
+   * #CREATED}.
+   */
+  IMPORTED,
+
   /** A new version of the insurance certificate was opened (020 FR-013). */
   VERSION_OPENED,
 

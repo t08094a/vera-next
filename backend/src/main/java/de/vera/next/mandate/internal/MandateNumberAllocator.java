@@ -2,6 +2,7 @@ package de.vera.next.mandate.internal;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
+import de.vera.next.organisation.MandateLimits;
 import de.vera.next.shared.StateConflictException;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
@@ -30,21 +31,21 @@ class MandateNumberAllocator {
   /** ID of the counter document. */
   private static final String COUNTER = "mandateNumber";
 
-  /** First mandate number. */
-  static final int FIRST = 10000;
-
   /** Last mandate number. */
   static final int LAST = 99999;
 
   private final MongoTemplate mongo;
+  private final MandateLimits limits;
 
   /**
    * Creates the allocator.
    *
    * @param mongo the template
+   * @param limits the first number of new mandates from the check limits (024)
    */
-  MandateNumberAllocator(MongoTemplate mongo) {
+  MandateNumberAllocator(MongoTemplate mongo, MandateLimits limits) {
     this.mongo = mongo;
+    this.limits = limits;
   }
 
   /**
@@ -55,6 +56,8 @@ class MandateNumberAllocator {
    */
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public int next() {
+    // New numbers start at the number set by the administrators (024); a counter above stays.
+    reserveThrough(limits.firstMandateNumber() - 1);
     Integer number = take();
     if (number == null) {
       createCounter();
@@ -64,6 +67,18 @@ class MandateNumberAllocator {
       throw new StateConflictException("MANDATE_NUMBERS_EXHAUSTED");
     }
     return number;
+  }
+
+  /**
+   * Raises the counter so that no new number repeats a number taken over from the old system (024
+   * research R7); a counter above it stays.
+   *
+   * @param taken a number taken over
+   */
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  public void reserveThrough(int taken) {
+    mongo.upsert(
+        Query.query(where("_id").is(COUNTER)), new Update().max("next", taken + 1), COLLECTION);
   }
 
   /**
@@ -85,7 +100,8 @@ class MandateNumberAllocator {
   /** Creates the counter with the first number if it does not exist yet. */
   private void createCounter() {
     try {
-      mongo.insert(new Document("_id", COUNTER).append("next", FIRST), COLLECTION);
+      mongo.insert(
+          new Document("_id", COUNTER).append("next", limits.firstMandateNumber()), COLLECTION);
     } catch (DuplicateKeyException exists) {
       // Created concurrently or already exhausted; take() decides.
     }

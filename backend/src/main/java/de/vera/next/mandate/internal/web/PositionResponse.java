@@ -41,6 +41,8 @@ import org.jspecify.annotations.Nullable;
  * @param harvest the harvest value inputs (014)
  * @param groupId the ID of the group, if the position belongs to one (015)
  * @param singleItem the details of a single item above the value limit (019)
+ * @param importReview whether the position comes from the old system and has not been saved since
+ *     (024 FR-008)
  */
 public record PositionResponse(
     String id,
@@ -60,7 +62,8 @@ public record PositionResponse(
     @Nullable MeasureInput measure,
     @Nullable HarvestOutput harvest,
     @Nullable String groupId,
-    @Nullable SingleItemOutput singleItem) {
+    @Nullable SingleItemOutput singleItem,
+    boolean importReview) {
 
   /** Order of FR-006: with sort order first, ascending; then by title; then by creation. */
   private static final Comparator<Position> ORDER = DisplayOrder.POSITIONS;
@@ -121,7 +124,8 @@ public record PositionResponse(
         q == null ? null : new MeasureInput(q.value().toPlainString(), q.unit().name()),
         HarvestOutput.of(p.harvest(), vatDeductible),
         p.groupId(),
-        SingleItemOutput.of(p.singleItem()));
+        SingleItemOutput.of(p.singleItem()),
+        Boolean.TRUE.equals(p.importReview()));
   }
 
   /**

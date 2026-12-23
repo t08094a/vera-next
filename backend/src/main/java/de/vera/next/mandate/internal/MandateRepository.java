@@ -49,6 +49,19 @@ class MandateRepository {
   }
 
   /**
+   * Finds the mandate with a mandate number, whoever owns it and in any status (024 FR-010).
+   *
+   * @param mandateNumber the number
+   * @return the mandate, if the number is taken
+   */
+  Optional<MandateDocument> findByNumber(int mandateNumber) {
+    Document found =
+        mongo.findOne(
+            Query.query(where("mandateNumber").is(mandateNumber)), Document.class, COLLECTION);
+    return Optional.ofNullable(found).map(MandateDocument::fromBson);
+  }
+
+  /**
    * Finds the mandate created by a form of the trusted person, in any status.
    *
    * @param owner the trusted person

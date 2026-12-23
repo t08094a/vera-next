@@ -59,7 +59,7 @@ class ClearanceLimitValidationTest {
   @Test
   @DisplayName("fehlende Werte und negative Version abgewiesen")
   void refusesMissingValues() {
-    assertThat(codes(new SumLimitsInput(null, null, "7.5", "30", null, null)))
+    assertThat(codes(new SumLimitsInput(null, null, "7.5", "30", null, null, null, null)))
         .containsExactly(
             new FieldError("version", "REQUIRED"),
             new FieldError("clearanceMaxPercent", "REQUIRED"));
@@ -82,7 +82,8 @@ class ClearanceLimitValidationTest {
   @DisplayName("gültige Spannen der Aufräumarbeiten angenommen")
   void acceptsValidRanges(String low, String high, String storedLow, String storedHigh) {
     ClearanceLimitValidation.SumLimits limits =
-        ClearanceLimitValidation.forChange(new SumLimitsInput(0L, "15", low, high, null, null));
+        ClearanceLimitValidation.forChange(
+            new SumLimitsInput(0L, "15", low, high, null, null, null, null));
     assertThat(limits.harvestClearanceMinPercent()).isEqualTo(storedLow);
     assertThat(limits.harvestClearanceMaxPercent()).isEqualTo(storedHigh);
   }
@@ -91,17 +92,17 @@ class ClearanceLimitValidationTest {
   @Test
   @DisplayName("ungültige Spannen der Aufräumarbeiten abgewiesen")
   void refusesBadRanges() {
-    assertThat(codes(new SumLimitsInput(0L, "15", "30", "30", null, null)))
+    assertThat(codes(new SumLimitsInput(0L, "15", "30", "30", null, null, null, null)))
         .containsExactly(new FieldError("harvestClearanceMinPercent", "OUT_OF_RANGE"));
-    assertThat(codes(new SumLimitsInput(0L, "15", "31", "30", null, null)))
+    assertThat(codes(new SumLimitsInput(0L, "15", "31", "30", null, null, null, null)))
         .containsExactly(new FieldError("harvestClearanceMinPercent", "OUT_OF_RANGE"));
-    assertThat(codes(new SumLimitsInput(0L, "15", "7.5", "100.1", null, null)))
+    assertThat(codes(new SumLimitsInput(0L, "15", "7.5", "100.1", null, null, null, null)))
         .containsExactly(new FieldError("harvestClearanceMaxPercent", "OUT_OF_RANGE"));
-    assertThat(codes(new SumLimitsInput(0L, "15", "7,5", "1000", null, null)))
+    assertThat(codes(new SumLimitsInput(0L, "15", "7,5", "1000", null, null, null, null)))
         .containsExactly(
             new FieldError("harvestClearanceMinPercent", "INVALID_FORMAT"),
             new FieldError("harvestClearanceMaxPercent", "INVALID_FORMAT"));
-    assertThat(codes(new SumLimitsInput(0L, "15", null, "", null, null)))
+    assertThat(codes(new SumLimitsInput(0L, "15", null, "", null, null, null, null)))
         .containsExactly(
             new FieldError("harvestClearanceMinPercent", "REQUIRED"),
             new FieldError("harvestClearanceMaxPercent", "REQUIRED"));
@@ -115,7 +116,7 @@ class ClearanceLimitValidationTest {
    * @return the input
    */
   private static SumLimitsInput input(@Nullable Long version, @Nullable String percent) {
-    return new SumLimitsInput(version, percent, "7.5", "30", null, null);
+    return new SumLimitsInput(version, percent, "7.5", "30", null, null, null, null);
   }
 
   /**
@@ -131,5 +132,22 @@ class ClearanceLimitValidationTest {
     } catch (ValidationFailedException e) {
       return e.errors();
     }
+  }
+
+  /** Most positions and the first mandate number are checked against their ranges (024). */
+  @Test
+  @DisplayName("Höchstzahl Positionen 100 bis 10000, erste Mandatsnummer 10000 bis 99999")
+  void mandateLimits() {
+    SumLimitsInput valid = new SumLimitsInput(0L, "15", "7.5", "30", null, null, 5000, 30000);
+    assertThat(ClearanceLimitValidation.forChange(valid).maxPositions()).isEqualTo(5000);
+    assertThat(ClearanceLimitValidation.forChange(valid).firstMandateNumber()).isEqualTo(30000);
+    assertThat(codes(new SumLimitsInput(0L, "15", "7.5", "30", null, null, 99, 9999)))
+        .containsExactlyInAnyOrder(
+            new FieldError("maxPositions", "OUT_OF_RANGE"),
+            new FieldError("firstMandateNumber", "OUT_OF_RANGE"));
+    assertThat(codes(new SumLimitsInput(0L, "15", "7.5", "30", null, null, 10_001, 100_000)))
+        .containsExactlyInAnyOrder(
+            new FieldError("maxPositions", "OUT_OF_RANGE"),
+            new FieldError("firstMandateNumber", "OUT_OF_RANGE"));
   }
 }

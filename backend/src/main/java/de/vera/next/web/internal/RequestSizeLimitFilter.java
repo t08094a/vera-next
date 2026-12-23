@@ -17,13 +17,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * Limits request bodies to 64 KB (FR-044, research R10); only the upload of a photo of a position
  * may have 10 MB (spec 010 FR-022, research R5), the check and storage of a logo 2,000,000 bytes
- * and the sample certificate with a selected logo in Base64 3 MB (spec 022 FR-002, research R8).
+ * and the sample certificate with a selected logo in Base64 3 MB (spec 022 FR-002, research R8),
+ * the preview and the import of files of the old system 25 MB (spec 024 FR-012).
  *
  * <p>A declared length above the limit is rejected before anything is read. Without declared length
  * the body is counted while being read and reading stops with {@link RequestTooLargeException},
  * which {@link ProblemResponses} answers with 413. Form parameters are parsed by the container from
- * the original request; their size is limited by {@code server.tomcat.max-http-form-post-size} and
- * multipart is switched off (application.yaml).
+ * the original request; their size is limited by {@code server.tomcat.max-http-form-post-size}.
+ * Multipart is parsed only for the two import paths ({@link LegacyMultipartResolver}), limited by
+ * the declared length here and by {@code spring.servlet.multipart.max-request-size}.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -40,6 +42,9 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
 
   /** Largest sample request: letterhead and a logo of 2,000,000 bytes in Base64 (022 R8). */
   public static final int MAX_SAMPLE_BYTES = 3 * 1024 * 1024;
+
+  /** Largest preview or import of files of the old system (024 FR-012). */
+  public static final int MAX_LEGACY_IMPORT_BYTES = 25 * 1024 * 1024;
 
   /** Path of a logo check or storage; the usage is exactly program or certificate. */
   private static final java.util.regex.Pattern LOGO_PATH =
@@ -58,8 +63,8 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
    * The limit of a request.
    *
    * @param request the request
-   * @return 10 MB for a photo upload, 2,000,000 bytes for a logo, 3 MB for the sample, otherwise 64
-   *     KB
+   * @return 10 MB for a photo upload, 2,000,000 bytes for a logo, 3 MB for the sample, 25 MB for
+   *     the import of the old system, otherwise 64 KB
    */
   static long limitOf(HttpServletRequest request) {
     String method = request.getMethod();
@@ -76,6 +81,9 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
     }
     if ("POST".equals(method) && SAMPLE_PATH.equals(path)) {
       return MAX_SAMPLE_BYTES;
+    }
+    if (LegacyMultipartResolver.isImportRequest(request)) {
+      return MAX_LEGACY_IMPORT_BYTES;
     }
     return MAX_BYTES;
   }

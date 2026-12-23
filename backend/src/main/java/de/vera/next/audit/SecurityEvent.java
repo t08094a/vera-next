@@ -15,9 +15,11 @@ import org.jspecify.annotations.Nullable;
  * them, and {@link #details()} only takes the keys {@value #DETAIL_ACTOR}, {@value #DETAIL_ROLE},
  * {@value #DETAIL_KIND}, {@value #DETAIL_COUNT}, {@value #DETAIL_SCOPE}, {@value
  * #DETAIL_MANDATE_NUMBER}, {@value #DETAIL_ACTION}, {@value #DETAIL_REASON}, {@value
- * #DETAIL_HISTORY_COUNT}, {@value #DETAIL_FROM} and {@value #DETAIL_TO} with upper-case constants
- * or numbers, and {@value #DETAIL_CHECKSUM} with a SHA-256 value in hexadecimal (005). The note of
- * a deletion hold has no key and can never be stored (004 FR-011). The user is only set if known.
+ * #DETAIL_HISTORY_COUNT}, {@value #DETAIL_FROM}, {@value #DETAIL_TO} and the counts of an import of
+ * the old system ({@value #DETAIL_FILES}, {@value #DETAIL_IMPORTED}, {@value #DETAIL_REPLACED},
+ * {@value #DETAIL_SKIPPED}, {@value #DETAIL_REJECTED}) with upper-case constants or numbers, and
+ * {@value #DETAIL_CHECKSUM} with a SHA-256 value in hexadecimal (005). The note of a deletion hold
+ * has no key and can never be stored (004 FR-011). The user is only set if known.
  *
  * @param occurredAt time of the event, stored in UTC
  * @param type kind of event
@@ -80,6 +82,21 @@ public record SecurityEvent(
   /** Detail key: the variant of a SEPA message version, {@code 8} for pain.008.001.08 (009). */
   public static final String DETAIL_VERSION = "version";
 
+  /** Detail key: number of files of an import of the old system (024 FR-013). */
+  public static final String DETAIL_FILES = "files";
+
+  /** Detail key: number of imported files (024 FR-013). */
+  public static final String DETAIL_IMPORTED = "imported";
+
+  /** Detail key: number of replaced mandates (024 FR-013). */
+  public static final String DETAIL_REPLACED = "replaced";
+
+  /** Detail key: number of skipped files (024 FR-013). */
+  public static final String DETAIL_SKIPPED = "skipped";
+
+  /** Detail key: number of rejected files (024 FR-013). */
+  public static final String DETAIL_REJECTED = "rejected";
+
   private static final Set<String> DETAIL_KEYS =
       Set.of(
           DETAIL_ACTOR,
@@ -94,7 +111,12 @@ public record SecurityEvent(
           DETAIL_FROM,
           DETAIL_TO,
           DETAIL_CHECKSUM,
-          DETAIL_VERSION);
+          DETAIL_VERSION,
+          DETAIL_FILES,
+          DETAIL_IMPORTED,
+          DETAIL_REPLACED,
+          DETAIL_SKIPPED,
+          DETAIL_REJECTED);
 
   /** Plain values only: constants or numbers, never free text. */
   private static final Pattern DETAIL_VALUE = Pattern.compile("[A-Z][A-Z_]{0,39}|[0-9]{1,12}");

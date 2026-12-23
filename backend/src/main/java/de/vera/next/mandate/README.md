@@ -172,3 +172,27 @@ Dokumente erst mit vollständigen Angaben und erneut nach `TrustedPersonDetailsC
 **Tests zusätzlich**: `InsuranceDocumentTest` (Zeile der Vertrauensperson, längste Eingaben),
 `VersionDocumentIT.trustedPersonOnCertificate`, `.trustedPersonIncomplete`,
 `VersionBootstrapIT.waitsForTrustedPersonDetails`.
+
+## Ergänzung Feature 024
+
+**Übernahme aus dem Altsystem** im Paket `internal.legacy` (ADR 0024): `LegacyPackageReader`
+(ZIP oder einzelne Datei, Grenzen, nur im Speicher), `LegacyFileDecryptor` (Verfahren des
+Altsystems), `SqliteReader` (nur lesend, mit Grenzen gegen manipulierte Dateien),
+`LegacyArticleMapping` mit der Tabelle `resources/mandate/legacy-articles.csv`, `LegacyMandateMapper`
+(Stammdaten und Positionen durch die Validatoren des Anlegens) und `LegacyImportService` (Vorschau
+und Übernahme, je Datei eine Transaktion). `MandateImports` legt Mandate mit offener Version 1 und
+Protokoll `IMPORTED` an, ersetzt eigene Mandate ohne abgeschlossene Version (`UPDATED`) und hebt
+den Nummernzähler (`MandateNumberAllocator.reserveThrough`). Positionen tragen `importReview`, bis
+sie gespeichert werden. Endpunkte `GET /api/legacy-import/status`, `POST /api/legacy-import/preview`,
+`POST /api/legacy-import` (Multipart, `LegacyImportController`, `LegacyImportAdvice`).
+
+**Nutzt zusätzlich**: `organisation.LegacyImportSetting`, `organisation.MandateLimits` (Höchstzahl
+der Positionen statt der früheren Konstante 200, erste Nummer neuer Mandate im
+`MandateNumberAllocator`); Nutzungsgrenze `LEGACY_IMPORT`;
+Ereignisse `LEGACY_IMPORT_PERFORMED`, `LEGACY_IMPORT_REJECTED`; Konfiguration
+`vera.legacy-import.key`.
+
+**Tests zusätzlich**: `LegacyFileDecryptorTest`, `SqliteReaderTest`, `LegacyPackageReaderTest`,
+`LegacyArticleMappingTest`, `LegacyMandateMapperTest`, `LegacyImportIT`, `LegacyImportLoadIT`
+(künstliche Dateien aus `src/test/resources/legacy/generate.py`). Lokal:
+`LegacyBackupCheck` (Profil `localDev`, nur Zahlen).

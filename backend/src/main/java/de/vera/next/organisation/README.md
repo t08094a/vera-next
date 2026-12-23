@@ -107,3 +107,19 @@ Verwaltungs-Controller.
 `CertificateLayout.sample` mit Logo.
 
 **Tests**: `SvgLogoCheckTest`, `PngLogoCheckTest`, `LogoIT`; `AuthorizationMatrixIT`.
+
+## Ergänzung Feature 024
+
+**Veröffentlicht zusätzlich**: Port `LegacyImportSetting` (`enabled()`): wahr nur, wenn ein
+Administrator den Import aus dem Altsystem eingeschaltet hat und `vera.legacy-import.key` gesetzt
+ist. `LegacyImportSettingService` hält das Dokument `organisation/legacy_import` (Voreinstellung
+aus, Version, letzte Änderung), verlangt beim Ändern eine erneute Anmeldung, schreibt den Verlauf
+`LEGACY_IMPORT` (an/aus) und das Ereignis `ORGANISATION_CHANGED`; ohne Schlüssel lehnt das
+Einschalten mit `KEY_MISSING` ab. Vom Schlüssel liest das Modul nur, ob er gesetzt ist. Endpunkte
+`GET`/`PUT /api/admin/organisation/legacy-import` (`LegacyImportSettingController`).
+
+Die Prüfgrenzen (`sum_limits`) enthalten zusätzlich `maxPositions` (Voreinstellung 5000) und
+`firstMandateNumber` (Voreinstellung 30000) mit den Verlaufsfeldern `MAX_POSITIONS` und
+`FIRST_MANDATE_NUMBER`; `mandate` liest sie über den veröffentlichten Port `MandateLimits`.
+
+**Tests zusätzlich**: `LegacyImportSettingIT`, `AuthorizationMatrixIT`, `ClearanceLimitValidationTest`.

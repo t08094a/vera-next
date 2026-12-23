@@ -16,6 +16,10 @@ import org.jspecify.annotations.Nullable;
  *     future (020 FR-019); {@code null} keeps the stored value
  * @param tractorValueLimit the limit of the line „Schlepper über …“ on the insurance certificate
  *     (021 FR-017) as decimal text; {@code null} keeps the stored value
+ * @param maxPositions most positions of a mandate, 100 to 10000 (024); {@code null} keeps the
+ *     stored value
+ * @param firstMandateNumber first number of new mandates, 10000 to 99999 (024); {@code null} keeps
+ *     the stored value
  */
 public record SumLimitsInput(
     @Nullable Long version,
@@ -23,4 +27,6 @@ public record SumLimitsInput(
     @Nullable String harvestClearanceMinPercent,
     @Nullable String harvestClearanceMaxPercent,
     @Nullable Integer versionValidFromMonths,
-    @Nullable String tractorValueLimit) {}
+    @Nullable String tractorValueLimit,
+    @Nullable Integer maxPositions,
+    @Nullable Integer firstMandateNumber) {}

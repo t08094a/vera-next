@@ -77,7 +77,7 @@ class ErroneousDeletionIT extends MandateIntegrationTest {
     assertThat(mandate.getDate("deletedAt").toInstant()).isEqualTo(clock.instant());
     assertThat(mandate.containsKey("content")).isFalse();
     assertThat(mandate.containsKey("dataKey")).isFalse();
-    assertThat(mandate.getInteger("mandateNumber")).isEqualTo(10000);
+    assertThat(mandate.getInteger("mandateNumber")).isEqualTo(30000);
     assertThat(JsonPath.<List<Object>>read(body(get(a, "/api/mandates")), "$.items")).isEmpty();
     assertThat(
             JsonPath.<List<Object>>read(body(get(a, "/api/mandates?status=ARCHIVED")), "$.items"))
@@ -124,7 +124,7 @@ class ErroneousDeletionIT extends MandateIntegrationTest {
     assertThat(code(repeated)).isEqualTo("ALREADY_CREATED");
     assertThat(body(repeated)).doesNotContain("mandateId").doesNotContain(id);
     assertThat(JsonPath.<Integer>read(body(get(a, "/api/mandates/" + next)), "$.mandateNumber"))
-        .isEqualTo(10001);
+        .isEqualTo(30001);
     assertThat(count("mandates", new Document())).isEqualTo(2);
   }
 

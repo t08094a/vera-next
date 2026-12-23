@@ -53,9 +53,6 @@ public record MandateContent(
     @Nullable List<Building> buildings,
     @Nullable Boolean commercialOperation) {
 
-  /** Most positions of a mandate (010 FR-007). */
-  public static final int MAX_POSITIONS = 200;
-
   /**
    * Checks the bank account rule, keeps the lists unmodifiable and normalizes the household
    * structure (spec 016, {@link HouseholdStructure}): every content has at least one building,

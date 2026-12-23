@@ -144,7 +144,7 @@ ohne geltende Version; der Vollexport enthält sie mit `entwurf: true`.
 |------|-----|-----------|
 | `mandatsnummer` | Ganzzahl | |
 | `zeitpunkt` | Zeitpunkt | ISO 8601, UTC |
-| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, … wie im Änderungsprotokoll |
+| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, … wie im Änderungsprotokoll |
 | `feld` | Text | Feldname wie in `mandate` (Punktschreibweise) |
 | `alterWert`, `neuerWert` | Text? | Werte als Text; Beträge mit zwei Nachkommastellen |
 

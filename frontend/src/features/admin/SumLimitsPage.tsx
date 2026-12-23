@@ -30,7 +30,9 @@ type LimitField =
   | 'harvestClearanceMinPercent'
   | 'harvestClearanceMaxPercent'
   | 'versionValidFromMonths'
-  | 'tractorValueLimit';
+  | 'tractorValueLimit'
+  | 'maxPositions'
+  | 'firstMandateNumber';
 
 /** Values as typed, in German format. */
 type LimitValues = Readonly<Record<LimitField, string>>;
@@ -66,6 +68,16 @@ const FIELD_MESSAGES: Readonly<Record<LimitField, Readonly<Record<string, string
       'Bitte einen Betrag ohne Tausenderpunkt mit höchstens zwei Nachkommastellen eingeben, zum Beispiel 50000.',
     OUT_OF_RANGE: 'Der Betrag muss zwischen 0,01 € und 10.000.000 € liegen.',
   },
+  maxPositions: {
+    REQUIRED: 'Bitte eine Anzahl eingeben.',
+    INVALID_FORMAT: 'Bitte eine ganze Zahl eingeben, zum Beispiel 5000.',
+    OUT_OF_RANGE: 'Die Anzahl muss zwischen 100 und 10.000 liegen.',
+  },
+  firstMandateNumber: {
+    REQUIRED: 'Bitte eine Mandatsnummer eingeben.',
+    INVALID_FORMAT: 'Bitte eine fünfstellige Zahl eingeben, zum Beispiel 30000.',
+    OUT_OF_RANGE: 'Die Nummer muss zwischen 10000 und 99999 liegen.',
+  },
 };
 
 /** Labels and hints of the fields. */
@@ -99,6 +111,16 @@ const FIELDS: readonly {
     label: 'Schlepper über … € (Zeile auf dem Versicherungsschein)',
     hint: 'Betrag in Euro ohne Tausenderpunkt; Vorgabe 50000',
   },
+  {
+    field: 'maxPositions',
+    label: 'Höchstzahl der Positionen je Mandat',
+    hint: '100 bis 10000; Vorgabe 5000',
+  },
+  {
+    field: 'firstMandateNumber',
+    label: 'Erste Nummer neuer Mandate',
+    hint: '10000 bis 99999; Vorgabe 30000. Übernommene Mandate aus dem Altsystem behalten ihre Nummer, vergebene Nummern werden nie erneut vergeben.',
+  },
 ];
 
 /**
@@ -114,6 +136,8 @@ function typed(limits: AdminSumLimits): LimitValues {
     harvestClearanceMaxPercent: limits.harvestClearanceMaxPercent.replace('.', ','),
     versionValidFromMonths: String(limits.versionValidFromMonths),
     tractorValueLimit: limits.tractorValueLimit.replace('.', ','),
+    maxPositions: String(limits.maxPositions),
+    firstMandateNumber: String(limits.firstMandateNumber),
   };
 }
 
@@ -217,6 +241,25 @@ export function SumLimitsPage(): React.JSX.Element {
       });
       return;
     }
+    const positions = values.maxPositions.trim();
+    const first = values.firstMandateNumber.trim();
+    const wholeErrors: Partial<Record<LimitField, string>> = {};
+    if (!/^[0-9]{1,5}$/.test(positions)) {
+      wholeErrors.maxPositions =
+        positions === ''
+          ? 'Bitte eine Anzahl eingeben.'
+          : 'Bitte eine ganze Zahl eingeben, zum Beispiel 5000.';
+    }
+    if (!/^[0-9]{5}$/.test(first)) {
+      wholeErrors.firstMandateNumber =
+        first === ''
+          ? 'Bitte eine Mandatsnummer eingeben.'
+          : 'Bitte eine fünfstellige Zahl eingeben, zum Beispiel 30000.';
+    }
+    if (Object.keys(wholeErrors).length > 0) {
+      setFieldErrors(wholeErrors);
+      return;
+    }
     setSaving(true);
     try {
       const saved = await changeSumLimits({
@@ -226,6 +269,8 @@ export function SumLimitsPage(): React.JSX.Element {
         harvestClearanceMaxPercent: apiPercent(values.harvestClearanceMaxPercent),
         versionValidFromMonths: Number(months),
         tractorValueLimit: apiPercent(values.tractorValueLimit),
+        maxPositions: Number(positions),
+        firstMandateNumber: Number(first),
       });
       setLoaded(saved);
       setValues(typed(saved));

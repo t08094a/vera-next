@@ -52,6 +52,24 @@ public final class ClearanceLimitValidation {
   /** Largest tractor limit (021 FR-017). */
   private static final BigDecimal MAX_TRACTOR_LIMIT = new BigDecimal("10000000.00");
 
+  /** Most positions of a mandate until an administrator changes it (024, Jochen 2026-12-23). */
+  public static final int DEFAULT_MAX_POSITIONS = 5000;
+
+  /** Smallest settable number of positions of a mandate. */
+  static final int MIN_MAX_POSITIONS = 100;
+
+  /** Largest settable number of positions of a mandate. */
+  static final int MAX_MAX_POSITIONS = 10_000;
+
+  /** First new mandate number until an administrator changes it (024, Jochen 2026-12-23). */
+  public static final int DEFAULT_FIRST_MANDATE_NUMBER = 30_000;
+
+  /** Smallest mandate number (001 FR-020). */
+  static final int MIN_MANDATE_NUMBER = 10_000;
+
+  /** Largest mandate number (001 FR-020). */
+  static final int MAX_MANDATE_NUMBER = 99_999;
+
   /** Largest bound of the range. */
   private static final BigDecimal HUNDRED = new BigDecimal(100);
 
@@ -71,13 +89,18 @@ public final class ClearanceLimitValidation {
    *     {@code null} to keep the stored value
    * @param tractorValueLimit the tractor limit with two decimals (021 FR-017), or {@code null} to
    *     keep the stored value
+   * @param maxPositions most positions of a mandate (024), or {@code null} to keep the stored value
+   * @param firstMandateNumber first number of new mandates (024), or {@code null} to keep the
+   *     stored value
    */
   public record SumLimits(
       String clearanceMaxPercent,
       String harvestClearanceMinPercent,
       String harvestClearanceMaxPercent,
       @Nullable Integer versionValidFromMonths,
-      @Nullable String tractorValueLimit) {}
+      @Nullable String tractorValueLimit,
+      @Nullable Integer maxPositions,
+      @Nullable Integer firstMandateNumber) {}
 
   /**
    * Checks the input of a change.
@@ -121,10 +144,18 @@ public final class ClearanceLimitValidation {
       errors.add(new FieldError("versionValidFromMonths", "OUT_OF_RANGE"));
     }
     String tractor = tractorLimit(input.tractorValueLimit(), errors);
+    Integer positions = input.maxPositions();
+    if (positions != null && (positions < MIN_MAX_POSITIONS || positions > MAX_MAX_POSITIONS)) {
+      errors.add(new FieldError("maxPositions", "OUT_OF_RANGE"));
+    }
+    Integer first = input.firstMandateNumber();
+    if (first != null && (first < MIN_MANDATE_NUMBER || first > MAX_MANDATE_NUMBER)) {
+      errors.add(new FieldError("firstMandateNumber", "OUT_OF_RANGE"));
+    }
     if (!errors.isEmpty() || percent == null || low == null || high == null) {
       throw new ValidationFailedException(errors);
     }
-    return new SumLimits(percent, low, high, months, tractor);
+    return new SumLimits(percent, low, high, months, tractor, positions, first);
   }
 
   /**
