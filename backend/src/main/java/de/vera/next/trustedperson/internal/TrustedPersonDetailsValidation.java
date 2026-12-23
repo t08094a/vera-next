@@ -47,9 +47,6 @@ final class TrustedPersonDetailsValidation {
    */
   private static final Pattern EMAIL_FORMAT = Pattern.compile("[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)++");
 
-  /** An IBAN in groups separated by single spaces. */
-  private static final Pattern GROUPED = Pattern.compile("[^ ]+( [^ ]+)*");
-
   /** Not instantiable. */
   private TrustedPersonDetailsValidation() {}
 
@@ -172,7 +169,9 @@ final class TrustedPersonDetailsValidation {
       errors.add(new FieldError("bankAccount.iban", "REQUIRED"));
       return null;
     }
-    if (!GROUPED.matcher(entered).matches()) {
+    // Groups are separated by single spaces; the ends are already trimmed. No regular expression,
+    // so long input cannot overflow the stack (Sonar java:S5998).
+    if (entered.contains("  ")) {
       errors.add(new FieldError("bankAccount.iban", IbanViolation.INVALID_CHARACTERS.name()));
       return null;
     }

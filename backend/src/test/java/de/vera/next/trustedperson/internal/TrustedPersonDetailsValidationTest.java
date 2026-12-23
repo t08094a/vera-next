@@ -199,7 +199,8 @@ class TrustedPersonDetailsValidationTest {
         "de02120300000000202051",
         "DE02-1203-0000-0000-2020-51",
         "XX02120300000000202051",
-        "DE0212030000000020205"
+        "DE0212030000000020205",
+        "DE02  1203 0000 0000 2020 51"
       })
   @DisplayName("ungültige IBAN wird abgelehnt, auch in Kleinbuchstaben")
   void refusesInvalidIban(String iban) {
