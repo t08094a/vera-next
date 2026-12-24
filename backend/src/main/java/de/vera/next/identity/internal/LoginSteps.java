@@ -154,7 +154,7 @@ public class LoginSteps {
    * Returns the authorities of a session that are not roles: the login factors with their time.
    *
    * @param authentication the authentication, possibly absent
-   * @return the authorities without role authorities
+   * @return the authorities without role authorities, unmodifiable
    */
   static List<GrantedAuthority> factorAuthorities(@Nullable Authentication authentication) {
     if (authentication == null) {
@@ -167,7 +167,7 @@ public class LoginSteps {
         factors.add(authority);
       }
     }
-    return factors;
+    return List.copyOf(factors);
   }
 
   /**
