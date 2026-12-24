@@ -194,7 +194,13 @@ public class LoginService {
         startedAt == null ? now : startedAt,
         key == null ? accountKey(account.username()) : key,
         path);
-    LoginSession.previousLogin(session, account.lastLoginAt(), account.failedSinceLastLogin());
+    Instant previousAt = account.lastLoginAt();
+    Instant lastLogout = accounts.lastLogoutAt(account.id());
+    LoginSession.previousLogin(
+        session,
+        previousAt,
+        account.failedSinceLastLogin(),
+        previousAt != null && (lastLogout == null || lastLogout.isBefore(previousAt)));
     save(
         UsernamePasswordAuthenticationToken.authenticated(
             AccountPrincipal.of(account), null, authorities),

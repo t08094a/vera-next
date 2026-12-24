@@ -25,9 +25,39 @@ export interface StubRequest {
 }
 
 /**
+ * Tells whether a request concerns the drafts (025) and is not stubbed: then the stub answers
+ * like a server without drafts and does not record it, so tests of other features keep their
+ * exact request lists. Tests of drafts stub these requests and see them.
+ *
+ * @param call method and path
+ * @param answers the stubbed answers
+ * @returns the silent answer, or undefined
+ */
+function silentDraftAnswer(
+  call: string,
+  answers: Readonly<Record<string, StubAnswer>>,
+): StubAnswer | undefined {
+  const path = call.slice(call.indexOf(' ') + 1);
+  if (!path.startsWith('/api/drafts') || call in answers) {
+    return undefined;
+  }
+  if (call === 'GET /api/drafts') {
+    return { status: 200, body: { drafts: [] } };
+  }
+  if (call === 'GET /api/drafts/count') {
+    return { status: 200, body: { count: 0, newMandates: 0, open: 0 } };
+  }
+  if (call === 'PUT /api/drafts') {
+    return { status: 200, body: { id: 'TESTDRAFTTESTDRAFTTEST', savedAt: '2026-12-23T10:00:00Z' } };
+  }
+  return { status: 204 };
+}
+
+/**
  * Replaces fetch with a server that answers per `METHOD path`.
  *
- * @param answers answers per `METHOD path`; unknown requests get 404
+ * @param answers answers per `METHOD path`; unknown requests get 404, unstubbed requests of the
+ *     drafts are answered silently like a server without drafts
  * @returns the recorded requests
  */
 export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubRequest[] {
@@ -36,6 +66,17 @@ export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubR
     'fetch',
     vi.fn((url: string, init: RequestInit) => {
       const call = `${init.method ?? 'GET'} ${url}`;
+      const silent = silentDraftAnswer(call, answers);
+      if (silent !== undefined) {
+        return Promise.resolve(
+          silent.status === 204
+            ? new Response(null, { status: 204 })
+            : new Response(JSON.stringify(silent.body), {
+                status: silent.status,
+                headers: { 'Content-Type': 'application/json' },
+              }),
+        );
+      }
       const body =
         typeof init.body === 'string'
           ? (JSON.parse(init.body) as unknown)

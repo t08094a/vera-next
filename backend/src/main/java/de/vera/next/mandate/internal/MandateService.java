@@ -8,6 +8,7 @@ import de.vera.next.audit.FieldChange;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.mandate.internal.draft.DraftStore;
 import de.vera.next.mandate.internal.validation.MandateInputValidator;
 import de.vera.next.mandate.internal.validation.ValidatedMandate;
 import de.vera.next.mandate.internal.web.MandateInput;
@@ -99,6 +100,7 @@ public class MandateService {
   private final MandatePhotoStore photos;
   private final MandateVersionStore versions;
   private final MandateVersionDocumentStore versionDocuments;
+  private final DraftStore drafts;
   private final TodayVatRates vatRates;
   private final ClearanceCostLimit clearanceLimit;
   private final Letterhead letterhead;
@@ -121,6 +123,7 @@ public class MandateService {
    * @param photos the photos of the positions, removed with the mandate (spec 010 FR-031)
    * @param versions the closed versions, removed with the mandate (spec 020 FR-014)
    * @param versionDocuments the PDFs of the versions, removed with the mandate (spec 021 FR-015)
+   * @param drafts the drafts of the mandate forms, removed with the mandate (spec 025 FR-011)
    * @param vatRates the VAT rates of today, for converting positions (spec 010 FR-030)
    * @param clearanceLimit the highest share of the clearance costs (spec 013 FR-012)
    * @param letterhead the letterhead; without it no mandate is created (spec 021 FR-021)
@@ -142,6 +145,7 @@ public class MandateService {
       MandatePhotoStore photos,
       MandateVersionStore versions,
       MandateVersionDocumentStore versionDocuments,
+      DraftStore drafts,
       TodayVatRates vatRates,
       ClearanceCostLimit clearanceLimit,
       Letterhead letterhead,
@@ -159,6 +163,7 @@ public class MandateService {
     this.photos = photos;
     this.versions = versions;
     this.versionDocuments = versionDocuments;
+    this.drafts = drafts;
     this.vatRates = vatRates;
     this.clearanceLimit = clearanceLimit;
     this.letterhead = letterhead;
@@ -1020,6 +1025,8 @@ public class MandateService {
           photos.removeAllOf(current.id());
           versions.removeAllOf(current.id());
           versionDocuments.removeAllOf(current.id());
+          // 025 FR-011: drafts go with an erroneously created or objected mandate.
+          drafts.removeAllOf(current.id());
           changeLog.record(
               new ChangeRecord(
                   ChangeActor.user(owner),

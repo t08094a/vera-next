@@ -7,7 +7,9 @@
  * their group with its subtotal, followed by the positions without group.
  * Archived mandates show the positions without any change actions (FR-028 of 001).
  */
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { getDraft } from '../drafts/draftsApi';
+import type { RequestedDraft } from '../drafts/useFormDraft';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -81,6 +83,8 @@ export interface PositionsSectionProps {
    * @param mandate the changed mandate
    */
   readonly onChanged: (mandate: Mandate) => void;
+  /** A draft named in the address of the page; its dialog opens (025 research R8). */
+  readonly requestedDraft?: RequestedDraft | undefined;
 }
 
 /** Open dialog of the section. */
@@ -123,6 +127,37 @@ function vehicleTypeLabel(value: string | null | undefined): string | undefined 
 export function PositionsSection(props: PositionsSectionProps): React.JSX.Element {
   const { mandate, editable, reduced, onChanged, singleItemRules } = props;
   const [dialog, setDialog] = useState<Dialog>(undefined);
+  const [draftRequest, setDraftRequest] = useState<RequestedDraft | undefined>(undefined);
+  const requested = props.requestedDraft;
+
+  useEffect(() => {
+    if (requested === undefined || !editable) {
+      return undefined;
+    }
+    let active = true;
+    getDraft(requested.id).then(
+      (draft) => {
+        if (!active) {
+          return;
+        }
+        const opened = draft.mandateId === mandate.id ? dialogOf(draft, mandate) : undefined;
+        if (opened === undefined) {
+          requested.handled();
+          return;
+        }
+        setDraftRequest(requested);
+        setDialog(opened);
+      },
+      () => {
+        requested.handled();
+      },
+    );
+    return () => {
+      active = false;
+    };
+    // Opens once per named draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requested?.id, editable]);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const positions = mandate.positions ?? [];
@@ -212,6 +247,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
    */
   function done(changed: Mandate): void {
     setDialog(undefined);
+    setDraftRequest(undefined);
     setProblem(undefined);
     onChanged(changed);
   }
@@ -615,9 +651,11 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           mandate={mandate}
           position={dialog.position}
           singleItemRules={singleItemRules}
+          requestedDraft={draftRequest}
           onDone={done}
           onCancel={() => {
             setDialog(undefined);
+            setDraftRequest(undefined);
           }}
         />
       )}
@@ -637,6 +675,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           }
           onCancel={() => {
             setDialog(undefined);
+            setDraftRequest(undefined);
           }}
         />
       )}
@@ -644,9 +683,11 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         <PositionGroupForm
           mandate={mandate}
           group={dialog.group}
+          requestedDraft={draftRequest}
           onDone={done}
           onCancel={() => {
             setDialog(undefined);
+            setDraftRequest(undefined);
           }}
         />
       )}
@@ -654,9 +695,11 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         <BuildingForm
           mandate={mandate}
           building={dialog.building}
+          requestedDraft={draftRequest}
           onDone={done}
           onCancel={() => {
             setDialog(undefined);
+            setDraftRequest(undefined);
           }}
         />
       )}
@@ -674,6 +717,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           }
           onCancel={() => {
             setDialog(undefined);
+            setDraftRequest(undefined);
           }}
         />
       )}
@@ -690,6 +734,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           }
           onCancel={() => {
             setDialog(undefined);
+            setDraftRequest(undefined);
           }}
         />
       )}
@@ -903,4 +948,52 @@ function toCents(value: string): bigint {
  */
 function fromCents(cents: bigint): string {
   return `${(cents / 100n).toString()}.${(cents % 100n).toString().padStart(2, '0')}`;
+}
+
+/**
+ * The dialog of a named draft: the form of its position, group or building, or of a new one; none
+ * if its object no longer exists.
+ *
+ * @param draft the draft
+ * @param draft.form its form
+ * @param draft.objectId its object, if any
+ * @param mandate the mandate
+ * @returns the dialog, or undefined
+ */
+function dialogOf(
+  draft: { readonly form: string; readonly objectId?: string | null },
+  mandate: Mandate,
+): Dialog {
+  const objectId = draft.objectId ?? undefined;
+  /**
+   * Finds the object of the draft.
+   *
+   * @param items the objects of its kind
+   * @returns the object, null if it no longer exists, undefined for a new one
+   */
+  function find<T extends { readonly id: string }>(
+    items: readonly T[] | undefined,
+  ): T | null | undefined {
+    return objectId === undefined
+      ? undefined
+      : ((items ?? []).find((i) => i.id === objectId) ?? null);
+  }
+  switch (draft.form) {
+    case 'POSITION': {
+      const position = find(mandate.positions);
+      return position === null ? undefined : { kind: 'form', ...(position ? { position } : {}) };
+    }
+    case 'POSITION_GROUP': {
+      const group = find(mandate.positionGroups);
+      return group === null ? undefined : { kind: 'group', ...(group ? { group } : {}) };
+    }
+    case 'BUILDING': {
+      const building = find(mandate.buildings);
+      return building === null
+        ? undefined
+        : { kind: 'building', ...(building ? { building } : {}) };
+    }
+    default:
+      return undefined;
+  }
 }

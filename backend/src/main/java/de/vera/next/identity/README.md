@@ -131,3 +131,13 @@ von `trustedperson`. `AccountOverviewService` ergänzt jede Zeile der Kontenübe
 kennt `identity` nicht. Ohne Umsetzung (nur Modultests) bleiben beide leer.
 
 **Tests zusätzlich**: `AccountOverviewIT.showsNameAndPhoneOnly`.
+
+## Ergänzung Feature 025
+
+Beim Abmelden speichert `AuthFlow` den Zeitpunkt am Konto (`accounts.lastLogoutAt`). Bei der
+Anmeldung hält `LoginService` in der Sitzung fest, ob die vorige Anmeldung ohne Abmelden endete
+(`vera.login.previousExpired`). `AuthState` liefert in `AUTHENTICATED` zusätzlich
+`sessionEndsAt` (Anmeldung plus 8 Stunden) und `previousSessionExpired`; das Frontend warnt damit
+vor dem Ende der Sitzung und führt nach einem Ablauf ins zuletzt bearbeitete Mandatsformular
+(025 FR-005, FR-013). Test: `SessionLifetimeIT`.
+

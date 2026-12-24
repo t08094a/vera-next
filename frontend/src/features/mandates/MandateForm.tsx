@@ -40,6 +40,7 @@ import {
 } from './sumLimits';
 import { VatConversionPreview } from './VatConversionPreview';
 import { VatExplanation } from './VatExplanation';
+import { DraftDifference } from '../drafts/DraftDifference';
 import {
   DEAD_STOCK_FIELDS,
   DEAD_STOCK_GROUP,
@@ -87,6 +88,14 @@ export interface MandateFormProps {
    * only; the valid-from date only while version 1 is open. Missing on creation.
    */
   readonly locked?: { readonly certificate: boolean; readonly validFrom: boolean };
+  /**
+   * Reports the values after every change, for the draft (025 FR-002).
+   *
+   * @param values the raw values of the form
+   */
+  readonly onValuesChange?: (values: MandateFormValues) => void;
+  /** Saved value per draft field that differs from a continued draft (025 FR-008). */
+  readonly savedHints?: Readonly<Record<string, string>>;
 }
 
 /** Fields of the insurance certificate besides positions, groups and buildings (020 FR-003). */
@@ -112,6 +121,9 @@ export interface StoredMandate {
 
 /** No positions. */
 const NO_POSITIONS: readonly PositionAmount[] = [];
+
+/** No differences to a continued draft. */
+const NO_HINTS: Readonly<Record<string, string>> = {};
 
 /** Text fields of the form with label, API path and limits. */
 interface TextField {
@@ -205,6 +217,11 @@ const HANDOVER: TextField = {
  */
 export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const [values, setValues] = useState<MandateFormValues>(props.initial ?? EMPTY_VALUES);
+  const { onValuesChange } = props;
+  useEffect(() => {
+    onValuesChange?.(values);
+  }, [values, onValuesChange]);
+  const hints = props.savedHints ?? NO_HINTS;
   const lockedPaths = new Set<string>([
     ...(props.locked?.certificate === true ? CERTIFICATE_PATHS : []),
     ...(props.locked?.validFrom === true ? ['validFrom'] : []),
@@ -466,6 +483,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         required={field.required}
         hint={valid ? 'IBAN gültig' : undefined}
         error={ibanError ?? errorOf(errors, field.path)}
+        saved={hints[field.key]}
         after={<div aria-live="polite">{bank !== undefined && <BankInfo lookup={bank} />}</div>}
       >
         {(id, describedBy) => (
@@ -517,6 +535,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         required={field.required}
         hint={field.hint}
         error={errorOf(errors, field.path)}
+        saved={hints[field.key]}
       >
         {(id, describedBy) => (
           <input
@@ -637,6 +656,9 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           />
           Nein
         </label>
+        {hints.directDebit !== undefined && (
+          <DraftDifference id="directDebit-saved" saved={hints.directDebit} />
+        )}
         {errorOf(errors, 'bankAccount') !== undefined && (
           <p id="bankAccount-error" className="field-error">
             {errorOf(errors, 'bankAccount')}
@@ -657,7 +679,11 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       </fieldset>
       <fieldset>
         <legend>Bemerkungen und Steuer</legend>
-        <Field label="Bemerkung (öffentlich)" error={errorOf(errors, 'publicNote')}>
+        <Field
+          label="Bemerkung (öffentlich)"
+          error={errorOf(errors, 'publicNote')}
+          saved={hints.publicNote}
+        >
           {(id, describedBy) => (
             <textarea
               id={id}
@@ -673,7 +699,11 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
             />
           )}
         </Field>
-        <Field label="Bemerkung (intern)" error={errorOf(errors, 'internalNote')}>
+        <Field
+          label="Bemerkung (intern)"
+          error={errorOf(errors, 'internalNote')}
+          saved={hints.internalNote}
+        >
           {(id, describedBy) => (
             <textarea
               id={id}
@@ -691,6 +721,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         <Field
           label="Optierend"
           hint="Ja: Die Umsatzsteuer ist im Schadenfall als Vorsteuer abziehbar."
+          saved={vatHint(hints.vatDeductible)}
           after={
             <>
               <VatExplanation />
@@ -727,6 +758,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
         <Field
           label="Versicherungsbetrieb ist gewerblich"
           hint="Ja: Einzelstücke über der Wertgrenze in 2c werden jährlich abgeschrieben."
+          saved={hints.commercialOperation}
         >
           {(id, describedBy) => (
             <select
@@ -820,6 +852,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
                 label={sumLabel(field)}
                 hint="aus Positionen berechnet"
                 error={errorOf(errors, `insuredSums.${field}`)}
+                saved={hints[`sums.${field}`]}
               >
                 {(id, describedBy) => (
                   // Shown, never typed: the sums 1 to 4 follow the positions (017 FR-005).
@@ -834,6 +867,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
                 required
                 hint={isSingleValue(field) ? 'nur ein Betrag, keine Positionen' : undefined}
                 error={errorOf(errors, `insuredSums.${field}`)}
+                saved={hints[`sums.${field}`]}
                 after={limitNote(field)}
               >
                 {(id, describedBy) => (
@@ -885,6 +919,19 @@ function errorOf(errors: readonly FieldError[], path: string): string | undefine
   return error === undefined ? undefined : fieldMessage(error.field, error.code);
 }
 
+/**
+ * The saved choice of „Optierend“ as shown in the form.
+ *
+ * @param saved the raw saved value, if it differs
+ * @returns the text, or undefined
+ */
+function vatHint(saved: string | undefined): string | undefined {
+  if (saved === undefined) {
+    return undefined;
+  }
+  return saved === 'true' ? 'Ja' : saved === 'false' ? 'Nein' : 'keine Angabe';
+}
+
 /** Properties of {@link Field}. */
 export interface FieldProps {
   readonly label: string;
@@ -893,6 +940,8 @@ export interface FieldProps {
   readonly error?: string | undefined;
   /** Shown below hint and error, for example the bank of an IBAN. */
   readonly after?: ReactNode;
+  /** Value saved meanwhile, if it differs from a continued draft (025 FR-008). */
+  readonly saved?: string | undefined;
   readonly children: (id: string, describedBy: string) => ReactNode;
 }
 
@@ -907,6 +956,7 @@ export function Field(props: FieldProps): React.JSX.Element {
   const described = [
     props.hint === undefined ? undefined : `${id}-hint`,
     props.error === undefined ? undefined : `${id}-error`,
+    props.saved === undefined ? undefined : `${id}-saved`,
   ]
     .filter((part) => part !== undefined)
     .join(' ');
@@ -927,6 +977,7 @@ export function Field(props: FieldProps): React.JSX.Element {
           {props.error}
         </p>
       )}
+      {props.saved !== undefined && <DraftDifference id={`${id}-saved`} saved={props.saved} />}
       {props.after}
     </div>
   );

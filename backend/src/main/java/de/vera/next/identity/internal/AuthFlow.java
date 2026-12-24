@@ -16,7 +16,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -30,6 +33,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AuthFlow {
+
+  private static final Logger LOG = LoggerFactory.getLogger(AuthFlow.class);
 
   private final LoginSteps steps;
   private final AccountRepository accounts;
@@ -130,6 +135,13 @@ public class AuthFlow {
     if (loggedIn) {
       Instant until = Reauthentication.validUntil(request, clock.instant());
       state.put("reauthenticatedUntil", until == null ? null : until.toString());
+    }
+    if (step == LoginStep.AUTHENTICATED) {
+      Instant startedAt = LoginSession.startedAt(request);
+      state.put(
+          "sessionEndsAt",
+          startedAt == null ? null : startedAt.plus(SessionPolicyFilter.MAX_DURATION).toString());
+      state.put("previousSessionExpired", LoginSession.previousExpired(request));
     }
     return state;
   }
@@ -375,7 +387,11 @@ public class AuthFlow {
    * @param response the response
    */
   public void logout(HttpServletRequest request, HttpServletResponse response) {
-    AccountPrincipal principal = LoginSteps.principal(current());
+    Authentication authentication = current();
+    AccountPrincipal principal = LoginSteps.principal(authentication);
+    // Only a complete login counts as logged out; a session that ended during the login steps
+    // must not hide that the previous complete session expired (025 FR-005, code review).
+    boolean complete = steps.step(authentication, request) == LoginStep.AUTHENTICATED;
     if (principal != null) {
       events.attempt(SecurityEventType.LOGOUT, principal.id(), null, request);
     }
@@ -385,6 +401,24 @@ public class AuthFlow {
     }
     SecurityContextHolder.clearContext();
     response.setHeader("Clear-Site-Data", "\"cache\", \"storage\"");
+    if (principal != null && complete) {
+      recordLogout(principal.id());
+    }
+  }
+
+  /**
+   * Remembers the logout for the return to a draft after the next login (025 research R5). Runs
+   * after the session has ended, so a failure never keeps a session alive; it is only logged, and
+   * the next login then counts the session as ended without logout.
+   *
+   * @param id the account
+   */
+  private void recordLogout(UserId id) {
+    try {
+      accounts.recordLogout(id, clock.instant());
+    } catch (DataAccessException e) {
+      LOG.warn("logout_not_recorded cause={}", e.getClass().getSimpleName());
+    }
   }
 
   /**

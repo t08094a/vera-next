@@ -162,7 +162,7 @@ describe('apiRequest', () => {
     stubFetch(json(401, { status: 401, code: 'UNAUTHORIZED' }, 'application/problem+json'));
 
     await expect(apiRequest('GET', '/api/mandates')).rejects.toBeInstanceOf(SessionEndedError);
-    expect(toLogin).toHaveBeenCalledOnce();
+    expect(toLogin).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it('meldet 401 eines Anmeldeversuchs als Fehlschlag ohne Seitenwechsel', async () => {
@@ -199,6 +199,8 @@ describe('navigation', () => {
     navigation.toLogin();
 
     expect(assign).toHaveBeenCalledWith('/anmelden');
+    navigation.toLogin(true);
+    expect(assign).toHaveBeenLastCalledWith('/anmelden?grund=abgelaufen');
     vi.unstubAllGlobals();
   });
 });

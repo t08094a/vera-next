@@ -317,5 +317,11 @@ public enum SecurityEventType {
    * A package of the old system was rejected as a whole (024 FR-012): the reason as constant, for
    * example {@code TOO_MANY_ENTRIES}; never contents or file names.
    */
-  LEGACY_IMPORT_REJECTED
+  LEGACY_IMPORT_REJECTED,
+
+  /**
+   * A draft that does not exist or belongs to another account was requested (025 FR-016): only the
+   * ID of the draft as subject, never values of a draft.
+   */
+  DRAFT_NOT_ACCESSIBLE
 }

@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { stubServer } from '../../test/session';
 import type { Mandate } from './mandateFormValues';
-import type { PositionGroup } from './positionGroups';
+import { kindLabel, type PositionGroup } from './positionGroups';
+import { PositionGroupForm } from './PositionGroupForm';
 import { deleteGroupConsequences, PositionsSection } from './PositionsSection';
 import type { Position } from './positionsApi';
 
@@ -264,7 +265,8 @@ describe('Räume, Ställe und Gruppen', () => {
     await userEvent.clear(screen.getByLabelText(/^Bezeichnung/));
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     expect(screen.getByText('Bitte ausfüllen.')).toBeVisible();
-    expect(requests).toHaveLength(0);
+    // Only the lookup of an open draft (025 FR-004); nothing was sent for the group.
+    expect(requests.filter((r) => r.call !== 'GET /api/drafts')).toHaveLength(0);
 
     await userEvent.type(screen.getByLabelText(/^Bezeichnung/), 'Milchvieh');
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -502,5 +504,47 @@ describe('Räume, Ställe und Gruppen', () => {
     expect(requests.find((r) => r.call === `POST ${GROUPS}`)?.body).toMatchObject({
       group: { name: 'küche' },
     });
+  });
+
+  it('zeigt nach Änderung des Mandats die gespeicherte Art lesbar (025 FR-008)', async () => {
+    const draft = {
+      id: 'DDDDDDDDDDDDDDDDDDDDDD',
+      form: 'POSITION_GROUP',
+      mandateId: MANDATE_ID,
+      objectId: STABLE.id,
+      state: 'OPEN',
+      savedAt: '2026-12-23T13:05:00Z',
+    };
+    stubServer({
+      'GET /api/drafts': { status: 200, body: { drafts: [draft] } },
+      [`GET /api/drafts/${draft.id}`]: {
+        status: 200,
+        body: {
+          ...draft,
+          baseVersion: 1,
+          mandateChanged: true,
+          values: {
+            insuredSum: STABLE.insuredSum,
+            kind: 'OTHER',
+            name: STABLE.name,
+            sortOrder: '',
+          },
+        },
+      },
+    });
+    render(
+      <PositionGroupForm
+        mandate={mandateWith([STABLE], [])}
+        group={STABLE}
+        onDone={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+
+    expect(screen.getByLabelText(/^Art/)).toHaveAccessibleDescription(
+      new RegExp(`Gespeichert: ${kindLabel(STABLE.kind)}`),
+    );
   });
 });

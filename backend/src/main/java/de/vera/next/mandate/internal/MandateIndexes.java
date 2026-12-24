@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal;
 
+import de.vera.next.mandate.internal.draft.DraftStore;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -80,6 +81,8 @@ class MandateIndexes implements SmartLifecycle {
                 .on("mandateId", Sort.Direction.ASC)
                 .on("number", Sort.Direction.ASC)
                 .unique());
+    // Feature 025 (data-model.md: mandate_drafts): one draft per account and form target.
+    DraftStore.createIndexes(mongo);
     if (!mongo.collectionExists(MandateNumberAllocator.COLLECTION)) {
       mongo.createCollection(MandateNumberAllocator.COLLECTION);
     }

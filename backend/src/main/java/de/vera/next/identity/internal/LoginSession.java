@@ -20,6 +20,7 @@ final class LoginSession {
   private static final String THROTTLE_PATH = "vera.login.throttlePath";
   private static final String PREVIOUS_AT = "vera.login.previousAt";
   private static final String PREVIOUS_FAILED = "vera.login.previousFailed";
+  private static final String PREVIOUS_EXPIRED = "vera.login.previousExpired";
   private static final String DEVICE_REF = "vera.login.deviceRef";
   private static final String USER_AGENT = "vera.login.userAgent";
   private static final String SOURCE_ADDRESS = "vera.login.sourceAddress";
@@ -51,10 +52,23 @@ final class LoginSession {
    * @param session the session
    * @param at time of the previous login, if any
    * @param failedSince failed attempts since then
+   * @param expired whether the previous session ended without logout (025 research R5)
    */
-  static void previousLogin(HttpSession session, @Nullable Instant at, int failedSince) {
+  static void previousLogin(
+      HttpSession session, @Nullable Instant at, int failedSince, boolean expired) {
     session.setAttribute(PREVIOUS_AT, at == null ? "" : at.toString());
     session.setAttribute(PREVIOUS_FAILED, Integer.toString(failedSince));
+    session.setAttribute(PREVIOUS_EXPIRED, Boolean.toString(expired));
+  }
+
+  /**
+   * Tells whether the previous session of the account ended without logout (025 FR-005).
+   *
+   * @param request the request
+   * @return true if recorded at the login
+   */
+  static boolean previousExpired(HttpServletRequest request) {
+    return Boolean.parseBoolean(attribute(request, PREVIOUS_EXPIRED));
   }
 
   /**

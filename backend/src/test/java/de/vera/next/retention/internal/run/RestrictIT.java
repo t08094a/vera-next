@@ -62,6 +62,30 @@ class RestrictIT extends RetentionProcessTest {
   }
 
   /**
+   * 025 FR-011: a restricted mandate counts as not existing for the trusted person, so its drafts
+   * go at the restriction, also while a hold keeps its values.
+   */
+  @Test
+  @DisplayName("025: Entwürfe werden beim Einschränken gelöscht, auch mit Löschsperre")
+  void removesDraftsAtRestriction() {
+    firstApprovalDone();
+    archived("m-1", 10001, "2030-12-31");
+    hold("M-10001");
+    asAdministrator(db ->
+        db.getCollection("mandate_drafts")
+            .insertOne(
+                new Document("_id", "e-1")
+                    .append("accountId", "a-1")
+                    .append("targetKey", "MANDATE_EDIT/m-1/-")
+                    .append("mandateId", "m-1")));
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+
+    assertThat(run.execute().restricted()).isEqualTo(1);
+
+    assertThat(find("mandate_drafts", "e-1")).isNull();
+  }
+
+  /**
    * US3 scenario 5 and edge case: a hold does not stop the restriction but keeps the values until
    * it is gone.
    */

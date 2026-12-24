@@ -306,6 +306,33 @@ describe('MandateCreatePage', () => {
     });
   });
 
+  it('bindet den Entwurf nach dem Anlegen an das neue Mandat (025 FR-003)', async () => {
+    const requests = stubServer({
+      'POST /api/mandates': CREATED,
+      'GET /api/drafts': { status: 200, body: { drafts: [] } },
+      'PUT /api/drafts': {
+        status: 200,
+        body: { id: 'DDDDDDDDDDDDDDDDDDDDDD', savedAt: '2026-12-23T13:05:00Z' },
+      },
+      'POST /api/drafts/DDDDDDDDDDDDDDDDDDDDDD/saved': { status: 204 },
+    });
+    const router = renderPage();
+    await waitFor(() => {
+      expect(requests.map((r) => r.call)).toContain('GET /api/drafts');
+    });
+    fillRequired();
+    expect(await screen.findByText(/Entwurf gesichert um/, {}, { timeout: 4000 })).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mandate/AAAAAAAAAAAAAAAAAAAAAA');
+    });
+    expect(
+      requests.find((r) => r.call === 'POST /api/drafts/DDDDDDDDDDDDDDDDDDDDDD/saved')?.body,
+    ).toEqual({ mandateId: 'AAAAAAAAAAAAAAAAAAAAAA', objectId: null });
+  });
+
   it('verweist bei abweichendem Inhalt auf das bereits gespeicherte Mandat', async () => {
     stubServer({
       'POST /api/mandates': {
@@ -408,9 +435,14 @@ describe('MandateCreatePage', () => {
       fill('IBAN', 'DE89 3704 0044 0532 0130 00');
 
       expect(await screen.findByText(/Commerzbank Köln, Köln · COBADEFFXXX/)).toBeVisible();
-      // The form also loads the highest share of the clearance costs (013).
+      // The form also loads the highest share of the clearance costs (013) and looks for an open
+      // draft of a new mandate (025 FR-003); neither request carries the IBAN.
       expect(
-        requests.map((r) => r.call).filter((call) => call !== 'GET /api/organisation/sum-limits'),
+        requests
+          .map((r) => r.call)
+          .filter(
+            (call) => call !== 'GET /api/organisation/sum-limits' && call !== 'GET /api/drafts',
+          ),
       ).toEqual(['GET /api/bank-directory']);
       expect(JSON.stringify(requests)).not.toContain('37040044');
     });

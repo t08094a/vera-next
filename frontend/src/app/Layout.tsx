@@ -6,6 +6,12 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import { acknowledgeNotice } from '../features/auth/accountApi';
+import { DraftKeptNotice } from '../features/drafts/DraftKeptNotice';
+import { DraftsMenuLink } from '../features/drafts/DraftsMenuLink';
+import { countDrafts } from '../features/drafts/draftsApi';
+import { requestDraftFlush } from '../features/drafts/useDraft';
+import { hasUnsavedChanges } from '../shared/UnsavedChanges';
+import { LogoutConfirmation } from './LogoutConfirmation';
 import { DETAILS_UNREADABLE, useTrustedPerson } from '../features/settings/TrustedPersonContext';
 import { formatDateTime } from '../shared/format/date';
 import { applicationTitle, programLogoUrl, useOrganisation } from './OrganisationContext';
@@ -20,6 +26,9 @@ import { useSession } from './SessionContext';
 export function Layout(): React.JSX.Element {
   const { state, logout, refresh } = useSession();
   const [acknowledging, setAcknowledging] = useState(false);
+  const [leaving, setLeaving] = useState<
+    { drafts: number; unsaved: boolean; draftsSaved: boolean; countUnknown: boolean } | undefined
+  >();
   const notice = state?.step === 'AUTHENTICATED' ? state.notice : undefined;
   const loggedIn = state !== undefined && state.step !== 'ANONYMOUS';
   const { organisation } = useOrganisation();
@@ -45,9 +54,21 @@ export function Layout(): React.JSX.Element {
     }
   }
 
-  /** Ends the session; errors are handled inside {@link logout}. */
-  function handleLogout(): void {
-    void logout();
+  /**
+   * Saves open drafts, then asks if drafts stay or settings are unsaved; else ends the session at
+   * once. Errors are handled inside {@link logout} (025 FR-014).
+   */
+  async function handleLogout(): Promise<void> {
+    const draftsSaved = await requestDraftFlush();
+    const drafts = trustedPerson ? await countDrafts().catch(() => undefined) : undefined;
+    const count = drafts?.open ?? 0;
+    const countUnknown = trustedPerson && drafts === undefined;
+    const unsaved = hasUnsavedChanges();
+    if (count === 0 && !unsaved && draftsSaved && !countUnknown) {
+      void logout();
+      return;
+    }
+    setLeaving({ drafts: count, unsaved, draftsSaved, countUnknown });
   }
 
   return (
@@ -62,7 +83,7 @@ export function Layout(): React.JSX.Element {
             <nav aria-label="Hauptmenü">
               {state.step === 'AUTHENTICATED' && hasRole(state, 'TRUSTED_PERSON') && (
                 <>
-                  <Link to="/mandate">Meine Mandate</Link>{' '}
+                  <Link to="/mandate">Meine Mandate</Link> <DraftsMenuLink />{' '}
                   <Link to="/einstellungen">Einstellungen</Link>{' '}
                 </>
               )}
@@ -85,12 +106,28 @@ export function Layout(): React.JSX.Element {
             </nav>
           )}
         {loggedIn && (
-          <button type="button" onClick={handleLogout}>
+          <button type="button" onClick={() => void handleLogout()}>
             Abmelden
           </button>
         )}
       </header>
+      {leaving !== undefined && (
+        <LogoutConfirmation
+          drafts={leaving.drafts}
+          unsaved={leaving.unsaved}
+          draftsSaved={leaving.draftsSaved}
+          countUnknown={leaving.countUnknown}
+          onLogout={() => {
+            setLeaving(undefined);
+            void logout();
+          }}
+          onCancel={() => {
+            setLeaving(undefined);
+          }}
+        />
+      )}
       <main>
+        <DraftKeptNotice />
         {trustedPerson && unreadable && (
           <p role="status" className="notice">
             {DETAILS_UNREADABLE}

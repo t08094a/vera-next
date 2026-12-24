@@ -30,6 +30,11 @@ const maintenancePrivileges = [
     resource: { db: MAINTENANCE_DATABASE, collection: 'mandate_version_documents' },
     actions: ['find', 'update'],
   },
+  // Feature 025 (research R2): the key maintenance re-encrypts the drafts with new data keys.
+  {
+    resource: { db: MAINTENANCE_DATABASE, collection: 'mandate_drafts' },
+    actions: ['find', 'update'],
+  },
 ];
 const inherited = [{ role: 'veraApp', db: MAINTENANCE_DATABASE }];
 

@@ -9,6 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import type { components } from '../shared/api/schema';
 import { apiRequest, navigation, SessionEndedError } from '../shared/api/client';
+import { SessionExpiryWarning } from './SessionExpiryWarning';
 
 /** Login state as defined by the contract. */
 export type AuthState = components['schemas']['AuthState'];
@@ -86,7 +87,12 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
     () => ({ state, refresh, logout, refusal, setRefusal }),
     [state, refresh, logout, refusal],
   );
-  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={session}>
+      {children}
+      {watchesInactivity(step) && <SessionExpiryWarning sessionEndsAt={state?.sessionEndsAt} />}
+    </SessionContext.Provider>
+  );
 }
 
 /**
@@ -115,13 +121,48 @@ export function watchesInactivity(step: AuthState['step'] | undefined): boolean 
 }
 
 /** Inactivity limit of FR-004. */
-const INACTIVITY_MS = 15 * 60 * 1000;
+export const INACTIVITY_MS = 15 * 60 * 1000;
 
 /** At most one keep-alive request per minute (contracts/ui.md). */
 const KEEP_ALIVE_MS = 60 * 1000;
 
 /** How often the inactivity limit is checked. */
-const CHECK_MS = 15 * 1000;
+export const CHECK_MS = 15 * 1000;
+
+/**
+ * Time of the last request that kept the server session alive, shared with the warning before the
+ * end of the session (025 FR-013, research R6); only in memory.
+ */
+export const sessionActivity = { lastRequest: Date.now() };
+
+/**
+ * Keeps the server session alive now, for „Sitzung verlängern“ (025 FR-013).
+ *
+ * @returns when the request is done
+ */
+export async function extendSession(): Promise<void> {
+  sessionActivity.lastRequest = Date.now();
+  await apiRequest('GET', '/api/auth/session').catch(() => undefined);
+}
+
+/**
+ * When the session ends in the browser: one check interval before the end by inactivity, or before
+ * the hard end 8 hours after the login, whichever comes first.
+ *
+ * @param sessionEndsAt the hard end of the AuthState, if known
+ * @returns time in milliseconds and whether it is the hard end
+ */
+export function sessionEnd(sessionEndsAt: string | null | undefined): {
+  readonly at: number;
+  readonly hard: boolean;
+} {
+  const inactivity = sessionActivity.lastRequest + INACTIVITY_MS - CHECK_MS;
+  const hard =
+    sessionEndsAt === null || sessionEndsAt === undefined
+      ? Number.POSITIVE_INFINITY
+      : Date.parse(sessionEndsAt) - CHECK_MS;
+  return hard <= inactivity ? { at: hard, hard: true } : { at: inactivity, hard: false };
+}
 
 /** User inputs that count as activity (FR-004: inputs without saving count). */
 const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'input', 'wheel', 'touchstart'] as const;
@@ -136,13 +177,13 @@ const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'input', 'wheel', 'touchstart
  * @returns a function that stops watching
  */
 export function watchInactivity(): () => void {
-  let lastRequest = Date.now();
+  sessionActivity.lastRequest = Date.now();
 
   /** Keeps the server session alive at most once a minute while the user works. */
   function onActivity(): void {
     const now = Date.now();
-    if (now - lastRequest >= KEEP_ALIVE_MS) {
-      lastRequest = now;
+    if (now - sessionActivity.lastRequest >= KEEP_ALIVE_MS) {
+      sessionActivity.lastRequest = now;
       apiRequest('GET', '/api/auth/session').catch(() => undefined);
     }
   }
@@ -151,9 +192,9 @@ export function watchInactivity(): () => void {
     window.addEventListener(type, onActivity, { passive: true });
   }
   const timer = window.setInterval(() => {
-    if (Date.now() - lastRequest >= INACTIVITY_MS - CHECK_MS) {
+    if (Date.now() - sessionActivity.lastRequest >= INACTIVITY_MS - CHECK_MS) {
       window.clearInterval(timer);
-      navigation.toLogin();
+      navigation.toLogin(true);
     }
   }, CHECK_MS);
   return () => {

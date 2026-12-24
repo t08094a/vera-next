@@ -6,6 +6,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FLUSH_EVENT } from '../features/drafts/useDraft';
+import { navigation } from '../shared/api/client';
 import { stubServer, type StubAnswer } from '../test/session';
 import { Layout } from './Layout';
 import { OrganisationProvider } from './OrganisationContext';
@@ -216,5 +218,83 @@ describe('Layout', () => {
 
     expect(await screen.findByText('VERA next – BF & Co')).toBeVisible();
     expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  describe('Abmelden (025 FR-014)', () => {
+    it('meldet ohne offene Entwürfe sofort ab, auch wenn gespeicherte bleiben', async () => {
+      const toLogin = vi.spyOn(navigation, 'toLogin').mockImplementation(() => undefined);
+      const requests = stubServer({
+        'GET /api/auth/session': session(),
+        'GET /api/drafts/count': { status: 200, body: { count: 2, newMandates: 0, open: 0 } },
+        'POST /api/auth/logout': { status: 204 },
+      });
+      renderFrame();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Abmelden' }));
+
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('POST /api/auth/logout');
+      });
+      expect(screen.queryByRole('alertdialog', { name: 'Abmelden?' })).toBeNull();
+      expect(toLogin).toHaveBeenCalled();
+      toLogin.mockRestore();
+    });
+
+    it('nennt vor dem Abmelden die Zahl der Entwürfe und lässt abbrechen', async () => {
+      const requests = stubServer({
+        'GET /api/auth/session': session(),
+        'GET /api/drafts/count': { status: 200, body: { count: 5, newMandates: 1, open: 3 } },
+        'POST /api/auth/logout': { status: 204 },
+      });
+      renderFrame();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Abmelden' }));
+
+      const dialog = await screen.findByRole('alertdialog', { name: 'Abmelden?' });
+      expect(dialog).toHaveTextContent('3 Entwürfe bleiben auf dem Server erhalten');
+      expect(screen.getByRole('button', { name: 'Abbrechen' })).toHaveFocus();
+      await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(requests.map((r) => r.call)).not.toContain('POST /api/auth/logout');
+    });
+
+    it('zeigt den Menüpunkt „Meine Entwürfe“ mit Anzahl', async () => {
+      stubServer({
+        'GET /api/auth/session': session(),
+        'GET /api/drafts/count': { status: 200, body: { count: 2, newMandates: 0, open: 1 } },
+      });
+      renderFrame();
+
+      expect(await screen.findByRole('link', { name: 'Meine Entwürfe (2)' })).toHaveAttribute(
+        'href',
+        '/entwuerfe',
+      );
+    });
+
+    it('warnt, wenn die letzten Eingaben nicht gesichert werden konnten oder die Anzahl fehlt', async () => {
+      /**
+       * An open form whose last save failed.
+       *
+       * @param event the flush event
+       */
+      const failingForm = (event: Event): void => {
+        (event as CustomEvent<{ pending: Promise<boolean>[] }>).detail.pending.push(
+          Promise.resolve(false),
+        );
+      };
+      window.addEventListener(FLUSH_EVENT, failingForm);
+      stubServer({
+        'GET /api/auth/session': session(),
+        'GET /api/drafts/count': { status: 503, body: { code: 'X' } },
+      });
+      renderFrame();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Abmelden' }));
+
+      const dialog = await screen.findByRole('alertdialog', { name: 'Abmelden?' });
+      expect(dialog).toHaveTextContent('konnten nicht als Entwurf gesichert werden');
+      expect(dialog).toHaveTextContent('Ob Entwürfe vorliegen, konnte nicht geprüft werden.');
+      window.removeEventListener(FLUSH_EVENT, failingForm);
+    });
   });
 });

@@ -38,6 +38,7 @@ import { PositionsSection } from './PositionsSection';
 import { getSingleItemRules, type SingleItemRules } from './singleItemRulesApi';
 import { VersionBar } from './VersionBar';
 import { VersionHistory } from './VersionHistory';
+import { useRequestedDraft } from '../drafts/useRequestedDraft';
 
 /** Open dialog of the page. */
 type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
@@ -84,6 +85,7 @@ function optionalDate(iso: string | null | undefined): string {
  */
 export function MandateDetailPage(): React.JSX.Element {
   const { id = '' } = useParams();
+  const requestedDraft = useRequestedDraft();
   const [loaded, setLoaded] = useState<Loaded | undefined>(undefined);
   const [dialog, setDialog] = useState<Dialog>(undefined);
   const navigate = useNavigate();
@@ -476,6 +478,7 @@ export function MandateDetailPage(): React.JSX.Element {
         reduced={reduced}
         onChanged={changed}
         singleItemRules={singleItemRules}
+        requestedDraft={requestedDraft}
       />
       <DepreciationPlans mandate={mandate} />
       <VersionHistory mandate={mandate} />

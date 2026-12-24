@@ -312,3 +312,27 @@ Rechtsgrundlage der Übernahme ist die Fortführung der bestehenden Verträge (A
 DSGVO); Verantwortlicher und Zweck bleiben gleich, deshalb ist keine eigene Information der
 Mitglieder vorgesehen (Jochen 2026-12-23). Name, Telefon und Fax der
 Vertrauensperson aus der Datei werden nicht gespeichert.
+
+## Ergänzung Feature 025 (Entwürfe der Mandatsformulare)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Entwürfe `mandate_drafts` zu bestehenden Mandaten (rohe Eingaben, verschlüsselt mit eigenem Datenschlüssel) | bis die Vertrauensperson sie löscht; spätestens mit der Reduzierung, Einschränkung oder Löschung ihres Mandats, mit einer Fehlanlage oder einem Widerspruch, in derselben Transaktion. Archivierte Mandate: Entwurf nur noch verwerfbar | 025 FR-009, FR-011 |
+| Entwürfe für noch nicht angelegte Mandate | bis die Vertrauensperson sie löscht oder das Mandat speichert (dann wie oben); kein Löschen nach Frist, „Meine Entwürfe“ nennt Tage ohne Änderung | 025 FR-003, FR-006, FR-009 (Jochen 2026-12-23) |
+| Zeitpunkt des letzten Abmeldens `accounts.lastLogoutAt` | solange das Konto besteht | 025 FR-005 |
+| Sicherheitsereignis `DRAFT_NOT_ACCESSIBLE` (nur Kennung des Entwurfs) | 731 Tage wie alle Sicherheitsereignisse | 025 FR-016 |
+
+Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO: Der Entwurf sichert Eingaben, die zur Pflege des
+Vertrags gemacht werden. Zur Speicherbegrenzung (Art. 5 Abs. 1 lit. e DSGVO): Ein Entwurf zu einem
+Mandat lebt nie länger als das Mandat, und die Vertrauensperson sieht und löscht jeden Entwurf
+jederzeit. Sicherungen enthalten Entwürfe wie Mandate, bis sie ablaufen. **Das künftige Löschen von
+Konten muss alle Entwürfe des Kontos mitlöschen** (FR-012). Die Auskunft für Mitglieder (#85) muss
+Entwürfe einbeziehen. Entwürfe kommen nicht in den Export (005).
+
+Ein eigenes Verzeichnis der Verarbeitungstätigkeiten gibt es im Repository nicht. Der
+Verantwortliche ergänzt es um die Entwürfe der Mandatsformulare: Zweck (Sicherung ungespeicherter
+Eingaben bei Sitzungsende), Kategorien (Mitglieds- und Versicherungsdaten wie im Mandat, auch
+unvollständig), Empfänger (nur die zuständige Vertrauensperson), Löschung (mit dem Mandat oder durch
+die Vertrauensperson) und Schutz (Verschlüsselung mit eigenem Datenschlüssel, keine Speicherung auf
+dem Endgerät).
+

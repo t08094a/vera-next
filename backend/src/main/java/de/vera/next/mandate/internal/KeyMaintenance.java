@@ -2,6 +2,7 @@ package de.vera.next.mandate.internal;
 
 import de.vera.next.audit.ChangeLogMaintenance;
 import de.vera.next.mandate.MandateKeyMaintenance;
+import de.vera.next.mandate.internal.draft.DraftKeyMaintenance;
 import de.vera.next.protection.WrappedDataKey;
 import java.util.Arrays;
 import java.util.List;
@@ -36,6 +37,7 @@ class KeyMaintenance implements MandateKeyMaintenance {
   private final MandatePhotoStore photos;
   private final MandateVersionStore versions;
   private final MandateVersionDocumentStore documents;
+  private final DraftKeyMaintenance drafts;
 
   /**
    * Creates the component.
@@ -48,6 +50,7 @@ class KeyMaintenance implements MandateKeyMaintenance {
    * @param photos the photos, encrypted with the same data key (spec 010 FR-021)
    * @param versions the closed versions, encrypted with the same data key (spec 020 FR-021)
    * @param documents the stored PDFs of the versions, encrypted with the same key (spec 021)
+   * @param drafts the drafts of the mandate forms, with own data keys (spec 025 FR-015)
    */
   KeyMaintenance(
       MongoTemplate mongo,
@@ -57,11 +60,13 @@ class KeyMaintenance implements MandateKeyMaintenance {
       PlatformTransactionManager transactionManager,
       MandatePhotoStore photos,
       MandateVersionStore versions,
-      MandateVersionDocumentStore documents) {
+      MandateVersionDocumentStore documents,
+      DraftKeyMaintenance drafts) {
     this.mongo = mongo;
     this.photos = photos;
     this.versions = versions;
     this.documents = documents;
+    this.drafts = drafts;
     this.mandates = mandates;
     this.protection = protection;
     this.changeLog = changeLog;
@@ -96,7 +101,8 @@ class KeyMaintenance implements MandateKeyMaintenance {
         skipped++;
       }
     }
-    return new Report(done, entries, skipped);
+    DraftKeyMaintenance.Result draftResult = drafts.reencryptAll();
+    return new Report(done, entries, draftResult.drafts(), skipped + draftResult.skipped());
   }
 
   /**

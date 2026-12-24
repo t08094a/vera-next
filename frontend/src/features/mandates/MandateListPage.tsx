@@ -11,6 +11,7 @@ import { useSession } from '../../app/SessionContext';
 import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
 import { formatDate } from '../../shared/format/date';
+import { DraftNotice } from '../drafts/DraftNotice';
 import { getLegacyImportStatus } from './legacyImportApi';
 import { statusText, type MandateStatus } from './mandateStatus';
 import { RESTORE_PROBLEMS } from './restoreProblem';
@@ -129,6 +130,7 @@ export function MandateListPage(): React.JSX.Element {
   return (
     <section>
       <h1>Meine Mandate</h1>
+      <DraftNotice />
       {notice !== undefined && <p role="status">{notice}</p>}
       {previous?.failedAttemptsSince !== undefined && (
         <p className="previous-login">

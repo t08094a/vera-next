@@ -4,9 +4,10 @@
  *
  * The form starts with the stored values. If the mandate was changed in the meantime
  * (`STALE_VERSION`), the page says so and offers to reload; the own inputs are not saved
- * automatically. Archived mandates cannot be changed (FR-028).
+ * automatically. Archived mandates cannot be changed (FR-028). The inputs are saved as draft while
+ * the user types; an existing draft is offered first (025 FR-002, FR-004).
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   ApiProblem,
@@ -14,8 +15,20 @@ import {
   SessionEndedError,
   type FieldError,
 } from '../../shared/api/client';
+import { DraftOffer } from '../drafts/DraftOffer';
+import { DraftStatus } from '../drafts/DraftStatus';
+import { fromDraftValues, toDraftValues } from '../drafts/draftFields';
+import type { DraftTarget } from '../drafts/draftsApi';
+import { useFormDraft } from '../drafts/useFormDraft';
+import { useRequestedDraft } from '../drafts/useRequestedDraft';
 import { MandateForm } from './MandateForm';
-import { fromInput, type Mandate, type MandateInput } from './mandateFormValues';
+import {
+  EMPTY_VALUES,
+  fromInput,
+  type Mandate,
+  type MandateFormValues,
+  type MandateInput,
+} from './mandateFormValues';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 
 /** Messages of failed loads and saves. */
@@ -53,6 +66,28 @@ export function MandateEditPage(): React.JSX.Element {
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [stale, setStale] = useState(false);
   const shown = loaded?.key === key ? loaded : undefined;
+  const loadedMandate = shown?.mandate;
+  const savedValues = useMemo(
+    () => (loadedMandate === undefined ? EMPTY_VALUES : fromInput(loadedMandate.content)),
+    [loadedMandate],
+  );
+  const savedDraft = useMemo(() => toDraftValues(savedValues), [savedValues]);
+  const target = useMemo<DraftTarget | undefined>(
+    () =>
+      loadedMandate === undefined || loadedMandate.status === 'ARCHIVED'
+        ? undefined
+        : { form: 'MANDATE_EDIT', mandateId: loadedMandate.id },
+    [loadedMandate],
+  );
+  const requested = useRequestedDraft();
+  const draft = useFormDraft(target, savedDraft, loadedMandate?.version, requested);
+  const { report } = draft;
+  const reportValues = useCallback(
+    (values: MandateFormValues) => {
+      report(toDraftValues(values));
+    },
+    [report],
+  );
 
   useEffect(() => {
     let current = true;
@@ -105,6 +140,7 @@ export function MandateEditPage(): React.JSX.Element {
         content,
         ...(positionsVatRate === undefined ? {} : { positionsVatRate }),
       });
+      await draft.control.markSaved();
       void navigate(`/mandate/${mandate.id}`);
     } catch (error: unknown) {
       if (!(error instanceof ApiProblem)) {
@@ -154,27 +190,49 @@ export function MandateEditPage(): React.JSX.Element {
         </div>
       )}
       {message !== undefined && <p role="alert">{message}</p>}
-      <p>
-        Gesamte Versicherungssumme neu und alt berechnet das System beim Speichern; Mandatsnummer
-        und Zuständigkeit sind nicht änderbar.
-      </p>
-      <MandateForm
-        key={`${mandate.id}:${String(mandate.version)}:${String(reloads)}`}
-        initial={fromInput(mandate.content)}
-        documentsHandoverEditable={mandate.documentsHandoverEditable === true}
-        submitLabel="Änderungen speichern"
-        serverErrors={fieldErrors}
-        onSubmit={(content, positionsVatRate) => save(mandate, content, positionsVatRate)}
-        stored={{
-          mandateNumber: mandate.mandateNumber,
-          policyholderName: mandate.content.policyholder.name,
-          positions: mandate.positions ?? [],
-        }}
-        locked={{
-          certificate: mandate.openVersion === undefined,
-          validFrom: mandate.openVersion?.number !== 1,
-        }}
-      />
+      {draft.offer !== undefined ? (
+        <DraftOffer
+          savedAt={draft.offer.savedAt}
+          mandateChanged={draft.offer.mandateChanged}
+          onContinue={draft.continueDraft}
+          onDiscard={draft.discardOffer}
+        />
+      ) : (
+        <>
+          <p>
+            Gesamte Versicherungssumme neu und alt berechnet das System beim Speichern;
+            Mandatsnummer und Zuständigkeit sind nicht änderbar.
+          </p>
+          <DraftStatus
+            status={draft.control.status}
+            loadFailed={draft.phase === 'failed'}
+            onRetry={draft.retry}
+          />
+          <MandateForm
+            key={`${mandate.id}:${String(mandate.version)}:${String(reloads)}:${String(draft.formKey)}`}
+            initial={
+              draft.startValues === undefined
+                ? savedValues
+                : fromDraftValues(savedValues, draft.startValues)
+            }
+            onValuesChange={reportValues}
+            savedHints={draft.hints}
+            documentsHandoverEditable={mandate.documentsHandoverEditable === true}
+            submitLabel="Änderungen speichern"
+            serverErrors={fieldErrors}
+            onSubmit={(content, positionsVatRate) => save(mandate, content, positionsVatRate)}
+            stored={{
+              mandateNumber: mandate.mandateNumber,
+              policyholderName: mandate.content.policyholder.name,
+              positions: mandate.positions ?? [],
+            }}
+            locked={{
+              certificate: mandate.openVersion === undefined,
+              validFrom: mandate.openVersion?.number !== 1,
+            }}
+          />
+        </>
+      )}
       <Link to={`/mandate/${mandate.id}`}>Abbrechen</Link>
     </section>
   );

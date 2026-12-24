@@ -28,6 +28,7 @@ class FrontendRoutes {
     "/mandate/{id}/version/{number}",
     "/konto",
     "/einstellungen",
+    "/entwuerfe",
     "/konto-anlegen",
     "/konto-anlegen/passwort",
     "/konto-anlegen/passkey",

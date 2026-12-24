@@ -72,6 +72,7 @@ class SecurityConfiguration {
     "/mandate/**",
     "/konto",
     "/einstellungen",
+    "/entwuerfe",
     "/konto-anlegen",
     "/konto-anlegen/**",
     "/freigabe-ausstehend",

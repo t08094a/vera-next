@@ -729,6 +729,34 @@ public class AccountRepository {
   }
 
   /**
+   * Records an explicit logout, so the next login can tell whether the previous session ended by
+   * expiry (025 FR-005, research R5).
+   *
+   * @param id the account ID
+   * @param now time of the logout
+   */
+  void recordLogout(UserId id, Instant now) {
+    mongo.updateFirst(
+        Query.query(where("_id").is(id.value())),
+        new Update().set("lastLogoutAt", Date.from(now)),
+        COLLECTION);
+  }
+
+  /**
+   * Time of the last explicit logout (025 research R5).
+   *
+   * @param id the account ID
+   * @return the time, or null if the account never logged out
+   */
+  @Nullable Instant lastLogoutAt(UserId id) {
+    Query query = Query.query(where("_id").is(id.value()));
+    query.fields().include("lastLogoutAt");
+    Document found = mongo.findOne(query, Document.class, COLLECTION);
+    Date at = found == null ? null : found.getDate("lastLogoutAt");
+    return at == null ? null : at.toInstant();
+  }
+
+  /**
    * Records a complete login for the hint after the next login (FR-053).
    *
    * @param id the account ID

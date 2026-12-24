@@ -6,6 +6,7 @@ import de.vera.next.audit.ChangeLogRetention;
 import de.vera.next.mandate.DueMandate;
 import de.vera.next.mandate.DueRule;
 import de.vera.next.mandate.MandateRetention;
+import de.vera.next.mandate.internal.draft.DraftStore;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -54,6 +55,7 @@ class MandateRetentionService implements MandateRetention {
   private final MandatePhotoStore photos;
   private final MandateVersionStore versions;
   private final MandateVersionDocumentStore documents;
+  private final DraftStore drafts;
 
   /**
    * Creates the service.
@@ -64,6 +66,7 @@ class MandateRetentionService implements MandateRetention {
    * @param photos the photos of the positions (spec 010 FR-031)
    * @param versions the closed versions, reduced and erased with the mandate (spec 020 FR-014)
    * @param documents the stored PDFs of the versions, erased with the mandate (spec 021 FR-015)
+   * @param drafts the drafts of the mandate forms, removed with the mandate (spec 025 FR-011)
    */
   MandateRetentionService(
       MongoTemplate mongo,
@@ -71,13 +74,15 @@ class MandateRetentionService implements MandateRetention {
       ContentProtection protection,
       MandatePhotoStore photos,
       MandateVersionStore versions,
-      MandateVersionDocumentStore documents) {
+      MandateVersionDocumentStore documents,
+      DraftStore drafts) {
     this.mongo = mongo;
     this.changeLog = changeLog;
     this.protection = protection;
     this.photos = photos;
     this.versions = versions;
     this.documents = documents;
+    this.drafts = drafts;
   }
 
   @Override
@@ -151,6 +156,8 @@ class MandateRetentionService implements MandateRetention {
     changeLog.stripValues(mandateId, RetentionFields::isNotMandatory, mandate.dataKey());
     photos.removeAllOf(mandateId);
     reduceVersions(mandate, now);
+    // 025 FR-011: drafts hold values without retention duty and go at the reduction.
+    drafts.removeAllOf(mandateId);
     return true;
   }
 
@@ -213,13 +220,19 @@ class MandateRetentionService implements MandateRetention {
   public boolean restrict(String mandateId, long version, Instant now) {
     Query selection =
         archived(mandateId, version).addCriteria(where(RetentionMarks.RESTRICTED_AT).exists(false));
-    return mongo
-            .updateFirst(
-                selection,
-                new Update().set(RetentionMarks.RESTRICTED_AT, Date.from(now)).inc(VERSION, 1L),
-                MandateRepository.COLLECTION)
-            .getModifiedCount()
-        == 1;
+    boolean restricted =
+        mongo
+                .updateFirst(
+                    selection,
+                    new Update().set(RetentionMarks.RESTRICTED_AT, Date.from(now)).inc(VERSION, 1L),
+                    MandateRepository.COLLECTION)
+                .getModifiedCount()
+            == 1;
+    if (restricted) {
+      // 025 FR-011: a restricted mandate counts as not existing; its drafts go.
+      drafts.removeAllOf(mandateId);
+    }
+    return restricted;
   }
 
   @Override
@@ -373,6 +386,7 @@ class MandateRetentionService implements MandateRetention {
     versions.removeAllOf(mandateId);
     // 021 FR-015: the stored PDFs stay at the reduction and go with the mandate.
     documents.removeAllOf(mandateId);
+    drafts.removeAllOf(mandateId);
     return true;
   }
 

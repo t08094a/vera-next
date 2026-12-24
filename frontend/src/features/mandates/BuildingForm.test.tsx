@@ -228,4 +228,88 @@ describe('Gebäude', () => {
       });
     });
   });
+
+  describe('Entwurf (025)', () => {
+    /** A draft of a new building of the mandate. */
+    const DRAFT = {
+      id: 'DDDDDDDDDDDDDDDDDDDDDD',
+      form: 'BUILDING',
+      mandateId: MANDATE_ID,
+      objectId: null,
+      state: 'OPEN',
+      savedAt: '2026-12-23T13:05:00Z',
+    };
+
+    /** The draft with its values. */
+    const DETAIL = {
+      status: 200,
+      body: { ...DRAFT, baseVersion: 1, mandateChanged: false, values: { name: 'Altenteil' } },
+    };
+
+    it('bietet einen Entwurf im Dialog an und setzt ihn fort', async () => {
+      stubServer({
+        'GET /api/drafts': { status: 200, body: { drafts: [DRAFT] } },
+        [`GET /api/drafts/${DRAFT.id}`]: DETAIL,
+      });
+      render(<PositionsSection mandate={ONE} editable reduced={false} onChanged={vi.fn()} />);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Gebäude hinzufügen' }));
+      const dialog = screen.getByRole('dialog', { name: 'Gebäude hinzufügen' });
+      await userEvent.click(
+        await within(dialog).findByRole('button', { name: 'Entwurf fortsetzen' }),
+      );
+
+      expect(within(dialog).getByLabelText(/^Bezeichnung/)).toHaveValue('Altenteil');
+    });
+
+    it('bindet den Entwurf nach dem Anlegen an das neue Gebäude', async () => {
+      const requests = stubServer({
+        'GET /api/drafts': { status: 200, body: { drafts: [] } },
+        'PUT /api/drafts': { status: 200, body: { id: DRAFT.id, savedAt: DRAFT.savedAt } },
+        [`POST /api/drafts/${DRAFT.id}/saved`]: { status: 204 },
+        [`POST ${BUILDINGS}`]: { status: 200, body: TWO },
+      });
+      render(<PositionsSection mandate={ONE} editable reduced={false} onChanged={vi.fn()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Gebäude hinzufügen' }));
+      const dialog = screen.getByRole('dialog', { name: 'Gebäude hinzufügen' });
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/drafts');
+      });
+
+      await userEvent.type(within(dialog).getByLabelText(/^Bezeichnung/), 'Altenteil');
+      expect(
+        await within(dialog).findByText(/Entwurf gesichert um/, {}, { timeout: 4000 }),
+      ).toBeVisible();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
+
+      await waitFor(() => {
+        expect(requests.find((r) => r.call === `POST /api/drafts/${DRAFT.id}/saved`)?.body).toEqual(
+          {
+            mandateId: MANDATE_ID,
+            objectId: OLD,
+          },
+        );
+      });
+    });
+
+    it('öffnet den Dialog eines über die Adresse genannten Entwurfs', async () => {
+      stubServer({ [`GET /api/drafts/${DRAFT.id}`]: DETAIL });
+      const handled = vi.fn();
+      render(
+        <PositionsSection
+          mandate={ONE}
+          editable
+          reduced={false}
+          onChanged={vi.fn()}
+          requestedDraft={{ id: DRAFT.id, handled }}
+        />,
+      );
+
+      const dialog = await screen.findByRole('dialog', { name: 'Gebäude hinzufügen' });
+      expect(
+        await within(dialog).findByRole('button', { name: 'Entwurf fortsetzen' }),
+      ).toBeVisible();
+      expect(handled).toHaveBeenCalled();
+    });
+  });
 });

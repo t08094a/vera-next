@@ -3,6 +3,42 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 025 – Eingaben als Entwurf auf dem Server sichern
+
+**Grundlage**: specs/025-entwuerfe-sitzungsende, ADR 0025, Issue #64
+
+### Vor dem Einspielen
+
+- Rollenskripte neu einspielen (`deploy/mongodb/app-role.js`, `retention-role.js`,
+  `maintenance-role.js`): neue Sammlung `mandate_drafts`. Die Anwendung legt Sammlung und Indizes
+  beim Start an.
+- OpenAPI 1.28.0. Keine neue Abhängigkeit, keine neue Umgebungsvariable.
+
+### Nach dem Einspielen
+
+- Nichts zu tun. Die Schlüsselpflege des Wartungswerkzeugs verschlüsselt jetzt auch die Entwürfe
+  neu und nennt ihre Anzahl.
+
+### Sichtbare Änderungen
+
+- Formulare mit Mandatsdaten (Mandat anlegen und bearbeiten, Gebäude, Position, Raum oder Gruppe)
+  sichern Eingaben etwa 2 Sekunden nach der letzten Eingabe als Entwurf auf dem Server; eine Zeile
+  unter dem Formular zeigt „Entwurf gesichert um …“. Auf dem Gerät bleibt nichts.
+- Öffnet man ein Formular mit Entwurf, bietet VERA zuerst „Entwurf fortsetzen“ oder „Entwurf
+  verwerfen“ an. Wurde das Mandat seit dem Entwurf gespeichert, sind abweichende Felder mit dem
+  gespeicherten Wert markiert.
+- Neue Seite „Meine Entwürfe“ im Menü der Vertrauensperson, mit Anzahl. Entwürfe lassen sich dort
+  fortsetzen und einzeln löschen. VERA löscht Entwürfe nicht von selbst, nur mit ihrem Mandat
+  (Reduzieren, Einschränken, Löschen).
+- Nach einer abgelaufenen Sitzung öffnet VERA nach der Anmeldung das zuletzt bearbeitete
+  Formular; sonst weist die Startseite auf vorhandene Entwürfe hin.
+- Zwei Minuten vor dem Ende der Sitzung erscheint eine Warnung mit „Sitzung verlängern“; vor der
+  Grenze von 8 Stunden ohne Verlängerung. Die Anmeldeseite nach einem Ablauf sagt, dass Eingaben
+  gesichert sind.
+- Abbrechen oder Verlassen eines Mandatsformulars verwirft die Eingaben nicht; ein kurzer Hinweis
+  sagt „Eingaben als Entwurf gesichert“. Einstellungsformulare fragen beim Verlassen mit
+  ungespeicherten Änderungen nach. Beim Abmelden nennt VERA die Zahl der Entwürfe.
+
 ## Feature 024 – Mandate aus dem Altsystem übernehmen
 
 **Grundlage**: specs/024-altsystem-import, ADR 0024, Issue #76

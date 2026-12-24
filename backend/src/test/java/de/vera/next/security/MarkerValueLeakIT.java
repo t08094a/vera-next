@@ -154,6 +154,85 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 025 FR-015, FR-016: values of drafts appear nowhere outside the answer to their own account,
+   * also not after rejected saves, foreign accesses and the deletion.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("025: Markerwerte aus Entwürfen in keinem Log, Ereignis, Fehler oder Dokument")
+  void draftMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson b = loggedIn();
+    String id = createMandate(a);
+    List<String> outside = new ArrayList<>();
+    String values =
+        "{\"name\":\""
+            + MARKERS.get(0)
+            + "\",\"iban\":\""
+            + IBAN
+            + "\",\"publicNote\":\""
+            + MARKERS.get(6)
+            + "\"}";
+
+    MvcResult saved =
+        a.browser()
+            .send(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                        "/api/drafts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"form\":\"MANDATE_EDIT\",\"mandateId\":\""
+                            + id
+                            + "\",\"baseVersion\":0,\"values\":"
+                            + values
+                            + "}"));
+    assertThat(saved.getResponse().getStatus()).isEqualTo(200);
+    String draft = com.jayway.jsonpath.JsonPath.read(body(saved), "$.id");
+    outside.add(body(saved) + headers(saved));
+    MvcResult rejected =
+        a.browser()
+            .send(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                        "/api/drafts")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"form\":\"MANDATE_EDIT\",\"mandateId\":\""
+                            + id
+                            + "\",\"baseVersion\":0,\"values\":{\""
+                            + MARKERS.get(8)
+                            + "\":\""
+                            + MARKERS.get(8)
+                            + "\",\"name\":\""
+                            + "x".repeat(201)
+                            + MARKERS.get(1)
+                            + "\"}}"));
+    assertThat(rejected.getResponse().getStatus()).isEqualTo(422);
+    outside.add(body(rejected) + headers(rejected));
+    MvcResult foreign = get(b, "/api/drafts/" + draft);
+    outside.add(body(foreign) + headers(foreign));
+    outside.add(body(get(a, "/api/drafts")));
+
+    for (Document event : mongo.getCollection("security_events").find()) {
+      outside.add(event.toJson());
+    }
+    for (Document stored : mongo.getCollection("mandate_drafts").find()) {
+      outside.add(stored.toJson());
+    }
+    for (Document entry : mongo.getCollection("change_log").find()) {
+      outside.add(entry.toJson());
+    }
+    outside.add(output.getAll());
+
+    String everything = String.join("\n", outside);
+    for (String marker : List.of(MARKERS.get(0), MARKERS.get(1), MARKERS.get(6), MARKERS.get(8))) {
+      assertThat(everything).as(marker).doesNotContain(marker);
+    }
+    assertThat(everything).doesNotContain(IBAN);
+  }
+
+  /**
    * SC-008: zero occurrences of the markers outside the mandate answers themselves.
    *
    * @param output the captured technical log of the test

@@ -405,4 +405,64 @@ describe('PositionForm', () => {
       expect(await screen.findByText(/Angaben zum Einzelstück nötig/)).toBeVisible();
     });
   });
+
+  it('setzt einen Entwurf fort und markiert Abweichungen vom gespeicherten Stand (025)', async () => {
+    const draft = {
+      id: 'DDDDDDDDDDDDDDDDDDDDDD',
+      form: 'POSITION',
+      mandateId: MANDATE.id,
+      objectId: null,
+      state: 'OPEN',
+      savedAt: '2026-12-23T13:05:00Z',
+    };
+    stubServer({
+      'GET /api/drafts': { status: 200, body: { drafts: [draft] } },
+      [`GET /api/drafts/${draft.id}`]: {
+        status: 200,
+        body: {
+          ...draft,
+          baseVersion: 0,
+          mandateChanged: true,
+          values: { title: 'Pflug', amount: '1.200,00' },
+        },
+      },
+    });
+    render(<PositionForm mandate={MANDATE} onDone={vi.fn()} onCancel={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+
+    expect(screen.getByLabelText(/^Titel/)).toHaveValue('Pflug');
+    expect(screen.getAllByText('Gespeichert: leer').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('zeigt auch an Auswahlfeldern den gespeicherten Wert lesbar (025 FR-008)', async () => {
+    const draft = {
+      id: 'DDDDDDDDDDDDDDDDDDDDDD',
+      form: 'POSITION',
+      mandateId: MANDATE.id,
+      objectId: null,
+      state: 'OPEN',
+      savedAt: '2026-12-23T13:05:00Z',
+    };
+    stubServer({
+      'GET /api/drafts': { status: 200, body: { drafts: [draft] } },
+      [`GET /api/drafts/${draft.id}`]: {
+        status: 200,
+        body: {
+          ...draft,
+          baseVersion: 0,
+          mandateChanged: true,
+          values: { kind: 'VEHICLE', vehicleType: 'TRACTOR', title: 'Schlepper' },
+        },
+      },
+    });
+    render(<PositionForm mandate={MANDATE} onDone={vi.fn()} onCancel={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+
+    expect(screen.getByLabelText(/^Art/)).toHaveAccessibleDescription(/Gespeichert: Allgemein/);
+    expect(screen.getByLabelText(/^Fahrzeugart/)).toHaveAccessibleDescription(
+      /Gespeichert: keine Angabe/,
+    );
+  });
 });

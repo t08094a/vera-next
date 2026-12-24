@@ -475,7 +475,7 @@ public class MandateInputValidator {
    * @param multiline whether line breaks are allowed
    * @return true if allowed
    */
-  static boolean allowed(int codePoint, boolean multiline) {
+  public static boolean allowed(int codePoint, boolean multiline) {
     if (codePoint == '\n' || codePoint == '\r') {
       return multiline;
     }

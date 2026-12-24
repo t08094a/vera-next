@@ -96,10 +96,11 @@ public class MaintenanceOperations {
         TrustedPersonKeyMaintenance.Report details = detailKeys.reencryptAll();
         record(SecurityEventType.KEY_MAINTENANCE_PERFORMED);
         LOG.info(
-            "maintenance_reencrypted mandates={} changeLogEntries={} skipped={} details={}"
+            "maintenance_reencrypted mandates={} changeLogEntries={} drafts={} skipped={} details={}"
                 + " detailsSkipped={}",
             report.mandates(),
             report.changeLogEntries(),
+            report.drafts(),
             report.skipped(),
             details.reencrypted(),
             details.skipped());
@@ -108,6 +109,8 @@ public class MaintenanceOperations {
             + " Mandate, "
             + report.changeLogEntries()
             + " Protokolleinträge, "
+            + report.drafts()
+            + " Entwürfe, "
             + details.reencrypted()
             + " Angaben von Vertrauenspersonen; übersprungen (bitte wiederholen): "
             + (report.skipped() + details.skipped());

@@ -24,7 +24,8 @@ public interface MandateKeyMaintenance {
    *
    * @param mandates mandates re-encrypted
    * @param changeLogEntries change log entries re-encrypted
-   * @param skipped mandates changed during the run and to be repeated
+   * @param drafts drafts of the mandate forms re-encrypted (025 FR-015)
+   * @param skipped mandates and drafts changed during the run and to be repeated
    */
-  record Report(int mandates, int changeLogEntries, int skipped) {}
+  record Report(int mandates, int changeLogEntries, int drafts, int skipped) {}
 }

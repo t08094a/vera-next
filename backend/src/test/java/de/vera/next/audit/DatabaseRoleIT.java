@@ -262,6 +262,30 @@ class DatabaseRoleIT {
     assertThat(documents.countDocuments()).isZero();
   }
 
+  /**
+   * 025: drafts are saved, changed and removed by the application; the retention run may only read
+   * and remove them (research R1, R10).
+   */
+  @Test
+  @DisplayName("025: Entwürfe ändern und löschen ja, Aufbewahrung nur lesen und löschen")
+  void applicationOnDrafts() {
+    MongoCollection<Document> drafts = database.getCollection("mandate_drafts");
+    drafts.insertOne(new Document("_id", "d-1").append("mandateId", "m-1").append("state", "OPEN"));
+    drafts.updateOne(
+        new Document("_id", "d-1"), new Document("$set", new Document("state", "SAVED")));
+    assertThat(drafts.find(new Document("_id", "d-1")).first()).containsEntry("state", "SAVED");
+    MongoCollection<Document> asRun = asRetention.getCollection("mandate_drafts");
+    assertUnauthorized(() ->
+        asRun.updateOne(
+            new Document("_id", "d-1"), new Document("$set", new Document("state", "OPEN"))));
+    assertUnauthorized(() -> asRun.insertOne(new Document("_id", "d-2")));
+    asRun.deleteOne(new Document("_id", "d-1"));
+    assertThat(drafts.countDocuments()).isZero();
+    drafts.insertOne(new Document("_id", "d-3"));
+    drafts.deleteOne(new Document("_id", "d-3"));
+    assertThat(drafts.countDocuments()).isZero();
+  }
+
   /** 010: photos are inserted, replaced and removed by the application (research R2). */
   @Test
   @DisplayName("010: Fotos anlegen, ändern und entfernen ja")

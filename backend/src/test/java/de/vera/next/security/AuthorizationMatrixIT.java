@@ -666,6 +666,29 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/admin/organisation/legacy-import",
               "{\"enabled\":false,\"version\":0}",
               ADMINS),
+          // 025: drafts of the mandate forms; only trusted persons, only their own drafts.
+          new Operation(
+              "saveDraft",
+              HttpMethod.PUT,
+              "/api/drafts",
+              "{\"form\":\"MANDATE_CREATE\",\"values\":{}}",
+              TRUSTED),
+          new Operation("listDrafts", HttpMethod.GET, "/api/drafts", null, TRUSTED),
+          new Operation("countDrafts", HttpMethod.GET, "/api/drafts/count", null, TRUSTED),
+          new Operation(
+              "getDraft", HttpMethod.GET, "/api/drafts/AAAAAAAAAAAAAAAAAAAAAA", null, TRUSTED),
+          new Operation(
+              "deleteDraft",
+              HttpMethod.DELETE,
+              "/api/drafts/AAAAAAAAAAAAAAAAAAAAAA",
+              null,
+              TRUSTED),
+          new Operation(
+              "markDraftSaved",
+              HttpMethod.POST,
+              "/api/drafts/AAAAAAAAAAAAAAAAAAAAAA/saved",
+              "{}",
+              TRUSTED),
           // 022: logos of the organisation; the program logo is public (FR-007).
           new Operation("getProgramLogo", HttpMethod.GET, "/api/organisation/logo", null, null),
           new Operation(
