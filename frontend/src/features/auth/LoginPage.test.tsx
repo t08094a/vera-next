@@ -1,7 +1,9 @@
 /**
  * Tests of the login page (tasks.md T042, FR-002, FR-008, contracts/ui.md).
  */
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { SessionProvider } from '../../app/SessionContext';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, stubServer } from '../../test/session';
@@ -95,5 +97,20 @@ describe('LoginPage', () => {
     expect(
       screen.getByRole('link', { name: 'Zugang verloren? Mit Rücksetzcode neu einrichten' }),
     ).toHaveAttribute('href', '/zugang-zuruecksetzen');
+  });
+
+  it('sagt nach Ablauf der Sitzung, dass Eingaben als Entwurf gesichert sind (025 FR-013)', async () => {
+    stubServer({ 'GET /api/auth/session': { status: 200, body: { step: 'ANONYMOUS' } } });
+    render(
+      <MemoryRouter initialEntries={['/anmelden?grund=abgelaufen']}>
+        <SessionProvider>
+          <LoginPage />
+        </SessionProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Ihre Sitzung ist abgelaufen/)).toHaveTextContent(
+      'Eingaben in Mandatsformularen sind als Entwurf gesichert',
+    );
   });
 });

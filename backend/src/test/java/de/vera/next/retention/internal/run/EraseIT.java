@@ -40,9 +40,23 @@ class EraseIT extends RetentionProcessTest {
       // 021 FR-015: the stored PDF goes with the mandate.
       db.getCollection("mandate_version_documents")
           .insertOne(new Document("_id", "d-1").append("mandateId", "m-1").append("number", 1));
+      // 025 FR-011: drafts go with the mandate.
+      db.getCollection("mandate_drafts")
+          .insertMany(
+              List.of(
+                  new Document("_id", "e-1")
+                      .append("accountId", "a-1")
+                      .append("targetKey", "MANDATE_EDIT/m-1/-")
+                      .append("mandateId", "m-1"),
+                  new Document("_id", "e-2")
+                      .append("accountId", "a-1")
+                      .append("targetKey", "MANDATE_EDIT/m-2/-")
+                      .append("mandateId", "m-2")));
     });
 
     assertThat(inTransaction(() -> mandates.erase("m-1", 5L, NOW))).isTrue();
+    assertThat(count("mandate_drafts", new Document("mandateId", "m-1"))).isZero();
+    assertThat(count("mandate_drafts", new Document("mandateId", "m-2"))).isEqualTo(1);
     // 020 FR-014: the versions go with the mandate.
     assertThat(count("mandate_versions", new Document("mandateId", "m-1"))).isZero();
     assertThat(count("mandate_version_documents", new Document("mandateId", "m-1"))).isZero();

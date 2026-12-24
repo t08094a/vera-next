@@ -99,6 +99,12 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Previews and imports of files of the old system per hour and account (024 FR-012). */
   private static final int LEGACY_IMPORTS_PER_HOUR = 30;
 
+  /**
+   * Saved drafts per hour and account (025 FR-010): a form saves about two seconds after the last
+   * input, so a busy hour stays well below; fixed, a technical protection limit.
+   */
+  private static final int DRAFT_SAVES_PER_HOUR = 1200;
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -207,6 +213,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case LOGO_UPLOAD -> LOGO_UPLOADS_PER_HOUR;
       case TRUSTED_PERSON_DETAILS_SAVE -> DETAILS_SAVES_PER_HOUR;
       case LEGACY_IMPORT -> LEGACY_IMPORTS_PER_HOUR;
+      case DRAFT_SAVE -> DRAFT_SAVES_PER_HOUR;
     };
   }
 
@@ -254,7 +261,8 @@ class MongoUsageLimiter implements UsageLimiter {
     }
     if (kind == UsageKind.LOGO_UPLOAD
         || kind == UsageKind.TRUSTED_PERSON_DETAILS_SAVE
-        || kind == UsageKind.LEGACY_IMPORT) {
+        || kind == UsageKind.LEGACY_IMPORT
+        || kind == UsageKind.DRAFT_SAVE) {
       long index = now.getEpochSecond() / LOGO_WINDOW.toSeconds();
       return new Window("H" + index, Instant.ofEpochSecond((index + 1) * LOGO_WINDOW.toSeconds()));
     }

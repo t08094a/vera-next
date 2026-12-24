@@ -4,11 +4,16 @@
  *
  * A new building comes last and gets its two standard groups from the server. When the second
  * building is added, the dialog says how the first one is called, because from then on the
- * buildings are shown. The server checks everything again (FR-006, FR-013).
+ * buildings are shown. The server checks everything again (FR-006, FR-013). The name is saved as
+ * draft while the user types (025 FR-001).
  */
-import { useId, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
 import { buildingProblemText, createBuilding, updateBuilding, type Building } from './buildings';
+import { DraftOffer } from '../drafts/DraftOffer';
+import { DraftStatus } from '../drafts/DraftStatus';
+import { addedId, useDialogDraft } from '../drafts/useDialogDraft';
+import type { RequestedDraft } from '../drafts/useFormDraft';
 import { Field } from './MandateForm';
 import type { Mandate } from './mandateFormValues';
 import { FIELD_MESSAGES, positionProblemText } from './positionsApi';
@@ -27,6 +32,8 @@ export interface BuildingFormProps {
   readonly onDone: (mandate: Mandate) => void;
   /** Called on cancel; nothing has been changed. */
   readonly onCancel: () => void;
+  /** A draft named in the address of the page, to offer (025 research R8). */
+  readonly requestedDraft?: RequestedDraft | undefined;
 }
 
 /** Most characters of a name (data-model.md Building.name). */
@@ -41,7 +48,24 @@ const MAX_NAME = 100;
 export function BuildingForm(props: BuildingFormProps): React.JSX.Element {
   const { mandate, building, onDone, onCancel } = props;
   const titleId = useId();
-  const [name, setName] = useState(building?.name ?? '');
+  const [saved] = useState(() => ({ name: building?.name ?? '' }));
+  const [values, setValues] = useState(saved);
+  const name = values.name;
+  const setName = useCallback((text: string) => {
+    setValues({ name: text });
+  }, []);
+  const draft = useDialogDraft(
+    {
+      form: 'BUILDING',
+      mandateId: mandate.id,
+      ...(building === undefined ? {} : { objectId: building.id }),
+    },
+    saved,
+    mandate.version,
+    values,
+    setValues,
+    props.requestedDraft,
+  );
   const [error, setError] = useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
@@ -64,11 +88,17 @@ export function BuildingForm(props: BuildingFormProps): React.JSX.Element {
     setSending(true);
     setFailure(undefined);
     try {
-      onDone(
+      const changed =
         building === undefined
           ? await createBuilding(mandate, trimmed)
-          : await updateBuilding(mandate, building.id, trimmed),
+          : await updateBuilding(mandate, building.id, trimmed);
+      const created = addedId(buildings, changed.buildings ?? []);
+      await draft.control.markSaved(
+        building === undefined && created !== undefined
+          ? { mandateId: mandate.id, objectId: created }
+          : undefined,
       );
+      onDone(changed);
     } catch (problem: unknown) {
       const text = buildingProblemText(problem) ?? positionProblemText(problem);
       if (problem instanceof ApiProblem && problem.fieldErrors[0]?.field === 'name') {
@@ -90,39 +120,59 @@ export function BuildingForm(props: BuildingFormProps): React.JSX.Element {
         {addsSecond && (
           <p>Das bisherige Gebäude heißt „{first.name}“. Sie können es danach umbenennen.</p>
         )}
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <Field label="Bezeichnung" required hint="z. B. „Altenteil“" error={error}>
-            {(id, describedBy) => (
-              <input
-                id={id}
-                type="text"
-                autoComplete="off"
-                maxLength={MAX_NAME}
-                aria-describedby={describedBy === '' ? undefined : describedBy}
-                aria-invalid={error === undefined ? undefined : true}
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                }}
-              />
-            )}
-          </Field>
-          {failure !== undefined && <p role="alert">{failure}</p>}
-          <div className="dialog-actions">
-            <button type="button" onClick={onCancel}>
-              Abbrechen
-            </button>
-            <button type="submit" disabled={sending}>
-              Speichern
-            </button>
-          </div>
-        </form>
+        {draft.offer !== undefined ? (
+          <DraftOffer
+            savedAt={draft.offer.savedAt}
+            mandateChanged={draft.offer.mandateChanged}
+            onContinue={draft.continueDraft}
+            onDiscard={draft.discardOffer}
+          />
+        ) : (
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <DraftStatus
+              status={draft.control.status}
+              loadFailed={draft.phase === 'failed'}
+              onRetry={draft.retry}
+            />
+            <Field
+              label="Bezeichnung"
+              required
+              hint="z. B. „Altenteil“"
+              error={error}
+              saved={draft.hints.name}
+            >
+              {(id, describedBy) => (
+                <input
+                  id={id}
+                  type="text"
+                  autoComplete="off"
+                  maxLength={MAX_NAME}
+                  aria-describedby={describedBy === '' ? undefined : describedBy}
+                  aria-invalid={error === undefined ? undefined : true}
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                  }}
+                />
+              )}
+            </Field>
+            {failure !== undefined && <p role="alert">{failure}</p>}
+            <div className="dialog-actions">
+              <button type="button" onClick={onCancel}>
+                Abbrechen
+              </button>
+              <button type="submit" disabled={sending}>
+                Speichern
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

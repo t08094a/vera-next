@@ -109,11 +109,60 @@ export class SessionEndedError extends Error {
   }
 }
 
+/** Whether the application itself leaves the page right now (login page after a session end). */
+let leavingApp = false;
+
+/**
+ * Tells whether the application itself leaves the page; then no form asks the browser to confirm
+ * leaving, so the login page appears without delay after a session end (025 FR-014, FR-015).
+ *
+ * @returns true after a full navigation of the application started
+ */
+export function isLeavingApp(): boolean {
+  return leavingApp;
+}
+
+/** Name of the window event after a successful changing request, for the guard of settings. */
+export const REQUEST_SUCCEEDED_EVENT = 'vera:request-succeeded';
+
+/** Name of the window event after a refused changing request, for the guard of settings. */
+export const REQUEST_FAILED_EVENT = 'vera:request-failed';
+
+/**
+ * Tells listeners that a changing request succeeded (025 FR-014): the guard of the settings forms
+ * then counts a submitted form as saved.
+ *
+ * @param method the HTTP method
+ */
+function changed(method: HttpMethod): void {
+  if (CHANGING_METHODS.has(method)) {
+    window.dispatchEvent(new Event(REQUEST_SUCCEEDED_EVENT));
+  }
+}
+
+/**
+ * Tells listeners that a changing request was refused (025 FR-014): the submitted form then stays
+ * unsaved, even if another request succeeds later.
+ *
+ * @param method the HTTP method
+ */
+function refused(method: HttpMethod): void {
+  if (CHANGING_METHODS.has(method)) {
+    window.dispatchEvent(new Event(REQUEST_FAILED_EVENT));
+  }
+}
+
 /** Full page navigations; an object so that tests can replace them. */
 export const navigation = {
-  /** Leaves the application state completely and opens the login page. */
-  toLogin(): void {
-    window.location.assign('/anmelden');
+  /**
+   * Leaves the application state completely and opens the login page.
+   *
+   * @param expired whether the session ended by itself; the login page then says that inputs in
+   *     mandate forms are kept as draft (025 FR-013)
+   */
+  toLogin(expired = false): void {
+    leavingApp = true;
+    window.location.assign(expired ? '/anmelden?grund=abgelaufen' : '/anmelden');
   },
   /**
    * Leaves the application state and opens the start of the account creation (002); a full
@@ -122,6 +171,7 @@ export const navigation = {
    * @param ended whether the account creation ended because of its deadline or code
    */
   toRegistration(ended: boolean): void {
+    leavingApp = true;
     window.location.assign(ended ? '/konto-anlegen?beendet=1' : '/konto-anlegen');
   },
   /**
@@ -130,10 +180,12 @@ export const navigation = {
    * @param ended whether the reset ended because of its deadline or a change of the code
    */
   toReset(ended: boolean): void {
+    leavingApp = true;
     window.location.assign(ended ? '/zugang-zuruecksetzen?beendet=1' : '/zugang-zuruecksetzen');
   },
   /** Opens the invitation codes after the first setup (002 US5), with a full navigation. */
   toFirstSetupDone(): void {
+    leavingApp = true;
     window.location.assign('/verwaltung/einladungen?ersteinrichtung=1');
   },
 };
@@ -175,12 +227,14 @@ export async function apiRequest<T = undefined>(
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (response.status === UNAUTHORIZED && !LOGIN_ATTEMPTS.has(path)) {
-    navigation.toLogin();
+    navigation.toLogin(true);
     throw new SessionEndedError();
   }
   if (!response.ok) {
+    refused(method);
     throw await problemOf(response);
   }
+  changed(method);
   if (response.status === NO_CONTENT) {
     return undefined as T;
   }
@@ -226,7 +280,7 @@ export async function apiDownload(path: string, body?: unknown): Promise<Downloa
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (response.status === UNAUTHORIZED) {
-    navigation.toLogin();
+    navigation.toLogin(true);
     throw new SessionEndedError();
   }
   if (!response.ok) {
@@ -270,12 +324,14 @@ export async function apiUpload<T>(
     body,
   });
   if (response.status === UNAUTHORIZED) {
-    navigation.toLogin();
+    navigation.toLogin(true);
     throw new SessionEndedError();
   }
   if (!response.ok) {
+    refused(method);
     throw await problemOf(response);
   }
+  changed(method);
   return (await response.json()) as T;
 }
 
@@ -308,12 +364,14 @@ export async function apiMultipart<T>(path: string, form: FormData): Promise<T> 
     body: form,
   });
   if (response.status === UNAUTHORIZED) {
-    navigation.toLogin();
+    navigation.toLogin(true);
     throw new SessionEndedError();
   }
   if (!response.ok) {
+    refused('POST');
     throw await problemOf(response);
   }
+  changed('POST');
   return (await response.json()) as T;
 }
 

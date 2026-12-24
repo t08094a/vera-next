@@ -289,4 +289,192 @@ describe('MandateEditPage', () => {
     expect(shown.getAttribute('aria-describedby')).toContain(message.id);
     expect(screen.getByRole('alert')).toHaveTextContent('Es wurde nichts gespeichert.');
   });
+
+  describe('Entwurf (025)', () => {
+    /** A draft of this mandate in the list. */
+    const SUMMARY = {
+      id: 'DDDDDDDDDDDDDDDDDDDDDD',
+      form: 'MANDATE_EDIT',
+      mandateId: ID,
+      objectId: null,
+      state: 'OPEN',
+      savedAt: '2026-12-23T13:05:00Z',
+    };
+
+    /**
+     * The draft with its values.
+     *
+     * @param mandateChanged whether the mandate was saved after the draft
+     * @returns the answer
+     */
+    function draft(mandateChanged: boolean): StubAnswer {
+      return {
+        status: 200,
+        body: {
+          ...SUMMARY,
+          baseVersion: 1,
+          mandateChanged,
+          values: { city: 'Augsburg', phone: '0911 1234' },
+        },
+      };
+    }
+
+    it('bietet einen Entwurf vor dem Formular an und setzt ihn fort', async () => {
+      stubServer({
+        [`GET ${PATH}`]: mandate(),
+        'GET /api/drafts': { status: 200, body: { drafts: [SUMMARY] } },
+        [`GET /api/drafts/${SUMMARY.id}`]: draft(false),
+      });
+      renderEdit();
+
+      const proceed = await screen.findByRole('button', { name: 'Entwurf fortsetzen' });
+      expect(screen.queryByRole('button', { name: 'Änderungen speichern' })).toBeNull();
+      await userEvent.click(proceed);
+
+      expect(field('Ort')).toHaveValue('Augsburg');
+      expect(field('Telefon')).toHaveValue('0911 1234');
+      expect(field('Straße')).toHaveValue('Musterweg');
+      expect(screen.queryByText(/^Gespeichert:/)).toBeNull();
+    });
+
+    it('markiert nach Änderung des Mandats abweichende Felder mit dem gespeicherten Wert', async () => {
+      stubServer({
+        [`GET ${PATH}`]: mandate(),
+        'GET /api/drafts': { status: 200, body: { drafts: [SUMMARY] } },
+        [`GET /api/drafts/${SUMMARY.id}`]: draft(true),
+      });
+      renderEdit();
+
+      expect(await screen.findByText(/Abweichende Felder sind markiert/)).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Entwurf fortsetzen' }));
+
+      expect(screen.getByText('Gespeichert: München')).toBeVisible();
+      expect(screen.getByText('Gespeichert: leer')).toBeVisible();
+      expect(field('Ort')).toHaveAccessibleDescription(/Gespeichert: München/);
+
+      fireEvent.change(field('Ort'), { target: { value: 'Augsburg-Nord' } });
+      expect(screen.queryByText('Gespeichert: München')).toBeNull();
+    });
+
+    it('verwirft den Entwurf und zeigt den gespeicherten Stand', async () => {
+      const requests = stubServer({
+        [`GET ${PATH}`]: mandate(),
+        'GET /api/drafts': { status: 200, body: { drafts: [SUMMARY] } },
+        [`GET /api/drafts/${SUMMARY.id}`]: draft(false),
+        [`DELETE /api/drafts/${SUMMARY.id}`]: { status: 204 },
+      });
+      renderEdit();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Entwurf verwerfen' }));
+
+      expect(await screen.findByRole('button', { name: 'Änderungen speichern' })).toBeVisible();
+      expect(field('Ort')).toHaveValue('München');
+      expect(requests.map((r) => r.call)).toContain(`DELETE /api/drafts/${SUMMARY.id}`);
+    });
+
+    it('sichert Eingaben als Entwurf und meldet das Speichern', async () => {
+      const requests = stubServer({
+        [`GET ${PATH}`]: mandate(),
+        'GET /api/drafts': { status: 200, body: { drafts: [] } },
+        'PUT /api/drafts': {
+          status: 200,
+          body: { id: SUMMARY.id, savedAt: '2026-12-23T13:05:00Z' },
+        },
+        [`PUT ${PATH}`]: mandate({ version: 3 }),
+        [`POST /api/drafts/${SUMMARY.id}/saved`]: { status: 204 },
+      });
+      const router = renderEdit();
+      await screen.findByRole('heading', { name: 'Mandat 10042 bearbeiten' });
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/drafts');
+      });
+
+      fireEvent.change(field('Ort'), { target: { value: 'Augsburg' } });
+      expect(await screen.findByText(/Entwurf gesichert um/, {}, { timeout: 4000 })).toBeVisible();
+      const saved = requests.find((r) => r.call === 'PUT /api/drafts')?.body as {
+        form: string;
+        mandateId: string;
+        baseVersion: number;
+        values: Record<string, unknown>;
+      };
+      expect(saved.form).toBe('MANDATE_EDIT');
+      expect(saved.mandateId).toBe(ID);
+      expect(saved.baseVersion).toBe(2);
+      expect(saved.values.city).toBe('Augsburg');
+      expect(saved.values['sums.precautionaryCover']).toBe('100,00');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
+
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(`/mandate/${ID}`);
+      });
+      expect(requests.map((r) => r.call)).toContain(`POST /api/drafts/${SUMMARY.id}/saved`);
+    });
+
+    it('setzt einen über die Adresse genannten Entwurf fort und entfernt den Parameter', async () => {
+      stubServer({
+        [`GET ${PATH}`]: mandate(),
+        [`GET /api/drafts/${SUMMARY.id}`]: draft(false),
+      });
+      const router = createMemoryRouter(
+        [{ path: '/mandate/:id/bearbeiten', element: <MandateEditPage /> }],
+        { initialEntries: [`/mandate/${ID}/bearbeiten?entwurf=${SUMMARY.id}`] },
+      );
+      render(<RouterProvider router={router} />);
+
+      expect(await screen.findByRole('button', { name: 'Entwurf fortsetzen' })).toBeVisible();
+      expect(router.state.location.search).toBe('');
+    });
+  });
+
+  it('sichert nichts, solange nicht geprüft werden konnte, ob ein Entwurf vorliegt (025)', async () => {
+    const requests = stubServer({
+      [`GET ${PATH}`]: mandate(),
+      'GET /api/drafts': { status: 503, body: { status: 503, code: 'X' } },
+    });
+    renderEdit();
+
+    expect(
+      await screen.findByText(/Ob es einen Entwurf gibt, konnte nicht geprüft werden/),
+    ).toBeVisible();
+    fireEvent.change(field('Ort'), { target: { value: 'Augsburg' } });
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    expect(requests.map((r) => r.call)).not.toContain('PUT /api/drafts');
+
+    stubServer({
+      [`GET ${PATH}`]: mandate(),
+      'GET /api/drafts': { status: 200, body: { drafts: [] } },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Erneut prüfen' }));
+    await waitFor(() => {
+      expect(screen.queryByText(/Ob es einen Entwurf gibt/)).toBeNull();
+    });
+  });
+
+  it('greift bei veralteter Entwurfsadresse auf die Liste zurück (025)', async () => {
+    const summary = {
+      id: 'DDDDDDDDDDDDDDDDDDDDDD',
+      form: 'MANDATE_EDIT',
+      mandateId: ID,
+      objectId: null,
+      state: 'OPEN',
+      savedAt: '2026-12-23T13:05:00Z',
+    };
+    stubServer({
+      [`GET ${PATH}`]: mandate(),
+      'GET /api/drafts/ZZZZZZZZZZZZZZZZZZZZZZ': { status: 404, body: { code: 'NOT_FOUND' } },
+      'GET /api/drafts': { status: 200, body: { drafts: [summary] } },
+      [`GET /api/drafts/${summary.id}`]: {
+        status: 200,
+        body: { ...summary, baseVersion: 2, mandateChanged: false, values: { city: 'Augsburg' } },
+      },
+    });
+    const router = createMemoryRouter(
+      [{ path: '/mandate/:id/bearbeiten', element: <MandateEditPage /> }],
+      { initialEntries: [`/mandate/${ID}/bearbeiten?entwurf=ZZZZZZZZZZZZZZZZZZZZZZ`] },
+    );
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByRole('button', { name: 'Entwurf fortsetzen' })).toBeVisible();
+  });
 });

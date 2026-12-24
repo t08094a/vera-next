@@ -4,7 +4,7 @@
  * A real form, so password managers can fill it; pasting is allowed. The password is sent
  * exactly as entered. Every failure shows the same neutral message.
  */
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useState, type SyntheticEvent } from 'react';
 import { apiRequest } from '../../shared/api/client';
 import { useSession } from '../../app/SessionContext';
@@ -19,6 +19,8 @@ import { LOGIN_FAILED, loginRefusal } from './messages';
 export function LoginPage(): React.JSX.Element {
   const { refresh, refusal, setRefusal } = useSession();
   const refusalText = refusal === undefined ? undefined : loginRefusal(refusal);
+  const [params] = useSearchParams();
+  const expired = params.get('grund') === 'abgelaufen';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [failed, setFailed] = useState(false);
@@ -48,6 +50,12 @@ export function LoginPage(): React.JSX.Element {
     <form method="post" onSubmit={(event) => void submit(event)}>
       <h1>Anmelden</h1>
       <OrganisationIntro />
+      {expired && (
+        <p role="status">
+          Ihre Sitzung ist abgelaufen. Eingaben in Mandatsformularen sind als Entwurf gesichert und
+          nach der Anmeldung wieder verfügbar.
+        </p>
+      )}
       {refusalText !== undefined && (
         <p role="alert">
           {refusalText}

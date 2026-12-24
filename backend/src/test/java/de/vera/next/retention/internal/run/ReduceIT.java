@@ -132,6 +132,33 @@ class ReduceIT extends RetentionProcessTest {
         .contains("policyholder.name");
   }
 
+  /** 025 FR-011: the drafts of a mandate go at its reduction; those of other mandates stay. */
+  @Test
+  @DisplayName("025: Entwürfe werden beim Reduzieren gelöscht")
+  void removesDrafts() {
+    firstApprovalDone();
+    archived("m-1", 10001, "2030-12-31");
+    archived("m-2", 10002, "2031-12-31");
+    asAdministrator(db ->
+        db.getCollection("mandate_drafts")
+            .insertMany(
+                java.util.List.of(
+                    new Document("_id", "e-1")
+                        .append("accountId", "a-1")
+                        .append("targetKey", "MANDATE_EDIT/m-1/-")
+                        .append("mandateId", "m-1"),
+                    new Document("_id", "e-2")
+                        .append("accountId", "a-1")
+                        .append("targetKey", "MANDATE_EDIT/m-2/-")
+                        .append("mandateId", "m-2"))));
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+
+    assertThat(run.execute().reduced()).isEqualTo(1);
+
+    assertThat(find("mandate_drafts", "e-1")).isNull();
+    assertThat(find("mandate_drafts", "e-2")).isNotNull();
+  }
+
   /** US3 scenario 5: a hold keeps all values; after it is gone the next run reduces. */
   @Test
   @DisplayName("Löschsperre: nichts entfernt; ohne Sperre beim nächsten Lauf")

@@ -40,5 +40,11 @@ public enum UsageKind {
   TRUSTED_PERSON_DETAILS_SAVE,
 
   /** Preview or import of files of the old system, per hour, fixed (024 FR-012). */
-  LEGACY_IMPORT
+  LEGACY_IMPORT,
+
+  /**
+   * Saving a draft of a mandate form, also refused saves and refused accesses to drafts, per hour,
+   * fixed (025 FR-010, FR-016).
+   */
+  DRAFT_SAVE
 }

@@ -2,19 +2,38 @@
  * Page `/mandate/neu`: creation of a mandate (US2, contracts/ui.md: Formulare; FR-021).
  *
  * The ID of the creation request is made once when the page opens, so a double submission of the
- * same form creates at most one mandate. After success the browser opens the new mandate.
+ * same form creates at most one mandate. After success the browser opens the new mandate. The
+ * inputs are saved as draft while the user types; an open draft of a new mandate is offered before
+ * an empty form appears (025 FR-002, FR-003, FR-004).
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiProblem, apiRequest, type FieldError } from '../../shared/api/client';
+import { DraftOffer } from '../drafts/DraftOffer';
+import { DraftStatus } from '../drafts/DraftStatus';
+import { fromDraftValues, toDraftValues } from '../drafts/draftFields';
+import type { DraftTarget } from '../drafts/draftsApi';
+import { useFormDraft } from '../drafts/useFormDraft';
+import { useRequestedDraft } from '../drafts/useRequestedDraft';
 import { MandateForm } from './MandateForm';
-import type { Mandate, MandateInput } from './mandateFormValues';
+import {
+  EMPTY_VALUES,
+  type Mandate,
+  type MandateFormValues,
+  type MandateInput,
+} from './mandateFormValues';
 import {
   DETAILS_MISSING,
   DETAILS_UNREADABLE,
   useTrustedPerson,
 } from '../settings/TrustedPersonContext';
 import { RESTORE_PROBLEMS } from './restoreProblem';
+
+/** The target of the creation form. */
+const CREATE_TARGET: DraftTarget = { form: 'MANDATE_CREATE' };
+
+/** Draft values of the empty form. */
+const EMPTY_DRAFT = toDraftValues(EMPTY_VALUES);
 
 /** Messages of the conflicts and limits of `createMandate`. */
 const PROBLEMS: Readonly<Record<string, string>> = {
@@ -42,6 +61,20 @@ export function MandateCreatePage(): React.JSX.Element {
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [existingId, setExistingId] = useState<string | undefined>(undefined);
   const { complete, unreadable } = useTrustedPerson();
+  const requested = useRequestedDraft();
+  const draft = useFormDraft(
+    complete === false ? undefined : CREATE_TARGET,
+    EMPTY_DRAFT,
+    undefined,
+    requested,
+  );
+  const { report } = draft;
+  const reportValues = useCallback(
+    (values: MandateFormValues) => {
+      report(toDraftValues(values));
+    },
+    [report],
+  );
 
   /**
    * Sends the creation.
@@ -55,6 +88,7 @@ export function MandateCreatePage(): React.JSX.Element {
         creationRequestId,
         content,
       });
+      await draft.control.markSaved({ mandateId: mandate.id });
       void navigate(`/mandate/${mandate.id}`);
     } catch (error: unknown) {
       if (!(error instanceof ApiProblem)) {
@@ -100,13 +134,32 @@ export function MandateCreatePage(): React.JSX.Element {
             Versicherungsschein; bis dahin können Sie keine Mandate anlegen.
           </p>
         )
-      ) : (
-        <MandateForm
-          documentsHandoverEditable
-          submitLabel="Mandat anlegen"
-          serverErrors={fieldErrors}
-          onSubmit={create}
+      ) : draft.offer !== undefined ? (
+        <DraftOffer
+          savedAt={draft.offer.savedAt}
+          mandateChanged={false}
+          onContinue={draft.continueDraft}
+          onDiscard={draft.discardOffer}
         />
+      ) : (
+        <>
+          <DraftStatus
+            status={draft.control.status}
+            loadFailed={draft.phase === 'failed'}
+            onRetry={draft.retry}
+          />
+          <MandateForm
+            key={draft.formKey}
+            {...(draft.startValues === undefined
+              ? {}
+              : { initial: fromDraftValues(EMPTY_VALUES, draft.startValues) })}
+            onValuesChange={reportValues}
+            documentsHandoverEditable
+            submitLabel="Mandat anlegen"
+            serverErrors={fieldErrors}
+            onSubmit={create}
+          />
+        </>
       )}
     </section>
   );

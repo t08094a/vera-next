@@ -84,6 +84,9 @@ const collections = {
   // Feature 023 (research R2): the details of a trusted person are created and changed by herself,
   // never removed by the application; removing them belongs to the deletion of accounts.
   trusted_person_details: noRemove,
+  // Feature 025 (research R1, R10): drafts are saved, read and removed by their own account; the
+  // application also removes them with an erroneously created mandate.
+  mandate_drafts: full,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

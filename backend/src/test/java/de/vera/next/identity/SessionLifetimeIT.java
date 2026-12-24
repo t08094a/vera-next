@@ -34,6 +34,69 @@ class SessionLifetimeIT extends IdentityIntegrationTest {
 
   @Autowired private AccountRepository accounts;
 
+  /**
+   * The AuthState names the hard end 8 hours after the login, so the warning is right after a
+   * reload (025 FR-013, research R6).
+   */
+  @Test
+  @DisplayName("025: AuthState nennt das Ende nach 8 Stunden")
+  void namesHardEnd() throws Exception {
+    java.time.Instant loginAt = clock.instant();
+    LoginBrowser browser = loggedIn();
+    clock.advance(Duration.ofMinutes(5));
+
+    String endsAt = browser.state().path("sessionEndsAt").asString();
+
+    assertThat(java.time.Instant.parse(endsAt)).isEqualTo(loginAt.plus(Duration.ofHours(8)));
+  }
+
+  /**
+   * A login after a session that ended without logout reports it; after a logout it does not (025
+   * FR-005, research R5).
+   */
+  @Test
+  @DisplayName("025: vorige Sitzung ohne Abmelden beendet → previousSessionExpired")
+  void reportsExpiredPreviousSession() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    LoginBrowser first = loggedIn(username, passkey);
+    clock.advance(Duration.ofMinutes(1));
+    assertThat(first.logout().getResponse().getStatus()).isEqualTo(204);
+    clock.advance(Duration.ofMinutes(1));
+    LoginBrowser second = loggedIn(username, passkey);
+    assertThat(second.state().path("previousSessionExpired").asBoolean()).isFalse();
+    clock.advance(Duration.ofMinutes(20));
+
+    LoginBrowser afterExpiry = loggedIn(username, passkey);
+    assertThat(afterExpiry.state().path("previousSessionExpired").asBoolean()).isTrue();
+    assertThat(afterExpiry.logout().getResponse().getStatus()).isEqualTo(204);
+    clock.advance(Duration.ofMinutes(1));
+
+    LoginBrowser afterLogout = loggedIn(username, passkey);
+    assertThat(afterLogout.state().path("previousSessionExpired").asBoolean()).isFalse();
+  }
+
+  /**
+   * Logging out during the login steps does not count as logging out of the expired session, so the
+   * return to the last draft still works (025 FR-005, code review).
+   */
+  @Test
+  @DisplayName("025: Abmelden während der Anmeldung zählt nicht als Abmelden der abgelaufenen")
+  void logoutDuringLoginKeepsExpiry() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    loggedIn(username, passkey);
+    clock.advance(Duration.ofMinutes(20));
+
+    LoginBrowser halfway = new LoginBrowser(mvc);
+    assertThat(halfway.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(halfway.logout().getResponse().getStatus()).isEqualTo(204);
+    clock.advance(Duration.ofMinutes(1));
+
+    LoginBrowser complete = loggedIn(username, passkey);
+    assertThat(complete.state().path("previousSessionExpired").asBoolean()).isTrue();
+  }
+
   /** After 15 minutes without activity the session has ended (FR-004). */
   @Test
   @DisplayName("Sitzung endet nach 15 Minuten Inaktivität")

@@ -106,6 +106,24 @@ class ErroneousDeletionIT extends MandateIntegrationTest {
     assertThat(created.getList("fields", String.class)).contains("policyholder.name");
   }
 
+  /** 025 FR-011: the drafts of an erroneously created mandate go with it, others stay. */
+  @Test
+  @DisplayName("025: Entwürfe einer Fehlanlage werden mit gelöscht")
+  void removesDrafts() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    String other = createMandate(a);
+    DraftServiceIT.idOf(
+        DraftServiceIT.save(a, DraftServiceIT.editDraft(id, 0, "{\"name\":\"A\"}")));
+    DraftServiceIT.idOf(
+        DraftServiceIT.save(a, DraftServiceIT.editDraft(other, 0, "{\"name\":\"B\"}")));
+
+    assertThat(delete(a, id, 0).getResponse().getStatus()).isEqualTo(204);
+
+    assertThat(count("mandate_drafts", new Document("mandateId", id))).isZero();
+    assertThat(count("mandate_drafts", new Document("mandateId", other))).isEqualTo(1);
+  }
+
   /** FR-020, FR-021: the number is not handed out again; the original form creates nothing. */
   @Test
   @DisplayName("Nummer nicht neu vergeben, ursprüngliche Anlage erzeugt nichts")

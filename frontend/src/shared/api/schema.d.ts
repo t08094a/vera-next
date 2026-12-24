@@ -663,6 +663,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle Entwürfe des angemeldeten Kontos, neueste zuerst (025 FR-006) */
+        get: operations["listDrafts"];
+        /**
+         * Legt den Entwurf des Formularziels an oder ersetzt ihn (025 FR-002, FR-003)
+         * @description Ein Entwurf je Konto und Formularziel (Formular, Mandat, Objekt oder neu). Zustand danach
+         *     OPEN; baseVersion bleibt bis zum nächsten saved beim Wert der ersten Sicherung (FR-008).
+         *     Technische Prüfung gegen die Positivliste des Formulars, fachliche Regeln gelten nicht
+         *     (FR-010). Höchstens 32 KB Klartext je Entwurf, 500 Entwürfe je Konto, 1.200 Sicherungen je
+         *     Stunde und Konto; auch abgewiesene Sicherungen und abgewiesene Zugriffe auf Entwürfe zählen.
+         *     Eine abgewiesene Prüfung erzeugt höchstens ein Ereignis INPUT_REJECTED je Konto, Formular und
+         *     Stunde.
+         */
+        put: operations["saveDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drafts/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Anzahl der Entwürfe für Hinweis und Abmelden (025 FR-005, FR-014) */
+        get: operations["countDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drafts/{draftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        /** Entwurf mit entschlüsselten Werten (025 FR-004, FR-008) */
+        get: operations["getDraft"];
+        put?: never;
+        post?: never;
+        /** Löscht genau diesen Entwurf endgültig, ohne Protokolleintrag (025 FR-006, FR-017) */
+        delete: operations["deleteDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drafts/{draftId}/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Formular erfolgreich gespeichert; Zustand SAVED, neues Objekt binden (025 FR-003, FR-007)
+         * @description baseVersion wird auf die aktuelle version des Mandats gesetzt. Bei einem Entwurf für ein
+         *     neues Objekt nennt der Körper das angelegte Mandat bzw. Objekt; der Server prüft, dass es dem
+         *     Konto gehört, und bindet den Entwurf daran.
+         */
+        post: operations["markDraftSaved"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trusted-person/details/history": {
         parameters: {
             query?: never;
@@ -2271,6 +2359,78 @@ export interface components {
             height: number;
             bytes: number;
         };
+        /** @enum {string} */
+        DraftForm: "MANDATE_CREATE" | "MANDATE_EDIT" | "BUILDING" | "POSITION" | "POSITION_GROUP";
+        /** @description Flache Formularwerte (025 research R3); Positivliste und Höchstlängen je Formular auf dem Server */
+        DraftValues: {
+            [key: string]: string | boolean;
+        };
+        DraftInput: {
+            form: components["schemas"]["DraftForm"];
+            /** @description Pflicht außer bei MANDATE_CREATE */
+            mandateId?: components["schemas"]["RandomId"] | null;
+            /** @description Gebäude */
+            objectId?: components["schemas"]["RandomId"] | null;
+            /**
+             * Format: int64
+             * @description version des Mandats
+             */
+            baseVersion?: number | null;
+            values: components["schemas"]["DraftValues"];
+        };
+        DraftSaved: {
+            id: components["schemas"]["RandomId"];
+            /** Format: date-time */
+            savedAt: string;
+        };
+        /** @enum {string} */
+        DraftState: "OPEN" | "SAVED" | "MANDATE_ARCHIVED" | "OBJECT_DELETED";
+        DraftSummary: {
+            id: components["schemas"]["RandomId"];
+            form: components["schemas"]["DraftForm"];
+            mandateId?: components["schemas"]["RandomId"] | null;
+            objectId?: components["schemas"]["RandomId"] | null;
+            /** @description null bei MANDATE_CREATE */
+            mandateNumber?: number | null;
+            /** @description Name aus dem Mandat; bei MANDATE_CREATE aus dem Entwurf */
+            policyholder?: string | null;
+            /** @description Titel der Position bzw. Name des Gebäudes oder der Gruppe */
+            subject?: string | null;
+            state: components["schemas"]["DraftState"];
+            /** Format: date-time */
+            savedAt: string;
+            /** @description nur bei MANDATE_CREATE ohne Bindung; volle Tage seit savedAt (FR-006) */
+            unchangedDays?: number | null;
+        };
+        DraftList: {
+            drafts: components["schemas"]["DraftSummary"][];
+        };
+        Draft: {
+            id: components["schemas"]["RandomId"];
+            form: components["schemas"]["DraftForm"];
+            mandateId?: components["schemas"]["RandomId"] | null;
+            objectId?: components["schemas"]["RandomId"] | null;
+            state: components["schemas"]["DraftState"];
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: int64 */
+            baseVersion?: number | null;
+            /** @description Mandat seit baseVersion gespeichert (FR-008) */
+            mandateChanged: boolean;
+            values: components["schemas"]["DraftValues"];
+        };
+        DraftCount: {
+            count: number;
+            /** @description Entwürfe für nie gespeicherte neue Mandate (FR-005) */
+            newMandates: number;
+            /** @description Entwürfe im Zustand OPEN */
+            open: number;
+        };
+        /** @description Nur bei einem Entwurf für ein neues Mandat oder Objekt; sonst leer ({}) */
+        DraftBinding: {
+            mandateId?: components["schemas"]["RandomId"];
+            objectId?: components["schemas"]["RandomId"] | null;
+        };
         LegacyImportStatus: {
             enabled: boolean;
         };
@@ -2747,6 +2907,13 @@ export interface components {
             } | null;
             /** Format: date-time */
             reauthenticatedUntil?: string | null;
+            /**
+             * Format: date-time
+             * @description Nur in AUTHENTICATED; Anmeldung plus 8 Stunden, harte Grenze (025 FR-013)
+             */
+            sessionEndsAt?: string | null;
+            /** @description Nur in AUTHENTICATED; die vorige Anmeldung endete ohne Abmelden (025 FR-005) */
+            previousSessionExpired?: boolean;
             previousLogin?: {
                 /** Format: date-time */
                 at?: string | null;
@@ -4887,6 +5054,186 @@ export interface operations {
                 };
             };
             429: components["responses"]["LimitExceeded"];
+        };
+    };
+    listDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Höchstens 500 Einträge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    saveDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftInput"];
+            };
+        };
+        responses: {
+            /** @description Gesichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftSaved"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description ARCHIVED (Mandat archiviert) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Anfrage größer als 64 KB; mit 32 KB je Entwurf bei zulässigen Eingaben nicht erreichbar */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Feldfehler: unbekanntes Feld (UNKNOWN_FIELD), zu lang (TOO_LONG), Steuerzeichen
+             *     (INVALID_CHARACTERS), falscher Typ (INVALID_TYPE), mandateId fehlt oder überflüssig,
+             *     objectId bei MANDATE_* (REQUIRED, NOT_ALLOWED), mehr als 32 KB (DRAFT_TOO_LARGE), mehr
+             *     als 500 Entwürfe (TOO_MANY_DRAFTS)
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    countDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anzahl, davon Entwürfe für nie gespeicherte neue Mandate und offene Entwürfe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entwurf */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    markDraftSaved: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DraftBinding"];
+            };
+        };
+        responses: {
+            /** @description Vermerkt */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
         };
     };
     getTrustedPersonDetailsHistory: {

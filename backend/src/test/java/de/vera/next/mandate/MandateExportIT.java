@@ -60,6 +60,23 @@ class MandateExportIT extends MandateIntegrationTest {
     assertThat(mandate.toString()).doesNotContain(MandateTestData.NAME);
   }
 
+  /** 025 FR-017: a draft never reaches an export; the saved values are exported. */
+  @Test
+  @DisplayName("025: Entwürfe kommen nicht in den Export")
+  void draftsNotExported() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    DraftServiceIT.idOf(
+        DraftServiceIT.save(
+            person,
+            DraftServiceIT.editDraft(id, versionOf(person, id), "{\"name\":\"Entwurfsname\"}")));
+
+    ExportedMandate mandate = exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst();
+
+    assertThat(mandate.values()).containsEntry("policyholder.name", MandateTestData.NAME);
+    assertThat(mandate.values().values()).doesNotContain("Entwurfsname");
+  }
+
   /**
    * Archived, restricted, reduced and held mandates are exported; completely deleted, erroneous and
    * objected ones never; order by mandate number.

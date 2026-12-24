@@ -7,6 +7,7 @@
  * later user stories show their title until then.
  */
 import { Navigate, type RouteObject } from 'react-router';
+import { UnsavedChanges } from '../shared/UnsavedChanges';
 import type { ReactNode } from 'react';
 import { AccountsPage } from '../features/admin/AccountsPage';
 import { OrganisationPage } from '../features/admin/OrganisationPage';
@@ -22,6 +23,7 @@ import { InvitationsPage } from '../features/admin/InvitationsPage';
 import { AccountPage } from '../features/auth/AccountPage';
 import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { DraftsPage } from '../features/drafts/DraftsPage';
 import { PasskeyEnrollmentPage } from '../features/auth/PasskeyEnrollmentPage';
 import { SecondFactorPage } from '../features/auth/SecondFactorPage';
 import { AwaitingApprovalPage } from '../features/registration/AwaitingApprovalPage';
@@ -110,6 +112,8 @@ interface PageRoute {
   readonly title: string;
   /** The page, once its user story is implemented. */
   readonly page?: () => React.JSX.Element;
+  /** Settings form without drafts: asks before unsaved inputs are left (025 FR-014). */
+  readonly guarded?: boolean;
 }
 
 /** Pages of a trusted person after a complete login. */
@@ -208,14 +212,21 @@ const PAGES: readonly PageRoute[] = [
     title: 'Version des Versicherungsscheins',
     page: MandateVersionPage,
   },
-  { path: '/einstellungen', ...TRUSTED, title: 'Einstellungen', page: SettingsPage },
+  { path: '/einstellungen', ...TRUSTED, title: 'Einstellungen', page: SettingsPage, guarded: true },
+  { path: '/entwuerfe', ...TRUSTED, title: 'Meine Entwürfe', page: DraftsPage },
   {
     path: '/konto',
     steps: ['AUTHENTICATED', 'AWAITING_APPROVAL'],
     title: 'Zugang verwalten',
     page: AccountPage,
   },
-  { path: '/verwaltung/organisation', ...ADMIN, title: 'Organisation', page: OrganisationPage },
+  {
+    path: '/verwaltung/organisation',
+    ...ADMIN,
+    title: 'Organisation',
+    page: OrganisationPage,
+    guarded: true,
+  },
   {
     path: '/verwaltung/einladungen',
     ...ADMIN,
@@ -230,19 +241,28 @@ const PAGES: readonly PageRoute[] = [
     ...ADMIN,
     title: 'Umsatzsteuersätze',
     page: VatRatesPage,
+    guarded: true,
   },
-  { path: '/verwaltung/pruefgrenzen', ...ADMIN, title: 'Prüfgrenzen', page: SumLimitsPage },
+  {
+    path: '/verwaltung/pruefgrenzen',
+    ...ADMIN,
+    title: 'Prüfgrenzen',
+    page: SumLimitsPage,
+    guarded: true,
+  },
   {
     path: '/verwaltung/einzelstuecke',
     ...ADMIN,
     title: 'Einzelstücke',
     page: SingleItemRulesPage,
+    guarded: true,
   },
   {
     path: '/verwaltung/beitragseinzug',
     ...ADMIN,
     title: 'Beitragseinzug',
     page: ContributionSettingsPage,
+    guarded: true,
   },
   { path: EXPORT_HOME, ...EXPORTER, title: 'Export', page: ExportPage },
   {
@@ -311,7 +331,15 @@ export const routes: RouteObject[] = [
         path: page.path,
         element: (
           <StepGuard steps={page.steps} role={page.role}>
-            {page.page === undefined ? <PageTitle title={page.title} /> : <page.page />}
+            {page.page === undefined ? (
+              <PageTitle title={page.title} />
+            ) : page.guarded === true ? (
+              <UnsavedChanges>
+                <page.page />
+              </UnsavedChanges>
+            ) : (
+              <page.page />
+            )}
           </StepGuard>
         ),
       })),

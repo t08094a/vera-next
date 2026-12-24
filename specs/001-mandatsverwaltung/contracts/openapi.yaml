@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.27.0
+  version: 1.28.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -62,6 +62,12 @@ tags:
       Übernahme von Mandaten aus dem Altsystem VERA (024), nur Rolle TRUSTED_PERSON; nur verfügbar,
       wenn ein Administrator den Import eingeschaltet hat und im Betrieb der Schlüssel des Altsystems
       konfiguriert ist. Inhalte und Dateinamen erscheinen nie in Fehlern, Logs oder Ereignissen.
+  - name: drafts
+    description: |
+      Entwürfe der Mandatsformulare (025), nur Rolle TRUSTED_PERSON und nur das angemeldete Konto.
+      Fremde und nicht vorhandene Entwürfe antworten gleich mit 404 (Ereignis DRAFT_NOT_ACCESSIBLE).
+      Werte erscheinen nie in Fehlern, Logs oder Ereignissen. Entwürfe ändern kein Mandat und
+      erscheinen weder im Änderungsprotokoll noch im Export.
 
 paths:
   /api/auth/session:
@@ -819,6 +825,111 @@ paths:
             (NUMBER_OR_NEW_NUMBER)
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/LegacyProblem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/drafts:
+    put:
+      tags: [drafts]
+      operationId: saveDraft
+      summary: Legt den Entwurf des Formularziels an oder ersetzt ihn (025 FR-002, FR-003)
+      description: |
+        Ein Entwurf je Konto und Formularziel (Formular, Mandat, Objekt oder neu). Zustand danach
+        OPEN; baseVersion bleibt bis zum nächsten saved beim Wert der ersten Sicherung (FR-008).
+        Technische Prüfung gegen die Positivliste des Formulars, fachliche Regeln gelten nicht
+        (FR-010). Höchstens 32 KB Klartext je Entwurf, 500 Entwürfe je Konto, 1.200 Sicherungen je
+        Stunde und Konto; auch abgewiesene Sicherungen und abgewiesene Zugriffe auf Entwürfe zählen.
+        Eine abgewiesene Prüfung erzeugt höchstens ein Ereignis INPUT_REJECTED je Konto, Formular und
+        Stunde.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/DraftInput" } } }
+      responses:
+        "200":
+          description: Gesichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/DraftSaved" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: ARCHIVED (Mandat archiviert)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "413": { description: Anfrage größer als 64 KB; mit 32 KB je Entwurf bei zulässigen Eingaben nicht erreichbar }
+        "422":
+          description: |
+            Feldfehler: unbekanntes Feld (UNKNOWN_FIELD), zu lang (TOO_LONG), Steuerzeichen
+            (INVALID_CHARACTERS), falscher Typ (INVALID_TYPE), mandateId fehlt oder überflüssig,
+            objectId bei MANDATE_* (REQUIRED, NOT_ALLOWED), mehr als 32 KB (DRAFT_TOO_LARGE), mehr
+            als 500 Entwürfe (TOO_MANY_DRAFTS)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+    get:
+      tags: [drafts]
+      operationId: listDrafts
+      summary: Alle Entwürfe des angemeldeten Kontos, neueste zuerst (025 FR-006)
+      responses:
+        "200":
+          description: Höchstens 500 Einträge
+          content: { application/json: { schema: { $ref: "#/components/schemas/DraftList" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/drafts/count:
+    get:
+      tags: [drafts]
+      operationId: countDrafts
+      summary: Anzahl der Entwürfe für Hinweis und Abmelden (025 FR-005, FR-014)
+      responses:
+        "200":
+          description: Anzahl, davon Entwürfe für nie gespeicherte neue Mandate und offene Entwürfe
+          content: { application/json: { schema: { $ref: "#/components/schemas/DraftCount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/drafts/{draftId}:
+    parameters:
+      - { name: draftId, in: path, required: true, schema: { $ref: "#/components/schemas/RandomId" } }
+    get:
+      tags: [drafts]
+      operationId: getDraft
+      summary: Entwurf mit entschlüsselten Werten (025 FR-004, FR-008)
+      responses:
+        "200":
+          description: Entwurf
+          content: { application/json: { schema: { $ref: "#/components/schemas/Draft" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [drafts]
+      operationId: deleteDraft
+      summary: Löscht genau diesen Entwurf endgültig, ohne Protokolleintrag (025 FR-006, FR-017)
+      responses:
+        "204": { description: Gelöscht }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/drafts/{draftId}/saved:
+    parameters:
+      - { name: draftId, in: path, required: true, schema: { $ref: "#/components/schemas/RandomId" } }
+    post:
+      tags: [drafts]
+      operationId: markDraftSaved
+      summary: Formular erfolgreich gespeichert; Zustand SAVED, neues Objekt binden (025 FR-003, FR-007)
+      description: |
+        baseVersion wird auf die aktuelle version des Mandats gesetzt. Bei einem Entwurf für ein
+        neues Objekt nennt der Körper das angelegte Mandat bzw. Objekt; der Server prüft, dass es dem
+        Konto gehört, und bindet den Entwurf daran.
+      requestBody:
+        required: false
+        content: { application/json: { schema: { $ref: "#/components/schemas/DraftBinding" } } }
+      responses:
+        "204": { description: Vermerkt }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
 
   /api/trusted-person/details/history:
     get:
@@ -3146,6 +3257,88 @@ components:
         width: { type: integer }
         height: { type: integer }
         bytes: { type: integer }
+    DraftForm:
+      type: string
+      enum: [MANDATE_CREATE, MANDATE_EDIT, BUILDING, POSITION, POSITION_GROUP]
+    DraftValues:
+      description: Flache Formularwerte (025 research R3); Positivliste und Höchstlängen je Formular auf dem Server
+      type: object
+      maxProperties: 80
+      propertyNames: { pattern: "^[a-zA-Z][a-zA-Z0-9]{0,40}(\\.[a-zA-Z][a-zA-Z0-9]{0,40})?$" }
+      additionalProperties:
+        oneOf:
+          - { type: string, maxLength: 2000 }
+          - { type: boolean }
+    DraftInput:
+      type: object
+      additionalProperties: false
+      required: [form, values]
+      properties:
+        form: { $ref: "#/components/schemas/DraftForm" }
+        mandateId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }], description: Pflicht außer bei MANDATE_CREATE }
+        objectId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }], description: Gebäude, Position oder Positionsgruppe; null bei neuem Objekt }
+        baseVersion: { type: [integer, "null"], format: int64, minimum: 0, description: version des Mandats, auf dem die Eingabe beruht }
+        values: { $ref: "#/components/schemas/DraftValues" }
+    DraftSaved:
+      type: object
+      additionalProperties: false
+      required: [id, savedAt]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        savedAt: { type: string, format: date-time }
+    DraftState:
+      type: string
+      enum: [OPEN, SAVED, MANDATE_ARCHIVED, OBJECT_DELETED]
+    DraftSummary:
+      type: object
+      additionalProperties: false
+      required: [id, form, state, savedAt]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        form: { $ref: "#/components/schemas/DraftForm" }
+        mandateId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }] }
+        objectId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }] }
+        mandateNumber: { type: [integer, "null"], description: null bei MANDATE_CREATE }
+        policyholder: { type: [string, "null"], description: Name aus dem Mandat; bei MANDATE_CREATE aus dem Entwurf, null wenn leer }
+        subject: { type: [string, "null"], description: Titel der Position bzw. Name des Gebäudes oder der Gruppe }
+        state: { $ref: "#/components/schemas/DraftState" }
+        savedAt: { type: string, format: date-time }
+        unchangedDays: { type: [integer, "null"], minimum: 0, description: nur bei MANDATE_CREATE ohne Bindung; volle Tage seit savedAt (FR-006) }
+    DraftList:
+      type: object
+      additionalProperties: false
+      required: [drafts]
+      properties:
+        drafts: { type: array, maxItems: 500, items: { $ref: "#/components/schemas/DraftSummary" } }
+    Draft:
+      type: object
+      additionalProperties: false
+      required: [id, form, state, savedAt, values, mandateChanged]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        form: { $ref: "#/components/schemas/DraftForm" }
+        mandateId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }] }
+        objectId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }] }
+        state: { $ref: "#/components/schemas/DraftState" }
+        savedAt: { type: string, format: date-time }
+        baseVersion: { type: [integer, "null"], format: int64 }
+        mandateChanged: { type: boolean, description: Mandat seit baseVersion gespeichert (FR-008) }
+        values: { $ref: "#/components/schemas/DraftValues" }
+    DraftCount:
+      type: object
+      additionalProperties: false
+      required: [count, newMandates, open]
+      properties:
+        count: { type: integer, minimum: 0 }
+        newMandates: { type: integer, minimum: 0, description: Entwürfe für nie gespeicherte neue Mandate (FR-005) }
+        open: { type: integer, minimum: 0, description: Entwürfe im Zustand OPEN, für die Bestätigung beim Abmelden (FR-014) }
+    DraftBinding:
+      description: Nur bei einem Entwurf für ein neues Mandat oder Objekt; sonst leer ({})
+      type: object
+      additionalProperties: false
+      properties:
+        mandateId: { $ref: "#/components/schemas/RandomId" }
+        objectId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }] }
     LegacyImportStatus:
       type: object
       additionalProperties: false
@@ -3759,6 +3952,13 @@ components:
             lockedAt: { type: string, format: date-time }
             unlockedAt: { type: string, format: date-time }
         reauthenticatedUntil: { type: [string, "null"], format: date-time }
+        sessionEndsAt:
+          type: [string, "null"]
+          format: date-time
+          description: Nur in AUTHENTICATED; Anmeldung plus 8 Stunden, harte Grenze (025 FR-013)
+        previousSessionExpired:
+          type: boolean
+          description: Nur in AUTHENTICATED; die vorige Anmeldung endete ohne Abmelden (025 FR-005)
         previousLogin:
           type: [object, "null"]
           additionalProperties: false

@@ -196,3 +196,20 @@ Ereignisse `LEGACY_IMPORT_PERFORMED`, `LEGACY_IMPORT_REJECTED`; Konfiguration
 `LegacyArticleMappingTest`, `LegacyMandateMapperTest`, `LegacyImportIT`, `LegacyImportLoadIT`
 (künstliche Dateien aus `src/test/resources/legacy/generate.py`). Lokal:
 `LegacyBackupCheck` (Profil `localDev`, nur Zahlen).
+
+## Ergänzung Feature 025
+
+**Entwürfe der Mandatsformulare** im Paket `internal.draft` (ADR 0025): Sammlung `mandate_drafts`
+(`DraftStore`, Indizes in `MandateIndexes`), ein Entwurf je Konto und Formularziel (`DraftTarget`),
+Positivliste `resources/mandate/draft-fields.json` (`DraftForm`, vom Frontend mitgeprüft), eigener
+Datenschlüssel je Entwurf (`DraftProtection`), `DraftService` mit abgeleiteten Zuständen
+(`MANDATE_ARCHIVED`, `OBJECT_DELETED`) und Bindung nach dem Speichern eines neuen Objekts.
+`DraftMandates` (in `internal`) liefert die Fakten eines eigenen Mandats. Endpunkte unter
+`/api/drafts` (`DraftController`, `DraftAdvice`: abgewiesene Sicherungen mit höchstens einem
+`INPUT_REJECTED` je Formular und Stunde, `DraftRejectionGate`). Entwürfe werden in der Transaktion
+gelöscht, die das Mandat reduziert, einschränkt, löscht oder als Fehlanlage oder nach Widerspruch
+entfernt (`MandateRetentionService`, `MandateService`); `KeyMaintenance` verschlüsselt sie über
+`DraftKeyMaintenance` neu. Nutzungsgrenze `DRAFT_SAVE`, Ereignis `DRAFT_NOT_ACCESSIBLE`. Tests:
+`DraftFormTest`, `DraftTargetTest`, `DraftProtectionTest`, `DraftServiceIT`, `DraftAccessIT`,
+`DraftRetentionIT`, `DraftKeyMaintenanceIT`, `DraftLoadIT`.
+
