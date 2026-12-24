@@ -7,4 +7,5 @@ Mandatsverwaltung für Vertrauenspersonen.
 - [Frontend](frontend/README.md)
 - [Architekturentscheidungen](docs/adr)
 - [Betrieb](docs/operations)
+- [Abhängigkeiten aktualisieren](docs/operations/dependency-updates.md)
 - [Versionshinweise](docs/release-notes.md)

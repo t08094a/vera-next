@@ -1,0 +1,146 @@
+# Automatic dependency updates (issue #66). Versions stay pinned (constitution VII, research
+# R12); Dependabot proposes the updates as pull requests, a person reviews and merges them.
+# Gradle updates still need fresh checksums in backend/gradle/verification-metadata.xml before
+# the backend check passes: docs/operations/dependency-updates.md.
+version: 2
+
+updates:
+  # Backend: version catalog backend/gradle/libs.versions.toml. The Gradle wrapper lies at the
+  # root without a build there and is updated by hand.
+  - package-ecosystem: gradle
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    # New releases wait a few days, so a compromised or withdrawn version is noticed first.
+    # Security updates are not delayed.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    labels: [dependencies]
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      spring:
+        patterns:
+          - "org.springframework*"
+          - "org.mongodb:mongodb-spring-session"
+      test:
+        patterns:
+          - "org.testcontainers*"
+          - "com.webauthn4j*"
+      build-tools:
+        patterns:
+          - "com.google.errorprone*"
+          - "com.uber.nullaway*"
+          - "net.ltgt.errorprone*"
+          - "com.diffplug.spotless*"
+          - "org.cyclonedx*"
+      other:
+        update-types: [minor, patch]
+
+  # Frontend: frontend/package.json and package-lock.json (integrity hashes are kept up to date).
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    labels: [dependencies]
+    commit-message:
+      prefix: "Abhängigkeiten"
+    ignore:
+      # Follows the Node.js major in .nvmrc, package.json (engines) and the Dockerfile.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+    groups:
+      react-vite:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "react-router"
+          - "@types/react*"
+          - "vite"
+          - "@vitejs/*"
+      test:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+          - "@playwright/test"
+          - "@testing-library/*"
+          - "jsdom"
+      lint-types:
+        patterns:
+          - "eslint"
+          - "@eslint/*"
+          - "eslint-plugin-*"
+          - "typescript"
+          - "typescript-eslint"
+          - "prettier"
+          - "globals"
+      other:
+        update-types: [minor, patch]
+
+  # Actions in .github/workflows, pinned to commit hashes with the version as comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    labels: [dependencies]
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Base images of the Dockerfile, pinned by digest. Major versions (Node.js, Java) change
+  # only deliberately together with .nvmrc, the toolchain and the ADRs.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    labels: [dependencies]
+    commit-message:
+      prefix: "Abhängigkeiten"
+    ignore:
+      - dependency-name: "node"
+        update-types: [version-update:semver-major]
+      - dependency-name: "eclipse-temurin"
+        update-types: [version-update:semver-major]
+
+  # MongoDB image of compose.yaml (local stack and end-to-end tests), pinned by digest.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    labels: [dependencies]
+    commit-message:
+      prefix: "Abhängigkeiten"
+    ignore:
+      - dependency-name: "mongo"
+        update-types: [version-update:semver-major]
