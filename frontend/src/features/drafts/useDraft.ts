@@ -41,7 +41,7 @@ interface FlushDetail {
 export function canonical(values: DraftValues): string {
   return JSON.stringify(
     Object.keys(values)
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map((key) => [key, values[key]]),
   );
 }
