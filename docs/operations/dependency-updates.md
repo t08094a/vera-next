@@ -1,0 +1,65 @@
+# Abhängigkeiten aktualisieren (Dependabot)
+
+Dependabot schlägt Updates der Abhängigkeiten als Pull Requests vor (Issue #66, Konfiguration
+`.github/dependabot.yml`). Versionen bleiben fest gepinnt; ein Mensch prüft und merged jeden PR.
+
+## Was Dependabot aktualisiert
+
+| Bereich | Verzeichnis | Gruppen |
+|---|---|---|
+| Backend (Gradle, `backend/gradle/libs.versions.toml`) | `/backend` | `spring`, `test`, `build-tools`, `other` (Minor und Patch) |
+| Frontend (npm, `frontend/package.json` und `package-lock.json`) | `/frontend` | `react-vite`, `test`, `lint-types`, `other` (Minor und Patch) |
+| GitHub Actions (Commit-Hashes in `.github/workflows`) | `/` | alle in einem PR |
+| Basis-Images im `Dockerfile` (Digests) | `/` | je Image |
+| MongoDB-Image in `compose.yaml` (Digest) | `/` | – |
+
+- **Zeitplan:** wöchentlich montags 05:00 Uhr (Europe/Berlin), Label `dependencies`,
+  Commit-Präfix „Abhängigkeiten“.
+- **Wartezeit:** Neue Versionen werden erst nach einigen Tagen vorgeschlagen (Patch 3, Minor 7,
+  Major 30 Tage), damit kompromittierte oder zurückgezogene Versionen vorher auffallen.
+  Sicherheitsupdates kommen sofort.
+- **Majors nur von Hand:** Node.js (`node`, `@types/node`), Java (`eclipse-temurin`) und MongoDB
+  (`mongo`) wechseln die Hauptversion nur bewusst, zusammen mit `.nvmrc`, `engines`, Toolchain und
+  ADRs.
+
+Nicht abgedeckt und weiter von Hand zu pflegen:
+
+- Gradle-Wrapper (`gradle/wrapper/gradle-wrapper.properties` mit `distributionSha256Sum`): Er liegt
+  im Wurzelverzeichnis ohne Build-Datei.
+- Werkzeug-Images, die `ci.yml` per `docker run` mit Digest startet (z. B. Semgrep).
+- Versionen in `build.gradle.kts`, die keine Abhängigkeiten sind (`toolVersion` von Checkstyle und
+  JaCoCo, google-java-format für Spotless).
+
+## Gradle-PRs: Prüfsummen nachziehen
+
+Das Backend prüft jede Abhängigkeit gegen `backend/gradle/verification-metadata.xml`. Dependabot
+schreibt diese Datei nicht. Ein Gradle-PR scheitert deshalb in „Backend check“ mit
+„Dependency verification failed“, bis die neuen Prüfsummen eingetragen sind.
+
+1. Branch des PRs auschecken: `gh pr checkout <Nummer>`.
+2. Prüfsummen erzeugen:
+   `./gradlew -p backend --write-verification-metadata sha256 check cyclonedxBom`.
+3. Änderung an `verification-metadata.xml` lesen:
+   - Neu sein dürfen nur die aktualisierten Bibliotheken und deren neue transitive Abhängigkeiten.
+   - Bei direkt aktualisierten Bibliotheken die Prüfsumme des JARs mit der `.sha256`- oder
+     `.sha1`-Datei auf Maven Central vergleichen.
+4. Committen und pushen. Die CI läuft dann erneut.
+5. Ist eine Bibliothek mit Version in einer ADR genannt (z. B. PDFBox in ADR 0016), bleibt die ADR
+   als Stand der Entscheidung unverändert; die neue Version gehört in `docs/release-notes.md`.
+
+Veraltete Einträge bleiben stehen; sie schaden nicht. Zum Aufräumen die Datei beiseitelegen, mit
+`--dry-run` neu erzeugen und vergleichen (Gradle-Handbuch „Cleaning up the verification metadata
+file“).
+
+## CI für Dependabot-PRs
+
+- **Backend, Frontend, E2E, SAST:** laufen ohne Secrets. Ohne Docker-Hub-Secrets lädt die CI
+  Images anonym.
+- **SonarQube Cloud:** Das Ruleset „Sonar“ verlangt die Prüfung „SonarCloud Code Analysis“ für
+  jeden Merge. Dependabot-Läufe lesen Secrets nur aus dem eigenen Speicher der Dependabot-Secrets.
+  Deshalb muss `SONAR_TOKEN` zusätzlich unter *Settings → Secrets and variables → Dependabot*
+  hinterlegt sein. Fehlt es, scheitert die Sonar-Analyse und der PR lässt sich nicht mergen.
+  - Der Sonar-Job installiert die Frontend-Pakete mit `--ignore-scripts`, sodass kein Skript einer
+    neuen Paketversion das Token zu sehen bekommt.
+- **Docker Hub (optional):** `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN` ebenfalls als
+  Dependabot-Secrets hinterlegen, wenn anonyme Abrufe am Limit scheitern.

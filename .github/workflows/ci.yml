@@ -106,10 +106,12 @@ jobs:
     name: SonarQube Cloud analysis
     runs-on: ubuntu-24.04
     needs: [backend, frontend]
-    # Pull requests from forks and Dependabot do not receive SONAR_TOKEN; the nightly run would
-    # only repeat the analysis of main.
+    # Pull requests from forks do not receive SONAR_TOKEN; the nightly run would only repeat the
+    # analysis of main. Dependabot runs read SONAR_TOKEN from the Dependabot secrets of the
+    # repository, because the ruleset requires the Sonar check for every merge (issue #66,
+    # docs/operations/dependency-updates.md).
     if: >-
-      github.event_name != 'schedule' && github.actor != 'dependabot[bot]' &&
+      github.event_name != 'schedule' &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
