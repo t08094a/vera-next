@@ -42,6 +42,10 @@ updates:
           - "org.cyclonedx*"
       other:
         update-types: [minor, patch]
+    ignore:
+      # webauthn4j-test must match the webauthn4j-core that Spring Security brings along;
+      # otherwise the tests run against another version than production (PR #116).
+      - dependency-name: "com.webauthn4j:*"
 
   # Frontend: frontend/package.json and package-lock.json (integrity hashes are kept up to date).
   - package-ecosystem: npm
@@ -62,6 +66,10 @@ updates:
     ignore:
       # Follows the Node.js major in .nvmrc, package.json (engines) and the Dockerfile.
       - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # TypeScript 7 (native compiler) needs openapi-typescript and typescript-eslint support
+      # first; the switch is a deliberate migration (PR #118 failed on the peer range ^5).
+      - dependency-name: "typescript"
         update-types: [version-update:semver-major]
     groups:
       react-vite:
@@ -142,5 +150,7 @@ updates:
     commit-message:
       prefix: "Abhängigkeiten"
     ignore:
+      # Only patches of the release line in use: minor releases after 8.0 are short-lived and
+      # the local stack follows the production cluster (PR #113).
       - dependency-name: "mongo"
-        update-types: [version-update:semver-major]
+        update-types: [version-update:semver-major, version-update:semver-minor]
