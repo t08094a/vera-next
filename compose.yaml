@@ -9,7 +9,7 @@ name: vera-next
 
 services:
   mongodb:
-    image: mongo:8.0.38@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
+    image: mongo:8.3.18@sha256:34be06c7f5c32c92e765027e9a06b6dd7765906e724a809e3e988155695bf236
     entrypoint: ["/bin/bash", "/deploy/mongodb/entrypoint.sh"]
     command: ["mongod", "--replSet", "rs0", "--keyFile", "/data/keyfile", "--bind_ip_all"]
     environment:
