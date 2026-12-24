@@ -20,7 +20,13 @@ Dependabot schlägt Updates der Abhängigkeiten als Pull Requests vor (Issue #66
   Sicherheitsupdates kommen sofort.
 - **Majors nur von Hand:** Node.js (`node`, `@types/node`), Java (`eclipse-temurin`) und MongoDB
   (`mongo`) wechseln die Hauptversion nur bewusst, zusammen mit `.nvmrc`, `engines`, Toolchain und
-  ADRs.
+  ADRs. Ebenso TypeScript: Version 7 setzt voraus, dass `openapi-typescript` und
+  `typescript-eslint` sie unterstützen.
+- **MongoDB nur Patches:** Für `mongo` kommen nur Patches der eingesetzten Release-Linie (8.0).
+  Minor-Releases ab 8.1 werden nur kurz gepflegt; der lokale Stack folgt dem Produktivcluster.
+- **webauthn4j folgt Spring Security:** `webauthn4j-test` muss zur Version von `webauthn4j-core`
+  passen, die Spring Security mitbringt. Dependabot schlägt webauthn4j deshalb nicht vor; die
+  Version wird mit Spring-Boot-Updates von Hand angeglichen.
 
 Nicht abgedeckt und weiter von Hand zu pflegen:
 
