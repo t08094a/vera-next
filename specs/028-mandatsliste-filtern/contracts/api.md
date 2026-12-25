@@ -83,4 +83,5 @@ Text und enthalten die Anzeige.
 
 ## Übernahme aus dem Altsystem (024)
 
-Neuer Hinweis `FIRST_NAME_ONLY` in `notes`: „Nur ein Vorname vorhanden; er wurde als Nachname übernommen.“
+Neuer Hinweis `FIRST_NAME_ONLY` in `notes`: „Der Nachname fehlt; der Vorname wurde als Nachname
+übernommen.“

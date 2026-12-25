@@ -116,8 +116,11 @@ zwei Wahrheiten.
 ## R9 – Übernahme aus dem Altsystem
 
 **Entscheidung**: `LegacyMandateMapper` übergibt `firma`, `vorname` und `nachname` getrennt; die Vorschau
-zeigt die Anzeige nach R8. Nur ein Vorname: Er wird Nachname, mit dem Hinweis `FIRST_NAME_ONLY`. Ohne alle
-drei bleibt es beim bisherigen Fehler.
+zeigt die Anzeige nach R8. Fehlt der Nachname, wird der Vorname Nachname, mit und ohne Firma, mit dem
+Hinweis `FIRST_NAME_ONLY`. Ohne alle drei bleibt es beim bisherigen Fehler.
+
+Der Kontoinhaber kommt heute aus demselben zusammengesetzten Namen. Er bleibt Firma, sonst „Vorname
+Nachname“, damit sich Lastschriften nicht ändern.
 
 ## R10 – Verhältnis zu Feature 027
 

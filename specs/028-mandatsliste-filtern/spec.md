@@ -44,6 +44,7 @@ Geschäftsstelle sind #91."
   Drucken über den Browser (Nicht Teil).
 - Aus der Analyse ergänzt (2026-12-25): Ansage des Ladens erst nach 1 Sekunde (FR-021), Schreibweise
   auch in der Entwurfsliste (FR-023).
+- Beim Bewerten der Checkliste ergänzt (2026-12-25): Übernahme ohne Nachname und Kontoinhaber (FR-024).
 
 ## Ausgangslage
 
@@ -362,8 +363,11 @@ Altsystems übernehmen; Mandatsseite, Versicherungsschein, Liste und Export verg
   Vorname Nachname“. Das gilt für Liste, Mandatsseite, Versicherungsschein, Positionssuche (026),
   Beitragsliste (009), Entwurfsliste (025) und Bestätigungen. Der Kontoinhaber bleibt ein eigenes Feld.
 - <a id="fr-024"></a>**FR-024**: Die Übernahme aus dem Altsystem MUSS Firma, Vorname und Nachname in ihre
-  Felder übernehmen, ohne sie zusammenzufügen oder eine Angabe wegzulassen (ändert 024 FR-006). Steht
-  nur ein Vorname in der Datei, wird er als Nachname übernommen und die Vorschau weist darauf hin.
+  Felder übernehmen, ohne sie zusammenzufügen oder eine Angabe wegzulassen (ändert 024 FR-006). Fehlt
+  der Nachname, wird ein vorhandener Vorname als Nachname übernommen, mit und ohne Firma, und die
+  Vorschau weist darauf hin. Fehlen alle drei oder ist die Anzeige länger als 200 Zeichen, wird die
+  Datei wie bei jeder ungültigen Pflichtangabe abgelehnt. Kontoinhaber wird wie bisher die Firma, ohne
+  Firma „Vorname Nachname“, nicht die Anzeige nach FR-023.
 - <a id="fr-025"></a>**FR-025**: Exporte (005) MÜSSEN die drei Felder getrennt enthalten; die
   Feldbeschreibung (005 FR-009) MUSS sie erklären. Weil das Feld „Name“ entfällt, MUSS der Export eine
   neue Formatversion tragen. Aufbewahrung, Löschung und Einschränkung (004) sowie die Regeln für
