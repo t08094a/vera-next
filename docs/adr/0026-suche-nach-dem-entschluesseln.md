@@ -49,3 +49,17 @@ Mandate betreuen (001 SC-004). Eine falsche Auskunft „ist versichert“ kann i
 - **Zwischenspeicher entschlüsselter Mandate**: Klartext länger als nötig im Speicher.
 - **`GET` mit Parametern**: Begriff in Zugriffsprotokollen und Verlauf.
 - **Mehrere Threads**: in der Messung langsamer und unnötig.
+
+## Nachtrag 029: Filter der Positionsliste im Browser
+
+Der Filter über den Positionen eines geöffneten Mandats (specs/029-positionsliste-filtern) vergleicht
+im Browser: Die Seite hat alle Positionen schon, so verlässt der Begriff den Browser nicht, und es
+braucht weder Endpunkt noch Protokoll noch Nutzungsgrenze.
+
+- **Zwei Fassungen derselben Regeln**: `SearchText` und `PositionMatcher` auf dem Server,
+  `searchText.ts` und `positionMatch.ts` im Frontend. Die gemeinsamen Prüffälle in
+  `backend/src/test/resources/mandate/search-cases.json` laufen gegen beide (`SearchCasesTest`,
+  `positionMatch.test.ts`); weicht eine Seite ab, schlägt ihr Test fehl.
+- **Folge**: Eine neue durchsuchte Angabe gehört in beide Vergleiche und in die Prüffälle.
+- **Verworfen**: Filtern über den Server (Verzögerung, Protokoll je Eingabe, Begriff verlässt den
+  Browser) und eine einfachere Regel im Browser (Suche und Filter fänden Verschiedenes).
