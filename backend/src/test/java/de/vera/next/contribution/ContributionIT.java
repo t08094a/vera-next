@@ -14,6 +14,7 @@ import de.vera.next.mandate.internal.VersionedTestMandates.TestVersion;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.support.MongoTestSupport;
 import java.io.ByteArrayInputStream;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Date;
@@ -116,6 +117,30 @@ class ContributionIT extends ContributionTestSupport {
 
     MvcResult stale = change(admin, settingsBody(0, CREDITOR_ID));
     assertThat(stale.getResponse().getStatus()).isEqualTo(409);
+  }
+
+  /** Auch ein allein geänderter Vermerk eines Prämiensatzes wird gespeichert (009 FR-006). */
+  @Test
+  @DisplayName("Prämiensatz: nur der Vermerk geändert wird gespeichert und steht im Verlauf")
+  void noteOfRateOnly() throws Exception {
+    TrustedPerson admin = administrator();
+    configure(admin);
+    ObjectNode body = settingsBody(1, CREDITOR_ID);
+    ((ObjectNode) body.path("premiumRates").get(0)).put("note", "Beschluss 2");
+    // The history is sorted by time, so the change must be later than the first configuration.
+    clock.advance(Duration.ofSeconds(1));
+
+    JsonNode saved = json(change(admin, body));
+
+    assertThat(saved.path("version").asLong()).isEqualTo(2);
+    assertThat(saved.path("premiumRates").get(0).path("note").asString()).isEqualTo("Beschluss 2");
+    JsonNode history =
+        json(admin.browser().send(MockMvcRequestBuilders.get("/api/admin/contribution/history")));
+    JsonNode entry = history.get(0).path("changes").get(0);
+    assertThat(entry.path("field").asString()).isEqualTo("PREMIUM_RATES");
+    assertThat(entry.path("before").asString())
+        .isEqualTo("0,6 ‰ ab 01.01.2026 (Beschluss der Vorstandschaft)");
+    assertThat(entry.path("after").asString()).isEqualTo("0,6 ‰ ab 01.01.2026 (Beschluss 2)");
   }
 
   /** Stichtag: ohne gespeicherten Eintrag gilt Ende Februar, gespeicherte bleiben unverändert. */

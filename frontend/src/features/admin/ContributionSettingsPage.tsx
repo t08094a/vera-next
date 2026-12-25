@@ -217,17 +217,31 @@ function orNull(value: string): string | null {
 }
 
 /**
+ * The file versions a change sends, in this order.
+ *
+ * @param draft the inputs
+ * @returns the names of the versions
+ */
+function sentFormats(draft: Draft): readonly string[] {
+  return FORMAT_CODES.filter((code) => draft.formats[code] !== undefined);
+}
+
+/**
  * Finds the input of a rejected field: rates and cutoffs are kept by the key of their row, because
- * rows may be added or removed after sending.
+ * rows may be added or removed after sending; file versions by their name.
  *
  * @param field the path of the server, for example `premiumRates[0].perMille`
  * @param sent the inputs sent
  * @returns the name of the input, for example `rate-3.perMille`, or the path unchanged
  */
 function inputOf(field: string, sent: Draft): string {
-  const match = /^(premiumRates|reductionCutoffs)\[(\d{1,2})\](.*)$/.exec(field);
+  const match = /^(premiumRates|reductionCutoffs|formatVersions)\[(\d{1,2})\](.*)$/.exec(field);
   if (match === null) {
     return field;
+  }
+  if (match[1] === 'formatVersions') {
+    const code = sentFormats(sent)[Number(match[2])];
+    return code === undefined ? field : `format-${code}${match[3] ?? ''}`;
   }
   const [rows, prefix] =
     match[1] === 'premiumRates' ? [sent.rates, 'rate'] : [sent.cutoffs, 'cutoff'];
@@ -469,13 +483,11 @@ export function ContributionSettingsPage(): React.JSX.Element {
           validUntil: orNull(rate.validUntil),
           note: orNull(rate.note),
         })),
-        formatVersions: FORMAT_CODES.filter((code) => draft.formats[code] !== undefined).map(
-          (code) => ({
-            code,
-            validFrom: draft.formats[code]?.validFrom ?? '',
-            validUntil: orNull(draft.formats[code]?.validUntil ?? ''),
-          }),
-        ),
+        formatVersions: sentFormats(draft).map((code) => ({
+          code,
+          validFrom: draft.formats[code]?.validFrom ?? '',
+          validUntil: orNull(draft.formats[code]?.validUntil ?? ''),
+        })),
         reductionCutoffs: draft.cutoffs.map((cutoff) => ({
           month: Number(cutoff.month),
           day: cutoff.day === '' ? null : Number(cutoff.day),

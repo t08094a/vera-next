@@ -118,6 +118,7 @@ describe('ContributionSettingsPage', () => {
             errors: [
               { field: 'creditor.id', code: 'INVALID' },
               { field: 'premiumRates[0].perMille', code: 'OUT_OF_RANGE' },
+              { field: 'formatVersions[1].validUntil', code: 'BEFORE_START' },
             ],
           },
         },
@@ -131,6 +132,11 @@ describe('ContributionSettingsPage', () => {
     expect(await screen.findByText(/Keine gültige Gläubiger-Identifikationsnummer/)).toBeVisible();
     const rate = screen.getByRole('group', { name: 'Prämiensatz 1' });
     expect(within(rate).getByText(/größer als 0 und kleiner als 100 ‰/)).toBeVisible();
+    // The second version sent is the older one.
+    const format = screen.getByRole('group', { name: 'pain.008.001.02' });
+    expect(within(format).getByLabelText('Gültig bis (leer = offen)')).toHaveAccessibleDescription(
+      'Das Ende darf nicht vor dem Beginn liegen.',
+    );
     expect(screen.getByRole('status')).toHaveTextContent('Bitte die markierten Angaben prüfen.');
   });
 

@@ -355,15 +355,16 @@ public class ContributionSettingsService {
   }
 
   /**
-   * Describes the premium rates.
+   * Describes the premium rates with their notes.
    *
    * @param rates the rates
-   * @return for example {@code 0,6 ‰ ab 01.01.2026}
+   * @return for example {@code 0,6 ‰ ab 01.01.2026 (Beschluss 1)}
    */
   private static String rates(List<PremiumRate> rates) {
     List<String> parts = new ArrayList<>();
     for (PremiumRate rate : rates) {
-      parts.add(rate.perMille().replace('.', ',') + " ‰ " + period(rate.period()));
+      parts.add(
+          rate.perMille().replace('.', ',') + " ‰ " + period(rate.period()) + note(rate.note()));
     }
     return String.join("; ", parts);
   }
@@ -383,8 +384,7 @@ public class ContributionSettingsService {
               ? "letzter Tag im "
                   + Month.of(cutoff.month()).getDisplayName(TextStyle.FULL, Locale.GERMAN)
               : String.format("%02d.%02d.", day, cutoff.month());
-      String note = cutoff.note() == null ? "" : " (" + cutoff.note() + ")";
-      parts.add(date + " " + period(cutoff.period()) + note);
+      parts.add(date + " " + period(cutoff.period()) + note(cutoff.note()));
     }
     return String.join("; ", parts);
   }
@@ -404,6 +404,16 @@ public class ContributionSettingsService {
       }
     }
     return String.join("; ", parts);
+  }
+
+  /**
+   * Describes the note of a rate or cutoff, so that a change of the note alone is a change too.
+   *
+   * @param note the note, or {@code null}
+   * @return for example {@code " (Beschluss 1)"}, or an empty text
+   */
+  private static String note(@Nullable String note) {
+    return note == null ? "" : " (" + note + ")";
   }
 
   /**
