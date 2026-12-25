@@ -46,5 +46,8 @@ public enum UsageKind {
    * Saving a draft of a mandate form, also refused saves and refused accesses to drafts, per hour,
    * fixed (025 FR-010, FR-016).
    */
-  DRAFT_SAVE
+  DRAFT_SAVE,
+
+  /** Search for positions, also refused ones, per 10 minutes, fixed (026 FR-017). */
+  POSITION_SEARCH
 }

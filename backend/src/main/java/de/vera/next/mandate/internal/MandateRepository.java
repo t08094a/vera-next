@@ -263,6 +263,39 @@ class MandateRepository {
   }
 
   /**
+   * Reads the next own mandates by number, for the search over all of them (026 research R2). Going
+   * on from the last number instead of skipping entries keeps the order if mandates are created or
+   * archived meanwhile.
+   *
+   * @param owner the trusted person
+   * @param includeArchived whether effectively archived mandates are read too
+   * @param firstDayOfYear 1 January of the current year; earlier contract ends are archived
+   * @param afterNumber the last number read, 0 at the start
+   * @param limit the most mandates to read
+   * @return the mandates, never restricted, deleted or foreign ones
+   */
+  List<MandateDocument> after(
+      UserId owner, boolean includeArchived, LocalDate firstDayOfYear, int afterNumber, int limit) {
+    String day = firstDayOfYear.toString();
+    Criteria status = effective(owner, MandateStatus.ACTIVE, day);
+    if (includeArchived) {
+      status = new Criteria().orOperator(status, effective(owner, MandateStatus.ARCHIVED, day));
+    }
+    Query query =
+        Query.query(
+                new Criteria()
+                    .andOperator(
+                        where("ownerId").is(owner.value()),
+                        where("mandateNumber").gt(afterNumber),
+                        status))
+            .with(Sort.by(Sort.Direction.ASC, "mandateNumber"))
+            .limit(limit);
+    return mongo.find(query, Document.class, COLLECTION).stream()
+        .map(MandateDocument::fromBson)
+        .toList();
+  }
+
+  /**
    * Criteria of an effective status; dates are ISO text, so text order is date order.
    *
    * @param owner the trusted person

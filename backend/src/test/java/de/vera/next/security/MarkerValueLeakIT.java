@@ -233,6 +233,84 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 026 FR-016, FR-018, SC-005: neither the term nor the hits of a search appear outside the
+   * answer, also not after refused searches, foreign mandates, the limit and an unreadable mandate;
+   * the search changes no mandate and stores only counter and event.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("026: Suchbegriff und Treffer in keinem Log, Ereignis, Fehler oder Dokument")
+  void searchMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson b = loggedIn();
+    String id = createMandate(a);
+    String path = "/api/mandates/position-search";
+    String term = "MarkerSuche7q";
+    MvcResult added =
+        postJson(
+            a,
+            "/api/mandates/" + id + "/positions",
+            "{\"version\":0,\"position\":{\"kind\":\"GENERAL\",\"insuredSum\":\"deadStock\","
+                + "\"title\":\""
+                + term
+                + "\",\"internalNote\":\"MarkerIntern7q\",\"amount\":\"5.00\","
+                + "\"quantity\":\"1\"}}");
+    assertThat(added.getResponse().getStatus()).isEqualTo(200);
+    Document mandateBefore = mongo.getCollection("mandates").find(new Document("_id", id)).first();
+    java.util.Set<String> collections = mongo.getCollectionNames();
+    List<String> outside = new ArrayList<>();
+
+    MvcResult found = postJson(a, path, "{\"query\":\"" + term + "\"}");
+    assertThat(body(found)).contains(term);
+    outside.add(headers(found));
+    MvcResult internal = postJson(a, path, "{\"query\":\"MarkerIntern7q\"}");
+    assertThat((Integer) JsonPath.read(body(internal), "$.total")).isEqualTo(1);
+    outside.add(body(internal).replace(term, "") + headers(internal));
+    for (String refused :
+        List.of(
+            "{\"query\":\"" + term + "\\u0000\"}",
+            "{\"query\":\"" + term.repeat(20) + "\"}",
+            "{\"query\":\"" + term + "\",\"" + term + "\":1}",
+            "{\"query\":\"" + term + "\",\"mandateId\":\"" + term + "\"}")) {
+      MvcResult result = postJson(a, path, refused);
+      assertThat(result.getResponse().getStatus()).isBetween(400, 422);
+      outside.add(body(result) + headers(result));
+    }
+    MvcResult foreign =
+        postJson(b, path, "{\"query\":\"" + term + "\",\"mandateId\":\"" + id + "\"}");
+    assertThat(foreign.getResponse().getStatus()).isEqualTo(404);
+    outside.add(body(foreign) + headers(foreign));
+    assertThat(mongo.getCollection("mandates").find(new Document("_id", id)).first())
+        .isEqualTo(mandateBefore);
+    assertThat(mongo.getCollectionNames()).isEqualTo(collections);
+
+    storeDirectly(id, new Document("content", new org.bson.types.Binary(new byte[64])));
+    outside.add(body(postJson(a, path, "{\"query\":\"" + term + "\"}")));
+    MvcResult limited = found;
+    for (int i = 0; i < 60; i++) {
+      limited = postJson(a, path, "{\"query\":\"" + term + "\"}");
+    }
+    assertThat(limited.getResponse().getStatus()).isEqualTo(429);
+    outside.add(body(limited) + headers(limited));
+    // The administrator reads every collection, also those the application role may not read.
+    try (com.mongodb.client.MongoClient admin =
+        de.vera.next.support.MongoTestSupport.openAdministratorClient()) {
+      var database = admin.getDatabase(de.vera.next.support.MongoTestSupport.DATABASE);
+      for (String collection : database.listCollectionNames()) {
+        for (Document stored : database.getCollection(collection).find()) {
+          outside.add(stored.toJson());
+        }
+      }
+    }
+    outside.add(output.getAll());
+
+    String everything = String.join("\n", outside);
+    assertThat(everything).doesNotContain(term).doesNotContain("MarkerIntern7q");
+  }
+
+  /**
    * SC-008: zero occurrences of the markers outside the mandate answers themselves.
    *
    * @param output the captured technical log of the test

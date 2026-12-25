@@ -125,6 +125,19 @@ class SecurityEventLogIT {
     assertThat(stored.getList("subjectIds", String.class)).containsExactly("m-1", "m-2");
   }
 
+  /** A search names the mandates of its hits and nothing else (026 FR-015). */
+  @Test
+  @DisplayName("026: Suche mit den IDs der Mandate, ohne weiteren Inhalt")
+  void recordsSearchWithMandateIdsOnly() {
+    events.record(event(SecurityEventType.POSITION_SEARCHED, List.of("m-1")));
+
+    Document stored = mongo.getCollection("security_events").find().first();
+    assertThat(stored).isNotNull();
+    assertThat(stored.getString("type")).isEqualTo("POSITION_SEARCHED");
+    assertThat(stored.getList("subjectIds", String.class)).containsExactly("m-1");
+    assertThat(stored.keySet()).doesNotContain("details");
+  }
+
   /** Unknown user and empty lists are left out instead of being stored as empty values. */
   @Test
   @DisplayName("unbekannter Benutzer und leere Listen werden weggelassen")
@@ -274,6 +287,7 @@ class SecurityEventLogIT {
             "USAGE_LIMIT_EXCEEDED",
             "MANDATE_LIST_READ",
             "MANDATE_READ",
+            "POSITION_SEARCHED",
             "KEY_MAINTENANCE_PERFORMED",
             "INVITATION_CREATED",
             "INVITATION_REVOKED",

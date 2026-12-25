@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.28.0
+  version: 1.29.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1284,6 +1284,37 @@ paths:
             COMPUTED_FROM_POSITIONS vor ABOVE_LIMIT.
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/position-search:
+    post:
+      tags: [mandates]
+      operationId: searchPositions
+      summary: Sucht Versicherungspositionen in allen eigenen Mandaten oder in einem (026 FR-001)
+      description: |
+        Ändert nichts; POST nur, damit der Suchbegriff nicht in der Adresse steht (026 FR-016).
+        Jedes Wort muss in einer Angabe vorkommen, mindestens eines in der Position selbst (FR-003).
+        Höchstens 60 Suchen je 10 Minuten und Konto; auch abgewiesene Eingaben zählen (FR-017). Der
+        Lesezugriff ist vor der Antwort protokolliert, ohne Suchbegriff (FR-015).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PositionSearchRequest" } } }
+      responses:
+        "200":
+          description: Treffer, höchstens 200
+          content: { application/json: { schema: { $ref: "#/components/schemas/PositionSearchResult" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Mandat fremd, unbekannt, gelöscht, eingeschränkt oder Kennung falsch geformt (immer gleich); Version nicht vorhanden
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: |
+            Feldfehler: query (REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS); versionNumber
+            ohne mandateId und includeArchived mit mandateId (NOT_ALLOWED)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
 
   /api/mandates/{mandateId}:
     parameters:
@@ -4879,6 +4910,59 @@ components:
         status: { $ref: "#/components/schemas/MandateStatus" }
         terminationEndsOn: { type: [string, "null"], format: date }
         terminationKind: { anyOf: [{ $ref: "#/components/schemas/TerminationKind" }, { type: "null" }] }
+
+    PositionSearchRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query: { type: string, minLength: 2, maxLength: 100, description: "Suchbegriff, gezählt ohne äußere Leerzeichen; mindestens ein Buchstabe oder eine Ziffer" }
+        mandateId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }], description: Suche nur in diesem Mandat }
+        versionNumber: { type: [integer, "null"], minimum: 1, description: "Nur mit mandateId: abgeschlossene Version; fehlt sie, gilt der Stand der Mandatsseite" }
+        includeArchived: { type: [boolean, "null"], description: "Auch archivierte Mandate; nur ohne mandateId" }
+        includeEarlierVersions: { type: [boolean, "null"], description: Auch ältere abgeschlossene Versionen }
+    PositionSearchResult:
+      type: object
+      additionalProperties: false
+      required: [total, complete, hits]
+      properties:
+        total: { type: integer, minimum: 0, description: Anzahl aller gefundenen Treffer }
+        complete: { type: boolean, description: "false, wenn nicht alle Mandate durchsucht werden konnten (026 FR-013)" }
+        hits: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/PositionSearchHit" } }
+    PositionSearchHit:
+      type: object
+      additionalProperties: false
+      required: [mandateId, mandateNumber, policyholderName, archived, positionId, title, amount, quantity, insuredSum, matches, state]
+      properties:
+        mandateId: { $ref: "#/components/schemas/RandomId" }
+        mandateNumber: { type: integer }
+        policyholderName: { type: string, description: Name in der gefundenen Fassung }
+        archived: { type: boolean }
+        terminationKind: { anyOf: [{ $ref: "#/components/schemas/TerminationKind" }, { type: "null" }] }
+        terminationEndsOn: { type: [string, "null"], format: date }
+        versionNumber: { type: [integer, "null"], minimum: 1, description: "Version, die der Treffer öffnet; null: Mandatsseite" }
+        positionId: { $ref: "#/components/schemas/RandomId" }
+        title: { type: string }
+        amount: { $ref: "#/components/schemas/TotalAmount" }
+        quantity: { type: string }
+        insuredSum: { type: string }
+        groupName: { type: [string, "null"] }
+        buildingName: { type: [string, "null"] }
+        matches: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/PositionMatch" } }
+        state: { $ref: "#/components/schemas/PositionHitState" }
+        stateVersion: { type: [integer, "null"], minimum: 1 }
+        stateDate: { type: [string, "null"], format: date }
+    PositionMatch:
+      type: object
+      additionalProperties: false
+      required: [field]
+      properties:
+        field: { type: string, description: "Feld der Position, z. B. vehicle.registrationPlate; nie der Titel" }
+        text: { type: [string, "null"], description: "Wert oder Ausschnitt, höchstens 160 Zeichen; bei internalNote immer null (026 FR-009)" }
+    PositionHitState:
+      type: string
+      description: Abweichung vom heute gültigen Stand (026 FR-010, data-model.md Kennzeichnung)
+      enum: [CURRENT, DRAFT_ADDED, DRAFT_CHANGED, DRAFT_REMOVED, VALID_FROM, ENDS_ON, CHANGES_ON, NO_LONGER_INSURED, EARLIER_VERSION]
 
     MandatePage:
       type: object

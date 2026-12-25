@@ -213,3 +213,17 @@ entfernt (`MandateRetentionService`, `MandateService`); `KeyMaintenance` verschl
 `DraftFormTest`, `DraftTargetTest`, `DraftProtectionTest`, `DraftServiceIT`, `DraftAccessIT`,
 `DraftRetentionIT`, `DraftKeyMaintenanceIT`, `DraftLoadIT`.
 
+## Ergänzung Feature 026
+
+**Suche nach Versicherungspositionen** im Paket `internal.search` (ADR 0026), ohne eigene Daten:
+`SearchMandates` (in `internal`) liest und entschlüsselt eigene Mandate gruppenweise mit den nötigen
+Versionen und ist die einzige Klasse der Suche mit Zugriff auf Datenbank und Schlüssel. `SearchText`
+normalisiert, `PositionMatcher` vergleicht und nennt Fundstellen (nie den Text der internen
+Bemerkung), `TypeLabels` liest die Bezeichnungen aus `resources/mandate/type-labels.json` (vom Frontend
+mitgeprüft), `HitState` kennzeichnet Abweichungen vom heute gültigen Stand, `PositionSearch` steuert
+Ablauf, Zeitgrenze und Protokoll. Endpunkt `POST /api/mandates/position-search`
+(`PositionSearchController`); `PositionSearchCounter` zählt jede Anfrage vor dem Lesen des Rumpfs.
+Nutzungsgrenze `POSITION_SEARCH`, Ereignis `POSITION_SEARCHED`. Tests:
+`SearchTextTest`, `PositionMatcherTest`, `TypeLabelsTest`, `SearchRequestTest`, `HitStateTest`,
+`PositionSearchTest`, `SearchMandatesIT`, `PositionSearchIT`, `PositionSearchAccessIT`,
+`PositionSearchPerformanceTest`.

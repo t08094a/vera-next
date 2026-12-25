@@ -8,6 +8,9 @@ import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate, formatDateTime } from '../../shared/format/date';
 import { formatIban } from '../../shared/format/iban';
+import { MissingPosition, TargetMark } from '../search/MissingPosition';
+import { PositionSearchForm } from '../search/PositionSearchForm';
+import { positionElementId, useTargetPosition } from '../search/useTargetPosition';
 import { SUM_FIELDS, type SumField } from './mandateFormValues';
 import { sumLabel, valueBasis } from './sumGroups';
 import { VersionSummaryView } from './VersionSummaryView';
@@ -79,6 +82,7 @@ export function MandateVersionPage(): React.JSX.Element {
   }, [id, number, key]);
 
   const shown = loaded?.key === key ? loaded : undefined;
+  const target = useTargetPosition(shown?.state?.positions.map((position) => position.id));
   const back = <Link to={`/mandate/${id}`}>Zum Mandat</Link>;
   if (shown?.failure !== undefined) {
     return (
@@ -108,6 +112,17 @@ export function MandateVersionPage(): React.JSX.Element {
         {formatDate(version.validFrom)}, abgeschlossen am {formatDateTime(version.closedAt)}. Die
         Stammdaten zeigen den Stand beim Abschluss.
       </p>
+      {target.missing && <MissingPosition />}
+      <PositionSearchForm
+        key={key}
+        area={{
+          kind: 'mandate',
+          mandateId: id,
+          versionNumber: version.number,
+          draft: false,
+          hasEarlierVersions: version.number > 1,
+        }}
+      />
       <h2>Versicherungsnehmer</h2>
       <dl>
         <dt>Name</dt>
@@ -164,9 +179,17 @@ export function MandateVersionPage(): React.JSX.Element {
           </thead>
           <tbody>
             {state.positions.map((position) => (
-              <tr key={position.id}>
+              <tr
+                key={position.id}
+                id={positionElementId(position.id)}
+                tabIndex={-1}
+                {...(position.id === target.id ? { className: 'target-position' } : {})}
+              >
                 <td>{sumName(position.insuredSum)}</td>
-                <td>{position.title}</td>
+                <td>
+                  {position.title}
+                  {position.id === target.id && <TargetMark />}
+                </td>
                 <td>{position.quantity}</td>
                 <td>{formatAmount(position.amount)}</td>
               </tr>

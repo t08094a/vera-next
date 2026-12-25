@@ -12,6 +12,11 @@ import { countDrafts } from '../features/drafts/draftsApi';
 import { requestDraftFlush } from '../features/drafts/useDraft';
 import { hasUnsavedChanges } from '../shared/UnsavedChanges';
 import { LogoutConfirmation } from './LogoutConfirmation';
+import {
+  PositionSearchProvider,
+  usePositionSearch,
+} from '../features/search/PositionSearchContext';
+import { PositionSearchResults } from '../features/search/PositionSearchResults';
 import { DETAILS_UNREADABLE, useTrustedPerson } from '../features/settings/TrustedPersonContext';
 import { formatDateTime } from '../shared/format/date';
 import { applicationTitle, programLogoUrl, useOrganisation } from './OrganisationContext';
@@ -151,8 +156,28 @@ export function Layout(): React.JSX.Element {
             </button>
           </section>
         )}
-        <Outlet />
+        <PositionSearchProvider enabled={trustedPerson}>
+          <SearchFrame />
+        </PositionSearchProvider>
       </main>
     </>
+  );
+}
+
+/**
+ * The page, with the hits of a search beside it (026 FR-012). The page keeps its place in the tree,
+ * so opening or closing the list never reloads it.
+ *
+ * @returns the page and, during a search, the hits
+ */
+function SearchFrame(): React.JSX.Element {
+  const searching = usePositionSearch()?.current !== undefined;
+  return (
+    <div {...(searching ? { className: 'search-layout' } : {})}>
+      <PositionSearchResults />
+      <div>
+        <Outlet />
+      </div>
+    </div>
   );
 }
