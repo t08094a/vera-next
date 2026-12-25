@@ -99,6 +99,35 @@ export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubR
 }
 
 /**
+ * Holds back the answers of the stubbed server to one request, for tests of what the user does while
+ * a request is running. Call it after {@link stubServer}.
+ *
+ * @param call method and path
+ * @returns lets the answers through
+ */
+export function holdAnswer(call: string): () => void {
+  const server = fetch;
+  const gate = new EventTarget();
+  const released = new Promise<void>((resolve) => {
+    gate.addEventListener('open', () => {
+      resolve();
+    });
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit) => {
+      if (`${init.method ?? 'GET'} ${url}` === call) {
+        await released;
+      }
+      return server(url, init);
+    }),
+  );
+  return () => {
+    gate.dispatchEvent(new Event('open'));
+  };
+}
+
+/**
  * Renders a page inside a router and the session context and waits until the session is loaded.
  *
  * @param page the page

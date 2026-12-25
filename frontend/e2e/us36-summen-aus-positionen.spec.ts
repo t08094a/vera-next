@@ -83,7 +83,7 @@ test('US1/US2: Summen 1 bis 4 nur aus Positionen, 0,00 € nach dem Löschen', a
 
   // US1 scenario 3: a position moved to another sum takes its amount with it.
   await addPosition(page, 'deadStock', 'Mähwerk', '1.000');
-  await expect(entry(page, '2a\\) Totes Inventar')).toContainText('1.000,00');
+  await expect(entry(page, '2a\\) Totes Inventar')).toHaveText(/^1\.000,00/);
   const deadStock = page.getByRole('region', { name: /2a\) Totes Inventar/ });
   await deadStock.getByRole('button', { name: 'Ändern' }).click();
   await page
@@ -91,14 +91,14 @@ test('US1/US2: Summen 1 bis 4 nur aus Positionen, 0,00 € nach dem Löschen', a
     .selectOption('deadStockCommercial');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(entry(page, '2a\\) Totes Inventar')).toContainText('0,00');
-  await expect(entry(page, '2b\\) Totes Inventar Gewerbebetrieb')).toContainText('1.000,00');
+  await expect(entry(page, '2a\\) Totes Inventar')).toHaveText(/^0,00/);
+  await expect(entry(page, '2b\\) Totes Inventar Gewerbebetrieb')).toHaveText(/^1\.000,00/);
 
   // US1 scenario 1: deleting the last position leaves 0,00 €; the total falls.
   const commercial = page.getByRole('region', { name: /2b\) Totes Inventar Gewerbebetrieb/ });
   await commercial.getByRole('button', { name: 'Löschen' }).click();
   await page.getByRole('button', { name: 'Position löschen' }).click();
-  await expect(entry(page, '2b\\) Totes Inventar Gewerbebetrieb')).toContainText('0,00');
+  await expect(entry(page, '2b\\) Totes Inventar Gewerbebetrieb')).toHaveText(/^0,00/);
   await expect(entry(page, 'Gesamte Versicherungssumme neu')).toHaveText('15.000,00');
   await expect(entry(page, 'Gesamte Versicherungssumme alt')).toHaveText('16.000,00');
 
@@ -109,10 +109,10 @@ test('US1/US2: Summen 1 bis 4 nur aus Positionen, 0,00 € nach dem Löschen', a
   await roomDialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(roomDialog).toHaveCount(0);
   await addPosition(page, 'householdContents', 'Herd', '800', 'Küche');
-  await expect(entry(page, '4\\. Häusliches Inventar')).toContainText('800,00');
+  await expect(entry(page, '4\\. Häusliches Inventar')).toHaveText(/^800,00/);
   await page.getByRole('button', { name: 'Raum „Küche“ löschen' }).click();
   await page.getByRole('button', { name: 'Raum löschen' }).click();
-  await expect(entry(page, '4\\. Häusliches Inventar')).toContainText('0,00');
+  await expect(entry(page, '4\\. Häusliches Inventar')).toHaveText(/^0,00/);
 
   // US1 scenario 2: deleting a building with the last positions under 4 leaves 0,00 €.
   await page.getByRole('button', { name: 'Gebäude hinzufügen' }).click();
@@ -121,11 +121,11 @@ test('US1/US2: Summen 1 bis 4 nur aus Positionen, 0,00 € nach dem Löschen', a
   await buildingDialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('region', { name: 'Altenteil' })).toBeVisible();
   await addPosition(page, 'householdContents', 'Schrank', '600');
-  await expect(entry(page, '4\\. Häusliches Inventar')).toContainText('600,00');
+  await expect(entry(page, '4\\. Häusliches Inventar')).toHaveText(/^600,00/);
   await page.getByRole('button', { name: 'Gebäude „Wohnhaus“ löschen' }).click();
   await page.getByRole('button', { name: 'Gebäude löschen' }).click();
   await expect(page.getByRole('region', { name: 'Wohnhaus' })).toHaveCount(0);
-  await expect(entry(page, '4\\. Häusliches Inventar')).toContainText('0,00');
+  await expect(entry(page, '4\\. Häusliches Inventar')).toHaveText(/^0,00/);
   await expect(entry(page, 'Gesamte Versicherungssumme neu')).toHaveText('15.000,00');
 
   // US2 scenario 2: the edit form shows the computed sums and lets only 5 to 7 be changed.

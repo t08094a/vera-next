@@ -190,22 +190,33 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
   const reduced = mandate.retentionReduced === true;
 
   /**
-   * Shows the mandate after a change and closes the dialog.
+   * Closes a dialog if it is still the open one: a change that finishes later must not close a
+   * dialog opened in the meantime (#130).
+   *
+   * @param own the dialog the change belongs to; undefined if it has none
+   */
+  function closeOwn(own: Dialog): void {
+    setDialog((open) => (open === own ? undefined : open));
+  }
+
+  /**
+   * Shows the mandate after a change.
    *
    * @param changed the changed mandate
+   * @param own the dialog of this page the change belongs to, if any
    */
-  function changed(changed: Mandate): void {
+  function changed(changed: Mandate, own?: Dialog): void {
     setLoaded({ id, mandate: changed });
-    setDialog(undefined);
+    closeOwn(own);
     setActionProblem(undefined);
   }
 
   /** Revokes the termination after the confirmation. */
   async function revoke(): Promise<void> {
     try {
-      changed(await revokeTermination(current));
+      changed(await revokeTermination(current), 'revocation');
     } catch (error: unknown) {
-      setDialog(undefined);
+      closeOwn('revocation');
       setActionProblem(problemText(error));
     }
   }
@@ -335,7 +346,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
             setDialog(undefined);
           }}
           onProblem={(problem) => {
-            setDialog(undefined);
+            closeOwn('deletion');
             setActionProblem(problem);
           }}
         />
@@ -356,7 +367,9 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
       {dialog === 'termination' && (
         <TerminationDialog
           mandate={mandate}
-          onDone={changed}
+          onDone={(terminated) => {
+            changed(terminated, 'termination');
+          }}
           onCancel={() => {
             setDialog(undefined);
           }}
@@ -365,7 +378,9 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
       {dialog === 'exclusion' && (
         <ExclusionDialog
           mandate={mandate}
-          onDone={changed}
+          onDone={(excluded) => {
+            changed(excluded, 'exclusion');
+          }}
           onCancel={() => {
             setDialog(undefined);
           }}

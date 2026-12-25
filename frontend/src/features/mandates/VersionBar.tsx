@@ -55,18 +55,29 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
   const today = isoDay(props.today ?? new Date());
 
   /**
+   * Closes a dialog if it is still the open one: a change that finishes later must not close a
+   * dialog opened in the meantime (#130).
+   *
+   * @param own the dialog the change belongs to; undefined if it has none
+   */
+  function closeOwn(own: Dialog): void {
+    setDialog((open) => (open === own ? undefined : open));
+  }
+
+  /**
    * Runs a step and shows the mandate after it.
    *
    * @param step the request
+   * @param own the dialog that confirmed the step, if any
    */
-  async function run(step: () => Promise<Mandate>): Promise<void> {
+  async function run(step: () => Promise<Mandate>, own?: Dialog): Promise<void> {
     setBusy(true);
     setProblem(undefined);
     try {
       onChanged(await step());
-      setDialog(undefined);
+      closeOwn(own);
     } catch (error: unknown) {
-      setDialog(undefined);
+      closeOwn(own);
       setProblem(versionProblemText(error));
     } finally {
       setBusy(false);
@@ -195,7 +206,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
           {...(maxMonths === undefined ? {} : { maxMonths })}
           {...(props.today === undefined ? {} : { today: props.today })}
           onDone={(closed) => {
-            setDialog(undefined);
+            closeOwn('close');
             onChanged(closed);
           }}
           onCancel={() => {
@@ -213,7 +224,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
             'Der Versicherungsschein kehrt zum Stand der letzten abgeschlossenen Version zurück; Stammdaten bleiben.',
           ]}
           confirmLabel="Version verwerfen"
-          onConfirm={() => void run(() => discardVersion(mandate))}
+          onConfirm={() => void run(() => discardVersion(mandate), 'discard')}
           onCancel={() => {
             setDialog(undefined);
           }}
