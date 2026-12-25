@@ -30,7 +30,7 @@ public record SearchRequest(
   /** Most characters of a term. */
   static final int MAX_LENGTH = 100;
 
-  private static final String QUERY = "query";
+  private static final String QUERY_FIELD = "query";
 
   /**
    * Checks the input.
@@ -53,7 +53,7 @@ public record SearchRequest(
     String term = query == null ? "" : query.strip();
     String code = check(term);
     if (code != null) {
-      errors.add(new FieldError(QUERY, code));
+      errors.add(new FieldError(QUERY_FIELD, code));
     }
     boolean archived = Boolean.TRUE.equals(includeArchived);
     if (mandateId == null && versionNumber != null) {
