@@ -151,7 +151,14 @@ test('5, 6, 7, 10 und 11: Ausschluss mit Nachfrage, sofort archiviert, nicht meh
     .getByRole('row', { name: /Emil Ausschluss/ })
     .getByRole('link')
     .click();
-  await expect(page.getByText('Emil Ausschluss').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Mandat \d+$/ })).toBeVisible();
+  // The list before and the collapsed changes of the version name the member too.
+  await expect(
+    page
+      .getByRole('definition')
+      .filter({ hasText: /^Emil Ausschluss$/ })
+      .first(),
+  ).toBeVisible();
   await expect(page.getByText('DE89 3704 0044 0532 0130 00')).toBeVisible();
 
   const statuses = await page.evaluate(async (mandateId) => {
