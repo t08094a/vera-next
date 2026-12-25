@@ -3,6 +3,7 @@ package de.vera.next.contribution.internal.web;
 import de.vera.next.contribution.internal.CollectionDates;
 import de.vera.next.contribution.internal.CollectionResult;
 import de.vera.next.contribution.internal.CollectionResult.ListEntry;
+import de.vera.next.contribution.internal.CollectionResult.RaisedEntry;
 import de.vera.next.contribution.internal.ContributionAmount;
 import de.vera.next.contribution.internal.ContributionRuns.Run;
 import de.vera.next.contribution.internal.ContributionService.Overview;
@@ -87,6 +88,7 @@ final class ContributionViews {
     view.put("archivedCount", collection.archivedCount());
     view.put("changedNames", collection.changedNames());
     view.put("list", collection.list().stream().map(ContributionViews::entry).toList());
+    view.put("raised", collection.raised().stream().map(ContributionViews::raised).toList());
     view.put("previousRuns", preview.previousRuns().stream().map(ContributionViews::run).toList());
     return view;
   }
@@ -266,8 +268,26 @@ final class ContributionViews {
     view.put("postalCode", entry.postalCode());
     view.put("city", entry.city());
     view.put("totalInsuredSum", entry.totalInsuredSum().toPlainString());
+    view.put("contributionBasis", entry.contributionBasis().toPlainString());
     view.put("contribution", ContributionAmount.plain(entry.cents()));
     view.put("reason", entry.reason().name());
+    return view;
+  }
+
+  /**
+   * View of a mandate with a higher contribution basis (027 FR-009).
+   *
+   * @param entry the entry
+   * @return the view
+   */
+  private static Map<String, Object> raised(RaisedEntry entry) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("mandateNumber", entry.mandateNumber());
+    view.put("policyholder", entry.policyholder());
+    view.put("totalInsuredSum", entry.totalInsuredSum().toPlainString());
+    view.put("contributionBasis", entry.contributionBasis().toPlainString());
+    view.put("contribution", ContributionAmount.plain(entry.cents()));
+    view.put("payment", entry.payment().name());
     return view;
   }
 }

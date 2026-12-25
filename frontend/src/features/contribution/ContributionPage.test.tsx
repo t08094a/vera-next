@@ -110,10 +110,12 @@ function preview(
         postalCode: '91000',
         city: 'Musterdorf',
         totalInsuredSum: '99500.00',
+        contributionBasis: '99500.00',
         contribution: '60.00',
         reason: 'NO_DIRECT_DEBIT',
       },
     ],
+    raised: [],
     previousRuns,
     ...change,
   };
@@ -191,7 +193,7 @@ describe('ContributionPage', () => {
     expect(within(box).getByText('2 Mandate, zusammen 120,60 €')).toBeVisible();
     expect(within(box).getByText('1 Mandate, zusammen 60,00 €')).toBeVisible();
     expect(within(box).getByText('Erika Mustermann')).toBeVisible();
-    expect(within(box).getByText('keine Einzugsermächtigung')).toBeVisible();
+    expect(within(box).getByText('Barzahler (keine Einzugsermächtigung)')).toBeVisible();
     expect(within(box).getByText(/1 Namen von Kontoinhabern/)).toBeVisible();
     expect(
       within(box).getByRole('button', { name: 'Liste drucken / als PDF sichern' }),
@@ -208,6 +210,64 @@ describe('ContributionPage', () => {
     expect(within(box).getByText('Stichtag für Reduzierungen')).toBeVisible();
     expect(within(box).getByText('28.02.2026')).toBeVisible();
     expect(within(box).queryByText('davon inzwischen archiviert')).toBeNull();
+  });
+
+  it('027: zeigt bei Abweichung beide Summen und druckt nur die gewählte Liste', async () => {
+    const list = preview().list as Record<string, unknown>[];
+    const raised = {
+      mandateNumber: 12346,
+      policyholder: 'Erika Mustermann',
+      totalInsuredSum: '120000.00',
+      contributionBasis: '150000.00',
+      contribution: '90.00',
+      payment: 'CASH',
+    };
+    stubServer(
+      server({
+        'POST /api/contribution/preview': {
+          status: 200,
+          body: preview([], {
+            raised: [raised],
+            list: [
+              { ...list[0], totalInsuredSum: '120000.00', contributionBasis: '150000.00' },
+              { ...list[0], mandateNumber: 12347 },
+            ],
+          }),
+        },
+      }),
+    );
+    const printed: string[] = [];
+    vi.stubGlobal('print', () => {
+      const sheets = [...document.querySelectorAll('.print-sheet')];
+      printed.push(sheets.map((sheet) => sheet.textContent).join('|'));
+    });
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
+
+    const box = await screen.findByRole('region', { name: 'Vorschau' });
+    expect(
+      within(box)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Mandate mit höherer beitragsrelevanter Summe', 'Mandate ohne Lastschrift']);
+    expect(within(box).getAllByText('beitragsrelevant: 150.000,00 €')).toHaveLength(1);
+    expect(document.querySelector('.print-sheet')).toBeNull();
+
+    const buttons = within(box).getAllByRole('button', { name: 'Liste drucken / als PDF sichern' });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      await userEvent.click(button);
+    }
+
+    expect(printed).toHaveLength(2);
+    expect(printed[0]).toContain('Beitrag 2026: Mandate mit höherer beitragsrelevanter Summe');
+    expect(printed[0]).not.toContain('Beitrag 2026: Mandate ohne Lastschrift');
+    expect(printed[1]).toContain('Beitrag 2026: Mandate ohne Lastschrift');
+    expect(printed[1]).not.toContain('Mandate mit höherer');
+    for (const sheet of printed) {
+      expect(sheet).toContain('Vertraulich – nur für den Beitragseinzug, danach vernichten');
+    }
+    expect(printed[1]).toContain('Reduzierungen nach dem 28.02.2026 senken den Beitrag nicht');
   });
 
   it('027: zieht rückwirkend ein; jede Änderung am Tag verwirft Vorschau und Bestätigung', async () => {

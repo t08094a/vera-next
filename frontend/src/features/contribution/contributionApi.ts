@@ -19,6 +19,9 @@ export type ContributionPreview = components['schemas']['ContributionPreview'];
 /** A mandate without direct debit (ContributionListEntry). */
 export type ContributionListEntry = components['schemas']['ContributionListEntry'];
 
+/** A mandate whose contribution follows from the higher sum at the cutoff (027 FR-009). */
+export type ContributionRaisedEntry = components['schemas']['ContributionRaisedEntry'];
+
 /** The chosen reference day, version and due date (ContributionChoice). */
 export type ContributionChoice = components['schemas']['ContributionChoice'];
 

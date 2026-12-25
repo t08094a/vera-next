@@ -4,6 +4,7 @@ import de.vera.next.protection.DataProtector;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.bson.Document;
+import org.bson.types.Binary;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 /**
@@ -67,6 +68,44 @@ public final class VersionedTestMandates {
                       null)
                   .toBson());
     }
+  }
+
+  /**
+   * Gives a stored mandate an IBAN that violates the rules, as data taken over from before may have
+   * (007 R8). The validation of the interface would refuse it.
+   *
+   * @param mongo database access
+   * @param protector the encryption
+   * @param mandateId the mandate, with direct debit
+   * @param iban the invalid IBAN
+   */
+  public static void storeIban(
+      MongoTemplate mongo, DataProtector protector, String mandateId, String iban) {
+    ContentProtection protection = new ContentProtection(protector);
+    Document filter = new Document("_id", mandateId);
+    MandateDocument mandate =
+        MandateDocument.fromBson(
+            mongo.getCollection(MandateRepository.COLLECTION).find(filter).first());
+    StoredContent stored = protection.decrypt(mandate);
+    MandateContent content = stored.content();
+    MandateContent changed =
+        new MandateContent(
+            content.policyholder(),
+            content.address(),
+            true,
+            new MandateContent.BankAccount(content.policyholder().name(), iban),
+            content.validFrom(),
+            content.memberSince(),
+            content.publicNote(),
+            content.internalNote(),
+            content.vatDeductible(),
+            content.insuredSums());
+    byte[] encrypted =
+        protection.encrypt(
+            new StoredContent(changed, stored.totals()), mandate.dataKey(), mandateId);
+    mongo
+        .getCollection(MandateRepository.COLLECTION)
+        .updateOne(filter, new Document("$set", new Document("content", new Binary(encrypted))));
   }
 
   /**

@@ -113,11 +113,11 @@ zeigt die Liste für die Rechnung, aus welcher Summe ein höherer Beitrag folgt.
 **Independent Test**: Vorschau mit den Beispielen A bis D: Nur B steht auf der Liste, mit 120.000 € und
 150.000 €.
 
-- [ ] T019 [US3] Test in BT/contribution/ContributionIT.java (spec FR-009, FR-010, FR-015, SC-003): B mit Einzugsermächtigung, ohne (Barzahler) und mit unvollständiger Bankverbindung; genau die abweichenden Mandate, sortiert nach Mandatsnummer; ohne IBAN, Kontaktdaten und Bemerkungen; beide Summen in der Liste ohne Lastschrift; nach der Vorschau keine Liste in der Datenbank (spec FR-016).
-- [ ] T020 [US3] Liste in BC/CollectionResult.java mit data-model.md `CollectionResult.raised` und je Eintrag data-model.md `ListEntry.contributionBasis`, Ausgabe in BC/web/ContributionViews.java und `API`, bis T019 grün ist.
-- [ ] T021 [P] [US3] Zugriff auf Vorschau und Datei je Rolle in BT/security/AuthorizationMatrixIT.java (spec SC-006) und Werte der neuen Liste in keiner Sammlung, keinem Protokoll und keiner Fehlerantwort in BT/security/MarkerValueLeakIT.java (plan T-B5, T-B8).
-- [ ] T022 [US3] `RaisedList` in FC/RaisedList.tsx, Test zuerst in FC/RaisedList.test.tsx (contracts/ui.md): Erklärung mit Stichtag, Spalten, drei Arten der Zahlung, Text ohne Treffer, Druckblatt.
-- [ ] T023 [US3] Einbau und Druck in FC/ContributionPage.tsx, Test zuerst in FC/ContributionPage.test.tsx: beide Summen und „Barzahler (keine Einzugsermächtigung)“ in der Liste ohne Lastschrift; nur das Druckblatt der gewählten Liste steht im Dokument (research R6); beide tragen den Vermerk „Vertraulich – nur für den Beitragseinzug, danach vernichten“ (spec FR-009).
+- [X] T019 [US3] Test in BT/contribution/ContributionIT.java (spec FR-009, FR-010, FR-015, SC-003): B mit Einzugsermächtigung, ohne (Barzahler) und mit unvollständiger Bankverbindung; genau die abweichenden Mandate, sortiert nach Mandatsnummer; ohne IBAN, Kontaktdaten und Bemerkungen; beide Summen in der Liste ohne Lastschrift; nach der Vorschau keine Liste in der Datenbank (spec FR-016).
+- [X] T020 [US3] Liste in BC/CollectionResult.java mit data-model.md `CollectionResult.raised` und je Eintrag data-model.md `ListEntry.contributionBasis`, Ausgabe in BC/web/ContributionViews.java und `API`, bis T019 grün ist.
+- [X] T021 [P] [US3] Zugriff auf Vorschau und Datei je Rolle in BT/security/AuthorizationMatrixIT.java (spec SC-006) und Werte der neuen Liste in keiner Sammlung, keinem Protokoll und keiner Fehlerantwort in BT/contribution/ContributionMarkerLeakIT.java (plan T-B5, T-B8).
+- [X] T022 [US3] `RaisedList` in FC/RaisedList.tsx, Test zuerst in FC/RaisedList.test.tsx (contracts/ui.md): Erklärung mit Stichtag, Spalten, drei Arten der Zahlung, Text ohne Treffer, Druckblatt.
+- [X] T023 [US3] Einbau und Druck in FC/ContributionPage.tsx, Test zuerst in FC/ContributionPage.test.tsx: beide Summen und „Barzahler (keine Einzugsermächtigung)“ in der Liste ohne Lastschrift; nur das Druckblatt der gewählten Liste steht im Dokument (research R6); beide tragen den Vermerk „Vertraulich – nur für den Beitragseinzug, danach vernichten“ (spec FR-009).
 
 **Checkpoint**: Jeder abweichende Beitrag lässt sich erklären.
 

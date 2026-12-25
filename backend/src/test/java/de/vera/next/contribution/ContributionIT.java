@@ -9,6 +9,7 @@ import de.vera.next.contribution.internal.DatedPeriod;
 import de.vera.next.contribution.internal.ReductionCutoff;
 import de.vera.next.identity.AccountRole;
 import de.vera.next.mandate.MandateTestData;
+import de.vera.next.mandate.internal.VersionedTestMandates;
 import de.vera.next.mandate.internal.VersionedTestMandates.TestVersion;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.support.MongoTestSupport;
@@ -384,6 +385,63 @@ class ContributionIT extends ContributionTestSupport {
     Document run = mongo.getCollection("contribution_runs").find().first();
     assertThat(run).isNotNull();
     assertThat(run.getInteger("raisedCount")).isEqualTo(1);
+  }
+
+  /** Genau die abweichenden Mandate stehen mit beiden Summen auf der Liste (FR-009, SC-003). */
+  @Test
+  @DisplayName("027: Liste der höheren beitragsrelevanten Summen, je Art der Zahlung, sortiert")
+  void raisedList() throws Exception {
+    TrustedPerson debit = readyHolder();
+    TrustedPerson owner = loggedIn();
+    TestVersion start = new TestVersion("2026-01-01", "150000.00");
+    TestVersion reduced = new TestVersion("2026-10-01", "120000.00");
+    MandateInput valid = MandateTestData.valid();
+    String byDebit = contract(owner, valid, start, reduced);
+    contract(owner, valid, start);
+    String cash = contract(owner, withoutDirectDebit(), start, reduced);
+    contract(owner, withoutDirectDebit(), start, new TestVersion("2026-10-01", "180000.00"));
+    String invalid = contract(owner, valid, start, reduced);
+    VersionedTestMandates.storeIban(mongo, protector, invalid, "GB82WEST1234569876543");
+
+    JsonNode preview = preview(debit, "2026-11-29");
+
+    JsonNode raised = preview.path("raised");
+    assertThat(raised.valueStream().map(entry -> entry.path("mandateNumber").asInt()))
+        .containsExactly(number(byDebit), number(cash), number(invalid));
+    assertThat(raised.valueStream().map(entry -> entry.path("payment").asString()))
+        .containsExactly("DIRECT_DEBIT", "CASH", "INVALID_BANK_ACCOUNT");
+    for (JsonNode entry : raised) {
+      // Nothing else: no IBAN, no address, no contact, no notes (FR-015).
+      assertThat(entry.propertyNames())
+          .containsExactlyInAnyOrder(
+              "mandateNumber",
+              "policyholder",
+              "totalInsuredSum",
+              "contributionBasis",
+              "contribution",
+              "payment");
+      assertThat(entry.path("policyholder").asString()).isEqualTo(MandateTestData.NAME);
+      assertThat(entry.path("totalInsuredSum").asString()).isEqualTo("120000.00");
+      assertThat(entry.path("contributionBasis").asString()).isEqualTo("150000.00");
+      assertThat(entry.path("contribution").asString()).isEqualTo("90.00");
+    }
+    assertThat(preview.path("list").valueStream().map(e -> e.path("totalInsuredSum").asString()))
+        .containsExactly("120000.00", "180000.00", "120000.00");
+    assertThat(preview.path("list").valueStream().map(e -> e.path("contributionBasis").asString()))
+        .containsExactly("150000.00", "180000.00", "150000.00");
+  }
+
+  /** Ohne Abweichung ist die Liste leer. */
+  @Test
+  @DisplayName("027: keine höhere beitragsrelevante Summe: leere Liste")
+  void nothingRaised() throws Exception {
+    TrustedPerson debit = readyHolder();
+    contract(loggedIn(), MandateTestData.valid(), new TestVersion("2026-01-01", "100000.00"));
+
+    JsonNode raised = preview(debit, "2026-11-29").path("raised");
+
+    assertThat(raised.isArray()).isTrue();
+    assertThat(raised).isEmpty();
   }
 
   /** Am Stichtag senkt eine Reduzierung den Beitrag noch, am Tag danach nicht mehr. */

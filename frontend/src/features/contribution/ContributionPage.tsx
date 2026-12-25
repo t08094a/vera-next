@@ -7,7 +7,7 @@
  * creditor identifier or IBAN blocks the file until a second person confirms the check.
  */
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
@@ -27,6 +27,8 @@ import {
   type CreditorNotice,
   type MaskedCreditor,
 } from './contributionApi';
+import { PrintMark } from './PrintMark';
+import { RaisedList, RaisedSheet } from './RaisedList';
 import { ReferenceDateChoice } from './ReferenceDateChoice';
 import { chosenYear, referenceDay, type ReferenceChoice } from './referenceDay';
 
@@ -58,7 +60,7 @@ const PROBLEMS: Readonly<Record<string, string>> = {
 
 /** Reasons why a mandate is on the list for invoicing. */
 const REASONS: Readonly<Record<ContributionListEntry['reason'], string>> = {
-  NO_DIRECT_DEBIT: 'keine Einzugsermächtigung',
+  NO_DIRECT_DEBIT: 'Barzahler (keine Einzugsermächtigung)',
   INVALID_BANK_ACCOUNT: 'Bankverbindung unvollständig',
   ZERO_AMOUNT: 'Beitrag 0,00 €',
 };
@@ -469,6 +471,21 @@ function PreviewBox({
   readonly confirmRepeat: boolean;
   readonly onConfirmRepeat: (confirmed: boolean) => void;
 }): React.JSX.Element {
+  // Only the sheet of the chosen list is in the document: print.css prints every sheet it finds.
+  const [sheet, setSheet] = useState<'raised' | 'list' | undefined>(undefined);
+
+  /**
+   * Prints one of the lists.
+   *
+   * @param chosen the list
+   */
+  function print(chosen: 'raised' | 'list'): void {
+    flushSync(() => {
+      setSheet(chosen);
+    });
+    window.print();
+  }
+
   return (
     <section aria-label="Vorschau">
       <h2>
@@ -536,6 +553,21 @@ function PreviewBox({
           </label>
         </div>
       )}
+      <h3>Mandate mit höherer beitragsrelevanter Summe</h3>
+      <RaisedList preview={preview} />
+      {preview.raised.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            print('raised');
+          }}
+        >
+          Liste drucken / als PDF sichern
+        </button>
+      )}
+      {sheet === 'raised' &&
+        preview.raised.length > 0 &&
+        createPortal(<RaisedSheet preview={preview} />, document.body)}
       <h3>Mandate ohne Lastschrift</h3>
       {preview.list.length === 0 ? (
         <p>Keine. Alle laufenden Mandate werden eingezogen.</p>
@@ -547,12 +579,12 @@ function PreviewBox({
           <button
             type="button"
             onClick={() => {
-              window.print();
+              print('list');
             }}
           >
             Liste drucken / als PDF sichern
           </button>
-          {createPortal(<ListSheet preview={preview} />, document.body)}
+          {sheet === 'list' && createPortal(<ListSheet preview={preview} />, document.body)}
         </>
       )}
     </section>
@@ -578,7 +610,7 @@ function ListTable({
           <th scope="col">Mandat</th>
           <th scope="col">Versicherungsnehmer</th>
           <th scope="col">Anschrift</th>
-          <th scope="col">Gesamtsumme neu</th>
+          <th scope="col">Gesamtsumme</th>
           <th scope="col">Beitrag</th>
           <th scope="col">Grund</th>
         </tr>
@@ -591,7 +623,12 @@ function ListTable({
             <td>
               {entry.street} {entry.houseNumber}, {entry.postalCode} {entry.city}
             </td>
-            <td>{formatAmount(entry.totalInsuredSum)} €</td>
+            <td>
+              {formatAmount(entry.totalInsuredSum)} €
+              {entry.contributionBasis !== entry.totalInsuredSum && (
+                <div>beitragsrelevant: {formatAmount(entry.contributionBasis)} €</div>
+              )}
+            </td>
             <td>{formatAmount(entry.contribution)} €</td>
             <td>{REASONS[entry.reason]}</td>
           </tr>
@@ -612,9 +649,12 @@ function ListSheet({ preview }: { readonly preview: ContributionPreview }): Reac
   return (
     <article className="print-sheet" aria-hidden="true">
       <h1>Beitrag {preview.fiscalYear.label}: Mandate ohne Lastschrift</h1>
+      <PrintMark />
       <p>
         Prämiensatz {formatPerMille(preview.premiumRate.perMille)} der auf volle 1.000 €
-        aufgerundeten Gesamtsumme neu. {preview.listCount} Mandate, zusammen{' '}
+        aufgerundeten Gesamtsumme am {formatDate(preview.referenceDate)}. Reduzierungen nach dem{' '}
+        {formatDate(preview.reductionCutoff)} senken den Beitrag nicht; dann zählt die
+        beitragsrelevante Summe. {preview.listCount} Mandate, zusammen{' '}
         {formatAmount(preview.listSum)} €.
       </p>
       <ListTable list={preview.list} />

@@ -3847,7 +3847,7 @@ components:
       description: Mandat ohne Lastschrift; der Beitrag wird in Rechnung gestellt
       type: object
       additionalProperties: false
-      required: [mandateNumber, policyholder, street, houseNumber, postalCode, city, totalInsuredSum, contribution, reason]
+      required: [mandateNumber, policyholder, street, houseNumber, postalCode, city, totalInsuredSum, contributionBasis, contribution, reason]
       properties:
         mandateNumber: { type: integer }
         policyholder: { type: string }
@@ -3856,12 +3856,25 @@ components:
         postalCode: { type: string }
         city: { type: string }
         totalInsuredSum: { type: string }
+        contributionBasis: { type: string, description: "beitragsrelevante Summe (027 FR-010); höher als totalInsuredSum nach einer Reduzierung nach dem Stichtag" }
         contribution: { type: string }
         reason: { type: string, enum: [NO_DIRECT_DEBIT, INVALID_BANK_ACCOUNT, ZERO_AMOUNT] }
+    ContributionRaisedEntry:
+      description: Mandat, dessen beitragsrelevante Summe höher ist als die Gesamtsumme am Bezugstag (027 FR-009)
+      type: object
+      additionalProperties: false
+      required: [mandateNumber, policyholder, totalInsuredSum, contributionBasis, contribution, payment]
+      properties:
+        mandateNumber: { type: integer }
+        policyholder: { type: string }
+        totalInsuredSum: { type: string }
+        contributionBasis: { type: string }
+        contribution: { type: string }
+        payment: { type: string, enum: [DIRECT_DEBIT, CASH, INVALID_BANK_ACCOUNT], description: "CASH: Barzahler, keine Einzugsermächtigung" }
     ContributionPreview:
       type: object
       additionalProperties: false
-      required: [fiscalYear, referenceDate, reductionCutoff, premiumRate, formatVersion, dueDate, creditor, debitCount, debitSum, listCount, listSum, archivedCount, changedNames, list, previousRuns]
+      required: [fiscalYear, referenceDate, reductionCutoff, premiumRate, formatVersion, dueDate, creditor, debitCount, debitSum, listCount, listSum, archivedCount, changedNames, list, raised, previousRuns]
       properties:
         fiscalYear: { $ref: "#/components/schemas/FiscalYear" }
         referenceDate: { type: string, format: date }
@@ -3877,6 +3890,7 @@ components:
         archivedCount: { type: integer, description: enthaltene Mandate, die inzwischen archiviert sind }
         changedNames: { type: integer, description: Namen, die für den SEPA-Zeichensatz umgeschrieben wurden }
         list: { type: array, items: { $ref: "#/components/schemas/ContributionListEntry" } }
+        raised: { type: array, items: { $ref: "#/components/schemas/ContributionRaisedEntry" }, description: "sortiert nach Mandatsnummer, mit und ohne Lastschrift" }
         previousRuns: { type: array, items: { $ref: "#/components/schemas/ContributionRun" } }
     CreditorReview:
       type: object

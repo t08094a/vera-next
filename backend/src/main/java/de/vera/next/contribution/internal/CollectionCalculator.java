@@ -4,6 +4,8 @@ import de.vera.next.banking.Bank;
 import de.vera.next.banking.BankDirectory;
 import de.vera.next.banking.IbanRules;
 import de.vera.next.contribution.internal.CollectionResult.ListEntry;
+import de.vera.next.contribution.internal.CollectionResult.Payment;
+import de.vera.next.contribution.internal.CollectionResult.RaisedEntry;
 import de.vera.next.contribution.internal.CollectionResult.Reason;
 import de.vera.next.contribution.internal.Pain008Writer.Debit;
 import de.vera.next.mandate.ContributionMandates;
@@ -78,8 +80,8 @@ class CollectionCalculator {
     private final Terms terms;
     private final List<Debit> debits = new ArrayList<>();
     private final List<ListEntry> list = new ArrayList<>();
+    private final List<RaisedEntry> raised = new ArrayList<>();
     private int changedNames;
-    private int raised;
     private int archived;
 
     /**
@@ -99,14 +101,23 @@ class CollectionCalculator {
     void add(RunningMandate mandate) {
       ContributionBasis basis =
           ContributionBasis.of(mandate.totalInsuredSum(), mandate.sumAtCutoff());
-      raised += basis.raised() ? 1 : 0;
       archived += mandate.archived() ? 1 : 0;
       long cents = ContributionAmount.cents(basis.sum(), terms.rate().milli());
       Reason reason = reason(mandate, cents);
+      if (basis.raised()) {
+        raised.add(
+            new RaisedEntry(
+                mandate.mandateNumber(),
+                mandate.policyholder(),
+                mandate.totalInsuredSum(),
+                basis.sum(),
+                cents,
+                Payment.of(reason)));
+      }
       if (reason == null) {
         debits.add(debit(mandate, cents));
       } else {
-        list.add(entry(mandate, cents, reason));
+        list.add(entry(mandate, basis, cents, reason));
       }
     }
 
@@ -185,11 +196,13 @@ class CollectionCalculator {
    * Builds a list entry.
    *
    * @param mandate the mandate
+   * @param basis the sum its contribution is computed from
    * @param cents its contribution
    * @param reason why on the list
    * @return the entry
    */
-  private static ListEntry entry(RunningMandate mandate, long cents, Reason reason) {
+  private static ListEntry entry(
+      RunningMandate mandate, ContributionBasis basis, long cents, Reason reason) {
     return new ListEntry(
         mandate.mandateNumber(),
         mandate.policyholder(),
@@ -198,6 +211,7 @@ class CollectionCalculator {
         mandate.postalCode(),
         mandate.city(),
         mandate.totalInsuredSum(),
+        basis.sum(),
         cents,
         reason);
   }

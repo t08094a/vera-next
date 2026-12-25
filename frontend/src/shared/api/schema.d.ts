@@ -2865,9 +2865,24 @@ export interface components {
             postalCode: string;
             city: string;
             totalInsuredSum: string;
+            /** @description beitragsrelevante Summe (027 FR-010); höher als totalInsuredSum nach einer Reduzierung nach dem Stichtag */
+            contributionBasis: string;
             contribution: string;
             /** @enum {string} */
             reason: "NO_DIRECT_DEBIT" | "INVALID_BANK_ACCOUNT" | "ZERO_AMOUNT";
+        };
+        /** @description Mandat, dessen beitragsrelevante Summe höher ist als die Gesamtsumme am Bezugstag (027 FR-009) */
+        ContributionRaisedEntry: {
+            mandateNumber: number;
+            policyholder: string;
+            totalInsuredSum: string;
+            contributionBasis: string;
+            contribution: string;
+            /**
+             * @description CASH: Barzahler, keine Einzugsermächtigung
+             * @enum {string}
+             */
+            payment: "DIRECT_DEBIT" | "CASH" | "INVALID_BANK_ACCOUNT";
         };
         ContributionPreview: {
             fiscalYear: components["schemas"]["FiscalYear"];
@@ -2892,6 +2907,8 @@ export interface components {
             /** @description Namen */
             changedNames: number;
             list: components["schemas"]["ContributionListEntry"][];
+            /** @description sortiert nach Mandatsnummer, mit und ohne Lastschrift */
+            raised: components["schemas"]["ContributionRaisedEntry"][];
             previousRuns: components["schemas"]["ContributionRun"][];
         };
         CreditorReview: {
