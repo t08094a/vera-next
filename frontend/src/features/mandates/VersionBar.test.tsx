@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
-import { stubServer } from '../../test/session';
+import { holdAnswer, stubServer } from '../../test/session';
 import { derivedKind } from './CloseVersionDialog';
 import type { Mandate } from './mandateFormValues';
 import { VersionBar } from './VersionBar';
@@ -258,5 +258,24 @@ describe('VersionBar', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Das Dokument konnte nicht erzeugt werden',
     );
+  });
+
+  it('lässt „Version abschließen“ offen, wenn ein Zurücksetzen fertig wird (#130)', async () => {
+    const reset = `POST ${BASE}/versions/open/reset`;
+    const mandate = testMandate({
+      openVersion: { number: 2, startedAt: '2026-11-29T09:00:00Z', preview: PREVIEW },
+    });
+    stubServer({ [reset]: { status: 200, body: mandate } });
+    const release = holdAnswer(reset);
+    const onChanged = renderBar(mandate);
+    await userEvent.click(screen.getByRole('button', { name: 'Version abschließen …' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Pflug zurücksetzen' }));
+
+    release();
+
+    await waitFor(() => {
+      expect(onChanged).toHaveBeenCalledOnce();
+    });
+    expect(screen.getByRole('button', { name: 'Abschließen' })).toBeVisible();
   });
 });

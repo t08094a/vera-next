@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
-import { stubServer } from '../../test/session';
+import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
 import type { Mandate } from './mandateFormValues';
 import { PositionsSection } from './PositionsSection';
 import type { PositionGroup } from './positionGroups';
@@ -863,6 +863,93 @@ describe('PositionsSection', () => {
         />,
       );
       expect(screen.queryByText(/gehört nach 2c/)).toBeNull();
+    });
+  });
+
+  describe('Dialog während einer laufenden Änderung (#130)', () => {
+    /** The upload of a photo. */
+    const UPLOAD = `PUT ${POSITIONS}/${POSITION_ID}/photo?version=2`;
+
+    /**
+     * Shows a position and starts the upload of its photo; the answer is held back.
+     *
+     * @param answer the answer of the server
+     * @returns the callback of changes and what lets the answer through
+     */
+    function startUpload(answer: StubAnswer): {
+      changed: ReturnType<typeof vi.fn>;
+      release: () => void;
+    } {
+      const changed = vi.fn();
+      stubServer({ [UPLOAD]: answer });
+      const release = holdAnswer(UPLOAD);
+      render(
+        <PositionsSection
+          mandate={withPositions([tractor()])}
+          editable
+          reduced={false}
+          onChanged={changed}
+        />,
+      );
+      fireEvent.change(screen.getByLabelText('Foto hinzufügen'), {
+        target: {
+          files: [new File([new Uint8Array([0xff, 0xd8, 0xff])], 'a.jpg', { type: 'image/jpeg' })],
+        },
+      });
+      return { changed, release };
+    }
+
+    it('lässt einen anderen Dialog mit seinen Eingaben offen, wenn die Änderung fertig ist', async () => {
+      const { changed, release } = startUpload({
+        status: 200,
+        body: withPositions([tractor({ hasPhoto: true })], 3),
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Gebäude hinzufügen' }));
+      await userEvent.type(screen.getByLabelText(/^Bezeichnung/), 'Altenteil');
+
+      release();
+
+      await waitFor(() => {
+        expect(changed).toHaveBeenCalledOnce();
+      });
+      expect(screen.getByRole('dialog', { name: 'Gebäude hinzufügen' })).toBeVisible();
+      expect(screen.getByLabelText(/^Bezeichnung/)).toHaveValue('Altenteil');
+    });
+
+    it('lässt ihn auch offen, wenn die Änderung scheitert, und zeigt den Fehler', async () => {
+      const { release } = startUpload({ status: 404, body: { status: 404, code: 'NOT_FOUND' } });
+      await userEvent.click(screen.getByRole('button', { name: 'Gebäude hinzufügen' }));
+
+      release();
+
+      expect(await screen.findByRole('alert')).toBeVisible();
+      expect(screen.getByRole('dialog', { name: 'Gebäude hinzufügen' })).toBeVisible();
+    });
+
+    it('schließt nach dem Löschen nur die eigene Bestätigung', async () => {
+      const changed = vi.fn();
+      const remove = `DELETE ${POSITIONS}/${POSITION_ID}?version=2`;
+      stubServer({ [remove]: { status: 200, body: withPositions([], 3) } });
+      const release = holdAnswer(remove);
+      render(
+        <PositionsSection
+          mandate={withPositions([tractor()])}
+          editable
+          reduced={false}
+          onChanged={changed}
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Löschen' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Position löschen' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Gebäude hinzufügen' }));
+
+      release();
+
+      await waitFor(() => {
+        expect(changed).toHaveBeenCalledOnce();
+      });
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(screen.getByRole('dialog', { name: 'Gebäude hinzufügen' })).toBeVisible();
     });
   });
 });

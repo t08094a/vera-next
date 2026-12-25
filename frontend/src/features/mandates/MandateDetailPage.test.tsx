@@ -5,7 +5,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stubServer, type StubAnswer } from '../../test/session';
+import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
 import { MandateDetailPage } from './MandateDetailPage';
 
 /** ID of the shown mandate. */
@@ -694,5 +694,31 @@ describe('MandateDetailPage', () => {
         await screen.findByRole('region', { name: 'Abschreibung der Einzelstücke' }),
       ).toBeVisible();
     });
+  });
+
+  it('lässt „Kündigen“ offen, wenn eine Änderung der Version fertig wird (#130)', async () => {
+    const reset = `POST /api/mandates/${ID}/versions/open/reset`;
+    const preview = {
+      positions: [{ id: 'p-1', change: 'REMOVED', title: 'Pflug', fields: [] }],
+      groups: [],
+      buildings: [],
+      values: [],
+      totals: { before: '100.00', after: '50.00' },
+    };
+    const openVersion = { number: 2, startedAt: '2026-11-29T09:00:00Z', preview };
+    stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({ openVersion }),
+      [reset]: mandate({ openVersion, version: 4, totalSumNew: '9900.00' }),
+    });
+    const release = holdAnswer(reset);
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Pflug zurücksetzen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Kündigen' }));
+    expect(screen.getByRole('dialog')).toBeVisible();
+
+    release();
+
+    expect(await screen.findByText('9.900,00')).toBeVisible();
+    expect(screen.getByRole('dialog')).toBeVisible();
   });
 });

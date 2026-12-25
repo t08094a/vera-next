@@ -245,12 +245,23 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
   }
 
   /**
+   * Closes a dialog if it is still the open one: a change that finishes later must not close a
+   * dialog opened in the meantime (#130).
+   *
+   * @param own the dialog the change belongs to; undefined if it has none
+   */
+  function closeOwn(own: Dialog): void {
+    setDialog((open) => (open === own ? undefined : open));
+  }
+
+  /**
    * Shows the mandate after a change.
    *
    * @param changed the changed mandate
+   * @param own the dialog the change belongs to, if any
    */
-  function done(changed: Mandate): void {
-    setDialog(undefined);
+  function done(changed: Mandate, own?: Dialog): void {
+    closeOwn(own);
     setDraftRequest(undefined);
     setProblem(undefined);
     onChanged(changed);
@@ -261,13 +272,18 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
    *
    * @param positionId the position
    * @param change the change
+   * @param own the dialog that confirmed the change, if any
    */
-  async function run(positionId: string, change: () => Promise<Mandate>): Promise<void> {
+  async function run(
+    positionId: string,
+    change: () => Promise<Mandate>,
+    own?: Dialog,
+  ): Promise<void> {
     setBusy(positionId);
     try {
-      done(await change());
+      done(await change(), own);
     } catch (error: unknown) {
-      setDialog(undefined);
+      closeOwn(own);
       setProblem(groupProblemText(error) ?? positionProblemText(error));
     } finally {
       setBusy(undefined);
@@ -570,7 +586,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         consequences={deleteBuildingConsequences(building.name, rooms, count)}
         confirmLabel="Gebäude löschen"
         onConfirm={() =>
-          void run(building.id, () => deleteBuilding(mandate, building.id, count > 0))
+          void run(building.id, () => deleteBuilding(mandate, building.id, count > 0), dialog)
         }
         onCancel={() => {
           setDialog(undefined);
@@ -664,7 +680,9 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           position={dialog.position}
           singleItemRules={singleItemRules}
           requestedDraft={draftRequest}
-          onDone={done}
+          onDone={(changed) => {
+            done(changed, dialog);
+          }}
           onCancel={() => {
             setDialog(undefined);
             setDraftRequest(undefined);
@@ -683,7 +701,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           ]}
           confirmLabel="Position löschen"
           onConfirm={() =>
-            void run(dialog.position.id, () => deletePosition(mandate, dialog.position.id))
+            void run(dialog.position.id, () => deletePosition(mandate, dialog.position.id), dialog)
           }
           onCancel={() => {
             setDialog(undefined);
@@ -696,7 +714,9 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           mandate={mandate}
           group={dialog.group}
           requestedDraft={draftRequest}
-          onDone={done}
+          onDone={(changed) => {
+            done(changed, dialog);
+          }}
           onCancel={() => {
             setDialog(undefined);
             setDraftRequest(undefined);
@@ -708,7 +728,9 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           mandate={mandate}
           building={dialog.building}
           requestedDraft={draftRequest}
-          onDone={done}
+          onDone={(changed) => {
+            done(changed, dialog);
+          }}
           onCancel={() => {
             setDialog(undefined);
             setDraftRequest(undefined);
@@ -725,7 +747,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           consequences={deleteGroupConsequences(dialog.group, positions)}
           confirmLabel={`${groupWord(dialog.group.insuredSum as SumField)} löschen`}
           onConfirm={() =>
-            void run(dialog.group.id, () => deleteGroup(mandate, dialog.group.id, true))
+            void run(dialog.group.id, () => deleteGroup(mandate, dialog.group.id, true), dialog)
           }
           onCancel={() => {
             setDialog(undefined);
@@ -742,7 +764,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           consequences={['Das Foto der Position wird gelöscht.']}
           confirmLabel="Foto entfernen"
           onConfirm={() =>
-            void run(dialog.position.id, () => deletePhoto(mandate, dialog.position.id))
+            void run(dialog.position.id, () => deletePhoto(mandate, dialog.position.id), dialog)
           }
           onCancel={() => {
             setDialog(undefined);
