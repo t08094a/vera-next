@@ -127,6 +127,24 @@ class UsageLimiterIT {
     consumeCommitted(UsageKind.ACCOUNT_LOCK, 1);
   }
 
+  /**
+   * Sixty searches per 10 minutes, counted apart from the reads (026 FR-017); a new window counts
+   * anew.
+   */
+  @Test
+  @DisplayName("026: 60 Suchen je 10 Minuten, die 61. abgewiesen mit Ereignis, Abrufe unberührt")
+  void limitsPositionSearches() {
+    consumeCommitted(UsageKind.POSITION_SEARCH, 60);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.POSITION_SEARCH, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    verify(events).record(argThat(event -> event.type() == SecurityEventType.USAGE_LIMIT_EXCEEDED));
+    consumeCommitted(UsageKind.MANDATE_READ, 300);
+
+    clock.advance(Duration.ofMinutes(10));
+    consumeCommitted(UsageKind.POSITION_SEARCH, 1);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

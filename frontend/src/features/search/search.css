@@ -1,0 +1,64 @@
+/*
+ * Hits of the search for positions beside the page (026 FR-012, research R7). Bundled as a file, so
+ * the CSP "style-src 'self'" allows it.
+ *
+ * The list keeps its place while the page scrolls: beside it on wide screens, above it with its own
+ * scroll area on narrow ones. The scroll margin keeps the opened position below the list, so the
+ * list never covers it.
+ */
+@media screen {
+  .search-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .search-results {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    max-height: 40vh;
+    overflow: auto;
+    background: Canvas;
+    border-bottom: 1px solid currentcolor;
+  }
+
+  .search-results li {
+    margin-bottom: 0.75rem;
+  }
+
+  .search-layout .target-position {
+    scroll-margin-top: calc(40vh + 1rem);
+  }
+
+  .target-position {
+    outline: 3px solid currentcolor;
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 60rem) {
+    .search-layout {
+      grid-template-columns: 22rem minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .search-results {
+      max-height: 100vh;
+      border-right: 1px solid currentcolor;
+      border-bottom: 0;
+    }
+
+    .search-layout .target-position {
+      scroll-margin-top: 1rem;
+    }
+  }
+}
+
+/* Hits may name other members, so they never get onto a printed mandate (FR-012). */
+@media print {
+  .position-search,
+  .search-results,
+  .target-mark {
+    display: none;
+  }
+}

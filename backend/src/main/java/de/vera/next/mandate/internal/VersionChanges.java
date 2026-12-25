@@ -106,7 +106,7 @@ public final class VersionChanges {
    * @param groupNames names of the groups of the same state
    * @return field to value
    */
-  static Map<String, String> fieldsOf(Position position, Map<String, String> groupNames) {
+  public static Map<String, String> fieldsOf(Position position, Map<String, String> groupNames) {
     Map<String, String> values = new LinkedHashMap<>();
     position.putValues(values);
     String prefix = "positions." + position.id() + ".";

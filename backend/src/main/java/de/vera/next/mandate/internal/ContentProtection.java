@@ -189,11 +189,21 @@ class ContentProtection {
    * @return the snapshot with the sums 1 to 4 computed from its positions
    */
   StoredContent decryptVersion(MandateVersion version, WrappedDataKey key) {
+    return decryptVersion(version.content(), key, version.mandateId(), version.number());
+  }
+
+  /**
+   * Decrypts the snapshot of a closed version read without its other fields (026).
+   *
+   * @param content the ciphertext
+   * @param key the data key of the mandate
+   * @param mandateId the mandate ID
+   * @param number the version number
+   * @return the snapshot with the sums 1 to 4 computed from its positions
+   */
+  StoredContent decryptVersion(byte[] content, WrappedDataKey key, String mandateId, int number) {
     byte[] plaintext =
-        protector.decrypt(
-            version.content(),
-            key,
-            versionContext(VERSION_CONTENT, version.mandateId(), version.number()));
+        protector.decrypt(content, key, versionContext(VERSION_CONTENT, mandateId, number));
     return JSON.readValue(plaintext, StoredContent.class).withSumsFromPositions();
   }
 

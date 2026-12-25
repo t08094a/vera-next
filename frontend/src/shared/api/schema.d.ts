@@ -997,6 +997,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/position-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sucht Versicherungspositionen in allen eigenen Mandaten oder in einem (026 FR-001)
+         * @description Ändert nichts; POST nur, damit der Suchbegriff nicht in der Adresse steht (026 FR-016).
+         *     Jedes Wort muss in einer Angabe vorkommen, mindestens eines in der Position selbst (FR-003).
+         *     Höchstens 60 Suchen je 10 Minuten und Konto; auch abgewiesene Eingaben zählen (FR-017). Der
+         *     Lesezugriff ist vor der Antwort protokolliert, ohne Suchbegriff (FR-015).
+         */
+        post: operations["searchPositions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}": {
         parameters: {
             query?: never;
@@ -3612,6 +3635,60 @@ export interface components {
             terminationEndsOn?: string | null;
             terminationKind?: components["schemas"]["TerminationKind"] | null;
         };
+        PositionSearchRequest: {
+            /** @description Suchbegriff, gezählt ohne äußere Leerzeichen; mindestens ein Buchstabe oder eine Ziffer */
+            query: string;
+            /** @description Suche nur in diesem Mandat */
+            mandateId?: components["schemas"]["RandomId"] | null;
+            /** @description Nur mit mandateId: abgeschlossene Version; fehlt sie, gilt der Stand der Mandatsseite */
+            versionNumber?: number | null;
+            /** @description Auch archivierte Mandate; nur ohne mandateId */
+            includeArchived?: boolean | null;
+            /** @description Auch ältere abgeschlossene Versionen */
+            includeEarlierVersions?: boolean | null;
+        };
+        PositionSearchResult: {
+            /** @description Anzahl aller gefundenen Treffer */
+            total: number;
+            /** @description false, wenn nicht alle Mandate durchsucht werden konnten (026 FR-013) */
+            complete: boolean;
+            hits: components["schemas"]["PositionSearchHit"][];
+        };
+        PositionSearchHit: {
+            mandateId: components["schemas"]["RandomId"];
+            mandateNumber: number;
+            /** @description Name in der gefundenen Fassung */
+            policyholderName: string;
+            archived: boolean;
+            terminationKind?: components["schemas"]["TerminationKind"] | null;
+            /** Format: date */
+            terminationEndsOn?: string | null;
+            /** @description Version, die der Treffer öffnet; null: Mandatsseite */
+            versionNumber?: number | null;
+            positionId: components["schemas"]["RandomId"];
+            title: string;
+            amount: components["schemas"]["TotalAmount"];
+            quantity: string;
+            insuredSum: string;
+            groupName?: string | null;
+            buildingName?: string | null;
+            matches: components["schemas"]["PositionMatch"][];
+            state: components["schemas"]["PositionHitState"];
+            stateVersion?: number | null;
+            /** Format: date */
+            stateDate?: string | null;
+        };
+        PositionMatch: {
+            /** @description Feld der Position, z. B. vehicle.registrationPlate; nie der Titel */
+            field: string;
+            /** @description Wert oder Ausschnitt, höchstens 160 Zeichen; bei internalNote immer null (026 FR-009) */
+            text?: string | null;
+        };
+        /**
+         * @description Abweichung vom heute gültigen Stand (026 FR-010, data-model.md Kennzeichnung)
+         * @enum {string}
+         */
+        PositionHitState: "CURRENT" | "DRAFT_ADDED" | "DRAFT_CHANGED" | "DRAFT_REMOVED" | "VALID_FROM" | "ENDS_ON" | "CHANGES_ON" | "NO_LONGER_INSURED" | "EARLIER_VERSION";
         MandatePage: {
             items: components["schemas"]["MandateSummary"][];
             page: number;
@@ -5869,6 +5946,56 @@ export interface operations {
             };
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    searchPositions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Treffer, höchstens 200 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionSearchResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Mandat fremd, unbekannt, gelöscht, eingeschränkt oder Kennung falsch geformt (immer gleich); Version nicht vorhanden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description Feldfehler: query (REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS); versionNumber
+             *     ohne mandateId und includeArchived mit mandateId (NOT_ALLOWED)
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
         };
     };
     getMandate: {

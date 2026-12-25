@@ -3,8 +3,11 @@ package de.vera.next.mandate.internal;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.protection.WrappedDataKey;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.springframework.data.domain.Sort;
@@ -24,6 +27,9 @@ class MandateVersionStore {
 
   /** Name of the collection. */
   static final String COLLECTION = "mandate_versions";
+
+  /** Snapshots the search holds in memory at once (026). */
+  private static final int SNAPSHOTS_AT_ONCE = 5;
 
   private final MongoTemplate mongo;
 
@@ -64,6 +70,68 @@ class MandateVersionStore {
         .map(MandateVersion::fromBson)
         .toList();
   }
+
+  /**
+   * Numbers and valid-from dates of the closed versions of several mandates, without any content
+   * (026 research R2).
+   *
+   * @param mandateIds the mandates
+   * @return the heads by mandate and descending number
+   */
+  List<VersionHead> heads(Collection<String> mandateIds) {
+    Query query =
+        Query.query(where("mandateId").in(mandateIds))
+            .with(
+                Sort.by(Sort.Direction.ASC, "mandateId")
+                    .and(Sort.by(Sort.Direction.DESC, "number")));
+    query.fields().include("mandateId", "number", "validFrom");
+    return mongo.find(query, Document.class, COLLECTION).stream()
+        .map(document ->
+            new VersionHead(
+                document.getString("mandateId"),
+                document.get("number", Number.class).intValue(),
+                LocalDate.parse(document.getString("validFrom"))))
+        .toList();
+  }
+
+  /**
+   * The encrypted snapshots of chosen versions of a mandate, without their summaries (026 research
+   * R2). They are read from the database batch by batch while the stream is used, so never all of
+   * them are in memory because of this read.
+   *
+   * @param mandateId the mandate
+   * @param numbers the numbers of the versions
+   * @return the snapshots by descending number, to be closed by the caller
+   */
+  Stream<VersionSnapshot> snapshots(String mandateId, Collection<Integer> numbers) {
+    Query query =
+        Query.query(where("mandateId").is(mandateId).and("number").in(numbers))
+            .with(Sort.by(Sort.Direction.DESC, "number"))
+            .cursorBatchSize(SNAPSHOTS_AT_ONCE);
+    query.fields().include("number", "content");
+    return mongo.stream(query, Document.class, COLLECTION)
+        .map(document ->
+            new VersionSnapshot(
+                document.get("number", Number.class).intValue(),
+                document.get("content", Binary.class)));
+  }
+
+  /**
+   * Head of a closed version.
+   *
+   * @param mandateId the mandate
+   * @param number the number
+   * @param validFrom from when it applies
+   */
+  record VersionHead(String mandateId, int number, LocalDate validFrom) {}
+
+  /**
+   * Encrypted snapshot of a closed version.
+   *
+   * @param number the number
+   * @param content the ciphertext
+   */
+  record VersionSnapshot(int number, Binary content) {}
 
   /**
    * One closed version.

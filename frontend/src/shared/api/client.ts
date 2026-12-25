@@ -52,6 +52,12 @@ const LOGIN_ATTEMPTS: ReadonlySet<string> = new Set([
   '/api/account/reauthentication',
 ]);
 
+/**
+ * Requests that only read, although they are sent with `POST` to keep their input out of the
+ * address (026 FR-016). They need the CSRF token, but never count as a saved change.
+ */
+const READING_POSTS: ReadonlySet<string> = new Set(['/api/mandates/position-search']);
+
 /** An error answer of the server in the problem format. */
 export class ApiProblem extends Error {
   /** HTTP status of the answer. */
@@ -133,9 +139,10 @@ export const REQUEST_FAILED_EVENT = 'vera:request-failed';
  * then counts a submitted form as saved.
  *
  * @param method the HTTP method
+ * @param path the path
  */
-function changed(method: HttpMethod): void {
-  if (CHANGING_METHODS.has(method)) {
+function changed(method: HttpMethod, path: string): void {
+  if (CHANGING_METHODS.has(method) && !READING_POSTS.has(path)) {
     window.dispatchEvent(new Event(REQUEST_SUCCEEDED_EVENT));
   }
 }
@@ -145,9 +152,10 @@ function changed(method: HttpMethod): void {
  * unsaved, even if another request succeeds later.
  *
  * @param method the HTTP method
+ * @param path the path
  */
-function refused(method: HttpMethod): void {
-  if (CHANGING_METHODS.has(method)) {
+function refused(method: HttpMethod, path: string): void {
+  if (CHANGING_METHODS.has(method) && !READING_POSTS.has(path)) {
     window.dispatchEvent(new Event(REQUEST_FAILED_EVENT));
   }
 }
@@ -231,10 +239,10 @@ export async function apiRequest<T = undefined>(
     throw new SessionEndedError();
   }
   if (!response.ok) {
-    refused(method);
+    refused(method, path);
     throw await problemOf(response);
   }
-  changed(method);
+  changed(method, path);
   if (response.status === NO_CONTENT) {
     return undefined as T;
   }
@@ -328,10 +336,10 @@ export async function apiUpload<T>(
     throw new SessionEndedError();
   }
   if (!response.ok) {
-    refused(method);
+    refused(method, path);
     throw await problemOf(response);
   }
-  changed(method);
+  changed(method, path);
   return (await response.json()) as T;
 }
 
@@ -368,10 +376,10 @@ export async function apiMultipart<T>(path: string, form: FormData): Promise<T> 
     throw new SessionEndedError();
   }
   if (!response.ok) {
-    refused('POST');
+    refused('POST', path);
     throw await problemOf(response);
   }
-  changed('POST');
+  changed('POST', path);
   return (await response.json()) as T;
 }
 

@@ -105,6 +105,12 @@ class MongoUsageLimiter implements UsageLimiter {
    */
   private static final int DRAFT_SAVES_PER_HOUR = 1200;
 
+  /**
+   * Searches for positions per 10 minutes (026 FR-017): each reads many mandates, so they count
+   * apart from the reads; fixed, a technical protection limit.
+   */
+  private static final int SEARCHES_PER_WINDOW = 60;
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -214,6 +220,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case TRUSTED_PERSON_DETAILS_SAVE -> DETAILS_SAVES_PER_HOUR;
       case LEGACY_IMPORT -> LEGACY_IMPORTS_PER_HOUR;
       case DRAFT_SAVE -> DRAFT_SAVES_PER_HOUR;
+      case POSITION_SEARCH -> SEARCHES_PER_WINDOW;
     };
   }
 
@@ -255,7 +262,7 @@ class MongoUsageLimiter implements UsageLimiter {
    * @return key and end of the window
    */
   private static Window window(UsageKind kind, Instant now) {
-    if (kind == UsageKind.MANDATE_READ) {
+    if (kind == UsageKind.MANDATE_READ || kind == UsageKind.POSITION_SEARCH) {
       long index = now.getEpochSecond() / READ_WINDOW.toSeconds();
       return new Window("T" + index, Instant.ofEpochSecond((index + 1) * READ_WINDOW.toSeconds()));
     }

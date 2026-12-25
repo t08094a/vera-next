@@ -1,0 +1,31 @@
+{
+  "vehicleType": {
+    "CAR": "Pkw",
+    "TRUCK": "Lkw",
+    "TRACTOR": "Traktor / Zugmaschine",
+    "TRAILER": "Anhänger",
+    "SELF_PROPELLED_MACHINE": "Selbstfahrende Arbeitsmaschine",
+    "MOTORCYCLE": "Motorrad",
+    "OTHER": "Sonstiges"
+  },
+  "machineType": {
+    "SOIL_AND_CROP_CARE": "Bodenbearbeitung, Saat und Pflege",
+    "HARVESTER": "Erntemaschine",
+    "COMBINE_HARVESTER": "Mähdrescher",
+    "LOADING_AND_TRANSPORT": "Lade- und Transportgerät",
+    "INDOOR_AND_INSTALLATIONS": "Innenwirtschaft und Anlagen",
+    "WORKSHOP": "Werkstatt",
+    "OTHER": "Sonstiges"
+  },
+  "cropType": {
+    "GRAIN": "Getreide",
+    "STRAW": "Stroh",
+    "FORAGE": "Futter",
+    "ROOT_CROPS": "Hackfrüchte",
+    "SPECIAL_CROP": "Sonderkultur",
+    "PURCHASED_FEED": "Futterzukauf",
+    "SILAGE_MAIZE": "Silomais",
+    "OLD_HARVEST_STOCKS": "Vorräte aus alter Ernte",
+    "CLEARANCE_WORK": "Aufräumarbeiten"
+  }
+}

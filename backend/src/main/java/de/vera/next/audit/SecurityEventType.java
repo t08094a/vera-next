@@ -74,6 +74,12 @@ public enum SecurityEventType {
   /** A mandate was opened (read access). */
   MANDATE_READ,
 
+  /**
+   * Positions were searched (read access, 026 FR-015); names the mandates of the shown hits, never
+   * the search term.
+   */
+  POSITION_SEARCHED,
+
   /** The operator re-encrypted data after a compromised key. */
   KEY_MAINTENANCE_PERFORMED,
 

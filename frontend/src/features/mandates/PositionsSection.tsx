@@ -58,6 +58,8 @@ import {
   VEHICLE_TYPES,
   type Position,
 } from './positionsApi';
+import { TargetMark } from '../search/MissingPosition';
+import { positionElementId } from '../search/useTargetPosition';
 import { belongsToSingleItems } from './singleItem';
 import type { SingleItemRules } from './singleItemRulesApi';
 
@@ -85,6 +87,8 @@ export interface PositionsSectionProps {
   readonly onChanged: (mandate: Mandate) => void;
   /** A draft named in the address of the page; its dialog opens (025 research R8). */
   readonly requestedDraft?: RequestedDraft | undefined;
+  /** The position that a hit of the search opened, if any (026 FR-011). */
+  readonly targetPositionId?: string | undefined;
 }
 
 /** Open dialog of the section. */
@@ -322,7 +326,15 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
     return (
       <ul className="positions">
         {list.map((position) => (
-          <li key={position.id} className="position">
+          <li
+            key={position.id}
+            id={positionElementId(position.id)}
+            tabIndex={-1}
+            className={
+              position.id === props.targetPositionId ? 'position target-position' : 'position'
+            }
+          >
+            {position.id === props.targetPositionId && <TargetMark />}
             <PositionView mandate={mandate} position={position} reduced={reduced} />
             {belongsTo2c(position) && (
               <p className="notice">
