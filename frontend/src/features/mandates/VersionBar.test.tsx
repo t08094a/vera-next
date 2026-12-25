@@ -278,4 +278,37 @@ describe('VersionBar', () => {
     });
     expect(screen.getByRole('button', { name: 'Abschließen' })).toBeVisible();
   });
+
+  it('schließt „Version abschließen“ nach dem Abschluss (#130)', async () => {
+    const mandate = testMandate({
+      openVersion: { number: 1, startedAt: '2026-11-29T09:00:00Z', preview: PREVIEW },
+    });
+    stubServer({ [`POST ${BASE}/versions/open/close`]: { status: 200, body: testMandate() } });
+    const onChanged = renderBar(mandate);
+    await userEvent.click(screen.getByRole('button', { name: 'Version abschließen …' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+
+    await waitFor(() => {
+      expect(onChanged).toHaveBeenCalledOnce();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('schließt die Bestätigung zum Verwerfen auch nach einem Fehler und zeigt ihn (#130)', async () => {
+    const mandate = testMandate({
+      openVersion: { number: 2, startedAt: '2026-11-29T09:00:00Z', preview: PREVIEW },
+    });
+    stubServer({
+      [`POST ${BASE}/versions/open/discard`]: {
+        status: 409,
+        body: { status: 409, code: 'STALE_VERSION' },
+      },
+    });
+    renderBar(mandate);
+    await userEvent.click(screen.getByRole('button', { name: 'Version verwerfen …' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Version verwerfen' }));
+
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
 });

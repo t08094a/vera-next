@@ -1,7 +1,7 @@
 /**
  * Tests of the mandate view (tasks.md T072; FR-024, FR-028; contracts/ui.md).
  */
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -720,5 +720,86 @@ describe('MandateDetailPage', () => {
 
     expect(await screen.findByText('9.900,00')).toBeVisible();
     expect(screen.getByRole('dialog')).toBeVisible();
+  });
+
+  describe('eigener Dialog nach dem Schritt (#130)', () => {
+    /** Path of the termination. */
+    const TERMINATION = `/api/mandates/${ID}/termination`;
+
+    it.each([
+      {
+        open: 'Kündigen',
+        date: 'Eingang der Kündigung',
+        steps: ['Kündigung erfassen'],
+        after: {
+          termination: { kind: 'ORDINARY', endsOn: '2026-12-31', receivedOn: '2026-03-01' },
+        },
+        shown: /gekündigt zum 31\.12\.2026/,
+      },
+      {
+        open: 'Ausschluss wegen Nichtzahlung',
+        date: 'wirksam zum (laut Bescheid)',
+        steps: ['Weiter', 'Endgültig ausschließen'],
+        after: { status: 'ARCHIVED' },
+        shown: /Dieses Mandat ist archiviert/,
+      },
+    ])('schließt „$open“ nach Erfolg', async ({ open, date, steps, after, shown }) => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: mandate(),
+        [`POST ${TERMINATION}/preview`]: {
+          status: 200,
+          body: { endsOn: '2026-12-31', archivesImmediately: false },
+        },
+        [`POST ${TERMINATION}`]: mandate({ version: 4, ...after }),
+      });
+      renderView();
+      await userEvent.click(await screen.findByRole('button', { name: open }));
+      fireEvent.change(screen.getByLabelText(date), { target: { value: '2026-03-01' } });
+      for (const step of steps) {
+        const button = await screen.findByRole('button', { name: step });
+        await waitFor(() => {
+          expect(button).toBeEnabled();
+        });
+        await userEvent.click(button);
+      }
+
+      expect(await screen.findByText(shown)).toBeVisible();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it.each([
+      {
+        open: 'Kündigung zurücknehmen',
+        confirm: 'Kündigung zurücknehmen',
+        call: `POST ${TERMINATION}/revocation`,
+        code: 'NOT_TERMINATED',
+        problem: 'Das Mandat ist nicht gekündigt.',
+        before: {
+          termination: { kind: 'ORDINARY', endsOn: '2026-12-31', receivedOn: '2026-03-01' },
+        },
+      },
+      {
+        open: 'Als Fehlanlage löschen',
+        confirm: 'Endgültig löschen',
+        call: `POST /api/mandates/${ID}/deletion`,
+        code: 'DELETION_PERIOD_EXPIRED',
+        problem: 'Die Frist für die Löschung als Fehlanlage ist abgelaufen.',
+        before: { deletableUntil: '2026-12-19T09:00:00Z' },
+      },
+    ])('schließt „$open“ auch nach einem Fehler und zeigt ihn', async (step) => {
+      stubServer({
+        [`GET /api/mandates/${ID}`]: mandate(step.before),
+        [step.call]: { status: 409, body: { status: 409, code: step.code } },
+      });
+      renderView();
+      await userEvent.click(await screen.findByRole('button', { name: step.open }));
+      await userEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: step.confirm }),
+      );
+
+      expect(await screen.findByText(step.problem)).toBeVisible();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
   });
 });

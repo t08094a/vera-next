@@ -952,4 +952,32 @@ describe('PositionsSection', () => {
       expect(screen.getByRole('dialog', { name: 'Gebäude hinzufügen' })).toBeVisible();
     });
   });
+
+  it('entfernt ein Foto nach Bestätigung und schließt sie danach (#130)', async () => {
+    const changed = vi.fn();
+    const requests = stubServer({
+      [`DELETE ${POSITIONS}/${POSITION_ID}/photo?version=2`]: {
+        status: 200,
+        body: withPositions([tractor()], 3),
+      },
+    });
+    render(
+      <PositionsSection
+        mandate={withPositions([tractor({ hasPhoto: true })])}
+        editable
+        reduced={false}
+        onChanged={changed}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Foto entfernen' }));
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Foto entfernen' }),
+    );
+
+    await waitFor(() => {
+      expect(changed).toHaveBeenCalledOnce();
+    });
+    expect(requests).toHaveLength(1);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
 });
