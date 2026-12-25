@@ -150,24 +150,6 @@ class ContributionIT extends ContributionTestSupport {
                 3, 31, new DatedPeriod(LocalDate.of(2028, 1, 1), null), "Beschluss 1"));
   }
 
-  /** Andere Einstellungen zu speichern, lässt gespeicherte Stichtage unverändert. */
-  @Test
-  @DisplayName("027: Speichern anderer Einstellungen setzt den Stichtag nicht zurück")
-  void keepsCutoffsOnOtherChanges() throws Exception {
-    TrustedPerson admin = administrator();
-    configure(admin);
-    setCutoffs(
-        List.of(new Document("month", 3).append("day", 31).append("validFrom", "2000-01-01")));
-    List<ReductionCutoff> before = settings.stored().settings().reductionCutoffs();
-    ObjectNode body = settingsBody(1, CREDITOR_ID);
-    ((ObjectNode) body.path("premiumRates").get(0)).put("perMille", "0.7");
-
-    assertThat(change(admin, body).getResponse().getStatus()).isEqualTo(200);
-
-    assertThat(settings.stored().settings().premiumRates().get(0).perMille()).hasToString("0.7");
-    assertThat(settings.stored().settings().reductionCutoffs()).isEqualTo(before);
-  }
-
   /** Vier Augen: geänderte Gläubigerdaten sperren die Datei, bis eine andere Person bestätigt. */
   @Test
   @DisplayName("Vier Augen: geänderte Gläubigerdaten sperren, bis eine andere Person bestätigt")

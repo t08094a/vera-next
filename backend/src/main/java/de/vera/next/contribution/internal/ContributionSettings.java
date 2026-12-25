@@ -75,17 +75,6 @@ public record ContributionSettings(
   }
 
   /**
-   * Returns these settings with other cutoffs.
-   *
-   * @param cutoffs the cutoffs
-   * @return the settings
-   */
-  ContributionSettings withReductionCutoffs(List<ReductionCutoff> cutoffs) {
-    return new ContributionSettings(
-        creditor, fiscalYearStart, remittance, premiumRates, formatValidity, cutoffs);
-  }
-
-  /**
    * Finds the premium rate of a fiscal year: the one that applies on its first day.
    *
    * @param year the fiscal year

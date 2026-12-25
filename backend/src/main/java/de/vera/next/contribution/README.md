@@ -31,7 +31,7 @@ auf diese Sammlungen.
 
 - `internal`: Rechenbausteine ohne Datenbank (`ContributionAmount`, `SepaText`,
   `CollectionDates` mit TARGET2-Feiertagen, `CreditorId`, `FiscalYear`, `PremiumRate`,
-  `FormatVersion`, `Pain008Writer` mit StAX), Einstellungen (`ContributionSettings`,
+  `ReductionCutoff`, `FormatVersion`, `Pain008Writer` mit StAX), Einstellungen (`ContributionSettings`,
   `ContributionSettingsInput`, `ContributionSettingsValidation`, `ContributionSettingsService`,
   `ContributionStore`, `ContributionHistory`, `CreditorReviews`) und Erzeugung
   (`ContributionService`, `ContributionRuns`, `CollectionResult`).

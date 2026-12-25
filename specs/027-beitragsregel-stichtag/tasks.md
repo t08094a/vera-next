@@ -127,16 +127,16 @@ zeigt die Liste für die Rechnung, aus welcher Summe ein höherer Beitrag folgt.
 
 **Independent Test**: 31.03. ab 01.01.2028 eintragen: Für 2027 zählt weiter Ende Februar, für 2028 der 31.03.
 
-- [ ] T024 [US4] Test in BT/contribution/internal/ContributionSettingsValidationTest.java: jeder Code der Tabelle zu `reductionCutoffs` in contracts/api.md, 0, 1, 50 und 51 Einträge, 29.02., 31.04., Vermerk mit 200 und 201 Zeichen und mit Steuerzeichen, Überschneidung am Feld.
-- [ ] T025 [US4] Prüfung in BC/ContributionSettingsInput.java und BC/ContributionSettingsValidation.java nach data-model.md `ReductionCutoff.month`, data-model.md `ReductionCutoff.day`, data-model.md `ReductionCutoff.validFrom`, data-model.md `ReductionCutoff.validUntil` und data-model.md `ReductionCutoff.note`, bis T024 grün ist.
-- [ ] T026 [US4] Test in BT/contribution/ContributionIT.java (spec US4; FR-006 bis FR-008, FR-023):
+- [X] T024 [US4] Test in BT/contribution/internal/ContributionSettingsValidationTest.java: jeder Code der Tabelle zu `reductionCutoffs` in contracts/api.md, 0, 1, 50 und 51 Einträge, 29.02., 31.04., Vermerk mit 200 und 201 Zeichen und mit Steuerzeichen, Überschneidung am Feld.
+- [X] T025 [US4] Prüfung in BC/ContributionSettingsInput.java und BC/ContributionSettingsValidation.java nach data-model.md `ReductionCutoff.month`, data-model.md `ReductionCutoff.day`, data-model.md `ReductionCutoff.validFrom`, data-model.md `ReductionCutoff.validUntil` und data-model.md `ReductionCutoff.note`, bis T024 grün ist.
+- [X] T026 [US4] Test in BT/contribution/CutoffSettingsIT.java (spec US4; FR-006 bis FR-008, FR-023):
   - Speichern mit erneuter Anmeldung, zwischenzeitliche Änderung, Verlauf `REDUCTION_CUTOFFS` mit altem und neuem Stand, Ereignis
   - Beginn mitten im Wirtschaftsjahr wirkt erst im nächsten; Beträge früherer Jahre bleiben gleich (spec SC-004)
   - Datei für das laufende oder vorige Jahr vorhanden und Stichtag dieses Jahres verschoben: 409 `CUTOFF_CHANGE_NOT_CONFIRMED`, nichts gespeichert; mit Bestätigung gespeichert; dasselbe, wenn der Stichtag des Jahres wegfällt oder das Wirtschaftsjahr anders beginnt (01.01. auf 01.07., Datei unter dem bisherigen ersten Tag gespeichert); ohne Datei oder ohne Verschiebung keine Rückfrage
   - Rolle „Lastschrift“ allein liest den Stichtag und kann ihn nicht ändern
-- [ ] T027 [US4] Speichern, Verlauf und Bestätigung in BC/ContributionSettingsService.java, BC/ContributionHistory.java, BC/web/AdminContributionController.java, BC/web/ContributionRequests.java, BC/web/ContributionViews.java und `API` (`reductionCutoffs`, `confirmCollectedYears`), bis T026 grün ist; Dateien nach dem ersten Tag des laufenden und des vorigen Jahres der bisherigen Einstellungen suchen (spec FR-023).
-- [ ] T028 [US4] `ReductionCutoffFields` in FA/ReductionCutoffFields.tsx, Test zuerst in FA/ReductionCutoffFields.test.tsx (contracts/ui.md): „letzter Tag“ und fester Tag, Hinzufügen, Entfernen nicht beim letzten Eintrag, Fehler am Feld.
-- [ ] T029 [US4] Einbau in FA/ContributionSettingsPage.tsx und FA/contributionSettingsApi.ts, Test zuerst in FA/ContributionSettingsPage.test.tsx: Verlauf „Stichtage für Reduzierungen“; Warnung mit Kästchen, Eingaben bleiben stehen; Grenze für Prämiensätze und Stichtage 50 statt 20 (009 FR-004).
+- [X] T027 [US4] Speichern, Verlauf und Bestätigung in BC/ContributionSettingsService.java, BC/ContributionHistory.java, BC/web/AdminContributionController.java, BC/web/ContributionRequests.java, BC/web/ContributionViews.java und `API` (`reductionCutoffs`, `confirmCollectedYears`), bis T026 grün ist; Dateien nach dem ersten Tag des laufenden und des vorigen Jahres der bisherigen Einstellungen suchen (spec FR-023).
+- [X] T028 [US4] `ReductionCutoffFields` in FA/ReductionCutoffFields.tsx, Test zuerst in FA/ReductionCutoffFields.test.tsx (contracts/ui.md): „letzter Tag“ und fester Tag, Hinzufügen, Entfernen nicht beim letzten Eintrag, Fehler am Feld.
+- [X] T029 [US4] Einbau in FA/ContributionSettingsPage.tsx und FA/contributionSettingsApi.ts, Test zuerst in FA/ContributionSettingsPage.test.tsx: Verlauf „Stichtage für Reduzierungen“; Warnung mit Kästchen, Eingaben bleiben stehen; Grenze für Prämiensätze und Stichtage 50 statt 20 (009 FR-004).
 
 **Checkpoint**: Der Stichtag ist ohne Programmänderung pflegbar.
 

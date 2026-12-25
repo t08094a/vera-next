@@ -15,6 +15,7 @@ import de.vera.next.contribution.internal.DatedPeriod;
 import de.vera.next.contribution.internal.FiscalYear;
 import de.vera.next.contribution.internal.FormatVersion;
 import de.vera.next.contribution.internal.PremiumRate;
+import de.vera.next.contribution.internal.ReductionCutoff;
 import de.vera.next.contribution.internal.StoredSettings;
 import java.time.LocalDate;
 import java.time.MonthDay;
@@ -132,6 +133,9 @@ final class ContributionViews {
       }
     }
     view.put("formatVersions", formats);
+    view.put(
+        "reductionCutoffs",
+        settings.reductionCutoffs().stream().map(ContributionViews::cutoff).toList());
     view.put(
         "lastChangedAt", stored.lastChangedAt() == null ? null : stored.lastChangedAt().toString());
     view.put("lastChangedBy", stored.lastChangedByName());
@@ -288,6 +292,20 @@ final class ContributionViews {
     view.put("contributionBasis", entry.contributionBasis().toPlainString());
     view.put("contribution", ContributionAmount.plain(entry.cents()));
     view.put("payment", entry.payment().name());
+    return view;
+  }
+
+  /**
+   * View of a cutoff for reductions (027 FR-006).
+   *
+   * @param cutoff the cutoff
+   * @return the view, with {@code null} as day for the last day of the month
+   */
+  private static Map<String, Object> cutoff(ReductionCutoff cutoff) {
+    Map<String, Object> view = period(cutoff.period());
+    view.put("month", cutoff.month());
+    view.put("day", cutoff.day());
+    view.put("note", cutoff.note());
     return view;
   }
 }

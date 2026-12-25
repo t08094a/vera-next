@@ -2148,7 +2148,7 @@ export interface paths {
         /** Beitragseinstellungen mit vollständiger IBAN (009 FR-004 bis FR-006) */
         get: operations["getContributionSettings"];
         /**
-         * Beitragseinstellungen ersetzen (erneute Anmeldung ≤ 5 min; 009 FR-004 bis FR-007)
+         * Beitragseinstellungen ersetzen (erneute Anmeldung ≤ 5 min; 009 FR-004 bis FR-007, 027 FR-006 bis FR-008, FR-023)
          * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag und Ereignis
          *     CONTRIBUTION_SETTINGS_CHANGED (kind CREDITOR bei geänderter Gläubiger-ID oder IBAN, sonst
          *     SETTINGS). Eine geänderte Gläubiger-ID oder IBAN sperrt die Erzeugung, bis eine andere
@@ -2160,7 +2160,10 @@ export interface paths {
          *     REQUIRED, INVALID, OUT_OF_RANGE; premiumRates[i].note TOO_LONG, INVALID_CHARACTERS;
          *     premiumRates[i].validFrom REQUIRED, INVALID, OUT_OF_RANGE, OVERLAP;
          *     premiumRates[i].validUntil INVALID, OUT_OF_RANGE, BEFORE_START; formatVersions REQUIRED,
-         *     INCOMPLETE; formatVersions[i].code REQUIRED, UNKNOWN, DUPLICATE.
+         *     INCOMPLETE; formatVersions[i].code REQUIRED, UNKNOWN, DUPLICATE; reductionCutoffs REQUIRED
+         *     (fehlt oder leer), TOO_MANY; reductionCutoffs[i] REQUIRED; reductionCutoffs[i].month REQUIRED,
+         *     OUT_OF_RANGE; reductionCutoffs[i].day INVALID (gibt es nicht in jedem Jahr);
+         *     reductionCutoffs[i].validFrom, validUntil und note wie bei premiumRates[i].
          */
         put: operations["changeContributionSettings"];
         post?: never;
@@ -2935,6 +2938,7 @@ export interface components {
             remittance: string;
             premiumRates: components["schemas"]["PremiumRate"][];
             formatVersions: components["schemas"]["FormatValidity"][];
+            reductionCutoffs: components["schemas"]["ReductionCutoff"][];
             /** Format: date-time */
             lastChangedAt: string | null;
             lastChangedBy: string | null;
@@ -2962,6 +2966,30 @@ export interface components {
                 validFrom: string;
                 validUntil?: string | null;
             }[];
+            reductionCutoffs: {
+                month: number;
+                /** @description null: letzter Tag des Monats */
+                day?: number | null;
+                validFrom: string;
+                validUntil?: string | null;
+                note?: string | null;
+            }[];
+            /**
+             * @description Bestätigung nach 027 FR-023
+             * @default false
+             */
+            confirmCollectedYears: boolean;
+        };
+        /** @description Stichtag für Reduzierungen (027 FR-006); gilt für Wirtschaftsjahre, die im Zeitraum beginnen */
+        ReductionCutoff: {
+            month: number;
+            /** @description null: letzter Tag des Monats */
+            day: number | null;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string | null;
+            note: string | null;
         };
         ContributionHistoryEntry: {
             /** Format: date-time */
@@ -2969,7 +2997,7 @@ export interface components {
             userName: string;
             changes: {
                 /** @enum {string} */
-                field: "CREDITOR" | "FISCAL_YEAR" | "REMITTANCE" | "PREMIUM_RATES" | "FORMAT_VERSIONS";
+                field: "CREDITOR" | "FISCAL_YEAR" | "REMITTANCE" | "PREMIUM_RATES" | "REDUCTION_CUTOFFS" | "FORMAT_VERSIONS";
                 before: string | null;
                 after: string | null;
             }[];
@@ -8611,7 +8639,12 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description STALE_VERSION */
+            /**
+             * @description STALE_VERSION; CUTOFF_CHANGE_NOT_CONFIRMED (027 FR-023): Für das laufende oder vorige
+             *     Wirtschaftsjahr gibt es schon eine Datei, und die Änderung verschiebt oder entfernt
+             *     dessen Stichtag oder ändert das Wirtschaftsjahr. Nichts wird gespeichert; mit
+             *     confirmCollectedYears true erneut senden.
+             */
             409: {
                 headers: {
                     [name: string]: unknown;

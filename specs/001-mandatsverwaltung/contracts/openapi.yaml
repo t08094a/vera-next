@@ -2915,7 +2915,7 @@ paths:
     put:
       tags: [contribution]
       operationId: changeContributionSettings
-      summary: Beitragseinstellungen ersetzen (erneute Anmeldung ≤ 5 min; 009 FR-004 bis FR-007)
+      summary: Beitragseinstellungen ersetzen (erneute Anmeldung ≤ 5 min; 009 FR-004 bis FR-007, 027 FR-006 bis FR-008, FR-023)
       description: |
         Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag und Ereignis
         CONTRIBUTION_SETTINGS_CHANGED (kind CREDITOR bei geänderter Gläubiger-ID oder IBAN, sonst
@@ -2928,7 +2928,10 @@ paths:
         REQUIRED, INVALID, OUT_OF_RANGE; premiumRates[i].note TOO_LONG, INVALID_CHARACTERS;
         premiumRates[i].validFrom REQUIRED, INVALID, OUT_OF_RANGE, OVERLAP;
         premiumRates[i].validUntil INVALID, OUT_OF_RANGE, BEFORE_START; formatVersions REQUIRED,
-        INCOMPLETE; formatVersions[i].code REQUIRED, UNKNOWN, DUPLICATE.
+        INCOMPLETE; formatVersions[i].code REQUIRED, UNKNOWN, DUPLICATE; reductionCutoffs REQUIRED
+        (fehlt oder leer), TOO_MANY; reductionCutoffs[i] REQUIRED; reductionCutoffs[i].month REQUIRED,
+        OUT_OF_RANGE; reductionCutoffs[i].day INVALID (gibt es nicht in jedem Jahr);
+        reductionCutoffs[i].validFrom, validUntil und note wie bei premiumRates[i].
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/ContributionSettingsChange" } } }
@@ -2942,7 +2945,11 @@ paths:
           description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "409":
-          description: STALE_VERSION
+          description: |
+            STALE_VERSION; CUTOFF_CHANGE_NOT_CONFIRMED (027 FR-023): Für das laufende oder vorige
+            Wirtschaftsjahr gibt es schon eine Datei, und die Änderung verschiebt oder entfernt
+            dessen Stichtag oder ändert das Wirtschaftsjahr. Nichts wird gespeichert; mit
+            confirmCollectedYears true erneut senden.
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
@@ -3908,7 +3915,7 @@ components:
     ContributionSettings:
       type: object
       additionalProperties: false
-      required: [version, creditor, fiscalYearStart, remittance, premiumRates, formatVersions, lastChangedAt, lastChangedBy, creditorNotice]
+      required: [version, creditor, fiscalYearStart, remittance, premiumRates, formatVersions, reductionCutoffs, lastChangedAt, lastChangedBy, creditorNotice]
       properties:
         version: { type: integer, format: int64, minimum: 0 }
         creditor:
@@ -3926,13 +3933,14 @@ components:
         remittance: { type: string, description: "Vorlage mit {Wirtschaftsjahr} und {Mandatsnummer}" }
         premiumRates: { type: array, items: { $ref: "#/components/schemas/PremiumRate" } }
         formatVersions: { type: array, items: { $ref: "#/components/schemas/FormatValidity" } }
+        reductionCutoffs: { type: array, items: { $ref: "#/components/schemas/ReductionCutoff" } }
         lastChangedAt: { type: [string, "null"], format: date-time }
         lastChangedBy: { type: [string, "null"] }
         creditorNotice: { oneOf: [{ $ref: "#/components/schemas/CreditorNotice" }, { type: "null" }] }
     ContributionSettingsChange:
       type: object
       additionalProperties: false
-      required: [version, creditor, fiscalYearStart, remittance, premiumRates, formatVersions]
+      required: [version, creditor, fiscalYearStart, remittance, premiumRates, formatVersions, reductionCutoffs]
       properties:
         version: { type: integer, format: int64, minimum: 0 }
         creditor:
@@ -3948,7 +3956,7 @@ components:
         remittance: { type: string, maxLength: 140 }
         premiumRates:
           type: array
-          maxItems: 20
+          maxItems: 50
           items:
             type: object
             additionalProperties: false
@@ -3969,6 +3977,32 @@ components:
               code: { type: string, maxLength: 20 }
               validFrom: { type: string, maxLength: 10 }
               validUntil: { type: [string, "null"], maxLength: 10 }
+        reductionCutoffs:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [month, validFrom]
+            properties:
+              month: { type: integer, minimum: 1, maximum: 12 }
+              day: { type: [integer, "null"], minimum: 1, maximum: 31, description: "null: letzter Tag des Monats" }
+              validFrom: { type: string, maxLength: 10 }
+              validUntil: { type: [string, "null"], maxLength: 10 }
+              note: { type: [string, "null"], maxLength: 200 }
+        confirmCollectedYears: { type: boolean, default: false, description: Bestätigung nach 027 FR-023 }
+    ReductionCutoff:
+      description: Stichtag für Reduzierungen (027 FR-006); gilt für Wirtschaftsjahre, die im Zeitraum beginnen
+      type: object
+      additionalProperties: false
+      required: [month, day, validFrom, validUntil, note]
+      properties:
+        month: { type: integer, minimum: 1, maximum: 12 }
+        day: { type: [integer, "null"], minimum: 1, maximum: 31, description: "null: letzter Tag des Monats" }
+        validFrom: { type: string, format: date }
+        validUntil: { type: [string, "null"], format: date }
+        note: { type: [string, "null"] }
     ContributionHistoryEntry:
       type: object
       additionalProperties: false
@@ -3983,7 +4017,7 @@ components:
             additionalProperties: false
             required: [field, before, after]
             properties:
-              field: { type: string, enum: [CREDITOR, FISCAL_YEAR, REMITTANCE, PREMIUM_RATES, FORMAT_VERSIONS] }
+              field: { type: string, enum: [CREDITOR, FISCAL_YEAR, REMITTANCE, PREMIUM_RATES, REDUCTION_CUTOFFS, FORMAT_VERSIONS] }
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     OrganisationReview:

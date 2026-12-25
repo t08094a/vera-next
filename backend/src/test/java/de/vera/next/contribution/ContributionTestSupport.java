@@ -222,7 +222,7 @@ abstract class ContributionTestSupport extends MandateIntegrationTest {
   }
 
   /**
-   * Stores cutoffs directly, for states the settings page creates later.
+   * Stores cutoffs directly, for states from before 027 or from an earlier change.
    *
    * @param cutoffs the stored forms, or {@code null} to remove the field as before 027
    */
@@ -315,8 +315,27 @@ abstract class ContributionTestSupport extends MandateIntegrationTest {
   }
 
   /**
+   * Adds a cutoff for reductions to a body of the settings.
+   *
+   * @param body the body
+   * @param month the month
+   * @param day the day, or {@code null} for the last day of the month
+   * @param from first day of the period
+   * @param until last day of the period, or {@code null}
+   */
+  protected static void addCutoff(
+      ObjectNode body, int month, @Nullable Integer day, String from, @Nullable String until) {
+    body.withArray("reductionCutoffs")
+        .addObject()
+        .put("month", month)
+        .put("day", day)
+        .put("validFrom", from)
+        .put("validUntil", until);
+  }
+
+  /**
    * A valid body of the settings: creditor, fiscal year from 1 January, 0.6 ‰ from 2026, shipped
-   * validity of the versions.
+   * validity of the versions and shipped cutoff.
    *
    * @param version the version read before
    * @param creditorId the creditor identifier
@@ -342,6 +361,7 @@ abstract class ContributionTestSupport extends MandateIntegrationTest {
         .put("validFrom", "2014-02-01")
         .put("validUntil", "2026-11-14");
     formats.addObject().put("code", "pain.008.001.08").put("validFrom", "2023-11-17");
+    addCutoff(body, 2, null, "2000-01-01", null);
     return body;
   }
 

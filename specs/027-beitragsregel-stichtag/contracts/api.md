@@ -83,6 +83,7 @@ vorige Jahr nach den bisherigen Einstellungen. Fehlt sie und ist sie nötig: 409
 | Feld | Codes |
 |---|---|
 | `reductionCutoffs` | `REQUIRED` (fehlt oder leer), `TOO_MANY` |
+| `reductionCutoffs[i]` | `REQUIRED` (leerer Eintrag) |
 | `reductionCutoffs[i].month` | `REQUIRED`, `OUT_OF_RANGE` |
 | `reductionCutoffs[i].day` | `INVALID` (gibt es nicht in jedem Jahr) |
 | `reductionCutoffs[i].validFrom` | `REQUIRED`, `INVALID`, `OUT_OF_RANGE`, `OVERLAP` |
