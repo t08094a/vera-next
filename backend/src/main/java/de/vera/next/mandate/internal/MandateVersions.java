@@ -16,7 +16,9 @@ import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -481,6 +483,30 @@ public class MandateVersions {
             .map(state -> state.totals().totalSumNew())
             .orElse(null);
     return Optional.of(new CollectionStates(snapshot, sumAtCutoff));
+  }
+
+  /**
+   * The totals of the closed versions that apply on some days, from the decrypted snapshots like
+   * {@link #collectionStates} (027 FR-013). Loads the versions once and decrypts each at most once.
+   *
+   * @param document the mandate
+   * @param days the days
+   * @return the total per day; a day on which no version applies is missing
+   */
+  Map<LocalDate, BigDecimal> totalsOn(MandateDocument document, List<LocalDate> days) {
+    List<MandateVersion> closed = versions.all(document.id());
+    Map<Integer, BigDecimal> decrypted = new HashMap<>();
+    Map<LocalDate, BigDecimal> totals = new HashMap<>();
+    for (LocalDate day : days) {
+      ApplyingVersion.on(closed, day)
+          .ifPresent(version ->
+              totals.put(
+                  day,
+                  decrypted.computeIfAbsent(
+                      version.number(),
+                      number -> snapshot(document, version).totals().totalSumNew())));
+    }
+    return totals;
   }
 
   /**

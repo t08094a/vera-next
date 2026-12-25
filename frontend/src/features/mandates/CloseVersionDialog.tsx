@@ -1,11 +1,14 @@
 /**
  * Dialog „Version abschließen“ (spec 020 FR-005, FR-011, contracts/ui.md): the preview of the
  * summary with the derived kind, from version 2 the valid-from date, and the explicit
- * confirmation. A version without change cannot be closed.
+ * confirmation. A version without change cannot be closed. A reduction that comes too late for the
+ * contribution of the year gets a note (027 FR-013), which never prevents closing.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { ApiProblem } from '../../shared/api/client';
+import { formatAmount } from '../../shared/format/amount';
+import { formatDate } from '../../shared/format/date';
 import {
   DETAILS_MISSING,
   DETAILS_UNREADABLE,
@@ -13,7 +16,14 @@ import {
 } from '../settings/TrustedPersonContext';
 import type { Mandate } from './mandateFormValues';
 import { VersionSummaryView } from './VersionSummaryView';
-import { closeVersion, KIND_NAMES, versionProblemText, type VersionKind } from './versionsApi';
+import {
+  closeVersion,
+  getContributionFloors,
+  KIND_NAMES,
+  versionProblemText,
+  type ContributionFloor,
+  type VersionKind,
+} from './versionsApi';
 
 /** Properties of the dialog. */
 export interface CloseVersionDialogProps {
@@ -86,6 +96,7 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
       preview.groups.length === 0 &&
       preview.buildings.length === 0 &&
       preview.values.length === 0);
+  const floors = useContributionFloors(mandate.id, number > 1);
   const { complete, unreadable } = useTrustedPerson();
   const detailsMissing = complete === false;
   const blocked = (number > 1 && empty) || detailsMissing;
@@ -148,6 +159,15 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
                 : `, höchstens ${String(maxMonths)} Monate in der Zukunft`}
               , nicht vor „gültig ab“ der vorigen Version
             </p>
+            <div aria-live="polite">
+              {preview !== undefined && (
+                <LateReductionNote
+                  floors={floors}
+                  validFrom={validFrom}
+                  total={preview.totals.after}
+                />
+              )}
+            </div>
           </>
         ) : (
           <p>
@@ -181,5 +201,78 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Loads the totals at the cutoffs once when the dialog opens. A failure leaves them empty: the note
+ * is only a help and closing stays possible (027 FR-014).
+ *
+ * @param mandateId the mandate
+ * @param needed whether the version has an own valid-from date
+ * @returns the totals, empty until loaded
+ */
+function useContributionFloors(mandateId: string, needed: boolean): readonly ContributionFloor[] {
+  const [floors, setFloors] = useState<readonly ContributionFloor[]>([]);
+  useEffect(() => {
+    let active = true;
+    if (needed) {
+      getContributionFloors(mandateId).then(
+        (loaded) => {
+          if (active) {
+            setFloors(loaded);
+          }
+        },
+        () => undefined,
+      );
+    }
+    return () => {
+      active = false;
+    };
+  }, [mandateId, needed]);
+  return floors;
+}
+
+/** Properties of the note. */
+interface LateReductionNoteProps {
+  /** The totals at the cutoffs. */
+  readonly floors: readonly ContributionFloor[];
+  /** The entered valid-from date. */
+  readonly validFrom: string;
+  /** The total of the open version. */
+  readonly total: string;
+}
+
+/**
+ * Tells that the contribution of the year does not fall below the total at the cutoff, if the
+ * version applies after the cutoff with a lower total (027 FR-013). ISO dates compare as text.
+ *
+ * @param props the properties
+ * @param props.floors the totals at the cutoffs
+ * @param props.validFrom the entered valid-from date
+ * @param props.total the total of the open version
+ * @returns the note, or nothing
+ */
+function LateReductionNote({
+  floors,
+  validFrom,
+  total,
+}: LateReductionNoteProps): React.JSX.Element | null {
+  const floor = floors.find((year) => year.start <= validFrom && validFrom <= year.end);
+  if (
+    floor === undefined ||
+    floor.sumAtCutoff === null ||
+    validFrom <= floor.reductionCutoff ||
+    Number(total) >= Number(floor.sumAtCutoff)
+  ) {
+    return null;
+  }
+  return (
+    <p role="note">
+      Der Beitrag für {floor.fiscalYear} sinkt durch diese Reduzierung nicht unter den Stand vom{' '}
+      {formatDate(floor.reductionCutoff)}: Es zählen weiter mindestens{' '}
+      {formatAmount(floor.sumAtCutoff)} €. Reduzierungen senken den Beitrag nur, wenn sie bis zum
+      Stichtag gelten.
+    </p>
   );
 }

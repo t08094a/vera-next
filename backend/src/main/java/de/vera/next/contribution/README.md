@@ -33,7 +33,8 @@ auf diese Sammlungen.
   `CollectionDates` mit TARGET2-Feiertagen, `CreditorId`, `FiscalYear`, `PremiumRate`,
   `ReductionCutoff`, `FormatVersion`, `Pain008Writer` mit StAX), Einstellungen (`ContributionSettings`,
   `ContributionSettingsInput`, `ContributionSettingsValidation`, `ContributionSettingsService`,
-  `ContributionStore`, `ContributionHistory`, `CreditorReviews`) und Erzeugung
+  `ContributionStore`, `ContributionHistory`, `CreditorReviews`, `CutoffDirectory` für den Hinweis
+  beim Abschluss einer Version) und Erzeugung
   (`ContributionService`, `ContributionRuns`, `CollectionResult`).
 - `internal.web`: `ContributionController` (`/api/contribution`, Rolle `DIRECT_DEBIT`) und
   `AdminContributionController` (`/api/admin/contribution`, Rolle `ADMINISTRATOR`).

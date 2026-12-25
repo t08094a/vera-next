@@ -227,3 +227,16 @@ Nutzungsgrenze `POSITION_SEARCH`, Ereignis `POSITION_SEARCHED`. Tests:
 `SearchTextTest`, `PositionMatcherTest`, `TypeLabelsTest`, `SearchRequestTest`, `HitStateTest`,
 `PositionSearchTest`, `SearchMandatesIT`, `PositionSearchIT`, `PositionSearchAccessIT`,
 `PositionSearchPerformanceTest`.
+
+## Ergänzung Feature 027
+
+**HTTP zusätzlich**: `GET /api/mandates/{id}/versions/open/contribution-floors` liefert je
+Wirtschaftsjahr, in das „gültig ab“ der offenen Version fallen kann, den Stichtag für
+Reduzierungen und die Gesamtsumme an diesem Tag (`ContributionFloors`). Der Abschlussdialog weist
+damit auf Reduzierungen hin, die den Beitrag des Jahres nicht mehr senken. Weder Prämiensatz noch
+Beitrag; der Abruf wird wie das Lesen des Mandats protokolliert.
+
+**Schnittstelle zusätzlich**: `ContributionCutoffs` liefert die Stichtage; das Modul
+`contribution` implementiert sie. Ohne Implementierung (Modultests) gibt es keine Stichtage.
+
+**Tests zusätzlich**: `ContributionFloorsIT` (im Modul `contribution`).

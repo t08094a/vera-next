@@ -334,6 +334,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               null,
               TRUSTED),
           new Operation(
+              "getContributionFloors",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/versions/open/contribution-floors",
+              null,
+              TRUSTED),
+          new Operation(
               "getVersionHistory",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/history",

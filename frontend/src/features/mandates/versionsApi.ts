@@ -15,6 +15,8 @@ export type VersionListEntry = components['schemas']['VersionListEntry'];
 export type VersionState = components['schemas']['VersionState'];
 /** The history of all elements. */
 export type VersionHistory = components['schemas']['VersionHistory'];
+/** The total at the cutoff for reductions of one fiscal year (027 FR-013). */
+export type ContributionFloor = components['schemas']['ContributionFloor'];
 /** Kind of a version. */
 export type VersionKind = components['schemas']['VersionKind'];
 /** Kind of an element that can be reset. */
@@ -90,6 +92,20 @@ function base(mandate: Pick<Mandate, 'id'>): string {
  */
 export function openVersion(mandate: Mandate): Promise<Mandate> {
   return apiRequest<Mandate>('POST', `${base(mandate)}/versions`, { version: mandate.version });
+}
+
+/**
+ * Loads the totals at the cutoffs for reductions, for the note in the closing dialog (027 FR-013).
+ *
+ * @param mandateId the mandate with its open version
+ * @returns one entry per fiscal year the valid-from date may fall into
+ */
+export async function getContributionFloors(
+  mandateId: string,
+): Promise<readonly ContributionFloor[]> {
+  const path = `${base({ id: mandateId })}/versions/open/contribution-floors`;
+  const answer = await apiRequest<components['schemas']['ContributionFloors']>('GET', path);
+  return answer.floors;
 }
 
 /**

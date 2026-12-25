@@ -375,6 +375,10 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     MvcResult opened = postJson(a, "/api/mandates/" + id + "/versions", "{\"version\":2}");
     assertThat(opened.getResponse().getStatus()).isEqualTo(200);
     outside.add(headers(opened));
+    // 027 FR-016: the totals at the cutoffs leave only in the body of the answer.
+    MvcResult floors = get(a, "/api/mandates/" + id + "/versions/open/contribution-floors");
+    assertThat(body(floors)).contains("777001.11");
+    outside.add(headers(floors));
     outside.add(headers(get(a, "/api/mandates/" + id + "/versions")));
     outside.add(headers(get(a, "/api/mandates/" + id + "/versions/1")));
     outside.add(headers(get(a, "/api/mandates/" + id + "/history")));

@@ -1115,6 +1115,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/versions/open/contribution-floors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** @description Stand am Stichtag für Reduzierungen je Wirtschaftsjahr, in das „gültig ab“ der offenen Version fallen kann (027 FR-013 bis FR-015), für den Hinweis im Abschlussdialog. Weder Prämiensatz noch Beitrag. Wird wie das Lesen des Mandats protokolliert. */
+        get: operations["getContributionFloors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/versions/open/reset": {
         parameters: {
             query?: never;
@@ -3416,6 +3435,22 @@ export interface components {
             positionGroups: components["schemas"]["PositionGroup"][];
             buildings: components["schemas"]["Building"][];
             depreciation?: components["schemas"]["Depreciation"] | null;
+        };
+        ContributionFloors: {
+            floors: components["schemas"]["ContributionFloor"][];
+        };
+        /** @description Stand am Stichtag eines Wirtschaftsjahres (027 FR-013) */
+        ContributionFloor: {
+            /** @description z. B. 2026 oder 2026/27 */
+            fiscalYear: string;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** Format: date */
+            reductionCutoff: string;
+            /** @description Gesamtsumme der abgeschlossenen Version, die am Stichtag gilt; null, wenn dort keine gilt */
+            sumAtCutoff: string | null;
         };
         VersionHistory: {
             items: {
@@ -6386,6 +6421,42 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getContributionFloors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Je Wirtschaftsjahr mit Stichtag ein Eintrag, ältestes zuerst */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionFloors"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VERSION_NOT_OPEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };

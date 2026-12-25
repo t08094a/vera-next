@@ -1510,6 +1510,26 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
+  /api/mandates/{mandateId}/versions/open/contribution-floors:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    get:
+      tags: [mandates]
+      operationId: getContributionFloors
+      description: "Stand am Stichtag für Reduzierungen je Wirtschaftsjahr, in das „gültig ab“ der offenen Version fallen kann (027 FR-013 bis FR-015), für den Hinweis im Abschlussdialog. Weder Prämiensatz noch Beitrag. Wird wie das Lesen des Mandats protokolliert."
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Je Wirtschaftsjahr mit Stichtag ein Eintrag, ältestes zuerst
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContributionFloors" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: VERSION_NOT_OPEN
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
   /api/mandates/{mandateId}/versions/open/reset:
     parameters:
       - { $ref: "#/components/parameters/MandateId" }
@@ -4603,6 +4623,23 @@ components:
         positionGroups: { type: array, items: { $ref: "#/components/schemas/PositionGroup" } }
         buildings: { type: array, items: { $ref: "#/components/schemas/Building" } }
         depreciation: { oneOf: [{ $ref: "#/components/schemas/Depreciation" }, { type: "null" }] }
+    ContributionFloors:
+      type: object
+      additionalProperties: false
+      required: [floors]
+      properties:
+        floors: { type: array, items: { $ref: "#/components/schemas/ContributionFloor" } }
+    ContributionFloor:
+      description: Stand am Stichtag eines Wirtschaftsjahres (027 FR-013)
+      type: object
+      additionalProperties: false
+      required: [fiscalYear, start, end, reductionCutoff, sumAtCutoff]
+      properties:
+        fiscalYear: { type: string, description: "z. B. 2026 oder 2026/27" }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+        reductionCutoff: { type: string, format: date }
+        sumAtCutoff: { type: [string, "null"], description: "Gesamtsumme der abgeschlossenen Version, die am Stichtag gilt; null, wenn dort keine gilt" }
     VersionHistory:
       type: object
       additionalProperties: false
