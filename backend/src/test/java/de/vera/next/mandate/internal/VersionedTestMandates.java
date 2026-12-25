@@ -2,7 +2,11 @@ package de.vera.next.mandate.internal;
 
 import de.vera.next.protection.DataProtector;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.IntStream;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -34,6 +38,26 @@ public final class VersionedTestMandates {
    */
   public static void replaceVersions(
       MongoTemplate mongo, DataProtector protector, String mandateId, TestVersion... versions) {
+    replaceVersions(mongo, protector, mandateId, 0, versions);
+  }
+
+  /**
+   * Replaces the closed versions of a stored mandate by versions with positions, for performance
+   * tests. The positions carry texts of a typical length and the amount 0.00, so the totals stay as
+   * given.
+   *
+   * @param mongo database access
+   * @param protector the encryption
+   * @param mandateId the mandate
+   * @param positions the positions of every version
+   * @param versions the versions in the order of their closing
+   */
+  public static void replaceVersions(
+      MongoTemplate mongo,
+      DataProtector protector,
+      String mandateId,
+      int positions,
+      TestVersion... versions) {
     ContentProtection protection = new ContentProtection(protector);
     MandateDocument mandate =
         MandateDocument.fromBson(
@@ -41,13 +65,17 @@ public final class VersionedTestMandates {
                 .getCollection(MandateRepository.COLLECTION)
                 .find(new Document("_id", mandateId))
                 .first());
+    List<Position> filling =
+        IntStream.range(0, positions).mapToObj(index -> position(index)).toList();
     MandateContent current = protection.decrypt(mandate).content();
     mongo
         .getCollection(MandateVersionStore.COLLECTION)
         .deleteMany(new Document("mandateId", mandateId));
     LocalDate start = LocalDate.parse(versions[0].validFrom());
     for (int i = 0; i < versions.length; i++) {
-      StoredContent content = withTotal(current, start, versions[i].total());
+      StoredContent total = withTotal(current, start, versions[i].total());
+      StoredContent content =
+          new StoredContent(total.content().withPositions(filling), total.totals());
       int number = i + 1;
       VersionSummary summary = VersionChanges.between(null, content.content());
       mongo
@@ -106,6 +134,33 @@ public final class VersionedTestMandates {
     mongo
         .getCollection(MandateRepository.COLLECTION)
         .updateOne(filter, new Document("$set", new Document("content", new Binary(encrypted))));
+  }
+
+  /**
+   * An invented general position without value.
+   *
+   * @param index the index in the mandate
+   * @return the position
+   */
+  private static Position position(int index) {
+    return new Position(
+        String.format(Locale.ROOT, "%022d", index),
+        PositionKind.GENERAL,
+        "deadStock",
+        "Mähwerk Nummer " + index,
+        new BigDecimal("0.00"),
+        1,
+        null,
+        "Beschreibung mit einigen Wörtern zu Gegenstand, Zustand und Standort auf dem Hof",
+        "interne Bemerkung zur Bewertung des Gegenstands",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        Instant.EPOCH,
+        null);
   }
 
   /**

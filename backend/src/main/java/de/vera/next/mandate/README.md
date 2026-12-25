@@ -230,6 +230,14 @@ Nutzungsgrenze `POSITION_SEARCH`, Ereignis `POSITION_SEARCHED`. Tests:
 
 ## Ergänzung Feature 027
 
+**Laufende Mandate an einem Tag** für das Modul `contribution`: `ContributionMandates.forEachRunning`
+liefert je Mandat die Gesamtsumme am Bezugstag und am Stichtag aus den verschlüsselten Schnappschüssen
+(`ApplyingVersion`, `MandateVersions.collectionStates`), auch für inzwischen archivierte Mandate, nie
+für eingeschränkte, reduzierte oder gelöschte.
+
+**Widerruf der Einzugsermächtigung**: `POST /api/mandates/{id}/direct-debit/revocation` ist die einzige
+Änderung an einem archivierten Mandat (FR-024, `DirectDebitRevocationIT`).
+
 **HTTP zusätzlich**: `GET /api/mandates/{id}/versions/open/contribution-floors` liefert je
 Wirtschaftsjahr, in das „gültig ab“ der offenen Version fallen kann, den Stichtag für
 Reduzierungen und die Gesamtsumme an diesem Tag (`ContributionFloors`). Der Abschlussdialog weist

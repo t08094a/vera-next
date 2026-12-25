@@ -75,15 +75,20 @@ export async function personPage(browser: Browser, username: string): Promise<Pa
  * @param page the logged in page
  * @param name the name of the policyholder
  * @param precautionaryCover the precautionary cover (sum 5)
+ * @param options deviations from a mandate with direct debit from 2026-01-01
+ * @param options.validFrom first day of the insurance as ISO date
+ * @param options.directDebit whether there is a direct debit authorization
  * @returns the public ID
  */
 export async function createMandate(
   page: Page,
   name: string,
   precautionaryCover = '100',
+  options: { readonly validFrom?: string; readonly directDebit?: boolean } = {},
 ): Promise<string> {
+  const { validFrom = '2026-01-01', directDebit = true } = options;
   return page.evaluate(
-    async ([policyholder, precaution]) => {
+    async ([policyholder, precaution, start, debit]) => {
       const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
       const sums = {
         harvestValue: '0',
@@ -112,9 +117,11 @@ export async function createMandate(
               postalCode: '80331',
               city: 'München',
             },
-            directDebit: true,
-            bankAccount: { accountHolder: policyholder, iban: 'DE89370400440532013000' },
-            validFrom: '2026-01-01',
+            directDebit: debit,
+            bankAccount: debit
+              ? { accountHolder: policyholder, iban: 'DE89370400440532013000' }
+              : null,
+            validFrom: start,
             publicNote: 'öffentliche Bemerkung',
             vatDeductible: true,
             insuredSums: sums,
@@ -126,7 +133,7 @@ export async function createMandate(
       }
       return ((await response.json()) as { id: string }).id;
     },
-    [name, precautionaryCover] as const,
+    [name, precautionaryCover, validFrom, directDebit] as const,
   );
 }
 

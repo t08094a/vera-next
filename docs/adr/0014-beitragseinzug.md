@@ -1,7 +1,9 @@
 # ADR 0014: SEPA-Lastschriftdatei für den Jahresbeitrag
 
 **Status**: Angenommen (2026-12-11, mit der Umsetzung von Feature 009-sepa-einzug; Grundlage
-research R1–R8 und Jochens Entscheidungen vom 2026-12-10/11).
+research R1–R8 und Jochens Entscheidungen vom 2026-12-10/11). Seit 2026-12-25 ergänzt durch
+[ADR 0027](0027-beitragsregel-mit-stichtag.md): Es zählt die beitragsrelevante Summe am gewählten
+Bezugstag, nicht mehr die Gesamtsumme am Tag der Erzeugung.
 
 ## Kontext
 

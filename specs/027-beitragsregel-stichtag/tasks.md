@@ -158,10 +158,10 @@ Jahres: Der Hinweis verschwindet.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T035 [P] Leistungstest `ContributionPreviewPerformanceTest` in backend/src/performanceTest/java/de/vera/next/contribution/internal/ mit package-info.java (spec SC-005): 1.000 Mandate mit je 5 abgeschlossenen Versionen, Vorschau unter 10 s.
-- [ ] T036 [P] Während einer Wiederherstellung 503 für Vorschau, Datei und Untergrenzen in BT/retention/RestoreIT.java (spec FR-022); `RestoreFilter` bleibt unverändert.
-- [ ] T037 [P] E2E in frontend/e2e/us31-beitragseinzug.spec.ts (quickstart.md, research R9): Stichtag sichtbar, Hinweis beim Abschluss, Liste und Druck einzeln, Datei mit richtigem Betrag und ohne Versicherungssummen, Bezugstag im vorigen Jahr, morgen nicht wählbar. Erwartungen aus dem heutigen Tag berechnen, auch für Januar und Februar.
-- [ ] T038 [P] Dokumentation (spec FR-017):
+- [X] T035 [P] Leistungstest `ContributionPreviewPerformanceTest` in backend/src/performanceTest/java/de/vera/next/contribution/ mit package-info.java (spec SC-005): 1.000 Mandate mit je 5 abgeschlossenen Versionen, Vorschau unter 10 s.
+- [X] T036 [P] Während einer Wiederherstellung 503 für Vorschau, Datei und Untergrenzen in BT/retention/RestoreIT.java (spec FR-022); `RestoreFilter` bleibt unverändert.
+- [X] T037 [P] E2E in frontend/e2e/us31-beitragseinzug.spec.ts (quickstart.md, research R9): Stichtag sichtbar, Hinweis beim Abschluss, Liste und Druck einzeln, Datei mit richtigem Betrag und ohne Versicherungssummen, Bezugstag im vorigen Jahr, morgen nicht wählbar. Erwartungen aus dem heutigen Tag berechnen, auch für Januar und Februar.
+- [X] T038 [P] Dokumentation (spec FR-017):
   - ADR docs/adr/0027-beitragsregel-mit-stichtag.md; Verweis in docs/adr/0014-beitragseinzug.md.
   - specs/009-sepa-einzug/spec.md (FR-013 bis FR-018, FR-021) und specs/020-versionierung-versicherungsschein/spec.md (FR-018).
   - backend/src/main/java/de/vera/next/contribution/README.md, backend/src/main/java/de/vera/next/mandate/README.md und specs/001-mandatsverwaltung/contracts/modules.md.
@@ -169,8 +169,8 @@ Jahres: Der Hinweis verschwindet.
   - docs/operations/security-inventory.md: neue Endpunkte (Untergrenzen, Widerruf der Einzugsermächtigung), Angaben in den Ereignissen.
   - docs/risk-acceptance.md: R-24 (angenommen von Jochen am 2026-12-25, plan Restrisiko).
   - docs/release-notes.md: Beiträge können sich gegenüber dem bisherigen Stand ändern.
-- [ ] T039 Gesamtprüfung: `./gradlew -p backend check`, `./gradlew -p backend performanceTest`, `cd frontend && npm run check`, E2E auf frischem Stack.
-- [ ] T040 Schritte aus specs/027-beitragsregel-stichtag/quickstart.md von Hand, dabei Stichtag in unter 2 Minuten ändern (spec SC-004).
+- [X] T039 Gesamtprüfung: `./gradlew -p backend check`, `./gradlew -p backend performanceTest`, `cd frontend && npm run check`, E2E auf frischem Stack.
+- [X] T040 Schritte aus specs/027-beitragsregel-stichtag/quickstart.md von Hand, dabei Stichtag in unter 2 Minuten ändern (spec SC-004).
 
 ## Dependencies & Execution Order
 
