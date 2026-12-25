@@ -60,14 +60,15 @@ class ExportEvents {
   }
 
   /**
-   * Records a finished export, in the name of the requesting person.
+   * Records a finished export, in the name of the requesting person, as part of the running
+   * transaction, so the export becomes available only together with its event.
    *
    * @param user the requesting person
    * @param subjects the export and, for the scope of one person, her account
    * @param details kind, scope, period, counts and checksum
    */
   void created(UserId user, List<String> subjects, Map<String, String> details) {
-    log.record(event(SecurityEventType.EXPORT_CREATED, user, subjects, details));
+    log.recordInTransaction(event(SecurityEventType.EXPORT_CREATED, user, subjects, details));
   }
 
   /**

@@ -42,14 +42,17 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Creates the file of an accepted export in the background (005 research R1, R8, R10, R11): reads
  * the mandates of the scope, writes the encrypted archive as {@code .part}, renames it when
- * complete, stores counts and checksum and records {@code EXPORT_CREATED}. Any failure leaves no
- * file behind, marks the export {@code FAILED} and records {@code EXPORT_FAILED} without content.
- * One thread, so exports of the instance never run in parallel.
+ * complete, stores counts and checksum and records {@code EXPORT_CREATED}, both in one transaction,
+ * so an export is never available without its event. Any failure leaves no file behind, marks the
+ * export {@code FAILED} and records {@code EXPORT_FAILED} without content. One thread, so exports
+ * of the instance never run in parallel.
  */
 @Component
 @ConditionalOnWebApplication
@@ -76,6 +79,7 @@ class ExportJob {
   private final AccountDirectory directory;
   private final ExportStore store;
   private final ExportEvents events;
+  private final TransactionTemplate transactions;
   private final Clock clock;
   private final Duration pause;
   private final ExecutorService executor =
@@ -123,6 +127,7 @@ class ExportJob {
    * @param directory user names of the responsible trusted persons
    * @param store the export directory
    * @param events security events
+   * @param transactionManager transactions of MongoDB
    * @param clock time source
    * @param pause pause after each group of mandates ({@code vera.export.pause})
    */
@@ -133,6 +138,7 @@ class ExportJob {
       AccountDirectory directory,
       ExportStore store,
       ExportEvents events,
+      PlatformTransactionManager transactionManager,
       Clock clock,
       @Value("${vera.export.pause:PT0.05S}") Duration pause) {
     this.mongo = mongo;
@@ -140,6 +146,7 @@ class ExportJob {
     this.directory = directory;
     this.store = store;
     this.events = events;
+    this.transactions = new TransactionTemplate(transactionManager);
     this.clock = clock;
     this.pause = pause;
   }
@@ -201,20 +208,50 @@ class ExportJob {
   }
 
   /**
-   * Stores the finished export and records it; a file of an export that ended meanwhile (restart)
-   * is removed.
+   * Stores the finished export together with its event; a file of an export that ended meanwhile
+   * (restart) is removed. If the event cannot be written, the export stays {@code RUNNING} and the
+   * caller marks it as failed.
    *
    * @param order the export
    * @param counts the checksums
    * @param checksum SHA-256 of the file
    */
   private void finished(Order order, ExportWriter.Counts counts, String checksum) {
+    boolean available =
+        Boolean.TRUE.equals(
+            transactions.execute(status -> {
+              if (!makeReady(order.id(), counts, checksum)) {
+                return false;
+              }
+              events.created(
+                  order.requestedBy(), subjects(order), details(order, counts, checksum));
+              return true;
+            }));
+    if (!available) {
+      store.delete(order.id());
+      return;
+    }
+    LOG.info(
+        "export_created exportId={} mandates={} history={}",
+        order.id(),
+        counts.mandates(),
+        counts.history());
+  }
+
+  /**
+   * Marks a running export as ready with its counts, checksum and end of availability.
+   *
+   * @param id the export
+   * @param counts the checksums
+   * @param checksum SHA-256 of the file
+   * @return {@code false} if the export is no longer running
+   */
+  private boolean makeReady(UUID id, ExportWriter.Counts counts, String checksum) {
     Instant now = clock.instant();
     Instant expiresAt = now.plus(AVAILABLE);
-    long updated =
-        mongo
+    return mongo
             .updateFirst(
-                running(order.id()),
+                running(id),
                 new Update()
                     .set("status", ExportCollections.READY)
                     .set("finishedAt", Date.from(now))
@@ -227,21 +264,14 @@ class ExportJob {
                             .append("insuredSumTotal", counts.insuredSumTotal().toPlainString()))
                     .set("sha256", checksum),
                 ExportCollections.EXPORTS)
-            .getModifiedCount();
-    if (updated == 0) {
-      store.delete(order.id());
-      return;
-    }
-    events.created(order.requestedBy(), subjects(order), details(order, counts, checksum));
-    LOG.info(
-        "export_created exportId={} mandates={} history={}",
-        order.id(),
-        counts.mandates(),
-        counts.history());
+            .getModifiedCount()
+        > 0;
   }
 
   /**
-   * Marks a failed export and removes its files; the reason contains the exception class only.
+   * Marks a failed export and removes its files; the reason contains the exception class only. The
+   * event comes first, so whoever sees the failure finds it recorded; the export ends as failed
+   * even if the event cannot be written, because a running export blocks every further one.
    *
    * @param id the export
    * @param failure the failure
@@ -252,17 +282,20 @@ class ExportJob {
     } catch (RuntimeException notDeleted) {
       LOG.warn("export_file_not_deleted exportId={}", id);
     }
-    Instant now = clock.instant();
-    mongo.updateFirst(
-        running(id),
-        new Update()
-            .set("status", ExportCollections.FAILED)
-            .set("finishedAt", Date.from(now))
-            .set("removeAt", Date.from(now.plus(KEPT)))
-            .set("failure", failure.getClass().getSimpleName()),
-        ExportCollections.EXPORTS);
-    events.failed(id.toString(), GENERATION_FAILED);
-    LOG.warn("export_failed exportId={} failure={}", id, failure.getClass().getSimpleName());
+    try {
+      events.failed(id.toString(), GENERATION_FAILED);
+    } finally {
+      Instant now = clock.instant();
+      mongo.updateFirst(
+          running(id),
+          new Update()
+              .set("status", ExportCollections.FAILED)
+              .set("finishedAt", Date.from(now))
+              .set("removeAt", Date.from(now.plus(KEPT)))
+              .set("failure", failure.getClass().getSimpleName()),
+          ExportCollections.EXPORTS);
+      LOG.warn("export_failed exportId={} failure={}", id, failure.getClass().getSimpleName());
+    }
   }
 
   /**
