@@ -16,6 +16,10 @@ ausgegeben werden (FR-045). Anlass ist der künftige Lesezugriff der Geschäftss
 - Geschrieben wird synchron in `security_events`, **bevor** die Antwort entsteht. Schlägt das
   Schreiben fehl, antwortet der Server mit 503 und gibt keine Mandatsdaten aus
   (`SECURITY_EVENT_NOT_RECORDED`).
+- Seit Feature 026 je Suche nach Positionen ein Ereignis `POSITION_SEARCHED` mit den IDs der Mandate,
+  deren Treffer ausgegeben werden (bei der Suche in einem Mandat immer dessen ID), auch ohne Treffer
+  und nie mit dem Suchbegriff. Durchsuchte, aber nicht gezeigte Mandate stehen nicht im Ereignis.
+  Eigene Mengenbegrenzung: 60 je 10 Minuten.
 - Zugriffe auf fremde oder unbekannte Mandate werden als `MANDATE_NOT_ACCESSIBLE` mit der
   angefragten ID festgehalten, falsch geformte IDs ohne ID.
 - Gezählt werden Abrufe für die Mengenbegrenzung (300 je 10 Minuten, FR-056).

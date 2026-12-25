@@ -336,3 +336,19 @@ unvollständig), Empfänger (nur die zuständige Vertrauensperson), Löschung (m
 die Vertrauensperson) und Schutz (Verschlüsselung mit eigenem Datenschlüssel, keine Speicherung auf
 dem Endgerät).
 
+## Ergänzung Feature 026 (Suche nach Versicherungspositionen)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Suchbegriff und Trefferliste | werden nicht gespeichert; im Browser nur im Speicher der Seite bis zum Schließen, Neuladen, Abmelden oder Sitzungsende | 026 FR-012, FR-016, FR-018 |
+| Sicherheitsereignis `POSITION_SEARCHED` (Benutzer, Zeitpunkt, IDs der Mandate mit Treffern; kein Suchbegriff) | 731 Tage wie alle Sicherheitsereignisse | 026 FR-015, FR-018 |
+| Zähler der Mengenbegrenzung `POSITION_SEARCH` | wie die übrigen Zähler | 026 FR-017 |
+
+Die Suche legt keine zusätzlichen Mandatsdaten an, auch keinen Suchindex. Sie findet eingeschränkte und
+gelöschte Mandate nie, reduzierte nur in den noch vorhandenen Angaben. Rechtsgrundlage und Zweck sind
+die der Mandatsverwaltung (Art. 6 Abs. 1 lit. b DSGVO).
+
+Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten um die Suche: Zweck (Auffinden
+versicherter Gegenstände in den eigenen Mandaten), Kategorien (Positionsdaten einschließlich
+Kennzeichen, FIN und Seriennummer, Name des Versicherungsnehmers), Empfänger (nur die zuständige
+Vertrauensperson), Löschung (keine Speicherung) und Schutz (Protokoll je Suche, Mengenbegrenzung).

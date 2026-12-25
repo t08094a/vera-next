@@ -72,6 +72,14 @@ class RestoreIT extends RetentionWebTest {
     assertThat(blocked.getResponse().getStatus()).isEqualTo(503);
     assertThat(blocked.getResponse().getContentType()).startsWith("application/problem+json");
     assertThat(json(blocked).path("code").asString()).isEqualTo("RESTORE_IN_PROGRESS");
+    // 026 FR-013: the search is blocked like every other function of the mandates.
+    MvcResult search =
+        trusted.sendJson(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                "/api/mandates/position-search"),
+            "{\"query\":\"pflug\"}");
+    assertThat(search.getResponse().getStatus()).isEqualTo(503);
+    assertThat(json(search).path("code").asString()).isEqualTo("RESTORE_IN_PROGRESS");
     assertThat(status(trusted, "/api/mandates/0b3c3e1e-0000-4000-8000-000000000001"))
         .isEqualTo(503);
     assertThat(status(new LoginBrowser(mvc), "/api/mandates")).isEqualTo(401);

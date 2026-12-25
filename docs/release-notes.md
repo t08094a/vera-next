@@ -3,6 +3,36 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 026 – Suche nach Versicherungspositionen
+
+**Grundlage**: specs/026-positionssuche, ADR 0026, Issue #57
+
+### Vor dem Einspielen
+
+- OpenAPI 1.29.0. Keine neue Sammlung, keine geänderten Datenbankrollen, keine neue Abhängigkeit,
+  keine neue Umgebungsvariable.
+- E2E-Konten bis `e2e.101`.
+
+### Nach dem Einspielen
+
+- Nichts zu tun. Neue Ereignisart `POSITION_SEARCHED` in der Auswertung der Sicherheitsereignisse
+  berücksichtigen. Die Protokollzeile `position_search_mandate_unreadable` nennt ein Mandat, das sich
+  bei einer Suche nicht lesen ließ; tritt sie außerhalb der Schlüsselpflege auf, das Mandat prüfen.
+- Verzeichnis der Verarbeitungstätigkeiten ergänzen (docs/data-retention.md, Abschnitt 026).
+
+### Sichtbare Änderungen
+
+- „Meine Mandate“ hat ein Suchfeld für Positionen in allen eigenen Mandaten, z. B. nach Kennzeichen,
+  Hersteller, Seriennummer oder Bezeichnung, auch zusammen mit Name, Raum oder Gebäude („huber
+  traktor“). Mandatsseite und Ansicht einer Version durchsuchen nur dieses Mandat bzw. diese Version.
+- Jeder Treffer sagt, ob er dem heute gültigen Stand entspricht, z. B. „Entwurf – noch nicht
+  abgeschlossen“, „entfällt ab …“ oder „nicht mehr versichert, zuletzt in Version 1“, und zeigt
+  „gekündigt zum …“ oder „archiviert“.
+- Frühere Versionen und archivierte Mandate werden nur auf Wunsch durchsucht.
+- Ein Klick springt zur Position; die Trefferliste bleibt neben dem Mandat offen, bis man sie schließt.
+  Sie kann Angaben anderer Mitglieder zeigen: Schaut ein Mitglied mit auf den Bildschirm, die Liste
+  schließen. Interne Bemerkungen zeigt sie nie im Wortlaut.
+
 ## Feature 025 – Eingaben als Entwurf auf dem Server sichern
 
 **Grundlage**: specs/025-entwuerfe-sitzungsende, ADR 0025, Issue #64

@@ -689,6 +689,13 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/drafts/AAAAAAAAAAAAAAAAAAAAAA/saved",
               "{}",
               TRUSTED),
+          // 026: search for positions; only trusted persons, only in their own mandates.
+          new Operation(
+              "searchPositions",
+              HttpMethod.POST,
+              "/api/mandates/position-search",
+              "{\"query\":\"pflug\"}",
+              TRUSTED),
           // 022: logos of the organisation; the program logo is public (FR-007).
           new Operation("getProgramLogo", HttpMethod.GET, "/api/organisation/logo", null, null),
           new Operation(

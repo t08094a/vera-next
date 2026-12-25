@@ -126,6 +126,11 @@ mitzupflegen (Constitution V).
   (`ExportAccessIT`); Vollexport nur mit Schalter des Betreibers und Zweckbestätigung
   (`FullExportIT`). Das Modul liest Mandate nur über `MandateExport`, ohne Schlüssel und
   Feldklassen (`ModuleStructureTest`). Während einer Wiederherstellung 503 (`RestoreIT`).
+- Suche nach Positionen (026): nur eigene Mandate, die Zuständigkeit steht im Datenbankfilter; ein
+  fremdes, unbekanntes, eingeschränktes oder falsch geformtes Mandat ergibt dieselbe 404 und
+  `MANDATE_NOT_ACCESSIBLE` (`PositionSearchAccessIT`). Je Suche ein Ereignis `POSITION_SEARCHED` vor
+  der Antwort, ohne Suchbegriff (`MarkerValueLeakIT`); der Text interner Bemerkungen verlässt den
+  Server nicht (`PositionSearchIT`).
 - Organisation (006): `GET /api/organisation` ohne Anmeldung, nur öffentliche Angaben,
   `Cache-Control: no-cache`; `/api/admin/organisation/**` nur Administratoren mit beiden Faktoren
   (`AuthorizationMatrixIT`); Anlage und Änderung mit erneuter Anmeldung (5 Minuten) und
@@ -166,6 +171,7 @@ Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder 
 | Größe eines Mandats (024) | Verschlüsseln und Speichern als ein Dokument; eine Version speichert Inhalt und Zusammenfassung zusammen | feste Schutzgrenze, nicht von Administratoren änderbar: Inhalt höchstens 7 MB vor dem Verschlüsseln, sonst 422 `CONTENT_TOO_LARGE` an `positions` statt eines Fehlers der Datenbank (16 MB je Dokument; `ContentSizeLimitTest`) |
 | Übernahme aus dem Altsystem (024) | Entpacken, Entschlüsseln und Lesen je Datei, Transaktion je Mandat | feste Schutzgrenzen, nicht von Administratoren änderbar: Anfrage 25 MB (nur diese zwei Pfade, Multipart nur im Speicher), 2 MB je Datei, 500 Einträge, 200 MB entpackt, Verhältnis 100, eine Datei nach der anderen, 30 Vorschauen oder Übernahmen je Stunde und Konto (`LEGACY_IMPORT`); 100 Dateien in unter 60 s je Schritt (`LegacyImportLoadIT`) |
 | Sichern von Entwürfen (025) | Prüfung, Verschlüsselung, Ersetzen je Formularziel | feste Schutzgrenzen, nicht von Administratoren änderbar: 32 KB und 80 Felder je Entwurf, 500 Entwürfe je Konto, 1.200 Sicherungen je Stunde und Konto (`DRAFT_SAVE`), ein Ereignis `INPUT_REJECTED` je Formular und Stunde; 100 Sicherungen und Liste mit 500 Entwürfen im Lasttest (`DraftLoadIT`) |
+| Suche nach Positionen (026) | Entschlüsselung aller eigenen Mandate, auf Wunsch mit allen Versionen; Textvergleich ohne reguläre Ausdrücke | feste Schutzgrenzen, nicht von Administratoren änderbar: 60 Suchen je 10 Minuten und Konto (`POSITION_SEARCH`, auch abgewiesene und unlesbare Anfragen), 100 Zeichen, 200 Treffer, Gruppen zu 10 Mandaten, Versionen nur des Mandats, das an der Reihe ist, immer nur ein Mandat (mit seinen nötigen Versionen) entschlüsselt im Speicher, 15 Sekunden je Suche; 1.000 Mandate mit 5 Versionen im Leistungstest (`PositionSearchPerformanceTest`) |
 | Speichern der Angaben der Vertrauensperson (023) | Verschlüsselung, Verlauf | feste Schutzgrenze, nicht von Administratoren änderbar: 60 Speichervorgänge je Stunde und Konto (`TRUSTED_PERSON_DETAILS_SAVE`) |
 | Neuverschlüsselung | alle Mandate | nur im Wartungsfenster durch den Betreiber |
 | Löschlauf (004) | Entschlüsselung und Neuverschlüsselung je reduziertem Mandat und Protokolleintrag, Transaktion je Mandat | täglich einmal, Pause nach je 100 Mandaten, Freigabe ab 101 Mandaten; 10.000 Mandate unter 15 Minuten (SC-005, `RetentionPerformanceTest`) |

@@ -36,6 +36,9 @@ import { RESTORE_PROBLEMS } from './restoreProblem';
 import { DepreciationPlans } from './DepreciationPlan';
 import { PositionsSection } from './PositionsSection';
 import { getSingleItemRules, type SingleItemRules } from './singleItemRulesApi';
+import { MissingPosition } from '../search/MissingPosition';
+import { PositionSearchForm } from '../search/PositionSearchForm';
+import { useTargetPosition } from '../search/useTargetPosition';
 import { VersionBar } from './VersionBar';
 import { VersionHistory } from './VersionHistory';
 import { useRequestedDraft } from '../drafts/useRequestedDraft';
@@ -79,12 +82,24 @@ function optionalDate(iso: string | null | undefined): string {
 }
 
 /**
- * The detail page.
+ * The detail page. Each mandate gets its own page state: a hit of the search leads directly from
+ * one mandate to the next, and neither an open dialog nor a late answer may follow (026 FR-011).
  *
  * @returns the page
  */
 export function MandateDetailPage(): React.JSX.Element {
   const { id = '' } = useParams();
+  return <MandateDetails key={id} id={id} />;
+}
+
+/**
+ * The page of one mandate.
+ *
+ * @param props the properties
+ * @param props.id the ID of the mandate
+ * @returns the page
+ */
+function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
   const requestedDraft = useRequestedDraft();
   const [loaded, setLoaded] = useState<Loaded | undefined>(undefined);
   const [dialog, setDialog] = useState<Dialog>(undefined);
@@ -94,6 +109,9 @@ export function MandateDetailPage(): React.JSX.Element {
   const [singleItemRules, setSingleItemRules] = useState<SingleItemRules | undefined>(undefined);
   const shown = loaded?.id === id ? loaded : undefined;
   const mandate = shown?.mandate;
+  const target = useTargetPosition(
+    mandate === undefined ? undefined : (mandate.positions ?? []).map((position) => position.id),
+  );
   const failure = shown?.failure;
 
   useEffect(() => {
@@ -243,6 +261,17 @@ export function MandateDetailPage(): React.JSX.Element {
         </p>
       )}
       {actionProblem !== undefined && <p role="alert">{actionProblem}</p>}
+      {target.missing && <MissingPosition />}
+      <PositionSearchForm
+        key={mandate.id}
+        area={{
+          kind: 'mandate',
+          mandateId: mandate.id,
+          draft: mandate.openVersion !== undefined,
+          // The versions follow each other without gap from 1 (020 FR-001).
+          hasEarlierVersions: (mandate.openVersion ?? mandate.lastVersion)?.number !== 1,
+        }}
+      />
       {!archived && (
         <div className="actions">
           <Link to={`/mandate/${mandate.id}/bearbeiten`}>Bearbeiten</Link>
@@ -479,6 +508,7 @@ export function MandateDetailPage(): React.JSX.Element {
         onChanged={changed}
         singleItemRules={singleItemRules}
         requestedDraft={requestedDraft}
+        targetPositionId={target.id}
       />
       <DepreciationPlans mandate={mandate} />
       <VersionHistory mandate={mandate} />

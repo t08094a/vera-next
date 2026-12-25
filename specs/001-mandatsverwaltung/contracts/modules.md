@@ -58,7 +58,7 @@ SecurityEventLog
 - Schlägt `record` im Änderungsprotokoll fehl, wird die fachliche Transaktion verworfen.
 - Kann eine erfolgreiche Anmeldung nicht protokolliert werden, wird sie verweigert. Abweisungen
   bleiben bestehen; der Ausfall erscheint im technischen Log.
-- `mandate` meldet Lesezugriffe (`MANDATE_LIST_READ`, `MANDATE_READ`) über `SecurityEventLog`,
+- `mandate` meldet Lesezugriffe (`MANDATE_LIST_READ`, `MANDATE_READ`, seit 026 `POSITION_SEARCHED`) über `SecurityEventLog`,
   bevor Daten ausgegeben werden; schlägt das fehl, endet die Anfrage mit einem Fehler.
 
 ## `identity`

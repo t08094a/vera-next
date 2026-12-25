@@ -11,6 +11,7 @@ import { useSession } from '../../app/SessionContext';
 import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
 import { formatDate } from '../../shared/format/date';
+import { PositionSearchForm } from '../search/PositionSearchForm';
 import { DraftNotice } from '../drafts/DraftNotice';
 import { getLegacyImportStatus } from './legacyImportApi';
 import { statusText, type MandateStatus } from './mandateStatus';
@@ -25,6 +26,9 @@ interface Loaded {
   readonly result?: MandatePage;
   readonly failure?: string;
 }
+
+/** The search of this page covers all own mandates (026 FR-001). */
+const ALL_MANDATES = { kind: 'all' } as const;
 
 /** Entries per page. */
 const PAGE_SIZE = 50;
@@ -149,6 +153,7 @@ export function MandateListPage(): React.JSX.Element {
           </>
         )}
       </p>
+      <PositionSearchForm area={ALL_MANDATES} />
       <div role="group" aria-label="Mandate anzeigen">
         <button
           type="button"
