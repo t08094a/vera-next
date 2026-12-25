@@ -1,6 +1,7 @@
 package de.vera.next.export;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -9,6 +10,8 @@ import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.mandate.MandateExport;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -29,6 +32,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 class ExportCompletionIT extends ExportWebTest {
 
   @MockitoSpyBean private SecurityEventLog events;
+
+  @MockitoSpyBean private MandateExport mandates;
 
   @Value("${vera.export.directory}")
   private Path directory;
@@ -79,10 +84,40 @@ class ExportCompletionIT extends ExportWebTest {
     assertThat(download(person, finished.id()).getResponse().getStatus()).isEqualTo(404);
     assertThat(events("EXPORT_CREATED")).isZero();
     assertThat(events("EXPORT_FAILED")).isOne();
-    try (var files = Files.list(directory)) {
-      assertThat(files.filter(file -> file.getFileName().toString().startsWith(finished.id())))
-          .isEmpty();
+    assertThat(hasFiles(finished.id())).isFalse();
+  }
+
+  /**
+   * An export that a restart ended while its file was being created stays failed: no event and no
+   * file.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Während der Erzeugung beendet: bleibt FAILED, kein EXPORT_CREATED, keine Datei")
+  void staysFailedIfEndedMeanwhile() throws Exception {
+    TrustedPerson person = exporter();
+    doAnswer(
+            invocation -> {
+              mongo
+                  .getCollection("exports")
+                  .updateOne(
+                      new Document("status", "RUNNING"),
+                      new Document("$set", new Document("status", "FAILED")));
+              return invocation.callRealMethod();
+            })
+        .when(mandates)
+        .forEach(any(), any(), any());
+
+    Finished finished = export(person, TAX_AUDIT_ALL);
+
+    // The export is over for the person before the job notices it and removes the file.
+    for (int attempt = 0; attempt < 200 && hasFiles(finished.id()); attempt++) {
+      Thread.sleep(50);
     }
+    assertThat(hasFiles(finished.id())).isFalse();
+    assertThat(awaitFinished(person, finished.id()).path("status").asString()).isEqualTo("FAILED");
+    assertThat(events("EXPORT_CREATED")).isZero();
   }
 
   /**
@@ -130,6 +165,19 @@ class ExportCompletionIT extends ExportWebTest {
     Finished finished = export(person, TAX_AUDIT_ALL);
 
     assertThat(finished.state().path("status").asString()).isEqualTo("FAILED");
+  }
+
+  /**
+   * Whether the export directory holds a file of an export.
+   *
+   * @param id the export
+   * @return {@code true} if there is one
+   * @throws IOException if the directory cannot be read
+   */
+  private boolean hasFiles(String id) throws IOException {
+    try (var files = Files.list(directory)) {
+      return files.anyMatch(file -> file.getFileName().toString().startsWith(id));
+    }
   }
 
   /**
