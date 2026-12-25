@@ -60,7 +60,7 @@ test('009: Einstellungen, Rolle Lastschrift, vier Augen, Vorschau und Datei', as
   await expect(preview.getByText(/^\d+ Mandate, zusammen/).first()).toBeVisible();
   await renewOnPage(person);
   const download = person.waitForEvent('download');
-  await person.getByRole('button', { name: 'Datei erzeugen und herunterladen' }).click();
+  await person.getByRole('button', { name: /^Datei für .* erzeugen und herunterladen$/ }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.xml$/);
   const xml = await readFile(await file.path(), 'utf8');

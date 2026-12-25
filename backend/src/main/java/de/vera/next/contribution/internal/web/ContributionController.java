@@ -6,7 +6,6 @@ import de.vera.next.contribution.internal.ContributionService.Overview;
 import de.vera.next.contribution.internal.FiscalYear;
 import de.vera.next.contribution.internal.ReauthenticationRequiredException;
 import de.vera.next.contribution.internal.SepaText;
-import de.vera.next.contribution.internal.web.ContributionRequests.CheckedChoice;
 import de.vera.next.contribution.internal.web.ContributionRequests.ChoiceInput;
 import de.vera.next.contribution.internal.web.ContributionRequests.ReviewInput;
 import jakarta.servlet.http.HttpServletRequest;
@@ -53,7 +52,8 @@ class ContributionController {
   }
 
   /**
-   * Returns what applies today: fiscal years, rates, format versions, earlier files, creditor.
+   * Returns what applies today: allowed reference days, fiscal years, rates, cutoffs, format
+   * versions, earlier files, creditor.
    *
    * @return 200 with the overview
    */
@@ -77,31 +77,21 @@ class ContributionController {
    */
   @PostMapping(path = "/preview", consumes = MediaType.APPLICATION_JSON_VALUE)
   ResponseEntity<Map<String, Object>> preview(@RequestBody ChoiceInput input) {
-    CheckedChoice choice = ContributionRequests.check(input);
     return ResponseEntity.ok()
         .cacheControl(CacheControl.noStore())
-        .body(
-            ContributionViews.preview(
-                service.preview(choice.fiscalYear(), choice.formatVersion(), choice.dueDate())));
+        .body(ContributionViews.preview(service.preview(ContributionRequests.selection(input))));
   }
 
   /**
    * Creates the direct debit file and returns it at once; it is not stored.
    *
-   * @param input the choice with the confirmation of a repeat
+   * @param input the choice with the numbers of the preview and the confirmation of a repeat
    * @param request the request
    * @return 200 with the XML as attachment
    */
   @PostMapping(path = "/file", consumes = MediaType.APPLICATION_JSON_VALUE)
   ResponseEntity<byte[]> file(@RequestBody ChoiceInput input, HttpServletRequest request) {
-    CheckedChoice choice = ContributionRequests.check(input);
-    File file =
-        service.create(
-            choice.fiscalYear(),
-            choice.formatVersion(),
-            choice.dueDate(),
-            choice.confirmRepeat(),
-            request);
+    File file = service.create(ContributionRequests.fileOrder(input), request);
     return ResponseEntity.ok()
         .cacheControl(CacheControl.noStore())
         .contentType(MediaType.APPLICATION_XML)

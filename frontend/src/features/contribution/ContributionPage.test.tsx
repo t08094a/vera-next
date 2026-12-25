@@ -1,12 +1,13 @@
 /**
- * Tests of the page „Beitragseinzug“ (009 US1 to US3; contracts/ui.md).
+ * Tests of the page „Beitragseinzug“ (009 US1 to US3, 027 US1 and US2; contracts/ui.md).
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, stubServer, type StubAnswer } from '../../test/session';
-import { ContributionPage, contributionProblemText, formatPerMille } from './ContributionPage';
+import { holdAnswer, renderPage, stubServer, type StubAnswer } from '../../test/session';
+import { ContributionPage, contributionProblemText } from './ContributionPage';
 import { ApiProblem } from '../../shared/api/client';
+import { formatPerMille } from '../../shared/format/perMille';
 
 /** The masked creditor. */
 const CREDITOR = {
@@ -28,6 +29,10 @@ const RUN = {
   perMille: '0.6',
   sha256: 'a'.repeat(64),
   repeatConfirmed: false,
+  referenceDate: '2026-12-01',
+  reductionCutoff: '2026-02-28',
+  raisedCount: 0,
+  archivedCount: 0,
 };
 
 /**
@@ -39,6 +44,8 @@ const RUN = {
 function overview(change: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     today: '2026-12-11',
+    earliestReferenceDate: '2025-01-01',
+    suggestedReferenceDate: '2025-12-31',
     earliestDueDate: '2026-12-15',
     latestDueDate: '2027-01-10',
     creditor: CREDITOR,
@@ -51,6 +58,7 @@ function overview(change: Record<string, unknown> = {}): Record<string, unknown>
         end: '2026-12-31',
         label: '2026',
         premiumRate: { perMille: '0.6', validFrom: '2026-01-01', validUntil: null, note: null },
+        reductionCutoff: '2026-02-28',
         formatVersions: ['pain.008.001.08', 'pain.008.001.02'],
         runs: [],
       },
@@ -59,6 +67,7 @@ function overview(change: Record<string, unknown> = {}): Record<string, unknown>
         end: '2025-12-31',
         label: '2025',
         premiumRate: null,
+        reductionCutoff: '2025-02-28',
         formatVersions: ['pain.008.001.08'],
         runs: [],
       },
@@ -71,11 +80,17 @@ function overview(change: Record<string, unknown> = {}): Record<string, unknown>
  * A preview.
  *
  * @param previousRuns files created before
+ * @param change values that replace the defaults
  * @returns the preview
  */
-function preview(previousRuns: readonly unknown[] = []): Record<string, unknown> {
+function preview(
+  previousRuns: readonly unknown[] = [],
+  change: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     fiscalYear: { start: '2026-01-01', end: '2026-12-31', label: '2026' },
+    referenceDate: '2026-12-11',
+    reductionCutoff: '2026-02-28',
     premiumRate: { perMille: '0.6', validFrom: '2026-01-01', validUntil: null, note: null },
     formatVersion: 'pain.008.001.08',
     dueDate: '2026-12-15',
@@ -84,6 +99,7 @@ function preview(previousRuns: readonly unknown[] = []): Record<string, unknown>
     debitSum: '120.60',
     listCount: 1,
     listSum: '60.00',
+    archivedCount: 0,
     changedNames: 1,
     list: [
       {
@@ -99,6 +115,7 @@ function preview(previousRuns: readonly unknown[] = []): Record<string, unknown>
       },
     ],
     previousRuns,
+    ...change,
   };
 }
 
@@ -140,15 +157,15 @@ describe('ContributionPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('bietet Wirtschaftsjahre, höchstens zwei Versionen und den Fälligkeitstag an', async () => {
+  it('bietet den Stand, höchstens zwei Versionen und den Fälligkeitstag an', async () => {
     stubServer(server());
 
     await renderPage(<ContributionPage />, 'Beitragseinzug');
 
-    const year = await screen.findByLabelText('Wirtschaftsjahr');
-    expect(year).toHaveValue('2026-01-01');
+    expect(await screen.findByRole('radio', { name: 'Heute (11.12.2026)' })).toBeChecked();
+    expect(screen.queryByLabelText('Wirtschaftsjahr')).toBeNull();
     expect(screen.getByRole('radio', { name: 'pain.008.001.08 (neueste)' })).toBeChecked();
-    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.getAllByRole('radio', { name: /pain/ })).toHaveLength(2);
     const due = screen.getByLabelText('Fälligkeitstag');
     expect(due).toHaveValue('2026-12-15');
     expect(due).toHaveAttribute('min', '2026-12-15');
@@ -156,8 +173,9 @@ describe('ContributionPage', () => {
     expect(screen.getByText(/Prämiensatz 0,6 ‰/)).toBeVisible();
     expect(screen.getByText(/Beitrag 2026 Mandat 12345/)).toBeVisible();
 
-    await userEvent.selectOptions(year, '2025-01-01');
-    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('radio', { name: 'Bestimmter Tag' }));
+    expect(screen.getByLabelText('Stand vom')).toHaveValue('2025-12-31');
+    expect(screen.getAllByRole('radio', { name: /pain/ })).toHaveLength(1);
     expect(screen.getByText(/kein Prämiensatz hinterlegt/)).toBeVisible();
   });
 
@@ -179,11 +197,168 @@ describe('ContributionPage', () => {
       within(box).getByRole('button', { name: 'Liste drucken / als PDF sichern' }),
     ).toBeVisible();
     expect(requests.find((r) => r.call === 'POST /api/contribution/preview')?.body).toEqual({
-      fiscalYear: '2026-01-01',
+      referenceDate: '2026-12-11',
       formatVersion: 'pain.008.001.08',
       dueDate: '2026-12-15',
       confirmRepeat: false,
     });
+    expect(
+      within(box).getByRole('heading', { name: 'Vorschau Wirtschaftsjahr 2026, Stand 11.12.2026' }),
+    ).toBeVisible();
+    expect(within(box).getByText('Stichtag für Reduzierungen')).toBeVisible();
+    expect(within(box).getByText('28.02.2026')).toBeVisible();
+    expect(within(box).queryByText('davon inzwischen archiviert')).toBeNull();
+  });
+
+  it('027: zieht rückwirkend ein; jede Änderung am Tag verwirft Vorschau und Bestätigung', async () => {
+    const requests = stubServer(
+      server({
+        'POST /api/contribution/preview': {
+          status: 200,
+          body: preview([RUN], {
+            fiscalYear: { start: '2025-01-01', end: '2025-12-31', label: '2025' },
+            referenceDate: '2025-12-31',
+            archivedCount: 3,
+          }),
+        },
+      }),
+    );
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Bestimmter Tag' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Vorschau anzeigen' }));
+
+    const box = await screen.findByRole('region', { name: 'Vorschau' });
+    expect(within(box).getByText('3 Mandate')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Datei für 2025 erzeugen und herunterladen' }),
+    ).toBeVisible();
+    expect(requests.at(-1)?.body).toMatchObject({ referenceDate: '2025-12-31' });
+    await userEvent.click(screen.getByLabelText(/Ich will trotzdem eine weitere Datei erzeugen/));
+
+    fireEvent.change(screen.getByLabelText('Stand vom'), { target: { value: '2025-12-30' } });
+    expect(screen.queryByRole('region', { name: 'Vorschau' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Vorschau anzeigen' }));
+    expect(
+      await screen.findByLabelText(/Ich will trotzdem eine weitere Datei erzeugen/),
+    ).not.toBeChecked();
+    expect(requests.at(-1)?.body).toMatchObject({ referenceDate: '2025-12-30' });
+
+    expect(window.location.href).not.toContain('2025');
+    expect(
+      JSON.stringify([Object.entries(sessionStorage), Object.entries(localStorage)]),
+    ).not.toContain('2025');
+  });
+
+  it('027: nennt den Stand früherer Dateien in Warnung und Tabelle', async () => {
+    const before = { ...RUN, createdBy: 'kasse.b', referenceDate: null, sha256: 'b'.repeat(64) };
+    const years = overview().fiscalYears as Record<string, unknown>[];
+    stubServer(
+      server({
+        'GET /api/contribution': {
+          status: 200,
+          body: overview({ fiscalYears: [{ ...years[0], runs: [RUN, before] }, years[1]] }),
+        },
+        'POST /api/contribution/preview': { status: 200, body: preview([RUN, before]) },
+      }),
+    );
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
+
+    const box = await screen.findByRole('region', { name: 'Vorschau' });
+    expect(within(box).getByText(/von kasse\.a, Stand 01\.12\.2026/)).toBeVisible();
+    expect(within(box).getByText(/von kasse\.b, Stand am Tag der Erzeugung/)).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: 'Stand vom' })).toBeVisible();
+    expect(screen.getByRole('cell', { name: '01.12.2026' })).toBeVisible();
+    expect(screen.getByRole('cell', { name: 'Tag der Erzeugung' })).toBeVisible();
+  });
+
+  it('027: verlangt nach einer Änderung im Bestand eine neue Vorschau', async () => {
+    stubServer(
+      server({
+        'POST /api/contribution/preview': { status: 200, body: preview() },
+        'POST /api/contribution/file': {
+          status: 409,
+          body: { status: 409, code: 'PREVIEW_OUTDATED' },
+        },
+      }),
+    );
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Datei für 2026 erzeugen und herunterladen' }),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Bitte die Vorschau erneut anzeigen und prüfen.',
+    );
+    expect(screen.queryByRole('region', { name: 'Vorschau' })).toBeNull();
+  });
+
+  it('027: verwirft eine Vorschau, die nach einem Wechsel des Tages eintrifft', async () => {
+    stubServer(server({ 'POST /api/contribution/preview': { status: 200, body: preview() } }));
+    const release = holdAnswer('POST /api/contribution/preview');
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Bestimmter Tag' }));
+
+    release();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Vorschau anzeigen' })).toBeEnabled();
+    });
+    expect(screen.queryByRole('region', { name: 'Vorschau' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /erzeugen und herunterladen/ })).toBeNull();
+  });
+
+  it('027: lädt nach einem abgewiesenen Tag die neuen Grenzen', async () => {
+    const answers = server({
+      'POST /api/contribution/preview': {
+        status: 422,
+        body: {
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'referenceDate', code: 'OUT_OF_RANGE' }],
+        },
+      },
+    });
+    const live: Record<string, StubAnswer> = { ...answers };
+    stubServer(live);
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Bestimmter Tag' }));
+    live['GET /api/contribution'] = {
+      status: 200,
+      body: overview({ today: '2027-01-01', earliestReferenceDate: '2026-01-01' }),
+    };
+    await userEvent.click(screen.getByRole('button', { name: 'Vorschau anzeigen' }));
+
+    expect(
+      await screen.findByText(/Bitte einen Tag zwischen 01\.01\.2026 und heute/),
+    ).toBeVisible();
+    expect(screen.getByLabelText('Stand vom')).toHaveAttribute('min', '2026-01-01');
+  });
+
+  it('027: zeigt einen vom Server abgewiesenen Tag am Feld', async () => {
+    stubServer(
+      server({
+        'POST /api/contribution/preview': {
+          status: 422,
+          body: {
+            status: 422,
+            code: 'VALIDATION_FAILED',
+            errors: [{ field: 'referenceDate', code: 'OUT_OF_RANGE' }],
+          },
+        },
+      }),
+    );
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Bestimmter Tag' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Vorschau anzeigen' }));
+
+    expect(
+      await screen.findByText(/Bitte einen Tag zwischen 01\.01\.2025 und heute/),
+    ).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Stand vom'), { target: { value: '2025-12-30' } });
+    expect(screen.queryByText(/Bitte einen Tag zwischen/)).toBeNull();
   });
 
   it('erzeugt die Datei erst nach Bestätigung, wenn es schon eine gibt', async () => {
@@ -196,8 +371,10 @@ describe('ContributionPage', () => {
 
     await renderPage(<ContributionPage />, 'Beitragseinzug');
     await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
-    expect(await screen.findByText(/wurde bereits am/)).toBeVisible();
-    const create = screen.getByRole('button', { name: 'Datei erzeugen und herunterladen' });
+    expect(await screen.findByText(/wurde bereits eine Datei erzeugt/)).toBeVisible();
+    const create = screen.getByRole('button', {
+      name: 'Datei für 2026 erzeugen und herunterladen',
+    });
     expect(create).toBeDisabled();
 
     await userEvent.click(screen.getByLabelText(/Ich will trotzdem eine weitere Datei erzeugen/));
@@ -205,10 +382,11 @@ describe('ContributionPage', () => {
 
     await waitFor(() => {
       expect(requests.find((r) => r.call === 'POST /api/contribution/file')?.body).toEqual({
-        fiscalYear: '2026-01-01',
+        referenceDate: '2026-12-11',
         formatVersion: 'pain.008.001.08',
         dueDate: '2026-12-15',
         confirmRepeat: true,
+        expected: { debitCount: 2, debitSum: '120.60', listCount: 1, listSum: '60.00' },
       });
     });
     expect(await screen.findByText(/Die Datei wurde erzeugt und heruntergeladen/)).toBeVisible();
@@ -278,6 +456,9 @@ describe('ContributionPage', () => {
 
   it('übersetzt Codes und Promille', () => {
     expect(formatPerMille('0.6')).toBe('0,6 ‰');
+    expect(
+      contributionProblemText(new ApiProblem(409, 'NO_REDUCTION_CUTOFF', undefined, [])),
+    ).toContain('kein Stichtag für Reduzierungen hinterlegt');
     expect(contributionProblemText(new ApiProblem(409, 'NO_DEBITS', undefined, []))).toContain(
       'Kein Mandat',
     );

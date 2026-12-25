@@ -2,25 +2,32 @@ package de.vera.next.contribution;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import com.mongodb.client.MongoClient;
+import de.vera.next.contribution.internal.ContributionStore;
+import de.vera.next.contribution.internal.DatedPeriod;
+import de.vera.next.contribution.internal.ReductionCutoff;
 import de.vera.next.identity.AccountRole;
-import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
+import de.vera.next.mandate.internal.VersionedTestMandates.TestVersion;
 import de.vera.next.mandate.internal.web.MandateInput;
-import de.vera.next.support.IdentityTestSupport;
+import de.vera.next.support.MongoTestSupport;
 import java.io.ByteArrayInputStream;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
 import javax.xml.XMLConstants;
 import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.SchemaFactory;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -28,17 +35,9 @@ import tools.jackson.databind.node.ObjectNode;
  * FR-022; plan T-C1 to T-C8). The test clock stands at 2026-11-29 (Sunday), so the earliest due
  * date is 2026-12-01 and only pain.008.001.08 is valid with the shipped settings.
  */
-class ContributionIT extends MandateIntegrationTest {
+class ContributionIT extends ContributionTestSupport {
 
-  private static final JsonMapper JSON = JsonMapper.builder().build();
-
-  private static final String SETTINGS = "/api/admin/contribution/settings";
-
-  private static final String OVERVIEW = "/api/contribution";
-
-  private static final String CREDITOR_ID = "DE98ZZZ09999999999";
-
-  private static final String CLUB_IBAN = "DE02120300000000202051";
+  @Autowired private ContributionStore settings;
 
   /** nur die Rolle Lastschrift erreicht Übersicht, Vorschau und Datei; Admin allein nicht. */
   @Test
@@ -57,7 +56,7 @@ class ContributionIT extends MandateIntegrationTest {
     assertThat(
             admin
                 .browser()
-                .sendJson(post(OVERVIEW + "/preview"), choice(false))
+                .sendJson(post(OVERVIEW + "/preview"), today())
                 .getResponse()
                 .getStatus())
         .isEqualTo(403);
@@ -118,6 +117,56 @@ class ContributionIT extends MandateIntegrationTest {
     assertThat(stale.getResponse().getStatus()).isEqualTo(409);
   }
 
+  /** Stichtag: ohne gespeicherten Eintrag gilt Ende Februar, gespeicherte bleiben unverändert. */
+  @Test
+  @DisplayName("027: ohne gespeicherten Stichtag gilt Ende Februar, gespeicherte bleiben erhalten")
+  void storedCutoffs() throws Exception {
+    configure(administrator());
+    ReductionCutoff shipped =
+        new ReductionCutoff(2, null, new DatedPeriod(LocalDate.of(2000, 1, 1), null), null);
+    assertThat(settings.stored().settings().reductionCutoffs()).containsExactly(shipped);
+
+    setCutoffs(null);
+    assertThat(settings.stored().settings().reductionCutoffs()).containsExactly(shipped);
+
+    setCutoffs(
+        List.of(
+            new Document("month", 2)
+                .append("validFrom", "2000-01-01")
+                .append("validUntil", "2027-12-31"),
+            new Document("month", 3)
+                .append("day", 31)
+                .append("validFrom", "2028-01-01")
+                .append("note", "Beschluss 1")));
+    assertThat(settings.stored().settings().reductionCutoffs())
+        .containsExactly(
+            new ReductionCutoff(
+                2,
+                null,
+                new DatedPeriod(LocalDate.of(2000, 1, 1), LocalDate.of(2027, 12, 31)),
+                null),
+            new ReductionCutoff(
+                3, 31, new DatedPeriod(LocalDate.of(2028, 1, 1), null), "Beschluss 1"));
+  }
+
+  /** Andere Einstellungen zu speichern, lässt gespeicherte Stichtage unverändert. */
+  @Test
+  @DisplayName("027: Speichern anderer Einstellungen setzt den Stichtag nicht zurück")
+  void keepsCutoffsOnOtherChanges() throws Exception {
+    TrustedPerson admin = administrator();
+    configure(admin);
+    setCutoffs(
+        List.of(new Document("month", 3).append("day", 31).append("validFrom", "2000-01-01")));
+    List<ReductionCutoff> before = settings.stored().settings().reductionCutoffs();
+    ObjectNode body = settingsBody(1, CREDITOR_ID);
+    ((ObjectNode) body.path("premiumRates").get(0)).put("perMille", "0.7");
+
+    assertThat(change(admin, body).getResponse().getStatus()).isEqualTo(200);
+
+    assertThat(settings.stored().settings().premiumRates().get(0).perMille()).hasToString("0.7");
+    assertThat(settings.stored().settings().reductionCutoffs()).isEqualTo(before);
+  }
+
   /** Vier Augen: geänderte Gläubigerdaten sperren die Datei, bis eine andere Person bestätigt. */
   @Test
   @DisplayName("Vier Augen: geänderte Gläubigerdaten sperren, bis eine andere Person bestätigt")
@@ -127,7 +176,7 @@ class ContributionIT extends MandateIntegrationTest {
     TrustedPerson debit = holder();
     configure(admin);
 
-    MvcResult own = admin.browser().sendJson(post(OVERVIEW + "/preview"), choice(false));
+    MvcResult own = admin.browser().sendJson(post(OVERVIEW + "/preview"), today());
     assertThat(own.getResponse().getStatus()).isEqualTo(409);
     assertThat(json(own).path("code").asString()).isEqualTo("CREDITOR_NOT_CHECKED");
 
@@ -135,7 +184,7 @@ class ContributionIT extends MandateIntegrationTest {
     JsonNode notice = overview.path("creditorNotice");
     assertThat(notice.path("after").path("iban").asString()).endsWith("20 51").startsWith("••••");
     assertThat(overview.toString()).doesNotContain(CLUB_IBAN);
-    MvcResult blocked = debit.browser().sendJson(post(OVERVIEW + "/preview"), choice(false));
+    MvcResult blocked = debit.browser().sendJson(post(OVERVIEW + "/preview"), today());
     assertThat(json(blocked).path("code").asString()).isEqualTo("CREDITOR_NOT_CHECKED");
 
     MvcResult confirmed =
@@ -153,14 +202,14 @@ class ContributionIT extends MandateIntegrationTest {
     assertThat(
             debit
                 .browser()
-                .sendJson(post(OVERVIEW + "/preview"), choice(false))
+                .sendJson(post(OVERVIEW + "/preview"), today())
                 .getResponse()
                 .getStatus())
         .isEqualTo(200);
     assertThat(
             admin
                 .browser()
-                .sendJson(post(OVERVIEW + "/preview"), choice(false))
+                .sendJson(post(OVERVIEW + "/preview"), today())
                 .getResponse()
                 .getStatus())
         .isEqualTo(200);
@@ -201,9 +250,7 @@ class ContributionIT extends MandateIntegrationTest {
     String ended = createClosedMandate(owner);
     storeDirectly(ended, new Document("termination", termination("2026-06-30")));
 
-    MvcResult previewed = debit.browser().sendJson(post(OVERVIEW + "/preview"), choice(false));
-    assertThat(previewed.getResponse().getStatus()).isEqualTo(200);
-    JsonNode preview = json(previewed);
+    JsonNode preview = preview(debit, "2026-11-29");
     assertThat(preview.path("debitCount").asInt()).isEqualTo(2);
     assertThat(preview.path("debitSum").asString()).isEqualTo("4.80");
     assertThat(preview.path("listCount").asInt()).isEqualTo(1);
@@ -214,11 +261,11 @@ class ContributionIT extends MandateIntegrationTest {
     assertThat(preview.toString()).doesNotContain(MandateTestData.IBAN);
     assertThat(events("CONTRIBUTION_PREVIEWED")).isEqualTo(1);
 
-    MvcResult withoutLogin = debit.browser().sendJson(post(OVERVIEW + "/file"), choice(false));
+    MvcResult withoutLogin = send(debit, "/file", fileChoice(preview, false));
     assertThat(withoutLogin.getResponse().getStatus()).isEqualTo(403);
 
     renew(debit);
-    MvcResult file = debit.browser().sendJson(post(OVERVIEW + "/file"), choice(false));
+    MvcResult file = send(debit, "/file", fileChoice(preview, false));
     assertThat(file.getResponse().getStatus()).isEqualTo(200);
     assertThat(file.getResponse().getHeader("Cache-Control")).contains("no-store");
     assertThat(file.getResponse().getHeader("Content-Disposition"))
@@ -245,10 +292,16 @@ class ContributionIT extends MandateIntegrationTest {
     assertThat(details.getString("count")).isEqualTo("2");
     assertThat(details.getString("version")).isEqualTo("8");
     assertThat(details.getString("sha256")).hasSize(64);
+    // 027 FR-012: days and counts only.
+    assertThat(details)
+        .containsEntry("referenceDate", "20261129")
+        .containsEntry("cutoffDate", "20260228")
+        .containsEntry("raisedCount", "0")
+        .containsEntry("archivedCount", "0");
     assertThat(event.toJson()).doesNotContain(MandateTestData.IBAN).doesNotContain("Mustermann");
     assertThat(count("contribution_runs", new Document())).isEqualTo(1);
 
-    MvcResult repeat = debit.browser().sendJson(post(OVERVIEW + "/file"), choice(false));
+    MvcResult repeat = send(debit, "/file", fileChoice(preview, false));
     assertThat(repeat.getResponse().getStatus()).isEqualTo(409);
     assertThat(json(repeat).path("code").asString()).isEqualTo("REPEAT_NOT_CONFIRMED");
     JsonNode runs =
@@ -258,8 +311,12 @@ class ContributionIT extends MandateIntegrationTest {
             .path("runs");
     assertThat(runs).hasSize(1);
     assertThat(runs.get(0).path("createdBy").asString()).isEqualTo(debit.username());
+    assertThat(runs.get(0).path("referenceDate").asString()).isEqualTo("2026-11-29");
+    assertThat(runs.get(0).path("reductionCutoff").asString()).isEqualTo("2026-02-28");
+    assertThat(runs.get(0).path("raisedCount").asInt()).isZero();
+    assertThat(runs.get(0).path("archivedCount").asInt()).isZero();
 
-    MvcResult confirmed = debit.browser().sendJson(post(OVERVIEW + "/file"), choice(true));
+    MvcResult confirmed = send(debit, "/file", fileChoice(preview, true));
     assertThat(confirmed.getResponse().getStatus()).isEqualTo(200);
     assertThat(count("contribution_runs", new Document("repeatConfirmed", true))).isEqualTo(1);
   }
@@ -273,30 +330,199 @@ class ContributionIT extends MandateIntegrationTest {
     configure(admin);
     confirm(debit);
 
-    assertThat(code(debit, "2024-01-01", "pain.008.001.08", "2026-12-01"))
-        .isEqualTo("FISCAL_YEAR_NOT_ALLOWED");
-    assertThat(code(debit, "2026-01-01", "pain.008.001.02", "2026-12-01"))
+    assertThat(code(debit, "2026-11-29", "pain.008.001.02", "2026-12-01"))
         .isEqualTo("FORMAT_VERSION_NOT_ALLOWED");
-    assertThat(code(debit, "2026-01-01", "pain.008.001.08", "2026-11-30"))
+    assertThat(code(debit, "2026-11-29", "pain.008.001.08", "2026-11-30"))
         .isEqualTo("DUE_DATE_NOT_ALLOWED");
-    assertThat(code(debit, "2026-01-01", "pain.008.001.08", "2026-12-25"))
+    assertThat(code(debit, "2026-11-29", "pain.008.001.08", "2026-12-25"))
         .isEqualTo("DUE_DATE_NOT_ALLOWED");
-    assertThat(code(debit, "2025-01-01", "pain.008.001.08", "2026-12-01"))
+    assertThat(code(debit, "2025-06-30", "pain.008.001.08", "2026-12-01"))
         .isEqualTo("NO_PREMIUM_RATE");
-    assertThat(events("CONTRIBUTION_REJECTED")).isGreaterThanOrEqualTo(5);
+    assertThat(events("CONTRIBUTION_REJECTED")).isEqualTo(4);
+  }
+
+  /** Beispiele A bis D: beitragsrelevante Summe und Beitrag wie in der Spec (027 SC-001). */
+  @Test
+  @DisplayName("027: Beispiele A bis D ergeben 96, 90, 150 und 72 €, ohne Summen in der Datei")
+  void examples() throws Exception {
+    TrustedPerson debit = readyHolder();
+    TrustedPerson owner = loggedIn();
+    TestVersion start = new TestVersion("2026-01-01", "200000.00");
+    TestVersion february = new TestVersion("2026-02-15", "150000.00");
+    TestVersion april = new TestVersion("2026-04-10", "180000.00");
+    MandateInput valid = MandateTestData.valid();
+    String a =
+        contract(owner, valid, start, february, april, new TestVersion("2026-10-01", "160000.00"));
+    String b =
+        contract(owner, valid, start, february, april, new TestVersion("2026-10-01", "120000.00"));
+    String c =
+        contract(
+            owner,
+            valid,
+            new TestVersion("2026-01-01", "100000.00"),
+            new TestVersion("2026-11-01", "250000.00"));
+    String d =
+        contract(
+            owner,
+            valid,
+            new TestVersion("2026-04-01", "200000.00"),
+            new TestVersion("2026-10-01", "120000.00"));
+
+    JsonNode preview = preview(debit, "2026-11-29");
+    assertThat(preview.path("debitCount").asInt()).isEqualTo(4);
+    assertThat(preview.path("debitSum").asString()).isEqualTo("408.00");
+    assertThat(preview.path("reductionCutoff").asString()).isEqualTo("2026-02-28");
+
+    String xml = file(debit, preview);
+    assertThat(amounts(xml))
+        .isEqualTo(
+            Map.of(
+                number(a), "96.00", number(b), "90.00", number(c), "150.00", number(d), "72.00"));
+    assertThat(xml)
+        .doesNotContain("160000", "120000", "150000", "250000")
+        .doesNotContain("160.000", "120.000", "150.000", "250.000");
+    Document run = mongo.getCollection("contribution_runs").find().first();
+    assertThat(run).isNotNull();
+    assertThat(run.getInteger("raisedCount")).isEqualTo(1);
+  }
+
+  /** Am Stichtag senkt eine Reduzierung den Beitrag noch, am Tag danach nicht mehr. */
+  @Test
+  @DisplayName("027: „gültig ab“ am Stichtag senkt, am Tag danach nicht; im Schaltjahr der 29.02.")
+  void boundariesOfTheCutoff() throws Exception {
+    clock.setBerlinTime(LocalDateTime.of(2028, 12, 1, 10, 0));
+    TrustedPerson debit = readyHolder();
+    TrustedPerson owner = loggedIn();
+    MandateInput valid = MandateTestData.valid();
+    TestVersion before = new TestVersion("2026-01-01", "150000.00");
+    String onCutoff = contract(owner, valid, before, new TestVersion("2028-02-29", "100000.00"));
+    String dayAfter = contract(owner, valid, before, new TestVersion("2028-03-01", "100000.00"));
+
+    JsonNode preview = preview(debit, "2028-12-01");
+
+    assertThat(preview.path("reductionCutoff").asString()).isEqualTo("2028-02-29");
+    assertThat(amounts(file(debit, preview)))
+        .isEqualTo(Map.of(number(onCutoff), "60.00", number(dayAfter), "90.00"));
+  }
+
+  /** Es zählt „gültig ab“, nicht der Abschluss; eine offene Version zählt nie. */
+  @Test
+  @DisplayName(
+      "027: am 20.02. abgeschlossen, gültig ab 01.03. senkt nicht; offene Version zählt nie")
+  void closingDayDoesNotCount() throws Exception {
+    clock.setBerlinTime(LocalDateTime.of(2026, 2, 20, 10, 0));
+    TrustedPerson owner = loggedIn();
+    String id = createMandate(owner);
+    String position = addGeneralPosition(owner, id, 0, "livestock", "100000");
+    closeVersion(owner, id);
+    openVersion(owner, id);
+    removePosition(owner, id, position, versionOf(owner, id));
+    MvcResult closed =
+        postJson(
+            owner,
+            "/api/mandates/" + id + "/versions/open/close",
+            "{\"version\":" + versionOf(owner, id) + ",\"validFrom\":\"2026-03-01\"}");
+    assertThat(closed.getResponse().getStatus()).as(body(closed)).isEqualTo(200);
+    openVersion(owner, id);
+    addGeneralPosition(owner, id, versionOf(owner, id), "livestock", "500000");
+
+    clock.setBerlinTime(LocalDateTime.of(2026, 11, 29, 10, 0));
+    TrustedPerson debit = readyHolder();
+
+    // 103,400 € at the cutoff, 3,400 € since 1 March, 503,400 € in the open version.
+    assertThat(amounts(file(debit, preview(debit, "2026-11-29"))))
+        .isEqualTo(Map.of(number(id), "62.40"));
+  }
+
+  /** Ein auf 0,00 € reduziertes, noch laufendes Mandat zahlt nach dem Stand am Stichtag. */
+  @Test
+  @DisplayName(
+      "027: auf 0,00 € reduziert: Beitrag aus dem Stand am Stichtag, sonst Liste mit 0,00 €")
+  void reducedToZero() throws Exception {
+    TrustedPerson debit = readyHolder();
+    TrustedPerson owner = loggedIn();
+    MandateInput valid = MandateTestData.valid();
+    TestVersion before = new TestVersion("2026-01-01", "150000.00");
+    TestVersion zero = new TestVersion("2026-05-01", "0.00");
+    String withDebit = contract(owner, valid, before, zero);
+    String cash = contract(owner, withoutDirectDebit(), before, zero);
+    String always = contract(owner, valid, new TestVersion("2026-01-01", "0.00"));
+
+    JsonNode preview = preview(debit, "2026-11-29");
+
+    JsonNode list = preview.path("list");
+    assertThat(list).hasSize(2);
+    assertThat(list.get(0).path("mandateNumber").asInt()).isEqualTo(number(cash));
+    assertThat(list.get(0).path("contribution").asString()).isEqualTo("90.00");
+    assertThat(list.get(0).path("reason").asString()).isEqualTo("NO_DIRECT_DEBIT");
+    assertThat(list.get(1).path("mandateNumber").asInt()).isEqualTo(number(always));
+    assertThat(list.get(1).path("reason").asString()).isEqualTo("ZERO_AMOUNT");
+    assertThat(amounts(file(debit, preview))).isEqualTo(Map.of(number(withDebit), "90.00"));
+  }
+
+  /** Ohne Stichtag für das Jahr entsteht nichts, der Versuch wird protokolliert. */
+  @Test
+  @DisplayName("027: kein Stichtag für das Jahr: abgewiesen, protokolliert, keine Datei")
+  void noCutoff() throws Exception {
+    TrustedPerson debit = readyHolder();
+    createClosedMandate(loggedIn());
+    JsonNode before = preview(debit, "2026-11-29");
+    setCutoffs(List.of(new Document("month", 2).append("validFrom", "2027-01-01")));
+
+    MvcResult preview = send(debit, "/preview", choice(debit, "2026-11-29"));
+    assertThat(conflict(preview)).isEqualTo("NO_REDUCTION_CUTOFF");
+    renew(debit);
+    assertThat(conflict(send(debit, "/file", fileChoice(before, false))))
+        .isEqualTo("NO_REDUCTION_CUTOFF");
+
+    assertThat(rejected("NO_REDUCTION_CUTOFF")).isEqualTo(2);
+    assertThat(count("contribution_runs", new Document())).isZero();
+    assertThat(overview(debit).path("fiscalYears").get(0).path("reductionCutoff").isNull())
+        .isTrue();
+  }
+
+  /** Einträge aus der Zeit vor 027 bleiben lesbar (FR-012). */
+  @Test
+  @DisplayName("027: frühere Einträge ohne Bezugstag, Stichtag und Zahlen bleiben lesbar")
+  void earlierRunsStayReadable() throws Exception {
+    TrustedPerson debit = readyHolder();
+    createClosedMandate(loggedIn());
+    file(debit, preview(debit, "2026-11-29"));
+    try (MongoClient client = MongoTestSupport.openAdministratorClient()) {
+      client
+          .getDatabase(MongoTestSupport.DATABASE)
+          .getCollection("contribution_runs")
+          .updateMany(
+              new Document(),
+              new Document(
+                  "$unset",
+                  new Document("referenceDate", "")
+                      .append("cutoffDate", "")
+                      .append("raisedCount", "")
+                      .append("archivedCount", "")));
+    }
+
+    JsonNode run = overview(debit).path("fiscalYears").get(0).path("runs").get(0);
+
+    assertThat(run.path("debitCount").asInt()).isEqualTo(1);
+    for (String field :
+        List.of("referenceDate", "reductionCutoff", "raisedCount", "archivedCount")) {
+      assertThat(run.has(field)).as(field).isTrue();
+      assertThat(run.path(field).isNull()).as(field).isTrue();
+    }
   }
 
   /**
    * Sends a preview and returns the problem code.
    *
    * @param person the holder
-   * @param year first day of the fiscal year
+   * @param day the reference day
    * @param version the format version
    * @param due the due date
    * @return the code
    * @throws Exception if the request fails
    */
-  private static String code(TrustedPerson person, String year, String version, String due)
+  private static String code(TrustedPerson person, String day, String version, String due)
       throws Exception {
     MvcResult result =
         person
@@ -305,7 +531,7 @@ class ContributionIT extends MandateIntegrationTest {
                 post(OVERVIEW + "/preview"),
                 JSON.writeValueAsString(
                     JSON.createObjectNode()
-                        .put("fiscalYear", year)
+                        .put("referenceDate", day)
                         .put("formatVersion", version)
                         .put("dueDate", due)));
     assertThat(result.getResponse().getStatus()).isEqualTo(409);
@@ -313,203 +539,15 @@ class ContributionIT extends MandateIntegrationTest {
   }
 
   /**
-   * A logged in administrator.
+   * The body of a choice for today with pain.008.001.08 due on 2026-12-01.
    *
-   * @return the person
-   * @throws Exception if a request fails
-   */
-  private TrustedPerson administrator() throws Exception {
-    TrustedPerson person = loggedIn();
-    provisioning.grantRole(person.username(), AccountRole.ADMINISTRATOR);
-    return person;
-  }
-
-  /**
-   * A logged in holder of the role „Lastschrift“.
-   *
-   * @return the person
-   * @throws Exception if a request fails
-   */
-  private TrustedPerson holder() throws Exception {
-    TrustedPerson person = loggedIn();
-    provisioning.grantRole(person.username(), AccountRole.DIRECT_DEBIT);
-    return person;
-  }
-
-  /**
-   * Stores valid settings as administrator.
-   *
-   * @param admin the administrator
-   * @throws Exception if a request fails
-   */
-  private void configure(TrustedPerson admin) throws Exception {
-    renew(admin);
-    assertThat(change(admin, settingsBody(0, CREDITOR_ID)).getResponse().getStatus())
-        .isEqualTo(200);
-  }
-
-  /**
-   * Confirms the creditor notice as holder.
-   *
-   * @param person the holder
-   * @throws Exception if a request fails
-   */
-  private static void confirm(TrustedPerson person) throws Exception {
-    long version =
-        json(person.browser().send(MockMvcRequestBuilders.get(OVERVIEW)))
-            .path("creditorNotice")
-            .path("creditorVersion")
-            .asLong();
-    assertThat(
-            person
-                .browser()
-                .sendJson(
-                    post(OVERVIEW + "/creditor-review"), "{\"creditorVersion\":" + version + "}")
-                .getResponse()
-                .getStatus())
-        .isEqualTo(204);
-  }
-
-  /**
-   * Renews the login with both factors.
-   *
-   * @param person the person
-   * @throws Exception if a request fails
-   */
-  private static void renew(TrustedPerson person) throws Exception {
-    person.browser().reauthenticate(IdentityTestSupport.OWN_PASSWORD, person.passkey());
-  }
-
-  /**
-   * Changes the settings.
-   *
-   * @param admin the administrator
-   * @param body the body
-   * @return the result
-   * @throws Exception if the request fails
-   */
-  private static MvcResult change(TrustedPerson admin, ObjectNode body) throws Exception {
-    return admin.browser().sendJson(put(SETTINGS), JSON.writeValueAsString(body));
-  }
-
-  /**
-   * A valid body of the settings: creditor, fiscal year from 1 January, 0.6 ‰ from 2026, shipped
-   * validity of the versions.
-   *
-   * @param version the version read before
-   * @param creditorId the creditor identifier
-   * @return the body
-   */
-  private static ObjectNode settingsBody(long version, String creditorId) {
-    ObjectNode body = JSON.createObjectNode().put("version", version);
-    body.putObject("creditor")
-        .put("id", creditorId)
-        .put("name", "Brandversicherung Musterdorf")
-        .put("iban", CLUB_IBAN);
-    body.put("fiscalYearStart", "01-01");
-    body.put("remittance", "Beitrag {Wirtschaftsjahr} Mandat {Mandatsnummer}");
-    body.putArray("premiumRates")
-        .addObject()
-        .put("perMille", "0.6")
-        .put("validFrom", "2026-01-01")
-        .put("note", "Beschluss der Vorstandschaft");
-    var formats = body.putArray("formatVersions");
-    formats
-        .addObject()
-        .put("code", "pain.008.001.02")
-        .put("validFrom", "2014-02-01")
-        .put("validUntil", "2026-11-14");
-    formats.addObject().put("code", "pain.008.001.08").put("validFrom", "2023-11-17");
-    return body;
-  }
-
-  /**
-   * The body of a choice for 2026 with pain.008.001.08 due on 2026-12-01.
-   *
-   * @param confirmRepeat whether the warning is confirmed
    * @return the JSON
    */
-  private static String choice(boolean confirmRepeat) {
+  private static String today() {
     return JSON.writeValueAsString(
         JSON.createObjectNode()
-            .put("fiscalYear", "2026-01-01")
+            .put("referenceDate", "2026-11-29")
             .put("formatVersion", "pain.008.001.08")
-            .put("dueDate", "2026-12-01")
-            .put("confirmRepeat", confirmRepeat));
-  }
-
-  /**
-   * An ordinary termination.
-   *
-   * @param endsOn the last day of the mandate
-   * @return the stored termination
-   */
-  private static Document termination(String endsOn) {
-    return new Document("kind", "ORDINARY")
-        .append("endsOn", endsOn)
-        .append("receivedOn", "2026-03-01");
-  }
-
-  /**
-   * The valid mandate without direct debit.
-   *
-   * @return the input
-   */
-  private static MandateInput withoutDirectDebit() {
-    MandateInput v = MandateTestData.valid();
-    return new MandateInput(
-        v.policyholder(),
-        v.address(),
-        false,
-        null,
-        v.validFrom(),
-        v.memberSince(),
-        v.documentsHandedOverOn(),
-        v.publicNote(),
-        v.internalNote(),
-        v.vatDeductible(),
-        v.insuredSums());
-  }
-
-  /**
-   * The valid mandate starting on 2027-01-01.
-   *
-   * @return the input
-   */
-  private static MandateInput startingIn2027() {
-    MandateInput v = MandateTestData.valid();
-    return new MandateInput(
-        v.policyholder(),
-        v.address(),
-        v.directDebit(),
-        v.bankAccount(),
-        "2027-01-01",
-        v.memberSince(),
-        v.documentsHandedOverOn(),
-        v.publicNote(),
-        v.internalNote(),
-        v.vatDeductible(),
-        v.insuredSums());
-  }
-
-  /**
-   * Counts the security events of a type.
-   *
-   * @param type the type
-   * @return the number
-   */
-  private long events(String type) {
-    return count("security_events", new Document("type", type));
-  }
-
-  /**
-   * Reads an answer as JSON.
-   *
-   * @param result the result
-   * @return the tree
-   * @throws Exception if the body is no JSON
-   */
-  private static JsonNode json(MvcResult result) throws Exception {
-    return JSON.readTree(body(result));
+            .put("dueDate", "2026-12-01"));
   }
 }

@@ -31,17 +31,17 @@ aus. So bleiben Server und Oberfläche nach jeder Story zueinander passend.
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Version 1.30.0 mit Eintrag zu 027 in `API`; noch keine Änderung an Schemas.
-- [ ] T002 [P] Vier erlaubte Schlüssel für Bezugstag, Stichtag, Zahl der abweichenden und der archivierten Mandate in backend/src/main/java/de/vera/next/audit/SecurityEvent.java (research R7), Test zuerst in BT/audit/SecurityEventLogIT.java: Datum nur als `yyyyMMdd`, sonst nur Zahlen, anderes wird abgewiesen.
+- [X] T001 [P] Version 1.30.0 mit Eintrag zu 027 in `API`; noch keine Änderung an Schemas.
+- [X] T002 [P] Vier erlaubte Schlüssel für Bezugstag, Stichtag, Zahl der abweichenden und der archivierten Mandate in backend/src/main/java/de/vera/next/audit/SecurityEvent.java (research R7), Test zuerst in BT/audit/SecurityEventLogIT.java: Datum nur als `yyyyMMdd`, sonst nur Zahlen, anderes wird abgewiesen.
 
 ## Phase 2: Foundational (blockiert alle Stories)
 
-- [ ] T003 [P] Test `ReductionCutoffTest` in BT/contribution/internal/: jede Zeile der Tabelle `dateIn` in data-model.md, Auswahl nach dem ersten Tag des Wirtschaftsjahres (spec FR-007), Jahr ohne passenden Eintrag.
-- [ ] T004 `ReductionCutoff` in BC/ReductionCutoff.java mit den Feldern data-model.md `ReductionCutoff.month`, data-model.md `ReductionCutoff.day`, data-model.md `ReductionCutoff.validFrom`, data-model.md `ReductionCutoff.validUntil` und data-model.md `ReductionCutoff.note`, bis T003 grün ist.
-- [ ] T005 Stichtage lesen und speichern in BC/ContributionSettings.java und BC/ContributionStore.java, Test zuerst in BT/contribution/ContributionIT.java: Dokument ohne das Feld ergibt „Februar, letzter Tag“ ab 01.01.2000 (spec FR-007, US4 Szenario 1); gespeicherte Einträge kommen unverändert zurück.
-- [ ] T006 [P] Test `ApplyingVersionTest` in BT/mandate/internal/: Tag selbst, Tag davor und danach, gleiches „gültig ab“ (zuletzt abgeschlossene zählt), offene Version nie, keine Version (spec FR-004).
-- [ ] T007 `ApplyingVersion` in BM/internal/ApplyingVersion.java als reine Funktion, bis T006 grün ist; BM/internal/MandateVersions.java lädt die Versionen eines Mandats einmal, liefert beide Stände aus dem entschlüsselten Schnappschuss und entschlüsselt dieselbe Version nur einmal (spec FR-004, research R3).
-- [ ] T008 Schnittstelle `forEachRunning(Bezugstag, Stichtag, sink)` in BM/ContributionMandates.java, BM/RunningMandate.java und BM/internal/ContributionMandatesService.java mit data-model.md `RunningMandate.totalInsuredSum`, data-model.md `RunningMandate.sumAtCutoff` und data-model.md `RunningMandate.archived`; Test zuerst in BT/mandate/internal/ContributionMandatesIT.java:
+- [X] T003 [P] Test `ReductionCutoffTest` in BT/contribution/internal/: jede Zeile der Tabelle `dateIn` in data-model.md, Auswahl nach dem ersten Tag des Wirtschaftsjahres (spec FR-007), Jahr ohne passenden Eintrag.
+- [X] T004 `ReductionCutoff` in BC/ReductionCutoff.java mit den Feldern data-model.md `ReductionCutoff.month`, data-model.md `ReductionCutoff.day`, data-model.md `ReductionCutoff.validFrom`, data-model.md `ReductionCutoff.validUntil` und data-model.md `ReductionCutoff.note`, bis T003 grün ist.
+- [X] T005 Stichtage lesen und speichern in BC/ContributionSettings.java und BC/ContributionStore.java, Test zuerst in BT/contribution/ContributionIT.java: Dokument ohne das Feld ergibt „Februar, letzter Tag“ ab 01.01.2000 (spec FR-007, US4 Szenario 1); gespeicherte Einträge kommen unverändert zurück.
+- [X] T006 [P] Test `ApplyingVersionTest` in BT/mandate/internal/: Tag selbst, Tag davor und danach, gleiches „gültig ab“ (zuletzt abgeschlossene zählt), offene Version nie, keine Version (spec FR-004).
+- [X] T007 `ApplyingVersion` in BM/internal/ApplyingVersion.java als reine Funktion, bis T006 grün ist; BM/internal/MandateVersions.java lädt die Versionen eines Mandats einmal, liefert beide Stände aus dem entschlüsselten Schnappschuss und entschlüsselt dieselbe Version nur einmal (spec FR-004, research R3).
+- [X] T008 Schnittstelle `forEachRunning(Bezugstag, Stichtag, sink)` in BM/ContributionMandates.java, BM/RunningMandate.java und BM/internal/ContributionMandatesService.java mit data-model.md `RunningMandate.totalInsuredSum`, data-model.md `RunningMandate.sumAtCutoff` und data-model.md `RunningMandate.archived`; Test zuerst in BT/mandate/internal/ContributionMandatesIT.java:
   - jede Zeile der Tabelle „Auswahl für Bezugstag T“ in data-model.md mit einem Fall dafür und dagegen (spec FR-020)
   - Stichtag nach dem Bezugstag und Beginn nach dem Stichtag ergeben `sumAtCutoff` = `null` (spec FR-003)
   - veränderte Klartextsumme an der Version ändert das Ergebnis nicht (spec FR-004, plan T-B1)
@@ -59,15 +59,15 @@ der Tag der Erzeugung.
 **Independent Test**: Mandate mit den Versionen der Beispiele A bis D anlegen, Datei erzeugen, Beträge 96,00,
 90,00, 150,00 und 72,00 € vergleichen.
 
-- [ ] T009 [P] [US1] Test `ContributionBasisTest` in BT/contribution/internal/: Beispiele A bis D bis zum Beitrag, gleiche Summen, 0,00 € am Bezugstag mit und ohne Stand am Stichtag, ohne Stand am Stichtag (spec FR-002, FR-003, FR-005, SC-002).
-- [ ] T010 [US1] `ContributionBasis` in BC/ContributionBasis.java, bis T009 grün ist.
-- [ ] T011 [US1] Test in BT/contribution/ContributionIT.java mit `TestClock` (spec US1; FR-001 bis FR-005, FR-011, SC-001):
+- [X] T009 [P] [US1] Test `ContributionBasisTest` in BT/contribution/internal/: Beispiele A bis D bis zum Beitrag, gleiche Summen, 0,00 € am Bezugstag mit und ohne Stand am Stichtag, ohne Stand am Stichtag (spec FR-002, FR-003, FR-005, SC-002).
+- [X] T010 [US1] `ContributionBasis` in BC/ContributionBasis.java, bis T009 grün ist.
+- [X] T011 [US1] Test in BT/contribution/ContributionIT.java mit `TestClock` (spec US1; FR-001 bis FR-005, FR-011, SC-001):
   - Beispiele A bis D in Vorschau und Datei
   - „gültig ab“ am Stichtag, am Tag danach, am 29.02. im Schaltjahr; Abschluss vor und „gültig ab“ nach dem Stichtag; offene Version
   - auf 0,00 € reduziertes, noch laufendes Mandat steht mit Beitrag in der Datei bzw. auf der Liste
   - beide Versicherungssummen kommen in der Datei nicht vor (plan T-B7)
   - kein Stichtag für das Jahr: 409 `NO_REDUCTION_CUTOFF`, Ereignis `CONTRIBUTION_REJECTED`, keine Datei (spec FR-007, FR-012)
-- [ ] T012 [US1] Berechnung in BC/ContributionService.java und BC/CollectionResult.java mit Stichtag des Wirtschaftsjahres, dabei data-model.md `CollectionResult.raisedCount` und data-model.md `CollectionResult.cutoffDate` setzen, bis T011 grün ist; Code `NO_REDUCTION_CUTOFF` in `API` und Meldung nach contracts/ui.md in FC/contributionApi.ts mit Test in FC/ContributionPage.test.tsx.
+- [X] T012 [US1] Berechnung in BC/ContributionService.java und BC/CollectionResult.java mit Stichtag des Wirtschaftsjahres, dabei data-model.md `CollectionResult.raisedCount` und data-model.md `CollectionResult.cutoffDate` setzen, bis T011 grün ist; Code `NO_REDUCTION_CUTOFF` in `API` und Meldung nach contracts/ui.md in FC/contributionApi.ts mit Test in FC/ContributionPage.test.tsx.
 
 **Checkpoint**: Beträge für das laufende Jahr stimmen. Nicht ohne US2 ausliefern: Für das vorige Jahr zählt
 noch der Tag der Erzeugung.
@@ -81,7 +81,7 @@ Vorschau vom 31.12.2026.
 
 ### Tests und Umsetzung im Backend
 
-- [ ] T013 [US2] Test `ContributionReferenceDateIT` in BT/contribution/ mit `TestClock` (spec US2; FR-018 bis FR-022, SC-007):
+- [X] T013 [US2] Test `ContributionReferenceDateIT` in BT/contribution/ mit `TestClock` (spec US2; FR-018 bis FR-022, SC-007):
   - gleiche Mandate und Beträge am 31.12. und am 15.01. mit Bezugstag 31.12.
   - Erhöhung und Beginn erst im neuen Jahr zählen nicht; gekündigt zum 31.12. und archiviert zählt; Ausschluss mit Vertragsende nach dem Bezugstag zählt; eingeschränkt und reduziert nie
   - Einzugsermächtigung nach dem Bezugstag widerrufen: nur auf der Liste, nie in der Datei
@@ -89,18 +89,22 @@ Vorschau vom 31.12.2026.
   - Wirtschaftsjahr ab 01.07.; Stichtag nach dem Bezugstag
   - Warnung vor weiterer Datei hängt am Wirtschaftsjahr, nicht am Bezugstag (plan T-B3)
   - Fälligkeitstag und Formatversion gegen den Tag der Erzeugung
-  - Datei nach geänderter Einzugsermächtigung, Version oder Prämiensatz: 409 `PREVIEW_OUTDATED`, keine Datei, kein Eintrag; `expected` fehlt oder ist unlesbar: 400
+  - Datei nach geänderter Einzugsermächtigung, Version oder Prämiensatz: 409 `PREVIEW_OUTDATED`, keine Datei, kein Eintrag; `expected` fehlt oder ist unlesbar: 422
   - nicht lesbares Mandat: Vorschau und Datei brechen ab, kein Eintrag
-- [ ] T014 [US2] `referenceDate` statt `fiscalYear` nach contracts/api.md in `API`, BC/web/ContributionRequests.java, BC/web/ContributionController.java und BC/ContributionService.java (research R1): Prüfung mit Feldfehlern, `earliestReferenceDate`, `suggestedReferenceDate` und `ContributionYear.reductionCutoff` in der Übersicht; Vorschau mit `referenceDate`, `reductionCutoff` und `archivedCount` aus data-model.md `CollectionResult.referenceDate`, data-model.md `CollectionResult.cutoffDate` und data-model.md `CollectionResult.archivedCount` in BC/CollectionResult.java und BC/web/ContributionViews.java; `FISCAL_YEAR_NOT_ALLOWED` entfällt; Bezugstage außerhalb des Zeitraums als `CONTRIBUTION_REJECTED`, fehlende und unlesbare nicht (spec FR-012).
-- [ ] T015 [US2] Vergleich mit der Vorschau (spec FR-021): `expected` in `API`, BC/web/ContributionRequests.java und BC/ContributionService.java; Abweichung mit Ereignis `CONTRIBUTION_REJECTED`; danach ist T013 grün.
-- [ ] T016 [US2] Nachweis (spec FR-012, research R7), Test zuerst in BT/contribution/ContributionIT.java (Einträge in der bisherigen Form bleiben lesbar) und BT/audit/SecurityEventLogIT.java (Vorschau und Datei mit Bezugstag, Stichtag und Zahlen, ohne Namen, Mandatsnummern und Summen): BC/ContributionRuns.java mit data-model.md `Run.referenceDate`, data-model.md `Run.cutoffDate`, data-model.md `Run.raisedCount` und data-model.md `Run.archivedCount`; Ereignisse in BC/ContributionService.java; `ContributionRun` in `API` und BC/web/ContributionViews.java.
+- [X] T014 [US2] `referenceDate` statt `fiscalYear` nach contracts/api.md in `API`, BC/web/ContributionRequests.java, BC/web/ContributionController.java und BC/ContributionService.java (research R1): Prüfung mit Feldfehlern, `earliestReferenceDate`, `suggestedReferenceDate` und `ContributionYear.reductionCutoff` in der Übersicht; Vorschau mit `referenceDate`, `reductionCutoff` und `archivedCount` aus data-model.md `CollectionResult.referenceDate`, data-model.md `CollectionResult.cutoffDate` und data-model.md `CollectionResult.archivedCount` in BC/CollectionResult.java und BC/web/ContributionViews.java; `FISCAL_YEAR_NOT_ALLOWED` entfällt; Bezugstage außerhalb des Zeitraums als `CONTRIBUTION_REJECTED`, fehlende und unlesbare nicht (spec FR-012).
+- [X] T015 [US2] Vergleich mit der Vorschau (spec FR-021): `expected` in `API`, BC/web/ContributionRequests.java und BC/ContributionService.java; Abweichung mit Ereignis `CONTRIBUTION_REJECTED`; danach ist T013 grün.
+- [X] T016 [US2] Nachweis (spec FR-012, research R7), Test zuerst in BT/contribution/ContributionIT.java (Einträge in der bisherigen Form bleiben lesbar) und BT/audit/SecurityEventLogIT.java (Vorschau und Datei mit Bezugstag, Stichtag und Zahlen, ohne Namen, Mandatsnummern und Summen): BC/ContributionRuns.java mit data-model.md `Run.referenceDate`, data-model.md `Run.cutoffDate`, data-model.md `Run.raisedCount` und data-model.md `Run.archivedCount`; Ereignisse in BC/ContributionService.java; `ContributionRun` in `API` und BC/web/ContributionViews.java.
 
 ### Tests und Umsetzung im Frontend
 
-- [ ] T017 [US2] `ReferenceDateChoice` in FC/ReferenceDateChoice.tsx, Test zuerst in FC/ReferenceDateChoice.test.tsx (contracts/ui.md; spec FR-018, FR-019): „Heute“ vorausgewählt, Vorschlag und Grenzen vom Server, Fehler am Feld, Wirtschaftsjahr mit erstem und letztem Tag als Live-Region, Prämiensatz, Stichtag, Hinweis bei Stichtag nach dem Bezugstag, Bedienung per Tastatur.
-- [ ] T018 [US2] Einbau in FC/ContributionPage.tsx und FC/contributionApi.ts, Test zuerst in FC/ContributionPage.test.tsx: auch bei „Heute“ wird das Datum gesendet; Änderung verwirft Vorschau und Bestätigung; Jahr und Stand in der Überschrift, Jahr auf der Schaltfläche; Zahl der archivierten Mandate; Bezugstag früherer Dateien in Warnung und Tabelle, sonst „Tag der Erzeugung“; `expected` aus der gezeigten Vorschau; Meldung zu `PREVIEW_OUTDATED`; kein Eintrag in Adresse und Browser-Speicher.
+- [X] T017 [US2] `ReferenceDateChoice` in FC/ReferenceDateChoice.tsx, Test zuerst in FC/ReferenceDateChoice.test.tsx (contracts/ui.md; spec FR-018, FR-019): „Heute“ vorausgewählt, Vorschlag und Grenzen vom Server, Fehler am Feld, Wirtschaftsjahr mit erstem und letztem Tag als Live-Region, Prämiensatz, Stichtag, Hinweis bei Stichtag nach dem Bezugstag, Bedienung per Tastatur.
+- [X] T018 [US2] Einbau in FC/ContributionPage.tsx und FC/contributionApi.ts, Test zuerst in FC/ContributionPage.test.tsx: auch bei „Heute“ wird das Datum gesendet; Änderung verwirft Vorschau und Bestätigung; Jahr und Stand in der Überschrift, Jahr auf der Schaltfläche; Zahl der archivierten Mandate; Bezugstag früherer Dateien in Warnung und Tabelle, sonst „Tag der Erzeugung“; `expected` aus der gezeigten Vorschau; Meldung zu `PREVIEW_OUTDATED`; kein Eintrag in Adresse und Browser-Speicher.
 
-**Checkpoint**: US1 und US2 zusammen sind auslieferbar.
+- [X] T041 [US2] Widerruf der Einzugsermächtigung bei archivierten Mandaten (spec FR-024, contracts/api.md, contracts/ui.md), Test zuerst in BT/mandate/DirectDebitRevocationIT.java, BT/contribution/ContributionReferenceDateIT.java und FM/MandateDetailPage.test.tsx: `revokeDirectDebit` in BM/internal/MandateService.java, BM/internal/MandateRepository.java, BM/internal/web/MandateController.java und `API`; Schaltfläche und Nachfrage in FM/MandateDetailPage.tsx.
+- [X] T042 [US2] Befunde der Durchsicht, Test zuerst: gespeicherte Stichtage bleiben beim Speichern anderer Einstellungen erhalten (BC/ContributionSettingsService.java); nach einem abgewiesenen Bezugstag lädt die Seite die Grenzen neu, eine verspätete Vorschau zu einem früheren Tag wird verworfen (FC/ContributionPage.tsx).
+
+**Checkpoint**: Die Beträge stimmen für das laufende und das vorige Jahr. Nicht ohne US3 ausliefern: Erst dort
+zeigt die Liste für die Rechnung, aus welcher Summe ein höherer Beitrag folgt.
 
 ## Phase 5: User Story 3 - Abweichende Summen nachvollziehen (Priority: P2)
 
@@ -162,7 +166,7 @@ Jahres: Der Hinweis verschwindet.
   - specs/009-sepa-einzug/spec.md (FR-013 bis FR-018, FR-021) und specs/020-versionierung-versicherungsschein/spec.md (FR-018).
   - backend/src/main/java/de/vera/next/contribution/README.md, backend/src/main/java/de/vera/next/mandate/README.md und specs/001-mandatsverwaltung/contracts/modules.md.
   - docs/data-retention.md: neue Angaben je Erzeugung (3 Jahre), Nutzung archivierter Mandate, Hinweis zum Verzeichnis der Verarbeitungstätigkeiten.
-  - docs/operations/security-inventory.md: neuer Endpunkt, Angaben in den Ereignissen.
+  - docs/operations/security-inventory.md: neue Endpunkte (Untergrenzen, Widerruf der Einzugsermächtigung), Angaben in den Ereignissen.
   - docs/risk-acceptance.md: R-24 (angenommen von Jochen am 2026-12-25, plan Restrisiko).
   - docs/release-notes.md: Beiträge können sich gegenüber dem bisherigen Stand ändern.
 - [ ] T039 Gesamtprüfung: `./gradlew -p backend check`, `./gradlew -p backend performanceTest`, `cd frontend && npm run check`, E2E auf frischem Stack.
@@ -199,7 +203,7 @@ Polish:   T035, T036, T037, T038
 ## Implementation Strategy
 
 1. **MVP**: Phase 1 und 2, US1 und US2. Erst zusammen stimmen die Beträge für das laufende und das vorige Jahr.
-2. **Nachvollziehen**: US3, damit ein höherer Beitrag erklärbar ist. Vor dem ersten echten Einzug empfohlen.
+2. **Nachvollziehen**: US3, damit ein höherer Beitrag erklärbar ist. Vor der ersten Auslieferung nötig.
 3. **Pflege und Hinweis**: US4, dann US5.
 4. **Abschluss**: Phase 8.
 

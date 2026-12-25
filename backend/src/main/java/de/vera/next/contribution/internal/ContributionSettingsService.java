@@ -92,9 +92,10 @@ public class ContributionSettingsService {
   }
 
   /**
-   * Changes the settings.
+   * Changes the settings. The cutoffs for reductions stay as stored: the request does not carry
+   * them, so another change must not reset them (027 FR-006).
    *
-   * @param settings the checked settings
+   * @param requested the checked settings
    * @param version the version read before
    * @param request the request
    * @return the stored settings
@@ -102,7 +103,7 @@ public class ContributionSettingsService {
    * @throws StateConflictException {@value #STALE_VERSION} if the settings changed meanwhile
    */
   public StoredSettings change(
-      ContributionSettings settings, long version, HttpServletRequest request) {
+      ContributionSettings requested, long version, HttpServletRequest request) {
     Actor admin = Actor.currentAdministrator();
     if (!reauthentication.bothFactorsWithin5Minutes(request)) {
       events.record(
@@ -117,6 +118,7 @@ public class ContributionSettingsService {
       throw new StateConflictException(STALE_VERSION);
     }
     ContributionSettings before = current.settings();
+    ContributionSettings settings = requested.withReductionCutoffs(before.reductionCutoffs());
     List<Document> changes = changes(before, settings);
     if (changes.isEmpty()) {
       return current;

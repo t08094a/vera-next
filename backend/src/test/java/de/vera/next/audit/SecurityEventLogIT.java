@@ -234,6 +234,37 @@ class SecurityEventLogIT {
   }
 
   /**
+   * The days and counts of a contribution collection are plain numbers of fixed form (027 FR-012).
+   */
+  @Test
+  @DisplayName("027: Bezugstag und Stichtag nur als yyyyMMdd, Anzahlen nur als Zahl")
+  void takesDaysAndCountsOfTheCollection() {
+    assertThat(
+            detailEvent(
+                    Map.of(
+                        SecurityEvent.DETAIL_REFERENCE_DATE, "20261231",
+                        SecurityEvent.DETAIL_CUTOFF_DATE, "20260228",
+                        SecurityEvent.DETAIL_RAISED_COUNT, "0",
+                        SecurityEvent.DETAIL_ARCHIVED_COUNT, "12"))
+                .details())
+        .hasSize(4);
+    for (String key :
+        List.of(SecurityEvent.DETAIL_REFERENCE_DATE, SecurityEvent.DETAIL_CUTOFF_DATE)) {
+      for (String value : List.of("2026-12-31", "261231", "202612310", "HEUTE", "")) {
+        assertThatThrownBy(() -> detailEvent(Map.of(key, value)))
+            .isInstanceOf(IllegalArgumentException.class);
+      }
+    }
+    for (String key :
+        List.of(SecurityEvent.DETAIL_RAISED_COUNT, SecurityEvent.DETAIL_ARCHIVED_COUNT)) {
+      for (String value : List.of("-1", "1.5", "VIELE", "")) {
+        assertThatThrownBy(() -> detailEvent(Map.of(key, value)))
+            .isInstanceOf(IllegalArgumentException.class);
+      }
+    }
+  }
+
+  /**
    * Builds an event with the given details.
    *
    * @param details the details

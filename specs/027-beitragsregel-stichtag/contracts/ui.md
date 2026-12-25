@@ -48,6 +48,14 @@ Einzugsermächtigung“. Spalte „Gesamtsumme“; bei Abweichung darunter „be
 
 **„Erzeugte Dateien“**: neue Spalte „Stand vom“; bei früheren Einträgen „Tag der Erzeugung“.
 
+## Mandatsseite, archiviertes Mandat
+
+Hinweis mit Zusatz „Nur die Einzugsermächtigung lässt sich noch widerrufen.“ und Schaltfläche
+„Einzugsermächtigung widerrufen“, solange eine besteht und keine Angaben nach 004 gelöscht sind. Die
+Nachfrage nennt Mandat, Versicherungsnehmer und die Folgen: „Das Mandat wird auf Barzahler umgestellt. Es
+wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.“ und „Die Bankverbindung wird aus
+dem Mandat entfernt. Das lässt sich nicht rückgängig machen.“
+
 ## Verwaltung → Beitragseinzug
 
 Neuer Abschnitt „Stichtag für Reduzierungen“ nach den Prämiensätzen:

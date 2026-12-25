@@ -106,8 +106,8 @@ hat keine Schemaprüfung und bleibt nur anfügbar; Datenbankrollen ändern sich 
 
 | Fall | Antwort |
 |---|---|
-| Bezugstag fehlt oder ist kein Datum | 400, Feld `referenceDate`, `REQUIRED` bzw. `INVALID` |
-| Bezugstag außerhalb des Zeitraums | 400, Feld `referenceDate`, `OUT_OF_RANGE`; Ereignis über den abgewiesenen Versuch |
+| Bezugstag fehlt oder ist kein Datum | 422, Feld `referenceDate`, `REQUIRED` bzw. `INVALID` |
+| Bezugstag außerhalb des Zeitraums | 422, Feld `referenceDate`, `OUT_OF_RANGE`; Ereignis über den abgewiesenen Versuch |
 | kein Stichtag für das Wirtschaftsjahr | 409 `NO_REDUCTION_CUTOFF`, wie `NO_PREMIUM_RATE` |
 | Ergebnis weicht von der Vorschau ab (FR-021) | 409 `PREVIEW_OUTDATED`; die Datei-Anfrage bringt Anzahl und Summen der Vorschau mit |
 | Stichtag eines Jahres mit Datei geändert, ohne Bestätigung (FR-023) | 409 `CUTOFF_CHANGE_NOT_CONFIRMED` |

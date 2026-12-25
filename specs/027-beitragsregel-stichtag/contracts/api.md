@@ -42,7 +42,7 @@ Spätester Bezugstag ist `today`. `ContributionYear` neu: `reductionCutoff` (Dat
 ```
 
 - `/file` verlangt zusätzlich `expected` mit `debitCount`, `debitSum`, `listCount` und `listSum` aus der
-  Vorschau (FR-021); fehlt es oder ist ein Wert unlesbar: 400, Feld `expected`, `REQUIRED` bzw. `INVALID`.
+  Vorschau (FR-021); fehlt es oder ist ein Wert unlesbar: 422, Feld `expected`, `REQUIRED` bzw. `INVALID`.
 - `payment`: `DIRECT_DEBIT`, `CASH` (Barzahler, keine Einzugsermächtigung) oder `INVALID_BANK_ACCOUNT`.
 - `ContributionListEntry` neu: `contributionBasis`, immer gesetzt.
 - `ContributionRun` neu: `referenceDate`, `reductionCutoff`, `raisedCount`, `archivedCount`, je oder
@@ -51,8 +51,21 @@ Spätester Bezugstag ist `today`. `ContributionYear` neu: `reductionCutoff` (Dat
 
 | Status | Fall |
 |---|---|
-| 400 `VALIDATION_FAILED` | `referenceDate`: `REQUIRED`, `INVALID`, `OUT_OF_RANGE`; nur bei `/file` `expected`: `REQUIRED`, `INVALID` |
+| 422 `VALIDATION_FAILED` | `referenceDate`: `REQUIRED`, `INVALID`, `OUT_OF_RANGE`; nur bei `/file` `expected`: `REQUIRED`, `INVALID` |
 | 409 | neu `NO_REDUCTION_CUTOFF` und, nur bei `/file`, `PREVIEW_OUTDATED`; `FISCAL_YEAR_NOT_ALLOWED` entfällt; übrige Codes wie bisher |
+
+## `POST /api/mandates/{mandateId}/direct-debit/revocation` (neu)
+
+`operationId: revokeDirectDebit`. Rolle Vertrauensperson, nur eigenes archiviertes Mandat (FR-024).
+Anfrage `{ "version": 3, "confirmed": true }`, Antwort 200 mit dem Mandat ohne Einzugsermächtigung und
+Bankverbindung.
+
+| Status | Fall |
+|---|---|
+| 400 | `version` fehlt oder `confirmed` ist nicht `true` |
+| 401, 403 | nicht angemeldet; ohne Rolle Vertrauensperson |
+| 404 | Mandat fremd, unbekannt, gelöscht oder eingeschränkt (immer gleich) |
+| 409 | `NOT_ARCHIVED`, `NO_DIRECT_DEBIT`, `STALE_VERSION`; `ARCHIVED` nach Löschung von Angaben (004 FR-003) |
 
 ## `GET` und `PUT /api/admin/contribution/settings`
 

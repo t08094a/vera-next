@@ -18,8 +18,11 @@ import org.jspecify.annotations.Nullable;
  * #DETAIL_HISTORY_COUNT}, {@value #DETAIL_FROM}, {@value #DETAIL_TO} and the counts of an import of
  * the old system ({@value #DETAIL_FILES}, {@value #DETAIL_IMPORTED}, {@value #DETAIL_REPLACED},
  * {@value #DETAIL_SKIPPED}, {@value #DETAIL_REJECTED}) with upper-case constants or numbers, and
- * {@value #DETAIL_CHECKSUM} with a SHA-256 value in hexadecimal (005). The note of a deletion hold
- * has no key and can never be stored (004 FR-011). The user is only set if known.
+ * {@value #DETAIL_CHECKSUM} with a SHA-256 value in hexadecimal (005). The days {@value
+ * #DETAIL_REFERENCE_DATE} and {@value #DETAIL_CUTOFF_DATE} and the counts {@value
+ * #DETAIL_RAISED_COUNT} and {@value #DETAIL_ARCHIVED_COUNT} of a contribution collection only take
+ * digits (027). The note of a deletion hold has no key and can never be stored (004 FR-011). The
+ * user is only set if known.
  *
  * @param occurredAt time of the event, stored in UTC
  * @param type kind of event
@@ -97,6 +100,18 @@ public record SecurityEvent(
   /** Detail key: number of rejected files (024 FR-013). */
   public static final String DETAIL_REJECTED = "rejected";
 
+  /** Detail key: the day whose state counts for a collection, as {@code YYYYMMDD} (027 FR-012). */
+  public static final String DETAIL_REFERENCE_DATE = "referenceDate";
+
+  /** Detail key: the cutoff for reductions of the fiscal year as {@code YYYYMMDD} (027 FR-012). */
+  public static final String DETAIL_CUTOFF_DATE = "cutoffDate";
+
+  /** Detail key: number of mandates with a higher contribution basis (027 FR-012). */
+  public static final String DETAIL_RAISED_COUNT = "raisedCount";
+
+  /** Detail key: number of archived mandates in a collection (027 FR-012). */
+  public static final String DETAIL_ARCHIVED_COUNT = "archivedCount";
+
   private static final Set<String> DETAIL_KEYS =
       Set.of(
           DETAIL_ACTOR,
@@ -116,13 +131,23 @@ public record SecurityEvent(
           DETAIL_IMPORTED,
           DETAIL_REPLACED,
           DETAIL_SKIPPED,
-          DETAIL_REJECTED);
+          DETAIL_REJECTED,
+          DETAIL_REFERENCE_DATE,
+          DETAIL_CUTOFF_DATE,
+          DETAIL_RAISED_COUNT,
+          DETAIL_ARCHIVED_COUNT);
 
   /** Plain values only: constants or numbers, never free text. */
   private static final Pattern DETAIL_VALUE = Pattern.compile("[A-Z][A-Z_]{0,39}|[0-9]{1,12}");
 
   /** A checksum only: SHA-256 in hexadecimal. */
   private static final Pattern CHECKSUM_VALUE = Pattern.compile("[0-9a-f]{64}");
+
+  /** A day only: {@code YYYYMMDD}. */
+  private static final Pattern DAY_VALUE = Pattern.compile("[0-9]{8}");
+
+  /** A count only. */
+  private static final Pattern COUNT_VALUE = Pattern.compile("[0-9]{1,12}");
 
   /**
    * Copies the lists and checks the details.
@@ -143,11 +168,26 @@ public record SecurityEvent(
     subjectIds = List.copyOf(subjectIds);
     details = Map.copyOf(details);
     for (Map.Entry<String, String> detail : details.entrySet()) {
-      Pattern allowed = DETAIL_CHECKSUM.equals(detail.getKey()) ? CHECKSUM_VALUE : DETAIL_VALUE;
-      if (!DETAIL_KEYS.contains(detail.getKey()) || !allowed.matcher(detail.getValue()).matches()) {
+      if (!DETAIL_KEYS.contains(detail.getKey())
+          || !allowed(detail.getKey()).matcher(detail.getValue()).matches()) {
         throw new IllegalArgumentException("Detail not allowed in a security event");
       }
     }
+  }
+
+  /**
+   * Returns the form a detail must have.
+   *
+   * @param key the detail key
+   * @return the pattern of the whole value
+   */
+  private static Pattern allowed(String key) {
+    return switch (key) {
+      case DETAIL_CHECKSUM -> CHECKSUM_VALUE;
+      case DETAIL_REFERENCE_DATE, DETAIL_CUTOFF_DATE -> DAY_VALUE;
+      case DETAIL_RAISED_COUNT, DETAIL_ARCHIVED_COUNT -> COUNT_VALUE;
+      default -> DETAIL_VALUE;
+    };
   }
 
   /**

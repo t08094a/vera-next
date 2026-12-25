@@ -58,6 +58,9 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
                 post(path + "/termination"),
                 "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}")),
         new Named("Rücknahme", json(post(path + "/termination/revocation"), "{\"version\":0}")),
+        new Named(
+            "Einzugsermächtigung widerrufen",
+            json(post(path + "/direct-debit/revocation"), "{\"version\":0,\"confirmed\":true}")),
         new Named("löschen", json(post(path + "/deletion"), "{\"version\":0,\"confirmed\":true}")),
         new Named(
             "Widerspruch",

@@ -8,6 +8,7 @@ import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -440,19 +441,66 @@ public class MandateVersions {
    */
   public Optional<StoredContent> effective(
       MandateDocument document, StoredContent current, LocalDate day) {
-    MandateVersion applying = null;
-    for (MandateVersion version : versions.all(document.id())) {
-      if (!version.validFrom().isAfter(day)) {
-        applying = version;
-      }
-    }
-    if (applying == null) {
+    return ApplyingVersion.on(versions.all(document.id()), day)
+        .map(version -> snapshot(document, version))
+        .map(snapshot ->
+            new StoredContent(
+                current.content().withCertificateOf(snapshot.content()), snapshot.totals()));
+  }
+
+  /**
+   * The closed versions that apply on the two days of a contribution collection (027 FR-002 to
+   * FR-004; research R3). Both sums come from the decrypted snapshots, which are protected against
+   * changes in the database; the plain total of a version is not. Loads the versions once and
+   * decrypts a version that applies on both days once.
+   *
+   * @param document the mandate
+   * @param referenceDate the day whose state counts
+   * @param cutoff the cutoff for reductions, or {@code null} if none is needed
+   * @return the snapshot on the reference day and the total at the cutoff, or empty if no version
+   *     applies on the reference day
+   */
+  Optional<CollectionStates> collectionStates(
+      MandateDocument document, LocalDate referenceDate, @Nullable LocalDate cutoff) {
+    List<MandateVersion> closed = versions.all(document.id());
+    Optional<MandateVersion> applying = ApplyingVersion.on(closed, referenceDate);
+    if (applying.isEmpty()) {
       return Optional.empty();
     }
-    StoredContent snapshot = snapshot(document, applying);
-    return Optional.of(
-        new StoredContent(
-            current.content().withCertificateOf(snapshot.content()), snapshot.totals()));
+    MandateVersion onReferenceDate = applying.get();
+    StoredContent snapshot = snapshot(document, onReferenceDate);
+    if (cutoff == null || cutoff.isAfter(referenceDate)) {
+      return Optional.of(new CollectionStates(snapshot, null));
+    }
+    BigDecimal sumAtCutoff =
+        ApplyingVersion.on(closed, cutoff)
+            .map(version ->
+                version.number() == onReferenceDate.number()
+                    ? snapshot
+                    : snapshot(document, version))
+            .map(state -> state.totals().totalSumNew())
+            .orElse(null);
+    return Optional.of(new CollectionStates(snapshot, sumAtCutoff));
+  }
+
+  /**
+   * The states of one mandate that a contribution collection compares (027 FR-002).
+   *
+   * @param onReferenceDate the snapshot of the version on the reference day
+   * @param sumAtCutoff the total at the cutoff, or {@code null} if no version applies there or the
+   *     cutoff is after the reference day (FR-003)
+   */
+  record CollectionStates(StoredContent onReferenceDate, @Nullable BigDecimal sumAtCutoff) {
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "CollectionStates[redacted]";
+    }
   }
 
   /**

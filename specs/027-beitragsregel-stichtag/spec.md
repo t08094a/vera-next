@@ -37,6 +37,9 @@ Abschreibung von Einzelstücken (#92). Abgrenzung: #94, #88. …"
 - Q: Was gilt beim rückwirkenden Einzug, wenn die Einzugsermächtigung inzwischen widerrufen ist? → A
   (Jochen): Das Mandat wird auf Barzahler umgestellt. Es wird für keinen Bezugstag mehr eingezogen und
   steht mit seinem Beitrag auf der Liste (FR-020).
+- Q: Was gilt, wenn das Mandat beim Widerruf schon archiviert ist und nicht mehr geändert werden kann?
+  → A (Jochen): Die zuständige Vertrauensperson darf bei einem archivierten Mandat die
+  Einzugsermächtigung widerrufen, sonst nichts (FR-024).
 - Sicherheits- und Datenschutz-Checkliste (checklists/security.md) bewertet, Regeln mit Zustimmung von
   Jochen ergänzt (2026-12-25): Quelle der Summe (FR-004), beide Rollen in einem Konto (FR-008), Hinweis
   auf Ausdrucken (FR-009), Protokoll und Aufbewahrung (FR-012), Lesen der Untergrenze und keine
@@ -139,6 +142,9 @@ Mandate entsprechen einer Vorschau vom 31.12.2026.
    weist VERA ihn am Feld ab.
 7. **Given** für 2026 gibt es schon eine Datei, **When** erneut ein Bezugstag in 2026 gewählt wird,
    **Then** erscheint die Warnung aus 009 mit dem Bezugstag jeder früheren Datei.
+8. **Given** ein zum 31.12.2026 gekündigtes, archiviertes Mandat mit Einzugsermächtigung, **When** die
+   Vertrauensperson am 05.01.2027 den Widerruf erfasst, **Then** steht es beim Einzug für den
+   31.12.2026 mit seinem Beitrag auf der Liste und nicht in der Datei.
 
 ---
 
@@ -290,6 +296,13 @@ unter den Stand am Stichtag sinkt. So kann sie es dem Mitglied gleich erklären.
   Bezugstag in der Datei stehen, auch wenn die Ermächtigung erst nach dem Bezugstag widerrufen wurde,
   und MUSS mit seinem Beitrag auf der Liste stehen (009 FR-016). Archivierte Mandate DÜRFEN hier nur für
   den Einzug eines Tages gelesen werden, an dem ihr Vertrag noch lief, für keinen anderen Zweck.
+- <a id="fr-024"></a>**FR-024**: Die zuständige Vertrauensperson MUSS bei einem eigenen archivierten
+  Mandat die Einzugsermächtigung nach ausdrücklicher Bestätigung widerrufen können; eine andere Änderung
+  bleibt ausgeschlossen (Ausnahme zu 001 FR-028). Dabei entfallen Einzugsermächtigung und Bankverbindung,
+  alles andere bleibt, auch Status und Vertragsende. Der Widerruf wird wie jede Änderung protokolliert und
+  zählt zum Tageslimit. Sind Angaben nach 004 FR-003 schon gelöscht oder ist das Mandat nach 004 FR-010
+  eingeschränkt, ist er nicht mehr möglich. Der bisherige Wert bleibt im Änderungsprotokoll, so lange 004
+  es vorsieht. Bei aktiven Mandaten geschieht der Widerruf wie bisher über „Bearbeiten“.
 - <a id="fr-021"></a>**FR-021**: Weichen bei der Erzeugung Anzahl oder Summe der Lastschriften oder der
   Liste von der zuletzt gezeigten Vorschau ab, weil sich inzwischen Mandate oder Einstellungen geändert
   haben, DARF keine Datei entstehen; VERA sagt das und verlangt eine neue Vorschau. Sonst zählt, was bei

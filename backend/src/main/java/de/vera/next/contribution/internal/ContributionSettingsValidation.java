@@ -116,7 +116,8 @@ public final class ContributionSettingsValidation {
         || formats == null) {
       throw new ValidationFailedException(errors);
     }
-    return new ContributionSettings(creditor, start, remittance, rates, formats);
+    return new ContributionSettings(
+        creditor, start, remittance, rates, formats, List.of(ReductionCutoff.SHIPPED));
   }
 
   /**
