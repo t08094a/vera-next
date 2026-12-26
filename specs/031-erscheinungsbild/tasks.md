@@ -40,8 +40,8 @@ in den Phasen 6 und 7.
 
 ## Phase 2: Foundational (blockiert alle Stories)
 
-- [ ] T006 Test frontend/scripts/check-styles.test.mjs mit `node --test` (research R9, spec FR-001, FR-013, FR-018): je ein gutes und ein schlechtes Beispiel für Regel außerhalb von `@media screen`, fremde Adresse und `data:`, Farbwert außerhalb der Token-Datei, `style`-Attribut, zu schwacher Kontrast.
-- [ ] T007 frontend/scripts/check-styles.mjs, bis T006 grün ist; `check:styles` in frontend/package.json als Teil von `check`, einschließlich T006. Die Farbpaare stehen in data-model.md „Geprüfte Farbpaare“.
+- [x] T006 Test frontend/scripts/check-styles.test.mjs mit `node --test` (research R9, spec FR-001, FR-013, FR-018): je ein gutes und ein schlechtes Beispiel für Regel außerhalb von `@media screen`, fremde Adresse und `data:`, Farbwert außerhalb der Token-Datei, `style`-Attribut, zu schwacher Kontrast.
+- [x] T007 frontend/scripts/check-styles.mjs, bis T006 grün ist; `check:styles` in frontend/package.json als Teil von `check`, einschließlich T006. Die Farbpaare stehen in data-model.md „Geprüfte Farbpaare“.
 - [ ] T008 Tokens und Einbindung nur für den Bildschirm in F/styles/app.css nach data-model.md „Farben“, „Schrift, Abstände, Breiten“ und „Ebenen“ (research R2, R3; spec FR-002): Palette abgeschaltet, Gelb nur als Fläche, Systemschrift, `color-scheme: light`.
 - [ ] T009 Vorgaben für HTML-Elemente in F/styles/base.css (research R4, spec FR-003, FR-008, FR-023): Überschriften, Text, Listen, Felder, Schaltflächen, Links, `fieldset`, Tabellen, gesperrte Elemente, Fokus.
 - [ ] T010 Bausteine in F/styles/components.css nach contracts/ui.md (spec FR-001, FR-009, FR-010, FR-012, FR-014, FR-016): `primary`, `danger`, `field-error`, `hint`, `notice`, `warning`, `success`, `badge`, `table-scroll`, `actions`, `dialog`, `visually-hidden`; Zeichen über `::before` (research R11), Kontrastmodus, Bewegung nur ohne „Bewegung reduzieren“. `dialog` ist nur ein Kasten im Seitentext; Fenster und Abdunkeln gibt es erst mit den eigenen Klassen von `Modal` und `SidePanel` (research R5, spec FR-019).
