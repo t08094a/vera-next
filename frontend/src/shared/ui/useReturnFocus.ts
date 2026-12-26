@@ -9,13 +9,27 @@ import { useEffect, useState, type RefObject } from 'react';
 /** The elements that opened a box, for a second box that takes its place. */
 const openedBy = new WeakMap<Element, readonly HTMLElement[]>();
 
+/** Options of {@link useReturnFocus}. */
+export interface ReturnFocusOptions {
+  /**
+   * For a box that appears by itself while someone reads: the page never scrolls, and if nothing had
+   * the focus before, nothing gets it.
+   */
+  readonly keepPosition?: boolean;
+}
+
 /**
  * Returns the focus when the box disappears, for whatever reason. A lock of the page must end
  * before: in a layout effect, or in an effect before this one.
  *
  * @param box the box of the dialog or form
+ * @param options the options
+ * @param options.keepPosition whether the page keeps its position
  */
-export function useReturnFocus(box: RefObject<HTMLElement | null>): void {
+export function useReturnFocus(
+  box: RefObject<HTMLElement | null>,
+  { keepPosition = false }: ReturnFocusOptions = {},
+): void {
   // While rendering for the first time, because the content of the box takes the focus afterwards.
   const [triggers] = useState(openingElements);
 
@@ -28,15 +42,17 @@ export function useReturnFocus(box: RefObject<HTMLElement | null>): void {
     const surroundings = ancestors(element);
     return () => {
       // Someone else has set the focus on purpose, or the box is still there (StrictMode).
-      if (element.isConnected || !isFocusLost()) {
+      if (element.isConnected || !isFocusLost() || (keepPosition && triggers.length === 0)) {
         return;
       }
+      const options = { preventScroll: keepPosition };
       const trigger = triggers.find((candidate) => candidate.isConnected);
-      if (trigger === undefined || trigger.matches('.danger') || !takesFocus(trigger)) {
-        focusHeading([...(trigger === undefined ? [] : ancestors(trigger)), ...surroundings]);
+      if (trigger === undefined || trigger.matches('.danger') || !takesFocus(trigger, options)) {
+        const nearby = trigger === undefined ? [] : ancestors(trigger);
+        focusHeading([...nearby, ...surroundings], options);
       }
     };
-  }, [box, triggers]);
+  }, [box, triggers, keepPosition]);
 }
 
 /**
@@ -78,13 +94,14 @@ function ancestors(element: Element): readonly Element[] {
  * Tries to focus an element; a disabled or locked one refuses.
  *
  * @param element the element
+ * @param options whether the page scrolls to it
  * @returns whether it has the focus now
  */
-function takesFocus(element: HTMLElement): boolean {
+function takesFocus(element: HTMLElement, options: FocusOptions): boolean {
   if (element.closest('[inert]') !== null) {
     return false;
   }
-  element.focus();
+  element.focus(options);
   return document.activeElement === element;
 }
 
@@ -93,8 +110,9 @@ function takesFocus(element: HTMLElement): boolean {
  * another open dialog are locked, so then the title of that dialog gets the focus.
  *
  * @param places the elements around the trigger and the former box, the best one first
+ * @param options whether the page scrolls to it
  */
-function focusHeading(places: readonly Element[]): void {
+function focusHeading(places: readonly Element[], options: FocusOptions): void {
   const heading = places
     .filter((place) => place.isConnected)
     .flatMap((place) => [...place.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')])
@@ -103,6 +121,6 @@ function focusHeading(places: readonly Element[]): void {
     if (!heading.hasAttribute('tabindex')) {
       heading.tabIndex = -1;
     }
-    heading.focus();
+    heading.focus(options);
   }
 }
