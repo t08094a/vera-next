@@ -21,6 +21,8 @@ RUN npm run check:api && npm run build
 # build does not download them again from Maven Central, which refuses shared CI addresses with
 # 429 Too Many Requests. Empty unless replaced with --build-context gradle-seed=DIR, where DIR
 # contains caches/modules-2; the checksums of backend/gradle/verification-metadata.xml apply.
+# DIR may also contain caches/build-cache-1 with compiled classes, which Gradle uses only for
+# identical sources, dependencies and compiler settings.
 FROM scratch AS gradle-seed
 
 FROM eclipse-temurin:25.0.5.1_2-jdk-noble@sha256:c7eef3dfeb81468533ea48c67bddaa8c7ca916454259e4d0d734d12bcff8e125 AS backend
@@ -31,7 +33,11 @@ COPY backend/ backend/
 COPY --from=frontend /src/frontend/dist/ backend/src/main/resources/static/
 RUN --mount=type=cache,target=/root/.gradle \
     --mount=type=bind,from=gradle-seed,target=/gradle-seed \
-    GRADLE_RO_DEP_CACHE=/gradle-seed/caches ./gradlew -p backend --no-daemon bootJar bootJarLocal
+    if [ -d /gradle-seed/caches/build-cache-1 ]; then \
+      mkdir -p /root/.gradle/caches && cp -R /gradle-seed/caches/build-cache-1 /root/.gradle/caches/; \
+    fi \
+    && GRADLE_RO_DEP_CACHE=/gradle-seed/caches \
+      ./gradlew -p backend --no-daemon --build-cache bootJar bootJarLocal
 
 FROM eclipse-temurin:25.0.5.1_2-jre-alpine-3.24@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS runtime
 # Security fixes of Alpine packages that are newer than the pinned base image (OSV-Scanner in CI).

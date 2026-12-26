@@ -126,6 +126,14 @@ tasks.named<JavaCompile>("compileTestJava") {
     options.errorprone.check("NullAway", CheckSeverity.OFF)
 }
 
+// MongoTestSupport copies these scripts into the test database. Without this input Gradle would
+// reuse old test results after a change of the scripts (up-to-date check, build cache).
+tasks.withType<Test>().configureEach {
+    inputs.dir("../deploy/mongodb")
+        .withPropertyName("mongodbScripts")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 tasks.test {
     useJUnitPlatform()
     // Test classes run in parallel processes, each with its own MongoDB container
