@@ -16,14 +16,27 @@ bei 320, 768 und 1280 Bildpunkten. Die Bildschirmfotos für die Freigabe stehen 
 
 ## Ausdrucke vergleichen (SC-005)
 
-1. **Vor der ersten Änderung** auf `main` mit festen, erfundenen Testdaten je ein PDF erzeugen: Umstellungsvorschau
-   (008), Beitragseinzug (009), Mandat (auch mit offener Rückfrage und offenem Formular), frühere Version.
-2. Nach jedem Teil dieselben PDFs erzeugen. Text, Reihenfolge und Seitenzahl müssen gleich sein.
-3. Mandat zusätzlich mit offener Rückfrage und mit offenem Formular drucken und vergleichen.
-   Die PDFs erzeugt `E2E_PRINTS=<Ordner> npx playwright test e2e/ausdrucke.spec.ts`, ohne `E2E_PRINTS` läuft die Datei
-   nicht. Text und Seitenzahl vergleichen `pdftotext -layout` mit `diff` und `pdfinfo`. Die Ordner liegen außerhalb des
-   Repositorys. Enthält ein Ausdruck das Tagesdatum, den Stand von `main` am selben Tag neu erzeugen.
-4. Beide Fassungen nebeneinander ansehen. Erlaubt sind nur die Abweichungen aus FR-004.
+`e2e/ausdrucke.spec.ts` erzeugt acht PDFs: Umstellungsvorschau (008), beide Listen des Beitragseinzugs (009, 027),
+frühere Version und Mandat, dieses auch mit offener Rückfrage, offenem Formular und Sitzungswarnung. Uhr des Browsers,
+Mandatsnummer, Bank, Zeitpunkte und die Vorschau des Beitragseinzugs sind fest vorgegeben. Zwei Läufe desselben Stands
+sind deshalb in Text, Seitenzahl und Bild gleich, auch an verschiedenen Tagen.
+
+1. **Stand vorher:** `main` bei `54e09bc`, erzeugt am 2026-12-26. Ändert `main` später selbst einen Ausdruck, den Stand
+   vorher von dem Commit neu erzeugen, auf dem der Teil aufsetzt.
+2. **Nach jedem Teil** auf frischem Stack und allein ausführen, weil die Datei ein eigenes Testkonto einrichtet:
+
+   ```bash
+   cd frontend
+   E2E_PRINTS=<Ordner nachher> npx playwright test e2e/ausdrucke.spec.ts   # ohne E2E_PRINTS übersprungen
+   for pdf in <Ordner vorher>/*.pdf; do
+     neu="<Ordner nachher>/$(basename "$pdf")"
+     diff <(pdftotext -layout "$pdf" -) <(pdftotext -layout "$neu" -) && echo "Text gleich: $(basename "$pdf")"
+     diff <(pdfinfo "$pdf" | grep Pages) <(pdfinfo "$neu" | grep Pages)
+   done
+   ```
+
+   Die Ordner liegen außerhalb des Repositorys.
+3. Beide Fassungen nebeneinander ansehen. Erlaubt sind nur die Abweichungen aus FR-004.
 
 ## Von Hand
 

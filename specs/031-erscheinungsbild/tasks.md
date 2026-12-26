@@ -32,7 +32,7 @@ in den Phasen 6 und 7.
 
 **Frühester Beginn von T002: 2026-12-28** (research R1). T001 und T003 bis T005 gehen vorher.
 
-- [ ] T001 Ausdrucke sichern, bevor sich etwas ändert (spec FR-017, SC-005): `E/ausdrucke.spec.ts` erzeugt nur mit `E2E_PRINTS` PDFs mit festen, erfundenen Daten: Umstellungsvorschau (008), Beitragseinzug (009), Mandat, Mandat mit offener Rückfrage, Mandat mit offenem Formular, frühere Version. Gegen den Stand von `main` ausführen, Commit und Ordner im Pull Request nennen; die PDFs bleiben außerhalb des Repositorys (quickstart.md, „Ausdrucke vergleichen“).
+- [x] T001 Ausdrucke sichern, bevor sich etwas ändert (spec FR-017, SC-005): `E/ausdrucke.spec.ts` erzeugt nur mit `E2E_PRINTS` PDFs mit festen, erfundenen Daten: Umstellungsvorschau (008), Beitragseinzug (009), Mandat, Mandat mit offener Rückfrage, Mandat mit offenem Formular, Mandat mit Sitzungswarnung, frühere Version. Gegen den Stand von `main` ausführen, Commit und Ordner im Pull Request nennen; die PDFs bleiben außerhalb des Repositorys (quickstart.md, „Ausdrucke vergleichen“).
 - [ ] T002 `tailwindcss` 4.3.5, `@tailwindcss/vite` 4.3.5 und `@axe-core/playwright` 4.14.1 als `devDependencies` in frontend/package.json und frontend/package-lock.json, ohne das Mindestalter zu umgehen (research R1, R9; plan T-G3); Plugin in frontend/vite.config.ts.
 - [ ] T003 [P] Gruppe `tailwind` (`tailwindcss`, `@tailwindcss/*`) in .github/dependabot.yml (research R1).
 - [ ] T004 [P] E2E-Konten in .github/workflows/ci.yml von `e2e.109` auf `e2e.115`, von `e2eadmin.21` auf `e2eadmin.22` und von `e2eexport.05` auf `e2eexport.06` erhöhen; vorher prüfen, dass kein anderer Zweig sie belegt.
