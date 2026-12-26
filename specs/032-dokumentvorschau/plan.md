@@ -146,7 +146,8 @@ Voraussetzung: 031 ist mindestens bis zum Schritt mit `Modal` auf `main`. Jeder 
 
 Risiken:
 
-- **031 ändert gleichzeitig `Modal`, `PositionsSection`, `VersionBar` und `print.css`.** Gegenmaßnahme: erst nach 031 beginnen.
+- **031 ändert gleichzeitig `Modal`, `PositionsSection`, `VersionBar` und `print.css`.** Gegenmaßnahme:
+  Voraussetzung je Pull Request nach tasks.md; vor jedem Pull Request auf den Stand von `main` bringen.
 - **Neue Version von pdf.js ändert Warnungen oder Optionen.** Gegenmaßnahme: Prüfdateien in `us53` laufen bei jedem Update.
 - **Harmlose Warnungen erzeugen unnötige Hinweise bei Scans aus ungewöhnlichen Geräten.** Gegenmaßnahme: in der Abnahme mehrere echte
   Scanner und Handy-Apps mit erfundenen Schreiben prüfen; einzelne Warnungen nur mit Test ausnehmen.

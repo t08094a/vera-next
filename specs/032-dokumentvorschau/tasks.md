@@ -6,7 +6,12 @@
 
 **Issue**: [#61](https://github.com/t08094a/vera-next/issues/61)
 
-**Voraussetzung**: 031 ist auf `main` (plan „Umsetzungsreihenfolge und Risiken“); gearbeitet wird auf dem Branch `032-dokumentvorschau`.
+**Voraussetzung**: je Pull Request ein Stand von 031 auf `main` (031 plan „Umsetzungsreihenfolge“):
+
+- Pull Request 1: Teil 1 von 031 mit `Modal` (erfüllt, #149).
+- Pull Requests 2 und 3: Teil 2 von 031, weil die Sitzungswarnung über offenen Dialogen von dort kommt (T021).
+- Pull Requests 4 und 5: die Teile von 031, die FM/LetterActions.tsx, FM/PositionsSection.tsx, FA/LetterheadSection.tsx und
+  FA/LogoSection.tsx umbauen.
 
 **Tests**: Pflicht nach Konstitution VI/VII. Jede Aufgabe mit „Test“ wird vor der zugehörigen Umsetzung geschrieben und muss
 zuerst fehlschlagen.
