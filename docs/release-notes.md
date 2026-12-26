@@ -15,7 +15,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - Neues Paket: `pdfjs-dist` 6.5.438. Kürzere Fristen für Sicherheitslücken: docs/operations/dependency-updates.md.
 - `npm run check` enthält zusätzlich `check:pdfjs`.
-- E2E-Konten bis `e2e.120` und `e2eadmin.23`.
+- E2E-Konten bis `e2e.120` und `e2eadmin.24`.
 
 ## Feature 031 – Einheitliches Erscheinungsbild (Schritt 1, Grundlage)
 

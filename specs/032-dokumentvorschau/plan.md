@@ -124,7 +124,7 @@ frontend/
 frontend/e2e/us52-…, us53-…, us54-….spec.ts, support/previewFiles.ts
 frontend/e2e/us40-…, us48-….spec.ts     # geänderte Bezeichnungen und getrennter Download
 backend/src/test/…/WebHardeningIT.java
-.github/workflows/ci.yml                # E2E-Konten ab e2e.116 und e2eadmin.23
+.github/workflows/ci.yml                # E2E-Konten ab e2e.116 und e2eadmin.24
 .github/scripts/e2e-prepare.sh          # Firefox für die Prüfdateien
 docs/adr/0031-dokumentvorschau-mit-pdfjs.md, docs/adr/0029-…, docs/risk-acceptance.md,
 docs/operations/security-inventory.md, docs/operations/dependency-updates.md (Frist aus FR-028),

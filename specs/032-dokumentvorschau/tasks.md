@@ -35,7 +35,7 @@ wiederholen sie nicht.
 ## Phase 1: Setup
 
 - [x] T001 `pdfjs-dist` 6.5.438 als feste Version in frontend/package.json und frontend/package-lock.json, ohne Mindestalter oder die Sperre der Installationsskripte zu umgehen (research R1; plan T-V10; spec FR-028). Vorher neueste Version und offene Sicherheitsmeldungen prüfen; eine andere Version in research.md und plan.md nachtragen.
-- [x] T002 [P] E2E-Konten in .github/workflows/ci.yml von `e2e.115` auf `e2e.120` und von `e2eadmin.22` auf `e2eadmin.23` erhöhen; vorher prüfen, dass kein anderer Zweig sie belegt.
+- [x] T002 [P] E2E-Konten in .github/workflows/ci.yml von `e2e.115` auf `e2e.120` und von `e2eadmin.22` auf `e2eadmin.24` erhöhen; vorher prüfen, dass kein anderer Zweig sie belegt.
 - [x] T003 [P] ADR in docs/adr/0031-dokumentvorschau-mit-pdfjs.md (spec FR-040): Wahl der Darstellung, verworfene Wege, unveränderte Content-Security-Policy, eigener Worker-Einstieg, Druck als Bild mit 300 dpi, älteste Browser, neue Abhängigkeit mit Lizenz (research R1 bis R4, R7, R9).
 
 ## Phase 2: Foundational (blockiert alle Stories)
@@ -144,7 +144,7 @@ wiederholen sie nicht.
 
 **Independent Test**: Briefkopf ändern, ohne zu speichern, ansehen, schließen, erneut ändern und ansehen.
 
-- [ ] T044 [US5] Test `E/us54-vorschau-probedokument.spec.ts` (Konto `e2eadmin.23`): Szenarien 1 und 2 aus US5 für Briefkopf und Logo; nichts gespeichert; ohne Administratorrolle abgewiesen (spec FR-024, SC-008); `E/support/appearance.ts`. Bestehende Tests in `E/us41-organisation-logo.spec.ts` und `E/us42-vertrauensperson-angaben.spec.ts` bleiben unverändert grün.
+- [ ] T044 [US5] Test `E/us54-vorschau-probedokument.spec.ts` (Konto `e2eadmin.24`): Szenarien 1 und 2 aus US5 für Briefkopf und Logo; nichts gespeichert; ohne Administratorrolle abgewiesen (spec FR-024, SC-008); `E/support/appearance.ts`. Bestehende Tests in `E/us41-organisation-logo.spec.ts` und `E/us42-vertrauensperson-angaben.spec.ts` bleiben unverändert grün.
 - [ ] T045 [P] [US5] Tests in P/useDocumentPreview.test.tsx, FA/LetterheadSection.test.tsx und FA/LogoSection.test.tsx: Dialog erst nach erfolgreichem Abruf nach data-model.md `PreviewRequest.load`, Fehler am Feld wie beim Download, Probe in der Überschrift erkennbar (spec FR-004), Download daneben bleibt.
 - [ ] T046 [US5] P/useDocumentPreview.tsx, FA/LetterheadSection.tsx und FA/LogoSection.tsx, bis T044 und T045 grün sind; backend/src/main/java/de/vera/next/organisation/README.md ergänzen.
 
