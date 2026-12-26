@@ -24,7 +24,7 @@ public record LetterReference(
   static final int MAX_BYTES = 10 * 1024 * 1024;
 
   /** Format of the ID. */
-  private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{22}");
+  private static final Pattern ID_FORMAT = Pattern.compile("[A-Za-z0-9_-]{22}");
 
   /** Formats of stored letters; every image is stored as JPEG (030 FR-012). */
   public enum MediaType {
@@ -91,7 +91,7 @@ public record LetterReference(
    * @param addedToArchived whether added to the archived mandate
    */
   public LetterReference {
-    if (!ID.matcher(id).matches()) {
+    if (!ID_FORMAT.matcher(id).matches()) {
       throw new IllegalArgumentException("Malformed ID of a letter");
     }
     if (bytes < 1 || bytes > MAX_BYTES) {

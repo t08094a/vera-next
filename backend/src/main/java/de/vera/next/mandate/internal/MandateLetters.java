@@ -12,7 +12,9 @@ import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -78,6 +80,30 @@ public class MandateLetters {
   // The bytes are only passed on to the answer; a copy of 10 MB would serve no one.
   @SuppressWarnings("ArrayRecordComponent")
   public record LetterFile(String fileName, LetterReference.MediaType mediaType, byte[] content) {
+
+    /**
+     * Compares the bytes by content.
+     *
+     * @param other the other object
+     * @return true if equal
+     */
+    @Override
+    public boolean equals(@Nullable Object other) {
+      return other instanceof LetterFile that
+          && fileName.equals(that.fileName)
+          && mediaType == that.mediaType
+          && Arrays.equals(content, that.content);
+    }
+
+    /**
+     * Hash of name and format.
+     *
+     * @return the hash code
+     */
+    @Override
+    public int hashCode() {
+      return Objects.hash(fileName, mediaType);
+    }
 
     /**
      * Hides the content.

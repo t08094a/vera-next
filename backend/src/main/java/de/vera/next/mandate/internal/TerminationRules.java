@@ -86,20 +86,27 @@ public final class TerminationRules {
    */
   public static LocalDate revocation(
       Termination revoked, @Nullable LocalDate receivedOn, Instant now) {
-    String error = null;
-    LocalDate terminatedOn = revoked.receivedOn();
     if (receivedOn == null) {
-      error = "REQUIRED";
-    } else if (receivedOn.isAfter(LocalDate.ofInstant(now, BERLIN))) {
-      error = "DATE_RANGE";
-    } else if (terminatedOn != null && receivedOn.isBefore(terminatedOn)) {
-      error = "BEFORE_TERMINATION";
+      throw wrongReceipt("REQUIRED");
     }
-    if (error != null || receivedOn == null) {
-      throw new ValidationFailedException(
-          List.of(new FieldError("receivedOn", error == null ? "REQUIRED" : error)));
+    if (receivedOn.isAfter(LocalDate.ofInstant(now, BERLIN))) {
+      throw wrongReceipt("DATE_RANGE");
+    }
+    LocalDate terminatedOn = revoked.receivedOn();
+    if (terminatedOn != null && receivedOn.isBefore(terminatedOn)) {
+      throw wrongReceipt("BEFORE_TERMINATION");
     }
     return receivedOn;
+  }
+
+  /**
+   * The refusal of a receipt.
+   *
+   * @param code the reason
+   * @return the exception for the field {@code receivedOn}
+   */
+  private static ValidationFailedException wrongReceipt(String code) {
+    return new ValidationFailedException(List.of(new FieldError("receivedOn", code)));
   }
 
   /**
