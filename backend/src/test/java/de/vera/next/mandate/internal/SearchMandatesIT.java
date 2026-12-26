@@ -286,6 +286,7 @@ class SearchMandatesIT extends MandateIntegrationTest {
             template.status(),
             null,
             null,
+            template.pastTerminations(),
             template.dataKey(),
             0,
             UUID.randomUUID(),

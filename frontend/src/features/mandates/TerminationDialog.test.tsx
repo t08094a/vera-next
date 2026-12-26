@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
-import { stubServer } from '../../test/session';
+import { holdAnswer, stubServer } from '../../test/session';
 import { TerminationDialog } from './TerminationDialog';
 
 /** Path of the preview. */
@@ -100,6 +100,50 @@ describe('TerminationDialog', () => {
     expect(await screen.findByText(/sofort\s+und endgültig archiviert/)).toBeVisible();
   });
 
+  it('legt das Schreiben nach dem Erfassen ab; ohne Schreiben fehlt nur dieses (030)', async () => {
+    const terminated = testMandate({
+      version: 3,
+      status: 'ARCHIVED',
+      termination: {
+        number: 2,
+        kind: 'ORDINARY',
+        receivedOn: '2025-03-01',
+        endsOn: '2025-12-31',
+        letter: null,
+      },
+    });
+    const letter = `PUT /api/mandates/${MANDATE_ID}/terminations/2/letters/termination?version=3&confirmed=true`;
+    const requests = stubServer({
+      [PREVIEW]: { status: 200, body: { endsOn: '2025-12-31', archivesImmediately: true } },
+      [TERMINATE]: { status: 200, body: terminated },
+      [letter]: { status: 413, body: { status: 413, code: 'PAYLOAD_TOO_LARGE' } },
+    });
+    const done = vi.fn();
+    render(<TerminationDialog mandate={testMandate()} onDone={done} onCancel={vi.fn()} />);
+    receipt('2025-03-01');
+    await userEvent.upload(
+      screen.getByLabelText('Kündigungsschreiben (freiwillig)'),
+      new File(['%PDF'], 'scan.pdf', { type: 'application/pdf' }),
+    );
+
+    // One question names both, the final archiving and the file.
+    expect(
+      await screen.findByText(
+        /endgültig archiviert.*„scan\.pdf“ lässt sich danach nicht ersetzen und nur 24 Stunden/s,
+      ),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Kündigung erfassen' }));
+
+    await waitFor(() => {
+      expect(done).toHaveBeenCalledWith({
+        mandate: terminated,
+        problem:
+          'Die Kündigung ist erfasst. Nur das Schreiben fehlt noch: Die Datei ist größer als 10 MB. Es lässt sich nachreichen.',
+      });
+    });
+    expect(requests.map((r) => r.call).slice(-2)).toEqual([TERMINATE, letter]);
+  });
+
   it('zeigt abgewiesene Eingangsdaten verständlich an', async () => {
     stubServer({
       [PREVIEW]: {
@@ -119,6 +163,27 @@ describe('TerminationDialog', () => {
       /nicht vor dem 1\.1\. des Vorjahres/,
     );
     expect(screen.getByRole('button', { name: 'Kündigung erfassen' })).toBeDisabled();
+  });
+
+  it('lässt sich während des Sendens nicht abbrechen', async () => {
+    stubServer({
+      [PREVIEW]: { status: 200, body: { endsOn: '2026-12-31', archivesImmediately: false } },
+      [TERMINATE]: { status: 200, body: testMandate({ version: 3 }) },
+    });
+    const release = holdAnswer(TERMINATE);
+    const done = vi.fn();
+    render(<TerminationDialog mandate={testMandate()} onDone={done} onCancel={vi.fn()} />);
+    receipt('2026-03-01');
+    await screen.findByText('31.12.2026');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Kündigung erfassen' }));
+
+    expect(screen.getByText('Wird gespeichert …')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Abbrechen' })).toBeDisabled();
+    release();
+    await waitFor(() => {
+      expect(done).toHaveBeenCalledOnce();
+    });
   });
 
   it('ändert beim Abbrechen nichts', async () => {

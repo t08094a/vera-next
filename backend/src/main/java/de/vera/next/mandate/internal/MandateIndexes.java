@@ -58,6 +58,13 @@ class MandateIndexes implements SmartLifecycle {
     mongo
         .indexOps(MandatePhotoStore.COLLECTION)
         .createIndex(new Index().on("mandateId", Sort.Direction.ASC));
+    // Feature 030 (data-model.md: MandateLetter.mandateId): letters by mandate.
+    if (!mongo.collectionExists(MandateLetterStore.COLLECTION)) {
+      mongo.createCollection(MandateLetterStore.COLLECTION);
+    }
+    mongo
+        .indexOps(MandateLetterStore.COLLECTION)
+        .createIndex(new Index().on("mandateId", Sort.Direction.ASC));
     // Feature 021 (data-model.md: MandateVersionDocument.mandateId, .number): one PDF per version.
     if (!mongo.collectionExists(MandateVersionDocumentStore.COLLECTION)) {
       mongo.createCollection(MandateVersionDocumentStore.COLLECTION);

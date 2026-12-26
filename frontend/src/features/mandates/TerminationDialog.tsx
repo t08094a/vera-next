@@ -8,6 +8,8 @@
  */
 import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../../shared/format/date';
+import { LetterField, useLetterChoice } from './LetterField';
+import { withLetter, type Recorded } from './lettersApi';
 import type { Mandate } from './mandateFormValues';
 import type { TerminationKind } from './mandateStatus';
 import {
@@ -24,11 +26,11 @@ export interface TerminationDialogProps {
   /** The mandate to terminate. */
   readonly mandate: Mandate;
   /**
-   * Called with the mandate after the termination.
+   * Called after the termination, also if only its letter failed (030 FR-012).
    *
-   * @param mandate the terminated mandate
+   * @param recorded the mandate and what went wrong with the letter
    */
-  readonly onDone: (mandate: Mandate) => void;
+  readonly onDone: (recorded: Recorded) => void;
   /** Called on cancel; nothing has been changed. */
   readonly onCancel: () => void;
 }
@@ -55,6 +57,7 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
   const [shown, setShown] = useState<Shown | undefined>(undefined);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
+  const letter = useLetterChoice();
   const deathPossible = fromOctober(receivedOn);
   const kind: TerminationKind = death && deathPossible ? 'DEATH' : 'ORDINARY';
   const key = `${kind}:${receivedOn}`;
@@ -82,12 +85,14 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
     };
   }, [mandate, kind, receivedOn, key]);
 
-  /** Records the termination after the confirmation. */
+  /** Records the termination after the confirmation, then stores its letter. */
   async function confirm(): Promise<void> {
     setSending(true);
     setFailure(undefined);
     try {
-      onDone(await terminate(mandate, kind, { receivedOn }));
+      const terminated = await terminate(mandate, kind, { receivedOn });
+      const number = terminated.termination?.number ?? 0;
+      onDone(await withLetter(terminated, { number, kind: 'termination' }, letter.content));
     } catch (error: unknown) {
       setFailure(problemText(error));
       setSending(false);
@@ -135,20 +140,24 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
             Vertragsende: <strong>{formatDate(preview.endsOn)}</strong>
           </p>
         )}
+        <LetterField kind="termination" voluntary choice={letter} disabled={sending} />
         {preview?.archivesImmediately === true && (
           <p role="alert" className="warning">
             Das Vertragsende liegt in einem früheren Jahr. Das Mandat wird mit dem Erfassen sofort
             und endgültig archiviert und kann danach nicht mehr geändert werden.
+            {letter.name !== undefined &&
+              ` Das Schreiben „${letter.name}“ lässt sich danach nicht ersetzen und nur 24 Stunden lang entfernen.`}
           </p>
         )}
         {failure !== undefined && <p role="alert">{failure}</p>}
+        {sending && <p role="status">Wird gespeichert …</p>}
         <div className="dialog-actions">
-          <button type="button" onClick={onCancel}>
+          <button type="button" disabled={sending} onClick={onCancel}>
             Abbrechen
           </button>
           <button
             type="button"
-            disabled={preview === undefined || sending}
+            disabled={preview === undefined || sending || letter.busy}
             onClick={() => void confirm()}
           >
             Kündigung erfassen

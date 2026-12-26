@@ -1230,6 +1230,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/termination/error": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Kündigung irrtümlich erfasst (030 FR-006, FR-007): entfernt die geltende Kündigung und ihr Schreiben. 409 ARCHIVED, STALE_VERSION, NOT_TERMINATED. */
+        post: operations["removeErroneousTermination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/termination/revocation": {
         parameters: {
             query?: never;
@@ -1241,8 +1260,62 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Rücknahme mit dem Tag, an dem das Rücknahmeschreiben eingegangen ist (030 FR-001, FR-002). 422 receivedOn REQUIRED, FORMAT, DATE_RANGE (in der Zukunft) oder BEFORE_TERMINATION; 409 ARCHIVED, STALE_VERSION, NOT_TERMINATED. */
         post: operations["revokeTermination"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/termination/revocation/error": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Rücknahme irrtümlich erfasst (030 FR-008): die letzte Kündigung gilt wieder, das Rücknahmeschreiben wird gelöscht. 409 ARCHIVED, STALE_VERSION, NOT_REVOKED, WOULD_ARCHIVE (das Mandat würde inzwischen sofort archiviert, die Anfrage nennt das nicht). */
+        post: operations["undoErroneousRevocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/terminations/{number}/letters/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                /** @description Laufende Nummer der Kündigung im Mandat ab 1, siehe Termination und PastTermination */
+                number: number;
+                /** @description Kündigungs- oder Rücknahmeschreiben */
+                kind: "termination" | "revocation";
+            };
+            cookie?: never;
+        };
+        /**
+         * Schreiben herunterladen (030 FR-015, FR-021, FR-022)
+         * @description Immer als Anhang (Kuendigung- oder Ruecknahme-<Mandatsnummer>-<Eingang>), mit dem beim Prüfen erkannten Format und Cache-Control no-store. Der Lesezugriff wird vorher protokolliert.
+         */
+        get: operations["getLetter"];
+        /**
+         * Schreiben ablegen oder ersetzen (030 FR-010 bis FR-014)
+         * @description PDF mit höchstens 20 Seiten (unverändert gespeichert) oder JPEG/PNG bis 40 Megapixel (neu geschrieben als JPEG ohne Metadaten), höchstens 10 MB. Am archivierten Mandat nur ein fehlendes Schreiben, bis 31.12. X+3 und mit confirmed=true. 409 ARCHIVED, STALE_VERSION, LETTER_NOT_POSSIBLE; 422 letter SIZE, FORMAT, UNREADABLE, DIMENSIONS, PAGES, PASSWORD, ACTIVE_CONTENT oder confirmed REQUIRED.
+         */
+        put: operations["storeLetter"];
+        post?: never;
+        /**
+         * Schreiben entfernen (030 FR-013, FR-014)
+         * @description Am archivierten Mandat nur ein nachgereichtes Schreiben bis 24 Stunden nach dem Ablegen, sonst 409 ARCHIVED.
+         */
+        delete: operations["deleteLetter"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1259,7 +1332,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
+        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
         post: operations["revokeDirectDebit"];
         delete?: never;
         options?: never;
@@ -3229,6 +3302,8 @@ export interface components {
         /** @enum {string} */
         MandateStatus: "ACTIVE" | "ARCHIVED";
         Termination: {
+            /** @description Laufende Nummer der Kündigung im Mandat (030); früher begonnene stehen in pastTerminations */
+            number: number;
             /**
              * Format: date
              * @description Fehlt bei NON_PAYMENT
@@ -3237,7 +3312,48 @@ export interface components {
             kind: components["schemas"]["TerminationKind"];
             /** Format: date */
             endsOn: string;
+            /** @description Kündigungsschreiben (030 FR-010); null ohne Schreiben und immer bei NON_PAYMENT */
+            letter?: components["schemas"]["Letter"] | null;
         } | null;
+        /** @description Frühere Kündigung, zurückgenommen oder durch einen Ausschluss ersetzt (030 FR-004) */
+        PastTermination: {
+            number: number;
+            kind: components["schemas"]["TerminationKind"];
+            /** Format: date */
+            receivedOn: string;
+            /**
+             * Format: date
+             * @description Damaliges Vertragsende
+             */
+            endsOn: string;
+            /** @description Kündigungsschreiben */
+            letter?: components["schemas"]["Letter"] | null;
+            /**
+             * @description REVOKED zurückgenommen; EXCLUDED durch einen Ausschluss ersetzt (001 FR-069)
+             * @enum {string}
+             */
+            end: "REVOKED" | "EXCLUDED";
+            /**
+             * Format: date
+             * @description Eingang der Rücknahme; nur bei REVOKED
+             */
+            revokedOn?: string | null;
+            /** @description Rücknahmeschreiben; nur bei REVOKED */
+            revocationLetter?: components["schemas"]["Letter"] | null;
+        };
+        /** @description Angaben zu einem hinterlegten Schreiben, ohne Kennung und ohne ursprünglichen Dateinamen (030 FR-015) */
+        Letter: {
+            /** @enum {string} */
+            mediaType: "application/pdf" | "image/jpeg";
+            bytes: number;
+            /** Format: date-time */
+            storedAt: string;
+            /**
+             * Format: date-time
+             * @description Nur bei einem am archivierten Mandat nachgereichten Schreiben
+             */
+            removableUntil?: string | null;
+        };
         /**
          * @description DEATH nur bei Eingang ab dem 1.10. (FR-063); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)
          * @enum {string}
@@ -3320,6 +3436,15 @@ export interface components {
             mandateNumber: number;
             status: components["schemas"]["MandateStatus"];
             termination?: components["schemas"]["Termination"];
+            /** @description Frühere Kündigungen mit ihrem Ende, die älteste zuerst (030 FR-004). Für Status, Beitrag und Fristen zählt nur termination. */
+            pastTerminations: components["schemas"]["PastTermination"][];
+            /** @description Gesetzt, wenn sich die letzte Rücknahme als irrtümlich erfasst aufheben lässt (030 FR-008) */
+            revocationUndo?: {
+                /** @description Das Mandat wird damit sofort archiviert */
+                archivesImmediately: boolean;
+            } | null;
+            /** @description Ob sich fehlende Schreiben ergänzen lassen: bis zur Archivierung, danach bis 31.12. X+3 (030 FR-013, FR-014) */
+            lettersAddable: boolean;
             /**
              * Format: date-time
              * @description Gesetzt
@@ -6654,6 +6779,43 @@ export interface operations {
             503: components["responses"]["RestoreInProgress"];
         };
     };
+    removeErroneousTermination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /** @constant */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Kündigung und Schreiben entfernt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
     revokeTermination: {
         parameters: {
             query?: never;
@@ -6667,11 +6829,183 @@ export interface operations {
             content: {
                 "application/json": {
                     version: number;
+                    /**
+                     * Format: date
+                     * @description Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle
+                     */
+                    receivedOn: string;
                 };
             };
         };
         responses: {
             /** @description Kündigung zurückgenommen; ein Ausschluss ist nicht rücknehmbar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    undoErroneousRevocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /** @constant */
+                    confirmed: true;
+                    /** @description Ob die Nachfrage vor der sofortigen Archivierung gewarnt hat (Mandate.revocationUndo) */
+                    archivesImmediately: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Kündigung gilt wieder; liegt ihr Vertragsende in einem früheren Jahr, ist das Mandat archiviert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                /** @description Laufende Nummer der Kündigung im Mandat ab 1, siehe Termination und PastTermination */
+                number: number;
+                /** @description Kündigungs- oder Rücknahmeschreiben */
+                kind: "termination" | "revocation";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das Schreiben */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    storeLetter: {
+        parameters: {
+            query: {
+                /** @description Version des Mandats, auf der die Änderung beruht */
+                version: components["parameters"]["Version"];
+                /** @description Bestätigung, nur am archivierten Mandat nötig (030 FR-014) */
+                confirmed?: boolean;
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                /** @description Laufende Nummer der Kündigung im Mandat ab 1, siehe Termination und PastTermination */
+                number: number;
+                /** @description Kündigungs- oder Rücknahmeschreiben */
+                kind: "termination" | "revocation";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Gespeichert; Mandat mit neuer Version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Größer als 10 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Weder application/pdf noch image/jpeg oder image/png */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    deleteLetter: {
+        parameters: {
+            query: {
+                /** @description Version des Mandats, auf der die Änderung beruht */
+                version: components["parameters"]["Version"];
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                /** @description Laufende Nummer der Kündigung im Mandat ab 1, siehe Termination und PastTermination */
+                number: number;
+                /** @description Kündigungs- oder Rücknahmeschreiben */
+                kind: "termination" | "revocation";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt; Mandat mit neuer Version */
             200: {
                 headers: {
                     [name: string]: unknown;

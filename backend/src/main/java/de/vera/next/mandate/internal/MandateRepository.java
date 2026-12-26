@@ -159,7 +159,9 @@ class MandateRepository {
                     .set("updatedAt", java.util.Date.from(now))
                     .inc("version", 1)
                     .unset("content")
-                    .unset("dataKey"),
+                    .unset("dataKey")
+                    // 030 FR-030: earlier terminations go with the mandate.
+                    .unset("pastTerminations"),
                 COLLECTION)
             .getModifiedCount()
         == 1;
@@ -226,6 +228,49 @@ class MandateRepository {
                     .set("content", new org.bson.types.Binary(updated.content()))
                     .set("version", updated.version())
                     .set("updatedAt", java.util.Date.from(updated.updatedAt())),
+                COLLECTION)
+            .getModifiedCount()
+        == 1;
+  }
+
+  /**
+   * Stores changed terminations with status, version and time (030). Sets only these fields, so
+   * content and marks of the retention run stay as stored. A mandate changed, archived, restricted
+   * or re-encrypted in between is left unchanged.
+   *
+   * @param current the mandate the change is based on
+   * @param updated the new state, with the version increased by one
+   * @return true if stored, false if changed concurrently
+   */
+  boolean storeTerminations(MandateDocument current, MandateDocument updated) {
+    Document state = updated.toBson();
+    org.springframework.data.mongodb.core.query.Update update =
+        new org.springframework.data.mongodb.core.query.Update();
+    for (String field :
+        List.of("status", "termination", "pastTerminations", "version", "updatedAt")) {
+      Object value = state.get(field);
+      if (value == null) {
+        update.unset(field);
+      } else {
+        update.set(field, value);
+      }
+    }
+    return mongo
+            .updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(current.id())
+                        .and("ownerId")
+                        .is(current.ownerId().value())
+                        .and("status")
+                        .is(current.status().name())
+                        .and("version")
+                        .is(current.version())
+                        .and("dataKey")
+                        .is(new org.bson.types.Binary(current.dataKey().bytes()))
+                        .and(RetentionMarks.RESTRICTED_AT)
+                        .isNull()),
+                update,
                 COLLECTION)
             .getModifiedCount()
         == 1;

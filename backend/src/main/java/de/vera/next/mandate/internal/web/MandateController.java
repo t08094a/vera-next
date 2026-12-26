@@ -4,6 +4,7 @@ import de.vera.next.mandate.internal.MandateService;
 import de.vera.next.mandate.internal.MandateService.Creation;
 import de.vera.next.mandate.internal.MandateService.Listing;
 import de.vera.next.mandate.internal.MandateStatus;
+import de.vera.next.mandate.internal.MandateTerminations;
 import de.vera.next.mandate.internal.TerminationRules;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -40,16 +41,20 @@ class MandateController {
   private static final int MAX_SIZE = 100;
 
   private final MandateService service;
+  private final MandateTerminations terminations;
   private final MandateResponses responses;
 
   /**
    * Creates the controller.
    *
    * @param service the mandate service
+   * @param terminations terminations, revocations and their correction
    * @param responses the answers with mandate
    */
-  MandateController(MandateService service, MandateResponses responses) {
+  MandateController(
+      MandateService service, MandateTerminations terminations, MandateResponses responses) {
     this.service = service;
+    this.terminations = terminations;
     this.responses = responses;
   }
 
@@ -129,7 +134,7 @@ class MandateController {
   TerminationRequests.PreviewAnswer previewTermination(
       @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Preview body) {
     TerminationRules.Decision decision =
-        service.previewTermination(mandateId, body.kind(), body.receivedOn(), body.endsOn());
+        terminations.preview(mandateId, body.kind(), body.receivedOn(), body.endsOn());
     return new TerminationRequests.PreviewAnswer(
         decision.termination().endsOn(), decision.archivesImmediately());
   }
@@ -145,7 +150,7 @@ class MandateController {
   MandateResponse terminate(
       @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Terminate body) {
     return responses.of(
-        service.terminate(
+        terminations.terminate(
             mandateId, body.version(), body.kind(), body.receivedOn(), body.endsOn()));
   }
 
@@ -153,15 +158,44 @@ class MandateController {
    * Operation {@code revokeTermination}.
    *
    * @param mandateId the public ID
-   * @param body the version
-   * @return the mandate without termination
+   * @param body version and receipt of the revocation
+   * @return the mandate without current termination
    */
   @PostMapping(
       path = "/{mandateId}/termination/revocation",
       consumes = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse revokeTermination(
       @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Revoke body) {
-    return responses.of(service.revokeTermination(mandateId, body.version()));
+    return responses.of(terminations.revoke(mandateId, body.version(), body.receivedOn()));
+  }
+
+  /**
+   * Operation {@code removeErroneousTermination}: the termination was recorded by mistake.
+   *
+   * @param mandateId the public ID
+   * @param body version and confirmation
+   * @return the mandate without this termination
+   */
+  @PostMapping(path = "/{mandateId}/termination/error", consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse removeErroneousTermination(
+      @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Correction body) {
+    return responses.of(terminations.removeErroneous(mandateId, body.version()));
+  }
+
+  /**
+   * Operation {@code undoErroneousRevocation}: the last revocation was recorded by mistake.
+   *
+   * @param mandateId the public ID
+   * @param body version, confirmation and the consequence the person was shown
+   * @return the mandate with the termination counting again
+   */
+  @PostMapping(
+      path = "/{mandateId}/termination/revocation/error",
+      consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse undoErroneousRevocation(
+      @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.RevocationUndo body) {
+    return responses.of(
+        terminations.undoRevocation(mandateId, body.version(), body.archivesImmediately()));
   }
 
   /**

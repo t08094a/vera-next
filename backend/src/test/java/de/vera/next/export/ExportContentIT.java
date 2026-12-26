@@ -10,6 +10,7 @@ import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import de.vera.next.mandate.MandateTestData;
+import de.vera.next.mandate.internal.LetterTestFiles;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.support.MongoTestSupport;
 import java.math.BigDecimal;
@@ -18,7 +19,9 @@ import java.util.Map;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -123,6 +126,85 @@ class ExportContentIT extends ExportWebTest {
 
     assertThat(columns).containsAll(ExportFormatColumns.leaves(mandate));
     assertThat(columns).contains("mandatsnummer", "anschrift.ort", "versicherungssummen.gesamt");
+  }
+
+  /**
+   * 030 FR-032: the receipt of a revocation and both corrections stand in the history; letters
+   * never leave with an export.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("030: Rücknahme mit Termin und Berichtigungen im Verlauf, Schreiben nie im Export")
+  void revocationsAndLetters() throws Exception {
+    TrustedPerson person = exporter();
+    String id = createClosedMandate(person);
+    String path = "/api/mandates/" + id;
+    String termination = "\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-10\"}";
+    for (String[] step :
+        new String[][] {
+          {"/termination", termination},
+          {"/termination/revocation", "\"receivedOn\":\"2026-04-02\"}"},
+          {"/termination/revocation/error", "\"confirmed\":true,\"archivesImmediately\":false}"},
+          {"/termination/error", "\"confirmed\":true}"},
+        }) {
+      clock.advance(java.time.Duration.ofMinutes(1));
+      if ("/termination/revocation".equals(step[0])) {
+        storeLetter(person, path);
+      }
+      MvcResult result =
+          postJson(person, path + step[0], "{\"version\":" + versionOf(person, id) + "," + step[1]);
+      assertThat(result.getResponse().getStatus()).as(step[0]).isEqualTo(200);
+    }
+
+    Finished finished = export(person, TAX_AUDIT_ALL);
+    Map<String, String> entries =
+        open(
+            download(person, finished.id()).getResponse().getContentAsByteArray(),
+            finished.password());
+
+    String data = entries.get("export.json");
+    assertThat(validate(entries.get("schema.json"), data)).isEmpty();
+    List<String> changes = new java.util.ArrayList<>();
+    for (JsonNode entry : JSON.readTree(data).path("verlauf")) {
+      if ("beendigung.ruecknahmeEingegangenAm".equals(entry.path("feld").asString())) {
+        changes.add(
+            entry.path("vorgang").asString()
+                + " "
+                + entry.path("alterWert").asString("-")
+                + " "
+                + entry.path("neuerWert").asString("-"));
+      }
+    }
+    assertThat(changes)
+        .containsExactly(
+            "KUENDIGUNG_ZURUECKGENOMMEN - 2026-04-02",
+            "RUECKNAHME_IRRTUEMLICH_ERFASST 2026-04-02 -");
+    assertThat(data)
+        .contains("KUENDIGUNG_IRRTUEMLICH_ERFASST")
+        .doesNotContain("LETTER_")
+        .doesNotContainIgnoringCase("letter")
+        .doesNotContain("Schreiben");
+  }
+
+  /**
+   * Stores a letter of the first termination.
+   *
+   * @param person the person
+   * @param path the path of the mandate
+   * @throws Exception if the request fails
+   */
+  private void storeLetter(TrustedPerson person, String path) throws Exception {
+    String id = path.substring(path.lastIndexOf('/') + 1);
+    MvcResult result =
+        person
+            .browser()
+            .send(
+                MockMvcRequestBuilders.put(path + "/terminations/1/letters/termination")
+                    .param("version", Long.toString(versionOf(person, id)))
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .content(LetterTestFiles.pdf(1, "Schreiben")));
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
   }
 
   /**

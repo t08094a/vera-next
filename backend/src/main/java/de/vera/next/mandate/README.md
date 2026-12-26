@@ -240,8 +240,9 @@ liefert je Mandat die Gesamtsumme am Bezugstag und am Stichtag aus den verschlü
 (`ApplyingVersion`, `MandateVersions.collectionStates`), auch für inzwischen archivierte Mandate, nie
 für eingeschränkte, reduzierte oder gelöschte.
 
-**Widerruf der Einzugsermächtigung**: `POST /api/mandates/{id}/direct-debit/revocation` ist die einzige
-Änderung an einem archivierten Mandat (FR-024, `DirectDebitRevocationIT`).
+**Widerruf der Einzugsermächtigung**: `POST /api/mandates/{id}/direct-debit/revocation` ist auch an einem
+archivierten Mandat möglich (FR-024, `DirectDebitRevocationIT`); die zweite Ausnahme sind nachgereichte
+Schreiben (030).
 
 **HTTP zusätzlich**: `GET /api/mandates/{id}/versions/open/contribution-floors` liefert je
 Wirtschaftsjahr, in das „gültig ab“ der offenen Version fallen kann, den Stichtag für
@@ -253,3 +254,24 @@ Beitrag; der Abruf wird wie das Lesen des Mandats protokolliert.
 `contribution` implementiert sie. Ohne Implementierung (Modultests) gibt es keine Stichtage.
 
 **Tests zusätzlich**: `ContributionFloorsIT` (im Modul `contribution`).
+
+## Ergänzung Feature 030
+
+**Verlauf der Kündigungen**: `Termination` trägt eine Nummer; `TerminationHistory` verschiebt eine
+zurückgenommene oder durch Ausschluss ersetzte Kündigung nach `pastTerminations` und macht
+„irrtümlich erfasst“ rückgängig. `MandateTerminations` prüft Termin und Zustand und schreibt Mandat
+und Protokoll in einer Transaktion.
+
+**Schreiben**: `MandateLetters` prüft eine Datei, legt sie verschlüsselt in `mandate_letters` ab
+(`MandateLetterStore`) und setzt den Verweis `LetterReference` am Mandat, alles in einer Transaktion.
+`PdfLetterCheck` und `BoundedPdfParser` prüfen PDFs, `PhotoProcessing.letter` schreibt Bilder neu.
+`LetterRules` entscheidet, was an archivierten Mandaten möglich ist. Fehlanlage, Widerspruch und
+Löschlauf entfernen alle Schreiben, der Schlüsselwechsel verschlüsselt sie neu.
+
+**HTTP zusätzlich**: `GET`, `PUT` und `DELETE` auf
+`/api/mandates/{id}/terminations/{number}/letters/{kind}` sowie `POST …/termination/error` und
+`…/termination/revocation/error`; die Rücknahme verlangt `receivedOn`.
+
+**Tests zusätzlich**: `MandateLettersIT`, `MandateLetterStoreIT`, `LetterKeyMaintenanceIT`,
+`LetterRetentionIT` (Modul `retention`), `PdfLetterCheckTest`, `TerminationHistoryTest`,
+`LetterPerformanceTest`.

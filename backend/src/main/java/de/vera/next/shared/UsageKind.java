@@ -49,5 +49,11 @@ public enum UsageKind {
   DRAFT_SAVE,
 
   /** Search for positions, also refused ones, per 10 minutes, fixed (026 FR-017). */
-  POSITION_SEARCH
+  POSITION_SEARCH,
+
+  /**
+   * Storing, replacing or removing the letter of a termination or revocation, also files refused
+   * for their content, per calendar day, fixed (030 FR-025).
+   */
+  LETTER_CHANGE
 }

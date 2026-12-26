@@ -128,6 +128,24 @@ class UsageLimiterIT {
   }
 
   /**
+   * A hundred changes of letters per calendar day, counted apart from the changes of the mandate
+   * (030 FR-025).
+   */
+  @Test
+  @DisplayName("030: 100 Änderungen an Schreiben je Tag, die 101. abgewiesen, Änderungen unberührt")
+  void limitsLetterChanges() {
+    consumeCommitted(UsageKind.LETTER_CHANGE, 100);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.LETTER_CHANGE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    verify(events).record(argThat(event -> event.type() == SecurityEventType.USAGE_LIMIT_EXCEEDED));
+    consumeCommitted(UsageKind.MANDATE_CHANGE, 20);
+
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 30, 0, 1));
+    consumeCommitted(UsageKind.LETTER_CHANGE, 1);
+  }
+
+  /**
    * Sixty searches per 10 minutes, counted apart from the reads (026 FR-017); a new window counts
    * anew.
    */

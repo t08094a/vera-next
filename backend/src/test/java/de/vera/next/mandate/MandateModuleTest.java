@@ -23,6 +23,7 @@ import de.vera.next.mandate.internal.MandateHouseholdOrder;
 import de.vera.next.mandate.internal.MandateService;
 import de.vera.next.mandate.internal.MandateService.Creation;
 import de.vera.next.mandate.internal.MandateStatus;
+import de.vera.next.mandate.internal.MandateTerminations;
 import de.vera.next.mandate.internal.MandateView;
 import de.vera.next.mandate.internal.web.BuildingInput;
 import de.vera.next.mandate.internal.web.HouseholdOrderInput;
@@ -69,6 +70,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class MandateModuleTest {
 
   @Autowired private MandateService service;
+  @Autowired private MandateTerminations terminations;
   @Autowired private MandateBuildings buildings;
   @Autowired private MandateHouseholdOrder householdOrder;
   @Autowired private MongoTemplate mongo;
@@ -366,9 +368,9 @@ class MandateModuleTest {
         service.create(UUID.randomUUID(), MandateTestData.valid()).mandate().document().id();
 
     MandateView terminated =
-        service.terminate(
+        terminations.terminate(
             id, 0, de.vera.next.mandate.internal.Termination.Kind.ORDINARY, "2026-03-01", null);
-    MandateView revoked = service.revokeTermination(id, 1);
+    MandateView revoked = terminations.revoke(id, 1, "2026-03-02");
 
     assertThat(terminated.document().termination()).isNotNull();
     assertThat(revoked.document().termination()).isNull();

@@ -20,6 +20,8 @@ ausgegeben werden (FR-045). Anlass ist der künftige Lesezugriff der Geschäftss
   deren Treffer ausgegeben werden (bei der Suche in einem Mandat immer dessen ID), auch ohne Treffer
   und nie mit dem Suchbegriff. Durchsuchte, aber nicht gezeigte Mandate stehen nicht im Ereignis.
   Eigene Mengenbegrenzung: 60 je 10 Minuten.
+- Seit Feature 030 je Öffnen eines Kündigungs- oder Rücknahmeschreibens ein Ereignis wie beim Lesen des
+  Mandats, mit dessen ID, ohne Angabe, welches Schreiben es war.
 - Zugriffe auf fremde oder unbekannte Mandate werden als `MANDATE_NOT_ACCESSIBLE` mit der
   angefragten ID festgehalten, falsch geformte IDs ohne ID.
 - Gezählt werden Abrufe für die Mengenbegrenzung (300 je 10 Minuten, FR-056).

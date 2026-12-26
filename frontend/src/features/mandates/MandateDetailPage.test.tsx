@@ -25,6 +25,9 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
       mandateNumber: 10042,
       status: 'ACTIVE',
       termination: null,
+      pastTerminations: [],
+      revocationUndo: null,
+      lettersAddable: true,
       deletableUntil: null,
       objectionPossibleUntil: null,
       documentsHandoverEditable: false,
@@ -61,6 +64,15 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
     },
   };
 }
+
+/** A termination that counts. */
+const TERMINATED = {
+  number: 1,
+  kind: 'ORDINARY',
+  endsOn: '2026-12-31',
+  receivedOn: '2026-03-01',
+  letter: null,
+} as const;
 
 /** Renders the view of {@link ID}. */
 function renderView(): void {
@@ -269,7 +281,7 @@ describe('MandateDetailPage', () => {
   it('zeigt „gekündigt zum …“ und bietet weiter Bearbeiten', async () => {
     stubServer({
       [`GET /api/mandates/${ID}`]: mandate({
-        termination: { kind: 'ORDINARY', endsOn: '2026-12-31', receivedOn: '2026-03-01' },
+        termination: TERMINATED,
       }),
     });
 
@@ -281,7 +293,7 @@ describe('MandateDetailPage', () => {
 
   it('bietet Kündigen und Ausschluss; nach Kündigung die Rücknahme mit Bestätigung', async () => {
     const terminated = mandate({
-      termination: { kind: 'ORDINARY', endsOn: '2026-12-31', receivedOn: '2026-03-01' },
+      termination: TERMINATED,
     });
     const requests = stubServer({
       [`GET /api/mandates/${ID}`]: terminated,
@@ -295,19 +307,58 @@ describe('MandateDetailPage', () => {
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Kündigen' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Kündigung zurücknehmen' }));
+    fireEvent.change(screen.getByLabelText('Eingang der Rücknahme'), {
+      target: { value: '2026-04-02' },
+    });
     await userEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', {
-        name: 'Kündigung zurücknehmen',
-      }),
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Kündigung zurücknehmen' }),
     );
 
     expect(await screen.findByText('aktiv')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Kündigen' })).toBeVisible();
     expect(
       requests.find((r) => r.call === `POST /api/mandates/${ID}/termination/revocation`)?.body,
-    ).toEqual({
-      version: 3,
+    ).toEqual({ version: 3, receivedOn: '2026-04-02' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('zeigt die erfasste Rücknahme auch, wenn nur ihr Schreiben scheitert (030 FR-012)', async () => {
+    const letter = `/api/mandates/${ID}/terminations/1/letters/revocation?version=4`;
+    stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({ termination: TERMINATED }),
+      [`POST /api/mandates/${ID}/termination/revocation`]: mandate({
+        version: 4,
+        pastTerminations: [{ ...TERMINATED, end: 'REVOKED', revokedOn: '2026-04-02' }],
+      }),
+      [`PUT ${letter}`]: {
+        status: 422,
+        body: {
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'letter', code: 'PASSWORD' }],
+        },
+      },
     });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Kündigung zurücknehmen' }));
+    fireEvent.change(screen.getByLabelText('Eingang der Rücknahme'), {
+      target: { value: '2026-04-02' },
+    });
+    await userEvent.upload(
+      screen.getByLabelText('Rücknahmeschreiben (freiwillig)'),
+      new File(['%PDF-1.7'], 'scan.pdf', { type: 'application/pdf' }),
+    );
+    expect(await screen.findByText('Gewählt: scan.pdf')).toBeVisible();
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Kündigung zurücknehmen' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Die Rücknahme ist erfasst. Nur das Schreiben fehlt noch: Das PDF ist mit einem Passwort geschützt. Bitte ohne Schutz speichern oder neu scannen. Es lässt sich nachreichen.',
+    );
+    expect(screen.getByText('aktiv')).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('02.04.2026')).toBeVisible();
   });
 
   it('kennzeichnet archivierte Mandate deutlich und bietet kein Bearbeiten', async () => {
@@ -374,7 +425,7 @@ describe('MandateDetailPage', () => {
       [`GET /api/mandates/${ID}`]: mandate({
         status: 'ARCHIVED',
         retentionReduced: true,
-        termination: { kind: 'ORDINARY', endsOn: '2020-12-31', receivedOn: null },
+        termination: { number: 1, kind: 'ORDINARY', endsOn: '2020-12-31', receivedOn: null },
         content: {
           ...(mandate().body as { content: Record<string, unknown> }).content,
           policyholder: { name: 'Erika Mustermann', contact: null },
@@ -428,7 +479,7 @@ describe('MandateDetailPage', () => {
     stubServer({
       [`GET /api/mandates/${ID}`]: mandate({
         status: 'ARCHIVED',
-        termination: { kind: 'NON_PAYMENT', endsOn: '2026-03-15', receivedOn: null },
+        termination: { number: 1, kind: 'NON_PAYMENT', endsOn: '2026-03-15', receivedOn: null },
       }),
     });
 
@@ -778,7 +829,7 @@ describe('MandateDetailPage', () => {
         date: 'Eingang der Kündigung',
         steps: ['Kündigung erfassen'],
         after: {
-          termination: { kind: 'ORDINARY', endsOn: '2026-12-31', receivedOn: '2026-03-01' },
+          termination: TERMINATED,
         },
         shown: /gekündigt zum 31\.12\.2026/,
       },
@@ -816,14 +867,12 @@ describe('MandateDetailPage', () => {
 
     it.each([
       {
-        open: 'Kündigung zurücknehmen',
-        confirm: 'Kündigung zurücknehmen',
-        call: `POST ${TERMINATION}/revocation`,
-        code: 'NOT_TERMINATED',
-        problem: 'Das Mandat ist nicht gekündigt.',
-        before: {
-          termination: { kind: 'ORDINARY', endsOn: '2026-12-31', receivedOn: '2026-03-01' },
-        },
+        open: 'Einzugsermächtigung widerrufen',
+        confirm: 'Einzugsermächtigung widerrufen',
+        call: `POST /api/mandates/${ID}/direct-debit/revocation`,
+        code: 'NO_DIRECT_DEBIT',
+        problem: 'Für dieses Mandat gibt es keine Einzugsermächtigung mehr.',
+        before: { status: 'ARCHIVED' },
       },
       {
         open: 'Als Fehlanlage löschen',

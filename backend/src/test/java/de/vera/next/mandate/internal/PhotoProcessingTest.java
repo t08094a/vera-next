@@ -173,6 +173,24 @@ class PhotoProcessingTest {
     assertRejected(png, "DIMENSIONS");
   }
 
+  /** Letters stay readable: 3,500 pixels, no metadata, upright (030 FR-012). */
+  @Test
+  @DisplayName("Schreiben: 3500 Pixel, ohne Metadaten, aufrecht; Fotos bleiben bei 2000")
+  void letters() throws IOException {
+    byte[] upload = withExif(encode(image(4000, 3000), "jpeg"), 6);
+
+    byte[] letter = PhotoProcessing.letter(upload);
+
+    BufferedImage stored = decode(letter);
+    assertThat(stored.getHeight()).isEqualTo(3500);
+    assertThat(stored.getWidth()).isEqualTo(2625);
+    assertThat(contains(letter, "GPS")).isFalse();
+    assertThat(contains(letter, "Exif")).isFalse();
+    assertThat(PhotoProcessing.process(upload).height()).isEqualTo(2000);
+    assertThatThrownBy(() -> PhotoProcessing.letter(new byte[] {1, 2, 3}))
+        .isInstanceOf(PhotoProcessing.PhotoRejectedException.class);
+  }
+
   /**
    * Asserts the rejection with the code.
    *

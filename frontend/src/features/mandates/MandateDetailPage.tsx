@@ -30,8 +30,12 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DeletionDialog } from './DeletionDialog';
 import { ExclusionDialog } from './ExclusionDialog';
 import { ObjectionDialog } from './ObjectionDialog';
-import { revokeDirectDebit, revokeTermination, problemText } from './terminationApi';
+import { revokeDirectDebit, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
+import { TerminationSection } from './TerminationSection';
+import { RevocationDialog } from './RevocationDialog';
+import type { Recorded } from './lettersApi';
+import { Entry } from './DetailEntry';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 import { DepreciationPlans } from './DepreciationPlan';
 import { PositionsSection } from './PositionsSection';
@@ -212,14 +216,16 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
     setActionProblem(undefined);
   }
 
-  /** Revokes the termination after the confirmation. */
-  async function revoke(): Promise<void> {
-    try {
-      changed(await revokeTermination(current), 'revocation');
-    } catch (error: unknown) {
-      closeOwn('revocation');
-      setActionProblem(problemText(error));
-    }
+  /**
+   * Shows the mandate after a termination or revocation, also if only its letter failed (030
+   * FR-012).
+   *
+   * @param recorded the mandate and what went wrong with the letter
+   * @param own the dialog the change belongs to
+   */
+  function finished(recorded: Recorded, own: Dialog): void {
+    changed(recorded.mandate, own);
+    setActionProblem(recorded.problem);
   }
 
   /** Revokes the direct debit authorisation of an archived mandate after the confirmation. */
@@ -409,8 +415,8 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
       {dialog === 'termination' && (
         <TerminationDialog
           mandate={mandate}
-          onDone={(terminated) => {
-            changed(terminated, 'termination');
+          onDone={(recorded) => {
+            finished(recorded, 'termination');
           }}
           onCancel={() => {
             setDialog(undefined);
@@ -429,13 +435,11 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         />
       )}
       {dialog === 'revocation' && (
-        <ConfirmDialog
-          title="Kündigung zurücknehmen"
-          mandateNumber={String(mandate.mandateNumber)}
-          policyholder={content.policyholder.name}
-          consequences={['Das Vertragsende entfällt; das Mandat bleibt aktiv.']}
-          confirmLabel="Kündigung zurücknehmen"
-          onConfirm={() => void revoke()}
+        <RevocationDialog
+          mandate={mandate}
+          onDone={(recorded) => {
+            finished(recorded, 'revocation');
+          }}
           onCancel={() => {
             setDialog(undefined);
           }}
@@ -503,15 +507,8 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
             </Entry>
           </>
         )}
-        {mandate.termination !== null && mandate.termination !== undefined && (
-          <>
-            <Entry label="Vertragsende">{formatDate(mandate.termination.endsOn)}</Entry>
-            <Entry label="Kündigung eingegangen am">
-              {optionalDate(mandate.termination.receivedOn)}
-            </Entry>
-          </>
-        )}
       </Group>
+      <TerminationSection mandate={mandate} onChanged={changed} />
       {/* „Optierend“ stays after the retention period: it says how the sums count (018 FR-009). */}
       <Group title={reduced ? 'Steuer' : 'Bemerkungen und Steuer'}>
         {!reduced && (
@@ -589,22 +586,5 @@ function Group(props: { readonly title: string; readonly children: ReactNode }):
       <h2>{props.title}</h2>
       <dl>{props.children}</dl>
     </section>
-  );
-}
-
-/**
- * One entry of a group.
- *
- * @param props label and value
- * @param props.label the label
- * @param props.children the value
- * @returns the entry
- */
-function Entry(props: { readonly label: string; readonly children: ReactNode }): React.JSX.Element {
-  return (
-    <div className="entry">
-      <dt>{props.label}</dt>
-      <dd className="preserve-lines">{props.children}</dd>
-    </div>
   );
 }

@@ -111,6 +111,12 @@ class MongoUsageLimiter implements UsageLimiter {
    */
   private static final int SEARCHES_PER_WINDOW = 60;
 
+  /**
+   * Stored, replaced and removed letters per day (030 FR-025): enough to add letters in bulk;
+   * fixed, a technical protection limit.
+   */
+  private static final int LETTER_CHANGES_PER_DAY = 100;
+
   /** Reads (list or opened mandate) per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -221,6 +227,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case LEGACY_IMPORT -> LEGACY_IMPORTS_PER_HOUR;
       case DRAFT_SAVE -> DRAFT_SAVES_PER_HOUR;
       case POSITION_SEARCH -> SEARCHES_PER_WINDOW;
+      case LETTER_CHANGE -> LETTER_CHANGES_PER_DAY;
     };
   }
 

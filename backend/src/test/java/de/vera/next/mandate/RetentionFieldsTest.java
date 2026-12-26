@@ -39,6 +39,9 @@ class RetentionFieldsTest {
           "totalSumPrevious",
           "status",
           "termination.kind",
+          "termination.revokedOn",
+          "termination.letter",
+          "termination.revocationLetter",
           "termination.endsOn",
           "termination.receivedOn",
           "receivedOn");

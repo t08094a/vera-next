@@ -22,6 +22,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   ...RESTORE_PROBLEMS,
   'receivedOn:DATE_RANGE':
     'Das Eingangsdatum darf nicht in der Zukunft und nicht vor dem 1.1. des Vorjahres liegen.',
+  'receivedOn:BEFORE_TERMINATION':
+    'Das Eingangsdatum darf nicht vor dem Eingang der Kündigung liegen.',
   'receivedOn:REQUIRED': 'Bitte das Eingangsdatum angeben.',
   'endsOn:DATE_RANGE':
     'Der Tag des Ausschlusses darf nicht in der Zukunft und nicht vor dem 1.1. des Vorjahres liegen.',
@@ -32,6 +34,9 @@ const MESSAGES: Readonly<Record<string, string>> = {
   ARCHIVED: 'Das Mandat ist archiviert und kann nicht mehr geändert werden.',
   ALREADY_TERMINATED: 'Das Mandat ist bereits gekündigt.',
   NOT_TERMINATED: 'Das Mandat ist nicht gekündigt.',
+  NOT_REVOKED: 'Es gibt keine Rücknahme, die sich aufheben lässt.',
+  WOULD_ARCHIVE:
+    'Das Vertragsende liegt inzwischen in einem früheren Jahr. Das Mandat würde sofort und endgültig archiviert. Es wurde nichts geändert. Bitte die Seite neu laden und erneut bestätigen.',
   NO_DIRECT_DEBIT: 'Für dieses Mandat gibt es keine Einzugsermächtigung mehr.',
   TERMINATED: 'Ein gekündigtes Mandat kann nicht gelöscht werden.',
   DELETION_PERIOD_EXPIRED: 'Die Frist für die Löschung als Fehlanlage ist abgelaufen.',
@@ -44,18 +49,37 @@ const MESSAGES: Readonly<Record<string, string>> = {
  * Describes why a request failed.
  *
  * @param error the error
+ * @param special messages of the request that go before the common ones
  * @returns the German message
  */
-export function problemText(error: unknown): string {
+export function problemText(
+  error: unknown,
+  special: Readonly<Record<string, string>> = {},
+): string {
   if (error instanceof ApiProblem) {
     const field = error.fieldErrors[0];
     const key = field === undefined ? error.code : `${field.field}:${field.code}`;
-    const message = MESSAGES[key];
+    const message = special[key] ?? MESSAGES[key];
     if (message !== undefined) {
       return message;
     }
   }
   return 'Die Angabe konnte nicht verarbeitet werden. Bitte die Eingabe prüfen.';
+}
+
+/** A revocation may be older than a termination could be, so its date has an own message. */
+const REVOCATION_MESSAGES: Readonly<Record<string, string>> = {
+  'receivedOn:DATE_RANGE': 'Das Eingangsdatum darf nicht in der Zukunft liegen.',
+};
+
+/**
+ * Describes why a revocation failed (030 contracts/ui.md: Meldungen).
+ *
+ * @param error the error
+ * @returns the German message
+ */
+export function revocationProblemText(error: unknown): string {
+  return problemText(error, REVOCATION_MESSAGES);
 }
 
 /**
@@ -104,16 +128,52 @@ export function terminate(
 }
 
 /**
- * Revokes a termination (FR-064).
+ * Revokes a termination (FR-064; 030 FR-001).
  *
  * @param mandate the mandate
+ * @param receivedOn the receipt of the revocation as ISO date
  * @returns the mandate without termination
  */
-export function revokeTermination(mandate: Mandate): Promise<Mandate> {
+export function revokeTermination(mandate: Mandate, receivedOn: string): Promise<Mandate> {
   return apiRequest<Mandate>(
     'POST',
     `/api/mandates/${encodeURIComponent(mandate.id)}/termination/revocation`,
-    { version: mandate.version },
+    { version: mandate.version, receivedOn },
+  );
+}
+
+/**
+ * Removes the termination, because it was recorded by mistake, after the confirmation (030
+ * FR-006).
+ *
+ * @param mandate the mandate
+ * @returns the mandate without this termination
+ */
+export function removeErroneousTermination(mandate: Mandate): Promise<Mandate> {
+  return apiRequest<Mandate>(
+    'POST',
+    `/api/mandates/${encodeURIComponent(mandate.id)}/termination/error`,
+    { version: mandate.version, confirmed: true },
+  );
+}
+
+/**
+ * Undoes the last revocation, because it was recorded by mistake, after the confirmation (030
+ * FR-008). The request says whether the person was warned of the immediate archiving; the server
+ * refuses to archive without that warning.
+ *
+ * @param mandate the mandate
+ * @returns the mandate with the termination
+ */
+export function undoErroneousRevocation(mandate: Mandate): Promise<Mandate> {
+  return apiRequest<Mandate>(
+    'POST',
+    `/api/mandates/${encodeURIComponent(mandate.id)}/termination/revocation/error`,
+    {
+      version: mandate.version,
+      confirmed: true,
+      archivesImmediately: mandate.revocationUndo?.archivesImmediately === true,
+    },
   );
 }
 

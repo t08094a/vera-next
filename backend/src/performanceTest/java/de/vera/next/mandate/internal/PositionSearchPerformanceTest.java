@@ -126,6 +126,7 @@ class PositionSearchPerformanceTest extends MandateIntegrationTest {
             MandateStatus.ACTIVE,
             null,
             null,
+            List.of(),
             key,
             1,
             UUID.randomUUID(),
