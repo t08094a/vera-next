@@ -57,6 +57,19 @@ Veraltete Einträge bleiben stehen; sie schaden nicht. Zum Aufräumen die Datei 
 `--dry-run` neu erzeugen und vergleichen (Gradle-Handbuch „Cleaning up the verification metadata
 file“).
 
+## pdf.js: kürzere Fristen und Prüfdateien
+
+`pdfjs-dist` verarbeitet fremde Dateien auf der Seite von VERA (032 FR-028, ADR 0031). Deshalb gilt:
+
+- **Fristen** für Lücken, die sich über eine angezeigte Datei ausnutzen lassen, ab Erscheinen der Korrektur: kritisch 3 Tage,
+  hoch 7 Tage. Bis dahin blockiert die Lücke jedes andere Release.
+- **Noch keine Korrektur?** Innerhalb derselben Frist ab Bekanntwerden erscheint ein Release ohne Vorschau für Schreiben. Dazu an den
+  Schreiben die Schaltfläche der Vorschau durch das Herunterladen ersetzen. Versicherungsschein, Probedokument und Fotos
+  stammen von VERA und dürfen die Vorschau behalten.
+- **Bei jeder neuen Version** müssen die Prüfdateien aus `frontend/e2e/support/previewFiles.ts` erneut bestehen: heile Dateien ohne
+  Hinweis, defekte mit Hinweis. `npm run check:pdfjs` meldet, wenn dem Paket Schriften oder Dekoder fehlen.
+- **Lizenzen** der mitgelieferten Schriften und Dekoder mit der Tabelle in ADR 0031 vergleichen.
+
 ## CI für Dependabot-PRs
 
 - **Backend, Frontend, E2E, SAST:** laufen ohne Secrets. Ohne Docker-Hub-Secrets lädt die CI

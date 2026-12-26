@@ -80,6 +80,24 @@ export default tseslint.config(
     },
   },
   {
+    // pdf.js processes foreign files; only these two places may know it (032 plan, structure decision).
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/shared/preview/previewDocument.ts', 'src/shared/preview/pdf.worker.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['pdfjs-dist', 'pdfjs-dist/*'],
+              message: 'pdf.js nur über shared/preview/previewDocument.ts benutzen (032).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['scripts/**/*.mjs'],
     rules: { 'no-console': 'off' },
   },

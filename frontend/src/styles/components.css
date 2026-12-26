@@ -280,3 +280,111 @@
     white-space: nowrap;
   }
 }
+
+/*
+ * Preview of a document (032 FR-003, FR-008): on a narrow screen the whole one. The controls stay, only
+ * the pages scroll; on a very low screen the window scrolls as well, so that nothing gets lost.
+ */
+.modal-backdrop-large {
+  padding: 0;
+}
+
+.modal-large {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0.75rem;
+  border: 0;
+  border-radius: 0;
+}
+
+@media (min-width: 64rem) {
+  .modal-backdrop-large {
+    padding: 1rem;
+  }
+
+  .modal-large {
+    border: 2px solid var(--color-control);
+    border-radius: var(--radius-box);
+  }
+}
+
+.modal-large > h2,
+.preview-details {
+  margin-block: 0;
+}
+
+.preview-toolbar,
+.preview-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.preview-toolbar {
+  gap: 0.5rem 1.5rem;
+  margin-block: 0.5rem;
+}
+
+.preview-controls > :is(button, label, input) {
+  margin: 0;
+}
+
+.preview-controls > [title] {
+  min-width: 2.5rem;
+}
+
+.preview-page-field {
+  width: 4rem;
+}
+
+/* The width of „400 %“, so that the buttons beside it do not move. */
+.preview-zoom {
+  min-width: 3.5rem;
+  text-align: center;
+}
+
+/* The scroll bar is always there: otherwise the width of the pages could change back and forth. */
+.preview-area {
+  position: relative;
+  flex: 1 1 12rem;
+  min-height: 12rem;
+  overflow-x: auto;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  background: var(--color-page);
+  touch-action: pan-x pan-y;
+}
+
+.preview-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: max-content;
+}
+
+/* As wide as its image, so that a notice breaks its lines there. */
+.preview-page {
+  width: min-content;
+}
+
+.preview-sheet {
+  position: relative;
+  outline: 1px solid var(--color-line);
+}
+
+.preview-sheet > svg {
+  display: block;
+  max-width: none;
+  background: var(--color-surface);
+}
+
+.preview-sheet canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

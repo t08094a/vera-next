@@ -39,12 +39,14 @@ entsteht nicht. Beim Probedokument öffnet sich der Dialog erst, wenn die Angabe
 
 - **Seitenfläche**: eigener Scrollbereich, mit Tabulator erreichbar, Pfeil- und Bildtasten scrollen. Breit alle Seiten untereinander,
   schmal eine Seite. Zwei Finger zoomen.
+- **Gesperrte Schaltflächen** behalten den Fokus (`aria-disabled`), sonst ginge Escape verloren.
+- **Hinweis an einer unvollständigen Seite** steht über ihrem Bild, damit er beim Öffnen zu sehen ist (FR-030).
 - **Fokus**: beim Öffnen auf der Überschrift, danach wieder auf dem auslösenden Element (031 FR-011).
 
 ### Screenreader
 
 - Jede Seite ist eine Gruppe „Seite 3 von 12“ mit dem Text des Dokuments.
-- Schreiben: „Kündigungsschreiben, eingegangen am 10.03.2026, Seite 1 von 2. Der Text eingescannter Schreiben kann nicht vorgelesen
+- Schreiben: „Kündigungsschreiben, Mandat 12345, eingegangen am 10.03.2026, Seite 1 von 2. Der Text eingescannter Schreiben kann nicht vorgelesen
   werden.“ Foto: „Foto: Schlepper“.
 - Angesagt werden Laden, neue Seite, Zoom, Fortschritt des Druckens und Störungen (`role="status"` bzw. `role="alert"`).
 

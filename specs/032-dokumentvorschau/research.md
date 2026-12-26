@@ -64,6 +64,13 @@ Skriptausführung bzw. `eval` voraus; beides ist hier nicht vorhanden und durch 
   | 6 heile Dateien (Text, Scan, JPEG, JPEG 2000, Fax G4, Links) | – | keine Warnung |
 
   Der Worker muss pdf.js mit einem statischen Import laden; ein nachgeladener Import verliert die ersten Nachrichten.
+- **Gemeinsame Schriften** (bei der Umsetzung gefunden, 2026-12-26): Fehlt eine Schrift, die mehrere Seiten benutzen, warnt pdf.js
+  nur auf der ersten; die zweite sähe vollständig aus. Nach jeder Warnung verwirft VERA deshalb die gemerkten Schriften und Bilder,
+  dann warnt pdf.js auf jeder Seite. Warnt pdf.js schon beim Öffnen, tragen alle Seiten den Hinweis, weil die betroffene
+  Seite nicht feststeht.
+- **Abgebrochene Seiten** (Review, 2026-12-26): Wer weiterblättert, wartet nicht auf die alte Seite, VERA bricht ihr Zeichnen ab. Der
+  Worker wertet sie trotzdem zu Ende aus, seine Warnung kann also während der nächsten Seite kommen. Deshalb gilt eine Warnung
+  auch für jede abgebrochene Seite, bis diese einmal ganz gezeichnet ist. Ein Hinweis zu viel ist möglich, einer zu wenig nicht.
 - **Nachweis**: Heile und defekte Prüfdateien laufen in der CI in Chromium und in Firefox, weil Firefox beim abgeschnittenen
   JPEG abwich. Den virtuellen Passkey der E2E-Tests gibt es nur in Chromium; der Test in Firefox meldet sich deshalb nicht an,
   sondern liefert die Antworten der Schnittstelle selbst. Seite, Bibliothek und Content-Security-Policy kommen vom Server.
@@ -75,6 +82,10 @@ Skriptausführung bzw. `eval` voraus; beides ist hier nicht vorhanden und durch 
 
 - **Decision**: Bilder in PDFs höchstens 40 Megapixel (wie 030), Canvas höchstens 16 Megapixel, Laden und Zeichnen je Seite
   höchstens 15 s. Danach wird der Worker beendet und FR-030 greift. Alle Werte sind feste technische Schutzgrenzen.
+  Beim Zeichnen zählt nur die Zeit, in der der Tab sichtbar ist: Browser zeichnen in verdeckten Tabs nicht, sonst gälte ein heiles
+  Dokument nach einem Tabwechsel als defekt (Review, 2026-12-26). Laden und Lesen des Textes sind immer begrenzt.
+- **Schließen**: pdf.js entfernt seine Schriften erst, wenn der Worker geantwortet hat. Er bekommt dafür höchstens 1 s, danach endet er,
+  und VERA entfernt die Schriften selbst (FR-026).
 - **Rationale**: Mit einer Seite aus 400.000 Kurven (15 MB) blieb VERA bedienbar, die längste Pause der Oberfläche war 180 ms;
   der Abbruch dauerte 3 ms. Safari auf iPhones zeichnet nur bis knapp 17 Megapixel. Eine Seite mit 70 m Kantenlänge passt durch
   die Skalierung auf die Fensterbreite ohne Sonderfall.

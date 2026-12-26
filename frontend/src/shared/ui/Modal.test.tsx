@@ -358,4 +358,43 @@ describe('Modal', () => {
 
     expect(screen.getByTestId('abschnitt').contains(screen.getByRole('dialog'))).toBe(true);
   });
+
+  describe('große Ausführung (032 FR-003)', () => {
+    it('nimmt mehr Fläche ein, sperrt aber genauso', () => {
+      const { container } = render(
+        <>
+          <button type="button">Daneben</button>
+          <Modal title="Versicherungsschein" size="large">
+            <button type="button">Schließen</button>
+          </Modal>
+        </>,
+      );
+
+      expect(screen.getByRole('dialog', { name: 'Versicherungsschein' })).toHaveClass(
+        'modal',
+        'modal-large',
+      );
+      expect(container.querySelector('.modal-backdrop')).toHaveClass('modal-backdrop-large');
+      expect(locked()).toEqual(['Daneben']);
+      expect(screen.getByRole('heading', { name: 'Versicherungsschein' })).toHaveFocus();
+    });
+
+    it('bleibt bei einem Klick daneben offen', async () => {
+      render(
+        <Modal title="Versicherungsschein" size="large">
+          <button type="button">Schließen</button>
+        </Modal>,
+      );
+
+      await userEvent.click(screen.getByRole('dialog').parentElement ?? document.body);
+
+      expect(screen.getByRole('heading', { name: 'Versicherungsschein' })).toHaveFocus();
+    });
+
+    it('ist nur auf Wunsch groß', () => {
+      const { container } = render(<Page first />);
+
+      expect(container.querySelector('.modal-large, .modal-backdrop-large')).toBeNull();
+    });
+  });
 });

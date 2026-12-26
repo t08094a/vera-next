@@ -65,6 +65,6 @@ jeder Zustand ──► CLOSED
 |---|---|
 | Bild in einem PDF | 40 Megapixel |
 | Canvas | 16 Megapixel |
-| Laden und Zeichnen je Seite | 15 s |
+| Laden und Zeichnen je Seite | 15 s; beim Zeichnen ohne die Zeit in einem verdeckten Tab |
 | Zoom | 400 % der Breite |
 | Druck | 300 dpi |
