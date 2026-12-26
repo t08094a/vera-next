@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param reduced whether the fields without retention duty are deleted after 004 FR-003
  * @param values field path to value as text (amounts with two decimals, dates {@code YYYY-MM-DD},
  *     booleans {@code true}/{@code false}); only fields of the kind, never deleted ones. Keys are
- *     the field paths of the mandate (e.g. {@code policyholder.name}, {@code
+ *     the field paths of the mandate (e.g. {@code policyholder.company}, {@code
  *     insuredSums.livestock}), plus {@code insuredSums.total} (total insured sum), {@code
  *     termination.kind}, {@code termination.endsOn}, {@code termination.receivedOn} and, only for a
  *     full export, {@code documentsHandedOverOn}

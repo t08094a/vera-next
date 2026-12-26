@@ -23,7 +23,7 @@ zuerst fehlschlagen. Jede Prüfregel braucht Negativ- und Angriffsfälle (Konsti
 
 ## Phase 1: Setup
 
-- [X] T001 OpenAPI in der nächsten freien Version (1.31.0 nach 027, sonst 1.30.0) nach contracts/api.md in specs/001-mandatsverwaltung/contracts/openapi.yaml: Body der Rücknahme, `Mandate` mit `pastTerminations`, `revocationUndo`, `lettersAddable`, Schemas `Letter` und `PastTermination`, fünf neue Endpunkte mit allen Statuscodes; danach `npm run generate:api` für frontend/src/shared/api/schema.d.ts.
+- [X] T001 OpenAPI in der nächsten freien Version (1.32.0; 1.30.0 und 1.31.0 belegen 027 und 028) nach contracts/api.md in specs/001-mandatsverwaltung/contracts/openapi.yaml: Body der Rücknahme, `Mandate` mit `pastTerminations`, `revocationUndo`, `lettersAddable`, Schemas `Letter` und `PastTermination`, fünf neue Endpunkte mit allen Statuscodes; danach `npm run generate:api` für frontend/src/shared/api/schema.d.ts.
 - [X] T002 [P] Vorgangsarten `TERMINATION_RECORDED_IN_ERROR`, `REVOCATION_RECORDED_IN_ERROR`, `LETTER_STORED`, `LETTER_REPLACED`, `LETTER_REMOVED` in BJ/audit/ChangeAction.java; Eintrag in specs/001-mandatsverwaltung/contracts/modules.md.
 - [X] T003 [P] Nutzungsart `LETTER_CHANGE` in BJ/shared/UsageKind.java und BJ/web/internal/MongoUsageLimiter.java: 100 je Kalendertag, eigener Zähler (spec FR-025). Test zuerst in BT/web/UsageLimiterIT.java: 100 erlaubt, 101. abgewiesen mit Ereignis, `MANDATE_CHANGE` unberührt.
 - [X] T004 [P] 10 MB nur für `PUT` auf den Pfad der Schreiben in BJ/web/internal/RequestSizeLimitFilter.java. Test zuerst in BT/web/RequestSizeLimitFilterTest.java: Grenze, ein Byte darüber, andere Methode, abweichender Pfad.

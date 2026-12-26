@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Entry } from './DetailEntry';
 import { LetterActions } from './LetterActions';
 import type { Mandate } from './mandateFormValues';
+import { policyholderName } from './policyholderName';
 import type { TerminationKind } from './mandateStatus';
 import { problemText, removeErroneousTermination, undoErroneousRevocation } from './terminationApi';
 
@@ -108,7 +109,7 @@ export function TerminationSection(props: TerminationSectionProps): React.JSX.El
         <ConfirmDialog
           title={CORRECTIONS[dialog].title}
           mandateNumber={String(mandate.mandateNumber)}
-          policyholder={mandate.content.policyholder.name}
+          policyholder={policyholderName(mandate.content.policyholder)}
           consequences={CORRECTIONS[dialog].consequences(mandate)}
           confirmLabel={CORRECTIONS[dialog].label}
           onConfirm={() => void correct(dialog)}

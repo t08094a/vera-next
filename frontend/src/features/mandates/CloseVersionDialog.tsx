@@ -24,6 +24,7 @@ import {
   type ContributionFloor,
   type VersionKind,
 } from './versionsApi';
+import { policyholderName } from './policyholderName';
 
 /** Properties of the dialog. */
 export interface CloseVersionDialogProps {
@@ -125,7 +126,7 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
         <h2 id={titleId}>Version {number} abschließen</h2>
         <p>
           Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{mandate.content.policyholder.name}</strong>
+          <strong>{policyholderName(mandate.content.policyholder)}</strong>
         </p>
         {preview !== undefined && (
           <>

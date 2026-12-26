@@ -18,6 +18,7 @@ import {
   versionProblemText,
   type ResetKind,
 } from './versionsApi';
+import { policyholderName } from './policyholderName';
 
 /** Properties of the bar. */
 export interface VersionBarProps {
@@ -218,7 +219,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
         <ConfirmDialog
           title={`Version ${String(open.number)} verwerfen`}
           mandateNumber={String(mandate.mandateNumber)}
-          policyholder={mandate.content.policyholder.name}
+          policyholder={policyholderName(mandate.content.policyholder)}
           consequences={[
             'Alle Änderungen dieser Version gehen verloren.',
             'Der Versicherungsschein kehrt zum Stand der letzten abgeschlossenen Version zurück; Stammdaten bleiben.',

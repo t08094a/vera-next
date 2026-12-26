@@ -25,7 +25,7 @@ async function openForm(page: Page): Promise<void> {
  */
 async function typeIban(page: Page, iban: string): Promise<void> {
   await field(page, 'IBAN').fill(iban);
-  await field(page, 'Name').focus();
+  await field(page, 'Nachname').focus();
 }
 
 test('Testwerte: Meldung am Feld vor dem Speichern, Vierergruppen, kein Request', async ({

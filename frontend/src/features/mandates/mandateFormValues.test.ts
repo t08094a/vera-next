@@ -7,7 +7,8 @@ import { EMPTY_VALUES, fromInput, toInput, type MandateFormValues } from './mand
 /** A filled form. */
 const VALUES: MandateFormValues = {
   ...EMPTY_VALUES,
-  name: 'Erika Mustermann',
+  firstName: 'Erika',
+  lastName: 'Mustermann',
   email: 'erika@example.org',
   street: 'Musterweg',
   houseNumber: '1',
@@ -45,9 +46,15 @@ describe('mandateFormValues', () => {
       mobile: null,
       email: 'erika@example.org',
     });
+    expect(conversion.input.policyholder).toMatchObject({
+      company: null,
+      firstName: 'Erika',
+      lastName: 'Mustermann',
+    });
     expect(conversion.input.vatDeductible).toBe(false);
 
     const back = fromInput(conversion.input);
+    expect(back).toMatchObject({ company: '', firstName: 'Erika', lastName: 'Mustermann' });
     expect(back.sums.harvestValue).toBe('1.234.567,80');
     expect(back.iban).toBe('DE89 3704 0044 0532 0130 00');
     expect(back.vatDeductible).toBe('false');

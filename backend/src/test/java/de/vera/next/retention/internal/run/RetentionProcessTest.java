@@ -106,7 +106,7 @@ abstract class RetentionProcessTest {
                       java.util.Map.of(
                           "policyholder.contact.phone",
                           java.util.List.of("089 1", RetentionTestMandates.PHONE),
-                          "policyholder.name",
+                          "policyholder.lastName",
                           java.util.List.of("Alt", RetentionTestMandates.NAME)))));
     });
   }

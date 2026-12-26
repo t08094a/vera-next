@@ -108,7 +108,7 @@ export async function createMandate(
           creationRequestId: crypto.randomUUID(),
           content: {
             policyholder: {
-              name: policyholder,
+              lastName: policyholder,
               contact: { phone: null, mobile: null, email: 'test@example.org' },
             },
             address: {

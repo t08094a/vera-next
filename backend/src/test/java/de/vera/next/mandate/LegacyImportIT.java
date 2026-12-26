@@ -225,6 +225,30 @@ class LegacyImportIT extends MandateIntegrationTest {
         .isEqualTo(1);
   }
 
+  /** 028 FR-024: company, first and last name arrive one by one; the company stays the holder. */
+  @Test
+  @DisplayName("028: Firma, Vorname und Nachname einzeln übernommen, Kontoinhaber bleibt die Firma")
+  void importsAllThreeNames() throws Exception {
+    TrustedPerson person = loggedIn();
+
+    String body =
+        body(
+            importFile(
+                person, "firma-konto.vera", "[" + decision("firma-konto.vera", "IMPORT") + "]"));
+
+    assertThat(result(body, "firma-konto.vera", "outcome")).isEqualTo("IMPORTED");
+    String mandate =
+        body(get(person, "/api/mandates/" + result(body, "firma-konto.vera", "mandateId")));
+    assertThat((String) JsonPath.read(mandate, "$.content.policyholder.company"))
+        .isEqualTo("Agrar Konto GmbH");
+    assertThat((String) JsonPath.read(mandate, "$.content.policyholder.firstName"))
+        .isEqualTo("Max");
+    assertThat((String) JsonPath.read(mandate, "$.content.policyholder.lastName"))
+        .isEqualTo("Hof Konto");
+    assertThat((String) JsonPath.read(mandate, "$.content.bankAccount.accountHolder"))
+        .isEqualTo("Agrar Konto GmbH");
+  }
+
   /**
    * The import creates mandates with open version 1, the totals of the last print and an entry
    * {@code IMPORTED}; a damaged file does not stop the others (US1, FR-005, FR-007, FR-013).

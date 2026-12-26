@@ -1335,10 +1335,10 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     ObjectNode content = base.get("content") instanceof ObjectNode node ? node : null;
     if (content != null) {
       ObjectNode nested = base.deepCopy();
-      ((ObjectNode) nested.get("content").get("policyholder")).putObject("name").put("$ne", "");
+      ((ObjectNode) nested.get("content").get("policyholder")).putObject("lastName").put("$ne", "");
       variants.add(JSON.writeValueAsString(nested));
       ObjectNode longName = base.deepCopy();
-      ((ObjectNode) longName.get("content").get("policyholder")).put("name", "x".repeat(3000));
+      ((ObjectNode) longName.get("content").get("policyholder")).put("lastName", "x".repeat(3000));
       variants.add(JSON.writeValueAsString(longName));
     }
     return variants;

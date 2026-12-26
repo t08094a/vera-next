@@ -49,7 +49,9 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
           "MarkerInhaber7q",
           "MarkerOeffentlich7q",
           "MarkerIntern7q",
-          "MarkerGeaendert7q");
+          "MarkerGeaendert7q",
+          "MarkerFirma7q",
+          "MarkerVorname7q");
 
   /** Digits only allowed in these fields, so the markers are rare digit sequences. */
   private static final List<String> DIGIT_MARKERS = List.of("08973456127", "01739876543", "97341");
@@ -67,7 +69,10 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   private static MandateInput marked(String name, String iban) {
     return new MandateInput(
         new PolicyholderInput(
-            name, new ContactInput(DIGIT_MARKERS.get(0), DIGIT_MARKERS.get(1), MARKERS.get(1))),
+            MARKERS.get(9),
+            MARKERS.get(10),
+            name,
+            new ContactInput(DIGIT_MARKERS.get(0), DIGIT_MARKERS.get(1), MARKERS.get(1))),
         new AddressInput(MARKERS.get(2), MARKERS.get(3), DIGIT_MARKERS.get(2), MARKERS.get(4)),
         true,
         new BankAccountInput(MARKERS.get(5), iban),
@@ -222,7 +227,7 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     String id = createMandate(a);
     List<String> outside = new ArrayList<>();
     String values =
-        "{\"name\":\""
+        "{\"lastName\":\""
             + MARKERS.get(0)
             + "\",\"iban\":\""
             + IBAN
@@ -258,7 +263,7 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
                             + MARKERS.get(8)
                             + "\":\""
                             + MARKERS.get(8)
-                            + "\",\"name\":\""
+                            + "\",\"lastName\":\""
                             + "x".repeat(201)
                             + MARKERS.get(1)
                             + "\"}}"));

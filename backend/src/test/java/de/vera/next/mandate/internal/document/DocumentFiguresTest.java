@@ -81,7 +81,7 @@ class DocumentFiguresTest {
   private static MandateContent content(List<Position> positions) {
     MandateContent empty =
         new MandateContent(
-            new MandateContent.Policyholder("Hof", null),
+            new MandateContent.Policyholder(null, null, "Hof", null),
             new MandateContent.Address("Weg", "1", "80331", "München"),
             false,
             null,

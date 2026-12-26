@@ -36,7 +36,9 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
       totalSumPrevious: '1200.00',
       content: {
         policyholder: {
-          name: 'Erika Mustermann',
+          company: 'Huber GbR',
+          firstName: 'Erika',
+          lastName: 'Mustermann',
           contact: { phone: null, mobile: null, email: 'erika@example.org' },
         },
         address: { street: 'Musterweg', houseNumber: '12a', postalCode: '80331', city: 'München' },
@@ -428,7 +430,7 @@ describe('MandateDetailPage', () => {
         termination: { number: 1, kind: 'ORDINARY', endsOn: '2020-12-31', receivedOn: null },
         content: {
           ...(mandate().body as { content: Record<string, unknown> }).content,
-          policyholder: { name: 'Erika Mustermann', contact: null },
+          policyholder: { firstName: 'Erika', lastName: 'Mustermann', contact: null },
           memberSince: null,
           documentsHandedOverOn: null,
           publicNote: null,

@@ -294,7 +294,7 @@ Eine Vertrauensperson löscht ein Mandat, das sie versehentlich angelegt hat, od
 #### Mandate anlegen, auflisten, bearbeiten
 
 - **FR-016**: Vertrauenspersonen MÜSSEN neue Mandate mit folgenden **Pflichtfeldern** anlegen können:
-  - Versicherungsnehmer (Name bzw. Firmenbezeichnung)
+  - Versicherungsnehmer (Name bzw. Firmenbezeichnung) *(geändert durch [028 FR-022](../028-mandatsliste-filtern/spec.md#fr-022): Firma, Vorname und Nachname einzeln; Firma oder Nachname ist Pflicht)*
   - Adresse (Straße, Hausnummer, Postleitzahl, Ort)
   - Einzugsermächtigung (Ja/Nein, Voreinstellung „Ja“)
   - Gültig ab (Datum)

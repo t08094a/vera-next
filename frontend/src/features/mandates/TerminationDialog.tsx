@@ -20,6 +20,7 @@ import {
   terminate,
   type TerminationPreview,
 } from './terminationApi';
+import { policyholderName } from './policyholderName';
 
 /** Properties of the dialog. */
 export interface TerminationDialogProps {
@@ -106,7 +107,7 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
         <h2 id={titleId}>Kündigung erfassen</h2>
         <p>
           Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{mandate.content.policyholder.name}</strong>
+          <strong>{policyholderName(mandate.content.policyholder)}</strong>
         </p>
         <label htmlFor={receiptId}>Eingang der Kündigung</label>
         <input

@@ -28,7 +28,7 @@ export function testMandate(extra: Partial<Mandate> = {}): Mandate {
     totalSumNew: '100.00',
     totalSumPrevious: '0.00',
     content: {
-      policyholder: { name: 'Erika Mustermann', contact: null },
+      policyholder: { firstName: 'Erika', lastName: 'Mustermann', contact: null },
       address: { street: 'Musterweg', houseNumber: '12a', postalCode: '80331', city: 'München' },
       directDebit: false,
       bankAccount: null,

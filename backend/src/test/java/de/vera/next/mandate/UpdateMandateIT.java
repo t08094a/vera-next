@@ -79,7 +79,7 @@ class UpdateMandateIT extends MandateIntegrationTest {
   private static MandateInput renamed(String name) {
     MandateInput v = MandateTestData.valid();
     return new MandateInput(
-        new PolicyholderInput(name, v.policyholder().contact()),
+        new PolicyholderInput(null, null, name, v.policyholder().contact()),
         new MandateInput.AddressInput("Musterweg", "12a", "80331", "Augsburg"),
         v.directDebit(),
         v.bankAccount(),
@@ -192,16 +192,16 @@ class UpdateMandateIT extends MandateIntegrationTest {
 
     assertThat(result.getResponse().getStatus()).isEqualTo(200);
     assertThat((Integer) JsonPath.read(body(result), "$.version")).isEqualTo(1);
-    assertThat((String) JsonPath.read(body(result), "$.content.policyholder.name"))
+    assertThat((String) JsonPath.read(body(result), "$.content.policyholder.lastName"))
         .isEqualTo("Erika Musterfrau");
     List<Document> entries = log(id, "UPDATED");
     assertThat(entries).hasSize(1);
     Document entry = entries.get(0);
     assertThat(entry.get("actorId")).isEqualTo(a.id().value());
     assertThat(entry.getList("fields", String.class))
-        .containsExactly("policyholder.name", "address.city");
+        .containsExactly("policyholder.lastName", "address.city");
     assertThat(values(id, entry))
-        .containsEntry("policyholder.name", List.of(MandateTestData.NAME, "Erika Musterfrau"))
+        .containsEntry("policyholder.lastName", List.of(MandateTestData.NAME, "Erika Musterfrau"))
         .containsEntry("address.city", List.of("München", "Augsburg"));
   }
 
@@ -217,7 +217,7 @@ class UpdateMandateIT extends MandateIntegrationTest {
 
     assertThat(result.getResponse().getStatus()).isEqualTo(422);
     String stored = body(get(a, "/api/mandates/" + id));
-    assertThat((String) JsonPath.read(stored, "$.content.policyholder.name"))
+    assertThat((String) JsonPath.read(stored, "$.content.policyholder.lastName"))
         .isEqualTo(MandateTestData.NAME);
     assertThat((String) JsonPath.read(stored, "$.content.address.city")).isEqualTo("München");
     assertThat((Integer) JsonPath.read(stored, "$.version")).isZero();
@@ -238,7 +238,8 @@ class UpdateMandateIT extends MandateIntegrationTest {
     assertThat((String) JsonPath.read(body(stale), "$.code")).isEqualTo("STALE_VERSION");
     assertThat(
             (String)
-                JsonPath.read(body(get(a, "/api/mandates/" + id)), "$.content.policyholder.name"))
+                JsonPath.read(
+                    body(get(a, "/api/mandates/" + id)), "$.content.policyholder.lastName"))
         .isEqualTo("Erste Fassung");
   }
 
@@ -265,7 +266,7 @@ class UpdateMandateIT extends MandateIntegrationTest {
     assertThat(
             (String)
                 JsonPath.read(
-                    body(get(b, "/api/mandates/" + foreign)), "$.content.policyholder.name"))
+                    body(get(b, "/api/mandates/" + foreign)), "$.content.policyholder.lastName"))
         .isEqualTo(MandateTestData.NAME);
   }
 

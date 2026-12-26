@@ -20,7 +20,7 @@ Archivs: `vera-export-<JJJJ-MM-TT>-finanzbehoerde.zip` bzw. `…-vollexport.zip`
 ```text
 {
   "format": "vera-export",
-  "version": 1,
+  "version": 2,
   "art": "FINANZBEHOERDE" | "VOLLEXPORT",
   "erzeugtAm": "2027-03-01T09:15:00Z",
   "umfang": { "typ": "ALLE" | "VERTRAUENSPERSON" | "ZEITRAUM",
@@ -31,6 +31,9 @@ Archivs: `vera-export-<JJJJ-MM-TT>-finanzbehoerde.zip` bzw. `…-vollexport.zip`
 }
 ```
 
+Version 2 (seit [028 FR-025](../../028-mandatsliste-filtern/spec.md#fr-025)): Firma, Vorname und Nachname
+stehen einzeln; Version 1 hatte dafür ein Feld `versicherungsnehmer.name`.
+
 ### Mandat (beide Arten)
 
 | Feld | Typ | Pflicht | Bedeutung |
@@ -39,7 +42,9 @@ Archivs: `vera-export-<JJJJ-MM-TT>-finanzbehoerde.zip` bzw. `…-vollexport.zip`
 | `status` | Text | ja | `AKTIV`, `GEKUENDIGT` (aktiv mit Beendigung), `ARCHIVIERT` (wirksamer Status, 001) |
 | `eingeschraenkt` | Wahrheitswert | ja | nach 004 FR-010 eingeschränkt |
 | `nichtPflichtigeAngabenGeloescht` | Wahrheitswert | ja | nach 004 FR-003 reduziert |
-| `versicherungsnehmer.name` | Text | ja | |
+| `versicherungsnehmer.firma` | Text | nein | Firma; fehlt bei einer Person |
+| `versicherungsnehmer.vorname` | Text | nein | nur zusammen mit `nachname` |
+| `versicherungsnehmer.nachname` | Text | nein | fehlt nur, wenn `firma` angegeben ist |
 | `anschrift.strasse`, `.hausnummer`, `.postleitzahl`, `.ort` | Text | ja | |
 | `gueltigAb` | Datum | ja | |
 | `lastschrift` | Wahrheitswert | ja | |

@@ -81,7 +81,10 @@ const PREVIEW: StubAnswer = {
         status: 'DUPLICATE_OWN_OPEN',
         lastPrintTotal: '10000.00',
         totalSumNew: '12000.00',
-        notes: [{ code: 'TOTAL_DIFFERS', detail: '10000.00 → 12000.00' }],
+        notes: [
+          { code: 'TOTAL_DIFFERS', detail: '10000.00 → 12000.00' },
+          { code: 'FIRST_NAME_ONLY' },
+        ],
       }),
     ],
     skipped: ['vera.pref'],
@@ -145,6 +148,9 @@ describe('LegacyImportPage', () => {
     expect(within(row('a.vera')).getByText('Hof Testmann')).toBeVisible();
     expect(within(row('b.vera')).getByText(/Keine gültige VERA-Datei/)).toBeVisible();
     expect(within(row('d.vera')).getByText(/weicht vom letzten Ausdruck ab/)).toBeVisible();
+    expect(
+      within(row('d.vera')).getByText(/der Vorname wurde als Nachname übernommen/),
+    ).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('vera.pref');
   });
 

@@ -53,7 +53,7 @@ class StoredContentTest {
    */
   private static MandateContent content(MandateContent.InsuredSums sums, List<Position> positions) {
     return new MandateContent(
-        new MandateContent.Policyholder("Erika Testhof", null),
+        new MandateContent.Policyholder(null, null, "Erika Testhof", null),
         new MandateContent.Address("Musterweg", "1", "80331", "München"),
         false,
         null,

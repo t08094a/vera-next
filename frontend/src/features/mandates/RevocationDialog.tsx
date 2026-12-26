@@ -7,6 +7,7 @@ import { ApiProblem } from '../../shared/api/client';
 import { LetterField, useLetterChoice } from './LetterField';
 import { withLetter, type Recorded } from './lettersApi';
 import type { Mandate } from './mandateFormValues';
+import { policyholderName } from './policyholderName';
 import { isIsoDate, revocationProblemText, revokeTermination } from './terminationApi';
 
 /** Properties of the dialog. */
@@ -94,7 +95,7 @@ export function RevocationDialog(props: RevocationDialogProps): React.JSX.Elemen
         <h2 id={titleId}>Kündigung zurücknehmen</h2>
         <p>
           Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{mandate.content.policyholder.name}</strong>
+          <strong>{policyholderName(mandate.content.policyholder)}</strong>
         </p>
         <p>Eine Rücknahme gilt nur schriftlich.</p>
         <p>Das Vertragsende entfällt; das Mandat bleibt aktiv.</p>

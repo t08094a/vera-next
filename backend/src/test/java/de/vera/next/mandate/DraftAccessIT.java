@@ -33,7 +33,7 @@ class DraftAccessIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     TrustedPerson b = loggedIn();
     String mandate = createMandate(a);
-    String draft = idOf(save(a, editDraft(mandate, 0, "{\"name\":\"" + MARKER + "\"}")));
+    String draft = idOf(save(a, editDraft(mandate, 0, "{\"lastName\":\"" + MARKER + "\"}")));
 
     MvcResult read = get(b, "/api/drafts/" + draft);
     MvcResult missing = get(b, "/api/drafts/ZZZZZZZZZZZZZZZZZZZZZZ");
@@ -67,7 +67,7 @@ class DraftAccessIT extends MandateIntegrationTest {
     TrustedPerson b = loggedIn();
     String mandate = createMandate(a);
 
-    MvcResult refused = save(b, editDraft(mandate, 0, "{\"name\":\"" + MARKER + "\"}"));
+    MvcResult refused = save(b, editDraft(mandate, 0, "{\"lastName\":\"" + MARKER + "\"}"));
 
     assertThat(refused.getResponse().getStatus()).isEqualTo(404);
     assertThat(count("mandate_drafts", new Document())).isZero();
@@ -107,7 +107,7 @@ class DraftAccessIT extends MandateIntegrationTest {
         new Document("status", "ARCHIVED")
             .append("retention", new Document("restrictedAt", Date.from(clock.instant()))));
 
-    MvcResult refused = save(person, editDraft(mandate, 0, "{\"name\":\"x\"}"));
+    MvcResult refused = save(person, editDraft(mandate, 0, "{\"lastName\":\"x\"}"));
 
     assertThat(refused.getResponse().getStatus()).isEqualTo(404);
   }
@@ -118,7 +118,7 @@ class DraftAccessIT extends MandateIntegrationTest {
   void lockKeepsDrafts() throws Exception {
     TrustedPerson person = loggedIn();
     String mandate = createMandate(person);
-    String draft = idOf(save(person, editDraft(mandate, 0, "{\"name\":\"A\"}")));
+    String draft = idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"A\"}")));
     Document before =
         mongo.getCollection("mandate_drafts").find(new Document("_id", draft)).first();
 

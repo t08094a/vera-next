@@ -148,7 +148,7 @@ class VersionChangesTest {
     MandateContent base = content(List.of());
     MandateContent draft =
         new MandateContent(
-            new MandateContent.Policyholder("Hof Neu", null),
+            new MandateContent.Policyholder("Huber GbR", "Hans", "Huber", null),
             base.address(),
             base.directDebit(),
             base.bankAccount(),
@@ -167,7 +167,9 @@ class VersionChangesTest {
     assertThat(VersionChanges.between(base, draft).values())
         .extracting(FieldChange::field, FieldChange::before, FieldChange::after)
         .containsExactlyInAnyOrder(
-            tuple("policyholder.name", "Hof Alt", "Hof Neu"),
+            tuple("policyholder.company", null, "Huber GbR"),
+            tuple("policyholder.firstName", null, "Hans"),
+            tuple("policyholder.lastName", "Hof Alt", "Huber"),
             tuple("publicNote", null, "neue Bemerkung"),
             tuple("vatDeductible", null, "true"),
             tuple("commercialOperation", null, "true"),
@@ -234,7 +236,7 @@ class VersionChangesTest {
   private static MandateContent content(List<Position> positions, List<PositionGroup> groups) {
     MandateContent empty =
         new MandateContent(
-            new MandateContent.Policyholder("Hof Alt", null),
+            new MandateContent.Policyholder(null, null, "Hof Alt", null),
             new MandateContent.Address("Musterweg", "1", "80331", "München"),
             false,
             null,

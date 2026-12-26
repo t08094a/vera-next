@@ -23,7 +23,7 @@ import {
 import { SessionEndedError, type FieldError } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
 import { checkIban, formatIbanInput, normalizeIban } from '../../shared/format/iban';
-import { fieldMessage, ibanMessage } from './fieldMessages';
+import { errorOf, ibanMessage } from './fieldMessages';
 import { BankInfo } from '../../shared/banking/BankInfo';
 import { lookupBank } from '../../shared/banking/bankDirectoryApi';
 import { useBankDirectory } from '../../shared/banking/useBankDirectory';
@@ -100,7 +100,9 @@ export interface MandateFormProps {
 
 /** Fields of the insurance certificate besides positions, groups and buildings (020 FR-003). */
 const CERTIFICATE_PATHS: readonly string[] = [
-  'policyholder.name',
+  'policyholder.company',
+  'policyholder.firstName',
+  'policyholder.lastName',
   'publicNote',
   'vatDeductible',
   'commercialOperation',
@@ -141,7 +143,9 @@ interface TextField {
 }
 
 const POLICYHOLDER: readonly TextField[] = [
-  { key: 'name', path: 'policyholder.name', label: 'Name', required: true, maxLength: 200 },
+  { key: 'company', path: 'policyholder.company', label: 'Firma', maxLength: 200 },
+  { key: 'firstName', path: 'policyholder.firstName', label: 'Vorname', maxLength: 200 },
+  { key: 'lastName', path: 'policyholder.lastName', label: 'Nachname', maxLength: 200 },
   {
     key: 'phone',
     path: 'policyholder.contact.phone',
@@ -614,14 +618,17 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       <p className="hint">Mit * gekennzeichnete Felder sind Pflichtangaben.</p>
       {certificateLocked && (
         <p className="notice" role="note">
-          Keine Version des Versicherungsscheins in Bearbeitung: Name, Bemerkung (öffentlich), die
-          Einzelwerte 5 bis 7, „Optierend“ und „gewerblich“ sind nur lesbar. Zum Ändern auf der
-          Mandatsseite „Versicherungsschein aktualisieren“ wählen. Anschrift, Kontakt,
-          Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern.
+          Keine Version des Versicherungsscheins in Bearbeitung: Firma, Vorname, Nachname, Bemerkung
+          (öffentlich), die Einzelwerte 5 bis 7, „Optierend“ und „gewerblich“ sind nur lesbar. Zum
+          Ändern auf der Mandatsseite „Versicherungsschein aktualisieren“ wählen. Anschrift,
+          Kontakt, Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern.
         </p>
       )}
-      <fieldset>
+      <fieldset aria-describedby="policyholder-hint">
         <legend>Versicherungsnehmer</legend>
+        <p id="policyholder-hint" className="hint">
+          Firma oder Nachname ist Pflicht.
+        </p>
         {POLICYHOLDER.map(text)}
       </fieldset>
       <fieldset>
@@ -905,18 +912,6 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       </button>
     </form>
   );
-}
-
-/**
- * Returns the message of the first error of a field.
- *
- * @param errors the errors
- * @param path the field path
- * @returns the message, or undefined
- */
-function errorOf(errors: readonly FieldError[], path: string): string | undefined {
-  const error = errors.find((candidate) => candidate.field === path);
-  return error === undefined ? undefined : fieldMessage(error.field, error.code);
 }
 
 /**

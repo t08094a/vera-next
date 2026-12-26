@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.31.0
+  version: 1.32.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -3538,7 +3538,7 @@ components:
         mandateId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }] }
         objectId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }] }
         mandateNumber: { type: [integer, "null"], description: null bei MANDATE_CREATE }
-        policyholder: { type: [string, "null"], description: Name aus dem Mandat; bei MANDATE_CREATE aus dem Entwurf, null wenn leer }
+        policyholder: { type: [string, "null"], description: "Anzeige „Firma, Vorname Nachname“ aus dem Mandat; bei MANDATE_CREATE aus dem Entwurf, null wenn leer" }
         subject: { type: [string, "null"], description: Titel der Position bzw. Name des Gebäudes oder der Gruppe }
         state: { $ref: "#/components/schemas/DraftState" }
         savedAt: { type: string, format: date-time }
@@ -3612,7 +3612,7 @@ components:
           description: |
             Hinweise: OPTIONAL_OMITTED, POSITION_DETAIL_OMITTED, GROUP_NAME_OMITTED, UNKNOWN_ARTICLE,
             SINGLE_ITEM_REVIEW, HARVEST_NOT_CALCULATED, HARVEST_AMOUNT_DIFFERS, TOTAL_DIFFERS,
-            ROWS_WITHOUT_ARTICLE, ZERO_ROWS_IGNORED. Fehler: FILE_UNREADABLE, NOT_ONE_MANDATE,
+            ROWS_WITHOUT_ARTICLE, ZERO_ROWS_IGNORED, FIRST_NAME_ONLY. Fehler: FILE_UNREADABLE, NOT_ONE_MANDATE,
             INVALID_FIELDS, UNKNOWN_SUM, NOTES_TOO_LONG, TOO_LARGE, TOO_MANY_POSITIONS,
             TOO_MANY_GROUPS, CONTENT_TOO_LARGE, NUMBER_TWICE_IN_PACKAGE, NUMBER_TAKEN, NOT_REPLACEABLE und die Status
             DUPLICATE_OWN_OPEN, DUPLICATE_OWN_CLOSED bei IMPORT
@@ -4577,9 +4577,14 @@ components:
         policyholder:
           type: object
           additionalProperties: false
-          required: [name]
+          description: |
+            Firma, Person oder beides (028 FR-022). Fehlercodes: REQUIRED an company und lastName ohne
+            jede Angabe, REQUIRED an lastName bei einem Vornamen ohne Nachnamen, TOO_LONG an company
+            (ohne Firma an lastName), wenn „Firma, Vorname Nachname“ länger als 200 Zeichen ist.
           properties:
-            name: { $ref: "#/components/schemas/ShortText" }
+            company: { type: [string, "null"], maxLength: 200 }
+            firstName: { type: [string, "null"], maxLength: 200, description: Nur zusammen mit lastName }
+            lastName: { type: [string, "null"], maxLength: 200, description: Pflicht ohne Firma }
             contact:
               type: [object, "null"]
               additionalProperties: false
@@ -4753,7 +4758,7 @@ components:
         buildings: { type: array, items: { $ref: "#/components/schemas/VersionNamedChange" } }
         values:
           type: array
-          description: "Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.name, publicNote"
+          description: "Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.company, policyholder.firstName, policyholder.lastName, publicNote"
           items: { $ref: "#/components/schemas/VersionFieldChange" }
         totals:
           type: object

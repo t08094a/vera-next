@@ -33,7 +33,9 @@ test('020: Version 1 abschließen, Stammdaten, Version 2 mit Zurücksetzen, Hist
 
   // US2: master data change without version; the certificate fields are read only.
   await page.getByRole('link', { name: 'Bearbeiten' }).click();
-  await expect(page.getByLabel(/^Name/)).toHaveAttribute('readonly', '');
+  for (const label of ['Firma', 'Vorname', 'Nachname']) {
+    await expect(page.getByLabel(label, { exact: true })).toHaveAttribute('readonly', '');
+  }
   await page.getByLabel(/^Straße/).fill('Neuer Hofweg');
   await page.getByRole('button', { name: 'Änderungen speichern' }).click();
   await expect(page.getByText('Neuer Hofweg 3')).toBeVisible();

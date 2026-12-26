@@ -12,7 +12,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - **Erst die Datenbankrollen ausrollen, dann VERA.** Neue Sammlung `mandate_letters`: `veraApp` darf
   finden, einfügen, ändern und entfernen, `veraRetention` finden und entfernen
   (docs/operations/atlas-rolle-veraapp.md). Fehlen die Rechte, startet VERA nicht.
-- OpenAPI 1.31.0. Die Rücknahme verlangt `receivedOn`. Keine neue Abhängigkeit, keine neue
+- OpenAPI 1.32.0. Die Rücknahme verlangt `receivedOn`. Keine neue Abhängigkeit, keine neue
   Umgebungsvariable, keine Datenumstellung.
 - E2E-Konten bis `e2e.107`.
 
@@ -35,6 +35,35 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - An einem archivierten Mandat lässt sich ein fehlendes Schreiben nachreichen und 24 Stunden lang wieder
   entfernen.
 - Der Export an die Finanzbehörde nennt im Verlauf den Eingang der Rücknahme, enthält aber keine Schreiben.
+
+## Feature 028 – Firma, Vorname und Nachname getrennt (Teil 1 von „Mandatsliste filtern“)
+
+**Grundlage**: specs/028-mandatsliste-filtern (FR-022 bis FR-025), Issue #77
+
+### Vor dem Einspielen
+
+- **Bestehende Mandate sind danach nicht mehr lesbar.** Der frühere gemeinsame Name wird nicht
+  umgerechnet, weil es noch keine echten Mandate gibt. Die Testdatenbank deshalb **vor** dem Einspielen
+  leeren und die Testmandate danach neu anlegen: Schon ein altes Mandat lässt Mandatsliste, Export,
+  Beitragseinzug und den Löschlauf mit einem Fehler enden. Enthält eine Installation echte Mandate,
+  diese Version nicht einspielen.
+- OpenAPI 1.31.0: `policyholder` hat `company`, `firstName` und `lastName` statt `name`; eine Eingabe mit
+  `name` wird abgewiesen.
+- **Exportformat 2**: `versicherungsnehmer.firma`, `.vorname` und `.nachname` statt
+  `versicherungsnehmer.name`. Wer Exportdateien maschinell auswertet, muss das berücksichtigen.
+- Keine neue Sammlung, keine geänderten Datenbankrollen, keine neue Abhängigkeit, keine neue
+  Umgebungsvariable.
+
+### Sichtbare Änderungen
+
+- Das Mandatsformular hat für den Versicherungsnehmer die Felder „Firma“, „Vorname“ und „Nachname“.
+  Firma oder Nachname ist Pflicht; ein Vorname allein genügt nicht.
+- Überall sonst steht der Name zusammen, zum Beispiel „Huber GbR, Hans Huber“, auch auf dem
+  Versicherungsschein. Zusammen sind höchstens 200 Zeichen erlaubt.
+- Die Übernahme aus dem Altsystem übernimmt alle drei Felder. Bisher ging der Personenname verloren, wenn
+  eine Firma angegeben war. Fehlt der Nachname, wird der Vorname als Nachname übernommen und in der
+  Vorschau genannt. Der Kontoinhaber bleibt wie bisher die Firma, sonst Vorname und Nachname.
+- Die Änderungszusammenfassung einer Version nennt Firma, Vorname und Nachname einzeln.
 
 ## Feature 027 – Beitragsregel mit Stichtag für Reduzierungen
 

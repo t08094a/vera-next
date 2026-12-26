@@ -46,7 +46,7 @@ describe('draftFields', () => {
   it('übernimmt Entwurfswerte ohne Verlust und nur passende Felder', () => {
     const values = {
       ...EMPTY_VALUES,
-      name: 'Erika',
+      lastName: 'Erika',
       iban: 'DE12 34',
       directDebit: false,
       sums: { ...EMPTY_VALUES.sums, livestock: '12,' },
@@ -55,7 +55,7 @@ describe('draftFields', () => {
 
     expect(fromDraftValues(EMPTY_VALUES, draft)).toEqual(values);
     const injected = fromDraftValues(EMPTY_VALUES, {
-      name: true,
+      lastName: true,
       unknown: 'x',
       'sums.unknown': 'y',
       'iban.x': 'z',
@@ -65,8 +65,8 @@ describe('draftFields', () => {
 
   it('findet abweichende Felder und zeigt gespeicherte Werte', () => {
     const differences = draftDifferences(
-      { name: 'A', phone: '1', directDebit: true },
-      { name: 'A', phone: '2', directDebit: false },
+      { lastName: 'A', phone: '1', directDebit: true },
+      { lastName: 'A', phone: '2', directDebit: false },
     );
     expect([...differences].sort()).toEqual(['directDebit', 'phone']);
     expect(savedText({ directDebit: true }, 'directDebit')).toBe('Ja');

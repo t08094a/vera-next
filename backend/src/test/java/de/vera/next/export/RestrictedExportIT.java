@@ -52,7 +52,7 @@ class RestrictedExportIT extends ExportWebTest {
 
     assertThat(mandate.path("eingeschraenkt").asBoolean()).isTrue();
     assertThat(mandate.path("status").asString()).isEqualTo("ARCHIVIERT");
-    assertThat(mandate.path("versicherungsnehmer").path("name").asString())
+    assertThat(mandate.path("versicherungsnehmer").path("nachname").asString())
         .isEqualTo(MandateTestData.NAME);
     assertThat(mandate.path("bankverbindung").path("iban").asString())
         .isEqualTo(MandateTestData.IBAN);

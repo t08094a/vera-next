@@ -31,7 +31,7 @@ public final class RetentionTestMandates {
   public static final String INTERNAL_NOTE = "interne Bemerkung Testhof";
 
   /** Invented name of the policyholder, a value with retention duty. */
-  public static final String NAME = "Erika Aufbewahrung";
+  public static final String NAME = "Testhof GbR, Erika Aufbewahrung";
 
   /** The published example IBAN of the German banking industry. */
   public static final String IBAN = "DE89370400440532013000";
@@ -258,7 +258,10 @@ public final class RetentionTestMandates {
     BigDecimal sum = new BigDecimal("100.00");
     return new MandateContent(
         new MandateContent.Policyholder(
-            NAME, new MandateContent.Contact(PHONE, "0170 4711", "erika@example.org")),
+            "Testhof GbR",
+            "Erika",
+            "Aufbewahrung",
+            new MandateContent.Contact(PHONE, "0170 4711", "erika@example.org")),
         new MandateContent.Address("Musterweg", "1", "80331", "München"),
         true,
         new MandateContent.BankAccount(NAME, IBAN),

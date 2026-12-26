@@ -116,5 +116,5 @@ Versuch am 2026-12-26 mit PDFBox 3.0.8, Speichergrenze der Bibliothek 32 MB, 400
 ## R12: Nebeneinander mit 027 und 028
 
 - 027 (#136) belegt ADR 0027, OpenAPI 1.30.0 und R-24 und ergänzt in `MandateDocument` eine Stelle, die alle Felder kopiert. Dieses
-  Feature nimmt ADR 0028, die nächste freie Version der OpenAPI (1.31.0 nach 027, sonst 1.30.0), E2E `us48` und die Konten `e2e.105` bis `e2e.107`. Wird 027 zuerst gemergt, meldet
+  Feature nimmt ADR 0028, die nächste freie Version der OpenAPI (1.32.0; 1.30.0 und 1.31.0 belegen 027 und 028), E2E `us48` und die Konten `e2e.105` bis `e2e.107`. Wird 027 zuerst gemergt, meldet
   der Compiler die Stelle; ein Test prüft, dass der Verlauf dort erhalten bleibt.

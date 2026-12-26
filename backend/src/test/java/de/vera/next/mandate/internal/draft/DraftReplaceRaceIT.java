@@ -50,7 +50,7 @@ class DraftReplaceRaceIT extends MandateIntegrationSupport {
                         put("/api/drafts")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(
-                                "{\"form\":\"MANDATE_CREATE\",\"values\":{\"name\":\"Alt\"}}"))),
+                                "{\"form\":\"MANDATE_CREATE\",\"values\":{\"lastName\":\"Alt\"}}"))),
             "$.id");
     DraftDocument before = store.findOwn(person.id().value().toString(), draftId).orElseThrow();
 
@@ -65,7 +65,7 @@ class DraftReplaceRaceIT extends MandateIntegrationSupport {
                 before.baseVersion(),
                 DraftDocument.StoredState.OPEN,
                 before.dataKey(),
-                protection.encrypt(Map.of("name", "Neu"), before.dataKey(), before.id()),
+                protection.encrypt(Map.of("lastName", "Neu"), before.dataKey(), before.id()),
                 new byte[0],
                 before.createdAt(),
                 Instant.now(),
@@ -74,6 +74,6 @@ class DraftReplaceRaceIT extends MandateIntegrationSupport {
     assertThat(replaced).isFalse();
     DraftDocument after = store.findOwn(person.id().value().toString(), draftId).orElseThrow();
     assertThat(after.dataKey()).isEqualTo(rotated.dataKey());
-    assertThat(protection.decrypt(after)).containsEntry("name", "Alt");
+    assertThat(protection.decrypt(after)).containsEntry("lastName", "Alt");
   }
 }

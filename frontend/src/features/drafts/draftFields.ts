@@ -10,7 +10,9 @@ import type { DraftForm, DraftValues } from './draftsApi';
 
 /** Fields of the mandate forms; the sums as `sums.<sum>`. */
 const MANDATE_FIELDS = [
-  'name',
+  'company',
+  'firstName',
+  'lastName',
   'phone',
   'mobile',
   'email',

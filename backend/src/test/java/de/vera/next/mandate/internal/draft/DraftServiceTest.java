@@ -60,7 +60,7 @@ class DraftServiceTest {
             service.save(
                 account,
                 new DraftService.Input(
-                    DraftForm.MANDATE_CREATE, null, null, null, Map.of("name", "x"))))
+                    DraftForm.MANDATE_CREATE, null, null, null, Map.of("lastName", "x"))))
         .isInstanceOfSatisfying(
             DraftRejectedException.class,
             e -> {
@@ -88,7 +88,7 @@ class DraftServiceTest {
             service.save(
                 account,
                 new DraftService.Input(
-                    DraftForm.MANDATE_EDIT, MANDATE, null, 0L, Map.of("name", "x"))))
+                    DraftForm.MANDATE_EDIT, MANDATE, null, 0L, Map.of("lastName", "x"))))
         .isInstanceOf(ResourceNotAccessibleException.class);
     verify(store).removeOwn(eq(account.value().toString()), anyString());
   }

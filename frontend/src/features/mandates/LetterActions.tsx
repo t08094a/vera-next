@@ -20,6 +20,7 @@ import {
   type LetterPlace,
 } from './lettersApi';
 import type { Mandate } from './mandateFormValues';
+import { policyholderName } from './policyholderName';
 
 /** Warning before a letter is added to an archived mandate (FR-014). */
 const FINAL_LETTER =
@@ -136,7 +137,7 @@ export function LetterActions(props: LetterActionsProps): React.JSX.Element {
         <ConfirmDialog
           title={`${name} entfernen`}
           mandateNumber={String(mandate.mandateNumber)}
-          policyholder={mandate.content.policyholder.name}
+          policyholder={policyholderName(mandate.content.policyholder)}
           consequences={['Die bisherige Datei wird gelöscht.']}
           confirmLabel="Schreiben entfernen"
           onConfirm={() => void run(remove, letterProblemText)}
@@ -215,7 +216,7 @@ function StoreDialog(props: StoreDialogProps): React.JSX.Element {
     <ConfirmDialog
       title={`${LETTER_NAMES[place.kind]} ${replaces ? 'ersetzen' : 'hinzufügen'}`}
       mandateNumber={String(mandate.mandateNumber)}
-      policyholder={mandate.content.policyholder.name}
+      policyholder={policyholderName(mandate.content.policyholder)}
       consequences={consequences}
       confirmLabel="Schreiben speichern"
       confirmDisabled={letter.content === undefined}

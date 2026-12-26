@@ -152,7 +152,7 @@ class VersionResetTest {
   private static MandateContent content(List<PositionGroup> groups, Position position) {
     MandateContent empty =
         new MandateContent(
-            new MandateContent.Policyholder("Hof", null),
+            new MandateContent.Policyholder(null, null, "Hof", null),
             new MandateContent.Address("Musterweg", "1", "80331", "München"),
             false,
             null,

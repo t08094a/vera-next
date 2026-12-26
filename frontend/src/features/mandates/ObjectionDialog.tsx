@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DELETION_CONSEQUENCES } from './DeletionDialog';
 import type { Mandate } from './mandateFormValues';
 import { isIsoDate, problemText } from './terminationApi';
+import { policyholderName } from './policyholderName';
 
 /** Properties of the dialog. */
 export interface ObjectionDialogProps {
@@ -68,7 +69,7 @@ export function ObjectionDialog(props: ObjectionDialogProps): React.JSX.Element 
       <ConfirmDialog
         title={`Widerspruch mit Eingang am ${formatDate(receivedOn)}`}
         mandateNumber={String(mandate.mandateNumber)}
-        policyholder={mandate.content.policyholder.name}
+        policyholder={policyholderName(mandate.content.policyholder)}
         consequences={[
           ...(until === null || until === undefined
             ? []
@@ -87,7 +88,7 @@ export function ObjectionDialog(props: ObjectionDialogProps): React.JSX.Element 
         <h2 id={titleId}>Widerspruch erfassen</h2>
         <p>
           Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{mandate.content.policyholder.name}</strong>
+          <strong>{policyholderName(mandate.content.policyholder)}</strong>
         </p>
         <label htmlFor={dayId}>Eingang des Widerspruchs</label>
         <input

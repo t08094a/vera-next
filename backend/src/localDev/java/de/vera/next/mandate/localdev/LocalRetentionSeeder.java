@@ -236,7 +236,7 @@ class LocalRetentionSeeder implements ApplicationRunner {
   /**
    * Invented content of a mandate.
    *
-   * @param policyholder the name
+   * @param policyholder the last name, shown alone
    * @param startYear the year in which the insurance started
    * @return the input
    */
@@ -244,7 +244,7 @@ class LocalRetentionSeeder implements ApplicationRunner {
     String validFrom = LocalDate.of(startYear, 1, 1).toString();
     return new MandateInput(
         new PolicyholderInput(
-            policyholder, new ContactInput("+49 89 123456", null, "test@example.org")),
+            null, null, policyholder, new ContactInput("+49 89 123456", null, "test@example.org")),
         new AddressInput("Musterweg", "1", "80331", "München"),
         true,
         new BankAccountInput(policyholder, "DE89370400440532013000"),

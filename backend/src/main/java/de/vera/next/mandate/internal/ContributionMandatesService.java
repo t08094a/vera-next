@@ -117,7 +117,7 @@ class ContributionMandatesService implements ContributionMandates {
     MandateContent.BankAccount account = content.directDebit() ? content.bankAccount() : null;
     return new RunningMandate(
         mandate.mandateNumber(),
-        content.policyholder().name(),
+        content.policyholder().displayName(),
         content.address().street(),
         content.address().houseNumber(),
         content.address().postalCode(),

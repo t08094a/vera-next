@@ -55,7 +55,7 @@ gleich vollständig gelöscht.
 
 | Klasse | Felder (Pfade wie `MandateContent.values()` bzw. Dokument) |
 |--------|-------------------------------------------------------------|
-| pflichtig | `policyholder.name`, `address.street`, `address.houseNumber`, `address.postalCode`, `address.city`, `directDebit`, `bankAccount.accountHolder`, `bankAccount.iban`, `validFrom`, `insuredSums.*`, `mandateNumber`, `termination.*`, `status`, `vatDeductible` (seit 018 FR-008), `commercialOperation` und `positions.*.singleItem.*` (seit 019 FR-016) |
+| pflichtig | `policyholder.company`, `policyholder.firstName`, `policyholder.lastName` (seit 028, vorher `policyholder.name`), `address.street`, `address.houseNumber`, `address.postalCode`, `address.city`, `directDebit`, `bankAccount.accountHolder`, `bankAccount.iban`, `validFrom`, `insuredSums.*`, `mandateNumber`, `termination.*`, `status`, `vatDeductible` (seit 018 FR-008), `commercialOperation` und `positions.*.singleItem.*` (seit 019 FR-016) |
 | nicht pflichtig | `policyholder.contact.phone`, `policyholder.contact.mobile`, `policyholder.contact.email`, `memberSince`, `publicNote`, `internalNote`, `documentsHandedOverOn` |
 
 Jedes Feld von `MandateContent.values()` und jedes Dokumentfeld gehört genau einer Klasse an.

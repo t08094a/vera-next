@@ -68,7 +68,7 @@ class InsuranceDocumentTest {
               "Inhaltsversicherung auf Gegenseitigkeit",
               "des Vertrages: Neuaufnahme",
               "Versicherungsnehmer",
-              "Hof Müller",
+              "Huber GbR, Hans Huber",
               "10042",
               "Erika Vertrauen",
               "09123 777",
@@ -111,7 +111,8 @@ class InsuranceDocumentTest {
     MandateContent content = content(positions(), "Langer Text ".repeat(166) + "Ende");
     MandateContent longName =
         new MandateContent(
-            new MandateContent.Policyholder("N".repeat(200), content.policyholder().contact()),
+            new MandateContent.Policyholder(
+                "G".repeat(100), "V", "N".repeat(96), content.policyholder().contact()),
             content.address(),
             content.directDebit(),
             content.bankAccount(),
@@ -131,6 +132,9 @@ class InsuranceDocumentTest {
     try (PDDocument document = Loader.loadPDF(builder.create(input(longName, longest)))) {
       String first = page(document, 1);
       assertThat(first).contains("Ende").contains("Datum, Unterschrift (Versicherungsnehmer)");
+      // 028: company and name together, 200 characters with the separators, complete.
+      assertThat(first.chars().filter(c -> c == 'G').count()).isGreaterThanOrEqualTo(100);
+      assertThat(first.chars().filter(c -> c == 'N').count()).isGreaterThanOrEqualTo(96);
       // 023: the longest details of the trusted person complete and without cut (FR-003).
       // The extraction mixes the columns line by line, so count the characters of name and e-mail.
       assertThat(first.chars().filter(c -> c == 'Q').count()).isEqualTo(200);
@@ -273,7 +277,7 @@ class InsuranceDocumentTest {
       }
       for (int n = 2; n < pages; n++) {
         String text = page(document, n);
-        String body = text.substring(0, text.lastIndexOf("Hof Müller")).strip();
+        String body = text.substring(0, text.lastIndexOf("Huber GbR, Hans Huber")).strip();
         String last = body.substring(body.lastIndexOf('\n') + 1);
         // A position never ends a page without its comment line (FR-006).
         assertThat(last).as("Seite " + n).doesNotMatch("Gerät \\d+ 100 €");
@@ -410,7 +414,10 @@ class InsuranceDocumentTest {
     MandateContent empty =
         new MandateContent(
             new MandateContent.Policyholder(
-                "Hof Müller", new MandateContent.Contact("089 1", null, "hof@example.org")),
+                "Huber GbR",
+                "Hans",
+                "Huber",
+                new MandateContent.Contact("089 1", null, "hof@example.org")),
             new MandateContent.Address("Musterweg", "1", "80331", "München"),
             true,
             new MandateContent.BankAccount("Hof Müller", "DE89370400440532013000"),

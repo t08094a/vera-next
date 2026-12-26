@@ -10,6 +10,7 @@ import { apiRequest } from '../../shared/api/client';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import type { Mandate } from './mandateFormValues';
 import { problemText } from './terminationApi';
+import { policyholderName } from './policyholderName';
 
 /** Consequences of every deletion (FR-072). */
 export const DELETION_CONSEQUENCES = [
@@ -83,7 +84,7 @@ export function DeletionDialog(props: DeletionDialogProps): React.JSX.Element {
     <ConfirmDialog
       title="Als Fehlanlage löschen"
       mandateNumber={String(mandate.mandateNumber)}
-      policyholder={mandate.content.policyholder.name}
+      policyholder={policyholderName(mandate.content.policyholder)}
       consequences={[...deadline, ...DELETION_CONSEQUENCES]}
       confirmLabel="Endgültig löschen"
       onConfirm={() => void confirm()}

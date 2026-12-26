@@ -6,6 +6,15 @@ import type { IbanCheck } from '../../shared/format/iban';
 
 /** Messages that depend on the field. */
 const BY_FIELD: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'policyholder.company': {
+    REQUIRED: 'Bitte Firma oder Nachname angeben.',
+    TOO_LONG: 'Firma und Name dürfen zusammen höchstens 200 Zeichen haben.',
+  },
+  'policyholder.lastName': {
+    REQUIRED: 'Bitte auch den Nachnamen angeben.',
+    COMPANY_OR_LAST_NAME: 'Bitte Firma oder Nachname angeben.',
+    TOO_LONG: 'Firma und Name dürfen zusammen höchstens 200 Zeichen haben.',
+  },
   'address.postalCode': { FORMAT: 'Bitte genau fünf Ziffern eingeben.' },
   'bankAccount.iban': {
     INVALID_CHARACTERS:
@@ -53,6 +62,30 @@ const GENERAL: Readonly<Record<string, string>> = {
  */
 export function fieldMessage(field: string, code: string): string {
   return BY_FIELD[field]?.[code] ?? GENERAL[code] ?? 'Die Eingabe ist ungültig.';
+}
+
+/**
+ * Returns the message of the first error of a field. A missing last name means either that a first
+ * name stands alone or that company and last name are both missing; the server sends the same code
+ * and marks the company only in the second case (028 contracts/ui.md: Mandatsformular).
+ *
+ * @param errors all errors of the form
+ * @param path the field path
+ * @returns the message, or undefined without an error
+ */
+export function errorOf(
+  errors: readonly { readonly field: string; readonly code: string }[],
+  path: string,
+): string | undefined {
+  const error = errors.find((candidate) => candidate.field === path);
+  if (error === undefined) {
+    return undefined;
+  }
+  const nothingGiven =
+    path === 'policyholder.lastName' &&
+    error.code === 'REQUIRED' &&
+    errors.some(({ field, code }) => field === 'policyholder.company' && code === 'REQUIRED');
+  return fieldMessage(path, nothingGiven ? 'COMPANY_OR_LAST_NAME' : error.code);
 }
 
 /** German country names for IBAN messages. */

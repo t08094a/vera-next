@@ -201,7 +201,9 @@ public record MandateResponse(
     InsuredSums sums = content.insuredSums();
     return new MandateInput(
         new PolicyholderInput(
-            content.policyholder().name(),
+            content.policyholder().company(),
+            content.policyholder().firstName(),
+            content.policyholder().lastName(),
             contact == null
                 ? null
                 : new ContactInput(contact.phone(), contact.mobile(), contact.email())),

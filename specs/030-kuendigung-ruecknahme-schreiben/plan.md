@@ -51,7 +51,7 @@ Stufen geprüft, weil PDFBox allein nicht vor präparierten Dateien schützt (Ve
 
 **Constraints**: technische Grenzen aus [data-model.md](data-model.md); kein Dateiname in Anfrage, Protokoll oder Datenbank.
 
-**Scale/Scope**: 5 neue Endpunkte, 1 geänderter, OpenAPI 1.31.0, 1 Sammlung, 5 Vorgangsarten, 1 Nutzungsart, 0
+**Scale/Scope**: 5 neue Endpunkte, 1 geänderter, OpenAPI 1.32.0, 1 Sammlung, 5 Vorgangsarten, 1 Nutzungsart, 0
 Abhängigkeiten, ADR 0028.
 
 Keine offenen NEEDS CLARIFICATION.

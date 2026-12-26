@@ -22,7 +22,7 @@ final class ExportFormat {
   static final String FORMAT = "vera-export";
 
   /** Value of {@code version}. */
-  static final int VERSION = 1;
+  static final int VERSION = 2;
 
   /** Pattern of an amount: digits, point, two decimals, no rounding (FR-010). */
   static final String AMOUNT_PATTERN = "^[0-9]+\\.[0-9]{2}$";
@@ -80,7 +80,27 @@ final class ExportFormat {
   /** Fields in the order of the file. */
   static final List<Field> FIELDS =
       List.of(
-          field("versicherungsnehmer.name", "policyholder.name", "Name des Versicherungsnehmers"),
+          new Field(
+              "versicherungsnehmer.firma",
+              "policyholder.company",
+              Type.TEXT,
+              false,
+              false,
+              "Firma; fehlt bei einer Person"),
+          new Field(
+              "versicherungsnehmer.vorname",
+              "policyholder.firstName",
+              Type.TEXT,
+              false,
+              false,
+              "Vorname, nur zusammen mit einem Nachnamen"),
+          new Field(
+              "versicherungsnehmer.nachname",
+              "policyholder.lastName",
+              Type.TEXT,
+              false,
+              false,
+              "Nachname; fehlt nur, wenn eine Firma angegeben ist"),
           full("versicherungsnehmer.telefon", "policyholder.contact.phone", Type.TEXT, "Telefon"),
           full("versicherungsnehmer.mobil", "policyholder.contact.mobile", Type.TEXT, "Mobil"),
           full("versicherungsnehmer.email", "policyholder.contact.email", Type.TEXT, "E-Mail"),

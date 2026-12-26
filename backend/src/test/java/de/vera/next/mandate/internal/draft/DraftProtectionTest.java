@@ -32,10 +32,10 @@ class DraftProtectionTest {
   @DisplayName("Werte mit dem Kontext des Entwurfs verschlüsselt")
   void boundToDraft() {
     when(protector.encrypt(any(), eq(key), any())).thenReturn(new byte[] {9});
-    protection.encrypt(Map.of("name", "Erika"), key, DRAFT);
+    protection.encrypt(Map.of("lastName", "Erika"), key, DRAFT);
     verify(protector)
         .encrypt(
-            eq("{\"name\":\"Erika\"}".getBytes(StandardCharsets.UTF_8)),
+            eq("{\"lastName\":\"Erika\"}".getBytes(StandardCharsets.UTF_8)),
             eq(key),
             eq(new ProtectionContext("mandate_drafts", DRAFT)));
   }
@@ -58,9 +58,10 @@ class DraftProtectionTest {
             Instant.EPOCH,
             null);
     when(protector.decrypt(any(), eq(key), eq(new ProtectionContext("mandate_drafts", DRAFT))))
-        .thenReturn("{\"name\":\"Erika\",\"directDebit\":true}".getBytes(StandardCharsets.UTF_8));
+        .thenReturn(
+            "{\"lastName\":\"Erika\",\"directDebit\":true}".getBytes(StandardCharsets.UTF_8));
     assertThat(protection.decrypt(draft))
-        .containsEntry("name", "Erika")
+        .containsEntry("lastName", "Erika")
         .containsEntry("directDebit", true);
   }
 

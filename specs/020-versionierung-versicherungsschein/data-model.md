@@ -6,7 +6,7 @@ Grundlage: [research.md](research.md) R1–R10.
 
 | Teil | Felder von `MandateContent` |
 |------|-----------------------------|
-| Versicherungsschein (nur in offener Version änderbar) | `positions`, `groups`, `buildings`, `insuredSums.precautionaryCover`, `insuredSums.fireBrigadeCosts`, `insuredSums.clearanceAndSalvageCosts`, `vatDeductible`, `commercialOperation`, `policyholder.name`, `publicNote` (Summen 1 bis 4 folgen den Positionen, 017) |
+| Versicherungsschein (nur in offener Version änderbar) | `positions`, `groups`, `buildings`, `insuredSums.precautionaryCover`, `insuredSums.fireBrigadeCosts`, `insuredSums.clearanceAndSalvageCosts`, `vatDeductible`, `commercialOperation`, `policyholder.company`, `policyholder.firstName`, `policyholder.lastName` (seit 028), `publicNote` (Summen 1 bis 4 folgen den Positionen, 017) |
 | Stammdaten (jederzeit) | `policyholder.contact.*`, `address.*`, `directDebit`, `bankAccount.*`, `memberSince`, `internalNote`; am Dokument `documentsHandedOverOn` |
 | „gültig ab“ des Mandats (nur bis Abschluss von V1) | `validFrom`; wird zum `MandateVersion.validFrom` von V1 und steht danach fest (FR-004) |
 
@@ -39,7 +39,7 @@ Grundlage: [research.md](research.md) R1–R10.
 |------|--------|
 | `positions` | Einträge `{id, change: ADDED\|CHANGED\|REMOVED, title, fields: [{field, before, after}]}`; Felder wie `Position.putValues` ohne Foto und Sortierreihenfolge, Gruppe als Name |
 | `groups`, `buildings` | Einträge `{id, change: ADDED\|RENAMED\|REMOVED, name, before, after}` |
-| `values` | `{field, before, after}` für Einzelwerte 5 bis 7, `vatDeductible`, `commercialOperation`, `policyholder.name`, `publicNote` |
+| `values` | `{field, before, after}` für Einzelwerte 5 bis 7, `vatDeductible`, `commercialOperation`, `policyholder.company`, `policyholder.firstName`, `policyholder.lastName` (seit 028), `publicNote` |
 | `totals` | `{before, after}` Gesamtsumme neu |
 
 Netto: Basis ist der letzte Schnappschuss (bei V1 leer); Elemente, die in Basis und Entwurf fehlen,

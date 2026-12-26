@@ -5,6 +5,7 @@ import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.internal.DraftMandates;
 import de.vera.next.mandate.internal.DraftMandates.MandateFacts;
+import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.draft.DraftDocument.StoredState;
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.CorrelationIds;
@@ -51,9 +52,6 @@ public class DraftService {
 
   /** Field of the errors about the values as a whole. */
   private static final String VALUES = "values";
-
-  /** Value of the name in the form of a new mandate, shown in the list. */
-  private static final String NAME = "name";
 
   private final DraftStore store;
   private final DraftProtection protection;
@@ -410,7 +408,7 @@ public class DraftService {
   }
 
   /**
-   * The encrypted name of a new mandate for the list, if one was entered.
+   * The encrypted name of a new mandate for the list, from the parts entered so far (028 FR-023).
    *
    * @param target the target
    * @param values the values
@@ -420,12 +418,24 @@ public class DraftService {
    */
   private byte[] label(
       DraftTarget target, Map<String, Object> values, WrappedDataKey key, String id) {
-    if (!target.form().createsMandate()
-        || !(values.get(NAME) instanceof String name)
-        || name.isBlank()) {
+    if (!target.form().createsMandate()) {
       return new byte[0];
     }
-    return protection.encryptLabel(name.strip(), key, id);
+    String name =
+        MandateContent.Policyholder.displayName(
+            entered(values, "company"), entered(values, "firstName"), entered(values, "lastName"));
+    return name.isEmpty() ? new byte[0] : protection.encryptLabel(name, key, id);
+  }
+
+  /**
+   * An entered text without outer white space.
+   *
+   * @param values the values of the draft
+   * @param field the field
+   * @return the text, or {@code null} if it is missing or blank
+   */
+  private static @Nullable String entered(Map<String, Object> values, String field) {
+    return values.get(field) instanceof String text && !text.isBlank() ? text.strip() : null;
   }
 
   /**

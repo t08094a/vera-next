@@ -63,7 +63,7 @@ function farm(vatDeductible: boolean | null, name = 'Hof Mustermann'): Mandate {
     openVersion: { number: 2, startedAt: '2026-11-01T09:00:00Z' },
     content: {
       ...base.content,
-      policyholder: { name, contact: null },
+      policyholder: { lastName: name, contact: null },
       vatDeductible,
       insuredSums: GROSS_SUMS,
     },

@@ -43,7 +43,7 @@ async function openForm(page: Page): Promise<void> {
  * @param page the page with the form
  */
 async function fillRequired(page: Page): Promise<void> {
-  await field(page, 'Name').fill('Erika Mustermann');
+  await field(page, 'Nachname').fill('Erika Mustermann');
   await field(page, 'Straße').fill('Musterweg');
   await field(page, 'Hausnummer').fill('12a');
   await field(page, 'Postleitzahl').fill('80331');
@@ -92,6 +92,21 @@ test('1 und 3: gültiges Mandat wird angelegt; Nummer und Summen setzt das Syste
   expect(mandate.totalSumNew).toBe('18.00');
   expect(mandate.totalSumPrevious).toBe('0.00');
   await expect(page).toHaveURL(new RegExp(`/mandate/${mandate.id}$`));
+
+  await test.step('028: Firma und Person einzeln erfasst, überall zusammen gezeigt', async () => {
+    await page.goto('/mandate');
+    await openForm(page);
+    await fillRequired(page);
+    await field(page, 'Firma').fill('Huber GbR');
+    await field(page, 'Vorname').fill('Hans');
+    await field(page, 'Nachname').fill('Huber');
+
+    expect((await submit(page)).status()).toBe(201);
+
+    await expect(page.getByText('Huber GbR, Hans Huber').first()).toBeVisible();
+    await page.goto('/mandate');
+    await expect(page.getByRole('row', { name: /Huber GbR, Hans Huber/ })).toBeVisible();
+  });
 });
 
 test('2: unvollständiges Formular legt nichts an, benennt Felder und behält Eingaben', async ({
@@ -108,7 +123,7 @@ test('2: unvollständiges Formular legt nichts an, benennt Felder und behält Ei
   expect(answer.status()).toBe(422);
   await expect(field(page, 'Straße')).toHaveAttribute('aria-invalid', 'true');
   await expect(field(page, 'Postleitzahl')).toHaveAccessibleDescription(/fünf Ziffern/);
-  await expect(field(page, 'Name')).toHaveValue('Erika Mustermann');
+  await expect(field(page, 'Nachname')).toHaveValue('Erika Mustermann');
   await expect(page.getByRole('alert')).toContainText('Es wurde nichts gespeichert.');
   await expect(page).toHaveURL(/\/mandate\/neu$/);
 });
@@ -120,7 +135,7 @@ test('4: vorgegebene Zuständigkeit, Nummer oder Summe wird abgewiesen', async (
   const statuses = await page.evaluate(async () => {
     const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
     const content = {
-      policyholder: { name: 'Erika Mustermann' },
+      policyholder: { lastName: 'Erika Mustermann' },
       address: { street: 'Musterweg', houseNumber: '1', postalCode: '80331', city: 'München' },
       directDebit: false,
       validFrom: '2026-01-01',

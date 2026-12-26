@@ -96,14 +96,14 @@ class ErroneousDeletionIT extends MandateIntegrationTest {
     assertThat(entry.get("actorId")).isEqualTo(a.id().value());
     assertThat(entry.containsKey("changes")).isFalse();
     assertThat(entry.getList("fields", String.class))
-        .contains("policyholder.name", "bankAccount.iban");
+        .contains("policyholder.lastName", "bankAccount.iban");
     Document created =
         mongo
             .getCollection("change_log")
             .find(new Document("subjectId", id).append("action", "CREATED"))
             .first();
     assertThat(created).isNotNull();
-    assertThat(created.getList("fields", String.class)).contains("policyholder.name");
+    assertThat(created.getList("fields", String.class)).contains("policyholder.lastName");
   }
 
   /** 025 FR-011: the drafts of an erroneously created mandate go with it, others stay. */
@@ -114,9 +114,9 @@ class ErroneousDeletionIT extends MandateIntegrationTest {
     String id = createMandate(a);
     String other = createMandate(a);
     DraftServiceIT.idOf(
-        DraftServiceIT.save(a, DraftServiceIT.editDraft(id, 0, "{\"name\":\"A\"}")));
+        DraftServiceIT.save(a, DraftServiceIT.editDraft(id, 0, "{\"lastName\":\"A\"}")));
     DraftServiceIT.idOf(
-        DraftServiceIT.save(a, DraftServiceIT.editDraft(other, 0, "{\"name\":\"B\"}")));
+        DraftServiceIT.save(a, DraftServiceIT.editDraft(other, 0, "{\"lastName\":\"B\"}")));
 
     assertThat(delete(a, id, 0).getResponse().getStatus()).isEqualTo(204);
 

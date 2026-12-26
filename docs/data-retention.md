@@ -188,7 +188,7 @@ Jedes Feld eines Mandats gehört genau einer Klasse an (`RetentionFields`, gepr�
 
 | Klasse | Felder |
 |--------|--------|
-| pflichtig (bis X+11) | Name des Versicherungsnehmers, Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, optierend (seit 018), gewerblich und Einzelstück-Angaben (seit 019), Mandatsnummer, Angaben zur Beendigung, Status |
+| pflichtig (bis X+11) | Name des Versicherungsnehmers (seit 028 Firma, Vorname und Nachname einzeln), Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, optierend (seit 018), gewerblich und Einzelstück-Angaben (seit 019), Mandatsnummer, Angaben zur Beendigung, Status |
 | nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, Aushändigung der Unterlagen |
 
 Die Zuordnung von „gültig ab“, Lastschrift und Angaben zur Beendigung zur Klasse „pflichtig“

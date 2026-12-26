@@ -69,7 +69,7 @@ class ExportContentIT extends ExportWebTest {
     JsonNode mandates = json.path("mandate");
     assertThat(mandates.size()).isEqualTo(2);
     JsonNode one = mandates.get(0);
-    assertThat(one.path("versicherungsnehmer").path("name").asString())
+    assertThat(one.path("versicherungsnehmer").path("nachname").asString())
         .isEqualTo(MandateTestData.NAME);
     assertThat(one.path("versicherungsnehmer").has("email")).isFalse();
     assertThat(one.has("bemerkungIntern")).isFalse();
@@ -78,7 +78,7 @@ class ExportContentIT extends ExportWebTest {
     assertThat(one.path("versicherungssummen").path("erntewert").asString()).isEqualTo("0.00");
     assertThat(one.path("status").asString()).isEqualTo("AKTIV");
     JsonNode two = mandates.get(1);
-    assertThat(two.path("versicherungsnehmer").path("name").asString()).isEqualTo(SPECIAL);
+    assertThat(two.path("versicherungsnehmer").path("nachname").asString()).isEqualTo(SPECIAL);
     assertThat(two.path("status").asString()).isEqualTo("GEKUENDIGT");
     assertThat(two.path("beendigung").path("art").asString()).isEqualTo("KUENDIGUNG");
     assertThat(two.path("beendigung").path("endetAm").asString()).isEqualTo("2026-12-31");
@@ -94,7 +94,7 @@ class ExportContentIT extends ExportWebTest {
         .isEqualTo(json.path("verlauf").size());
     assertThat(json.path("verlauf").toString())
         .doesNotContain("versicherungsnehmer.email")
-        .contains("ANGELEGT", "versicherungsnehmer.name");
+        .contains("ANGELEGT", "versicherungsnehmer.nachname");
     assertThat(sums.path("summeVersicherungssummen").asString()).isEqualTo(total.toPlainString());
     JsonNode counts = finished.state().path("counts");
     assertThat(counts.path("mandates").asInt()).isEqualTo(2);
@@ -229,7 +229,7 @@ class ExportContentIT extends ExportWebTest {
   private static MandateInput withName(String name) {
     MandateInput v = MandateTestData.valid();
     return new MandateInput(
-        new MandateInput.PolicyholderInput(name, v.policyholder().contact()),
+        new MandateInput.PolicyholderInput(null, null, name, v.policyholder().contact()),
         v.address(),
         v.directDebit(),
         v.bankAccount(),

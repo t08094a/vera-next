@@ -58,6 +58,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   TOTAL_DIFFERS: 'Gesamtsumme weicht vom letzten Ausdruck ab',
   ROWS_WITHOUT_ARTICLE: 'Zeilen ohne Artikel nicht übernommen',
   ZERO_ROWS_IGNORED: 'Zeilen ohne Betrag nicht übernommen',
+  FIRST_NAME_ONLY: 'Der Nachname fehlt; der Vorname wurde als Nachname übernommen.',
   FILE_UNREADABLE: 'Keine gültige VERA-Datei oder nicht lesbar',
   NOT_ONE_MANDATE: 'Die Datei enthält nicht genau ein Mandat',
   INVALID_FIELDS: 'Ungültige Pflichtangabe',

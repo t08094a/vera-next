@@ -36,9 +36,9 @@ class DraftKeyMaintenanceIT extends MandateIntegrationSupport {
   void reencryptsDrafts() throws Exception {
     TrustedPerson person = loggedIn();
     String mandate = createMandate(person);
-    String edit = idOf(save(person, editDraft(mandate, 0, "{\"name\":\"Erika\"}")));
+    String edit = idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"Erika\"}")));
     String create =
-        idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"name\":\"Hof Neu\"}}"));
+        idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"lastName\":\"Hof Neu\"}}"));
     byte[] before = dataKey(edit);
 
     MandateKeyMaintenance.Report report = maintenance.reencryptAll();
@@ -47,7 +47,8 @@ class DraftKeyMaintenanceIT extends MandateIntegrationSupport {
     assertThat(report.skipped()).isZero();
     assertThat(dataKey(edit)).isNotEqualTo(before);
     person = logInAgain(person);
-    assertThat((String) JsonPath.read(body(get(person, "/api/drafts/" + edit)), "$.values.name"))
+    assertThat(
+            (String) JsonPath.read(body(get(person, "/api/drafts/" + edit)), "$.values.lastName"))
         .isEqualTo("Erika");
     assertThat(body(get(person, "/api/drafts"))).contains("Hof Neu");
     assertThat(create).isNotEqualTo(edit);

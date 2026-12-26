@@ -69,7 +69,8 @@ public final class MandateTestData {
    */
   public static MandateInput valid() {
     return new MandateInput(
-        new PolicyholderInput(NAME, new ContactInput("+49 89 123456", null, "erika@example.org")),
+        new PolicyholderInput(
+            null, null, NAME, new ContactInput("+49 89 123456", null, "erika@example.org")),
         new AddressInput("Musterweg", "12a", "80331", "München"),
         true,
         new BankAccountInput("Erika Mustermann", IBAN),
