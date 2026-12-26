@@ -20,9 +20,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The tests take most of the time, so two jobs share them (testPart in backend/build.gradle.kts).
+  # The job "coverage" puts the results of both together.
   backend:
-    name: Backend check
+    name: Backend check (part ${{ matrix.part }} of 2)
     runs-on: ubuntu-24.04
+    strategy:
+      # One run shows the failing tests of both parts.
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1
+            content: format, analysis, Javadoc, module boundaries, tests, SBOM
+            tasks: check cyclonedxBom sonarLibraries
+          - part: 2
+            content: tests
+            tasks: test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Anonymous pulls from Docker Hub share the limit of the runner's IP and were refused
@@ -56,20 +69,32 @@ jobs:
         if: github.event_name != 'pull_request'
         run: rm -rf "$HOME/.gradle/caches/build-cache-1"
       # Repeated only after 429 Too Many Requests from Maven Central, never after failing tests.
-      - name: Format, analysis, Javadoc, module boundaries, tests, coverage
-        run: .github/scripts/gradle-retry.sh -p backend check --build-cache
-      - name: Software bill of materials (backend)
-        run: .github/scripts/gradle-retry.sh -p backend cyclonedxBom
+      - name: "Gradle: ${{ matrix.content }}"
+        run: .github/scripts/gradle-retry.sh -p backend ${{ matrix.tasks }} -PtestPart=${{ matrix.part }} --build-cache
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: backend-reports
-          path: |
-            backend/build/reports/
-            backend/build/reports/cyclonedx/
-      - name: Libraries for the Sonar analysis
-        run: .github/scripts/gradle-retry.sh -p backend sonarLibraries
+          name: backend-reports-${{ matrix.part }}
+          path: backend/build/reports/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-execution-data-${{ matrix.part }}
+          retention-days: 1
+          if-no-files-found: error
+          path: backend/build/jacoco/test.exec
+      # Saves the coverage job the compilation; without a match it compiles by itself.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.part == 1
+        with:
+          name: backend-build-cache
+          retention-days: 1
+          if-no-files-found: error
+          include-hidden-files: true # the path lies in .gradle
+          path: |
+            ~/.gradle/caches/build-cache-1/
+            !~/.gradle/caches/build-cache-1/*.lock
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.part == 1
         with:
           name: sonar-backend
           retention-days: 1
@@ -77,7 +102,45 @@ jobs:
           path: |
             backend/build/classes/
             backend/build/sonar-libraries/
-            backend/build/reports/jacoco/test/jacocoTestReport.xml
+
+  coverage:
+    name: Backend coverage
+    runs-on: ubuntu-24.04
+    needs: [backend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # The restored cache lacked the dependencies of the plugins (diagnostic, PR #14), so every
+          # build fetched them from Maven Central and risked 429. Without cleanup none are missing
+          # (nightly run 47811328818); presumably cleanup removed them because Gradle reads
+          # instrumented copies instead.
+          cache-cleanup: never
+      # Only the results of this run, handed over by part 1.
+      - name: Discard earlier build results
+        run: rm -rf "$HOME/.gradle/caches/build-cache-1"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-build-cache
+          path: ~/.gradle/caches/build-cache-1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: backend-execution-data-*
+          path: backend/build/coverage-parts
+      - name: Coverage of both parts, at least 80 %
+        run: >-
+          .github/scripts/gradle-retry.sh -p backend jacocoTestReport jacocoTestCoverageVerification
+          -PcoverageParts=build/coverage-parts --build-cache
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: backend-coverage
+          if-no-files-found: error
+          path: backend/build/reports/jacoco/
 
   frontend:
     name: Frontend check
@@ -111,7 +174,7 @@ jobs:
   sonar:
     name: SonarQube Cloud analysis
     runs-on: ubuntu-24.04
-    needs: [backend, frontend]
+    needs: [backend, coverage, frontend]
     # Pull requests from forks do not receive SONAR_TOKEN; the nightly run would only repeat the
     # analysis of main. Dependabot runs read SONAR_TOKEN from the Dependabot secrets of the
     # repository, because the ruleset requires the Sonar check for every merge (issue #66,
@@ -135,6 +198,10 @@ jobs:
         with:
           name: sonar-backend
           path: backend/build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-coverage
+          path: backend/build/reports/jacoco
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: sonar-frontend
@@ -309,7 +376,7 @@ jobs:
   performance:
     name: Performance test (nightly, SC-004)
     runs-on: ubuntu-24.04
-    needs: [backend]
+    needs: [backend, coverage]
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -134,8 +134,24 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// CI runs the tests in two jobs at the same time: -PtestPart=2 takes the modules listed here,
+// -PtestPart=1 all other tests, so a new module cannot be forgotten. The list gives part 2 more
+// tests, because part 1 also runs the static analysis. Without the property all tests run.
+val testPart: String? = providers.gradleProperty("testPart").orNull
+val testPart2 = listOf("contribution", "identity", "mandate").map { "de/vera/next/$it/**" }
+
+// CI: directory with the execution data of both parts. The coverage tasks then read these files
+// and run no tests.
+val coverageParts: String? = providers.gradleProperty("coverageParts").orNull
+
 tasks.test {
     useJUnitPlatform()
+    when (testPart) {
+        null -> Unit
+        "1" -> exclude(testPart2)
+        "2" -> include(testPart2)
+        else -> throw GradleException("testPart must be 1 or 2, but is '$testPart'")
+    }
     // Test classes run in parallel processes, each with its own MongoDB container
     // (MongoTestSupport) and export directory (src/test/resources/config/application.yaml).
     maxParallelForks = (Runtime.getRuntime().availableProcessors() * 3 / 4).coerceIn(1, 3)
@@ -144,7 +160,10 @@ tasks.test {
     if (mockitoAgent != null) {
         jvmArgs("-javaagent:$mockitoAgent")
     }
-    finalizedBy(tasks.jacocoTestReport)
+    // The coverage of one part alone would be meaningless.
+    if (testPart == null) {
+        finalizedBy(tasks.jacocoTestReport)
+    }
 }
 
 tasks.register<Test>("performanceTest") {
@@ -184,8 +203,22 @@ jacoco {
     toolVersion = libs.versions.jacoco.get()
 }
 
+/** Measures the tests of this build or, with -PcoverageParts, those of the two CI jobs. */
+fun JacocoReportBase.useExecutionData() {
+    if (coverageParts == null) {
+        dependsOn(tasks.test)
+    } else {
+        val parts = fileTree(coverageParts) { include("**/*.exec") }.files
+        // Without any file Gradle would skip the coverage check and report success.
+        if (parts.size != 2) {
+            throw GradleException("coverageParts must hold the data of both test parts, found: $parts")
+        }
+        executionData.setFrom(parts)
+    }
+}
+
 tasks.jacocoTestReport {
-    dependsOn(tasks.test)
+    useExecutionData()
     reports {
         xml.required = true
         html.required = true
@@ -193,7 +226,7 @@ tasks.jacocoTestReport {
 }
 
 tasks.jacocoTestCoverageVerification {
-    dependsOn(tasks.test)
+    useExecutionData()
     violationRules {
         rule {
             limit {
@@ -205,7 +238,9 @@ tasks.jacocoTestCoverageVerification {
 }
 
 tasks.check {
-    dependsOn(tasks.jacocoTestCoverageVerification)
+    if (testPart == null) {
+        dependsOn(tasks.jacocoTestCoverageVerification)
+    }
 }
 
 // Dependencies as JAR files, so that the Sonar scan in CI can resolve types (sonar-project.properties).

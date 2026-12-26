@@ -39,7 +39,7 @@ Nicht abgedeckt und weiter von Hand zu pflegen:
 ## Gradle-PRs: Prüfsummen nachziehen
 
 Das Backend prüft jede Abhängigkeit gegen `backend/gradle/verification-metadata.xml`. Dependabot
-schreibt diese Datei nicht. Ein Gradle-PR scheitert deshalb in „Backend check“ mit
+schreibt diese Datei nicht. Ein Gradle-PR scheitert deshalb in beiden Jobs „Backend check“ mit
 „Dependency verification failed“, bis die neuen Prüfsummen eingetragen sind.
 
 1. Branch des PRs auschecken: `gh pr checkout <Nummer>`.
