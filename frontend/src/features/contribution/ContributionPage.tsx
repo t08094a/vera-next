@@ -1,24 +1,24 @@
 /**
- * Page `/beitragseinzug` (009 US1 to US3; contracts/ui.md): choose fiscal year, file version and
- * due date, look at the preview with the list of mandates without direct debit, print the list,
+ * Page `/beitragseinzug` (009 US1 to US3, 027 US1 and US2; contracts/ui.md): choose the day whose
+ * state counts, file version and due date, look at the preview with the list of mandates without direct debit, print the list,
  * and create the SEPA file after a renewed login.
  *
  * Only the server decides what is allowed; the page offers what the server sends. A changed
  * creditor identifier or IBAN blocks the file until a second person confirms the check.
  */
-import { useEffect, useId, useState, type SyntheticEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate, formatDateTime } from '../../shared/format/date';
+import { formatPerMille } from '../../shared/format/perMille';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import {
   createContributionFile,
   getContribution,
   previewContribution,
   reviewCreditor,
-  type ContributionChoice,
   type ContributionListEntry,
   type ContributionOverview,
   type ContributionPreview,
@@ -27,6 +27,10 @@ import {
   type CreditorNotice,
   type MaskedCreditor,
 } from './contributionApi';
+import { PrintMark } from './PrintMark';
+import { RaisedList, RaisedSheet } from './RaisedList';
+import { ReferenceDateChoice } from './ReferenceDateChoice';
+import { chosenYear, referenceDay, type ReferenceChoice } from './referenceDay';
 
 /** Messages per problem code (contracts/ui.md, Meldungen). */
 const PROBLEMS: Readonly<Record<string, string>> = {
@@ -36,9 +40,12 @@ const PROBLEMS: Readonly<Record<string, string>> = {
     'Die Gläubigerdaten fehlen noch. Ein Administrator trägt sie unter „Verwaltung“, „Beitragseinzug“ ein.',
   CREDITOR_NOT_CHECKED:
     'Die Gläubigerdaten wurden geändert. Eine andere Person als die ändernde muss sie zuerst prüfen.',
-  FISCAL_YEAR_NOT_ALLOWED: 'Für dieses Wirtschaftsjahr ist keine Datei möglich.',
   NO_PREMIUM_RATE:
     'Für dieses Wirtschaftsjahr ist kein Prämiensatz hinterlegt. Ein Administrator trägt ihn unter „Verwaltung“, „Beitragseinzug“ ein.',
+  NO_REDUCTION_CUTOFF:
+    'Für dieses Wirtschaftsjahr ist kein Stichtag für Reduzierungen hinterlegt. Ein Administrator trägt ihn unter „Verwaltung“, „Beitragseinzug“ ein.',
+  PREVIEW_OUTDATED:
+    'Seit der Vorschau haben sich Mandate oder Einstellungen geändert. Bitte die Vorschau erneut anzeigen und prüfen.',
   FORMAT_VERSION_NOT_ALLOWED: 'Diese Version ist für das Wirtschaftsjahr nicht mehr gültig.',
   DUE_DATE_NOT_ALLOWED:
     'Der Fälligkeitstag muss frühestens der zweite Bankgeschäftstag ab heute und höchstens 30 Tage entfernt sein.',
@@ -48,12 +55,12 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   STALE_VERSION:
     'Die Gläubigerdaten wurden inzwischen erneut geändert. Die Seite wurde neu geladen.',
   RESTORE_IN_PROGRESS: 'Der Beitragseinzug ist wegen Wartungsarbeiten vorübergehend nicht möglich.',
-  VALIDATION_FAILED: 'Bitte Wirtschaftsjahr, Version und Fälligkeitstag angeben.',
+  VALIDATION_FAILED: 'Bitte Stand, Version und Fälligkeitstag prüfen.',
 };
 
 /** Reasons why a mandate is on the list for invoicing. */
 const REASONS: Readonly<Record<ContributionListEntry['reason'], string>> = {
-  NO_DIRECT_DEBIT: 'keine Einzugsermächtigung',
+  NO_DIRECT_DEBIT: 'Barzahler (keine Einzugsermächtigung)',
   INVALID_BANK_ACCOUNT: 'Bankverbindung unvollständig',
   ZERO_AMOUNT: 'Beitrag 0,00 €',
 };
@@ -72,16 +79,6 @@ export function contributionProblemText(error: unknown): string {
     }
   }
   return 'Die Aktion war nicht möglich. Bitte erneut versuchen.';
-}
-
-/**
- * Shows a rate in per mille with a decimal comma.
- *
- * @param perMille for example `0.6`
- * @returns for example „0,6 ‰“
- */
-export function formatPerMille(perMille: string): string {
-  return `${perMille.replace('.', ',')} ‰`;
 }
 
 /**
@@ -119,10 +116,11 @@ function creditorText(creditor: MaskedCreditor): string {
  */
 export function ContributionPage(): React.JSX.Element {
   const { state, refresh } = useSession();
-  const ids = { year: useId(), due: useId(), repeat: useId() };
+  const ids = { due: useId(), repeat: useId() };
   const [renewal, setRenewal] = useState<RenewalProgress>('none');
   const [overview, setOverview] = useState<ContributionOverview | undefined>(undefined);
-  const [yearStart, setYearStart] = useState('');
+  const [reference, setReference] = useState<ReferenceChoice>({ kind: 'today' });
+  const [dayRefused, setDayRefused] = useState(false);
   const [version, setVersion] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [preview, setPreview] = useState<ContributionPreview | undefined>(undefined);
@@ -130,9 +128,11 @@ export function ContributionPage(): React.JSX.Element {
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [reloads, setReloads] = useState(0);
+  /** Counts the choices; the answer to an earlier choice must not appear (027 FR-019). */
+  const choices = useRef(0);
   const until = validRenewal(state?.reauthenticatedUntil);
   const renewed = until !== undefined || renewal === 'complete';
-  const year = overview?.fiscalYears.find((candidate) => candidate.start === yearStart);
+  const year = overview === undefined ? undefined : chosenYear(reference, overview);
   const creditor = overview?.creditor ?? null;
   const notice = overview?.creditorNotice ?? null;
   const blocked = creditor === null || overview?.creditorChecked !== true;
@@ -146,7 +146,6 @@ export function ContributionPage(): React.JSX.Element {
         }
         setOverview(loaded);
         const running = loaded.fiscalYears[0];
-        setYearStart((current) => current || (running?.start ?? ''));
         setVersion((current) => current || (running?.formatVersions[0] ?? ''));
         setDueDate((current) => current || loaded.earliestDueDate);
       },
@@ -177,29 +176,38 @@ export function ContributionPage(): React.JSX.Element {
     if (error instanceof ApiProblem && error.status === 409) {
       setReloads((count) => count + 1);
     }
+    if (error instanceof ApiProblem && error.code === 'PREVIEW_OUTDATED') {
+      setPreview(undefined);
+      setConfirmRepeat(false);
+    }
+    if (
+      error instanceof ApiProblem &&
+      error.fieldErrors.some((rejected) => rejected.field === 'referenceDate')
+    ) {
+      setDayRefused(true);
+      // The limits moved, for example with a new fiscal year while the page was open.
+      setReloads((count) => count + 1);
+    }
     setMessage(contributionProblemText(error));
   }
 
-  /**
-   * Chooses another fiscal year; the newest version of that year is preselected.
-   *
-   * @param start the first day of the year
-   */
-  function chooseYear(start: string): void {
-    setYearStart(start);
-    const chosen = overview?.fiscalYears.find((candidate) => candidate.start === start);
-    setVersion(chosen?.formatVersions[0] ?? '');
+  /** Discards the preview, also one still on its way, and the confirmation that belongs to it. */
+  function discardPreview(): void {
+    choices.current += 1;
     setPreview(undefined);
     setConfirmRepeat(false);
   }
 
   /**
-   * The choice of the form.
+   * Chooses another reference day; the newest version of its fiscal year is preselected.
    *
-   * @returns the request body
+   * @param next the choice
    */
-  function choice(): ContributionChoice {
-    return { fiscalYear: yearStart, formatVersion: version, dueDate, confirmRepeat };
+  function chooseReference(next: ReferenceChoice): void {
+    setReference(next);
+    setDayRefused(false);
+    setVersion(overview === undefined ? '' : (chosenYear(next, overview)?.formatVersions[0] ?? ''));
+    discardPreview();
   }
 
   /**
@@ -209,25 +217,44 @@ export function ContributionPage(): React.JSX.Element {
    */
   async function showPreview(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (overview === undefined) {
+      return;
+    }
+    const choice = choices.current;
     setBusy(true);
     setMessage(undefined);
     try {
-      setPreview(await previewContribution(choice()));
-      setConfirmRepeat(false);
+      const loaded = await previewContribution({
+        referenceDate: referenceDay(reference, overview),
+        formatVersion: version,
+        dueDate,
+        confirmRepeat: false,
+      });
+      if (choice === choices.current) {
+        setPreview(loaded);
+        setConfirmRepeat(false);
+      }
     } catch (error: unknown) {
-      setPreview(undefined);
-      failed(error);
+      if (choice === choices.current) {
+        setPreview(undefined);
+        failed(error);
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  /** Creates and saves the file. */
-  async function create(): Promise<void> {
+  /**
+   * Creates and saves the file of a preview; its numbers go along, so the server refuses the file if
+   * something changed since (027 FR-021).
+   *
+   * @param shown the preview shown
+   */
+  async function create(shown: ContributionPreview): Promise<void> {
     setBusy(true);
     setMessage(undefined);
     try {
-      const file = await createContributionFile(choice());
+      const file = await createContributionFile(shown, confirmRepeat);
       save(file.blob, file.fileName ?? 'beitragseinzug.xml');
       setMessage(
         'Die Datei wurde erzeugt und heruntergeladen. Bitte reichen Sie sie über das Online-Banking ein. VERA speichert die Datei nicht.',
@@ -263,8 +290,9 @@ export function ContributionPage(): React.JSX.Element {
       <h1>Beitragseinzug</h1>
       <p>
         Hier erzeugen Sie die SEPA-Lastschriftdatei für den Jahresbeitrag. Eingezogen wird bei allen
-        laufenden Mandaten mit Einzugsermächtigung. Der Beitrag ist die Gesamtsumme neu am Tag der
-        Erzeugung, aufgerundet auf volle 1.000 €, mal Prämiensatz des Wirtschaftsjahres. Mandate
+        laufenden Mandaten mit Einzugsermächtigung. Der Beitrag richtet sich nach der Gesamtsumme am
+        gewählten Tag. Reduzierungen nach dem Stichtag senken ihn nicht. Die Summe wird auf volle
+        1.000 € aufgerundet und mit dem Prämiensatz des Wirtschaftsjahres multipliziert. Mandate
         ohne Einzugsermächtigung stehen mit ihrem Beitrag auf einer Liste für die Rechnung.
       </p>
       {message !== undefined && <p role="status">{message}</p>}
@@ -288,23 +316,12 @@ export function ContributionPage(): React.JSX.Element {
       )}
       {overview !== undefined && (
         <form onSubmit={(event) => void showPreview(event)}>
-          <p>
-            <label htmlFor={ids.year}>Wirtschaftsjahr</label>{' '}
-            <select
-              id={ids.year}
-              value={yearStart}
-              onChange={(event) => {
-                chooseYear(event.target.value);
-              }}
-            >
-              {overview.fiscalYears.map((option) => (
-                <option key={option.start} value={option.start}>
-                  {yearText(option)}
-                </option>
-              ))}
-            </select>
-          </p>
-          {year !== undefined && <YearDetails year={year} />}
+          <ReferenceDateChoice
+            overview={overview}
+            choice={reference}
+            refused={dayRefused}
+            onChange={chooseReference}
+          />
           <fieldset>
             <legend>Version der Datei</legend>
             {year?.formatVersions.length === 0 && (
@@ -319,7 +336,7 @@ export function ContributionPage(): React.JSX.Element {
                   checked={version === code}
                   onChange={() => {
                     setVersion(code);
-                    setPreview(undefined);
+                    discardPreview();
                   }}
                 />{' '}
                 {code}
@@ -341,7 +358,7 @@ export function ContributionPage(): React.JSX.Element {
               value={dueDate}
               onChange={(event) => {
                 setDueDate(event.target.value);
-                setPreview(undefined);
+                discardPreview();
               }}
             />
           </p>
@@ -379,45 +396,14 @@ export function ContributionPage(): React.JSX.Element {
           <button
             type="button"
             disabled={!renewed || busy || (preview.previousRuns.length > 0 && !confirmRepeat)}
-            onClick={() => void create()}
+            onClick={() => void create(preview)}
           >
-            Datei erzeugen und herunterladen
+            Datei für {preview.fiscalYear.label} erzeugen und herunterladen
           </button>
         </>
       )}
       {year !== undefined && year.runs.length > 0 && <Runs year={year} />}
     </section>
-  );
-}
-
-/**
- * The name of a fiscal year in the choice.
- *
- * @param year the year
- * @returns for example „2026 (01.01.2026 bis 31.12.2026)“
- */
-function yearText(year: ContributionYear): string {
-  return `${year.label} (${formatDate(year.start)} bis ${formatDate(year.end)})`;
-}
-
-/**
- * Rate and created files of the chosen year.
- *
- * @param props the properties
- * @param props.year the year
- * @returns the details
- */
-function YearDetails({ year }: { readonly year: ContributionYear }): React.JSX.Element {
-  return (
-    <p className="hint">
-      {year.premiumRate === null
-        ? 'Für dieses Wirtschaftsjahr ist kein Prämiensatz hinterlegt.'
-        : `Prämiensatz ${formatPerMille(year.premiumRate.perMille)} der aufgerundeten Gesamtsumme neu${
-            year.premiumRate.note === null ? '' : ` (${year.premiumRate.note})`
-          }.`}{' '}
-      {year.runs.length > 0 &&
-        `Für dieses Wirtschaftsjahr wurde bereits ${String(year.runs.length)}-mal eine Datei erzeugt.`}
-    </p>
   );
 }
 
@@ -485,10 +471,27 @@ function PreviewBox({
   readonly confirmRepeat: boolean;
   readonly onConfirmRepeat: (confirmed: boolean) => void;
 }): React.JSX.Element {
-  const last = preview.previousRuns[0];
+  // Only the sheet of the chosen list is in the document: print.css prints every sheet it finds.
+  const [sheet, setSheet] = useState<'raised' | 'list' | undefined>(undefined);
+
+  /**
+   * Prints one of the lists.
+   *
+   * @param chosen the list
+   */
+  function print(chosen: 'raised' | 'list'): void {
+    flushSync(() => {
+      setSheet(chosen);
+    });
+    window.print();
+  }
+
   return (
     <section aria-label="Vorschau">
-      <h2>Vorschau Wirtschaftsjahr {preview.fiscalYear.label}</h2>
+      <h2>
+        Vorschau Wirtschaftsjahr {preview.fiscalYear.label}, Stand{' '}
+        {formatDate(preview.referenceDate)}
+      </h2>
       <dl>
         <dt>Lastschriften</dt>
         <dd>
@@ -498,8 +501,16 @@ function PreviewBox({
         <dd>
           {preview.listCount} Mandate, zusammen {formatAmount(preview.listSum)} €
         </dd>
+        {preview.archivedCount > 0 && (
+          <>
+            <dt>davon inzwischen archiviert</dt>
+            <dd>{preview.archivedCount} Mandate</dd>
+          </>
+        )}
         <dt>Prämiensatz</dt>
         <dd>{formatPerMille(preview.premiumRate.perMille)}</dd>
+        <dt>Stichtag für Reduzierungen</dt>
+        <dd>{formatDate(preview.reductionCutoff)}</dd>
         <dt>Version und Fälligkeit</dt>
         <dd>
           {preview.formatVersion}, fällig am {formatDate(preview.dueDate)}
@@ -511,14 +522,23 @@ function PreviewBox({
           Sie werden in der Datei umgeschrieben, zum Beispiel ä zu ae.
         </p>
       )}
-      {last !== undefined && (
+      {preview.previousRuns.length > 0 && (
         <div className="notice">
           <p>
-            Achtung: Für das Wirtschaftsjahr {preview.fiscalYear.label} wurde bereits am{' '}
-            {formatDateTime(last.createdAt)} von {last.createdBy} eine Datei erzeugt (
-            {last.debitCount} Lastschriften, {formatAmount(last.debitSum)} €). Wird auch die neue
-            Datei eingereicht, wird der Beitrag doppelt eingezogen.
+            Achtung: Für das Wirtschaftsjahr {preview.fiscalYear.label} wurde bereits eine Datei
+            erzeugt. Wird auch die neue Datei eingereicht, wird der Beitrag doppelt eingezogen.
           </p>
+          <ul>
+            {preview.previousRuns.map((run) => (
+              <li key={run.sha256 + run.createdAt}>
+                am {formatDateTime(run.createdAt)} von {run.createdBy}, Stand{' '}
+                {run.referenceDate === null
+                  ? 'am Tag der Erzeugung'
+                  : formatDate(run.referenceDate)}{' '}
+                ({run.debitCount} Lastschriften, {formatAmount(run.debitSum)} €)
+              </li>
+            ))}
+          </ul>
           <input
             id={ids.repeat}
             type="checkbox"
@@ -533,6 +553,21 @@ function PreviewBox({
           </label>
         </div>
       )}
+      <h3>Mandate mit höherer beitragsrelevanter Summe</h3>
+      <RaisedList preview={preview} />
+      {preview.raised.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            print('raised');
+          }}
+        >
+          Liste drucken / als PDF sichern
+        </button>
+      )}
+      {sheet === 'raised' &&
+        preview.raised.length > 0 &&
+        createPortal(<RaisedSheet preview={preview} />, document.body)}
       <h3>Mandate ohne Lastschrift</h3>
       {preview.list.length === 0 ? (
         <p>Keine. Alle laufenden Mandate werden eingezogen.</p>
@@ -544,12 +579,12 @@ function PreviewBox({
           <button
             type="button"
             onClick={() => {
-              window.print();
+              print('list');
             }}
           >
             Liste drucken / als PDF sichern
           </button>
-          {createPortal(<ListSheet preview={preview} />, document.body)}
+          {sheet === 'list' && createPortal(<ListSheet preview={preview} />, document.body)}
         </>
       )}
     </section>
@@ -575,7 +610,7 @@ function ListTable({
           <th scope="col">Mandat</th>
           <th scope="col">Versicherungsnehmer</th>
           <th scope="col">Anschrift</th>
-          <th scope="col">Gesamtsumme neu</th>
+          <th scope="col">Gesamtsumme</th>
           <th scope="col">Beitrag</th>
           <th scope="col">Grund</th>
         </tr>
@@ -588,7 +623,12 @@ function ListTable({
             <td>
               {entry.street} {entry.houseNumber}, {entry.postalCode} {entry.city}
             </td>
-            <td>{formatAmount(entry.totalInsuredSum)} €</td>
+            <td>
+              {formatAmount(entry.totalInsuredSum)} €
+              {entry.contributionBasis !== entry.totalInsuredSum && (
+                <div>beitragsrelevant: {formatAmount(entry.contributionBasis)} €</div>
+              )}
+            </td>
             <td>{formatAmount(entry.contribution)} €</td>
             <td>{REASONS[entry.reason]}</td>
           </tr>
@@ -609,9 +649,12 @@ function ListSheet({ preview }: { readonly preview: ContributionPreview }): Reac
   return (
     <article className="print-sheet" aria-hidden="true">
       <h1>Beitrag {preview.fiscalYear.label}: Mandate ohne Lastschrift</h1>
+      <PrintMark />
       <p>
         Prämiensatz {formatPerMille(preview.premiumRate.perMille)} der auf volle 1.000 €
-        aufgerundeten Gesamtsumme neu. {preview.listCount} Mandate, zusammen{' '}
+        aufgerundeten Gesamtsumme am {formatDate(preview.referenceDate)}. Reduzierungen nach dem{' '}
+        {formatDate(preview.reductionCutoff)} senken den Beitrag nicht; dann zählt die
+        beitragsrelevante Summe. {preview.listCount} Mandate, zusammen{' '}
         {formatAmount(preview.listSum)} €.
       </p>
       <ListTable list={preview.list} />
@@ -635,6 +678,7 @@ function Runs({ year }: { readonly year: ContributionYear }): React.JSX.Element 
           <thead>
             <tr>
               <th scope="col">erzeugt am</th>
+              <th scope="col">Stand vom</th>
               <th scope="col">von</th>
               <th scope="col">Version</th>
               <th scope="col">fällig am</th>
@@ -647,6 +691,9 @@ function Runs({ year }: { readonly year: ContributionYear }): React.JSX.Element 
             {year.runs.map((run: ContributionRun) => (
               <tr key={run.sha256 + run.createdAt}>
                 <td>{formatDateTime(run.createdAt)}</td>
+                <td>
+                  {run.referenceDate === null ? 'Tag der Erzeugung' : formatDate(run.referenceDate)}
+                </td>
                 <td>{run.createdBy}</td>
                 <td>{run.formatVersion}</td>
                 <td>{formatDate(run.dueDate)}</td>

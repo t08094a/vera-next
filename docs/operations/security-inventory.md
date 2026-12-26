@@ -131,6 +131,18 @@ mitzupflegen (Constitution V).
   `MANDATE_NOT_ACCESSIBLE` (`PositionSearchAccessIT`). Je Suche ein Ereignis `POSITION_SEARCHED` vor
   der Antwort, ohne Suchbegriff (`MarkerValueLeakIT`); der Text interner Bemerkungen verlässt den
   Server nicht (`PositionSearchIT`).
+- Beitragseinzug (009, 027): `/api/contribution/**` nur mit beiden Faktoren und der Rolle „Lastschrift“,
+  `/api/admin/contribution/**` nur Administratoren (`AuthorizationMatrixIT`); Erzeugen einer Datei und
+  Ändern der Einstellungen mit erneuter Anmeldung (5 Minuten). Die Ereignisse nennen seit 027 Bezugstag,
+  Stichtag und die Zahl der abweichenden und der archivierten Mandate, nie Namen, Nummern oder Summen
+  je Mandat (`SecurityEventLogIT`, `ContributionMarkerLeakIT`). Während einer Wiederherstellung 503
+  (`RestoreIT`).
+- Untergrenzen (027): `GET /api/mandates/{id}/versions/open/contribution-floors` nur für die zuständige
+  Vertrauensperson; fremd, unbekannt, gelöscht und eingeschränkt gleich 404; vor der Antwort
+  `MANDATE_READ`, ohne Protokoll keine Antwort (`ContributionFloorsIT`).
+- Widerruf der Einzugsermächtigung (027): `POST /api/mandates/{id}/direct-debit/revocation`, nur eigenes
+  archiviertes Mandat, nur mit ausdrücklicher Bestätigung und Versionsbedingung, die einzige Änderung an
+  einem archivierten Mandat; im Änderungsprotokoll und im Tageslimit (`DirectDebitRevocationIT`).
 - Organisation (006): `GET /api/organisation` ohne Anmeldung, nur öffentliche Angaben,
   `Cache-Control: no-cache`; `/api/admin/organisation/**` nur Administratoren mit beiden Faktoren
   (`AuthorizationMatrixIT`); Anlage und Änderung mit erneuter Anmeldung (5 Minuten) und
@@ -172,6 +184,7 @@ Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder 
 | Übernahme aus dem Altsystem (024) | Entpacken, Entschlüsseln und Lesen je Datei, Transaktion je Mandat | feste Schutzgrenzen, nicht von Administratoren änderbar: Anfrage 25 MB (nur diese zwei Pfade, Multipart nur im Speicher), 2 MB je Datei, 500 Einträge, 200 MB entpackt, Verhältnis 100, eine Datei nach der anderen, 30 Vorschauen oder Übernahmen je Stunde und Konto (`LEGACY_IMPORT`); 100 Dateien in unter 60 s je Schritt (`LegacyImportLoadIT`) |
 | Sichern von Entwürfen (025) | Prüfung, Verschlüsselung, Ersetzen je Formularziel | feste Schutzgrenzen, nicht von Administratoren änderbar: 32 KB und 80 Felder je Entwurf, 500 Entwürfe je Konto, 1.200 Sicherungen je Stunde und Konto (`DRAFT_SAVE`), ein Ereignis `INPUT_REJECTED` je Formular und Stunde; 100 Sicherungen und Liste mit 500 Entwürfen im Lasttest (`DraftLoadIT`) |
 | Suche nach Positionen (026) | Entschlüsselung aller eigenen Mandate, auf Wunsch mit allen Versionen; Textvergleich ohne reguläre Ausdrücke | feste Schutzgrenzen, nicht von Administratoren änderbar: 60 Suchen je 10 Minuten und Konto (`POSITION_SEARCH`, auch abgewiesene und unlesbare Anfragen), 100 Zeichen, 200 Treffer, Gruppen zu 10 Mandaten, Versionen nur des Mandats, das an der Reihe ist, immer nur ein Mandat (mit seinen nötigen Versionen) entschlüsselt im Speicher, 15 Sekunden je Suche; 1.000 Mandate mit 5 Versionen im Leistungstest (`PositionSearchPerformanceTest`) |
+| Vorschau und Datei des Beitragseinzugs (009, 027) | Entschlüsselung aller laufenden Mandate mit höchstens zwei Versionen je Mandat | nur Rolle „Lastschrift“; Mandate einzeln über einen Cursor in Gruppen zu 100; 1.000 Mandate mit 5 Versionen im Leistungstest (`ContributionPreviewPerformanceTest`) |
 | Speichern der Angaben der Vertrauensperson (023) | Verschlüsselung, Verlauf | feste Schutzgrenze, nicht von Administratoren änderbar: 60 Speichervorgänge je Stunde und Konto (`TRUSTED_PERSON_DETAILS_SAVE`) |
 | Neuverschlüsselung | alle Mandate | nur im Wartungsfenster durch den Betreiber |
 | Löschlauf (004) | Entschlüsselung und Neuverschlüsselung je reduziertem Mandat und Protokolleintrag, Transaktion je Mandat | täglich einmal, Pause nach je 100 Mandaten, Freigabe ab 101 Mandaten; 10.000 Mandate unter 15 Minuten (SC-005, `RetentionPerformanceTest`) |

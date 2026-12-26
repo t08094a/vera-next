@@ -1,17 +1,22 @@
 # Modul `contribution`
 
-SEPA-Lastschriftdatei (pain.008, CORE, wiederkehrend) für den Jahresbeitrag (Feature 009; ADR 0014;
-specs/009-sepa-einzug). Wer die Rolle `DIRECT_DEBIT` („Lastschrift“) hat, wählt Wirtschaftsjahr,
-Version der Datei und Fälligkeitstag, sieht eine Vorschau mit der Liste der Mandate ohne
-Lastschrift und lädt die Datei herunter. Administratoren pflegen Gläubigerdaten, Beginn des
-Wirtschaftsjahres, Verwendungszweck, Prämiensätze und die Gültigkeit der Versionen.
+SEPA-Lastschriftdatei (pain.008, CORE, wiederkehrend) für den Jahresbeitrag (Features 009 und 027; ADR
+0014 und 0027; specs/009-sepa-einzug, specs/027-beitragsregel-stichtag). Wer die Rolle `DIRECT_DEBIT`
+(„Lastschrift“) hat, wählt den Bezugstag, Version der Datei und Fälligkeitstag, sieht eine Vorschau mit
+den Listen der Mandate ohne Lastschrift und mit höherer beitragsrelevanter Summe und lädt die Datei
+herunter. Das Wirtschaftsjahr folgt aus dem Bezugstag. Administratoren pflegen Gläubigerdaten, Beginn
+des Wirtschaftsjahres, Verwendungszweck, Prämiensätze, Stichtage für Reduzierungen und die Gültigkeit
+der Versionen.
+
+**Beitragsregel** (027): Es zählt der höhere Wert aus der Gesamtsumme am Bezugstag und am Stichtag
+(`ContributionBasis`), aufgerundet auf volle 1.000 €, mal Prämiensatz (`ContributionAmount`).
 
 **Nutzt**: `mandate.ContributionMandates` (laufende Mandate an einem Tag, nur für dieses Modul),
 `banking` (IBAN-Prüfung der Gläubiger-IBAN), `identity.RecentReauthentication`,
 `audit.SecurityEventLog`, `shared`. Kein anderes Modul nutzt `contribution`
 (`ContributionModuleTest`, `ModuleStructureTest`).
 
-**Veröffentlicht**: nichts.
+**Veröffentlicht**: nichts; `CutoffDirectory` implementiert `mandate.ContributionCutoffs`.
 
 **Eigene Daten**:
 
@@ -22,22 +27,26 @@ Wirtschaftsjahres, Verwendungszweck, Prämiensätze und die Gültigkeit der Vers
   anhängen, TTL 731 Tage.
 - `contribution_reviews`: je Person die zuletzt geprüfte `creditorVersion` (vier Augen, R7).
 - `contribution_runs`: je erzeugter Datei Zeitpunkt, Person, Version, Fälligkeit, Anzahl, Summe,
-  Prämiensatz und SHA-256, nur anhängen, TTL drei Jahre. Die Datei selbst wird nie gespeichert.
+  Prämiensatz, SHA-256, seit 027 Bezugstag, Stichtag und Zahl der abweichenden und archivierten
+  Mandate, nur anhängen, TTL drei Jahre. Die Datei selbst wird nie gespeichert.
 
 Die Indizes legt nur die Webanwendung an (`ContributionIndexes`); der Löschprozess hat keine Rechte
 auf diese Sammlungen.
 
 **Pakete**:
 
-- `internal`: Rechenbausteine ohne Datenbank (`ContributionAmount`, `SepaText`,
+- `internal`: Rechenbausteine ohne Datenbank (`ContributionAmount`, `ContributionBasis`, `SepaText`,
   `CollectionDates` mit TARGET2-Feiertagen, `CreditorId`, `FiscalYear`, `PremiumRate`,
-  `FormatVersion`, `Pain008Writer` mit StAX), Einstellungen (`ContributionSettings`,
+  `ReductionCutoff`, `FormatVersion`, `Pain008Writer` mit StAX), Einstellungen (`ContributionSettings`,
   `ContributionSettingsInput`, `ContributionSettingsValidation`, `ContributionSettingsService`,
-  `ContributionStore`, `ContributionHistory`, `CreditorReviews`) und Erzeugung
-  (`ContributionService`, `ContributionRuns`, `CollectionResult`).
+  `ContributionStore`, `ContributionHistory`, `CreditorReviews`, `CutoffDirectory` für den Hinweis
+  beim Abschluss einer Version) und Erzeugung
+  (`ContributionService`, `CollectionCalculator`, `ContributionEvents`, `ContributionRuns`,
+  `CollectionResult`).
 - `internal.web`: `ContributionController` (`/api/contribution`, Rolle `DIRECT_DEBIT`) und
   `AdminContributionController` (`/api/admin/contribution`, Rolle `ADMINISTRATOR`).
 
 **Sicherheitsereignisse**: `CONTRIBUTION_SETTINGS_CHANGED` (Art `CREDITOR` oder `SETTINGS`),
 `CREDITOR_CHANGE_CONFIRMED`, `CONTRIBUTION_PREVIEWED`, `CONTRIBUTION_FILE_CREATED` (Version,
-Anzahl, Zeitraum, SHA-256), `CONTRIBUTION_REJECTED` (Grund). Keine Namen, IBANs oder Beträge.
+Anzahl, Zeitraum, SHA-256), `CONTRIBUTION_REJECTED` (Grund); seit 027 mit Bezugstag, Stichtag und Zahl
+der abweichenden und archivierten Mandate. Keine Namen, IBANs oder Beträge.

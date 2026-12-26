@@ -50,7 +50,8 @@ public class ContributionStore {
             MonthDay.parse("--" + document.getString("fiscalYearStart")),
             document.getString("remittance"),
             rates(document.getList("premiumRates", Document.class)),
-            formats(document.getList("formatVersions", Document.class)));
+            formats(document.getList("formatVersions", Document.class)),
+            cutoffs(document.getList("reductionCutoffs", Document.class)));
     return new StoredSettings(
         settings,
         document.get("version", Number.class).longValue(),
@@ -85,6 +86,17 @@ public class ContributionStore {
         formats.add(period(period).append("code", version.code()));
       }
     }
+    List<Document> cutoffs = new ArrayList<>();
+    for (ReductionCutoff cutoff : settings.reductionCutoffs()) {
+      Document document = period(cutoff.period()).append("month", cutoff.month());
+      if (cutoff.day() != null) {
+        document.append("day", cutoff.day());
+      }
+      if (cutoff.note() != null) {
+        document.append("note", cutoff.note());
+      }
+      cutoffs.add(document);
+    }
     MonthDay start = settings.fiscalYearStart();
     return new Document("creditor", creditorDocument(settings.creditor()))
         .append(
@@ -92,7 +104,8 @@ public class ContributionStore {
             String.format("%02d-%02d", start.getMonthValue(), start.getDayOfMonth()))
         .append("remittance", settings.remittance())
         .append("premiumRates", rates)
-        .append("formatVersions", formats);
+        .append("formatVersions", formats)
+        .append("reductionCutoffs", cutoffs);
   }
 
   /**
@@ -160,6 +173,27 @@ public class ContributionStore {
               document.getString("perMille"), datedPeriod(document), document.getString("note")));
     }
     return rates;
+  }
+
+  /**
+   * Reads the cutoffs for reductions; settings stored before 027 have none and keep the shipped one
+   * (027 FR-007).
+   *
+   * @param documents the stored forms, or {@code null}
+   * @return the cutoffs
+   */
+  private static List<ReductionCutoff> cutoffs(@Nullable List<Document> documents) {
+    if (documents == null) {
+      return List.of(ReductionCutoff.SHIPPED);
+    }
+    return documents.stream()
+        .map(document ->
+            new ReductionCutoff(
+                document.getInteger("month"),
+                document.getInteger("day"),
+                datedPeriod(document),
+                document.getString("note")))
+        .toList();
   }
 
   /**

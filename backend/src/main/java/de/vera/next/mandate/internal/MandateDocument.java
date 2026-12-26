@@ -57,7 +57,7 @@ public record MandateDocument(
 
   /**
    * Creates a mandate without marks of the retention run, as all changes of the trusted persons do:
-   * marks exist only on archived mandates, which cannot be changed (001 FR-028).
+   * marks exist only on archived mandates, which these changes never reach (001 FR-028).
    *
    * @param id public ID
    * @param mandateNumber mandate number
@@ -126,6 +126,32 @@ public record MandateDocument(
         content,
         retention,
         version);
+  }
+
+  /**
+   * Returns this mandate with other content and the next version; status, termination and marks of
+   * the retention run stay (027 FR-024).
+   *
+   * @param encrypted the new encrypted content
+   * @param now the time of the change
+   * @return the changed mandate
+   */
+  MandateDocument withContent(byte[] encrypted, Instant now) {
+    return new MandateDocument(
+        id,
+        mandateNumber,
+        ownerId,
+        status,
+        documentsHandedOverOn,
+        termination,
+        dataKey,
+        version + 1,
+        creationRequestId,
+        createdAt,
+        now,
+        encrypted,
+        retention,
+        openVersion);
   }
 
   /**

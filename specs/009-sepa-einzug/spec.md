@@ -278,29 +278,39 @@ und verlangt eine ausdrückliche Bestätigung, dass keine doppelte Abbuchung ent
 
 #### Erzeugung
 
-- **FR-013**: Wählbar sind das laufende Wirtschaftsjahr (vorausgewählt) und das vorige.
+- **FR-013**: Wählbar sind das laufende Wirtschaftsjahr (vorausgewählt) und das vorige. Seit 027
+  wird statt des Jahres der Bezugstag gewählt, heute oder ein Tag ab dem Beginn des vorigen
+  Wirtschaftsjahres; das Wirtschaftsjahr ergibt sich daraus (027 FR-018, FR-019).
 - **FR-014**: Eine Lastschrift MUSS jedes Mandat enthalten, das am Erzeugungstag (Europe/Berlin)
   läuft (aktiv, nicht eingeschränkt, „gültig ab“ am oder vor dem Tag, kein Vertragsende vor dem
   Tag) und eine Einzugsermächtigung mit gültiger Bankverbindung hat. Mandatsreferenz ist die
   Mandatsnummer, Datum der Unterschrift ist „gültig ab“, Zahler ist der Kontoinhaber mit IBAN;
   ein BIC wird nur angegeben, wenn die Formatversion ihn verlangt und er sich aus dem
   Bankleitzahlenverzeichnis (007) ergibt. Sequenztyp ist für alle Lastschriften RCUR. Seit 020 zählt der Versicherungsschein der Version, die am Erzeugungstag gilt; ein Mandat ohne solche Version fehlt (020 FR-018).
+  Seit 027 tritt der gewählte Bezugstag an die Stelle des Erzeugungstags; auch inzwischen archivierte
+  Mandate zählen, wenn ihr Vertrag an diesem Tag noch lief (027 FR-001, FR-020).
 - **FR-015**: Der Beitrag MUSS je Mandat berechnet werden als: Gesamtsumme neu am Erzeugungstag,
   aufgerundet auf volle 1.000 €, multipliziert mit dem Prämiensatz des Wirtschaftsjahres in
   Promille, kaufmännisch gerundet auf Cent, ohne Gleitkommarechnung. Es gibt keine Teilbeträge
-  für Teile des Jahres.
+  für Teile des Jahres. Seit 027 zählt statt der Gesamtsumme am Erzeugungstag die beitragsrelevante
+  Summe: der höhere Wert aus dem Stand am Bezugstag und am Stichtag für Reduzierungen (027 FR-002 bis
+  FR-005).
 - **FR-016**: Laufende Mandate ohne Einzugsermächtigung, mit unvollständiger oder ungültiger
   Bankverbindung oder mit Beitrag 0,00 € MÜSSEN auf einer Liste mit Mandatsnummer,
   Versicherungsnehmer, Anschrift, Gesamtsumme neu, Beitrag und Grund erscheinen. Die Liste
   enthält keine IBAN und keine Bemerkungen; sie lässt sich drucken und über den Druckdialog des
-  Browsers als PDF sichern.
+  Browsers als PDF sichern. Seit 027 zeigt sie bei abweichenden Mandaten auch die beitragsrelevante
+  Summe (027 FR-010).
 - **FR-017**: Vor der Erzeugung MUSS eine Vorschau Wirtschaftsjahr, Prämiensatz, Gläubigerdaten,
   Formatversion, Fälligkeitstag, Zahl und Summe der Lastschriften, Zahl und Summe der Liste und
   die Zahl umgewandelter oder gekürzter Namen zeigen. Die Vorschau enthält keine einzelnen IBANs.
+  Seit 027 nennt sie auch Bezugstag und Stichtag und listet die Mandate mit höherer beitragsrelevanter
+  Summe (027 FR-009).
 - **FR-018**: Wurde für das Wirtschaftsjahr schon eine Datei erzeugt, MUSS die Vorschau jede
   frühere Erzeugung mit Zeitpunkt, Person, Formatversion, Fälligkeitstag, Zahl und Summe der
   Lastschriften zeigen und eine eigene, nicht voreingestellte Bestätigung verlangen; die
-  Bestätigung wird im Sicherheitsereignis vermerkt.
+  Bestätigung wird im Sicherheitsereignis vermerkt. Seit 027 nennt die Vorschau je früherer Erzeugung
+  auch den Bezugstag; die Warnung gilt je Wirtschaftsjahr, nicht je Bezugstag (027 FR-019).
 - **FR-019**: Der Fälligkeitstag MUSS ein TARGET2-Geschäftstag sein, frühestens der zweite
   TARGET2-Geschäftstag nach dem Erzeugungstag und höchstens 30 Tage nach ihm. Voreingestellt
   ist der früheste zulässige Tag.
@@ -312,6 +322,8 @@ und verlangt eine ausdrückliche Bestätigung, dass keine doppelte Abbuchung ent
   Prämiensatz, Zahl und Summe der Lastschriften, Zahl der Liste, Prüfwert (SHA-256) der Datei,
   gegebenenfalls Bestätigung nach FR-018; ohne Namen, IBANs oder Mandatsnummern. Diese Angaben
   dienen auch der Warnung nach FR-018 und werden wie andere Sicherheitsereignisse aufbewahrt.
+  Seit 027 kommen Bezugstag, Stichtag und die Zahl der abweichenden und der archivierten Mandate dazu
+  (027 FR-012).
 - **FR-022**: Die Datei MUSS gegen das XML-Schema der gewählten Formatversion gültig sein, eine
   eindeutige Nachrichtenkennung haben, Kontroll­summe und Anzahl in Gruppenkopf und
   Zahlungsblock tragen, und ausschließlich Zeichen des SEPA-Zeichensatzes enthalten. Umlaute und

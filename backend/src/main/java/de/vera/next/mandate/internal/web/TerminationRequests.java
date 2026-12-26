@@ -7,7 +7,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import org.jspecify.annotations.Nullable;
 
-/** Request bodies of the termination and deletion endpoints (contracts/openapi.yaml). */
+/**
+ * Request bodies of the termination, revocation and deletion endpoints (contracts/openapi.yaml).
+ */
 final class TerminationRequests {
 
   /** Format of dates in requests; checked at the boundary before any business rule. */
@@ -50,6 +52,15 @@ final class TerminationRequests {
    * @param version the version the revocation is based on
    */
   record Revoke(@NotNull @Min(0) Long version) {}
+
+  /**
+   * Body of {@code revokeDirectDebit}; the confirmation must be given explicitly (027 FR-024).
+   *
+   * @param version the version the revocation is based on
+   * @param confirmed must be {@code true}
+   */
+  record DirectDebitRevocation(
+      @NotNull @Min(0) Long version, @NotNull @AssertTrue Boolean confirmed) {}
 
   /**
    * Body of {@code deleteErroneousMandate}; the confirmation must be given explicitly (FR-072).

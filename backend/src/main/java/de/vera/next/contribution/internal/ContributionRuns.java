@@ -8,7 +8,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import org.bson.Document;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -16,8 +18,9 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 
 /**
- * Records of the created files, without contents (009 FR-018, FR-021; research R6). They serve the
- * warning before a second file for the same fiscal year and are removed after {@link #LIFETIME}.
+ * Records of the created files, without contents (009 FR-018, FR-021; research R6; 027 FR-012).
+ * They serve the warning before a second file for the same fiscal year and are removed after {@link
+ * #LIFETIME}.
  */
 @ConditionalOnWebApplication
 @Component
@@ -52,6 +55,11 @@ public class ContributionRuns {
    * @param perMille the premium rate
    * @param sha256 checksum of the file
    * @param repeatConfirmed whether the warning was confirmed
+   * @param referenceDate the day whose state counted, or {@code null} for a file from before 027,
+   *     when the day of creation counted
+   * @param cutoffDate the cutoff for reductions, or {@code null} for a file from before 027
+   * @param raisedCount number of mandates with a higher contribution basis, or {@code null}
+   * @param archivedCount number of mandates archived at the time of creation, or {@code null}
    */
   public record Run(
       String id,
@@ -65,7 +73,11 @@ public class ContributionRuns {
       int listCount,
       String perMille,
       String sha256,
-      boolean repeatConfirmed) {}
+      boolean repeatConfirmed,
+      @Nullable LocalDate referenceDate,
+      @Nullable LocalDate cutoffDate,
+      @Nullable Integer raisedCount,
+      @Nullable Integer archivedCount) {}
 
   /**
    * Lists the runs of a fiscal year, newest first.
@@ -94,9 +106,23 @@ public class ContributionRuns {
               document.get("listCount", Number.class).intValue(),
               document.getString("perMille"),
               document.getString("sha256"),
-              document.getBoolean("repeatConfirmed", false)));
+              document.getBoolean("repeatConfirmed", false),
+              day(document.getString("referenceDate")),
+              day(document.getString("cutoffDate")),
+              document.getInteger("raisedCount"),
+              document.getInteger("archivedCount")));
     }
     return runs;
+  }
+
+  /**
+   * Reads a day that files from before 027 do not have.
+   *
+   * @param text the stored day, or {@code null}
+   * @return the day, or {@code null}
+   */
+  private static @Nullable LocalDate day(@Nullable String text) {
+    return text == null ? null : LocalDate.parse(text);
   }
 
   /**
@@ -120,6 +146,10 @@ public class ContributionRuns {
             .append("perMille", run.perMille())
             .append("sha256", run.sha256())
             .append("repeatConfirmed", run.repeatConfirmed())
+            .append("referenceDate", Objects.toString(run.referenceDate(), null))
+            .append("cutoffDate", Objects.toString(run.cutoffDate(), null))
+            .append("raisedCount", run.raisedCount())
+            .append("archivedCount", run.archivedCount())
             .append("expiresAt", Date.from(run.createdAt().plus(LIFETIME))),
         ContributionCollections.RUNS);
   }

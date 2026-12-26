@@ -12,13 +12,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Month;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -33,7 +38,8 @@ import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Change of the settings by an administrator (009 FR-002 to FR-007, FR-011; research R7).
+ * Change of the settings by an administrator (009 FR-002 to FR-007, FR-011; research R7; 027
+ * FR-006, FR-008, FR-023).
  *
  * <p>Needs a renewed login of at most 5 minutes and the version read before. The document, the
  * entry of the change history and the security event are written in one transaction. A change of
@@ -50,6 +56,9 @@ public class ContributionSettingsService {
   /** Conflict code for a change based on an outdated version. */
   public static final String STALE_VERSION = "STALE_VERSION";
 
+  /** Conflict code for a changed cutoff of a year with a file without confirmation (027 FR-023). */
+  public static final String CUTOFF_CHANGE_NOT_CONFIRMED = "CUTOFF_CHANGE_NOT_CONFIRMED";
+
   /** Reason of a refused change without renewed login. */
   static final String REAUTHENTICATION_REQUIRED = "REAUTHENTICATION_REQUIRED";
 
@@ -61,6 +70,7 @@ public class ContributionSettingsService {
 
   private final MongoTemplate mongo;
   private final ContributionStore store;
+  private final ContributionRuns runs;
   private final ContributionEvents events;
   private final RecentReauthentication reauthentication;
   private final TransactionTemplate transactions;
@@ -71,6 +81,7 @@ public class ContributionSettingsService {
    *
    * @param mongo database access
    * @param store reading the settings
+   * @param runs the records of the created files
    * @param events security events
    * @param reauthentication check of the renewed login
    * @param transactionManager transactions of MongoDB
@@ -79,12 +90,14 @@ public class ContributionSettingsService {
   ContributionSettingsService(
       MongoTemplate mongo,
       ContributionStore store,
+      ContributionRuns runs,
       ContributionEvents events,
       RecentReauthentication reauthentication,
       PlatformTransactionManager transactionManager,
       Clock clock) {
     this.mongo = mongo;
     this.store = store;
+    this.runs = runs;
     this.events = events;
     this.reauthentication = reauthentication;
     this.transactions = new TransactionTemplate(transactionManager);
@@ -96,13 +109,15 @@ public class ContributionSettingsService {
    *
    * @param settings the checked settings
    * @param version the version read before
+   * @param confirmed whether a changed cutoff of a year with a file is confirmed (027 FR-023)
    * @param request the request
    * @return the stored settings
    * @throws ReauthenticationRequiredException without renewed login
-   * @throws StateConflictException {@value #STALE_VERSION} if the settings changed meanwhile
+   * @throws StateConflictException {@value #STALE_VERSION} if the settings changed meanwhile,
+   *     {@value #CUTOFF_CHANGE_NOT_CONFIRMED} if the confirmation is needed and missing
    */
   public StoredSettings change(
-      ContributionSettings settings, long version, HttpServletRequest request) {
+      ContributionSettings settings, long version, boolean confirmed, HttpServletRequest request) {
     Actor admin = Actor.currentAdministrator();
     if (!reauthentication.bothFactorsWithin5Minutes(request)) {
       events.record(
@@ -121,9 +136,62 @@ public class ContributionSettingsService {
     if (changes.isEmpty()) {
       return current;
     }
-    boolean creditorChanged = creditorChanged(before.creditor(), settings.creditor());
+    if (!confirmed && changesCollectedYear(before, settings)) {
+      throw new StateConflictException(CUTOFF_CHANGE_NOT_CONFIRMED);
+    }
+    write(before, settings, version, changes, admin);
+    return store.stored();
+  }
+
+  /**
+   * Tells whether a change moves or removes the cutoff of the current or previous fiscal year, or
+   * the year itself, while a file for this year exists (027 FR-023). The years follow from the
+   * settings before, because the files are stored under their first day.
+   *
+   * @param before the settings before
+   * @param after the settings after
+   * @return {@code true} if the change needs a confirmation
+   */
+  private boolean changesCollectedYear(ContributionSettings before, ContributionSettings after) {
+    LocalDate today = LocalDate.ofInstant(clock.instant(), ContributionService.BERLIN);
+    FiscalYear year = FiscalYear.containing(before.fiscalYearStart(), today);
+    return Stream.of(year, year.previous())
+        .anyMatch(affected -> !sameCutoff(affected, before, after) && !runs.of(affected).isEmpty());
+  }
+
+  /**
+   * Tells whether two settings give the same fiscal year with the same cutoff.
+   *
+   * @param year the fiscal year of the settings before
+   * @param before the settings before
+   * @param after the settings after
+   * @return {@code true} if first day and cutoff are the same
+   */
+  private static boolean sameCutoff(
+      FiscalYear year, ContributionSettings before, ContributionSettings after) {
+    return FiscalYear.containing(after.fiscalYearStart(), year.start()).equals(year)
+        && before.cutoffIn(year).equals(after.cutoffIn(year));
+  }
+
+  /**
+   * Writes the settings, the entry of the history and the security event in one transaction.
+   *
+   * @param before the settings before
+   * @param after the settings after
+   * @param version the version read before
+   * @param changes the changed groups
+   * @param admin the administrator
+   * @throws StateConflictException {@value #STALE_VERSION} if the settings changed meanwhile
+   */
+  private void write(
+      ContributionSettings before,
+      ContributionSettings after,
+      long version,
+      List<Document> changes,
+      Actor admin) {
+    boolean creditorChanged = creditorChanged(before.creditor(), after.creditor());
     Instant now = clock.instant();
-    Document fields = ContributionStore.document(settings);
+    Document fields = ContributionStore.document(after);
     fields
         .append("lastChangedAt", Date.from(now))
         .append("lastChangedBy", admin.id().value().toString())
@@ -137,43 +205,8 @@ public class ContributionSettingsService {
     }
     try {
       inTransaction(() -> {
-        if (version == 0L) {
-          mongo.insert(
-              new Document(fields)
-                  .append("_id", ContributionCollections.SETTINGS_ID)
-                  .append("version", 1L)
-                  .append("creditorVersion", creditorChanged ? 1L : 0L),
-              ContributionCollections.SETTINGS);
-        } else {
-          Update update = new Update().inc("version", 1L);
-          fields.forEach(update::set);
-          if (creditorChanged) {
-            update.inc("creditorVersion", 1L);
-          }
-          long modified =
-              mongo
-                  .updateFirst(
-                      Query.query(
-                          where("_id")
-                              .is(ContributionCollections.SETTINGS_ID)
-                              .and("version")
-                              .is(version)),
-                      update,
-                      ContributionCollections.SETTINGS)
-                  .getModifiedCount();
-          if (modified != 1) {
-            throw new StateConflictException(STALE_VERSION);
-          }
-        }
-        String entry = UUID.randomUUID().toString();
-        mongo.insert(
-            new Document("_id", entry)
-                .append("occurredAt", Date.from(now))
-                .append("userId", admin.id().value().toString())
-                .append("userName", admin.name())
-                .append("changes", changes)
-                .append("expiresAt", Date.from(now.plus(HISTORY_LIFETIME))),
-            ContributionCollections.HISTORY);
+        writeDocument(fields, version, creditorChanged);
+        String entry = writeHistory(changes, admin, now);
         events.recordInTransaction(
             SecurityEventType.CONTRIBUTION_SETTINGS_CHANGED,
             admin,
@@ -183,7 +216,59 @@ public class ContributionSettingsService {
     } catch (DuplicateKeyException concurrent) {
       throw new StateConflictException(STALE_VERSION);
     }
-    return store.stored();
+  }
+
+  /**
+   * Inserts or updates the document of the settings.
+   *
+   * @param fields the new values
+   * @param version the version read before, 0 if nothing is stored
+   * @param creditorChanged whether to count up the version of the creditor
+   * @throws StateConflictException {@value #STALE_VERSION} if the settings changed meanwhile
+   */
+  private void writeDocument(Document fields, long version, boolean creditorChanged) {
+    if (version == 0L) {
+      mongo.insert(
+          new Document(fields)
+              .append("_id", ContributionCollections.SETTINGS_ID)
+              .append("version", 1L)
+              .append("creditorVersion", creditorChanged ? 1L : 0L),
+          ContributionCollections.SETTINGS);
+      return;
+    }
+    Update update = new Update().inc("version", 1L);
+    fields.forEach(update::set);
+    if (creditorChanged) {
+      update.inc("creditorVersion", 1L);
+    }
+    Query sameVersion =
+        Query.query(
+            where("_id").is(ContributionCollections.SETTINGS_ID).and("version").is(version));
+    if (mongo.updateFirst(sameVersion, update, ContributionCollections.SETTINGS).getModifiedCount()
+        != 1) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+  }
+
+  /**
+   * Adds the entry of the change history.
+   *
+   * @param changes the changed groups
+   * @param admin the administrator
+   * @param now the time of the change
+   * @return the ID of the entry
+   */
+  private String writeHistory(List<Document> changes, Actor admin, Instant now) {
+    String entry = UUID.randomUUID().toString();
+    mongo.insert(
+        new Document("_id", entry)
+            .append("occurredAt", Date.from(now))
+            .append("userId", admin.id().value().toString())
+            .append("userName", admin.name())
+            .append("changes", changes)
+            .append("expiresAt", Date.from(now.plus(HISTORY_LIFETIME))),
+        ContributionCollections.HISTORY);
+    return entry;
   }
 
   /**
@@ -217,6 +302,11 @@ public class ContributionSettingsService {
         monthDay(after.fiscalYearStart()));
     add(changes, "REMITTANCE", before.remittance(), after.remittance());
     add(changes, "PREMIUM_RATES", rates(before.premiumRates()), rates(after.premiumRates()));
+    add(
+        changes,
+        "REDUCTION_CUTOFFS",
+        cutoffs(before.reductionCutoffs()),
+        cutoffs(after.reductionCutoffs()));
     add(changes, "FORMAT_VERSIONS", formats(before), formats(after));
     return changes;
   }
@@ -265,15 +355,36 @@ public class ContributionSettingsService {
   }
 
   /**
-   * Describes the premium rates.
+   * Describes the premium rates with their notes.
    *
    * @param rates the rates
-   * @return for example {@code 0,6 ‰ ab 01.01.2026}
+   * @return for example {@code 0,6 ‰ ab 01.01.2026 (Beschluss 1)}
    */
   private static String rates(List<PremiumRate> rates) {
     List<String> parts = new ArrayList<>();
     for (PremiumRate rate : rates) {
-      parts.add(rate.perMille().replace('.', ',') + " ‰ " + period(rate.period()));
+      parts.add(
+          rate.perMille().replace('.', ',') + " ‰ " + period(rate.period()) + note(rate.note()));
+    }
+    return String.join("; ", parts);
+  }
+
+  /**
+   * Describes the cutoffs for reductions with their notes.
+   *
+   * @param cutoffs the cutoffs
+   * @return for example {@code letzter Tag im Februar ab 01.01.2000}
+   */
+  private static String cutoffs(List<ReductionCutoff> cutoffs) {
+    List<String> parts = new ArrayList<>();
+    for (ReductionCutoff cutoff : cutoffs) {
+      Integer day = cutoff.day();
+      String date =
+          day == null
+              ? "letzter Tag im "
+                  + Month.of(cutoff.month()).getDisplayName(TextStyle.FULL, Locale.GERMAN)
+              : String.format("%02d.%02d.", day, cutoff.month());
+      parts.add(date + " " + period(cutoff.period()) + note(cutoff.note()));
     }
     return String.join("; ", parts);
   }
@@ -293,6 +404,16 @@ public class ContributionSettingsService {
       }
     }
     return String.join("; ", parts);
+  }
+
+  /**
+   * Describes the note of a rate or cutoff, so that a change of the note alone is a change too.
+   *
+   * @param note the note, or {@code null}
+   * @return for example {@code " (Beschluss 1)"}, or an empty text
+   */
+  private static String note(@Nullable String note) {
+    return note == null ? "" : " (" + note + ")";
   }
 
   /**

@@ -165,6 +165,47 @@ class RestoreIT extends RetentionWebTest {
   }
 
   /**
+   * While the restore lasts, the collection of the contribution and the totals at the cutoffs
+   * answer 503: mandates whose deletion is due must not be collected (027 tasks.md T036, FR-022).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("027: Beitragseinzug und Untergrenzen gesperrt bis zum Abschluss")
+  void contributionBlocked() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    provisioning.grantRole(username, de.vera.next.identity.AccountRole.DIRECT_DEBIT);
+    LoginBrowser holder = new LoginBrowser(mvc);
+    assertThat(holder.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(holder.loginWithPasskey(passkey, true, false)).isEqualTo(200);
+    String floors = "/api/mandates/AAAAAAAAAAAAAAAAAAAAAA/versions/open/contribution-floors";
+    assertThat(status(holder, "/api/contribution")).isEqualTo(200);
+    assertThat(status(trustedPerson(), floors)).isEqualTo(404);
+
+    restored();
+    clock.advance(CACHE);
+
+    String choice =
+        "{\"referenceDate\":\"2026-11-29\",\"formatVersion\":\"pain.008.001.08\","
+            + "\"dueDate\":\"2026-12-01\"}";
+    for (MvcResult blocked :
+        java.util.List.of(
+            holder.send(get("/api/contribution")),
+            holder.sendJson(post("/api/contribution/preview"), choice),
+            holder.sendJson(post("/api/contribution/file"), choice),
+            trustedPerson().send(get(floors)))) {
+      assertThat(blocked.getResponse().getStatus()).isEqualTo(503);
+      assertThat(json(blocked).path("code").asString()).isEqualTo("RESTORE_IN_PROGRESS");
+    }
+    assertThat(events("CONTRIBUTION_PREVIEWED")).isZero();
+
+    unsetRestore();
+    clock.advance(CACHE);
+    assertThat(status(holder, "/api/contribution")).isEqualTo(200);
+  }
+
+  /**
    * Without a restore there is nothing to confirm.
    *
    * @throws Exception if a request fails

@@ -30,7 +30,7 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DeletionDialog } from './DeletionDialog';
 import { ExclusionDialog } from './ExclusionDialog';
 import { ObjectionDialog } from './ObjectionDialog';
-import { revokeTermination, problemText } from './terminationApi';
+import { revokeDirectDebit, revokeTermination, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 import { DepreciationPlans } from './DepreciationPlan';
@@ -44,7 +44,8 @@ import { VersionHistory } from './VersionHistory';
 import { useRequestedDraft } from '../drafts/useRequestedDraft';
 
 /** Open dialog of the page. */
-type Dialog = 'termination' | 'exclusion' | 'revocation' | 'deletion' | 'objection' | undefined;
+type Dialog =
+  'termination' | 'exclusion' | 'revocation' | 'directDebit' | 'deletion' | 'objection' | undefined;
 
 /** Result of loading a mandate, remembered with its ID. */
 interface Loaded {
@@ -221,7 +222,19 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
     }
   }
 
+  /** Revokes the direct debit authorisation of an archived mandate after the confirmation. */
+  async function endDirectDebit(): Promise<void> {
+    try {
+      changed(await revokeDirectDebit(current), 'directDebit');
+    } catch (error: unknown) {
+      closeOwn('directDebit');
+      setActionProblem(problemText(error));
+    }
+  }
+
   const archived = mandate.status === 'ARCHIVED';
+  // The only change of an archived mandate (027 FR-024), until data were deleted (004 FR-003).
+  const directDebitRevocable = archived && !reduced && content.directDebit;
   /**
    * How the amounts of a sum count, shown for an optierendes mandate only (spec 018 FR-005).
    *
@@ -269,6 +282,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
       {archived && (
         <p role="note" className="archived-note">
           Dieses Mandat ist archiviert und kann nicht mehr geändert werden.
+          {directDebitRevocable && ' Nur die Einzugsermächtigung lässt sich noch widerrufen.'}
         </p>
       )}
       {actionProblem !== undefined && <p role="alert">{actionProblem}</p>}
@@ -335,6 +349,34 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
               </button>
             )}
         </div>
+      )}
+      {directDebitRevocable && (
+        <div className="actions">
+          <button
+            type="button"
+            onClick={() => {
+              setDialog('directDebit');
+            }}
+          >
+            Einzugsermächtigung widerrufen
+          </button>
+        </div>
+      )}
+      {dialog === 'directDebit' && (
+        <ConfirmDialog
+          title="Einzugsermächtigung widerrufen"
+          mandateNumber={String(mandate.mandateNumber)}
+          policyholder={content.policyholder.name}
+          consequences={[
+            'Das Mandat wird auf Barzahler umgestellt. Es wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.',
+            'Die Bankverbindung wird aus dem Mandat entfernt. Das lässt sich nicht rückgängig machen.',
+          ]}
+          confirmLabel="Einzugsermächtigung widerrufen"
+          onConfirm={() => void endDirectDebit()}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
       )}
       {dialog === 'deletion' && (
         <DeletionDialog

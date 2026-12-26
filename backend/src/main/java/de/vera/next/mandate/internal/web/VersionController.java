@@ -1,5 +1,7 @@
 package de.vera.next.mandate.internal.web;
 
+import de.vera.next.mandate.internal.ContributionFloors;
+import de.vera.next.mandate.internal.ContributionFloors.Floor;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.MandateDepreciation;
 import de.vera.next.mandate.internal.MandateVersion;
@@ -15,6 +17,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -48,6 +51,7 @@ class VersionController {
   private final MandateVersions versions;
   private final MandateResponses responses;
   private final MandateDepreciation depreciation;
+  private final ContributionFloors floors;
 
   /**
    * Creates the controller.
@@ -55,12 +59,17 @@ class VersionController {
    * @param versions the versions
    * @param responses the answers with mandate
    * @param depreciation the depreciation plans of single items, for the state of a version
+   * @param floors the totals at the cutoffs for reductions (027)
    */
   VersionController(
-      MandateVersions versions, MandateResponses responses, MandateDepreciation depreciation) {
+      MandateVersions versions,
+      MandateResponses responses,
+      MandateDepreciation depreciation,
+      ContributionFloors floors) {
     this.versions = versions;
     this.responses = responses;
     this.depreciation = depreciation;
+    this.floors = floors;
   }
 
   /**
@@ -109,6 +118,18 @@ class VersionController {
   @PostMapping(path = "/versions/open/reset", consumes = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse reset(@PathVariable String mandateId, @Valid @RequestBody ResetRequest body) {
     return responses.of(versions.reset(mandateId, body.version(), body.kind(), body.itemId()));
+  }
+
+  /**
+   * Operation {@code getContributionFloors}: the totals at the cutoffs for reductions, for the hint
+   * in the dialog that closes a version (027 FR-013 to FR-015).
+   *
+   * @param mandateId the mandate
+   * @return one entry per fiscal year the valid-from date may fall into
+   */
+  @GetMapping("/versions/open/contribution-floors")
+  FloorsResponse contributionFloors(@PathVariable String mandateId) {
+    return new FloorsResponse(floors.of(mandateId).stream().map(FloorEntry::of).toList());
   }
 
   /**
@@ -213,6 +234,56 @@ class VersionController {
       @NotNull @Min(0) Long version,
       @Nullable @Pattern(regexp = "POSITION|GROUP|BUILDING") String kind,
       @Nullable @Size(max = 64) String itemId) {}
+
+  /**
+   * The totals at the cutoffs.
+   *
+   * @param floors one entry per fiscal year with a cutoff, oldest first
+   */
+  record FloorsResponse(List<FloorEntry> floors) {}
+
+  /**
+   * The total at the cutoff of one fiscal year (027 contracts/api.md).
+   *
+   * @param fiscalYear name of the year
+   * @param start first day of the year
+   * @param end last day of the year
+   * @param reductionCutoff the cutoff
+   * @param sumAtCutoff the total there, or {@code null} if no version applies
+   */
+  record FloorEntry(
+      String fiscalYear,
+      LocalDate start,
+      LocalDate end,
+      LocalDate reductionCutoff,
+      @Nullable String sumAtCutoff) {
+
+    /**
+     * Converts an entry.
+     *
+     * @param floor the total at the cutoff
+     * @return the entry
+     */
+    static FloorEntry of(Floor floor) {
+      BigDecimal sum = floor.sumAtCutoff();
+      return new FloorEntry(
+          floor.year().fiscalYear(),
+          floor.year().start(),
+          floor.year().end(),
+          floor.year().date(),
+          sum == null ? null : MandateContent.plain(sum));
+    }
+
+    /**
+     * Hides the total.
+     *
+     * @return the fiscal year only
+     */
+    @Override
+    public String toString() {
+      return "FloorEntry[" + fiscalYear + "]";
+    }
+  }
 
   /**
    * The closed versions.

@@ -187,3 +187,15 @@ Administratoren. Einzelheiten:
 `mandate` nutzt zusätzlich `organisation`, und zwar nur die veröffentlichte Schnittstelle
 `TodayVatRates`: Beim Wechsel auf optierend prüft `mandate` damit den Satz, mit dem die
 Positionsbeträge umgerechnet werden (010 FR-030). `organisation` hängt nicht von `mandate` ab.
+
+## Ergänzung Feature 027
+
+`mandate` veröffentlicht für das Modul `contribution`:
+
+- `ContributionMandates.forEachRunning(referenceDate, cutoff, sink)`: laufende Mandate an einem Tag, mit
+  der Gesamtsumme am Bezugstag und, wenn gewünscht, am Stichtag; auch inzwischen archivierte.
+- `ContributionCutoffs.between(first, last)`: Stichtage der Wirtschaftsjahre für den Hinweis beim
+  Abschluss einer Version. `contribution` implementiert die Schnittstelle, `mandate` nutzt sie; ohne
+  Implementierung gibt es keine Stichtage. Die Abhängigkeit bleibt `contribution` → `mandate`.
+
+Einzelheiten: [027 contracts/api.md](../../027-beitragsregel-stichtag/contracts/api.md).

@@ -70,6 +70,7 @@ describe('AdminNav', () => {
           remittance: 'Beitrag',
           premiumRates: [],
           formatVersions: [],
+          reductionCutoffs: [],
           lastChangedAt: null,
           lastChangedBy: null,
           creditorNotice: {

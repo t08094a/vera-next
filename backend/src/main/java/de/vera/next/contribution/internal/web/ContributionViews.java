@@ -3,6 +3,7 @@ package de.vera.next.contribution.internal.web;
 import de.vera.next.contribution.internal.CollectionDates;
 import de.vera.next.contribution.internal.CollectionResult;
 import de.vera.next.contribution.internal.CollectionResult.ListEntry;
+import de.vera.next.contribution.internal.CollectionResult.RaisedEntry;
 import de.vera.next.contribution.internal.ContributionAmount;
 import de.vera.next.contribution.internal.ContributionRuns.Run;
 import de.vera.next.contribution.internal.ContributionService.Overview;
@@ -14,7 +15,9 @@ import de.vera.next.contribution.internal.DatedPeriod;
 import de.vera.next.contribution.internal.FiscalYear;
 import de.vera.next.contribution.internal.FormatVersion;
 import de.vera.next.contribution.internal.PremiumRate;
+import de.vera.next.contribution.internal.ReductionCutoff;
 import de.vera.next.contribution.internal.StoredSettings;
+import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -22,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** JSON views of the contribution module (009; contracts/openapi.yaml 1.11.0). */
+/** JSON views of the contribution module (009, 027; contracts/openapi.yaml). */
 final class ContributionViews {
 
   /** Utility class. */
@@ -40,6 +43,9 @@ final class ContributionViews {
     StoredSettings stored = overview.settings();
     Map<String, Object> view = new LinkedHashMap<>();
     view.put("today", overview.today().toString());
+    FiscalYear previous = overview.years().getLast().year();
+    view.put("earliestReferenceDate", previous.start().toString());
+    view.put("suggestedReferenceDate", previous.end().toString());
     view.put("earliestDueDate", CollectionDates.earliest(overview.today()).toString());
     view.put("latestDueDate", CollectionDates.latest(overview.today()).toString());
     Creditor creditor = stored.settings().creditor();
@@ -51,6 +57,7 @@ final class ContributionViews {
     for (YearOption option : overview.years()) {
       Map<String, Object> year = year(option.year());
       year.put("premiumRate", option.rate() == null ? null : rate(option.rate()));
+      year.put("reductionCutoff", text(option.cutoffDate()));
       year.put("formatVersions", option.versions().stream().map(FormatVersion::code).toList());
       year.put("runs", option.runs().stream().map(ContributionViews::run).toList());
       years.add(year);
@@ -69,6 +76,8 @@ final class ContributionViews {
     CollectionResult collection = preview.collection();
     Map<String, Object> view = new LinkedHashMap<>();
     view.put("fiscalYear", year(preview.choice().year()));
+    view.put("referenceDate", collection.referenceDate().toString());
+    view.put("reductionCutoff", collection.cutoffDate().toString());
     view.put("premiumRate", rate(collection.rate()));
     view.put("formatVersion", preview.choice().version().code());
     view.put("dueDate", preview.choice().dueDate().toString());
@@ -77,8 +86,10 @@ final class ContributionViews {
     view.put("debitSum", ContributionAmount.plain(collection.debitCents()));
     view.put("listCount", collection.list().size());
     view.put("listSum", ContributionAmount.plain(collection.listCents()));
+    view.put("archivedCount", collection.archivedCount());
     view.put("changedNames", collection.changedNames());
     view.put("list", collection.list().stream().map(ContributionViews::entry).toList());
+    view.put("raised", collection.raised().stream().map(ContributionViews::raised).toList());
     view.put("previousRuns", preview.previousRuns().stream().map(ContributionViews::run).toList());
     return view;
   }
@@ -122,6 +133,9 @@ final class ContributionViews {
       }
     }
     view.put("formatVersions", formats);
+    view.put(
+        "reductionCutoffs",
+        settings.reductionCutoffs().stream().map(ContributionViews::cutoff).toList());
     view.put(
         "lastChangedAt", stored.lastChangedAt() == null ? null : stored.lastChangedAt().toString());
     view.put("lastChangedBy", stored.lastChangedByName());
@@ -226,7 +240,21 @@ final class ContributionViews {
     view.put("perMille", run.perMille());
     view.put("sha256", run.sha256());
     view.put("repeatConfirmed", run.repeatConfirmed());
+    view.put("referenceDate", text(run.referenceDate()));
+    view.put("reductionCutoff", text(run.cutoffDate()));
+    view.put("raisedCount", run.raisedCount());
+    view.put("archivedCount", run.archivedCount());
     return view;
+  }
+
+  /**
+   * Writes an optional day.
+   *
+   * @param day the day, or {@code null}
+   * @return the day as ISO date, or {@code null}
+   */
+  private static @Nullable String text(@Nullable LocalDate day) {
+    return day == null ? null : day.toString();
   }
 
   /**
@@ -244,8 +272,40 @@ final class ContributionViews {
     view.put("postalCode", entry.postalCode());
     view.put("city", entry.city());
     view.put("totalInsuredSum", entry.totalInsuredSum().toPlainString());
+    view.put("contributionBasis", entry.contributionBasis().toPlainString());
     view.put("contribution", ContributionAmount.plain(entry.cents()));
     view.put("reason", entry.reason().name());
+    return view;
+  }
+
+  /**
+   * View of a mandate with a higher contribution basis (027 FR-009).
+   *
+   * @param entry the entry
+   * @return the view
+   */
+  private static Map<String, Object> raised(RaisedEntry entry) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("mandateNumber", entry.mandateNumber());
+    view.put("policyholder", entry.policyholder());
+    view.put("totalInsuredSum", entry.totalInsuredSum().toPlainString());
+    view.put("contributionBasis", entry.contributionBasis().toPlainString());
+    view.put("contribution", ContributionAmount.plain(entry.cents()));
+    view.put("payment", entry.payment().name());
+    return view;
+  }
+
+  /**
+   * View of a cutoff for reductions (027 FR-006).
+   *
+   * @param cutoff the cutoff
+   * @return the view, with {@code null} as day for the last day of the month
+   */
+  private static Map<String, Object> cutoff(ReductionCutoff cutoff) {
+    Map<String, Object> view = period(cutoff.period());
+    view.put("month", cutoff.month());
+    view.put("day", cutoff.day());
+    view.put("note", cutoff.note());
     return view;
   }
 }

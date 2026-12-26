@@ -232,3 +232,24 @@ Der Filter der Positionsliste (Feature 029) vergleicht nach denselben Regeln im 
 (`frontend/src/features/search/positionMatch.ts`). Eine neue durchsuchte Angabe gehört deshalb in
 `PositionMatcher`, in `positionMatch.ts` und in `src/test/resources/mandate/search-cases.json`; die Datei
 prüfen `SearchCasesTest` und das Frontend.
+
+## Ergänzung Feature 027
+
+**Laufende Mandate an einem Tag** für das Modul `contribution`: `ContributionMandates.forEachRunning`
+liefert je Mandat die Gesamtsumme am Bezugstag und am Stichtag aus den verschlüsselten Schnappschüssen
+(`ApplyingVersion`, `MandateVersions.collectionStates`), auch für inzwischen archivierte Mandate, nie
+für eingeschränkte, reduzierte oder gelöschte.
+
+**Widerruf der Einzugsermächtigung**: `POST /api/mandates/{id}/direct-debit/revocation` ist die einzige
+Änderung an einem archivierten Mandat (FR-024, `DirectDebitRevocationIT`).
+
+**HTTP zusätzlich**: `GET /api/mandates/{id}/versions/open/contribution-floors` liefert je
+Wirtschaftsjahr, in das „gültig ab“ der offenen Version fallen kann, den Stichtag für
+Reduzierungen und die Gesamtsumme an diesem Tag (`ContributionFloors`). Der Abschlussdialog weist
+damit auf Reduzierungen hin, die den Beitrag des Jahres nicht mehr senken. Weder Prämiensatz noch
+Beitrag; der Abruf wird wie das Lesen des Mandats protokolliert.
+
+**Schnittstelle zusätzlich**: `ContributionCutoffs` liefert die Stichtage; das Modul
+`contribution` implementiert sie. Ohne Implementierung (Modultests) gibt es keine Stichtage.
+
+**Tests zusätzlich**: `ContributionFloorsIT` (im Modul `contribution`).

@@ -328,7 +328,7 @@ Abschluss ist die Zusammenfassung unverändert abrufbar.
 - **FR-018**: Beitragseinzug (009), Export an die Finanzbehörde (005), Abschreibungswerte zum
   Stichtag (019) und alle Auswertungen MÜSSEN den Versicherungsschein der letzten abgeschlossenen
   Version verwenden, deren „gültig ab“ am oder vor dem jeweiligen Stichtag liegt (Europe/Berlin;
-  Beitrag: Tag der Erzeugung, Export: Tag des Exports, Abschreibung: heute), nie eine offene
+  Beitrag: Tag der Erzeugung, seit 027 der gewählte Bezugstag (027 FR-001), Export: Tag des Exports, Abschreibung: heute), nie eine offene
   Version. Gibt es keine solche Version, zählt das Mandat für diesen Stichtag nicht als bestehender
   Vertrag; das gilt auch für ein Mandat ohne abgeschlossene Version 1.
 - **FR-019**: Administratoren MÜSSEN in den Einstellungen festlegen können, wie weit „gültig ab“

@@ -1,6 +1,6 @@
 /**
  * Requests of terminations, exclusions and revocations (contracts/openapi.yaml; FR-027, FR-064,
- * FR-069, FR-072) and the German texts of their answers.
+ * FR-069, FR-072; 027 FR-024) and the German texts of their answers.
  */
 import { ApiProblem, apiRequest } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
@@ -32,6 +32,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   ARCHIVED: 'Das Mandat ist archiviert und kann nicht mehr geändert werden.',
   ALREADY_TERMINATED: 'Das Mandat ist bereits gekündigt.',
   NOT_TERMINATED: 'Das Mandat ist nicht gekündigt.',
+  NO_DIRECT_DEBIT: 'Für dieses Mandat gibt es keine Einzugsermächtigung mehr.',
   TERMINATED: 'Ein gekündigtes Mandat kann nicht gelöscht werden.',
   DELETION_PERIOD_EXPIRED: 'Die Frist für die Löschung als Fehlanlage ist abgelaufen.',
   OBJECTION_NOT_POSSIBLE: 'Ein Widerspruch ist für dieses Mandat nicht mehr möglich.',
@@ -113,6 +114,21 @@ export function revokeTermination(mandate: Mandate): Promise<Mandate> {
     'POST',
     `/api/mandates/${encodeURIComponent(mandate.id)}/termination/revocation`,
     { version: mandate.version },
+  );
+}
+
+/**
+ * Revokes the direct debit authorisation of an archived mandate with the explicit confirmation
+ * (027 FR-024).
+ *
+ * @param mandate the mandate
+ * @returns the mandate without direct debit authorisation
+ */
+export function revokeDirectDebit(mandate: Mandate): Promise<Mandate> {
+  return apiRequest<Mandate>(
+    'POST',
+    `/api/mandates/${encodeURIComponent(mandate.id)}/direct-debit/revocation`,
+    { version: mandate.version, confirmed: true },
   );
 }
 

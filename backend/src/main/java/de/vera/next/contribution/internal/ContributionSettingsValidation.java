@@ -3,6 +3,7 @@ package de.vera.next.contribution.internal;
 import de.vera.next.banking.IbanRules;
 import de.vera.next.banking.IbanViolation;
 import de.vera.next.contribution.internal.ContributionSettingsInput.CreditorInput;
+import de.vera.next.contribution.internal.ContributionSettingsInput.CutoffInput;
 import de.vera.next.contribution.internal.ContributionSettingsInput.FormatInput;
 import de.vera.next.contribution.internal.ContributionSettingsInput.RateInput;
 import de.vera.next.shared.ValidationFailedException;
@@ -11,6 +12,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.MonthDay;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -21,24 +23,28 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Checks the settings of an administrator against allowlists (009 FR-002 to FR-006, FR-011; plan
- * T-C10).
+ * T-C10; 027 FR-006).
  *
  * <p>Creditor identifier with check digits, payee name and remittance text in the SEPA character
  * set, IBAN after the rules of 007, BIC by structure; fiscal year start as month and day without 29
  * February; premium rates from 0.001 to 99.999 per mille with at most three decimals in periods
- * that do not overlap; the validity of every supported format version exactly once. Invalid input
- * is refused with one code per field, never corrected; only leading and trailing spaces are
- * removed.
+ * that do not overlap; cutoffs for reductions on days that exist every year, also in periods that
+ * do not overlap; the validity of every supported format version exactly once. Invalid input is
+ * refused with one code per field, never corrected; only leading and trailing spaces are removed.
  */
 public final class ContributionSettingsValidation {
 
   /** Most premium rates. */
   static final int MAX_RATES = 50;
+
+  /** Most cutoffs for reductions. */
+  static final int MAX_CUTOFFS = 50;
 
   /** Longest payee name. */
   static final int NAME_MAX = 70;
@@ -46,7 +52,7 @@ public final class ContributionSettingsValidation {
   /** Longest remittance text after inserting the placeholders. */
   static final int REMITTANCE_MAX = 140;
 
-  /** Longest note of a premium rate. */
+  /** Longest note of a premium rate or cutoff. */
   static final int NOTE_MAX = 200;
 
   /** Earliest day of a period. */
@@ -109,14 +115,16 @@ public final class ContributionSettingsValidation {
     String remittance = remittance(input.remittance(), errors);
     List<PremiumRate> rates = rates(input.premiumRates(), errors);
     Map<FormatVersion, DatedPeriod> formats = formats(input.formatVersions(), errors);
+    List<ReductionCutoff> cutoffs = cutoffs(input.reductionCutoffs(), errors);
     if (!errors.isEmpty()
         || start == null
         || remittance == null
         || rates == null
-        || formats == null) {
+        || formats == null
+        || cutoffs == null) {
       throw new ValidationFailedException(errors);
     }
-    return new ContributionSettings(creditor, start, remittance, rates, formats);
+    return new ContributionSettings(creditor, start, remittance, rates, formats, cutoffs);
   }
 
   /**
@@ -253,16 +261,7 @@ public final class ContributionSettingsValidation {
     if (errors.size() > before) {
       return null;
     }
-    rates.sort(Comparator.comparing(indexed -> indexed.value().period().validFrom()));
-    for (int index = 1; index < rates.size(); index++) {
-      DatedPeriod earlier = rates.get(index - 1).value().period();
-      Indexed<PremiumRate> later = rates.get(index);
-      if (earlier.validUntil() == null
-          || !earlier.validUntil().isBefore(later.value().period().validFrom())) {
-        errors.add(new FieldError("premiumRates[" + later.index() + "].validFrom", "OVERLAP"));
-      }
-    }
-    return errors.size() > before ? null : rates.stream().map(Indexed::value).toList();
+    return ordered("premiumRates", rates, PremiumRate::period, errors);
   }
 
   /**
@@ -289,20 +288,126 @@ public final class ContributionSettingsValidation {
       errors.add(new FieldError(field + ".perMille", "OUT_OF_RANGE"));
     }
     DatedPeriod period = period(field, input.validFrom(), input.validUntil(), errors);
-    String note = strip(input.note());
-    if (note != null) {
-      note = Normalizer.normalize(note, Normalizer.Form.NFC);
-      if (note.codePointCount(0, note.length()) > NOTE_MAX) {
-        errors.add(new FieldError(field + ".note", "TOO_LONG"));
-      } else if (!NOTE.matcher(note).matches() || note.contains("  ")) {
-        errors.add(new FieldError(field + ".note", "INVALID_CHARACTERS"));
-      }
-    }
+    String note = note(field, input.note(), errors);
     if (errors.size() > before || perMille == null || period == null) {
       return null;
     }
     return new PremiumRate(
         new BigDecimal(perMille).stripTrailingZeros().toPlainString(), period, note);
+  }
+
+  /**
+   * Checks the cutoffs for reductions and that their periods do not overlap (027 FR-006).
+   *
+   * @param inputs the inputs
+   * @param errors list to add errors to
+   * @return the cutoffs ordered by first day, or {@code null}
+   */
+  private static @Nullable List<ReductionCutoff> cutoffs(
+      @Nullable List<@Nullable CutoffInput> inputs, List<FieldError> errors) {
+    if (inputs == null || inputs.isEmpty()) {
+      errors.add(new FieldError("reductionCutoffs", "REQUIRED"));
+      return null;
+    }
+    if (inputs.size() > MAX_CUTOFFS) {
+      errors.add(new FieldError("reductionCutoffs", "TOO_MANY"));
+      return null;
+    }
+    int before = errors.size();
+    List<Indexed<ReductionCutoff>> cutoffs = new ArrayList<>();
+    for (int index = 0; index < inputs.size(); index++) {
+      ReductionCutoff cutoff = cutoff("reductionCutoffs[" + index + "]", inputs.get(index), errors);
+      if (cutoff != null) {
+        cutoffs.add(new Indexed<>(index, cutoff));
+      }
+    }
+    if (errors.size() > before) {
+      return null;
+    }
+    return ordered("reductionCutoffs", cutoffs, ReductionCutoff::period, errors);
+  }
+
+  /**
+   * Checks one cutoff.
+   *
+   * @param field the field path
+   * @param input the input
+   * @param errors list to add errors to
+   * @return the cutoff, or {@code null}
+   */
+  private static @Nullable ReductionCutoff cutoff(
+      String field, @Nullable CutoffInput input, List<FieldError> errors) {
+    if (input == null) {
+      errors.add(new FieldError(field, "REQUIRED"));
+      return null;
+    }
+    int before = errors.size();
+    Integer month = input.month();
+    Integer day = input.day();
+    if (month == null) {
+      errors.add(new FieldError(field + ".month", "REQUIRED"));
+    } else if (month < 1 || month > Month.values().length) {
+      errors.add(new FieldError(field + ".month", "OUT_OF_RANGE"));
+    } else if (day != null && !ReductionCutoff.existsEveryYear(month, day)) {
+      errors.add(new FieldError(field + ".day", "INVALID"));
+    }
+    DatedPeriod period = period(field, input.validFrom(), input.validUntil(), errors);
+    String note = note(field, input.note(), errors);
+    if (errors.size() > before || month == null || period == null) {
+      return null;
+    }
+    return new ReductionCutoff(month, day, period, note);
+  }
+
+  /**
+   * Checks the note of a premium rate or cutoff.
+   *
+   * @param field the field path of the owner
+   * @param input the note
+   * @param errors list to add errors to
+   * @return the note, or {@code null} if empty
+   */
+  private static @Nullable String note(
+      String field, @Nullable String input, List<FieldError> errors) {
+    String note = strip(input);
+    if (note == null) {
+      return null;
+    }
+    note = Normalizer.normalize(note, Normalizer.Form.NFC);
+    if (note.codePointCount(0, note.length()) > NOTE_MAX) {
+      errors.add(new FieldError(field + ".note", "TOO_LONG"));
+    } else if (!NOTE.matcher(note).matches() || note.contains("  ")) {
+      errors.add(new FieldError(field + ".note", "INVALID_CHARACTERS"));
+    }
+    return note;
+  }
+
+  /**
+   * Orders entries by their first day and refuses periods that overlap, at the later entry.
+   *
+   * @param field the name of the list
+   * @param entries the entries with the index of their input
+   * @param period reads the period of an entry
+   * @param errors list to add errors to
+   * @param <T> the type of the entries
+   * @return the ordered entries, or {@code null}
+   */
+  private static <T> @Nullable List<T> ordered(
+      String field,
+      List<Indexed<T>> entries,
+      Function<T, DatedPeriod> period,
+      List<FieldError> errors) {
+    int before = errors.size();
+    List<Indexed<T>> sorted = new ArrayList<>(entries);
+    sorted.sort(Comparator.comparing(entry -> period.apply(entry.value()).validFrom()));
+    for (int index = 1; index < sorted.size(); index++) {
+      LocalDate end = period.apply(sorted.get(index - 1).value()).validUntil();
+      Indexed<T> later = sorted.get(index);
+      if (end == null || !end.isBefore(period.apply(later.value()).validFrom())) {
+        errors.add(new FieldError(field + "[" + later.index() + "].validFrom", "OVERLAP"));
+      }
+    }
+    return errors.size() > before ? null : sorted.stream().map(Indexed::value).toList();
   }
 
   /**

@@ -2,18 +2,13 @@ package de.vera.next.contribution.internal;
 
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventType;
-import de.vera.next.banking.Bank;
-import de.vera.next.banking.BankDirectory;
-import de.vera.next.banking.IbanRules;
-import de.vera.next.contribution.internal.CollectionResult.ListEntry;
-import de.vera.next.contribution.internal.CollectionResult.Reason;
+import de.vera.next.contribution.internal.CollectionCalculator.Terms;
 import de.vera.next.contribution.internal.ContributionRuns.Run;
-import de.vera.next.contribution.internal.Pain008Writer.Debit;
 import de.vera.next.contribution.internal.Pain008Writer.Header;
 import de.vera.next.identity.RecentReauthentication;
-import de.vera.next.mandate.ContributionMandates;
-import de.vera.next.mandate.RunningMandate;
 import de.vera.next.shared.StateConflictException;
+import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.shared.ValidationFailedException.FieldError;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.ByteArrayOutputStream;
 import java.security.MessageDigest;
@@ -25,10 +20,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import javax.xml.stream.XMLStreamException;
 import org.jspecify.annotations.Nullable;
@@ -37,11 +32,13 @@ import org.springframework.stereotype.Service;
 
 /**
  * Preview and file of the contribution collection for holders of the role „Lastschrift“ (009 FR-012
- * to FR-021; plan T-C1 to T-C8).
+ * to FR-021; plan T-C1 to T-C8; 027 FR-018 to FR-021).
  *
- * <p>Every call checks the role again, reads the settings and the running mandates of today
- * (Europe/Berlin) and computes the collection anew. The file needs a renewed login, is returned at
- * once and never stored; only its record without contents is kept.
+ * <p>The holder chooses the day whose state counts; fiscal year, rate and cutoff follow from it.
+ * Due date and format version are checked against the day of creation (Europe/Berlin). Every call
+ * checks the role again, reads settings and mandates and computes the collection anew. The file
+ * needs a renewed login, is returned at once and never stored; only its record without contents is
+ * kept.
  */
 @ConditionalOnWebApplication
 @Service
@@ -49,12 +46,6 @@ public class ContributionService {
 
   /** Time zone of the business days. */
   static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
-
-  /** Longest name of a debtor. */
-  static final int NAME_MAX = 70;
-
-  /** Longest remittance text. */
-  static final int REMITTANCE_MAX = 140;
 
   /** Characters of the random part of a message ID. */
   private static final char[] ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
@@ -69,8 +60,7 @@ public class ContributionService {
   private final CreditorReviews reviews;
   private final ContributionRuns runs;
   private final ContributionEvents events;
-  private final ContributionMandates mandates;
-  private final BankDirectory banks;
+  private final CollectionCalculator calculator;
   private final RecentReauthentication reauthentication;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
@@ -82,8 +72,7 @@ public class ContributionService {
    * @param reviews the notice after a change of the creditor
    * @param runs the records of created files
    * @param events security events
-   * @param mandates the running mandates
-   * @param banks the bank directory for the BIC
+   * @param calculator the computation of the contributions
    * @param reauthentication check of the renewed login
    * @param clock time source
    */
@@ -92,16 +81,14 @@ public class ContributionService {
       CreditorReviews reviews,
       ContributionRuns runs,
       ContributionEvents events,
-      ContributionMandates mandates,
-      BankDirectory banks,
+      CollectionCalculator calculator,
       RecentReauthentication reauthentication,
       Clock clock) {
     this.store = store;
     this.reviews = reviews;
     this.runs = runs;
     this.events = events;
-    this.mandates = mandates;
-    this.banks = banks;
+    this.calculator = calculator;
     this.reauthentication = reauthentication;
     this.clock = clock;
   }
@@ -127,20 +114,69 @@ public class ContributionService {
    *
    * @param year the fiscal year
    * @param rate the premium rate, or {@code null}
+   * @param cutoffDate the cutoff for reductions, or {@code null}
    * @param versions the offered format versions, newest first
    * @param runs the files created before, newest first
    */
   public record YearOption(
-      FiscalYear year, @Nullable PremiumRate rate, List<FormatVersion> versions, List<Run> runs) {}
+      FiscalYear year,
+      @Nullable PremiumRate rate,
+      @Nullable LocalDate cutoffDate,
+      List<FormatVersion> versions,
+      List<Run> runs) {}
 
   /**
-   * A choice of the holder.
+   * What the holder asks for, not checked yet.
    *
-   * @param year the fiscal year
+   * @param referenceDate the day whose state counts
+   * @param formatVersion the name of the format version
+   * @param dueDate the due date
+   */
+  public record Selection(LocalDate referenceDate, String formatVersion, LocalDate dueDate) {}
+
+  /**
+   * Numbers and sums of the preview the holder saw last (027 FR-021).
+   *
+   * @param debitCount number of debits
+   * @param debitCents sum of the debits in cents
+   * @param listCount number of mandates on the list
+   * @param listCents sum of the list in cents
+   */
+  public record Expected(int debitCount, long debitCents, int listCount, long listCents) {
+
+    /**
+     * Tells whether a collection still has these numbers and sums.
+     *
+     * @param collection the collection computed now
+     * @return {@code true} if nothing differs
+     */
+    boolean matches(CollectionResult collection) {
+      return debitCount == collection.debits().size()
+          && debitCents == collection.debitCents()
+          && listCount == collection.list().size()
+          && listCents == collection.listCents();
+    }
+  }
+
+  /**
+   * The request for a file.
+   *
+   * @param selection what the holder asks for
+   * @param expected the numbers of the preview seen last
+   * @param repeatConfirmed whether the holder confirmed the warning about earlier files
+   */
+  public record FileOrder(Selection selection, Expected expected, boolean repeatConfirmed) {}
+
+  /**
+   * A checked choice of the holder.
+   *
+   * @param referenceDate the day whose state counts
+   * @param year the fiscal year that contains it
    * @param version the format version
    * @param dueDate the due date
    */
-  public record Choice(FiscalYear year, FormatVersion version, LocalDate dueDate) {}
+  public record Choice(
+      LocalDate referenceDate, FiscalYear year, FormatVersion version, LocalDate dueDate) {}
 
   /**
    * A preview (009 FR-017, FR-018).
@@ -179,6 +215,7 @@ public class ContributionService {
           new YearOption(
               year,
               settings.rateFor(year).orElse(null),
+              settings.cutoffIn(year).orElse(null),
               FormatVersion.offered(settings.formatValidity(), year, today),
               runs.of(year)));
     }
@@ -213,24 +250,20 @@ public class ContributionService {
   /**
    * Computes a preview with the list for invoices (009 FR-016, FR-017).
    *
-   * @param yearStart first day of the chosen fiscal year
-   * @param versionCode the chosen format version
-   * @param dueDate the due date
+   * @param selection what the holder asks for
    * @return the preview
+   * @throws ValidationFailedException if the reference day is outside the allowed days
    * @throws StateConflictException with the reason if the choice is not possible
    */
-  public Preview preview(LocalDate yearStart, String versionCode, LocalDate dueDate) {
+  public Preview preview(Selection selection) {
     Actor actor = Actor.currentDirectDebit();
-    Prepared prepared = prepare(actor, yearStart, versionCode, dueDate);
-    CollectionResult collection = compute(prepared);
-    events.record(
-        SecurityEventType.CONTRIBUTION_PREVIEWED,
-        actor,
-        List.of(),
-        Map.of(
-            SecurityEvent.DETAIL_FROM, COMPACT.format(prepared.choice().year().start()),
-            SecurityEvent.DETAIL_COUNT,
-                Integer.toString(collection.debits().size() + collection.list().size())));
+    Prepared prepared = prepare(actor, selection);
+    CollectionResult collection = calculator.compute(prepared.terms());
+    Map<String, String> details = details(collection);
+    details.put(
+        SecurityEvent.DETAIL_COUNT,
+        Integer.toString(collection.debits().size() + collection.list().size()));
+    events.record(SecurityEventType.CONTRIBUTION_PREVIEWED, actor, List.of(), details);
     return new Preview(
         prepared.choice(), prepared.creditor(), collection, runs.of(prepared.choice().year()));
   }
@@ -238,91 +271,158 @@ public class ContributionService {
   /**
    * Creates the file (009 FR-018 to FR-022).
    *
-   * @param yearStart first day of the chosen fiscal year
-   * @param versionCode the chosen format version
-   * @param dueDate the due date
-   * @param repeatConfirmed whether the holder confirmed the warning about earlier files
-   * @param request the request
+   * @param order the request for the file
+   * @param request the HTTP request
    * @return the file
    * @throws ReauthenticationRequiredException without renewed login
-   * @throws StateConflictException with the reason if the file is not possible
+   * @throws ValidationFailedException if the reference day is outside the allowed days
+   * @throws StateConflictException with the reason if the file is not possible, {@code
+   *     PREVIEW_OUTDATED} if the collection differs from the preview seen last (027 FR-021)
    */
-  public File create(
-      LocalDate yearStart,
-      String versionCode,
-      LocalDate dueDate,
-      boolean repeatConfirmed,
-      HttpServletRequest request) {
+  public File create(FileOrder order, HttpServletRequest request) {
     Actor actor = Actor.currentDirectDebit();
     if (!reauthentication.bothFactorsWithin5Minutes(request)) {
       events.rejected(actor, ContributionSettingsService.REAUTHENTICATION_REQUIRED);
       throw new ReauthenticationRequiredException();
     }
-    Prepared prepared = prepare(actor, yearStart, versionCode, dueDate);
+    Prepared prepared = prepare(actor, order.selection());
     Choice choice = prepared.choice();
-    List<Run> previous = runs.of(choice.year());
-    if (!previous.isEmpty() && !repeatConfirmed) {
+    boolean repeat = !runs.of(choice.year()).isEmpty();
+    if (repeat && !order.repeatConfirmed()) {
       throw refused(actor, "REPEAT_NOT_CONFIRMED");
     }
-    CollectionResult collection = compute(prepared);
+    CollectionResult collection = calculator.compute(prepared.terms());
+    if (!order.expected().matches(collection)) {
+      throw refused(actor, "PREVIEW_OUTDATED");
+    }
     if (collection.debits().isEmpty()) {
       throw refused(actor, "NO_DEBITS");
     }
     Instant now = clock.instant();
-    String messageId = messageId(choice.year());
+    byte[] content = write(prepared, collection, now);
+    Run run = run(choice, collection, new Creation(now, actor.name(), sha256(content), repeat));
+    runs.add(run, actor.id().value().toString());
+    recordFile(actor, run, collection);
+    return new File(
+        fileName(choice), new String(content, java.nio.charset.StandardCharsets.UTF_8), run);
+  }
+
+  /**
+   * Writes the debits as pain.008 file.
+   *
+   * @param prepared the checked choice with creditor
+   * @param collection the collection
+   * @param now the time of creation
+   * @return the file, encoded as UTF-8
+   */
+  private byte[] write(Prepared prepared, CollectionResult collection, Instant now) {
     Creditor creditor = prepared.creditor();
     Header header =
         new Header(
-            messageId,
+            messageId(prepared.choice().year()),
             now.atZone(BERLIN).toOffsetDateTime(),
             creditor.name(),
             creditor.iban(),
             creditor.bic(),
             creditor.id(),
-            choice.dueDate());
+            prepared.choice().dueDate());
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     try {
-      Pain008Writer.write(choice.version(), header, collection.debits(), out);
+      Pain008Writer.write(prepared.choice().version(), header, collection.debits(), out);
     } catch (XMLStreamException failure) {
       throw new IllegalStateException("file could not be written", failure);
     }
-    byte[] content = out.toByteArray();
-    String checksum = sha256(content);
-    boolean repeat = !previous.isEmpty();
-    Run run =
-        new Run(
-            UUID.randomUUID().toString(),
-            choice.year().start(),
-            choice.version(),
-            choice.dueDate(),
-            now,
-            actor.name(),
-            collection.debits().size(),
-            collection.debitCents(),
-            collection.list().size(),
-            collection.rate().perMille(),
-            checksum,
-            repeat);
-    runs.add(run, actor.id().value().toString());
-    Map<String, String> details = new java.util.HashMap<>();
-    details.put(SecurityEvent.DETAIL_VERSION, Integer.toString(choice.version().variant()));
-    details.put(SecurityEvent.DETAIL_COUNT, Integer.toString(collection.debits().size()));
-    details.put(SecurityEvent.DETAIL_FROM, COMPACT.format(choice.year().start()));
-    details.put(SecurityEvent.DETAIL_TO, COMPACT.format(choice.dueDate()));
-    details.put(SecurityEvent.DETAIL_CHECKSUM, checksum);
-    if (repeat) {
+    return out.toByteArray();
+  }
+
+  /**
+   * How a file came about.
+   *
+   * @param at the time
+   * @param by user name of the creator
+   * @param checksum SHA-256 of the file
+   * @param repeat whether it is a further file for the fiscal year
+   */
+  private record Creation(Instant at, String by, String checksum, boolean repeat) {}
+
+  /**
+   * Builds the record of a file (009 FR-021, 027 FR-012).
+   *
+   * @param choice the choice
+   * @param collection the collection
+   * @param creation how the file came about
+   * @return the record without contents
+   */
+  private static Run run(Choice choice, CollectionResult collection, Creation creation) {
+    return new Run(
+        UUID.randomUUID().toString(),
+        choice.year().start(),
+        choice.version(),
+        choice.dueDate(),
+        creation.at(),
+        creation.by(),
+        collection.debits().size(),
+        collection.debitCents(),
+        collection.list().size(),
+        collection.rate().perMille(),
+        creation.checksum(),
+        creation.repeat(),
+        collection.referenceDate(),
+        collection.cutoffDate(),
+        collection.raisedCount(),
+        collection.archivedCount());
+  }
+
+  /**
+   * Records the security event of a created file.
+   *
+   * @param actor the holder
+   * @param run the record of the file
+   * @param collection the collection
+   */
+  private void recordFile(Actor actor, Run run, CollectionResult collection) {
+    Map<String, String> details = details(collection);
+    details.put(SecurityEvent.DETAIL_VERSION, Integer.toString(run.formatVersion().variant()));
+    details.put(SecurityEvent.DETAIL_COUNT, Integer.toString(run.debitCount()));
+    details.put(SecurityEvent.DETAIL_TO, COMPACT.format(run.dueDate()));
+    details.put(SecurityEvent.DETAIL_CHECKSUM, run.sha256());
+    if (run.repeatConfirmed()) {
       details.put(SecurityEvent.DETAIL_ACTION, "REPEAT_CONFIRMED");
     }
     events.record(SecurityEventType.CONTRIBUTION_FILE_CREATED, actor, List.of(run.id()), details);
-    String fileName =
-        "lastschrift-"
-            + choice.year().label().replace('/', '-')
-            + "-"
-            + choice.version().code()
-            + "-"
-            + COMPACT.format(choice.dueDate())
-            + ".xml";
-    return new File(fileName, new String(content, java.nio.charset.StandardCharsets.UTF_8), run);
+  }
+
+  /**
+   * Days and counts of a collection for a security event, without names, mandate numbers and sums
+   * (027 FR-012).
+   *
+   * @param collection the collection
+   * @return the details, to be completed
+   */
+  private static Map<String, String> details(CollectionResult collection) {
+    Map<String, String> details = new HashMap<>();
+    details.put(SecurityEvent.DETAIL_FROM, COMPACT.format(collection.year().start()));
+    details.put(SecurityEvent.DETAIL_REFERENCE_DATE, COMPACT.format(collection.referenceDate()));
+    details.put(SecurityEvent.DETAIL_CUTOFF_DATE, COMPACT.format(collection.cutoffDate()));
+    details.put(SecurityEvent.DETAIL_RAISED_COUNT, Integer.toString(collection.raisedCount()));
+    details.put(SecurityEvent.DETAIL_ARCHIVED_COUNT, Integer.toString(collection.archivedCount()));
+    return details;
+  }
+
+  /**
+   * Names the file.
+   *
+   * @param choice the choice
+   * @return for example {@code lastschrift-2026-pain.008.001.08-20261201.xml}
+   */
+  private static String fileName(Choice choice) {
+    return "lastschrift-"
+        + choice.year().label().replace('/', '-')
+        + "-"
+        + choice.version().code()
+        + "-"
+        + COMPACT.format(choice.dueDate())
+        + ".xml";
   }
 
   /**
@@ -330,32 +430,24 @@ public class ContributionService {
    *
    * @param choice the choice
    * @param creditor the creditor
-   * @param settings the settings
-   * @param rate the premium rate
-   * @param today the day of creation
+   * @param terms what the contributions are computed with
    */
-  private record Prepared(
-      Choice choice,
-      Creditor creditor,
-      ContributionSettings settings,
-      PremiumRate rate,
-      LocalDate today) {}
+  private record Prepared(Choice choice, Creditor creditor, Terms terms) {}
 
   /**
    * Checks a choice against the settings of today.
    *
    * @param actor the holder
-   * @param yearStart first day of the fiscal year
-   * @param versionCode the format version
-   * @param dueDate the due date
+   * @param selection what the holder asks for
    * @return the prepared choice
+   * @throws ValidationFailedException if the reference day is outside the allowed days
    * @throws StateConflictException with the reason if not possible
    */
-  private Prepared prepare(
-      Actor actor, LocalDate yearStart, String versionCode, LocalDate dueDate) {
+  private Prepared prepare(Actor actor, Selection selection) {
     LocalDate today = today();
     StoredSettings stored = store.stored();
     ContributionSettings settings = stored.settings();
+    FiscalYear year = fiscalYear(actor, settings, selection.referenceDate(), today);
     Creditor creditor = settings.creditor();
     if (creditor == null) {
       throw refused(actor, "NO_CREDITOR");
@@ -363,121 +455,42 @@ public class ContributionService {
     if (!reviews.checkedByOthers(stored, actor.id())) {
       throw refused(actor, "CREDITOR_NOT_CHECKED");
     }
-    FiscalYear running = FiscalYear.containing(settings.fiscalYearStart(), today);
-    FiscalYear year;
-    if (running.start().equals(yearStart)) {
-      year = running;
-    } else if (running.previous().start().equals(yearStart)) {
-      year = running.previous();
-    } else {
-      throw refused(actor, "FISCAL_YEAR_NOT_ALLOWED");
-    }
-    Optional<PremiumRate> rate = settings.rateFor(year);
-    if (rate.isEmpty()) {
-      throw refused(actor, "NO_PREMIUM_RATE");
-    }
-    Optional<FormatVersion> version =
-        FormatVersion.byCode(versionCode)
+    PremiumRate rate = settings.rateFor(year).orElseThrow(() -> refused(actor, "NO_PREMIUM_RATE"));
+    LocalDate cutoff =
+        settings.cutoffIn(year).orElseThrow(() -> refused(actor, "NO_REDUCTION_CUTOFF"));
+    FormatVersion version =
+        FormatVersion.byCode(selection.formatVersion())
             .filter(found ->
-                FormatVersion.offered(settings.formatValidity(), year, today).contains(found));
-    if (version.isEmpty()) {
-      throw refused(actor, "FORMAT_VERSION_NOT_ALLOWED");
-    }
-    if (!CollectionDates.allowed(dueDate, today)) {
+                FormatVersion.offered(settings.formatValidity(), year, today).contains(found))
+            .orElseThrow(() -> refused(actor, "FORMAT_VERSION_NOT_ALLOWED"));
+    if (!CollectionDates.allowed(selection.dueDate(), today)) {
       throw refused(actor, "DUE_DATE_NOT_ALLOWED");
     }
     return new Prepared(
-        new Choice(year, version.get(), dueDate), creditor, settings, rate.get(), today);
+        new Choice(selection.referenceDate(), year, version, selection.dueDate()),
+        creditor,
+        new Terms(selection.referenceDate(), year, rate, cutoff, settings));
   }
 
   /**
-   * Computes debits and list from the mandates running today.
+   * Finds the fiscal year of the reference day, which must lie between the first day of the
+   * previous fiscal year and today, both included (027 FR-018, FR-019).
    *
-   * @param prepared the prepared choice
-   * @return the collection
+   * @param actor the holder
+   * @param settings the settings
+   * @param referenceDate the reference day
+   * @param today the day of creation
+   * @return the running or the previous fiscal year
+   * @throws ValidationFailedException for any other day; recorded as refusal
    */
-  private CollectionResult compute(Prepared prepared) {
-    FiscalYear year = prepared.choice().year();
-    int milli = prepared.rate().milli();
-    List<Debit> debits = new ArrayList<>();
-    List<ListEntry> list = new ArrayList<>();
-    int[] changedNames = {0};
-    mandates.forEachRunning(
-        prepared.today(),
-        mandate -> {
-          long cents = ContributionAmount.cents(mandate.totalInsuredSum(), milli);
-          Reason reason = reason(mandate, cents);
-          if (reason != null) {
-            list.add(entry(mandate, cents, reason));
-            return;
-          }
-          String holder =
-              SepaText.of(java.util.Objects.requireNonNull(mandate.accountHolder()), NAME_MAX);
-          if (!holder.equals(mandate.accountHolder())) {
-            changedNames[0]++;
-          }
-          String iban = java.util.Objects.requireNonNull(mandate.iban());
-          String number = Integer.toString(mandate.mandateNumber());
-          debits.add(
-              new Debit(
-                  "B" + year.label().replace("/", "") + "-" + number,
-                  cents,
-                  number,
-                  mandate.validFrom(),
-                  holder,
-                  iban,
-                  banks.findForIban(iban).map(Bank::bic).orElse(null),
-                  SepaText.of(
-                      prepared.settings().remittanceFor(year, mandate.mandateNumber()),
-                      REMITTANCE_MAX)));
-        });
-    return new CollectionResult(year, prepared.rate(), debits, list, changedNames[0]);
-  }
-
-  /**
-   * Tells why a running mandate goes on the list instead of the file.
-   *
-   * @param mandate the mandate
-   * @param cents its contribution
-   * @return the reason, or {@code null} for the file
-   */
-  private static @Nullable Reason reason(RunningMandate mandate, long cents) {
-    if (!mandate.directDebit()) {
-      return Reason.NO_DIRECT_DEBIT;
+  private FiscalYear fiscalYear(
+      Actor actor, ContributionSettings settings, LocalDate referenceDate, LocalDate today) {
+    FiscalYear running = FiscalYear.containing(settings.fiscalYearStart(), today);
+    if (referenceDate.isAfter(today) || referenceDate.isBefore(running.previous().start())) {
+      events.rejected(actor, "REFERENCE_DATE_NOT_ALLOWED");
+      throw new ValidationFailedException(List.of(new FieldError("referenceDate", "OUT_OF_RANGE")));
     }
-    String iban = mandate.iban();
-    String holder = mandate.accountHolder();
-    if (iban == null
-        || holder == null
-        || IbanRules.sepa().check(iban).isPresent()
-        || SepaText.of(holder, NAME_MAX).isEmpty()) {
-      return Reason.INVALID_BANK_ACCOUNT;
-    }
-    if (cents <= 0) {
-      return Reason.ZERO_AMOUNT;
-    }
-    return null;
-  }
-
-  /**
-   * Builds a list entry.
-   *
-   * @param mandate the mandate
-   * @param cents its contribution
-   * @param reason why on the list
-   * @return the entry
-   */
-  private static ListEntry entry(RunningMandate mandate, long cents, Reason reason) {
-    return new ListEntry(
-        mandate.mandateNumber(),
-        mandate.policyholder(),
-        mandate.street(),
-        mandate.houseNumber(),
-        mandate.postalCode(),
-        mandate.city(),
-        mandate.totalInsuredSum(),
-        cents,
-        reason);
+    return running.contains(referenceDate) ? running : running.previous();
   }
 
   /**

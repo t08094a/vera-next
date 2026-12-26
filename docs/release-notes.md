@@ -3,6 +3,43 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 027 – Beitragsregel mit Stichtag für Reduzierungen
+
+**Grundlage**: specs/027-beitragsregel-stichtag, ADR 0027, Issue #93
+
+### Vor dem Einspielen
+
+- **Beiträge können sich ändern.** Bisher zählte die Gesamtsumme am Tag der Erzeugung. Jetzt zählt
+  mindestens die Summe vom Stichtag: Wurde ein Mandat danach reduziert, ist sein Beitrag für dieses Jahr
+  höher als nach der alten Berechnung. Mitglieder gegebenenfalls informieren.
+- OpenAPI 1.30.0. Vorschau und Datei des Beitragseinzugs erwarten `referenceDate` statt `fiscalYear`.
+- Keine neue Sammlung, keine geänderten Datenbankrollen, keine neue Abhängigkeit, keine neue
+  Umgebungsvariable.
+
+### Nach dem Einspielen
+
+- Ein Administrator prüft unter „Verwaltung → Beitragseinzug“ den Stichtag für Reduzierungen.
+  Voreingestellt ist der letzte Tag im Februar, auch für bestehende Installationen.
+- Verzeichnis der Verarbeitungstätigkeiten ergänzen (docs/data-retention.md, Abschnitt 027).
+
+### Sichtbare Änderungen
+
+- „Beitragseinzug“ fragt, welcher Stand zählen soll: heute oder ein bestimmter Tag. So lässt sich im
+  Januar noch der Beitrag für das vorige Jahr einziehen, auch von Mandaten, die zum Jahresende endeten.
+- Die Vorschau listet alle Mandate, deren Beitrag aus der höheren Summe vom Stichtag folgt, mit beiden
+  Summen, Beitrag und Art der Zahlung. Beide Listen lassen sich einzeln drucken und tragen einen
+  Vertraulichkeitsvermerk. Die SEPA-Datei enthält weiter nur den Betrag.
+- Ändert sich zwischen Vorschau und Erzeugung etwas an Anzahl oder Summe, entsteht keine Datei; VERA
+  verlangt eine neue Vorschau.
+- Administratoren pflegen Stichtage mit Zeitraum und Vermerk. Gibt es für ein betroffenes Jahr schon
+  eine Datei, fragt VERA nach.
+- „Version abschließen“ weist darauf hin, wenn eine Reduzierung nach dem Stichtag den Beitrag des Jahres
+  nicht mehr senkt. Der Abschluss bleibt möglich.
+- Vertrauenspersonen können bei einem archivierten eigenen Mandat die Einzugsermächtigung widerrufen.
+  Das Mitglied ist dann Barzahler und steht nie in der Datei.
+- Behoben: Wurde bei einem Prämiensatz nur der Vermerk geändert, ging die Änderung verloren. Fehler bei
+  „Gültig ab/bis“ einer Dateiversion stehen jetzt am Feld.
+
 ## Feature 029 – Positionsliste im Mandat filtern
 
 **Grundlage**: specs/029-positionsliste-filtern, ADR 0026 (Nachtrag), Issue #125
