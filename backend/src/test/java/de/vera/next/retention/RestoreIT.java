@@ -46,7 +46,7 @@ class RestoreIT extends RetentionWebTest {
     unsetRestore();
     clock.advance(CACHE);
     if (person != null) {
-      person.send(get("/api/mandates"));
+      person.listMandates("{}");
     }
   }
 
@@ -62,13 +62,13 @@ class RestoreIT extends RetentionWebTest {
   @DisplayName("Mandate gesperrt bis zum Abschluss, Bestätigung mit erneuter Anmeldung")
   void mandatesBlockedUntilCompleted() throws Exception {
     LoginBrowser trusted = trustedPerson();
-    assertThat(status(trusted, "/api/mandates")).isEqualTo(200);
+    assertThat(trusted.listMandates()).isEqualTo(200);
 
     restored();
     clock.advance(CACHE);
 
-    assertThat(status(trustedPerson(), "/api/mandates")).as("Anmeldung erreichbar").isEqualTo(503);
-    MvcResult blocked = trusted.send(get("/api/mandates"));
+    assertThat(trustedPerson().listMandates()).as("Anmeldung erreichbar").isEqualTo(503);
+    MvcResult blocked = trusted.listMandates("{}");
     assertThat(blocked.getResponse().getStatus()).isEqualTo(503);
     assertThat(blocked.getResponse().getContentType()).startsWith("application/problem+json");
     assertThat(json(blocked).path("code").asString()).isEqualTo("RESTORE_IN_PROGRESS");
@@ -82,7 +82,7 @@ class RestoreIT extends RetentionWebTest {
     assertThat(json(search).path("code").asString()).isEqualTo("RESTORE_IN_PROGRESS");
     assertThat(status(trusted, "/api/mandates/0b3c3e1e-0000-4000-8000-000000000001"))
         .isEqualTo(503);
-    assertThat(status(new LoginBrowser(mvc), "/api/mandates")).isEqualTo(401);
+    assertThat(new LoginBrowser(mvc).listMandates()).isEqualTo(401);
     for (String variant :
         java.util.List.of(
             "/api/%6Dandates", "/api/mandates/", "/api/mandates;x=1", "/api/./mandates")) {
@@ -120,11 +120,11 @@ class RestoreIT extends RetentionWebTest {
     assertThat(json(again).path("code").asString()).isEqualTo("ALREADY_CONFIRMED");
     assertThat(rejections("CONFIRM_HOLDS", "ALREADY_CONFIRMED")).isEqualTo(1);
     assertThat(events("RETENTION_HOLDS_CONFIRMED")).isEqualTo(1);
-    assertThat(status(trusted, "/api/mandates")).as("erst nach dem Lauf").isEqualTo(503);
+    assertThat(trusted.listMandates()).as("erst nach dem Lauf").isEqualTo(503);
 
     unsetRestore();
     clock.advance(CACHE);
-    assertThat(status(trusted, "/api/mandates")).isEqualTo(200);
+    assertThat(trusted.listMandates()).isEqualTo(200);
   }
 
   /**

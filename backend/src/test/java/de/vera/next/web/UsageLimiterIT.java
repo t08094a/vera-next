@@ -163,6 +163,23 @@ class UsageLimiterIT {
     consumeCommitted(UsageKind.POSITION_SEARCH, 1);
   }
 
+  /** 300 lists per 10 minutes, counted apart from the opened mandates (028 FR-018). */
+  @Test
+  @DisplayName("028: 300 Listen je 10 Minuten, die 301. abgewiesen mit Ereignis, Öffnen unberührt")
+  void limitsMandateLists() {
+    consumeCommitted(UsageKind.MANDATE_LIST, 300);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.MANDATE_LIST, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    verify(events).record(argThat(event -> event.type() == SecurityEventType.USAGE_LIMIT_EXCEEDED));
+    consumeCommitted(UsageKind.MANDATE_READ, 300);
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.MANDATE_READ, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+
+    clock.advance(Duration.ofMinutes(10));
+    consumeCommitted(UsageKind.MANDATE_LIST, 1);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

@@ -117,8 +117,14 @@ class MongoUsageLimiter implements UsageLimiter {
    */
   private static final int LETTER_CHANGES_PER_DAY = 100;
 
-  /** Reads (list or opened mandate) per 10 minutes. */
+  /** Opened mandates per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
+
+  /**
+   * Lists of the own mandates per 10 minutes (028 FR-018), apart from the opened mandates; fixed, a
+   * technical protection limit.
+   */
+  private static final int LISTS_PER_WINDOW = 300;
 
   private static final Logger LOG = LoggerFactory.getLogger(MongoUsageLimiter.class);
 
@@ -228,6 +234,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case DRAFT_SAVE -> DRAFT_SAVES_PER_HOUR;
       case POSITION_SEARCH -> SEARCHES_PER_WINDOW;
       case LETTER_CHANGE -> LETTER_CHANGES_PER_DAY;
+      case MANDATE_LIST -> LISTS_PER_WINDOW;
     };
   }
 
@@ -269,7 +276,9 @@ class MongoUsageLimiter implements UsageLimiter {
    * @return key and end of the window
    */
   private static Window window(UsageKind kind, Instant now) {
-    if (kind == UsageKind.MANDATE_READ || kind == UsageKind.POSITION_SEARCH) {
+    if (kind == UsageKind.MANDATE_READ
+        || kind == UsageKind.POSITION_SEARCH
+        || kind == UsageKind.MANDATE_LIST) {
       long index = now.getEpochSecond() / READ_WINDOW.toSeconds();
       return new Window("T" + index, Instant.ofEpochSecond((index + 1) * READ_WINDOW.toSeconds()));
     }

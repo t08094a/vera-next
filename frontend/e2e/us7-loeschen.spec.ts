@@ -112,7 +112,7 @@ test('1, 4 und 8: Fehlanlage mit Nachfrage löschen; nirgends sichtbar; Anlage n
   await page.getByRole('button', { name: 'Endgültig löschen' }).click();
   await expect(page.getByText('Das Mandat wurde gelöscht.')).toBeVisible();
   await expect(page.getByText('Widerspruch Testhof')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Archivierte' }).click();
+  await page.getByLabel('Status', { exact: true }).selectOption('Archivierte');
   await expect(page.getByText('Widerspruch Testhof')).toHaveCount(0);
   await page.goto(`/mandate/${id}`);
   await expect(page.getByRole('alert')).toContainText(/gibt es nicht/);

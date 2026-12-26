@@ -121,7 +121,9 @@ test('2: nur das Passwort erreicht keine Mandatsdaten', async ({ page }) => {
   await page.goto('/mandate');
 
   await expect(page).toHaveURL(/\/anmelden\/zweiter-faktor$/);
-  const status = await page.evaluate(async () => (await fetch('/api/mandates')).status);
+  const status = await page.evaluate(
+    async () => (await fetch('/api/mandates/AAAAAAAAAAAAAAAAAAAAAA')).status,
+  );
   expect(status).toBe(403);
 });
 

@@ -1,9 +1,11 @@
 package de.vera.next.mandate.internal.search;
 
+import de.vera.next.mandate.internal.validation.MandateInputValidator;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Normalization of search terms and texts (026 FR-003, FR-004; research R3): both sides are treated
@@ -12,11 +14,37 @@ import java.util.Locale;
  */
 public final class SearchText {
 
+  /** Fewest characters of a term. */
+  static final int MIN_LENGTH = 2;
+
+  /** Most characters of a term. */
+  static final int MAX_LENGTH = 100;
+
   /** First character that is not ASCII. */
   private static final char NON_ASCII = 0x80;
 
   /** Utility class. */
   private SearchText() {}
+
+  /**
+   * Checks a term (026 FR-005, 028 FR-003).
+   *
+   * @param term the term without outer spaces
+   * @return the error code, or null if allowed
+   */
+  public static @Nullable String problem(String term) {
+    int length = term.codePointCount(0, term.length());
+    if (length > MAX_LENGTH) {
+      return "TOO_LONG";
+    }
+    if (length < MIN_LENGTH) {
+      return "TOO_SHORT";
+    }
+    boolean allowed =
+        term.codePoints().allMatch(c -> c == ' ' || MandateInputValidator.allowed(c, false));
+    // The words decide, so a term always has at least one to compare.
+    return allowed && !words(term).isEmpty() ? null : "INVALID_CHARACTERS";
+  }
 
   /**
    * Normalizes a text: compatibility forms unified, lower case, ä/ö/ü/ß written out, other accents
@@ -121,7 +149,7 @@ public final class SearchText {
      * @param normalized the normalized text
      * @return true if it does
      */
-    boolean in(String normalized) {
+    public boolean in(String normalized) {
       return normalized.contains(text);
     }
 

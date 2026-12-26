@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Layout } from '../../app/Layout';
 import { SessionProvider } from '../../app/SessionContext';
 import { navigation } from '../../shared/api/client';
+import { LIST, listPage } from '../../test/mandateList';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { POSITION_ID, testHit } from '../../test/positionHits';
 import { stubServer, type StubAnswer, type StubRequest } from '../../test/session';
@@ -64,10 +65,7 @@ const MANDATES: Record<string, StubAnswer> = {
     status: 200,
     body: { step: 'AUTHENTICATED', username: 'vp.a', roles: ['TRUSTED_PERSON'] },
   },
-  'GET /api/mandates?status=ACTIVE&page=0&size=50': {
-    status: 200,
-    body: { items: [], page: 0, size: 50, totalItems: 0 },
-  },
+  [LIST]: listPage([]),
   [`GET /api/mandates/${MANDATE_ID}`]: {
     status: 200,
     body: testMandate({ positions: [position(POSITION_ID, 'Vario 724')], lastVersion: VERSION }),

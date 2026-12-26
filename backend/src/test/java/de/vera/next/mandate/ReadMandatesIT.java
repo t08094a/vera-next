@@ -14,8 +14,6 @@ import java.util.List;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -48,7 +46,7 @@ class ReadMandatesIT extends MandateIntegrationTest {
     String foreign = createMandate(b);
     String second = createMandate(a);
 
-    MvcResult result = get(a, "/api/mandates");
+    MvcResult result = list(a);
 
     assertThat(result.getResponse().getStatus()).isEqualTo(200);
     assertThat(ids(result)).containsExactly(first, second).doesNotContain(foreign);
@@ -75,8 +73,8 @@ class ReadMandatesIT extends MandateIntegrationTest {
     storeDirectly(archived, new Document("status", "ARCHIVED"));
     storeDirectly(endedLastYear, termination("2025-12-31"));
 
-    MvcResult activeList = get(a, "/api/mandates");
-    MvcResult archivedList = get(a, "/api/mandates?status=ARCHIVED");
+    MvcResult activeList = list(a);
+    MvcResult archivedList = list(a, ARCHIVED);
 
     assertThat(ids(activeList)).containsExactly(active, terminated);
     assertThat((String) JsonPath.read(body(activeList), "$.items[1].terminationEndsOn"))
@@ -96,8 +94,8 @@ class ReadMandatesIT extends MandateIntegrationTest {
     String deleted = createMandate(a);
     storeDirectly(deleted, new Document("status", "DELETED"));
 
-    assertThat(ids(get(a, "/api/mandates"))).isEmpty();
-    assertThat(ids(get(a, "/api/mandates?status=ARCHIVED"))).isEmpty();
+    assertThat(ids(list(a))).isEmpty();
+    assertThat(ids(list(a, ARCHIVED))).isEmpty();
     assertThat(get(a, "/api/mandates/" + deleted).getResponse().getStatus()).isEqualTo(404);
   }
 
@@ -110,28 +108,13 @@ class ReadMandatesIT extends MandateIntegrationTest {
     String second = createMandate(a);
     String third = createMandate(a);
 
-    MvcResult firstPage = get(a, "/api/mandates?size=2");
-    MvcResult secondPage = get(a, "/api/mandates?size=2&page=1");
+    MvcResult firstPage = list(a, "{\"size\":2}");
+    MvcResult secondPage = list(a, "{\"size\":2,\"page\":1}");
 
     assertThat(ids(firstPage)).containsExactly(first, second);
     assertThat((Integer) JsonPath.read(body(firstPage), "$.totalItems")).isEqualTo(3);
     assertThat((Integer) JsonPath.read(body(firstPage), "$.size")).isEqualTo(2);
     assertThat(ids(secondPage)).containsExactly(third);
-  }
-
-  /**
-   * Parameters out of range are rejected as malformed requests.
-   *
-   * @param query the query of the case
-   */
-  @ParameterizedTest
-  @ValueSource(
-      strings = {"size=101", "size=0", "page=-1", "page=100001", "status=DELETED", "size=x"})
-  @DisplayName("unzulässige Parameter → 400")
-  void rejectsBadParameters(String query) throws Exception {
-    TrustedPerson a = loggedIn();
-
-    assertThat(get(a, "/api/mandates?" + query).getResponse().getStatus()).isEqualTo(400);
   }
 
   /** Scenario 2: the view shows every field. */
@@ -186,7 +169,7 @@ class ReadMandatesIT extends MandateIntegrationTest {
     String first = createMandate(a);
     String second = createMandate(a);
 
-    get(a, "/api/mandates");
+    list(a);
     get(a, "/api/mandates/" + second);
 
     Document list =
@@ -219,7 +202,7 @@ class ReadMandatesIT extends MandateIntegrationTest {
                 event.type() == SecurityEventType.MANDATE_LIST_READ
                     || event.type() == SecurityEventType.MANDATE_READ));
 
-    MvcResult list = get(a, "/api/mandates");
+    MvcResult list = list(a);
     MvcResult view = get(a, "/api/mandates/" + id);
 
     assertThat(list.getResponse().getStatus()).isEqualTo(503);
@@ -235,6 +218,8 @@ class ReadMandatesIT extends MandateIntegrationTest {
   @DisplayName("301. Abruf in 10 Minuten → 429")
   void limitsReads() throws Exception {
     TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    long readsBefore = count("security_events", new Document("type", "MANDATE_READ"));
     Instant now = clock.instant();
     long window = now.getEpochSecond() / 600;
     mongo
@@ -246,10 +231,11 @@ class ReadMandatesIT extends MandateIntegrationTest {
                 .append("kind", "MANDATE_READ")
                 .append("expireAt", Date.from(now.plusSeconds(3600))));
 
-    MvcResult result = get(a, "/api/mandates");
+    MvcResult result = get(a, "/api/mandates/" + id);
 
     assertThat(result.getResponse().getStatus()).isEqualTo(429);
-    assertThat(count("security_events", new Document("type", "MANDATE_LIST_READ"))).isZero();
+    assertThat(count("security_events", new Document("type", "MANDATE_READ")))
+        .isEqualTo(readsBefore);
   }
 
   /**

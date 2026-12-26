@@ -12,7 +12,7 @@ public enum UsageKind {
   /** Change, termination, exclusion, revocation, deletion or objection. */
   MANDATE_CHANGE,
 
-  /** Reading mandates: list or opened mandate. */
+  /** Opening a mandate. */
   MANDATE_READ,
 
   /** Creation of an invitation code by an administrator (002 FR-007). */
@@ -50,6 +50,9 @@ public enum UsageKind {
 
   /** Search for positions, also refused ones, per 10 minutes, fixed (026 FR-017). */
   POSITION_SEARCH,
+
+  /** List of the own mandates, also refused requests, per 10 minutes, fixed (028 FR-018). */
+  MANDATE_LIST,
 
   /**
    * Storing, replacing or removing the letter of a termination or revocation, also files refused

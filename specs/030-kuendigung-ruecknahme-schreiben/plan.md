@@ -40,7 +40,7 @@ Stufen geprüft, weil PDFBox allein nicht vor präparierten Dateien schützt (Ve
   `ForeignMandateAccessIT`, `MarkerValueLeakIT`, Export-Tests.
 - **Leistung:** `LetterPerformanceTest` im Source-Set `performanceTest` (SC-005 und Prüfdauer).
 - **Vitest:** Bereich „Kündigung“, alle Dialoge, Teilerfolg, Meldungen, archivierte Mandate.
-- **Playwright:** `us5-kuendigen` angepasst; neu `us48-kuendigungsschreiben` (Konten `e2e.105` bis `e2e.107`).
+- **Playwright:** `us5-kuendigen` angepasst; neu `us48-kuendigungsschreiben` (Konten `e2e.107` bis `e2e.109`).
 
 **Target Platform**: wie 001
 
@@ -51,8 +51,8 @@ Stufen geprüft, weil PDFBox allein nicht vor präparierten Dateien schützt (Ve
 
 **Constraints**: technische Grenzen aus [data-model.md](data-model.md); kein Dateiname in Anfrage, Protokoll oder Datenbank.
 
-**Scale/Scope**: 5 neue Endpunkte, 1 geänderter, OpenAPI 1.32.0, 1 Sammlung, 5 Vorgangsarten, 1 Nutzungsart, 0
-Abhängigkeiten, ADR 0028.
+**Scale/Scope**: 5 neue Endpunkte, 1 geänderter, OpenAPI 1.33.0, 1 Sammlung, 5 Vorgangsarten, 1 Nutzungsart, 0
+Abhängigkeiten, ADR 0029.
 
 Keine offenen NEEDS CLARIFICATION.
 
@@ -74,9 +74,9 @@ Keine offenen NEEDS CLARIFICATION.
 
 **Restrisiken**: (1) Ohne Virenscanner könnte ein PDF eine unbekannte Lücke im Anzeigeprogramm ausnutzen. Die Datei bekommt nur zu
 sehen, wer sie selbst hochgeladen hat. Mit #75 (Übergabe) und #78 (Geschäftsstelle) ändert sich das; beide müssen es neu
-bewerten. Als R-25 am 2026-12-26 von Jochen angenommen (`docs/risk-acceptance.md`).
+bewerten. Als R-26 am 2026-12-26 von Jochen angenommen (`docs/risk-acceptance.md`).
 (2) Ein falsches Schreiben an einem archivierten Mandat, das erst nach 24 Stunden auffällt, bleibt bis zur Löschung des
-Mandats gespeichert. Als R-26 am 2026-12-26 von Jochen angenommen.
+Mandats gespeichert. Als R-27 am 2026-12-26 von Jochen angenommen.
 
 ## Constitution Check
 
@@ -86,7 +86,7 @@ Mandats gespeichert. Als R-26 am 2026-12-26 von Jochen angenommen.
 | II Eingabeprüfung | Datei am Inhalt geprüft, Datum und Nummer am Rand des Moduls, bösartige Dateien als Tests | ✅ | ✅ |
 | III Modulith | alles in `mandate`; `audit`, `export` und `shared` nur über ihre Schnittstellen | ✅ | ✅ |
 | IV Lesbarkeit | Regeln, PDF-Prüfung, Speicher und Ablauf getrennt; `MandateService` wächst nicht (eigene Klasse für Kündigungen) | ✅ | ✅ |
-| V Dokumentation | ADR 0028, OpenAPI, README `mandate`, 001, 004, Aufbewahrung, Sicherheitsinventar, Atlas-Rolle, Release-Hinweise | ✅ | ✅ |
+| V Dokumentation | ADR 0029, OpenAPI, README `mandate`, 001, 004, Aufbewahrung, Sicherheitsinventar, Atlas-Rolle, Release-Hinweise | ✅ | ✅ |
 | VI Test-First | Regeln und PDF-Prüfung zuerst als Unit-Tests | ✅ | ✅ |
 | VII Testschichten | Unit, Integration, Sicherheit, Komponenten, E2E | ✅ | ✅ |
 | VIII Einfachheit | Muster der Fotos, keine Abhängigkeit, keine Umstellung bestehender Daten | ✅ | ✅ |
@@ -121,7 +121,7 @@ frontend/src/features/mandates/
 ├── TerminationSection.tsx, LetterField.tsx, LetterActions.tsx, RevocationDialog.tsx
 ├── TerminationDialog.tsx, terminationApi.ts, lettersApi.ts, photoResize.ts, MandateDetailPage.tsx
 frontend/e2e/{us5-kuendigen,us48-kuendigungsschreiben}.spec.ts
-docs/adr/0028-schreiben-zu-kuendigung-und-ruecknahme.md
+docs/adr/0029-schreiben-zu-kuendigung-und-ruecknahme.md
 ```
 
 **Structure Decision**: Schreiben gehören ins Modul `mandate`, weil Zugriffsrecht, Status, Schlüssel und Löschung dort liegen.

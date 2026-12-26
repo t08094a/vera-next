@@ -54,9 +54,12 @@ const LOGIN_ATTEMPTS: ReadonlySet<string> = new Set([
 
 /**
  * Requests that only read, although they are sent with `POST` to keep their input out of the
- * address (026 FR-016). They need the CSRF token, but never count as a saved change.
+ * address (026 FR-016, 028 FR-017). They need the CSRF token, but never count as a saved change.
  */
-const READING_POSTS: ReadonlySet<string> = new Set(['/api/mandates/position-search']);
+const READING_POSTS: ReadonlySet<string> = new Set([
+  '/api/mandates/list',
+  '/api/mandates/position-search',
+]);
 
 /** An error answer of the server in the problem format. */
 export class ApiProblem extends Error {
@@ -204,6 +207,7 @@ export const navigation = {
  * @param method the HTTP method
  * @param path absolute path on the own origin, for example `/api/mandates`
  * @param body request body, sent as JSON
+ * @param signal ends the request early; it then fails with an `AbortError`
  * @returns the parsed JSON answer, or `undefined` for `204`
  * @throws {TypeError} if the path does not point to the own origin
  * @throws {SessionEndedError} on `401`, after starting the navigation to the login page; for a
@@ -214,6 +218,7 @@ export async function apiRequest<T = undefined>(
   method: HttpMethod,
   path: string,
   body?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   if (!path.startsWith('/') || path.startsWith('//')) {
     throw new TypeError('Only absolute paths on the own origin are allowed');
@@ -233,6 +238,7 @@ export async function apiRequest<T = undefined>(
     redirect: 'error',
     cache: 'no-store',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(signal === undefined ? {} : { signal }),
   });
   if (response.status === UNAUTHORIZED && !LOGIN_ATTEMPTS.has(path)) {
     navigation.toLogin(true);

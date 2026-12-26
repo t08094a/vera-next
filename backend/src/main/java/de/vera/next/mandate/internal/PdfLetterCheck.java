@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  * is never changed. Whatever cannot be read completely is rejected.
  *
  * <p>Assumption: the file is only ever delivered as download to the person who uploaded it (030
- * FR-021), so the check protects the server and this person; it is no virus scanner (risk R-25).
+ * FR-021), so the check protects the server and this person; it is no virus scanner (risk R-26).
  */
 final class PdfLetterCheck {
 

@@ -2,7 +2,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Position } from '../mandates/positionsApi';
-import { FILTER_DELAY_MS, usePositionFilter, type FilteredState } from './usePositionFilter';
+import { FILTER_DELAY_MS } from './filterTerm';
+import { usePositionFilter, type FilteredState } from './usePositionFilter';
 
 /**
  * A position.

@@ -1,9 +1,14 @@
 package de.vera.next.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
+import de.vera.next.audit.SecurityEventLog;
+import de.vera.next.audit.SecurityEventNotRecordedException;
+import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
 import de.vera.next.mandate.internal.web.MandateInput;
@@ -21,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -36,6 +42,8 @@ import tools.jackson.databind.node.ObjectNode;
 class MarkerValueLeakIT extends MandateIntegrationTest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  @MockitoSpyBean private SecurityEventLog events;
 
   /** Text markers, one per text field. */
   private static final List<String> MARKERS =
@@ -353,20 +361,124 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     }
     assertThat(limited.getResponse().getStatus()).isEqualTo(429);
     outside.add(body(limited) + headers(limited));
-    // The administrator reads every collection, also those the application role may not read.
-    try (com.mongodb.client.MongoClient admin =
-        de.vera.next.support.MongoTestSupport.openAdministratorClient()) {
-      var database = admin.getDatabase(de.vera.next.support.MongoTestSupport.DATABASE);
-      for (String collection : database.listCollectionNames()) {
-        for (Document stored : database.getCollection(collection).find()) {
-          outside.add(stored.toJson());
-        }
-      }
-    }
+    outside.addAll(everythingStored());
     outside.add(output.getAll());
 
     String everything = String.join("\n", outside);
     assertThat(everything).doesNotContain(term).doesNotContain("MarkerIntern7q");
+  }
+
+  /**
+   * 028 FR-017, SC-006: neither the term nor the names of the list appear outside the answer, also
+   * not after refused requests, an unreadable mandate and the limit.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("028: Begriff und Namen der Liste in keinem Log, Ereignis, Fehler oder Dokument")
+  void listMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson person = loggedIn();
+    MvcResult created =
+        postJson(
+            person,
+            "/api/mandates",
+            MandateTestData.json(
+                MandateTestData.createBody(UUID.randomUUID(), marked(MARKERS.get(0), IBAN))));
+    String id = JsonPath.read(body(created), "$.id");
+    String path = "/api/mandates/list";
+    List<String> outside = new ArrayList<>();
+    // Company, first name and last name.
+    List<String> names = List.of(MARKERS.get(9), MARKERS.get(10), MARKERS.get(0));
+    for (String name : names) {
+      MvcResult found = postJson(person, path, "{\"query\":\"" + name + "\"}");
+      assertThat((Integer) JsonPath.read(body(found), "$.totalItems")).as(name).isEqualTo(1);
+      outside.add(headers(found));
+    }
+
+    String term = "MarkerListe7q";
+    for (String refused :
+        List.of(
+            "{\"query\":\"" + term + "\\u0000\"}",
+            "{\"query\":\"" + term.repeat(20) + "\"}",
+            "{\"query\":\"" + term + "\",\"" + term + "\":1}",
+            "{\"query\":\"" + term + "\",\"status\":\"" + term + "\"}",
+            "{\"query\":\"" + term)) {
+      MvcResult result = postJson(person, path, refused);
+      assertThat(result.getResponse().getStatus()).isBetween(400, 422);
+      outside.add(body(result) + headers(result));
+    }
+    storeDirectly(id, new Document("content", new org.bson.types.Binary(new byte[64])));
+    MvcResult last = postJson(person, path, "{\"query\":\"" + term + "\"}");
+    assertThat((Integer) JsonPath.read(body(last), "$.unreadableItems")).isEqualTo(1);
+    outside.add(body(last) + headers(last));
+    // The limit of the list (FR-018) is reached at the latest after 300 requests.
+    for (int i = 0; i < 300 && last.getResponse().getStatus() != 429; i++) {
+      last = postJson(person, path, "{\"query\":\"" + term + "\"}");
+    }
+    assertThat(last.getResponse().getStatus()).isEqualTo(429);
+    outside.add(body(last) + headers(last));
+    outside.addAll(everythingStored());
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside)).doesNotContain(term).doesNotContain(names);
+  }
+
+  /**
+   * 028 SC-006: a list that ends with 503, because its read cannot be recorded, leaves no trace.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("028: Begriff und Namen auch bei 503 ohne Protokolleintrag nirgends")
+  void listMarkersNowhereWithoutEvent(CapturedOutput output) throws Exception {
+    TrustedPerson person = loggedIn();
+    MvcResult created =
+        postJson(
+            person,
+            "/api/mandates",
+            MandateTestData.json(
+                MandateTestData.createBody(UUID.randomUUID(), marked(MARKERS.get(0), IBAN))));
+    assertThat(created.getResponse().getStatus()).isEqualTo(201);
+    doThrow(
+            new SecurityEventNotRecordedException(
+                SecurityEventType.MANDATE_LIST_READ, new IllegalStateException()))
+        .when(events)
+        .record(argThat(event -> event.type() == SecurityEventType.MANDATE_LIST_READ));
+
+    List<String> outside = new ArrayList<>();
+    // Company, first name and last name.
+    List<String> names = List.of(MARKERS.get(9), MARKERS.get(10), MARKERS.get(0));
+    for (String name : names) {
+      MvcResult refused = postJson(person, "/api/mandates/list", "{\"query\":\"" + name + "\"}");
+      assertThat(refused.getResponse().getStatus()).isEqualTo(503);
+      outside.add(body(refused) + headers(refused));
+    }
+    outside.addAll(everythingStored());
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside)).doesNotContain(names);
+  }
+
+  /**
+   * Every document of every collection. The administrator reads it, also what the application role
+   * may not read.
+   *
+   * @return the documents as text
+   */
+  private static List<String> everythingStored() {
+    List<String> stored = new ArrayList<>();
+    try (com.mongodb.client.MongoClient admin =
+        de.vera.next.support.MongoTestSupport.openAdministratorClient()) {
+      var database = admin.getDatabase(de.vera.next.support.MongoTestSupport.DATABASE);
+      for (String collection : database.listCollectionNames()) {
+        for (Document document : database.getCollection(collection).find()) {
+          stored.add(document.toJson());
+        }
+      }
+    }
+    return stored;
   }
 
   /**
@@ -388,7 +500,7 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
                 MandateTestData.createBody(UUID.randomUUID(), marked(MARKERS.get(0), IBAN))));
     String id = JsonPath.read(body(created), "$.id");
     outside.add(headers(created));
-    outside.add(headers(get(a, "/api/mandates")));
+    outside.add(headers(list(a)));
     outside.add(headers(get(a, "/api/mandates/" + id)));
 
     ObjectNode invalid = JSON.createObjectNode().put("version", 0);

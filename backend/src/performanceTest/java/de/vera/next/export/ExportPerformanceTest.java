@@ -89,7 +89,7 @@ class ExportPerformanceTest extends ExportWebTest {
     while ("RUNNING".equals(status)
         && Duration.ofNanos(System.nanoTime() - start).compareTo(EXPORT_LIMIT) < 0) {
       long begin = System.nanoTime();
-      MvcResult result = get(person, "/api/mandates?size=100&page=" + call % (OWN / 100));
+      MvcResult result = list(person, "{\"size\":100,\"page\":" + call % (OWN / 100) + "}");
       list.add(Duration.ofNanos(System.nanoTime() - begin));
       assertThat(result.getResponse().getStatus()).isEqualTo(200);
       begin = System.nanoTime();

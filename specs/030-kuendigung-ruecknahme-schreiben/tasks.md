@@ -23,7 +23,7 @@ zuerst fehlschlagen. Jede Prüfregel braucht Negativ- und Angriffsfälle (Konsti
 
 ## Phase 1: Setup
 
-- [X] T001 OpenAPI in der nächsten freien Version (1.32.0; 1.30.0 und 1.31.0 belegen 027 und 028) nach contracts/api.md in specs/001-mandatsverwaltung/contracts/openapi.yaml: Body der Rücknahme, `Mandate` mit `pastTerminations`, `revocationUndo`, `lettersAddable`, Schemas `Letter` und `PastTermination`, fünf neue Endpunkte mit allen Statuscodes; danach `npm run generate:api` für frontend/src/shared/api/schema.d.ts.
+- [X] T001 OpenAPI in der nächsten freien Version (1.33.0; 1.30.0 belegt 027, 1.31.0 und 1.32.0 belegt 028) nach contracts/api.md in specs/001-mandatsverwaltung/contracts/openapi.yaml: Body der Rücknahme, `Mandate` mit `pastTerminations`, `revocationUndo`, `lettersAddable`, Schemas `Letter` und `PastTermination`, fünf neue Endpunkte mit allen Statuscodes; danach `npm run generate:api` für frontend/src/shared/api/schema.d.ts.
 - [X] T002 [P] Vorgangsarten `TERMINATION_RECORDED_IN_ERROR`, `REVOCATION_RECORDED_IN_ERROR`, `LETTER_STORED`, `LETTER_REPLACED`, `LETTER_REMOVED` in BJ/audit/ChangeAction.java; Eintrag in specs/001-mandatsverwaltung/contracts/modules.md.
 - [X] T003 [P] Nutzungsart `LETTER_CHANGE` in BJ/shared/UsageKind.java und BJ/web/internal/MongoUsageLimiter.java: 100 je Kalendertag, eigener Zähler (spec FR-025). Test zuerst in BT/web/UsageLimiterIT.java: 100 erlaubt, 101. abgewiesen mit Ereignis, `MANDATE_CHANGE` unberührt.
 - [X] T004 [P] 10 MB nur für `PUT` auf den Pfad der Schreiben in BJ/web/internal/RequestSizeLimitFilter.java. Test zuerst in BT/web/RequestSizeLimitFilterTest.java: Grenze, ein Byte darüber, andere Methode, abweichender Pfad.
@@ -125,13 +125,13 @@ zuerst fehlschlagen. Jede Prüfregel braucht Negativ- und Angriffsfälle (Konsti
 ## Phase 7: Polish & Cross-Cutting Concerns
 
 - [X] T040 [P] Leistungstest `LetterPerformanceTest` in backend/src/performanceTest/java/de/vera/next/mandate/internal/: Öffnen von 10 MB höchstens 3 s (spec SC-005), Prüfung eines PDFs mit 20 Seiten unter 2 s.
-- [X] T041 [P] E2E: frontend/e2e/us5-kuendigen.spec.ts und frontend/e2e/us7-loeschen.spec.ts an den neuen Dialog anpassen; neu frontend/e2e/us48-kuendigungsschreiben.spec.ts nach quickstart.md mit schmalem Fenster, nur Tastatur und zweitem Konto; Konten e2e.105 bis e2e.107 in .github/workflows/ci.yml.
+- [X] T041 [P] E2E: frontend/e2e/us5-kuendigen.spec.ts und frontend/e2e/us7-loeschen.spec.ts an den neuen Dialog anpassen; neu frontend/e2e/us48-kuendigungsschreiben.spec.ts nach quickstart.md mit schmalem Fenster, nur Tastatur und zweitem Konto; Konten e2e.107 bis e2e.109 in .github/workflows/ci.yml.
 - [X] T042 [P] Dokumentation (spec FR-033):
-  - docs/adr/0028-schreiben-zu-kuendigung-und-ruecknahme.md; Ergänzung docs/adr/0007-read-access-log.md.
+  - docs/adr/0029-schreiben-zu-kuendigung-und-ruecknahme.md; Ergänzung docs/adr/0007-read-access-log.md.
   - specs/001-mandatsverwaltung/spec.md (FR-028, FR-064) und specs/004-aufbewahrung-loeschung/spec.md (FR-002) mit Verweis auf 030.
   - docs/data-retention.md: Schreiben und Verlauf, Zweck, Grundlage (zu bestätigen), Hinweis zum Verzeichnis der Verarbeitungstätigkeiten.
   - docs/operations/security-inventory.md, docs/operations/atlas-rolle-veraapp.md (Rechte auf `mandate_letters`), docs/release-notes.md mit dem Hinweis, die Rollen vor VERA auszurollen.
-  - backend/src/main/java/de/vera/next/mandate/README.md; docs/risk-acceptance.md enthält R-25 und R-26 schon.
+  - backend/src/main/java/de/vera/next/mandate/README.md; docs/risk-acceptance.md enthält R-26 und R-27 schon.
 - [X] T043 Gesamtprüfung: `./gradlew -p backend check`, `performanceTest`, `cd frontend && npm run check`, E2E auf frischem Stack.
 - [X] T044 Schritte aus specs/030-kuendigung-ruecknahme-schreiben/quickstart.md von Hand, dabei eine Rücknahme mit Scan in unter einer Minute (spec SC-001).
 

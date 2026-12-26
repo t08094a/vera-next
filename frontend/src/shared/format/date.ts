@@ -34,3 +34,16 @@ export function formatDateTime(iso: string): string {
     timeZone: 'Europe/Berlin',
   }).format(new Date(iso));
 }
+
+/**
+ * Formats the day of a time in German.
+ *
+ * @param iso the time of the server
+ * @returns the date in Europe/Berlin as `TT.MM.JJJJ`
+ */
+export function formatDay(iso: string): string {
+  return new Intl.DateTimeFormat('de-DE', {
+    dateStyle: 'medium',
+    timeZone: 'Europe/Berlin',
+  }).format(new Date(iso));
+}

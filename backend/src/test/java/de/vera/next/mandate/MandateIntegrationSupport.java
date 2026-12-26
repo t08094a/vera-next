@@ -42,6 +42,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 @Import(IdentityTestSupport.class)
 public abstract class MandateIntegrationSupport {
 
+  /** Body of {@code listMandates} for the archived mandates. */
+  protected static final String ARCHIVED = "{\"status\":\"ARCHIVED\"}";
+
   @Autowired protected MockMvc mvc;
   @Autowired protected AccountProvisioning provisioning;
   @Autowired protected TestClock clock;
@@ -232,6 +235,29 @@ public abstract class MandateIntegrationSupport {
    */
   protected MvcResult postJson(TrustedPerson person, String path, String json) throws Exception {
     return person.browser().send(post(path).contentType(MediaType.APPLICATION_JSON).content(json));
+  }
+
+  /**
+   * Lists the own running mandates ({@code listMandates} with the default values).
+   *
+   * @param person the logged in person
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  protected MvcResult list(TrustedPerson person) throws Exception {
+    return list(person, "{}");
+  }
+
+  /**
+   * Lists the own mandates ({@code listMandates}).
+   *
+   * @param person the logged in person
+   * @param json the body
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  protected MvcResult list(TrustedPerson person, String json) throws Exception {
+    return person.browser().listMandates(json);
   }
 
   /**

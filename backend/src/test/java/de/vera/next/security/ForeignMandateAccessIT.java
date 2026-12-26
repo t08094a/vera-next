@@ -165,7 +165,7 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
     ObjectNode asOwner = MandateTestData.createBody(UUID.randomUUID(), MandateTestData.valid());
     ((ObjectNode) asOwner.get("content")).put("ownerId", b.id().toString());
 
-    String lists = body(get(a, "/api/mandates")) + body(get(a, "/api/mandates?status=ARCHIVED"));
+    String lists = body(list(a)) + body(list(a, ARCHIVED));
     MvcResult first = postJson(a, "/api/mandates", MandateTestData.json(takeOver));
     MvcResult second = postJson(a, "/api/mandates", MandateTestData.json(asOwner));
 

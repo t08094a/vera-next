@@ -24,12 +24,12 @@ test('US1-7: erster Lauf wartet auf Freigabe, der nächste Lauf löscht', async 
   page,
 }) => {
   const owner = await personPage(browser, 'e2e.80');
-  await owner.getByRole('button', { name: 'Archivierte' }).click();
+  await owner.getByLabel('Status', { exact: true }).selectOption('Archivierte');
   await expect(owner.getByText(DUE)).toBeVisible();
 
   expect(retention()).toContain('Löschlauf: WAITING_FOR_APPROVAL');
   await owner.reload();
-  await owner.getByRole('button', { name: 'Archivierte' }).click();
+  await owner.getByLabel('Status', { exact: true }).selectOption('Archivierte');
   await expect(owner.getByText(DUE)).toBeVisible();
 
   await loggedInAs(page, 'e2eadmin.12', 'Freigaben');
@@ -52,7 +52,7 @@ test('US1-7: erster Lauf wartet auf Freigabe, der nächste Lauf löscht', async 
 
   expect(retention()).toContain('vollständig gelöscht 2');
   await owner.reload();
-  await owner.getByRole('button', { name: 'Archivierte' }).click();
+  await owner.getByLabel('Status', { exact: true }).selectOption('Archivierte');
   await expect(owner.getByText(KEPT)).toBeVisible();
   await expect(owner.getByText(DUE)).toHaveCount(0);
 });

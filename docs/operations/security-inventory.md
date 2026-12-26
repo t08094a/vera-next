@@ -178,7 +178,8 @@ Keine weiteren ausgehenden Verbindungen; keine externen Skripte, Schriften oder 
 |----------|---------|------------|
 | Passwortprüfung (Argon2id, 19 MiB) | Speicher und CPU je Versuch | begrenzte Parallelität (`PasswordHashing`), Wartezeiten, Plattformbegrenzung (FR-047) |
 | Prüfung kompromittierter Passwörter | externer Aufruf | nur bei Passwortvergabe; ohne Dienst sicheres Scheitern |
-| Mandatsliste | Entschlüsselung je Seite (höchstens 100) | 300 Abrufe je 10 Minuten (FR-056) |
+| Mandatsliste (001, 028) | Entschlüsselung aller eigenen Mandate des gewählten Status; Textvergleich ohne reguläre Ausdrücke, Sortierung im Speicher | feste Schutzgrenzen, nicht von Administratoren änderbar: 300 Abrufe je 10 Minuten und Konto (`MANDATE_LIST`, auch abgewiesene und unlesbare Anfragen), 100 Zeichen, 100 Einträge je Seite, Gruppen zu 50 Mandaten; 1.000 Mandate im Leistungstest (`MandateListPerformanceTest`) |
+| Öffnen eines Mandats | Entschlüsselung eines Mandats | 300 Abrufe je 10 Minuten (`MANDATE_READ`, FR-056) |
 | Anlage, Änderungen | Transaktion | 10 Anlagen und 20 Änderungen je Tag (FR-056) |
 | Anfragegröße | – | höchstens 64 KB; Foto einer Position 10 MB (010); Schreiben zu einer Kündigung oder Rücknahme 10 MB (030); Logo prüfen und speichern 2.000.000 Byte, Probedokument 3 MB (022) |
 | Prüfung und Zeichnen von Logos (022) | Lesen des Bildes, Zeichnen des SVG mit JSVG, Probedokument | feste Schutzgrenzen, nicht von Administratoren änderbar: 16 bis 5.000 Bildpunkte je Seite, Abmessungen vor dem Einlesen geprüft; 60 Prüfungen, Probedokumente mit Datei und Speicherungen je Stunde und Konto (`LOGO_UPLOAD`); Höchstgröße 0,1 bis 2,0 MB in den Einstellungen |

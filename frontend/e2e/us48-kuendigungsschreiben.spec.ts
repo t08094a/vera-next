@@ -1,7 +1,7 @@
 /**
  * End-to-end tests of 030 „Kündigung und Rücknahme mit Termin und Schreiben“ (tasks.md T041,
- * quickstart.md). `e2e.105` records, revokes and corrects a termination with letters in a narrow
- * window; `e2e.106` works with the keyboard; `e2e.107` cannot reach the letters of `e2e.106` and
+ * quickstart.md). `e2e.107` records, revokes and corrects a termination with letters in a narrow
+ * window; `e2e.108` works with the keyboard; `e2e.109` cannot reach the letters of `e2e.108` and
  * adds a letter to an archived mandate. All data and files are invented.
  */
 import { readFile } from 'node:fs/promises';
@@ -131,7 +131,7 @@ async function letterStatuses(page: Page, path: string): Promise<number[]> {
 test('Kündigung und Rücknahme mit Schreiben, Berichtigungen, schmales Fenster', async ({
   browser,
 }) => {
-  const page = await personPage(browser, 'e2e.105');
+  const page = await personPage(browser, 'e2e.107');
   const id = await createMandate(page, 'Karla Schriftlich');
   await page.setViewportSize({ width: 400, height: 800 });
   const letter = pdf();
@@ -205,7 +205,7 @@ test('Kündigung und Rücknahme mit Schreiben, Berichtigungen, schmales Fenster'
 });
 
 test('Nur Tastatur, fremdes Konto und Nachreichen am archivierten Mandat', async ({ browser }) => {
-  const page = await personPage(browser, 'e2e.106');
+  const page = await personPage(browser, 'e2e.108');
   const id = await createMandate(page, 'Ludwig Tastatur');
   await fillTermination(page, id, TODAY);
   await choose(page, 'Kündigungsschreiben (freiwillig)', 'brief.pdf', 'application/pdf', pdf());
@@ -213,7 +213,7 @@ test('Nur Tastatur, fremdes Konto und Nachreichen am archivierten Mandat', async
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Another account gets the same answer as for a letter that does not exist.
-  const other = await personPage(browser, 'e2e.107');
+  const other = await personPage(browser, 'e2e.109');
   const path = `/api/mandates/${id}/terminations/1/letters/termination`;
   expect(await letterStatuses(other, path)).toEqual([404, 404, 404]);
   expect(await letterStatuses(other, path.replace(id, crypto.randomUUID()))).toEqual([

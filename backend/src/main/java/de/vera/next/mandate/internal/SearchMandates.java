@@ -72,7 +72,7 @@ public class SearchMandates {
     List<MandateDocument> found =
         mandates.after(
             scope.owner(),
-            scope.includeArchived(),
+            scope.includeArchived() ? ListedStatus.ALL : ListedStatus.RUNNING,
             EffectiveStatus.firstDayOfYear(scope.now()),
             afterNumber,
             GROUP_SIZE);

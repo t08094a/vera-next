@@ -90,5 +90,5 @@
 - Die Prüfpunkte bewerten die Qualität der Anforderungen, nicht die Umsetzung.
 - Bewertet am 2026-12-26 im Auftrag von Jochen: 13 Punkte waren durch die Spec abgedeckt; für CHK002 bis CHK007, CHK012, CHK017, CHK019 bis CHK022 und CHK025 bis CHK027 wurde die Spec ergänzt (siehe Clarifications).
 - Zitate in CHK021 und CHK025 geben den Stand vor der Ergänzung wieder.
-- Jochen hat die Restrisiken R-25 und R-26 am 2026-12-26 angenommen (plan.md). Offen bleibt die Bestätigung der Rechtsgrundlage durch den Verantwortlichen (FR-030).
+- Jochen hat die Restrisiken R-26 und R-27 am 2026-12-26 angenommen (plan.md). Offen bleibt die Bestätigung der Rechtsgrundlage durch den Verantwortlichen (FR-030).
 - `/speckit-implement` liest die Marker als Schranke und ändert sie nicht.

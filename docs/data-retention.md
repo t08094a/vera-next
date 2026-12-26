@@ -374,6 +374,23 @@ Bezugstag und am Stichtag), Betroffene (auch Mitglieder, deren Vertrag seit dem 
 Empfänger (Konten mit der Rolle „Lastschrift“; die Bank erhält weiter nur den Betrag) und Löschung (keine
 Speicherung der Listen, Angaben je Erzeugung 3 Jahre).
 
+## Ergänzung Feature 028 (Mandatsliste filtern und sortieren)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Filterbegriff, Status, Sortierung und Seite | werden nicht gespeichert; im Browser nur im Speicher der Seite bis zum Schließen, Neuladen, Abmelden oder Sitzungsende | 028 FR-013, FR-017 |
+| Sicherheitsereignis `MANDATE_LIST_READ` (Benutzer, Zeitpunkt, IDs der ausgegebenen Mandate, mit Begriff `scope=FILTERED`; nie der Begriff) | 731 Tage wie alle Sicherheitsereignisse | 028 FR-016 |
+| Zähler der Mengenbegrenzung `MANDATE_LIST` | wie die übrigen Zähler | 028 FR-018 |
+
+Beim Tippen entsteht je Abruf ein Ereignis, also mehr als bisher. Die Liste legt keine zusätzlichen
+Mandatsdaten an. Eingeschränkte und gelöschte Mandate zeigt und zählt sie nie. Rechtsgrundlage und Zweck
+sind die der Mandatsverwaltung (Art. 6 Abs. 1 lit. b DSGVO).
+
+Der Verantwortliche ergänzt im Verzeichnis der Verarbeitungstätigkeiten bei der Mandatsliste: Zweck
+(Auffinden eigener Mandate und Reihenfolge der Bearbeitung), Kategorien (zusätzlich Postleitzahl,
+Gesamtsumme und letzte Änderung), Empfänger (nur die zuständige Vertrauensperson), Löschung (keine
+Speicherung der Liste) und Schutz (Protokoll je Abruf, Mengenbegrenzung).
+
 ## Ergänzung Feature 030 (Kündigung und Rücknahme mit Schreiben)
 
 | Daten | Dauer | Grundlage |

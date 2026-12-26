@@ -1,4 +1,4 @@
-# ADR 0028: Schreiben zu Kündigung und Rücknahme
+# ADR 0029: Schreiben zu Kündigung und Rücknahme
 
 **Status**: Angenommen (2026-12-26, mit der Umsetzung von Feature 030-kuendigung-ruecknahme-schreiben;
 Grundlage research R1 bis R9, Issue #95). Ergänzt ADR 0007.
@@ -36,8 +36,8 @@ PDFBox bei einer präparierten Datei von 2 MB den ganzen Arbeitsspeicher füllt 
 - Neue Sammlung: Die Rollen `veraApp` und `veraRetention` brauchen Rechte, bevor VERA startet.
 - Kündigungen ohne Nummer aus der Zeit vor diesem Feature gelten als Nummer 1. Eine Datenumstellung ist
   nicht nötig.
-- Eine Datei wird nicht auf Viren geprüft (Risikoakzeptanz R-25). Ein falsches Schreiben an einem
-  archivierten Mandat ist nach 24 Stunden nicht mehr entfernbar (R-26).
+- Eine Datei wird nicht auf Viren geprüft (Risikoakzeptanz R-26). Ein falsches Schreiben an einem
+  archivierten Mandat ist nach 24 Stunden nicht mehr entfernbar (R-27).
 - Prüfdauer und Öffnen einer Datei mit 10 MB misst `LetterPerformanceTest`.
 
 ## Verworfen

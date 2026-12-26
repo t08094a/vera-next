@@ -262,7 +262,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
           new Operation("registerPasskey", HttpMethod.POST, "/webauthn/register", "{}", ENROLLMENT),
           new Operation(
               "removePasskey", HttpMethod.DELETE, "/webauthn/register/AAAA", null, OWN_ACCESS),
-          new Operation("listMandates", HttpMethod.GET, "/api/mandates", null, TRUSTED),
+          new Operation(
+              "listMandates",
+              HttpMethod.POST,
+              "/api/mandates/list",
+              "{\"query\":\"huber\"}",
+              TRUSTED),
           new Operation("createMandate", HttpMethod.POST, "/api/mandates", creation(), TRUSTED),
           new Operation("getMandate", HttpMethod.GET, "/api/mandates/" + MANDATE, null, TRUSTED),
           new Operation(

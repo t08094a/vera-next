@@ -10,7 +10,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * A login with the old factors while a reset is pending is refused with the reason after both
@@ -33,9 +32,7 @@ class ResetPendingLoginIT extends ResetIntegrationTest {
 
     assertThat(status).isEqualTo(403);
     assertThat(browser.step()).isEqualTo("ANONYMOUS");
-    assertThat(
-            browser.perform(MockMvcRequestBuilders.get("/api/mandates")).getResponse().getStatus())
-        .isEqualTo(401);
+    assertThat(browser.listMandates()).isEqualTo(401);
     assertThat(events("LOGIN_REFUSED_RESET_PENDING")).isEqualTo(1);
     assertThat(events("LOGIN_SUCCEEDED")).isEqualTo(succeededBefore);
   }
@@ -60,9 +57,7 @@ class ResetPendingLoginIT extends ResetIntegrationTest {
 
     assertThat(status[0]).isEqualTo(503);
     assertThat(browser.step()).isEqualTo("ANONYMOUS");
-    assertThat(
-            browser.perform(MockMvcRequestBuilders.get("/api/mandates")).getResponse().getStatus())
-        .isEqualTo(401);
+    assertThat(browser.listMandates()).isEqualTo(401);
     assertThat(events("LOGIN_SUCCEEDED")).isEqualTo(succeededBefore);
   }
 

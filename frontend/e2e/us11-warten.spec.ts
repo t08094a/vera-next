@@ -27,7 +27,9 @@ test('US4: Hinweis, keine Mandate, Zugang verwalten, nach Freigabe ohne neue Anm
   await expect(page.getByRole('heading', { name: 'Freigabe ausstehend' })).toBeVisible();
   await page.goto('/mandate');
   await expect(page).toHaveURL(/\/freigabe-ausstehend$/);
-  const status = await page.evaluate(async () => (await fetch('/api/mandates')).status);
+  const status = await page.evaluate(
+    async () => (await fetch('/api/mandates/AAAAAAAAAAAAAAAAAAAAAA')).status,
+  );
   expect(status).toBe(403);
   await page.getByRole('link', { name: 'Zugang verwalten' }).first().click();
   await expect(page.getByRole('heading', { name: 'Zugang verwalten' })).toBeVisible();

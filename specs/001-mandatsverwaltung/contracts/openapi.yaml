@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.32.0
+  version: 1.33.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1226,23 +1226,6 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
 
   /api/mandates:
-    get:
-      tags: [mandates]
-      operationId: listMandates
-      summary: Eigene Mandate, sortiert nach Mandatsnummer
-      parameters:
-        - { name: status, in: query, schema: { $ref: "#/components/schemas/MandateStatus", default: ACTIVE } }
-        - { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
-        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
-      responses:
-        "200":
-          description: Seite ohne Bankverbindungen; der Lesezugriff ist protokolliert
-          content: { application/json: { schema: { $ref: "#/components/schemas/MandatePage" } } }
-        "429": { $ref: "#/components/responses/LimitExceeded" }
-        "503": { $ref: "#/components/responses/ReadNotLogged" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
     post:
       tags: [mandates]
       operationId: createMandate
@@ -1284,6 +1267,33 @@ paths:
             COMPUTED_FROM_POSITIONS vor ABOVE_LIMIT.
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/list:
+    post:
+      tags: [mandates]
+      operationId: listMandates
+      summary: Eigene Mandate, gefiltert und sortiert (028 FR-001, FR-005, FR-011)
+      description: |
+        Ändert nichts; POST nur, damit der Begriff nicht in der Adresse steht (028 FR-017). Jedes Wort
+        muss in Mandatsnummer, Firma, Vorname, Nachname, Postleitzahl oder Ort vorkommen (FR-002).
+        Höchstens 300 Abrufe je 10 Minuten und Konto; auch abgewiesene Eingaben zählen (FR-018). Der
+        Lesezugriff ist vor der Antwort protokolliert, ohne Begriff (FR-016). {} liefert die
+        Voreinstellung.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MandateListRequest" } } }
+      responses:
+        "200":
+          description: Seite ohne Bankverbindungen; liegt die verlangte hinter dem Ende, die letzte vorhandene
+          content: { application/json: { schema: { $ref: "#/components/schemas/MandatePage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: "Feldfehler: query (TOO_SHORT, TOO_LONG, INVALID_CHARACTERS); page und size (OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
 
   /api/mandates/position-search:
     post:
@@ -5249,13 +5259,17 @@ components:
     MandateSummary:
       type: object
       additionalProperties: false
-      required: [id, mandateNumber, policyholderName, city, validFrom, status]
+      required: [id, mandateNumber, policyholderName, postalCode, city, validFrom, totalSum, draft, updatedAt, status]
       properties:
         id: { $ref: "#/components/schemas/RandomId" }
         mandateNumber: { type: integer }
         policyholderName: { type: string }
+        postalCode: { type: string }
         city: { type: string }
         validFrom: { type: string, format: date }
+        totalSum: { $ref: "#/components/schemas/TotalAmount", description: "Gesamte Versicherungssumme neu, Stand der Mandatsseite" }
+        draft: { type: boolean, description: "true, wenn dieser Stand eine offene Version ist (028 FR-010)" }
+        updatedAt: { type: string, format: date-time, description: Letzte Änderung }
         status: { $ref: "#/components/schemas/MandateStatus" }
         terminationEndsOn: { type: [string, "null"], format: date }
         terminationKind: { anyOf: [{ $ref: "#/components/schemas/TerminationKind" }, { type: "null" }] }
@@ -5313,15 +5327,38 @@ components:
       description: Abweichung vom heute gültigen Stand (026 FR-010, data-model.md Kennzeichnung)
       enum: [CURRENT, DRAFT_ADDED, DRAFT_CHANGED, DRAFT_REMOVED, VALID_FROM, ENDS_ON, CHANGES_ON, NO_LONGER_INSURED, EARLIER_VERSION]
 
+    ListedStatus:
+      type: string
+      description: Laufende (auch gekündigte), nur gekündigte, archivierte oder alle (028 FR-005)
+      enum: [RUNNING, TERMINATED, ARCHIVED, ALL]
+
+    MandateListSort:
+      type: string
+      description: Spalte der Sortierung (028 FR-011)
+      enum: [MANDATE_NUMBER, POLICYHOLDER, CITY, VALID_FROM, TOTAL_SUM, UPDATED_AT, STATUS]
+
+    MandateListRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        query: { type: [string, "null"], minLength: 2, maxLength: 100, description: "Begriff, gezählt ohne äußere Leerzeichen; mindestens ein Buchstabe oder eine Ziffer; ohne Angabe kein Filter" }
+        status: { $ref: "#/components/schemas/ListedStatus", description: "Vorgabe RUNNING" }
+        sort: { $ref: "#/components/schemas/MandateListSort", description: "Vorgabe MANDATE_NUMBER" }
+        direction: { type: string, enum: [ASC, DESC], description: "Vorgabe ASC" }
+        page: { type: integer, minimum: 0, maximum: 100000, description: "Vorgabe 0" }
+        size: { type: integer, minimum: 1, maximum: 100, description: "Vorgabe 50" }
+
     MandatePage:
       type: object
       additionalProperties: false
-      required: [items, page, size, totalItems]
+      required: [items, page, size, totalItems, totalInStatus, unreadableItems]
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/MandateSummary" } }
         page: { type: integer }
         size: { type: integer }
-        totalItems: { type: integer }
+        totalItems: { type: integer, description: Anzahl der passenden Mandate }
+        totalInStatus: { type: integer, description: "Anzahl aller eigenen Mandate des Status, auch nicht lesbarer (028 FR-006)" }
+        unreadableItems: { type: integer, description: Anzahl nicht lesbarer Mandate des Status (028 FR-014) }
 
     HoldInput:
       type: object
