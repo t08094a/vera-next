@@ -203,4 +203,46 @@ class TerminationRulesTest {
                 Kind.ORDINARY, LocalDate.of(2027, 1, 1), null, lateOnNewYearsEve))
         .isInstanceOf(ValidationFailedException.class);
   }
+
+  /**
+   * Checks the receipt of a revocation of a termination received on 2026-03-10.
+   *
+   * @param receivedOn the receipt, or null
+   * @param now the current time
+   * @return the code of the field error, or "OK"
+   */
+  private static String revocation(@Nullable String receivedOn, Instant now) {
+    Termination revoked = decide(Kind.ORDINARY, "2026-03-10", null).termination();
+    try {
+      LocalDate date = receivedOn == null ? null : LocalDate.parse(receivedOn);
+      assertThat(TerminationRules.revocation(revoked, date, now)).isEqualTo(date);
+      return "OK";
+    } catch (ValidationFailedException rejected) {
+      assertThat(rejected.errors()).singleElement().returns("receivedOn", FieldError::field);
+      return rejected.errors().getFirst().code();
+    }
+  }
+
+  /** The receipt of a revocation lies between termination and today (030 FR-001, FR-002). */
+  @Test
+  @DisplayName("Rücknahme: Termin fehlt, vor der Kündigung, am selben Tag, heute, morgen")
+  void revocationReceipt() {
+    assertThat(revocation(null, NOW)).isEqualTo("REQUIRED");
+    assertThat(revocation("2026-03-09", NOW)).isEqualTo("BEFORE_TERMINATION");
+    assertThat(revocation("2026-03-10", NOW)).isEqualTo("OK");
+    assertThat(revocation("2026-11-29", NOW)).isEqualTo("OK");
+    assertThat(revocation("2026-11-30", NOW)).isEqualTo("DATE_RANGE");
+  }
+
+  /** Today follows Europe/Berlin and not UTC (030 FR-002). */
+  @Test
+  @DisplayName("Rücknahme: Tageswechsel nach Europe/Berlin, nicht nach UTC")
+  void revocationInBerlin() {
+    Instant shortlyAfterMidnight = at(2026, 11, 30, 0, 10);
+
+    assertThat(LocalDate.ofInstant(shortlyAfterMidnight, java.time.ZoneOffset.UTC))
+        .isEqualTo(LocalDate.of(2026, 11, 29));
+    assertThat(revocation("2026-11-30", shortlyAfterMidnight)).isEqualTo("OK");
+    assertThat(revocation("2026-12-01", shortlyAfterMidnight)).isEqualTo("DATE_RANGE");
+  }
 }

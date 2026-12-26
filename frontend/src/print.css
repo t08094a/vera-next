@@ -99,6 +99,7 @@
 
 @media print {
   .positions-section .print-hidden,
+  .termination-section .print-hidden,
   .positions-section .actions,
   .positions-section .name-conflict {
     display: none;

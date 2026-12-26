@@ -259,6 +259,34 @@ class MandateExportIT extends MandateIntegrationTest {
     assertThat(full).extracting(ExportedChange::field).contains("policyholder.contact.phone");
   }
 
+  /** 030 FR-032: the receipt of a revocation has retention duty and is part of the history. */
+  @Test
+  @DisplayName("030: Verlauf für die Finanzbehörde nennt den Termin der Rücknahme")
+  void revocationInHistory() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    closeVersion(person, id);
+    postJson(
+        person,
+        "/api/mandates/" + id + "/termination",
+        "{\"version\":1,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-10\"}");
+    postJson(
+        person,
+        "/api/mandates/" + id + "/termination/revocation",
+        "{\"version\":2,\"receivedOn\":\"2026-04-02\"}");
+
+    List<ExportedChange> history =
+        exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().history();
+
+    assertThat(history)
+        .filteredOn(change -> change.field().equals("termination.revokedOn"))
+        .singleElement()
+        .satisfies(change -> {
+          assertThat(change.action()).isEqualTo("TERMINATION_REVOKED");
+          assertThat(change.newValue()).isEqualTo("2026-04-02");
+        });
+  }
+
   /**
    * The valid input with another phone and precautionary cover; the sums 1 to 4 have no positions
    * and so stay 0.00 (017 FR-002).

@@ -84,6 +84,9 @@ const collections = {
   // Feature 023 (research R2): the details of a trusted person are created and changed by herself,
   // never removed by the application; removing them belongs to the deletion of accounts.
   trusted_person_details: noRemove,
+  // Feature 030 (research R6): letters of terminations are stored, replaced and removed with their
+  // reference; the key maintenance encrypts them anew.
+  mandate_letters: full,
   // Feature 025 (research R1, R10): drafts are saved, read and removed by their own account; the
   // application also removes them with an erroneously created mandate.
   mandate_drafts: full,

@@ -60,6 +60,12 @@ public final class RetentionFields {
           "termination.kind",
           "termination.endsOn",
           "termination.receivedOn",
+          // Feature 030 (FR-030): earlier terminations, receipt of a revocation, references to
+          // the letters.
+          "pastTerminations",
+          "termination.revokedOn",
+          "termination.letter",
+          "termination.revocationLetter",
           "receivedOn",
           // Feature 010 (FR-031): what a position is and is worth, as part of the insured sums.
           "positions.*.kind",

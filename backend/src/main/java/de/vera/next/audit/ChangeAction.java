@@ -15,6 +15,21 @@ public enum ChangeAction {
   /** A termination was revoked. */
   TERMINATION_REVOKED,
 
+  /** A termination recorded by mistake was removed with its letter (030 FR-006). */
+  TERMINATION_RECORDED_IN_ERROR,
+
+  /** A revocation recorded by mistake was undone; the termination counts again (030 FR-008). */
+  REVOCATION_RECORDED_IN_ERROR,
+
+  /** A letter of a termination or revocation was stored (030 FR-010). */
+  LETTER_STORED,
+
+  /** A letter was replaced; the previous file is deleted (030 FR-013). */
+  LETTER_REPLACED,
+
+  /** A letter was removed; the file is deleted (030 FR-013). */
+  LETTER_REMOVED,
+
   /** A mandate was archived, automatically or by an exclusion. */
   ARCHIVED,
 

@@ -97,6 +97,20 @@ class ExportFormatContractTest {
     }
   }
 
+  /** 030 FR-032: the receipt of a revocation is a field of the history, a letter never is. */
+  @Test
+  @DisplayName("030: Termin der Rücknahme im Verlauf, Verweise auf Schreiben nie")
+  void revocationInHistoryOnly() {
+    for (ExportKind kind : ExportKind.values()) {
+      ExportFormat.Field field = ExportFormat.historyField("termination.revokedOn", kind);
+      assertThat(field).isNotNull();
+      assertThat(field.name()).isEqualTo("beendigung.ruecknahmeEingegangenAm");
+      assertThat(ExportFormat.fields(kind)).doesNotContain(field);
+      assertThat(ExportFormat.historyField("termination.letter", kind)).isNull();
+      assertThat(ExportFormat.historyField("termination.revocationLetter", kind)).isNull();
+    }
+  }
+
   /**
    * Example exports of both kinds validate against their schema; formats of FR-010.
    *

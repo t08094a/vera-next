@@ -43,6 +43,7 @@ class MandateRetentionService implements MandateRetention {
           "content",
           "dataKey",
           "termination",
+          "pastTerminations",
           "documentsHandedOverOn",
           RetentionMarks.FIELD,
           "createdAt",
@@ -55,6 +56,7 @@ class MandateRetentionService implements MandateRetention {
   private final MandatePhotoStore photos;
   private final MandateVersionStore versions;
   private final MandateVersionDocumentStore documents;
+  private final MandateLetterStore letters;
   private final DraftStore drafts;
 
   /**
@@ -66,6 +68,7 @@ class MandateRetentionService implements MandateRetention {
    * @param photos the photos of the positions (spec 010 FR-031)
    * @param versions the closed versions, reduced and erased with the mandate (spec 020 FR-014)
    * @param documents the stored PDFs of the versions, erased with the mandate (spec 021 FR-015)
+   * @param letters the letters of the terminations, erased with the mandate (spec 030 FR-030)
    * @param drafts the drafts of the mandate forms, removed with the mandate (spec 025 FR-011)
    */
   MandateRetentionService(
@@ -75,6 +78,7 @@ class MandateRetentionService implements MandateRetention {
       MandatePhotoStore photos,
       MandateVersionStore versions,
       MandateVersionDocumentStore documents,
+      MandateLetterStore letters,
       DraftStore drafts) {
     this.mongo = mongo;
     this.changeLog = changeLog;
@@ -82,6 +86,7 @@ class MandateRetentionService implements MandateRetention {
     this.photos = photos;
     this.versions = versions;
     this.documents = documents;
+    this.letters = letters;
     this.drafts = drafts;
   }
 
@@ -354,6 +359,7 @@ class MandateRetentionService implements MandateRetention {
         mandate.status(),
         mandate.documentsHandedOverOn(),
         mandate.termination(),
+        mandate.pastTerminations(),
         mandate.dataKey(),
         mandate.version(),
         mandate.creationRequestId(),
@@ -386,6 +392,8 @@ class MandateRetentionService implements MandateRetention {
     versions.removeAllOf(mandateId);
     // 021 FR-015: the stored PDFs stay at the reduction and go with the mandate.
     documents.removeAllOf(mandateId);
+    // 030 FR-030: the letters prove the end of the contract; they stay at the reduction as well.
+    letters.removeAllOf(mandateId);
     drafts.removeAllOf(mandateId);
     return true;
   }

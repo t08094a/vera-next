@@ -390,3 +390,26 @@ Der Verantwortliche ergänzt im Verzeichnis der Verarbeitungstätigkeiten bei de
 (Auffinden eigener Mandate und Reihenfolge der Bearbeitung), Kategorien (zusätzlich Postleitzahl,
 Gesamtsumme und letzte Änderung), Empfänger (nur die zuständige Vertrauensperson), Löschung (keine
 Speicherung der Liste) und Schutz (Protokoll je Abruf, Mengenbegrenzung).
+
+## Ergänzung Feature 030 (Kündigung und Rücknahme mit Schreiben)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Kündigungs- und Rücknahmeschreiben `mandate_letters` (PDF oder Bild, verschlüsselt mit dem Datenschlüssel des Mandats) | wie die pflichtigen Angaben: bleiben bei der Kürzung (X+4) erhalten, gelöscht mit dem Mandat (X+11, Fehlanlage, Widerspruch) in derselben Transaktion und nach Wiederherstellung erneut. Vorher: Ersetzen und Entfernen bis zur Archivierung, Nachgereichtes 24 Stunden lang | 030 FR-013, FR-014, FR-030, FR-031 |
+| Frühere Kündigungen mit Art, Eingang, Vertragsende und Eingang der Rücknahme (`mandates.pastTerminations`) | wie das Mandat, Klasse „pflichtig“ | 030 FR-030 |
+| Protokolleinträge zu Schreiben und Berichtigungen | wie das Änderungsprotokoll des Mandats, ohne Inhalt und ohne Dateinamen | 030 FR-023 |
+| Zähler der Mengenbegrenzung `LETTER_CHANGE` | wie die übrigen Zähler | 030 FR-025 |
+
+Zweck ist der Nachweis, wann und wie der Vertrag beendet oder fortgesetzt wurde. Rechtsgrundlage ist
+Art. 6 Abs. 1 lit. b DSGVO, wie bei der Mandatsverwaltung. **Der Verantwortliche muss das noch
+bestätigen** (030 FR-030). Ein PDF wird unverändert gespeichert, auch mit Angaben wie Verfasser und Titel;
+Bilder verlieren Ort und Gerät. An der Dateiauswahl steht, dass keine Sterbeurkunde und keine anderen
+Unterlagen hochgeladen werden sollen. Eine Auskunft nach Art. 15 DSGVO über ein Mandat umfasst auch die
+Schreiben. In Sicherungen verschwinden gelöschte Schreiben nach höchstens 35 Tagen (004 FR-015). Der
+Export an die Finanzbehörde (005) enthält sie nicht.
+
+Ein eigenes Verzeichnis der Verarbeitungstätigkeiten gibt es im Repository nicht. Der Verantwortliche
+ergänzt es um die Schreiben: Zweck (Nachweis von Kündigung und Rücknahme), Kategorien (Name, Anschrift,
+Unterschrift, Mandatsnummer und was das Mitglied sonst schreibt), Empfänger (nur die zuständige
+Vertrauensperson), Löschung (mit dem Mandat) und Schutz (Verschlüsselung mit dem Datenschlüssel des
+Mandats, protokolliertes Öffnen).

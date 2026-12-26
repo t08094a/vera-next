@@ -16,9 +16,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Limits request bodies to 64 KB (FR-044, research R10); only the upload of a photo of a position
- * may have 10 MB (spec 010 FR-022, research R5), the check and storage of a logo 2,000,000 bytes
- * and the sample certificate with a selected logo in Base64 3 MB (spec 022 FR-002, research R8),
- * the preview and the import of files of the old system 25 MB (spec 024 FR-012).
+ * may have 10 MB (spec 010 FR-022, research R5), likewise the storage of a letter of a termination
+ * or revocation (spec 030 FR-010), the check and storage of a logo 2,000,000 bytes and the sample
+ * certificate with a selected logo in Base64 3 MB (spec 022 FR-002, research R8), the preview and
+ * the import of files of the old system 25 MB (spec 024 FR-012).
  *
  * <p>A declared length above the limit is rejected before anything is read. Without declared length
  * the body is counted while being read and reading stops with {@link RequestTooLargeException},
@@ -36,6 +37,9 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
 
   /** Maximum size of a photo upload (spec 010 FR-022). */
   public static final int MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+  /** Maximum size of a letter of a termination or revocation (spec 030 FR-010). */
+  public static final int MAX_LETTER_BYTES = 10 * 1024 * 1024;
 
   /** Largest check or storage of a logo: the highest settable maximum size (022 FR-002). */
   public static final int MAX_LOGO_BYTES = 2_000_000;
@@ -59,11 +63,17 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
       java.util.regex.Pattern.compile(
           "/api/mandates/[A-Za-z0-9_-]{22}/positions/[A-Za-z0-9_-]{22}/photo");
 
+  /** Path of a letter: {@code PUT /api/mandates/{id}/terminations/{number}/letters/{kind}}. */
+  private static final java.util.regex.Pattern LETTER_PATH =
+      java.util.regex.Pattern.compile(
+          "/api/mandates/[A-Za-z0-9_-]{22}/terminations/[0-9]{1,4}/letters"
+              + "/(termination|revocation)");
+
   /**
    * The limit of a request.
    *
    * @param request the request
-   * @return 10 MB for a photo upload, 2,000,000 bytes for a logo, 3 MB for the sample, 25 MB for
+   * @return 10 MB for a photo or letter, 2,000,000 bytes for a logo, 3 MB for the sample, 25 MB for
    *     the import of the old system, otherwise 64 KB
    */
   static long limitOf(HttpServletRequest request) {
@@ -71,6 +81,9 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
     String path = request.getRequestURI();
     if ("PUT".equals(method) && PHOTO_PATH.matcher(path).matches()) {
       return MAX_PHOTO_BYTES;
+    }
+    if ("PUT".equals(method) && LETTER_PATH.matcher(path).matches()) {
+      return MAX_LETTER_BYTES;
     }
     java.util.regex.Matcher logo = LOGO_PATH.matcher(path);
     if (logo.matches()) {

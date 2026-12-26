@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
  * @param deletableUntil end of the deletion as mistaken creation, while possible (FR-066)
  * @param objectionPossibleUntil last day to record an objection, while possible (FR-068)
  * @param documentsHandoverEditable whether the handover date may still be recorded (FR-071)
+ * @param asOf the time the deadlines are computed for
  */
 public record MandateView(
     MandateDocument document,
@@ -20,7 +21,8 @@ public record MandateView(
     MandateStatus status,
     @Nullable Instant deletableUntil,
     @Nullable LocalDate objectionPossibleUntil,
-    boolean documentsHandoverEditable) {
+    boolean documentsHandoverEditable,
+    Instant asOf) {
 
   /**
    * Hides the content.

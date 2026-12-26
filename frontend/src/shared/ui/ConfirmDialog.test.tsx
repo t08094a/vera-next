@@ -1,7 +1,7 @@
 /**
  * Tests of the confirmation before irreversible actions (tasks.md T034, FR-072).
  */
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -92,6 +92,29 @@ describe('ConfirmDialog', () => {
 
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('lässt sich während des Sendens weder abbrechen noch erneut bestätigen', () => {
+    const cancel = vi.fn();
+    render(
+      <ConfirmDialog
+        title="Schreiben ersetzen"
+        consequences={[]}
+        confirmLabel="Schreiben speichern"
+        sending
+        onConfirm={vi.fn()}
+        onCancel={cancel}
+      />,
+    );
+
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Enter' });
+
+    expect(cancel).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('Wird gespeichert …');
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).toBeDisabled();
+    }
   });
 
   it('enthält kein Formular, das mit der Eingabetaste abgeschickt werden könnte', () => {

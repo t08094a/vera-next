@@ -37,6 +37,9 @@ public final class PhotoProcessing {
   /** Longest side of the stored image (FR-020). */
   static final int IMAGE_SIDE = 2000;
 
+  /** Longest side of a stored letter: A4 with 300 dpi stays readable (030 FR-012). */
+  static final int LETTER_SIDE = 3500;
+
   /** Longest side of the thumbnail. */
   static final int THUMBNAIL_SIDE = 320;
 
@@ -78,16 +81,38 @@ public final class PhotoProcessing {
    * @throws PhotoRejectedException with the reason if the upload is not accepted
    */
   public static Processed process(byte[] upload) {
+    BufferedImage image = readable(upload, IMAGE_SIDE);
+    BufferedImage thumbnail = scale(image, THUMBNAIL_SIDE);
+    return new Processed(jpeg(image), jpeg(thumbnail), image.getWidth(), image.getHeight());
+  }
+
+  /**
+   * Checks and writes the image of a letter anew, without thumbnail (030 FR-012).
+   *
+   * @param upload the uploaded bytes
+   * @return the image as JPEG without metadata, longest side at most 3,500 pixels
+   * @throws PhotoRejectedException with the reason if the upload is not accepted
+   */
+  static byte[] letter(byte[] upload) {
+    return jpeg(readable(upload, LETTER_SIDE));
+  }
+
+  /**
+   * Checks and decodes an upload.
+   *
+   * @param upload the uploaded bytes
+   * @param side the longest side of the result
+   * @return the upright image without metadata
+   * @throws PhotoRejectedException with the reason if the upload is not accepted
+   */
+  private static BufferedImage readable(byte[] upload, int side) {
     if (upload.length == 0 || upload.length > MAX_BYTES) {
       throw new PhotoRejectedException("SIZE");
     }
     String format = format(upload);
     BufferedImage decoded = decode(upload, format);
     int orientation = "jpeg".equals(format) ? ExifOrientation.of(upload) : ExifOrientation.UPRIGHT;
-    BufferedImage upright = orient(toRgb(decoded), orientation);
-    BufferedImage image = scale(upright, IMAGE_SIDE);
-    BufferedImage thumbnail = scale(image, THUMBNAIL_SIDE);
-    return new Processed(jpeg(image), jpeg(thumbnail), image.getWidth(), image.getHeight());
+    return scale(orient(toRgb(decoded), orientation), side);
   }
 
   /**

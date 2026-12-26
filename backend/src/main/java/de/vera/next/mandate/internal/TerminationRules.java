@@ -58,9 +58,55 @@ public final class TerminationRules {
     if (termination == null) {
       throw new ValidationFailedException(errors);
     }
-    boolean archives =
-        kind == Kind.NON_PAYMENT || termination.endsOn().isBefore(today.withDayOfYear(1));
-    return new Decision(termination, archives);
+    return new Decision(termination, archives(termination, now));
+  }
+
+  /**
+   * Whether a termination archives the mandate as soon as it counts (001 FR-065, FR-069).
+   *
+   * @param termination the termination
+   * @param now the current time
+   * @return true for an exclusion and if the contract ended in an earlier year
+   */
+  public static boolean archives(Termination termination, Instant now) {
+    return termination.kind() == Kind.NON_PAYMENT
+        || termination.endsOn().isBefore(EffectiveStatus.firstDayOfYear(now));
+  }
+
+  /**
+   * Checks the receipt of a revocation (030 FR-001, FR-002): required, not in the future and not
+   * before the receipt of the termination.
+   *
+   * @param revoked the termination to revoke
+   * @param receivedOn the receipt of the revocation
+   * @param now the current time
+   * @return the checked receipt
+   * @throws ValidationFailedException field {@code receivedOn} with {@code REQUIRED}, {@code
+   *     DATE_RANGE} or {@code BEFORE_TERMINATION}
+   */
+  public static LocalDate revocation(
+      Termination revoked, @Nullable LocalDate receivedOn, Instant now) {
+    if (receivedOn == null) {
+      throw wrongReceipt("REQUIRED");
+    }
+    if (receivedOn.isAfter(LocalDate.ofInstant(now, BERLIN))) {
+      throw wrongReceipt("DATE_RANGE");
+    }
+    LocalDate terminatedOn = revoked.receivedOn();
+    if (terminatedOn != null && receivedOn.isBefore(terminatedOn)) {
+      throw wrongReceipt("BEFORE_TERMINATION");
+    }
+    return receivedOn;
+  }
+
+  /**
+   * The refusal of a receipt.
+   *
+   * @param code the reason
+   * @return the exception for the field {@code receivedOn}
+   */
+  private static ValidationFailedException wrongReceipt(String code) {
+    return new ValidationFailedException(List.of(new FieldError("receivedOn", code)));
   }
 
   /**

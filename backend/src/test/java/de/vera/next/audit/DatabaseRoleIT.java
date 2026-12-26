@@ -299,6 +299,19 @@ class DatabaseRoleIT {
     assertThat(photos.countDocuments(new Document("_id", "photo-1"))).isZero();
   }
 
+  /** 030: letters are stored, replaced with their reference, re-encrypted and removed. */
+  @Test
+  @DisplayName("030: Schreiben anlegen, ändern und entfernen ja")
+  void applicationOnMandateLetters() {
+    MongoCollection<Document> letters = database.getCollection("mandate_letters");
+    letters.insertOne(new Document("_id", "letter-1").append("mandateId", "m-1"));
+    letters.updateOne(
+        new Document("_id", "letter-1"), new Document("$set", new Document("content", "x")));
+    assertThat(letters.find(new Document("_id", "letter-1")).first()).isNotNull();
+    letters.deleteOne(new Document("_id", "letter-1"));
+    assertThat(letters.countDocuments(new Document("_id", "letter-1"))).isZero();
+  }
+
   /** 014: reference values are inserted and replaced, never removed (research R10). */
   @Test
   @DisplayName("014: Referenzwerte anlegen und ersetzen ja, entfernen nein")

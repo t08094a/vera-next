@@ -47,11 +47,37 @@ final class TerminationRequests {
       @Nullable @Pattern(regexp = ISO_DATE) String endsOn) {}
 
   /**
-   * Body of {@code revokeTermination}.
+   * Body of {@code revokeTermination}. A malformed date is rejected at the boundary like in {@link
+   * Terminate}; the service answers a missing or wrong one with 422 at its field (030
+   * contracts/api.md).
    *
    * @param version the version the revocation is based on
+   * @param receivedOn the receipt of the revocation as ISO date
    */
-  record Revoke(@NotNull @Min(0) Long version) {}
+  record Revoke(
+      @NotNull @Min(0) Long version, @Nullable @Pattern(regexp = ISO_DATE) String receivedOn) {}
+
+  /**
+   * Body of {@code removeErroneousTermination}; the confirmation must be given explicitly (030
+   * FR-009).
+   *
+   * @param version the version the correction is based on
+   * @param confirmed must be {@code true}
+   */
+  record Correction(@NotNull @Min(0) Long version, @NotNull @AssertTrue Boolean confirmed) {}
+
+  /**
+   * Body of {@code undoErroneousRevocation}; the confirmation must be given explicitly (030 FR-008,
+   * FR-009).
+   *
+   * @param version the version the correction is based on
+   * @param confirmed must be {@code true}
+   * @param archivesImmediately whether the person was warned that the mandate is archived at once
+   */
+  record RevocationUndo(
+      @NotNull @Min(0) Long version,
+      @NotNull @AssertTrue Boolean confirmed,
+      @NotNull Boolean archivesImmediately) {}
 
   /**
    * Body of {@code revokeDirectDebit}; the confirmation must be given explicitly (027 FR-024).

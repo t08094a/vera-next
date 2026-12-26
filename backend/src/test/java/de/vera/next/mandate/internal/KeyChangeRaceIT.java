@@ -42,6 +42,7 @@ class KeyChangeRaceIT extends MandateIntegrationTest {
             stale.status(),
             stale.documentsHandedOverOn(),
             stale.termination(),
+            stale.pastTerminations(),
             stale.dataKey(),
             stale.version() + 1,
             stale.creationRequestId(),

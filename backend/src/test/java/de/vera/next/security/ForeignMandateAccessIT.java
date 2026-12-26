@@ -57,7 +57,32 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
             json(
                 post(path + "/termination"),
                 "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}")),
-        new Named("Rücknahme", json(post(path + "/termination/revocation"), "{\"version\":0}")),
+        new Named(
+            "Rücknahme",
+            json(
+                post(path + "/termination/revocation"),
+                "{\"version\":0,\"receivedOn\":\"2026-04-02\"}")),
+        new Named(
+            "Kündigung irrtümlich",
+            json(post(path + "/termination/error"), "{\"version\":0,\"confirmed\":true}")),
+        new Named(
+            "Rücknahme irrtümlich",
+            json(
+                post(path + "/termination/revocation/error"),
+                "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false}")),
+        new Named(
+            "Schreiben öffnen",
+            MockMvcRequestBuilders.get(path + "/terminations/1/letters/termination")),
+        new Named(
+            "Schreiben ablegen",
+            put(path + "/terminations/1/letters/termination")
+                .param("version", "0")
+                .contentType(MediaType.APPLICATION_PDF)
+                .content(new byte[] {1, 2, 3})),
+        new Named(
+            "Schreiben entfernen",
+            MockMvcRequestBuilders.delete(path + "/terminations/1/letters/termination")
+                .param("version", "0")),
         new Named(
             "Einzugsermächtigung widerrufen",
             json(post(path + "/direct-debit/revocation"), "{\"version\":0,\"confirmed\":true}")),

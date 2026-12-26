@@ -6,12 +6,9 @@ import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
-import java.security.SecureRandom;
 import java.time.Clock;
-import java.util.Base64;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Semaphore;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,20 +21,13 @@ import org.springframework.stereotype.Service;
 @Service
 public class MandatePhotos {
 
-  /** Bytes of a photo ID: 128 random bits. */
-  private static final int ID_BYTES = 16;
-
-  /** Photos processed at the same time, so that decoding cannot exhaust the memory (T-P3). */
-  private static final int PARALLEL_PROCESSING = 2;
-
   private final MandateService mandates;
   private final MandatePositions positions;
   private final MandatePhotoStore store;
   private final UsageLimiter limiter;
   private final TrustedPersons trustedPersons;
+  private final UploadSlots slots;
   private final Clock clock;
-  private final SecureRandom random = new SecureRandom();
-  private final Semaphore processing = new Semaphore(PARALLEL_PROCESSING);
 
   /**
    * Creates the service.
@@ -47,6 +37,7 @@ public class MandatePhotos {
    * @param store the photo collection
    * @param limiter usage limits
    * @param trustedPersons check of the caller
+   * @param slots limit of files checked at the same time
    * @param clock time source
    */
   MandatePhotos(
@@ -55,12 +46,14 @@ public class MandatePhotos {
       MandatePhotoStore store,
       UsageLimiter limiter,
       TrustedPersons trustedPersons,
+      UploadSlots slots,
       Clock clock) {
     this.mandates = mandates;
     this.positions = positions;
     this.store = store;
     this.limiter = limiter;
     this.trustedPersons = trustedPersons;
+    this.slots = slots;
     this.clock = clock;
   }
 
@@ -83,7 +76,7 @@ public class MandatePhotos {
     requirePosition(mandate, positionId);
     limiter.consume(trustedPersons.current(), UsageKind.PHOTO_UPLOAD);
     PhotoProcessing.Processed processed = process(upload);
-    String photoId = newId();
+    String photoId = RandomIds.next();
     store.insert(
         photoId, mandateId, positionId, mandate.document().dataKey(), processed, clock.instant());
     MandatePositions.PhotoChange change;
@@ -146,17 +139,9 @@ public class MandatePhotos {
    */
   private PhotoProcessing.Processed process(byte[] upload) {
     try {
-      processing.acquire();
-    } catch (InterruptedException interrupted) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException("Interrupted while waiting for photo processing");
-    }
-    try {
-      return PhotoProcessing.process(upload);
+      return slots.run(() -> PhotoProcessing.process(upload));
     } catch (PhotoProcessing.PhotoRejectedException rejected) {
       throw new ValidationFailedException(List.of(new FieldError("photo", rejected.code())));
-    } finally {
-      processing.release();
     }
   }
 
@@ -173,16 +158,5 @@ public class MandatePhotos {
         .filter(position -> position.id().equals(positionId))
         .findFirst()
         .orElseThrow(ResourceNotAccessibleException::new);
-  }
-
-  /**
-   * Creates a new random ID.
-   *
-   * @return 22 characters Base64url
-   */
-  private String newId() {
-    byte[] bytes = new byte[ID_BYTES];
-    random.nextBytes(bytes);
-    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   }
 }

@@ -3,6 +3,7 @@ package de.vera.next.mandate.internal.web;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import de.vera.next.banking.Bank;
 import de.vera.next.banking.BankDirectory;
+import de.vera.next.mandate.internal.LetterRules;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.MandateContent.Contact;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
@@ -31,6 +32,10 @@ import org.jspecify.annotations.Nullable;
  * @param mandateNumber the mandate number
  * @param status the effective status
  * @param termination the termination, if any
+ * @param pastTerminations earlier terminations with their end, the oldest first (030 FR-004)
+ * @param revocationUndo set if the last revocation can be undone as recorded by mistake (030
+ *     FR-008)
+ * @param lettersAddable whether missing letters can be added (030 FR-013, FR-014)
  * @param deletableUntil end of the deletion as mistaken creation, while possible
  * @param objectionPossibleUntil last day of an objection, while possible
  * @param documentsHandoverEditable whether the handover date may still be recorded
@@ -58,6 +63,9 @@ public record MandateResponse(
     int mandateNumber,
     String status,
     @Nullable TerminationResponse termination,
+    List<PastTerminationResponse> pastTerminations,
+    @Nullable RevocationUndoResponse revocationUndo,
+    boolean lettersAddable,
     @Nullable Instant deletableUntil,
     @Nullable LocalDate objectionPossibleUntil,
     boolean documentsHandoverEditable,
@@ -98,7 +106,10 @@ public record MandateResponse(
         view.document().id(),
         view.document().mandateNumber(),
         view.status().name(),
-        TerminationResponse.of(view.document().termination()),
+        TerminationResponse.of(view),
+        PastTerminationResponse.of(view),
+        RevocationUndoResponse.of(view),
+        LetterRules.addable(view.document(), view.asOf()),
         view.deletableUntil(),
         view.objectionPossibleUntil(),
         view.documentsHandoverEditable(),

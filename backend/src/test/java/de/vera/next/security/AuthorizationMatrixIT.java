@@ -288,7 +288,37 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "revokeTermination",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/termination/revocation",
-              "{\"version\":0}",
+              "{\"version\":0,\"receivedOn\":\"2026-04-02\"}",
+              TRUSTED),
+          new Operation(
+              "removeErroneousTermination",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/termination/error",
+              "{\"version\":0,\"confirmed\":true}",
+              TRUSTED),
+          new Operation(
+              "undoErroneousRevocation",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/termination/revocation/error",
+              "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false}",
+              TRUSTED),
+          new Operation(
+              "getLetter",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/terminations/1/letters/termination",
+              null,
+              TRUSTED),
+          new Operation(
+              "storeLetter",
+              HttpMethod.PUT,
+              "/api/mandates/" + MANDATE + "/terminations/1/letters/termination?version=0",
+              null,
+              TRUSTED),
+          new Operation(
+              "deleteLetter",
+              HttpMethod.DELETE,
+              "/api/mandates/" + MANDATE + "/terminations/1/letters/termination?version=0",
+              null,
               TRUSTED),
           new Operation(
               "revokeDirectDebit",

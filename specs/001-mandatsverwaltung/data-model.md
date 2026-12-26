@@ -124,7 +124,7 @@ ACTIVE (auch mit Kündigung) ──Ausschluss──▶ ARCHIVED (sofort)
 | `occurredAt` | Instant | |
 | `actorId` | UUID? | Benutzer; leer bei `ARCHIVED` (Auslöser „System“) |
 | `subjectType`, `subjectId` | Text, Text | `MANDATE`, Mandats-ID |
-| `action` | `CREATED` \| `UPDATED` \| `TERMINATED` \| `TERMINATION_REVOKED` \| `ARCHIVED` \| `DELETED` \| `OBJECTED` | |
+| `action` | `CREATED` \| `UPDATED` \| `TERMINATED` \| `TERMINATION_REVOKED` \| `TERMINATION_RECORDED_IN_ERROR`, `REVOCATION_RECORDED_IN_ERROR`, `LETTER_STORED`, `LETTER_REPLACED`, `LETTER_REMOVED` (030) \| `ARCHIVED` \| `DELETED` \| `OBJECTED` | |
 | `fields` | Liste | Namen der betroffenen Felder, unverschlüsselt |
 | `changes` 🔒 | Binär? | Liste `{field, oldValue, newValue}`, mit dem `dataKey` des Mandats (R20) |
 | `details` | Objekt? | nur bei `OBJECTED`: `documentsHandedOverOn`, `receivedOn` |

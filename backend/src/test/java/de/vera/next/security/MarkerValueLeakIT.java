@@ -167,6 +167,60 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 030 FR-015, FR-023, FR-024: the content of a letter leaves VERA only as body of its own
+   * download; neither it nor a rejected file appears in any collection, event, log or header.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("030: Inhalt eines Schreibens in keinem Log, Ereignis, Dokument oder Header")
+  void letterMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    postJson(
+        a,
+        "/api/mandates/" + id + "/termination",
+        "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
+    String path = "/api/mandates/" + id + "/terminations/1/letters/termination";
+    byte[] pdf = de.vera.next.mandate.internal.LetterTestFiles.pdf(1, MARKERS.get(0));
+    byte[] damaged =
+        ("%PDF-1.7 " + MARKERS.get(8)).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    List<String> outside = new ArrayList<>();
+
+    for (boolean valid : List.of(false, true)) {
+      MvcResult stored =
+          a.browser()
+              .send(
+                  put(path)
+                      .param("version", "1")
+                      .contentType(MediaType.APPLICATION_PDF)
+                      .content(valid ? pdf : damaged));
+      assertThat(stored.getResponse().getStatus()).isEqualTo(valid ? 200 : 422);
+      outside.add(body(stored) + headers(stored));
+    }
+    MvcResult opened = get(a, path);
+    assertThat(opened.getResponse().getContentAsByteArray()).isEqualTo(pdf);
+    outside.add(headers(opened));
+    for (String collection :
+        List.of("security_events", "change_log", "mandates", "mandate_letters", "usage_limits")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+        for (Object value : document.values()) {
+          if (value instanceof org.bson.types.Binary bytes) {
+            outside.add(new String(bytes.getData(), java.nio.charset.StandardCharsets.ISO_8859_1));
+          }
+        }
+      }
+    }
+    outside.add(output.getAll());
+
+    for (String marker : List.of(MARKERS.get(0), MARKERS.get(8), "%PDF")) {
+      assertThat(outside).as(marker).noneMatch(text -> text.contains(marker));
+    }
+  }
+
+  /**
    * 025 FR-015, FR-016: values of drafts appear nowhere outside the answer to their own account,
    * also not after rejected saves, foreign accesses and the deletion.
    *
@@ -510,7 +564,11 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
             "{\"version\":3,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
     outside.add(headers(terminated));
     MvcResult revoked =
-        postJson(a, "/api/mandates/" + id + "/termination/revocation", "{\"version\":4}");
+        postJson(
+            a,
+            "/api/mandates/" + id + "/termination/revocation",
+            "{\"version\":4,\"receivedOn\":\"2026-04-02\"}");
+    assertThat(revoked.getResponse().getStatus()).isEqualTo(200);
     outside.add(headers(revoked));
     MvcResult objected =
         postJson(

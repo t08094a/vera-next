@@ -159,6 +159,7 @@ class ListedMandatesIT extends MandateIntegrationTest {
             template.status(),
             null,
             null,
+            List.of(),
             template.dataKey(),
             0,
             UUID.randomUUID(),
