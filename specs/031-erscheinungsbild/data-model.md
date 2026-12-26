@@ -51,7 +51,7 @@ Einzige Quelle ist `frontend/src/styles/app.css` (`@theme`). `frontend/design.md
 | Hinweise, Statusmarken | 0,875 rem (14 Bildpunkte) |
 | Überschriften | h1 1,75 rem, h2 1,375 rem, h3 1,125 rem |
 | Abstand zwischen Feldern | 1,25 rem |
-| Zellen in Tabellen und Positionslisten | 0,375 rem senkrecht, 0,75 rem waagrecht |
+| Zellen in Tabellen und Positionslisten | 0,375 rem senkrecht, 0,75 rem waagrecht, unter 40 rem Breite 0,375 rem |
 | Höhe von Feldern und Schaltflächen | mindestens 2,5 rem |
 | breit | ab 64 rem: Seitennavigation, Formular neben dem Mandat, Mandatsliste ohne Scrollbereich |
 | sehr breit | ab 90 rem: Trefferliste, Mandat und Formular nebeneinander |

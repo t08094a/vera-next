@@ -329,7 +329,7 @@ if (import.meta.main) {
       .filter(({ file }) => file !== TOKEN_FILE)
       .flatMap(({ file, source }) => sourceProblems(file, source)),
     ...files.flatMap(({ file, source }) => styleAttributeProblems(file, source)),
-    ...(tokenFile === undefined ? [] : contrastProblems(tokensOf(tokenFile.source))),
+    ...contrastProblems(tokensOf(tokenFile?.source ?? '')),
   ];
   for (const problem of problems) {
     console.error(problem);
@@ -340,7 +340,4 @@ if (import.meta.main) {
   console.log(
     `Gestaltung geprüft: ${String(files.length)} Dateien, ${String(css.length)} Zeichen CSS.`,
   );
-  if (tokenFile === undefined) {
-    console.warn(`Kontraste noch nicht geprüft: ${TOKEN_FILE} fehlt (031 T008).`);
-  }
 }

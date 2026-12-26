@@ -1,0 +1,219 @@
+/*
+ * Building blocks (031 contracts/ui.md, FR-001): each is defined once, here. Imported by app.css,
+ * only for the screen. Purpose and allowed use: frontend/design.md.
+ *
+ * Signs come from `content` with an empty alternative text, so screen readers do not read them and
+ * the texts stay unchanged (research R11). Browsers without alternative texts use the line before.
+ */
+
+/* Buttons */
+
+.primary {
+  border-color: var(--color-accent);
+  color: var(--color-surface);
+  background: var(--color-accent);
+  font-weight: 600;
+}
+
+.primary:hover {
+  border-color: var(--color-accent-strong);
+  color: var(--color-surface);
+  background: var(--color-accent-strong);
+}
+
+/* Only the button that triggers a final action (FR-012), not the one that opens the question. */
+.danger {
+  border: 2px solid var(--color-danger);
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.danger:hover {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.danger::before {
+  margin-inline-end: 0.5rem;
+  content: '\26A0\FE0E';
+  content: '\26A0\FE0E' / '';
+}
+
+:is(.primary, .danger):is(:disabled, :disabled:hover) {
+  border-style: dashed;
+  border-color: var(--color-control);
+  color: var(--color-muted);
+  background: var(--color-page);
+}
+
+.actions,
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.25rem 0;
+}
+
+:is(.actions, .dialog-actions) > button {
+  margin: 0;
+}
+
+/* Beside and below each other (FR-012). */
+:is(.actions, .dialog-actions):has(> .danger) {
+  gap: 1.5rem;
+}
+
+/* Fields */
+
+.field {
+  margin-block: 1.25rem;
+}
+
+.field > p {
+  margin-block: 0.25rem 0;
+}
+
+.hint {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: var(--text-small--line-height);
+}
+
+/* Messages: surface, strong edge and sign, so they differ without colour (FR-009) */
+
+[role='alert']:not(:empty),
+.field-error,
+.warning,
+.notice,
+.success {
+  --message-color: var(--color-danger);
+
+  position: relative;
+  display: block;
+  margin-block: 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 2.5rem;
+  border: 1px solid var(--message-color);
+  border-inline-start-width: 5px;
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  background: var(--color-danger-soft);
+  font-weight: 400;
+}
+
+[role='alert']:not(:empty)::before,
+.field-error::before,
+.warning::before,
+.notice::before,
+.success::before {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.75rem;
+  color: var(--message-color);
+  font-weight: 700;
+  content: '\2715';
+  content: '\2715' / '';
+}
+
+/* A checkbox in a message stands after the sign, not on it. */
+:is(.warning, .notice) > [type='checkbox'] {
+  margin-inline-start: 0;
+}
+
+/* After the error, because a warning can also be `role="alert"`. */
+.warning.warning {
+  --message-color: var(--color-ink);
+
+  background: var(--color-mark-soft);
+}
+
+.warning.warning::before {
+  content: '\26A0\FE0E';
+  content: '\26A0\FE0E' / '';
+}
+
+.notice.notice {
+  --message-color: var(--color-accent);
+
+  background: var(--color-accent-soft);
+}
+
+.notice.notice::before {
+  content: 'i';
+  content: 'i' / '';
+}
+
+.success.success {
+  --message-color: var(--color-success);
+
+  background: var(--color-success-soft);
+}
+
+.success.success::before {
+  content: '\2713';
+  content: '\2713' / '';
+}
+
+:is([role='alert'], .warning, .notice, .success) > :is(h2, h3, p, ul):first-child {
+  margin-top: 0;
+}
+
+:is([role='alert'], .warning, .notice, .success) > :is(p, ul):last-child {
+  margin-bottom: 0;
+}
+
+.badge {
+  display: inline-block;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: var(--text-small--line-height);
+}
+
+/* Wide tables scroll in their own area; the headings stay at its upper edge (FR-010, R8). */
+.table-scroll {
+  max-height: 80vh;
+  margin-block: 0.75rem;
+  overflow: auto;
+}
+
+.table-scroll > table {
+  margin-block: 0;
+}
+
+.table-scroll thead th {
+  position: sticky;
+  z-index: var(--layer-sticky);
+  top: 0;
+}
+
+/*
+ * A box in the flow of the page. Only `Modal` and `SidePanel` lay a dialog above the page and lock
+ * the rest; until a dialog uses them, it must not cover anything (FR-019, research R5).
+ */
+.dialog {
+  max-width: 48rem;
+  margin-block: 1rem;
+  padding: 1.25rem;
+  border: 2px solid var(--color-control);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+}
+
+.dialog > :first-child {
+  margin-top: 0;
+}
+
+/* Text only for screen readers (FR-014). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

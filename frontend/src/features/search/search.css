@@ -16,11 +16,11 @@
   .search-results {
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: var(--layer-hits);
     max-height: 40vh;
     overflow: auto;
-    background: Canvas;
-    border-bottom: 1px solid currentcolor;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-control);
   }
 
   .search-results li {
@@ -43,11 +43,15 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.9em;
+    font-size: var(--text-small);
+  }
+
+  .target-mark {
+    background: var(--color-mark);
   }
 
   .target-position {
-    outline: 3px solid currentcolor;
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
 
@@ -59,7 +63,7 @@
 
     .search-results {
       max-height: 100vh;
-      border-right: 1px solid currentcolor;
+      border-right: 1px solid var(--color-control);
       border-bottom: 0;
     }
 

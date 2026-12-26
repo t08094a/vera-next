@@ -6,7 +6,7 @@
  *
  * Uses the fresh test account `e2e.89`. All data is invented.
  */
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { createFarmMandate } from './support/mandates';
 import { loggedInAs } from './support/session';
 
@@ -37,9 +37,34 @@ async function addRoom(page: Page, kind: string): Promise<void> {
   await expect(dialog).toHaveCount(0);
 }
 
+/**
+ * Drags a room onto another one. The target is brought into view first, because the browser does not
+ * scroll on its own during this drag.
+ *
+ * @param room the section of the dragged room
+ * @param target the section where it is dropped
+ * @param position the point inside the target, default its centre
+ * @param position.x distance from its left edge
+ * @param position.y distance from its upper edge
+ */
+async function dragRoom(
+  room: Locator,
+  target: Locator,
+  position?: { x: number; y: number },
+): Promise<void> {
+  await target.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' });
+  });
+  await room
+    .getByTitle('Zum Verschieben ziehen')
+    .dragTo(target, position === undefined ? {} : { targetPosition: position });
+}
+
 test('US1–US3: Standardgruppen, Räume ziehen, Gebäude anlegen, ordnen und löschen', async ({
   page,
 }) => {
+  // High enough for both ends of every drag.
+  await page.setViewportSize({ width: 1280, height: 1600 });
   await loggedInAs(page, 'e2e.89');
   const id = await createFarmMandate(page, 'Hof Gebäude');
   await page.goto(`/mandate/${id}`);
@@ -73,12 +98,11 @@ test('US1–US3: Standardgruppen, Räume ziehen, Gebäude anlegen, ordnen und l�
     'Sonstiges häusliches Inventar',
     'Nicht Hauseigent. o. häusliches Inventar',
   ]);
-  await page
-    .getByRole('region', { name: 'Wohnzimmer', exact: true })
-    .getByTitle('Zum Verschieben ziehen')
-    .dragTo(page.getByRole('region', { name: 'Küche', exact: true }), {
-      targetPosition: { x: 40, y: 4 },
-    });
+  await dragRoom(
+    page.getByRole('region', { name: 'Wohnzimmer', exact: true }),
+    page.getByRole('region', { name: 'Küche', exact: true }),
+    { x: 40, y: 4 },
+  );
   await expect.poll(async () => (await householdHeadings(page))[0]).toContain('Wohnzimmer');
   await page.getByRole('button', { name: 'Raum „Wohnzimmer“ nach unten' }).click();
   await expect.poll(async () => (await householdHeadings(page))[0]).toContain('Küche');
@@ -96,10 +120,10 @@ test('US1–US3: Standardgruppen, Räume ziehen, Gebäude anlegen, ordnen und l�
   await expect.poll(async () => (await householdHeadings(page))[0]).toContain('Altenteil');
 
   const altenteil = page.getByRole('region', { name: 'Altenteil' });
-  await page
-    .getByRole('region', { name: 'Küche', exact: true })
-    .getByTitle('Zum Verschieben ziehen')
-    .dragTo(altenteil.getByRole('region', { name: 'Sonstiges häusliches Inventar' }));
+  await dragRoom(
+    page.getByRole('region', { name: 'Küche', exact: true }),
+    altenteil.getByRole('region', { name: 'Sonstiges häusliches Inventar' }),
+  );
   await expect(altenteil.getByRole('region', { name: 'Küche', exact: true })).toBeVisible();
 
   // Print: empty rooms, standard groups and buildings are not printed (FR-010).
