@@ -37,6 +37,7 @@ class KeyMaintenance implements MandateKeyMaintenance {
   private final MandatePhotoStore photos;
   private final MandateVersionStore versions;
   private final MandateVersionDocumentStore documents;
+  private final MandateLetterStore letters;
   private final DraftKeyMaintenance drafts;
 
   /**
@@ -50,6 +51,7 @@ class KeyMaintenance implements MandateKeyMaintenance {
    * @param photos the photos, encrypted with the same data key (spec 010 FR-021)
    * @param versions the closed versions, encrypted with the same data key (spec 020 FR-021)
    * @param documents the stored PDFs of the versions, encrypted with the same key (spec 021)
+   * @param letters the letters of the terminations, encrypted with the same key (030 FR-021)
    * @param drafts the drafts of the mandate forms, with own data keys (spec 025 FR-015)
    */
   KeyMaintenance(
@@ -61,11 +63,13 @@ class KeyMaintenance implements MandateKeyMaintenance {
       MandatePhotoStore photos,
       MandateVersionStore versions,
       MandateVersionDocumentStore documents,
+      MandateLetterStore letters,
       DraftKeyMaintenance drafts) {
     this.mongo = mongo;
     this.photos = photos;
     this.versions = versions;
     this.documents = documents;
+    this.letters = letters;
     this.drafts = drafts;
     this.mandates = mandates;
     this.protection = protection;
@@ -123,6 +127,7 @@ class KeyMaintenance implements MandateKeyMaintenance {
     photos.reencrypt(current.id(), current.dataKey(), key);
     versions.reencrypt(protection, current.id(), current.dataKey(), key);
     documents.reencrypt(protection, current.id(), current.dataKey(), key);
+    letters.reencrypt(current.id(), current.dataKey(), key);
     if (!mandates.replaceKey(current, key, content)) {
       throw new ConcurrentChange();
     }

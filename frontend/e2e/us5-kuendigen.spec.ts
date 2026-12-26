@@ -71,12 +71,11 @@ test('1 und 3: Kündigung zum Jahresende, weiter änderbar, Rücknahme', async (
   await expect(page.getByText(`gekündigt zum 31.12.${String(YEAR)}`)).toBeVisible();
 
   await page.getByRole('button', { name: 'Kündigung zurücknehmen' }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Kündigung zurücknehmen' })
-    .click();
+  await page.getByLabel('Eingang der Rücknahme').fill(TODAY);
+  await page.getByRole('dialog').getByRole('button', { name: 'Kündigung zurücknehmen' }).click();
   await expect(page.getByText('aktiv', { exact: true })).toBeVisible();
-  await expect(page.getByText('Vertragsende')).toHaveCount(0);
+  await expect(page.getByText('Vertragsende', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Damaliges Vertragsende')).toBeVisible();
 });
 
 test('2, 8 und 9: Folgejahr ab 1.10., Todesfall zum Jahresende, Todesfall vor 1.10. unzulässig', async ({
@@ -174,7 +173,11 @@ test('5, 6, 7, 10 und 11: Ausschluss mit Nachfrage, sofort archiviert, nicht meh
         method: 'POST',
         body: { version: 1, confirmed: true, kind: 'ORDINARY', receivedOn: '2026-03-01' },
       },
-      { path: '/termination/revocation', method: 'POST', body: { version: 1 } },
+      {
+        path: '/termination/revocation',
+        method: 'POST',
+        body: { version: 1, receivedOn: '2026-03-02' },
+      },
     ];
     const results: number[] = [];
     for (const attempt of attempts) {

@@ -90,14 +90,17 @@ class TerminationIT extends MandateIntegrationTest {
    * @param person the person
    * @param id the mandate
    * @param version the version
+   * @param receivedOn receipt of the revocation, or null to leave it out
    * @return the result
    * @throws Exception if the request fails
    */
-  private static MvcResult revoke(TrustedPerson person, String id, long version) throws Exception {
-    return postJson(
-        person,
-        "/api/mandates/" + id + "/termination/revocation",
-        JSON.createObjectNode().put("version", version));
+  private static MvcResult revoke(
+      TrustedPerson person, String id, long version, @Nullable String receivedOn) throws Exception {
+    ObjectNode body = JSON.createObjectNode().put("version", version);
+    if (receivedOn != null) {
+      body.put("receivedOn", receivedOn);
+    }
+    return postJson(person, "/api/mandates/" + id + "/termination/revocation", body);
   }
 
   /**
@@ -204,8 +207,8 @@ class TerminationIT extends MandateIntegrationTest {
                 put("/api/mandates/" + id)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(JSON.writeValueAsString(change)));
-    MvcResult revoked = revoke(a, id, 2);
-    MvcResult again = revoke(a, id, 3);
+    MvcResult revoked = revoke(a, id, 2, "2026-04-02");
+    MvcResult again = revoke(a, id, 3, "2026-04-02");
 
     assertThat(updated.getResponse().getStatus()).isEqualTo(200);
     assertThat(text(updated, "$.termination.endsOn")).isEqualTo("2026-12-31");
@@ -275,7 +278,7 @@ class TerminationIT extends MandateIntegrationTest {
     change.set("content", JSON.valueToTree(MandateTestData.valid()));
     List<Integer> statuses =
         List.of(
-            revoke(a, id, 2).getResponse().getStatus(),
+            revoke(a, id, 2, "2026-04-02").getResponse().getStatus(),
             terminate(a, id, 2, kind("ORDINARY", "2026-04-01", null)).getResponse().getStatus(),
             a.browser()
                 .send(
@@ -352,5 +355,273 @@ class TerminationIT extends MandateIntegrationTest {
     assertThat(result.getResponse().getStatus()).isEqualTo(429);
     Object termination = JsonPath.read(body(get(a, "/api/mandates/" + id)), "$.termination");
     assertThat(termination).isNull();
+  }
+
+  /**
+   * Sends a correction with confirmation.
+   *
+   * @param person the person
+   * @param id the mandate
+   * @param version the version
+   * @param path {@code termination} or {@code termination/revocation}
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  private static MvcResult recordedInError(
+      TrustedPerson person, String id, long version, String path) throws Exception {
+    if ("termination/revocation".equals(path)) {
+      return undoRevocation(person, id, version, false);
+    }
+    return postJson(
+        person,
+        "/api/mandates/" + id + "/" + path + "/error",
+        JSON.createObjectNode().put("version", version).put("confirmed", true));
+  }
+
+  /**
+   * Undoes the last revocation with confirmation.
+   *
+   * @param person the person
+   * @param id the mandate
+   * @param version the version
+   * @param warned whether the person was warned that the mandate is archived at once
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  private static MvcResult undoRevocation(
+      TrustedPerson person, String id, long version, boolean warned) throws Exception {
+    return postJson(
+        person,
+        "/api/mandates/" + id + "/termination/revocation/error",
+        JSON.createObjectNode()
+            .put("version", version)
+            .put("confirmed", true)
+            .put("archivesImmediately", warned));
+  }
+
+  /**
+   * Status and code of an answer.
+   *
+   * @param result the result
+   * @return for example {@code 409 ARCHIVED}
+   * @throws Exception if the body cannot be read
+   */
+  private static String problem(MvcResult result) throws Exception {
+    return result.getResponse().getStatus() + " " + text(result, "$.code");
+  }
+
+  /**
+   * Counted changes of the day.
+   *
+   * @param person the person
+   * @return the count
+   */
+  private int counted(TrustedPerson person) {
+    Document found =
+        mongo
+            .getCollection("usage_limits")
+            .find(new Document("userId", person.id().value()).append("kind", "MANDATE_CHANGE"))
+            .first();
+    return found == null ? 0 : found.getInteger("count");
+  }
+
+  /** 030 FR-001 to FR-004, FR-023: a revocation needs its receipt and stays visible. */
+  @Test
+  @DisplayName("Rücknahme nur mit gültigem Termin; der Verlauf nennt ihn")
+  void revocationWithReceipt() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    terminate(a, id, 0, kind("ORDINARY", "2026-03-10", null));
+    int before = counted(a);
+
+    assertThat(revoke(a, id, 1, "2026-3-1").getResponse().getStatus()).isEqualTo(400);
+    List<String> codes = new java.util.ArrayList<>();
+    for (String wrong : java.util.Arrays.asList(null, "2026-02-30", "2026-03-09", "2026-11-30")) {
+      MvcResult rejected = revoke(a, id, 1, wrong);
+      assertThat(rejected.getResponse().getStatus()).isEqualTo(422);
+      assertThat(text(rejected, "$.errors[0].field")).isEqualTo("receivedOn");
+      codes.add(text(rejected, "$.errors[0].code"));
+    }
+    assertThat(codes).containsExactly("REQUIRED", "FORMAT", "BEFORE_TERMINATION", "DATE_RANGE");
+    assertThat(counted(a)).isEqualTo(before);
+    assertThat(log(id, "TERMINATION_REVOKED")).isEmpty();
+
+    MvcResult revoked = revoke(a, id, 1, "2026-03-10");
+
+    assertThat(revoked.getResponse().getStatus()).isEqualTo(200);
+    assertThat(text(revoked, "$.pastTerminations[0].revokedOn")).isEqualTo("2026-03-10");
+    assertThat(text(revoked, "$.pastTerminations[0].receivedOn")).isEqualTo("2026-03-10");
+    assertThat(text(revoked, "$.pastTerminations[0].endsOn")).isEqualTo("2026-12-31");
+    assertThat(text(revoked, "$.pastTerminations[0].end")).isEqualTo("REVOKED");
+    assertThat((Boolean) JsonPath.read(body(revoked), "$.lettersAddable")).isTrue();
+    assertThat((Boolean) JsonPath.read(body(revoked), "$.revocationUndo.archivesImmediately"))
+        .isFalse();
+    assertThat(counted(a)).isEqualTo(before + 1);
+    assertThat(log(id, "TERMINATION_REVOKED").getFirst().getList("fields", String.class))
+        .containsExactly(
+            "termination.kind",
+            "termination.endsOn",
+            "termination.receivedOn",
+            "termination.revokedOn");
+  }
+
+  /** 030 FR-004, FR-005: only the current termination counts; the numbers go on. */
+  @Test
+  @DisplayName("mehrfach gekündigt und zurückgenommen: nur die geltende Kündigung zählt")
+  void severalTerminations() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    terminate(a, id, 0, kind("ORDINARY", "2026-03-10", null));
+    revoke(a, id, 1, "2026-04-01");
+    terminate(a, id, 2, kind("ORDINARY", "2026-05-10", null));
+    MvcResult secondRevoked = revoke(a, id, 3, "2026-06-01");
+    MvcResult third = terminate(a, id, 4, kind("ORDINARY", "2026-10-05", null));
+
+    assertThat((List<?>) JsonPath.read(body(secondRevoked), "$.pastTerminations")).hasSize(2);
+    assertThat((Integer) JsonPath.read(body(third), "$.termination.number")).isEqualTo(3);
+    assertThat(text(third, "$.termination.endsOn")).isEqualTo("2027-12-31");
+    assertThat((List<?>) JsonPath.read(body(third), "$.pastTerminations[*].number"))
+        .isEqualTo(List.of(1, 2));
+    Object undo = JsonPath.read(body(third), "$.revocationUndo");
+    assertThat(undo).isNull();
+    assertThat(text(third, "$.status")).isEqualTo("ACTIVE");
+  }
+
+  /** 030 FR-004: a termination replaced by an exclusion stays visible and final. */
+  @Test
+  @DisplayName("Ausschluss nach Kündigung: Kündigung steht als ersetzt im Verlauf")
+  void exclusionKeepsTermination() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    terminate(a, id, 0, kind("ORDINARY", "2026-03-10", null));
+
+    MvcResult excluded = terminate(a, id, 1, kind("NON_PAYMENT", null, "2026-05-15"));
+
+    assertThat(text(excluded, "$.pastTerminations[0].end")).isEqualTo("EXCLUDED");
+    Object revokedOn = JsonPath.read(body(excluded), "$.pastTerminations[0].revokedOn");
+    assertThat(revokedOn).isNull();
+    assertThat(problem(revoke(a, id, 2, "2026-06-01"))).isEqualTo("409 ARCHIVED");
+    assertThat(problem(recordedInError(a, id, 2, "termination"))).isEqualTo("409 ARCHIVED");
+    assertThat(problem(recordedInError(a, id, 2, "termination/revocation")))
+        .isEqualTo("409 ARCHIVED");
+  }
+
+  /** 030 tasks T007: other changes keep the earlier terminations. */
+  @Test
+  @DisplayName("der Verlauf bleibt bei Änderung, Position und Version erhalten")
+  void historySurvivesChanges() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    terminate(a, id, 0, kind("ORDINARY", "2026-03-10", null));
+    revoke(a, id, 1, "2026-04-01");
+
+    updateMandate(a, id, 2, MandateTestData.valid());
+    addGeneralPosition(a, id, versionOf(a, id), "deadStockSingleItems", "100.00");
+    closeVersion(a, id);
+
+    assertThat(text(get(a, "/api/mandates/" + id), "$.pastTerminations[0].revokedOn"))
+        .isEqualTo("2026-04-01");
+  }
+
+  /** 030 FR-006, FR-007: a termination recorded by mistake disappears with its own log entry. */
+  @Test
+  @DisplayName("Kündigung irrtümlich erfasst: entfernt, eigene Vorgangsart, kein Verlauf")
+  void terminationInError() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    assertThat(problem(recordedInError(a, id, 0, "termination"))).isEqualTo("409 NOT_TERMINATED");
+    terminate(a, id, 0, kind("ORDINARY", "2026-03-10", null));
+    int before = counted(a);
+
+    assertThat(problem(recordedInError(a, id, 0, "termination"))).isEqualTo("409 STALE_VERSION");
+    MvcResult removed = recordedInError(a, id, 1, "termination");
+
+    assertThat(removed.getResponse().getStatus()).isEqualTo(200);
+    Object termination = JsonPath.read(body(removed), "$.termination");
+    assertThat(termination).isNull();
+    assertThat((List<?>) JsonPath.read(body(removed), "$.pastTerminations")).isEmpty();
+    assertThat(counted(a)).isEqualTo(before + 1);
+    assertThat(log(id, "TERMINATION_RECORDED_IN_ERROR")).hasSize(1);
+    assertThat(log(id, "TERMINATION_REVOKED")).isEmpty();
+  }
+
+  /** 030 FR-008: a revocation recorded by mistake is undone, the termination counts again. */
+  @Test
+  @DisplayName("Rücknahme irrtümlich erfasst: Kündigung gilt wieder; danach auch diese aufhebbar")
+  void revocationInError() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    assertThat(problem(recordedInError(a, id, 0, "termination/revocation")))
+        .isEqualTo("409 NOT_REVOKED");
+    terminate(a, id, 0, kind("ORDINARY", "2026-03-10", null));
+    assertThat(problem(recordedInError(a, id, 1, "termination/revocation")))
+        .isEqualTo("409 NOT_REVOKED");
+    revoke(a, id, 1, "2026-04-01");
+
+    MvcResult undone = recordedInError(a, id, 2, "termination/revocation");
+
+    assertThat(undone.getResponse().getStatus()).isEqualTo(200);
+    assertThat(text(undone, "$.termination.receivedOn")).isEqualTo("2026-03-10");
+    assertThat((Integer) JsonPath.read(body(undone), "$.termination.number")).isEqualTo(1);
+    assertThat((List<?>) JsonPath.read(body(undone), "$.pastTerminations")).isEmpty();
+    assertThat(log(id, "REVOCATION_RECORDED_IN_ERROR").getFirst().getList("fields", String.class))
+        .contains("termination.revokedOn", "termination.endsOn");
+    assertThat(recordedInError(a, id, 3, "termination").getResponse().getStatus()).isEqualTo(200);
+  }
+
+  /** 030 FR-008: not after a new termination; archives at once if the end is in an earlier year. */
+  @Test
+  @DisplayName(
+      "Rücknahme irrtümlich: nicht nach neuer Kündigung; Vertragsende im Vorjahr archiviert")
+  void revocationInErrorLater() throws Exception {
+    TrustedPerson a = loggedIn();
+    String again = createMandate(a);
+    terminate(a, again, 0, kind("ORDINARY", "2026-03-10", null));
+    revoke(a, again, 1, "2026-04-01");
+    terminate(a, again, 2, kind("ORDINARY", "2026-05-01", null));
+    assertThat(problem(recordedInError(a, again, 3, "termination/revocation")))
+        .isEqualTo("409 NOT_REVOKED");
+
+    String id = createMandate(a);
+    terminate(a, id, 0, kind("ORDINARY", "2026-03-10", null));
+    revoke(a, id, 1, "2026-04-01");
+    clock.setBerlinTime(java.time.LocalDateTime.of(2027, 1, 4, 9, 0));
+    TrustedPerson later = logInAgain(a);
+    MvcResult shown = get(later, "/api/mandates/" + id);
+    // The person confirmed before the turn of the year and was not warned (030 FR-008).
+    MvcResult notWarned = recordedInError(later, id, 2, "termination/revocation");
+    MvcResult undone = undoRevocation(later, id, 2, true);
+
+    assertThat((Boolean) JsonPath.read(body(shown), "$.revocationUndo.archivesImmediately"))
+        .isTrue();
+    assertThat(problem(notWarned)).isEqualTo("409 WOULD_ARCHIVE");
+    assertThat(text(undone, "$.status")).isEqualTo("ARCHIVED");
+    assertThat(log(id, "REVOCATION_RECORDED_IN_ERROR").getFirst().getList("fields", String.class))
+        .contains("status");
+  }
+
+  /**
+   * 030 FR-009: both corrections need the confirmation and an own mandate.
+   *
+   * @param path the correction
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"termination", "termination/revocation"})
+  @DisplayName("irrtümlich erfasst: ohne Bestätigung 400, fremdes Mandat wie nicht vorhanden")
+  void correctionsNeedConfirmation(String path) throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson b = loggedIn();
+    String id = createMandate(a);
+    terminate(a, id, 0, kind("ORDINARY", "2026-03-10", null));
+
+    MvcResult unconfirmed =
+        postJson(
+            a,
+            "/api/mandates/" + id + "/" + path + "/error",
+            JSON.createObjectNode().put("version", 1));
+
+    assertThat(unconfirmed.getResponse().getStatus()).isEqualTo(400);
+    assertThat(recordedInError(b, id, 1, path).getResponse().getStatus()).isEqualTo(404);
+    assertThat(versionOf(a, id)).isEqualTo(1);
   }
 }

@@ -48,7 +48,8 @@ final class MandateDeadlines {
         status,
         deletable && inCreationPeriod ? creationPeriodEnd : null,
         objectionUntil(document, now, deletable),
-        active && inCreationPeriod && document.documentsHandedOverOn() == null);
+        active && inCreationPeriod && document.documentsHandedOverOn() == null,
+        now);
   }
 
   /**

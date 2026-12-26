@@ -199,3 +199,10 @@ Positionsbeträge umgerechnet werden (010 FR-030). `organisation` hängt nicht v
   Implementierung gibt es keine Stichtage. Die Abhängigkeit bleibt `contribution` → `mandate`.
 
 Einzelheiten: [027 contracts/api.md](../../027-beitragsregel-stichtag/contracts/api.md).
+
+## Ergänzung Feature 030
+
+Keine neue Abhängigkeit zwischen Modulen. `audit` kennt zusätzlich die Vorgangsarten
+`TERMINATION_RECORDED_IN_ERROR`, `REVOCATION_RECORDED_IN_ERROR`, `LETTER_STORED`, `LETTER_REPLACED` und
+`LETTER_REMOVED`, `shared` die Nutzungsart `LETTER_CHANGE` (100 je Kalendertag). Die Sammlung
+`mandate_letters` gehört dem Modul `mandate`; `retention` löscht sie nur über dessen Schnittstelle.

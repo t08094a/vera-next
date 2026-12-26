@@ -5,6 +5,7 @@ import de.vera.next.shared.UserId;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Binary;
@@ -22,6 +23,8 @@ import org.jspecify.annotations.Nullable;
  * @param status the stored status
  * @param documentsHandedOverOn handover of policy and statutes (FR-071)
  * @param termination the termination, if any (FR-063, FR-069)
+ * @param pastTerminations earlier terminations, revoked or replaced by an exclusion, the oldest
+ *     first (030 FR-004)
  * @param dataKey the wrapped data key of the mandate
  * @param version 0 at creation, plus 1 per effective change
  * @param creationRequestId ID of the creation form against double submission (FR-021)
@@ -41,6 +44,7 @@ public record MandateDocument(
     MandateStatus status,
     @Nullable LocalDate documentsHandedOverOn,
     @Nullable Termination termination,
+    List<PastTermination> pastTerminations,
     WrappedDataKey dataKey,
     long version,
     UUID creationRequestId,
@@ -50,8 +54,9 @@ public record MandateDocument(
     @Nullable RetentionMarks retention,
     @Nullable OpenVersion openVersion) {
 
-  /** Copies the ciphertext so the record cannot be changed from outside. */
+  /** Copies the ciphertext and the list so the record cannot be changed from outside. */
   public MandateDocument {
+    pastTerminations = List.copyOf(pastTerminations);
     content = content.clone();
   }
 
@@ -65,6 +70,7 @@ public record MandateDocument(
    * @param status stored status
    * @param documentsHandedOverOn handover date
    * @param termination termination
+   * @param pastTerminations earlier terminations
    * @param dataKey wrapped data key
    * @param version version
    * @param creationRequestId creation request
@@ -80,6 +86,7 @@ public record MandateDocument(
       MandateStatus status,
       @Nullable LocalDate documentsHandedOverOn,
       @Nullable Termination termination,
+      List<PastTermination> pastTerminations,
       WrappedDataKey dataKey,
       long version,
       UUID creationRequestId,
@@ -94,6 +101,7 @@ public record MandateDocument(
         status,
         documentsHandedOverOn,
         termination,
+        pastTerminations,
         dataKey,
         version,
         creationRequestId,
@@ -118,6 +126,7 @@ public record MandateDocument(
         status,
         documentsHandedOverOn,
         termination,
+        pastTerminations,
         dataKey,
         this.version,
         creationRequestId,
@@ -126,6 +135,35 @@ public record MandateDocument(
         content,
         retention,
         version);
+  }
+
+  /**
+   * Returns this mandate with other terminations and the next version; content and marks of the
+   * retention run stay (030).
+   *
+   * @param newStatus the new stored status
+   * @param terminations the new terminations
+   * @param now the time of the change
+   * @return the changed mandate
+   */
+  MandateDocument withTerminations(
+      MandateStatus newStatus, TerminationHistory terminations, Instant now) {
+    return new MandateDocument(
+        id,
+        mandateNumber,
+        ownerId,
+        newStatus,
+        documentsHandedOverOn,
+        terminations.current(),
+        terminations.past(),
+        dataKey,
+        version + 1,
+        creationRequestId,
+        createdAt,
+        now,
+        content,
+        retention,
+        openVersion);
   }
 
   /**
@@ -144,6 +182,7 @@ public record MandateDocument(
         status,
         documentsHandedOverOn,
         termination,
+        pastTerminations,
         dataKey,
         version + 1,
         creationRequestId,
@@ -187,6 +226,10 @@ public record MandateDocument(
     if (termination != null) {
       document.append("termination", termination.toBson());
     }
+    if (!pastTerminations.isEmpty()) {
+      document.append(
+          "pastTerminations", pastTerminations.stream().map(PastTermination::toBson).toList());
+    }
     if (retention != null) {
       document.append("retention", retention.toBson());
     }
@@ -211,6 +254,9 @@ public record MandateDocument(
         MandateStatus.valueOf(document.getString("status")),
         handover == null ? null : LocalDate.parse(handover),
         Termination.fromBson(document.get("termination", Document.class)),
+        document.getList("pastTerminations", Document.class, List.of()).stream()
+            .map(PastTermination::fromBson)
+            .toList(),
         WrappedDataKey.of(document.get("dataKey", Binary.class).getData()),
         document.get("version", Number.class).longValue(),
         document.get("creationRequestId", UUID.class),

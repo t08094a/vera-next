@@ -52,5 +52,11 @@ public enum UsageKind {
   POSITION_SEARCH,
 
   /** List of the own mandates, also refused requests, per 10 minutes, fixed (028 FR-018). */
-  MANDATE_LIST
+  MANDATE_LIST,
+
+  /**
+   * Storing, replacing or removing the letter of a termination or revocation, also files refused
+   * for their content, per calendar day, fixed (030 FR-025).
+   */
+  LETTER_CHANGE
 }

@@ -198,7 +198,15 @@ final class ExportFormat {
               Type.DATE,
               false,
               false,
-              "Eingang der Kündigung"));
+              "Eingang der Kündigung"),
+          // Feature 030 (FR-032): the receipt of a revocation; letters are never exported.
+          new Field(
+              "beendigung.ruecknahmeEingegangenAm",
+              "termination.revokedOn",
+              Type.DATE,
+              false,
+              false,
+              "Eingang der Rücknahme der Kündigung"));
 
   /** Actions of the change log to the constant of the file. */
   private static final Map<String, String> ACTIONS =
@@ -207,6 +215,9 @@ final class ExportFormat {
           Map.entry("UPDATED", "GEAENDERT"),
           Map.entry("TERMINATED", "GEKUENDIGT"),
           Map.entry("TERMINATION_REVOKED", "KUENDIGUNG_ZURUECKGENOMMEN"),
+          // Feature 030: corrections of a termination or a revocation recorded by mistake.
+          Map.entry("TERMINATION_RECORDED_IN_ERROR", "KUENDIGUNG_IRRTUEMLICH_ERFASST"),
+          Map.entry("REVOCATION_RECORDED_IN_ERROR", "RUECKNAHME_IRRTUEMLICH_ERFASST"),
           Map.entry("ARCHIVED", "ARCHIVIERT"),
           Map.entry("DELETED", "GELOESCHT"),
           Map.entry("OBJECTED", "WIDERSPROCHEN"),
@@ -639,8 +650,9 @@ final class ExportFormat {
         .put("type", "string")
         .put(
             "description",
-            "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN, ARCHIVIERT, GELOESCHT"
-                + " oder WIDERSPROCHEN");
+            "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN,"
+                + " KUENDIGUNG_IRRTUEMLICH_ERFASST, RUECKNAHME_IRRTUEMLICH_ERFASST, ARCHIVIERT,"
+                + " GELOESCHT oder WIDERSPROCHEN");
     ObjectNode name = properties.putObject("feld");
     name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");
     ArrayNode names = name.putArray("enum");

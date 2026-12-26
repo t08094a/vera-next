@@ -121,20 +121,8 @@ public class ArchivingJob {
       Boolean done =
           transactions.execute(status -> {
             MandateDocument next =
-                new MandateDocument(
-                    current.id(),
-                    current.mandateNumber(),
-                    current.ownerId(),
-                    MandateStatus.ARCHIVED,
-                    current.documentsHandedOverOn(),
-                    current.termination(),
-                    current.dataKey(),
-                    current.version() + 1,
-                    current.creationRequestId(),
-                    current.createdAt(),
-                    now,
-                    current.content(),
-                    current.openVersion());
+                current.withTerminations(
+                    MandateStatus.ARCHIVED, TerminationHistory.of(current), now);
             if (!mandates.replaceIfCurrent(next, current.version())) {
               return false;
             }

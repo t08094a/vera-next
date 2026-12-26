@@ -33,6 +33,7 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 | `contribution_history` | find, insert | 009 |
 | `contribution_runs` | find, insert | 009 |
 | `mandate_photos` | find, insert, update, **remove** | 010 |
+| `mandate_letters` | find, insert, update, **remove** | 030 |
 | `reference_yields` | find, insert, update | 014 |
 | `reference_price_issues` | find, insert, update | 014 |
 | `reference_status` | find, insert, update | 014 |
@@ -64,8 +65,9 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
    - Aktionen `find`, `insert`, `update`, `remove`, `createCollection`, `createIndex`,
      `listIndexes`
    - *Database* `vera` · *Collection* `mandate_photos`
+   - ebenso für `mandate_letters`
    - Hinweis: die Rolle `veraRetention` (Löschlauf) braucht zusätzlich `find`, `remove` auf
-     `mandate_photos`; sie wird genauso unter *Custom Roles* geändert.
+     `mandate_photos` und `mandate_letters`; sie wird genauso unter *Custom Roles* geändert.
 9. Nichts auf *Apply to any database/collection* stellen; kein `remove` bei Zeile A oder B.
 10. **Update Custom Role** tippen.
 
@@ -94,7 +96,10 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 7. **Positionen (010)**: VERA legt beim Start den Index von `mandate_photos` an; fehlen die
    Rechte, startet VERA nicht. Nach dem ersten Foto an einer Position zeigt der Data Explorer
    die Sammlung mit einem Dokument (Bild verschlüsselt, nicht lesbar).
-8. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
+8. **Schreiben (030)**: VERA legt beim Start den Index von `mandate_letters` an; fehlen die
+   Rechte, startet VERA nicht. Nach dem ersten Kündigungsschreiben zeigt der Data Explorer die
+   Sammlung mit einem Dokument (Inhalt verschlüsselt, ohne Dateinamen).
+9. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
    `not authorized on vera to execute command` mit der betroffenen Sammlung. Dann die Zeile
    für diese Sammlung in Schritt 5–8 prüfen.
 
@@ -108,7 +113,7 @@ unter **Database Actions and Roles**).
 |----------|------------|
 | find, insert | `change_log`, `security_events`, `organisation_history`, `contribution_history`, `contribution_runs` |
 | find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews`, `reference_yields`, `reference_price_issues`, `reference_status` |
-| find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`, `mandate_photos` |
+| find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`, `mandate_photos`, `mandate_letters` |
 | find, update | `retention_approvals` |
 | find | `retention_runs` |
 | find, insert, remove | `bank_directory_versions` |

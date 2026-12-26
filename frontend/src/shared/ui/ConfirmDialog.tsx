@@ -7,7 +7,7 @@
  * the focus, so that a confirmation is never the default and needs a deliberate click (or the
  * space key on the explicitly labelled button).
  */
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 /** Properties of {@link ConfirmDialog}. */
 export interface ConfirmDialogProps {
@@ -21,6 +21,15 @@ export interface ConfirmDialogProps {
   readonly subject?: string;
   /** Consequences of the action, one sentence each. */
   readonly consequences: readonly string[];
+  /** Fields the confirmation needs, for example the choice of a file (030). */
+  readonly children?: ReactNode;
+  /** Whether something is still missing for the confirmation. */
+  readonly confirmDisabled?: boolean;
+  /**
+   * Whether the confirmed action is being sent. Cancelling is then impossible, because it would only
+   * hide what happens anyway.
+   */
+  readonly sending?: boolean;
   /** Label of the confirm button naming the action, for example "Endgültig ausschließen". */
   readonly confirmLabel: string;
   /** Called after the deliberate confirmation. */
@@ -42,6 +51,9 @@ export function ConfirmDialog(props: ConfirmDialogProps): React.JSX.Element {
     policyholder,
     subject,
     consequences,
+    children,
+    confirmDisabled = false,
+    sending = false,
     confirmLabel,
     onConfirm,
     onCancel,
@@ -54,15 +66,19 @@ export function ConfirmDialog(props: ConfirmDialogProps): React.JSX.Element {
   }, []);
 
   /**
-   * Cancels on Enter and Escape, wherever the focus is inside the dialog.
+   * Cancels on Enter and Escape, wherever the focus is inside the dialog; only in a field Enter
+   * keeps its meaning, for example opening the choice of a file. While sending nothing cancels.
    *
    * @param event the key event
    */
   function handleKey(event: KeyboardEvent<HTMLDivElement>): void {
-    if (event.key === 'Enter' || event.key === 'Escape') {
+    const inField = event.target instanceof HTMLInputElement;
+    if ((event.key === 'Enter' && !inField) || event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      onCancel();
+      if (!sending) {
+        onCancel();
+      }
     }
   }
 
@@ -83,16 +99,25 @@ export function ConfirmDialog(props: ConfirmDialogProps): React.JSX.Element {
           </p>
         )}
         {subject !== undefined && <p>{subject}</p>}
-        <ul>
-          {consequences.map((consequence) => (
-            <li key={consequence}>{consequence}</li>
-          ))}
-        </ul>
+        {consequences.length > 0 && (
+          <ul>
+            {consequences.map((consequence) => (
+              <li key={consequence}>{consequence}</li>
+            ))}
+          </ul>
+        )}
+        {children}
+        {sending && <p role="status">Wird gespeichert …</p>}
         <div className="dialog-actions">
-          <button ref={cancelButton} type="button" onClick={onCancel}>
+          <button ref={cancelButton} type="button" disabled={sending} onClick={onCancel}>
             Abbrechen
           </button>
-          <button type="button" className="danger" onClick={onConfirm}>
+          <button
+            type="button"
+            className="danger"
+            disabled={confirmDisabled || sending}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </button>
         </div>

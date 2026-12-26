@@ -199,4 +199,24 @@ class RequestSizeLimitFilterTest {
     assertThat(passes("POST", "/api/legacy-import/other", above)).isFalse();
     assertThat(passes("PUT", "/api/admin/organisation/legacy-import", above)).isFalse();
   }
+
+  /** Only the storage of a letter may have 10 MB (030 FR-010). */
+  @Test
+  @DisplayName("030: Schreiben ablegen bis 10 MB, andere Methoden und Pfade 64 KB")
+  void letterLimit() throws Exception {
+    String mandate = "/api/mandates/" + "a".repeat(22);
+    String letter = mandate + "/terminations/1/letters/termination";
+    int limit = RequestSizeLimitFilter.MAX_LETTER_BYTES;
+    assertThat(limit).isEqualTo(10 * 1024 * 1024);
+    assertThat(passes("PUT", letter, limit)).isTrue();
+    assertThat(passes("PUT", letter, limit + 1)).isFalse();
+    assertThat(passes("PUT", mandate + "/terminations/9999/letters/revocation", limit)).isTrue();
+    int above = RequestSizeLimitFilter.MAX_BYTES + 1;
+    assertThat(passes("DELETE", letter, above)).isFalse();
+    assertThat(passes("POST", letter, above)).isFalse();
+    assertThat(passes("PUT", letter + "/x", above)).isFalse();
+    assertThat(passes("PUT", mandate + "/terminations/12345/letters/revocation", above)).isFalse();
+    assertThat(passes("PUT", mandate + "/terminations/1/letters/other", above)).isFalse();
+    assertThat(passes("PUT", "/api/mandates/x/terminations/1/letters/revocation", above)).isFalse();
+  }
 }

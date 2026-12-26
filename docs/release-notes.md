@@ -3,6 +3,39 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 030 – Kündigung und Rücknahme mit Termin und Schreiben
+
+**Grundlage**: specs/030-kuendigung-ruecknahme-schreiben, ADR 0029, Issue #95
+
+### Vor dem Einspielen
+
+- **Erst die Datenbankrollen ausrollen, dann VERA.** Neue Sammlung `mandate_letters`: `veraApp` darf
+  finden, einfügen, ändern und entfernen, `veraRetention` finden und entfernen
+  (docs/operations/atlas-rolle-veraapp.md). Fehlen die Rechte, startet VERA nicht.
+- OpenAPI 1.33.0. Die Rücknahme verlangt `receivedOn`. Keine neue Abhängigkeit, keine neue
+  Umgebungsvariable, keine Datenumstellung.
+- E2E-Konten bis `e2e.109`.
+
+### Nach dem Einspielen
+
+- Der Verantwortliche bestätigt die Rechtsgrundlage für die Schreiben und ergänzt das Verzeichnis der
+  Verarbeitungstätigkeiten (docs/data-retention.md, Abschnitt 030).
+
+### Sichtbare Änderungen
+
+- „Kündigung zurücknehmen“ fragt nach dem Eingang der schriftlichen Rücknahme. Ohne gültiges Datum gibt
+  es keine Rücknahme.
+- Das Mandat zeigt im Bereich „Kündigung“ die geltende und alle früheren Kündigungen mit Eingang,
+  Vertragsende, Rücknahme und Schreiben. Frühere Rücknahmen aus der Zeit vor diesem Feature stehen weiter
+  nur im Änderungsprotokoll.
+- Kündigungs- und Rücknahmeschreiben lassen sich als PDF (bis 20 Seiten) oder Bild ablegen, höchstens
+  10 MB, beim Erfassen oder später. PDFs mit Passwort, Skripten oder Anhängen weist VERA ab.
+- „Kündigung irrtümlich erfasst“ und „Rücknahme irrtümlich erfasst“ machen einen falschen Eintrag
+  rückgängig. Beides steht im Änderungsprotokoll.
+- An einem archivierten Mandat lässt sich ein fehlendes Schreiben nachreichen und 24 Stunden lang wieder
+  entfernen.
+- Der Export an die Finanzbehörde nennt im Verlauf den Eingang der Rücknahme, enthält aber keine Schreiben.
+
 ## Feature 028 – Mandatsliste filtern und sortieren (Teil 2)
 
 **Grundlage**: specs/028-mandatsliste-filtern, ADR 0028, Issue #77
