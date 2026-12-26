@@ -78,10 +78,8 @@ class ErroneousDeletionIT extends MandateIntegrationTest {
     assertThat(mandate.containsKey("content")).isFalse();
     assertThat(mandate.containsKey("dataKey")).isFalse();
     assertThat(mandate.getInteger("mandateNumber")).isEqualTo(30000);
-    assertThat(JsonPath.<List<Object>>read(body(get(a, "/api/mandates")), "$.items")).isEmpty();
-    assertThat(
-            JsonPath.<List<Object>>read(body(get(a, "/api/mandates?status=ARCHIVED")), "$.items"))
-        .isEmpty();
+    assertThat(JsonPath.<List<Object>>read(body(list(a)), "$.items")).isEmpty();
+    assertThat(JsonPath.<List<Object>>read(body(list(a, ARCHIVED)), "$.items")).isEmpty();
     MvcResult opened = get(a, "/api/mandates/" + id);
     MvcResult unknown = get(a, "/api/mandates/AAAAAAAAAAAAAAAAAAAAAA");
     assertThat(opened.getResponse().getStatus()).isEqualTo(404);

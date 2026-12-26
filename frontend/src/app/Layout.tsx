@@ -10,6 +10,7 @@ import { DraftKeptNotice } from '../features/drafts/DraftKeptNotice';
 import { DraftsMenuLink } from '../features/drafts/DraftsMenuLink';
 import { countDrafts } from '../features/drafts/draftsApi';
 import { requestDraftFlush } from '../features/drafts/useDraft';
+import { MandateListProvider } from '../features/mandates/MandateListContext';
 import { hasUnsavedChanges } from '../shared/UnsavedChanges';
 import { LogoutConfirmation } from './LogoutConfirmation';
 import {
@@ -156,9 +157,11 @@ export function Layout(): React.JSX.Element {
             </button>
           </section>
         )}
-        <PositionSearchProvider enabled={trustedPerson}>
-          <SearchFrame />
-        </PositionSearchProvider>
+        <MandateListProvider account={trustedPerson ? state.username : undefined}>
+          <PositionSearchProvider enabled={trustedPerson}>
+            <SearchFrame />
+          </PositionSearchProvider>
+        </MandateListProvider>
       </main>
     </>
   );

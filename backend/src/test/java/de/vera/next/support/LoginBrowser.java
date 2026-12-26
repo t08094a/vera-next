@@ -259,6 +259,27 @@ public final class LoginBrowser {
   }
 
   /**
+   * Requests the default list of the mandates, the usual proof of access to them.
+   *
+   * @return the HTTP status
+   * @throws Exception if the request fails
+   */
+  public int listMandates() throws Exception {
+    return listMandates("{}").getResponse().getStatus();
+  }
+
+  /**
+   * Requests the list of the mandates.
+   *
+   * @param json the body
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  public MvcResult listMandates(String json) throws Exception {
+    return sendJson(post("/api/mandates/list"), json);
+  }
+
+  /**
    * Logs out.
    *
    * @return the result

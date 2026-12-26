@@ -38,8 +38,9 @@ Kennzeichen (026 FR-004) gelten hier nicht.
 
 ## R4 – Sortierung
 
-**Entscheidung**: Texte vergleicht ein `java.text.Collator` für Deutsch (Stufe `SECONDARY`): „ä“ steht
-bei „a“, Groß- und Kleinschreibung sind gleich. Je Abruf ein eigener Collator, weil er nicht für mehrere
+**Entscheidung**: Texte vergleicht ein `java.text.Collator` für Deutsch (Stufe `PRIMARY`): „ä“ steht
+bei „a“, Groß- und Kleinschreibung sind gleich. Leerzeichen und Bindestriche zählen vor Buchstaben, damit
+„Hof Berg“ vor „Hofacker“ steht. Je Abruf ein eigener Collator, weil er nicht für mehrere
 Threads gedacht ist. Schlüssel je Spalte: [data-model.md](data-model.md#sortierung). Letzter Schlüssel
 ist immer die Mandatsnummer, damit die Reihenfolge eindeutig ist (FR-012, SC-004).
 

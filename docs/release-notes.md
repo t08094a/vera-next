@@ -3,6 +3,37 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 028 – Mandatsliste filtern und sortieren (Teil 2)
+
+**Grundlage**: specs/028-mandatsliste-filtern, ADR 0028, Issue #77
+
+### Vor dem Einspielen
+
+- OpenAPI 1.32.0: `POST /api/mandates/list` ersetzt `GET /api/mandates`.
+- Neue Zählerart `MANDATE_LIST` in der vorhandenen Sammlung. Keine neue Sammlung, keine geänderten
+  Datenbankrollen, keine neue Abhängigkeit, keine neue Umgebungsvariable.
+
+### Nach dem Einspielen
+
+- Verzeichnis der Verarbeitungstätigkeiten ergänzen (docs/data-retention.md, Abschnitt 028).
+
+### Sichtbare Änderungen
+
+- „Meine Mandate“ hat das Feld „Mandate filtern“. Es findet beim Tippen Mandatsnummer, Name, Firma,
+  Postleitzahl und Ort; Wortteile genügen, „mueller“ findet auch „Müller“.
+- Statt „Aktive“ und „Archivierte“ gibt es die Auswahl „Laufende“, „Nur gekündigte“, „Archivierte“ und
+  „Alle“.
+- Die Liste zeigt zusätzlich Postleitzahl, Gesamtsumme und letzte Änderung und lässt sich nach jeder Spalte
+  sortieren.
+- Begriff, Status, Sortierung und Seite bleiben erhalten, wenn man ein Mandat öffnet oder den Bereich
+  wechselt, nicht nach dem Neuladen oder Abmelden.
+- Ist ein Mandat nicht lesbar, zeigt die Liste die übrigen und nennt die Zahl der fehlenden. Die Anwendung
+  protokolliert dann `mandate_list_mandate_unreadable`.
+
+### Für Entwickler
+
+- E2E-Konten bis `e2e.106`.
+
 ## Feature 028 – Firma, Vorname und Nachname getrennt (Teil 1 von „Mandatsliste filtern“)
 
 **Grundlage**: specs/028-mandatsliste-filtern (FR-022 bis FR-025), Issue #77
@@ -11,7 +42,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - **Bestehende Mandate sind danach nicht mehr lesbar.** Der frühere gemeinsame Name wird nicht
   umgerechnet, weil es noch keine echten Mandate gibt. Die Testdatenbank deshalb **vor** dem Einspielen
-  leeren und die Testmandate danach neu anlegen: Schon ein altes Mandat lässt Mandatsliste, Export,
+  leeren und die Testmandate danach neu anlegen: Schon ein altes Mandat lässt Export,
   Beitragseinzug und den Löschlauf mit einem Fehler enden. Enthält eine Installation echte Mandate,
   diese Version nicht einspielen.
 - OpenAPI 1.31.0: `policyholder` hat `company`, `firstName` und `lastName` statt `name`; eine Eingabe mit

@@ -986,11 +986,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Eigene Mandate, sortiert nach Mandatsnummer */
-        get: operations["listMandates"];
+        get?: never;
         put?: never;
         /** Mandat anlegen; Zuständigkeit, Nummer und Summen setzt das System */
         post: operations["createMandate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Eigene Mandate, gefiltert und sortiert (028 FR-001, FR-005, FR-011)
+         * @description Ändert nichts; POST nur, damit der Begriff nicht in der Adresse steht (028 FR-017). Jedes Wort
+         *     muss in Mandatsnummer, Firma, Vorname, Nachname, Postleitzahl oder Ort vorkommen (FR-002).
+         *     Höchstens 300 Abrufe je 10 Minuten und Konto; auch abgewiesene Eingaben zählen (FR-018). Der
+         *     Lesezugriff ist vor der Antwort protokolliert, ohne Begriff (FR-016). {} liefert die
+         *     Voreinstellung.
+         */
+        post: operations["listMandates"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3791,9 +3814,19 @@ export interface components {
             id: components["schemas"]["RandomId"];
             mandateNumber: number;
             policyholderName: string;
+            postalCode: string;
             city: string;
             /** Format: date */
             validFrom: string;
+            /** @description Gesamte Versicherungssumme neu, Stand der Mandatsseite */
+            totalSum: components["schemas"]["TotalAmount"];
+            /** @description true, wenn dieser Stand eine offene Version ist (028 FR-010) */
+            draft: boolean;
+            /**
+             * Format: date-time
+             * @description Letzte Änderung
+             */
+            updatedAt: string;
             status: components["schemas"]["MandateStatus"];
             /** Format: date */
             terminationEndsOn?: string | null;
@@ -3853,11 +3886,43 @@ export interface components {
          * @enum {string}
          */
         PositionHitState: "CURRENT" | "DRAFT_ADDED" | "DRAFT_CHANGED" | "DRAFT_REMOVED" | "VALID_FROM" | "ENDS_ON" | "CHANGES_ON" | "NO_LONGER_INSURED" | "EARLIER_VERSION";
+        /**
+         * @description Laufende (auch gekündigte), nur gekündigte, archivierte oder alle (028 FR-005)
+         * @enum {string}
+         */
+        ListedStatus: "RUNNING" | "TERMINATED" | "ARCHIVED" | "ALL";
+        /**
+         * @description Spalte der Sortierung (028 FR-011)
+         * @enum {string}
+         */
+        MandateListSort: "MANDATE_NUMBER" | "POLICYHOLDER" | "CITY" | "VALID_FROM" | "TOTAL_SUM" | "UPDATED_AT" | "STATUS";
+        MandateListRequest: {
+            /** @description Begriff, gezählt ohne äußere Leerzeichen; mindestens ein Buchstabe oder eine Ziffer; ohne Angabe kein Filter */
+            query?: string | null;
+            /** @description Vorgabe RUNNING */
+            status?: components["schemas"]["ListedStatus"];
+            /** @description Vorgabe MANDATE_NUMBER */
+            sort?: components["schemas"]["MandateListSort"];
+            /**
+             * @description Vorgabe ASC
+             * @enum {string}
+             */
+            direction?: "ASC" | "DESC";
+            /** @description Vorgabe 0 */
+            page?: number;
+            /** @description Vorgabe 50 */
+            size?: number;
+        };
         MandatePage: {
             items: components["schemas"]["MandateSummary"][];
             page: number;
             size: number;
+            /** @description Anzahl der passenden Mandate */
             totalItems: number;
+            /** @description Anzahl aller eigenen Mandate des Status, auch nicht lesbarer (028 FR-006) */
+            totalInStatus: number;
+            /** @description Anzahl nicht lesbarer Mandate des Status (028 FR-014) */
+            unreadableItems: number;
         };
         HoldInput: {
             /** @enum {string} */
@@ -6014,35 +6079,6 @@ export interface operations {
             };
         };
     };
-    listMandates: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["MandateStatus"];
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Seite ohne Bankverbindungen; der Lesezugriff ist protokolliert */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MandatePage"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["LimitExceeded"];
-            503: components["responses"]["ReadNotLogged"];
-        };
-    };
     createMandate: {
         parameters: {
             query?: never;
@@ -6110,6 +6146,44 @@ export interface operations {
             };
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    listMandates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MandateListRequest"];
+            };
+        };
+        responses: {
+            /** @description Seite ohne Bankverbindungen; liegt die verlangte hinter dem Ende, die letzte vorhandene */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandatePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Feldfehler: query (TOO_SHORT, TOO_LONG, INVALID_CHARACTERS); page und size (OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
         };
     };
     searchPositions: {

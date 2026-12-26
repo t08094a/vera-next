@@ -39,8 +39,8 @@ class RestrictedMandateIT extends MandateIntegrationTest {
             new Document("reducedAt", Date.from(Instant.parse("2026-01-01T01:30:00Z")))
                 .append("restrictedAt", Date.from(Instant.parse("2026-01-01T01:30:00Z")))));
 
-    assertThat(ids(get(owner, "/api/mandates?status=ARCHIVED"))).containsExactly(visible);
-    assertThat(ids(get(owner, "/api/mandates"))).isEmpty();
+    assertThat(ids(list(owner, ARCHIVED))).containsExactly(visible);
+    assertThat(ids(list(owner))).isEmpty();
     MvcResult answer = get(owner, "/api/mandates/" + restricted);
     MvcResult unknown = get(owner, "/api/mandates/AAAAAAAAAAAAAAAAAAAAAA");
     assertThat(answer.getResponse().getStatus()).isEqualTo(404);
@@ -72,8 +72,7 @@ class RestrictedMandateIT extends MandateIntegrationTest {
 
     assertThat((Boolean) JsonPath.read(reducedBody, "$.retentionReduced")).isTrue();
     assertThat((Boolean) JsonPath.read(completeBody, "$.retentionReduced")).isFalse();
-    assertThat(ids(get(owner, "/api/mandates?status=ARCHIVED")))
-        .containsExactlyInAnyOrder(reduced, complete);
+    assertThat(ids(list(owner, ARCHIVED))).containsExactlyInAnyOrder(reduced, complete);
   }
 
   /**

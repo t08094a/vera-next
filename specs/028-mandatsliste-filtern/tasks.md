@@ -65,11 +65,11 @@ Altsystems übernehmen; Mandatsseite, Versicherungsschein, Liste und Export verg
 
 ## Phase 3: Foundational für die Liste (blockiert US1 bis US5) — Pull Request 2
 
-- [ ] T019 OpenAPI 1.32.0 nach contracts/api.md: `POST /api/mandates/list` mit `MandateListRequest` und erweiterten `MandatePage` und `MandateSummary` in specs/001-mandatsverwaltung/contracts/openapi.yaml; `GET /api/mandates` bleibt bis T029; danach `npm run generate:api`.
-- [ ] T020 [P] Nutzungsart `MANDATE_LIST` in BV/shared/UsageKind.java und BV/web/internal/MongoUsageLimiter.java: 300 je 10 Minuten, eigener Zähler (spec FR-018, research R5). Test zuerst in BT/web/UsageLimiterIT.java: 300 erlaubt, 301. abgewiesen mit Ereignis, `MANDATE_READ` unberührt und umgekehrt, neues Fenster.
-- [ ] T021 [P] Test `ListRequestTest` in BT/mandate/internal/list/: Grenzen 1, 2, 100, 101 Zeichen nach dem Kürzen, nur Satzzeichen, Steuerzeichen, `null` und fehlende Felder ergeben die Vorgaben, Grenzen von Seite und Größe, `toString` ohne Begriff.
-- [ ] T022 `ListRequest` in BM/list/ListRequest.java mit package-info.java (`@NullMarked`) und den Prüfungen nach data-model.md `MandateListRequest.query`, data-model.md `MandateListRequest.status`, data-model.md `MandateListRequest.sort`, data-model.md `MandateListRequest.direction`, data-model.md `MandateListRequest.page` und data-model.md `MandateListRequest.size` (spec FR-003), bis T021 grün ist.
-- [ ] T023 Lesender Zugriff (research R2), Test zuerst in BT/mandate/internal/ListedMandatesIT.java: jede Zeile der Tabelle „Status“ in data-model.md, Gruppen zu 50 über die Mandatsnummer, fremde, eingeschränkte und gelöschte nie geladen, unlesbares Mandat einzeln gemeldet und nur mit Kennung im Protokoll, Ausfall der Datenbank beendet den Abruf. Umsetzung in BM/MandateRepository.java, BM/ListedMandates.java und BM/list/ListEntry.java mit den Angaben aus data-model.md `MandateSummary`.
+- [X] T019 OpenAPI 1.32.0 nach contracts/api.md: `POST /api/mandates/list` mit `MandateListRequest` und erweiterten `MandatePage` und `MandateSummary` in specs/001-mandatsverwaltung/contracts/openapi.yaml; `GET /api/mandates` bleibt bis T029; danach `npm run generate:api`.
+- [X] T020 [P] Nutzungsart `MANDATE_LIST` in BV/shared/UsageKind.java und BV/web/internal/MongoUsageLimiter.java: 300 je 10 Minuten, eigener Zähler (spec FR-018, research R5). Test zuerst in BT/web/UsageLimiterIT.java: 300 erlaubt, 301. abgewiesen mit Ereignis, `MANDATE_READ` unberührt und umgekehrt, neues Fenster.
+- [X] T021 [P] Test `ListRequestTest` in BT/mandate/internal/list/: Grenzen 1, 2, 100, 101 Zeichen nach dem Kürzen, nur Satzzeichen, Steuerzeichen, `null` und fehlende Felder ergeben die Vorgaben, Grenzen von Seite und Größe, `toString` ohne Begriff.
+- [X] T022 `ListRequest` in BM/list/ListRequest.java mit package-info.java (`@NullMarked`) und den Prüfungen nach data-model.md `MandateListRequest.query`, data-model.md `MandateListRequest.status`, data-model.md `MandateListRequest.sort`, data-model.md `MandateListRequest.direction`, data-model.md `MandateListRequest.page` und data-model.md `MandateListRequest.size` (spec FR-003), bis T021 grün ist.
+- [X] T023 Lesender Zugriff (research R2), Test zuerst in BT/mandate/internal/ListedMandatesIT.java: jede Zeile der Tabelle „Status“ in data-model.md, Gruppen zu 50 über die Mandatsnummer, fremde, eingeschränkte und gelöschte nie geladen, unlesbares Mandat einzeln gemeldet und nur mit Kennung im Protokoll, Ausfall der Datenbank beendet den Abruf. Umsetzung in BM/MandateRepository.java, BM/ListedMandates.java und BM/list/ListEntry.java mit den Angaben aus data-model.md `MandateSummary`.
 
 **Checkpoint**: Eingabeprüfung, Grenze und Lesen stehen; noch kein neuer Endpunkt.
 
@@ -80,14 +80,14 @@ Altsystems übernehmen; Mandatsseite, Versicherungsschein, Liste und Export verg
 **Independent Test**: Mandate mit verschiedenen Namen, Firmen, Postleitzahlen und Orten anlegen, nach
 jedem Merkmal filtern und das Mandat aus der Liste öffnen.
 
-- [ ] T024 [P] [US1] Test `ListFilterTest` in BT/mandate/internal/list/: jede Angabe aus spec FR-001 mit eindeutigem Wert (SC-003), Wörter in verschiedenen Angaben, „mueller“ und „MÜLLER“, Wortteile (spec FR-002); Bankverbindung, Kontaktdaten, Straße und Bemerkungen finden nichts; `*`, `%`, `.*` wirken als gewöhnliche Zeichen.
-- [ ] T025 [US1] `ListFilter` in BM/list/ListFilter.java mit `SearchText` (research R3), bis T024 grün ist.
-- [ ] T026 [US1] Test `MandateListIT` in BT/mandate/MandateListIT.java für `POST /api/mandates/list`: Begriff mit `totalItems` und `totalInStatus`, Seite hinter dem Ende ergibt die letzte vorhandene, leere Liste, Entwurf und Gesamtsumme bei offener Version, unlesbares Mandat in `unreadableItems` und `totalInStatus`, keine Angaben außerhalb von spec FR-009 in der Antwort, `{}` ergibt die Voreinstellung.
-- [ ] T027 [US1] `MandateList` in BM/list/MandateList.java und BM/list/ListPage.java in der Reihenfolge aus contracts/api.md, Felder nach data-model.md `MandatePage.page`, data-model.md `MandatePage.totalItems`, data-model.md `MandatePage.totalInStatus` und data-model.md `MandatePage.unreadableItems`; `MandateListController` und `MandateListCounter` in BM/list/web/ mit package-info.java, Antworten in BM/web/MandateSummaryResponse.java und BM/web/MandatePageResponse.java; Ereignis `MANDATE_LIST_READ`, mit Begriff `scope=FILTERED` (research R6), bis T026 grün ist. Sortierung bis T043 nur nach Mandatsnummer.
-- [ ] T028 [US1] Leistungstest `MandateListPerformanceTest` in backend/src/performanceTest/java/de/vera/next/mandate/internal/: 1.000 Mandate mit je 50 Positionen, mit und ohne Begriff, 95 % unter 2 s (SC-002). Vor der Oberfläche ausführen; reicht es nicht, erst research R1 überarbeiten.
-- [ ] T029 [US1] Alle Aufrufe von `GET /api/mandates` in backend/src/test und backend/src/performanceTest über eine gemeinsame Hilfsmethode in BT/mandate/MandateIntegrationSupport.java bzw. der gemeinsamen Basis auf den neuen Endpunkt umstellen; danach `GET /api/mandates` aus specs/001-mandatsverwaltung/contracts/openapi.yaml, BM/web/MandateController.java, BM/MandateService.java und BM/MandateRepository.java entfernen. Zusammen mit T031 ausliefern, weil die Seite bis dahin den alten Endpunkt nutzt.
-- [ ] T030 [P] [US1] `mandateListApi` in FM/mandateListApi.ts mit Test FM/mandateListApi.test.ts: `POST` mit Rumpf, Abbruch, Meldungen zu 422, 429 und 503 nach contracts/ui.md; der Abruf gilt nicht als gespeicherte Änderung eines Formulars (wie 026 T045, frontend/src/shared/api/client.ts).
-- [ ] T031 [US1] Seite nach contracts/ui.md, Tests zuerst in FM/MandateListPage.test.tsx: FM/MandateListFilter.tsx und FM/MandateListTable.tsx in FM/MandateListPage.tsx; Wirkung 300 ms nach der letzten Eingabe, verspätete Antworten verworfen, Fokus bleibt im Feld, zu kurzer Begriff mit Hinweis, Statuszeile, Ansage des Ladens erst nach 1 Sekunde, alle Meldungen der Tabelle, „Filter zurücksetzen“ mit Fokus, neue Spalten mit „(Entwurf)“, getrennt von der Positionssuche (spec FR-004, FR-006 bis FR-010).
+- [X] T024 [P] [US1] Test `ListFilterTest` in BT/mandate/internal/list/: jede Angabe aus spec FR-001 mit eindeutigem Wert (SC-003), Wörter in verschiedenen Angaben, „mueller“ und „MÜLLER“, Wortteile (spec FR-002); Bankverbindung, Kontaktdaten, Straße und Bemerkungen finden nichts; `*`, `%`, `.*` wirken als gewöhnliche Zeichen.
+- [X] T025 [US1] `ListFilter` in BM/list/ListFilter.java mit `SearchText` (research R3), bis T024 grün ist.
+- [X] T026 [US1] Test `MandateListIT` in BT/mandate/MandateListIT.java für `POST /api/mandates/list`: Begriff mit `totalItems` und `totalInStatus`, Seite hinter dem Ende ergibt die letzte vorhandene, leere Liste, Entwurf und Gesamtsumme bei offener Version, unlesbares Mandat in `unreadableItems` und `totalInStatus`, keine Angaben außerhalb von spec FR-009 in der Antwort, `{}` ergibt die Voreinstellung.
+- [X] T027 [US1] `MandateList` in BM/list/MandateList.java und BM/list/ListPage.java in der Reihenfolge aus contracts/api.md, Felder nach data-model.md `MandatePage.page`, data-model.md `MandatePage.totalItems`, data-model.md `MandatePage.totalInStatus` und data-model.md `MandatePage.unreadableItems`; `MandateListController` und `MandateListCounter` in BM/list/web/ mit package-info.java, Antworten in BM/web/MandateSummaryResponse.java und BM/web/MandatePageResponse.java; Ereignis `MANDATE_LIST_READ`, mit Begriff `scope=FILTERED` (research R6), bis T026 grün ist. Sortierung bis T043 nur nach Mandatsnummer.
+- [X] T028 [US1] Leistungstest `MandateListPerformanceTest` in backend/src/performanceTest/java/de/vera/next/mandate/internal/: 1.000 Mandate mit je 50 Positionen, mit und ohne Begriff, 95 % unter 2 s (SC-002). Vor der Oberfläche ausführen; reicht es nicht, erst research R1 überarbeiten.
+- [X] T029 [US1] Alle Aufrufe von `GET /api/mandates` in backend/src/test und backend/src/performanceTest über eine gemeinsame Hilfsmethode in BT/mandate/MandateIntegrationSupport.java bzw. der gemeinsamen Basis auf den neuen Endpunkt umstellen; danach `GET /api/mandates` aus specs/001-mandatsverwaltung/contracts/openapi.yaml, BM/web/MandateController.java, BM/MandateService.java und BM/MandateRepository.java entfernen. Zusammen mit T031 ausliefern, weil die Seite bis dahin den alten Endpunkt nutzt.
+- [X] T030 [P] [US1] `mandateListApi` in FM/mandateListApi.ts mit Test FM/mandateListApi.test.ts: `POST` mit Rumpf, Abbruch, Meldungen zu 422, 429 und 503 nach contracts/ui.md; der Abruf gilt nicht als gespeicherte Änderung eines Formulars (wie 026 T045, frontend/src/shared/api/client.ts).
+- [X] T031 [US1] Seite nach contracts/ui.md, Tests zuerst in FM/MandateListPage.test.tsx: FM/MandateListFilter.tsx und FM/MandateListTable.tsx in FM/MandateListPage.tsx; Wirkung 300 ms nach der letzten Eingabe, verspätete Antworten verworfen, Fokus bleibt im Feld, zu kurzer Begriff mit Hinweis, Statuszeile, Ansage des Ladens erst nach 1 Sekunde, alle Meldungen der Tabelle, „Filter zurücksetzen“ mit Fokus, neue Spalten mit „(Entwurf)“, getrennt von der Positionssuche (spec FR-004, FR-006 bis FR-010).
 
 **Checkpoint**: Filtern mit Begriff ist nutzbar.
 
@@ -98,8 +98,8 @@ jedem Merkmal filtern und das Mandat aus der Liste öffnen.
 **Independent Test**: Filtern, auf Seite 2 blättern, ein Mandat öffnen, zurückkehren, in die Einstellungen
 wechseln, zurückkehren, abmelden und wieder anmelden.
 
-- [ ] T032 [US2] Test FM/MandateListContext.test.tsx: jede Zeile der Tabelle „Listenauswahl“ in data-model.md; Kontowechsel im selben Fenster; Antwort nach dem Abmelden zeigt nichts (spec FR-013, FR-017); nichts in Adresse, `history.state`, `localStorage` und `sessionStorage` (spec SC-007).
-- [ ] T033 [US2] `MandateListProvider` in FM/MandateListContext.tsx, eingebunden in frontend/src/app/Layout.tsx und genutzt in FM/MandateListPage.tsx; die Liste wird bei jeder Rückkehr neu geladen, eine andere Seite in der Antwort wird übernommen, bis T032 grün ist.
+- [X] T032 [US2] Test FM/MandateListContext.test.tsx: jede Zeile der Tabelle „Listenauswahl“ in data-model.md; Kontowechsel im selben Fenster; Antwort nach dem Abmelden zeigt nichts (spec FR-013, FR-017); nichts in Adresse, `history.state`, `localStorage` und `sessionStorage` (spec SC-007).
+- [X] T033 [US2] `MandateListProvider` in FM/MandateListContext.tsx, eingebunden in frontend/src/app/Layout.tsx und genutzt in FM/MandateListPage.tsx; die Liste wird bei jeder Rückkehr neu geladen, eine andere Seite in der Antwort wird übernommen, bis T032 grün ist.
 
 ## Phase 6: User Story 5 - Nur eigene Mandate, keine Spuren (Priority: P1)
 
@@ -108,10 +108,10 @@ wechseln, zurückkehren, abmelden und wieder anmelden.
 **Independent Test**: Mit Markerwerten filtern und Adressen, Protokolle, Ereignisse, Fehlermeldungen und
 Browser-Speicher danach durchsuchen; mit einem zweiten Konto dieselben Werte filtern.
 
-- [ ] T034 [P] [US5] Test `MandateListAccessIT` in BT/mandate/MandateListAccessIT.java: gleiche Werte in fremden, eingeschränkten und gelöschten Mandaten ohne Spur in Einträgen und Anzahlen; genau ein Ereignis mit den ausgegebenen IDs, auch ohne Treffer, `scope=FILTERED` nur mit Begriff; Grenze getrennt vom Öffnen, auch für unlesbare und abgewiesene Eingaben; 503 ohne Protokoll und während der Wiederherstellung; nach Abrufen mit Markerwert enthält die Datenbank außer Zähler und Ereignis nichts Neues, beide ohne Begriff und Mandatsdaten (spec FR-014 bis FR-019, SC-005).
-- [ ] T035 [P] [US5] BT/security/AuthorizationMatrixIT.java und BT/security/HttpSurfaceIT.java um den Endpunkt erweitern: jede Rolle, ohne Anmeldung, ohne CSRF-Token, unbekannte Felder und Aufzählungswerte, `Cache-Control: no-store`; `GET /api/mandates` gibt es nicht mehr.
-- [ ] T036 [P] [US5] BT/security/MarkerValueLeakIT.java und BT/audit/SecurityEventLogIT.java: Begriff und die Felder Firma, Vorname und Nachname als Markerwerte, auch bei 400, 422, 429 und 503 (spec SC-006).
-- [ ] T037 [US5] Abweichungen aus T034 bis T036 in BM/list/ und BM/ListedMandates.java beheben.
+- [X] T034 [P] [US5] Test `MandateListAccessIT` in BT/mandate/MandateListAccessIT.java: gleiche Werte in fremden, eingeschränkten und gelöschten Mandaten ohne Spur in Einträgen und Anzahlen; genau ein Ereignis mit den ausgegebenen IDs, auch ohne Treffer, `scope=FILTERED` nur mit Begriff; Grenze getrennt vom Öffnen, auch für unlesbare und abgewiesene Eingaben; 503 ohne Protokoll und während der Wiederherstellung; nach Abrufen mit Markerwert enthält die Datenbank außer Zähler und Ereignis nichts Neues, beide ohne Begriff und Mandatsdaten (spec FR-014 bis FR-019, SC-005).
+- [X] T035 [P] [US5] BT/security/AuthorizationMatrixIT.java und BT/security/HttpSurfaceIT.java um den Endpunkt erweitern: jede Rolle, ohne Anmeldung, ohne CSRF-Token, unbekannte Felder und Aufzählungswerte, `Cache-Control: no-store`; `GET /api/mandates` gibt es nicht mehr.
+- [X] T036 [P] [US5] BT/security/MarkerValueLeakIT.java und BT/audit/SecurityEventLogIT.java: Begriff und die Felder Firma, Vorname und Nachname als Markerwerte, auch bei 400, 422, 429 und 503 (spec SC-006).
+- [X] T037 [US5] Abweichungen aus T034 bis T036 in BM/list/ und BM/ListedMandates.java beheben.
 
 ## Phase 7: User Story 3 - Nach Status eingrenzen (Priority: P2)
 
@@ -120,8 +120,8 @@ Browser-Speicher danach durchsuchen; mit einem zweiten Konto dieselben Werte fil
 **Independent Test**: Je ein laufendes, gekündigtes, ausgeschlossenes und archiviertes Mandat anlegen und
 jede Stufe wählen.
 
-- [ ] T038 [US3] BT/mandate/MandateListIT.java erweitern: alle vier Stufen über den Endpunkt, mit Vertragsende und Art der Kündigung, zusammen mit einem Begriff; eine Kündigung, deren Vertragsende heute verstreicht, wechselt zu „Archivierte“ (spec FR-005).
-- [ ] T039 [US3] Statusauswahl in FM/MandateListFilter.tsx statt der bisherigen Knöpfe, Tests zuerst in FM/MandateListPage.test.tsx: vier Stufen, Begriff bleibt beim Wechsel, Seite 1, Texte der leeren Liste je Stufe nach contracts/ui.md.
+- [X] T038 [US3] BT/mandate/MandateListIT.java erweitern: alle vier Stufen über den Endpunkt, mit Vertragsende und Art der Kündigung, zusammen mit einem Begriff; eine Kündigung, deren Vertragsende heute verstreicht, wechselt zu „Archivierte“ (spec FR-005).
+- [X] T039 [US3] Statusauswahl in FM/MandateListFilter.tsx statt der bisherigen Knöpfe, Tests zuerst in FM/MandateListPage.test.tsx: vier Stufen, Begriff bleibt beim Wechsel, Seite 1, Texte der leeren Liste je Stufe nach contracts/ui.md.
 
 ## Phase 8: User Story 4 - Die Liste sortieren (Priority: P2)
 
@@ -130,18 +130,18 @@ jede Stufe wählen.
 **Independent Test**: Mehr als 50 Mandate anlegen, nach jeder Spalte in beide Richtungen sortieren und die
 Reihenfolge über die Seiten hinweg vergleichen.
 
-- [ ] T040 [P] [US4] Test `ListOrderTest` in BT/mandate/internal/list/: jede Zeile der Tabelle „Sortierung“ in data-model.md in beiden Richtungen, Beispiel aus spec US4 Szenario 4, Gleichstand nach Mandatsnummer aufsteigend, fehlende Werte am Ende (spec FR-012).
-- [ ] T041 [US4] `ListOrder` in BM/list/ListOrder.java (research R4), bis T040 grün ist.
-- [ ] T042 [US4] BT/mandate/MandateListIT.java erweitern: 120 Mandate, jede Sortierung über alle Seiten, jedes Mandat genau einmal (spec SC-004).
-- [ ] T043 [US4] `ListOrder` in BM/list/MandateList.java einbinden, bis T042 grün ist; `MandateListPerformanceTest` um jede Sortierung erweitern (SC-002).
-- [ ] T044 [US4] Sortierknöpfe in FM/MandateListTable.tsx, Tests zuerst in FM/MandateListPage.test.tsx: `aria-sort`, Zeichen für die Richtung, zweite Wahl kehrt um, Seite 1, Sortierung bleibt bei Änderung und Zurücksetzen des Filters (spec FR-007, FR-011, FR-021).
+- [X] T040 [P] [US4] Test `ListOrderTest` in BT/mandate/internal/list/: jede Zeile der Tabelle „Sortierung“ in data-model.md in beiden Richtungen, Beispiel aus spec US4 Szenario 4, Gleichstand nach Mandatsnummer aufsteigend, fehlende Werte am Ende (spec FR-012).
+- [X] T041 [US4] `ListOrder` in BM/list/ListOrder.java (research R4), bis T040 grün ist.
+- [X] T042 [US4] BT/mandate/MandateListIT.java erweitern: 120 Mandate, jede Sortierung über alle Seiten, jedes Mandat genau einmal (spec SC-004).
+- [X] T043 [US4] `ListOrder` in BM/list/MandateList.java einbinden, bis T042 grün ist; `MandateListPerformanceTest` um jede Sortierung erweitern (SC-002).
+- [X] T044 [US4] Sortierknöpfe in FM/MandateListTable.tsx, Tests zuerst in FM/MandateListPage.test.tsx: `aria-sort`, Zeichen für die Richtung, zweite Wahl kehrt um, Seite 1, Sortierung bleibt bei Änderung und Zurücksetzen des Filters (spec FR-007, FR-011, FR-021).
 
 ## Phase 9: Polish
 
-- [ ] T045 E2E frontend/e2e/us46-mandatsliste.spec.ts: Filtern, Status, Sortieren, Zurückkehren, Neuladen, Abmelden, zweites Konto, keine Spuren in Adresse, Verlauf und Speicher, 400 Pixel Breite, nur Tastatur (spec FR-021); übrige E2E-Dateien, die die Liste nutzen, anpassen.
-- [ ] T046 [P] Dokumentation (spec FR-020): docs/adr/0028-mandatsliste-nach-dem-entschluesseln.md, Ergänzung docs/adr/0007-read-access-log.md, R-25 in docs/risk-acceptance.md, docs/data-retention.md mit Hinweis zum Verzeichnis der Verarbeitungstätigkeiten, docs/operations/security-inventory.md, BV/mandate/README.md, specs/001-mandatsverwaltung/spec.md (FR-023, FR-056) und contracts/ui.md, docs/release-notes.md.
-- [ ] T047 Sicherheitsprüfung von Pull Request 2 mit `/security-review` (Constitution, Governance): Zugriff, Eingabeprüfung, Protokoll, Grenze und Spuren nach plan.md T-L1 bis T-L8. Befunde beheben, Ergebnis in die Beschreibung des Pull Requests.
-- [ ] T048 Prüfungen für Pull Request 2: `./gradlew -p backend check`, `performanceTest --tests '*MandateListPerformanceTest'`, `npm run check`, volle E2E-Suite auf frischem Stack.
+- [X] T045 E2E frontend/e2e/us46-mandatsliste.spec.ts: Filtern, Status, Sortieren, Zurückkehren, Neuladen, Abmelden, zweites Konto, keine Spuren in Adresse, Verlauf und Speicher, 400 Pixel Breite, nur Tastatur (spec FR-021); übrige E2E-Dateien, die die Liste nutzen, anpassen.
+- [X] T046 [P] Dokumentation (spec FR-020): docs/adr/0028-mandatsliste-nach-dem-entschluesseln.md, Ergänzung docs/adr/0007-read-access-log.md, R-25 in docs/risk-acceptance.md, docs/data-retention.md mit Hinweis zum Verzeichnis der Verarbeitungstätigkeiten, docs/operations/security-inventory.md, BV/mandate/README.md, specs/001-mandatsverwaltung/spec.md (FR-023, FR-056) und contracts/ui.md, docs/release-notes.md.
+- [X] T047 Sicherheitsprüfung von Pull Request 2 mit `/security-review` (Constitution, Governance): Zugriff, Eingabeprüfung, Protokoll, Grenze und Spuren nach plan.md T-L1 bis T-L8. Befunde beheben, Ergebnis in die Beschreibung des Pull Requests.
+- [X] T048 Prüfungen für Pull Request 2: `./gradlew -p backend check`, `performanceTest --tests '*MandateListPerformanceTest'`, `npm run check`, volle E2E-Suite auf frischem Stack.
 - [ ] T049 quickstart.md von Hand durchgehen (Jochen), dabei SC-001 prüfen.
 
 ## Dependencies & Execution Order

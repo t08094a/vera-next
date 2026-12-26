@@ -279,52 +279,27 @@ class MandateRepository {
   }
 
   /**
-   * Reads one page of own mandates with an effective status, sorted by mandate number (FR-023).
+   * Reads the next own mandates by number, for the search and the list over all of them (026
+   * research R2, 028 research R2). Going on from the last number instead of skipping entries keeps
+   * the order if mandates are created or archived meanwhile.
    *
    * @param owner the trusted person
-   * @param status {@code ACTIVE} or {@code ARCHIVED}, as effective status (FR-065)
-   * @param firstDayOfYear 1 January of the current year; earlier contract ends are archived
-   * @param page the page, starting at 0
-   * @param size the page size
-   * @return the mandates of the page and the number of all matching mandates
-   */
-  Page page(UserId owner, MandateStatus status, LocalDate firstDayOfYear, int page, int size) {
-    Query query = Query.query(effective(owner, status, firstDayOfYear.toString()));
-    long total = mongo.count(query, COLLECTION);
-    query.with(Sort.by(Sort.Direction.ASC, "mandateNumber")).skip((long) page * size).limit(size);
-    List<MandateDocument> items =
-        mongo.find(query, Document.class, COLLECTION).stream()
-            .map(MandateDocument::fromBson)
-            .toList();
-    return new Page(items, total);
-  }
-
-  /**
-   * Reads the next own mandates by number, for the search over all of them (026 research R2). Going
-   * on from the last number instead of skipping entries keeps the order if mandates are created or
-   * archived meanwhile.
-   *
-   * @param owner the trusted person
-   * @param includeArchived whether effectively archived mandates are read too
+   * @param status which mandates are read, by their effective status (FR-065)
    * @param firstDayOfYear 1 January of the current year; earlier contract ends are archived
    * @param afterNumber the last number read, 0 at the start
    * @param limit the most mandates to read
    * @return the mandates, never restricted, deleted or foreign ones
    */
   List<MandateDocument> after(
-      UserId owner, boolean includeArchived, LocalDate firstDayOfYear, int afterNumber, int limit) {
-    String day = firstDayOfYear.toString();
-    Criteria status = effective(owner, MandateStatus.ACTIVE, day);
-    if (includeArchived) {
-      status = new Criteria().orOperator(status, effective(owner, MandateStatus.ARCHIVED, day));
-    }
+      UserId owner, ListedStatus status, LocalDate firstDayOfYear, int afterNumber, int limit) {
     Query query =
         Query.query(
                 new Criteria()
                     .andOperator(
                         where("ownerId").is(owner.value()),
                         where("mandateNumber").gt(afterNumber),
-                        status))
+                        where(RetentionMarks.RESTRICTED_AT).exists(false),
+                        listed(status, firstDayOfYear.toString())))
             .with(Sort.by(Sort.Direction.ASC, "mandateNumber"))
             .limit(limit);
     return mongo.find(query, Document.class, COLLECTION).stream()
@@ -333,37 +308,29 @@ class MandateRepository {
   }
 
   /**
-   * Criteria of an effective status; dates are ISO text, so text order is date order.
+   * Criteria of a listed status; dates are ISO text, so text order is date order.
    *
-   * @param owner the trusted person
-   * @param status {@code ACTIVE} or {@code ARCHIVED}
+   * @param status the listed status
    * @param firstDayOfYear 1 January of the current year as ISO text
    * @return the criteria
    */
-  private static Criteria effective(UserId owner, MandateStatus status, String firstDayOfYear) {
-    Criteria own = where("ownerId").is(owner.value());
+  private static Criteria listed(ListedStatus status, String firstDayOfYear) {
     String active = MandateStatus.ACTIVE.name();
-    if (status == MandateStatus.ACTIVE) {
-      return own.and("status")
-          .is(active)
-          .orOperator(
-              where("termination").exists(false), where("termination.endsOn").gte(firstDayOfYear));
-    }
-    if (status == MandateStatus.ARCHIVED) {
-      return own.and(RetentionMarks.RESTRICTED_AT)
-          .exists(false)
-          .orOperator(
-              where("status").is(MandateStatus.ARCHIVED.name()),
-              where("status").is(active).and("termination.endsOn").lt(firstDayOfYear));
-    }
-    throw new IllegalArgumentException("Deleted mandates are never listed");
+    String archived = MandateStatus.ARCHIVED.name();
+    return switch (status) {
+      case RUNNING ->
+          where("status")
+              .is(active)
+              .orOperator(
+                  where("termination").exists(false),
+                  where("termination.endsOn").gte(firstDayOfYear));
+      case TERMINATED -> where("status").is(active).and("termination.endsOn").gte(firstDayOfYear);
+      case ARCHIVED ->
+          new Criteria()
+              .orOperator(
+                  where("status").is(archived),
+                  where("status").is(active).and("termination.endsOn").lt(firstDayOfYear));
+      case ALL -> where("status").in(active, archived);
+    };
   }
-
-  /**
-   * A page of mandates.
-   *
-   * @param items the mandates of the page
-   * @param total the number of all matching mandates
-   */
-  record Page(List<MandateDocument> items, long total) {}
 }

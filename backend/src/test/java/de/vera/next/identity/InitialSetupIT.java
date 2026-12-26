@@ -1,7 +1,6 @@
 package de.vera.next.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
@@ -179,7 +178,7 @@ class InitialSetupIT extends IdentityIntegrationTest {
     browser.setInitialPassword(IdentityTestSupport.OWN_PASSWORD);
     browser.registerPasskey(new SoftwarePasskey(LoginBrowser.ORIGIN));
 
-    assertThat(browser.perform(get("/api/mandates")).getResponse().getStatus()).isEqualTo(403);
+    assertThat(browser.listMandates()).isEqualTo(403);
   }
 
   /** Without acknowledgement the next login leads back to the setup with new codes. */

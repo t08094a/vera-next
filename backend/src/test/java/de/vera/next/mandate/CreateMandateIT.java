@@ -404,7 +404,7 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(text(result, "$.content.policyholder.company")).isEqualTo("Huber GbR");
     assertThat(text(result, "$.content.policyholder.firstName")).isEqualTo("Hans");
     assertThat(text(result, "$.content.policyholder.lastName")).isEqualTo("Huber");
-    assertThat(body(get(person, "/api/mandates"))).contains("\"Huber GbR, Hans Huber\"");
+    assertThat(body(list(person))).contains("\"Huber GbR, Hans Huber\"");
   }
 
   /** 028: the former field {@code name} is unknown and refused, also next to valid fields. */

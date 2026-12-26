@@ -12,7 +12,7 @@ Berechtigungen; es bildet nur ab, was der Server zulässt.
 | `/erstanmeldung/passwort` | eigenes Passwort festlegen | `PASSWORD_CHANGE` |
 | `/erstanmeldung/passkey` | Passkey registrieren, Ersatzcodes sichern | `PASSKEY_ENROLLMENT` |
 | `/anmelden/zweiter-faktor` | Passkey, ersatzweise Ersatzcode | `SECOND_FACTOR` |
-| `/mandate` | Hinweis zur letzten Anmeldung, Liste, Umschalter aktiv/archiviert, „Neues Mandat“ | `AUTHENTICATED` |
+| `/mandate` | Hinweis zur letzten Anmeldung, „Neues Mandat“, Liste mit Filter, Status und Sortierung ([028 ui.md](../../028-mandatsliste-filtern/contracts/ui.md)) | `AUTHENTICATED` |
 | `/mandate/neu` | Anlageformular | `AUTHENTICATED` |
 | `/mandate/:id` | Detailansicht | `AUTHENTICATED` |
 | `/mandate/:id/bearbeiten` | Bearbeitungsformular (nur aktiv) | `AUTHENTICATED` |

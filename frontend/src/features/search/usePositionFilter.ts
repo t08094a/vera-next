@@ -15,14 +15,8 @@ import {
   type Searchable,
   type Surrounding,
 } from './positionMatch';
-import { queryProblem } from './searchApi';
+import { FILTER_DELAY_MS, filterProblem } from './filterTerm';
 import { words } from './searchText';
-
-/** Time from the last input until list and count follow (029 FR-004, research R4). */
-export const FILTER_DELAY_MS = 300;
-
-/** Message of a term without comparable word or with invisible characters (029 FR-003). */
-const INVALID = 'Bitte Buchstaben oder Ziffern eingeben.';
 
 /** What a page shows: a mandate or one of its closed versions. */
 export interface FilteredState {
@@ -81,24 +75,6 @@ function surroundingsOf(position: Position, state: FilteredState): readonly Surr
     { label: 'Raum oder Gruppe', name: group.name },
     ...(building === undefined ? [] : [{ label: 'Gebäude', name: building.name }]),
   ];
-}
-
-/**
- * Why a term cannot filter.
- *
- * @param term the term without outer spaces
- * @returns the message; undefined for an empty or valid term
- */
-function problemOf(term: string): string | undefined {
-  if (term === '') {
-    return undefined;
-  }
-  const refused = queryProblem(term);
-  if (refused !== undefined) {
-    return refused;
-  }
-  // The characters that the server refuses, for example invisible ones from a pasted text.
-  return /[\p{C}\p{Zl}\p{Zp}]/u.test(term) || words(term).length === 0 ? INVALID : undefined;
 }
 
 /** The input of the filter: what the field shows and what takes effect. */
@@ -188,7 +164,7 @@ function useSubjects(state: FilteredState): Subjects {
  */
 function matchesOf(term: string, subjects: Subjects): ReadonlyMap<string, Match> | undefined {
   // Without positions there is no field to reset the filter, so it must not hide empty groups.
-  if (term === '' || problemOf(term) !== undefined || subjects.size === 0) {
+  if (term === '' || filterProblem(term) !== undefined || subjects.size === 0) {
     return undefined;
   }
   const wanted = words(term);
@@ -257,7 +233,7 @@ export function usePositionFilter(state: FilteredState, target: FilterTarget = {
   return {
     text,
     active: matches !== undefined,
-    problem: problemOf(term),
+    problem: filterProblem(term),
     count: matches?.size ?? subjects.size,
     total: subjects.size,
     setText,

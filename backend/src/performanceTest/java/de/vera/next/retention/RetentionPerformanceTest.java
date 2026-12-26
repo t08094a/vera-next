@@ -93,7 +93,7 @@ class RetentionPerformanceTest extends MandateIntegrationTest {
     int call = 0;
     while (!run.isDone()) {
       long start = System.nanoTime();
-      MvcResult result = get(person, "/api/mandates?size=100&page=" + call % (OWN / 100));
+      MvcResult result = list(person, "{\"size\":100,\"page\":" + call % (OWN / 100) + "}");
       list.add(Duration.ofNanos(System.nanoTime() - start));
       assertThat(result.getResponse().getStatus()).isEqualTo(200);
       start = System.nanoTime();

@@ -62,9 +62,9 @@ class MaintenanceIT extends MandateIntegrationSupport {
             new MaintenanceCommand(MaintenanceCommand.Kind.SESSIONS_OF_USER, a.username()));
 
     assertThat(summary).isEqualTo("Beendete Sitzungen: 2");
-    assertThat(get(a, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
-    assertThat(get(again, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
-    assertThat(get(b, "/api/mandates").getResponse().getStatus()).isEqualTo(200);
+    assertThat(list(a).getResponse().getStatus()).isEqualTo(401);
+    assertThat(list(again).getResponse().getStatus()).isEqualTo(401);
+    assertThat(list(b).getResponse().getStatus()).isEqualTo(200);
     assertThat(count("known_devices", new Document("userId", a.id().value()))).isZero();
     assertThat(count("known_devices", new Document("userId", b.id().value()))).isEqualTo(1);
     Document event =
@@ -85,8 +85,8 @@ class MaintenanceIT extends MandateIntegrationSupport {
 
     operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.ALL_SESSIONS, null));
 
-    assertThat(get(a, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
-    assertThat(get(b, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(list(a).getResponse().getStatus()).isEqualTo(401);
+    assertThat(list(b).getResponse().getStatus()).isEqualTo(401);
     assertThat(count("sessions", new Document())).isZero();
     assertThat(count("known_devices", new Document())).isZero();
   }
@@ -223,7 +223,7 @@ class MaintenanceIT extends MandateIntegrationSupport {
                 MaintenanceCommand.Kind.LOCK, person.username(), "Verdacht", false));
 
     assertThat(summary).contains("gesperrt");
-    assertThat(get(person, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(list(person).getResponse().getStatus()).isEqualTo(401);
     assertThat(count("known_devices", new Document("userId", person.id().value()))).isZero();
     Document account =
         mongo.getCollection("accounts").find(new Document("_id", person.id().value())).first();
@@ -332,7 +332,7 @@ class MaintenanceIT extends MandateIntegrationSupport {
     assertThat(code).matches("[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}");
     assertThat(summary).contains("gültig bis");
     assertThat(output.getAll()).doesNotContain(code).doesNotContain(code.replace("-", ""));
-    assertThat(get(admin, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(list(admin).getResponse().getStatus()).isEqualTo(401);
     Document account =
         mongo.getCollection("accounts").find(new Document("_id", admin.id().value())).first();
     assertThat(account).isNotNull();
@@ -373,7 +373,7 @@ class MaintenanceIT extends MandateIntegrationSupport {
     int exitCode = SpringApplication.exit(tool);
 
     assertThat(exitCode).isZero();
-    assertThat(get(a, "/api/mandates").getResponse().getStatus()).isEqualTo(401);
+    assertThat(list(a).getResponse().getStatus()).isEqualTo(401);
   }
 
   /**

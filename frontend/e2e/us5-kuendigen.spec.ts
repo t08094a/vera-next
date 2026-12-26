@@ -146,7 +146,7 @@ test('5, 6, 7, 10 und 11: Ausschluss mit Nachfrage, sofort archiviert, nicht meh
   await expect(page.getByRole('link', { name: 'Bearbeiten' })).toHaveCount(0);
 
   await page.goto('/mandate');
-  await page.getByRole('button', { name: 'Archivierte' }).click();
+  await page.getByLabel('Status', { exact: true }).selectOption('Archivierte');
   await page
     .getByRole('row', { name: /Emil Ausschluss/ })
     .getByRole('link')

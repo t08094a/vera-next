@@ -109,7 +109,7 @@ class SessionLifetimeIT extends IdentityIntegrationTest {
     sessions.save(session);
 
     assertThat(browser.step()).isEqualTo("ANONYMOUS");
-    assertThat(browser.perform(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
+    assertThat(browser.listMandates()).isEqualTo(401);
   }
 
   /** Activity keeps the session alive, but never longer than 8 hours (scenario 10, FR-004). */
@@ -160,7 +160,7 @@ class SessionLifetimeIT extends IdentityIntegrationTest {
     thief.useSessionCookie(old);
 
     assertThat(thief.step()).isEqualTo("ANONYMOUS");
-    assertThat(thief.perform(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
+    assertThat(thief.listMandates()).isEqualTo(401);
   }
 
   /**
@@ -178,7 +178,7 @@ class SessionLifetimeIT extends IdentityIntegrationTest {
     setAccount(username, new Document("lock", lock()));
 
     assertThat(first.step()).isEqualTo("ANONYMOUS");
-    assertThat(second.perform(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
+    assertThat(second.listMandates()).isEqualTo(401);
   }
 
   /** An account waiting for a reset loses all sessions with the next request (003 FR-011). */

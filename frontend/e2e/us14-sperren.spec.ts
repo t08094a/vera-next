@@ -60,5 +60,5 @@ test('US1: Sperren nach erneuter Anmeldung, Sitzung endet, Anmeldung nennt die S
     'Ihr Konto ist gesperrt. Bitte wenden Sie sich an Ihren Administrator.',
   );
   await expect(person.getByRole('alert')).not.toContainText('Verdacht');
-  expect((await person.request.get('/api/mandates')).status()).toBe(401);
+  expect((await person.request.get('/api/mandates/AAAAAAAAAAAAAAAAAAAAAA')).status()).toBe(401);
 });

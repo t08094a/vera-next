@@ -1,6 +1,5 @@
 package de.vera.next.mandate.internal.search;
 
-import de.vera.next.mandate.internal.validation.MandateInputValidator;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.util.ArrayList;
@@ -24,12 +23,6 @@ public record SearchRequest(
     boolean includeArchived,
     boolean includeEarlierVersions) {
 
-  /** Fewest characters of a term. */
-  static final int MIN_LENGTH = 2;
-
-  /** Most characters of a term. */
-  static final int MAX_LENGTH = 100;
-
   private static final String QUERY_FIELD = "query";
 
   /**
@@ -51,7 +44,7 @@ public record SearchRequest(
       @Nullable Boolean includeEarlierVersions) {
     List<FieldError> errors = new ArrayList<>();
     String term = query == null ? "" : query.strip();
-    String code = check(term);
+    String code = term.isEmpty() ? "REQUIRED" : SearchText.problem(term);
     if (code != null) {
       errors.add(new FieldError(QUERY_FIELD, code));
     }
@@ -67,29 +60,6 @@ public record SearchRequest(
     }
     return new SearchRequest(
         term, mandateId, versionNumber, archived, Boolean.TRUE.equals(includeEarlierVersions));
-  }
-
-  /**
-   * Checks the term.
-   *
-   * @param term the term without outer spaces
-   * @return the error code, or null if allowed
-   */
-  private static @Nullable String check(String term) {
-    if (term.isEmpty()) {
-      return "REQUIRED";
-    }
-    int length = term.codePointCount(0, term.length());
-    if (length > MAX_LENGTH) {
-      return "TOO_LONG";
-    }
-    if (length < MIN_LENGTH) {
-      return "TOO_SHORT";
-    }
-    boolean allowed =
-        term.codePoints().allMatch(c -> c == ' ' || MandateInputValidator.allowed(c, false));
-    // The words decide, so a term always has at least one to compare.
-    return allowed && !SearchText.words(term).isEmpty() ? null : "INVALID_CHARACTERS";
   }
 
   /**

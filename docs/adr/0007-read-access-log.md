@@ -20,9 +20,12 @@ ausgegeben werden (FR-045). Anlass ist der künftige Lesezugriff der Geschäftss
   deren Treffer ausgegeben werden (bei der Suche in einem Mandat immer dessen ID), auch ohne Treffer
   und nie mit dem Suchbegriff. Durchsuchte, aber nicht gezeigte Mandate stehen nicht im Ereignis.
   Eigene Mengenbegrenzung: 60 je 10 Minuten.
+- Seit Feature 028 nennt `MANDATE_LIST_READ` bei gesetztem Filterbegriff zusätzlich `scope=FILTERED`, nie
+  den Begriff. Es gibt ihn je Abruf, also auch mehrmals beim Tippen, und auch ohne Treffer.
 - Zugriffe auf fremde oder unbekannte Mandate werden als `MANDATE_NOT_ACCESSIBLE` mit der
   angefragten ID festgehalten, falsch geformte IDs ohne ID.
-- Gezählt werden Abrufe für die Mengenbegrenzung (300 je 10 Minuten, FR-056).
+- Gezählt werden Abrufe für die Mengenbegrenzung (FR-056): seit Feature 028 je 300 Listenabrufe und 300
+  geöffnete Mandate je 10 Minuten.
 
 ## Folgen
 
