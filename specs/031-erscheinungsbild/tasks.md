@@ -30,10 +30,10 @@ in den Phasen 6 und 7.
 
 ## Phase 1: Setup
 
-**Frühester Beginn von T002: 2026-12-28** (research R1). T001 und T003 bis T005 gehen vorher.
+**T002 ist vorbereitet, aber erst ab dem 2026-12-28 mergefähig** (research R1, Bedingung bei Pull Request 1).
 
 - [x] T001 Ausdrucke sichern, bevor sich etwas ändert (spec FR-017, SC-005): `E/ausdrucke.spec.ts` erzeugt nur mit `E2E_PRINTS` PDFs mit festen, erfundenen Daten: Umstellungsvorschau (008), Beitragseinzug (009), Mandat, Mandat mit offener Rückfrage, Mandat mit offenem Formular, Mandat mit Sitzungswarnung, frühere Version. Gegen den Stand von `main` ausführen, Commit und Ordner im Pull Request nennen; die PDFs bleiben außerhalb des Repositorys (quickstart.md, „Ausdrucke vergleichen“).
-- [ ] T002 `tailwindcss` 4.3.5, `@tailwindcss/vite` 4.3.5 und `@axe-core/playwright` 4.14.1 als `devDependencies` in frontend/package.json und frontend/package-lock.json, ohne das Mindestalter zu umgehen (research R1, R9; plan T-G3); Plugin in frontend/vite.config.ts.
+- [x] T002 `tailwindcss` 4.3.5, `@tailwindcss/vite` 4.3.5 und `@axe-core/playwright` 4.14.1 als `devDependencies` in frontend/package.json und frontend/package-lock.json, ohne das Mindestalter zu umgehen (research R1, R9; plan T-G3); Plugin in frontend/vite.config.ts.
 - [ ] T003 [P] Gruppe `tailwind` (`tailwindcss`, `@tailwindcss/*`) in .github/dependabot.yml (research R1).
 - [ ] T004 [P] E2E-Konten in .github/workflows/ci.yml von `e2e.109` auf `e2e.115`, von `e2eadmin.21` auf `e2eadmin.22` und von `e2eexport.05` auf `e2eexport.06` erhöhen; vorher prüfen, dass kein anderer Zweig sie belegt.
 - [ ] T005 [P] ADR in docs/adr/0030-erscheinungsbild-mit-tailwind.md: Tailwind statt eigenem CSS oder shadcn/ui, Regeln nur am Bildschirm, zwei Arten der Sperre, älteste Browser, neue Abhängigkeiten mit Lizenz (research R1, R2, R5, R6, R9).
@@ -55,7 +55,12 @@ in den Phasen 6 und 7.
 
 **Checkpoint**: Jede Seite ist schlicht gestaltet und lesbar, Ausdrucke sind unverändert.
 
-**Pull Request 1**: Phasen 1 und 2, dazu Vergleich der Ausdrucke und alle E2E-Dateien wie in T036.
+**Pull Request 1**: Phasen 1 und 2, dazu Vergleich der Ausdrucke und alle E2E-Dateien wie in T036. Bis dahin Entwurf mit
+diesem Hinweis am Anfang der Beschreibung:
+
+> **Erst ab dem 28.12.2026 mergefähig.** Vite 8.4.5 ist erst dann sieben Tage alt (28.12., 09:26 Uhr). Vor dem Mergen in
+> `frontend` ausführen: `npm install --package-lock-only`. Der Befehl muss ohne Fehler enden und darf
+> `package-lock.json` nicht ändern.
 
 ## Phase 3: User Story 1 - Anmelden und Mandate überblicken (Priority: P1) 🎯 MVP
 
@@ -193,7 +198,7 @@ in den Phasen 6 und 7.
 
 ## Dependencies & Execution Order
 
-- **Setup (Phase 1)**: T001 vor jeder Änderung an der Gestaltung; T002 ab 2026-12-28; T003 bis T005 unabhängig.
+- **Setup (Phase 1)**: T001 vor jeder Änderung an der Gestaltung; T002 vorbereitet, Merge ab 2026-12-28; T003 bis T005 unabhängig.
 - **Foundational (Phase 2)**: nach T001 und T002. T006 vor T007; T008 vor T009 und T010; T011 nach T007, T009 und T010; T013 vor T014; T015 nach T010; T012, T016 und T017 unabhängig.
 - **US1 (Phase 3)**: nach Phase 2. T018 und T019 zuerst; T020 vor T021 (gleiche Testdatei); T021, T022, T023 und T024 danach unabhängig. T025 und T026 vor T027; T029 nach T027 und T028.
 - **US4 (Phase 4)**: nach US1. T030, T031, T032 und T033 nacheinander (gleiche Dateien).

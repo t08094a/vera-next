@@ -16,7 +16,11 @@ Versuch entstanden weder `data:`-Adressen noch Verweise auf fremde Server.
 - Neue Pakete werden nur installiert, wenn sie mindestens 7 Tage alt sind. Das verlangt die Umgebung auf dem
   Entwicklungsrechner (`npm_config_min_release_age=7`), nicht `frontend/.npmrc`; für Aktualisierungen wartet
   Dependabot (`cooldown`, 3 bis 30 Tage). Vite 8.4.5 ist vom 2026-12-21 08:26 UTC, deshalb scheitert `npm install`
-  neuer Pakete bis zum 2026-12-28 mit `ERESOLVE`. Abwarten, die Regel nicht umgehen.
+  neuer Pakete bis zum 2026-12-28 mit `ERESOLVE`. Die neuen
+  Pakete selbst sind älter (am 2026-12-26 mindestens 11 Tage). Deshalb ist die Sperrdatei vorbereitet: npm hat die
+  neuen Einträge bei aktiver Altersregel ermittelt, nur der Abgleich mit Vite entfiel (`--legacy-peer-deps`).
+  Übernommen sind nur neue Einträge, kein vorhandener ist geändert oder entfernt. Gemergt wird erst ab dem
+  2026-12-28, wenn npm ohne diese Option dieselbe Sperrdatei bestätigt (tasks.md, Pull Request 1).
 - Dependabot: `tailwindcss` und `@tailwindcss/*` in eine gemeinsame Gruppe, weil ihre Versionen gleich sein
   müssen.
 
