@@ -119,7 +119,7 @@ wiederholen sie nicht.
 - [ ] T036 [P] [US3] Tests in FM/TerminationSection.test.tsx (contracts/ui.md „Wo die Vorschau angeboten wird“, „Screenreader“): Klick öffnet die Vorschau, „Herunterladen“ daneben ohne Vorschau; Titel, Eingangsdatum und Beschreibung nur aus VERA (spec FR-002, FR-004, FR-021, FR-033); Störung bei nicht protokolliertem Lesezugriff (spec FR-025).
 - [ ] T037 [US3] FM/LetterActions.tsx mit `useDocumentPreview` und getrenntem Download, `PreviewRequest.origin` nach data-model.md als fremd, bis T032, T033, T034 und T036 grün sind.
 - [ ] T038 [US3] `E/us48-kuendigungsschreiben.spec.ts` an den getrennten Download anpassen (spec FR-002).
-- [ ] T039 [P] [US3] docs/risk-acceptance.md: R-26 anpassen, R-28 neu (plan „Threat Model“, spec FR-040). Jochen hat am 2026-12-26 zugestimmt; Datum und Name eintragen. Weicht das Risiko bei der Umsetzung vom Plan ab, erneut fragen.
+- [ ] T039 [P] [US3] docs/risk-acceptance.md: R-26 anpassen, R-28 neu (plan „Threat Model“, spec FR-040). Jochen hat am 2026-12-26 zugestimmt, auch dazu, dass das Limit von 15 s beim Zeichnen in einem verdeckten Tab pausiert (research R5); beides in R-28 nennen, Datum und Name eintragen. Weicht das Risiko bei der Umsetzung vom Plan ab, erneut fragen.
 - [ ] T040 [P] [US3] Ergänzungen in docs/adr/0029-schreiben-zu-kuendigung-und-ruecknahme.md, specs/030-kuendigung-ruecknahme-schreiben/spec.md (FR-021) und backend/src/main/java/de/vera/next/mandate/README.md: Anzeige in VERA neben dem Download (spec FR-040).
 
 **Checkpoint**: Schreiben lassen sich ansehen; jede unvollständige Seite ist als solche erkennbar.

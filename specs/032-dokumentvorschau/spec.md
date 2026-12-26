@@ -259,7 +259,8 @@ Datei herunterzuladen.
   übermitteln. Alles zur Darstellung Nötige, auch Schriften und Hilfsdateien, MUSS VERA selbst ausliefern. Die
   Content-Security-Policy DARF für die Vorschau nicht geändert werden.
 - <a id="fr-023"></a>**FR-023**: Eine Datei DARF den Browser nicht überlasten: Ein Bild in einem PDF DARF höchstens 40
-  Megapixel haben (wie 030 FR-010), Laden und Darstellen einer Seite höchstens 15 Sekunden dauern. Wird eine Grenze
+  Megapixel haben (wie 030 FR-010), Laden und Darstellen einer Seite höchstens 15 Sekunden dauern; beim
+  Darstellen zählt die Zeit in einem verdeckten Tab nicht. Wird eine Grenze
   erreicht, gilt FR-030, und die Vorschau MUSS schließbar bleiben. Diese Grenzen und die des Zooms sind technische
   Schutzgrenzen und nicht einstellbar. Ein Sicherheitsereignis entsteht dabei nicht: Die Darstellung geschieht im Browser,
   dessen Meldung der Server nicht prüfen könnte; Abruf und Prüfung beim Hochladen sind schon protokolliert.

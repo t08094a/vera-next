@@ -73,7 +73,8 @@ ein Angreifer sie ihr als Brief geschickt haben.
 | T-V11 | Echte Daten in Prüfdateien im öffentlichen Repository | Prüfdateien entstehen im Test aus erfundenen Angaben | Review |
 
 **Restrisiken**: neu R-28 (T-V1). R-26 (kein Virenscan) nennt als Schutz „Ausgabe nur als Download“ und wird angepasst. Jochen hat
-beidem am 2026-12-26 zugestimmt.
+beidem am 2026-12-26 zugestimmt. Am selben Tag hat
+Jochen auch zugestimmt, dass das Limit von 15 s beim Zeichnen in einem verdeckten Tab pausiert (T-V1, research R5).
 
 ## Constitution Check
 
