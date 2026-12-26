@@ -2,7 +2,8 @@
  * Question before the logout when drafts stay on the server or settings forms hold unsaved inputs
  * (025 FR-014, contracts/ui.md „Verlassen und Abmelden“). Without either the logout runs at once.
  */
-import { useEffect, useId, useRef } from 'react';
+import { useRef } from 'react';
+import { Modal } from '../shared/ui/Modal';
 
 /** Properties of {@link LogoutConfirmation}. */
 export interface LogoutConfirmationProps {
@@ -33,43 +34,41 @@ export function draftsText(drafts: number): string {
 }
 
 /**
- * The question; „Abbrechen“ has the focus.
+ * The question; „Abbrechen“ has the focus. „Abmelden“ is a final action if inputs get lost (031
+ * FR-012).
  *
  * @param props the properties
  * @returns the dialog
  */
 export function LogoutConfirmation(props: LogoutConfirmationProps): React.JSX.Element {
-  const titleId = useId();
   const cancel = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    cancel.current?.focus();
-  }, []);
+  const losesInputs = props.unsaved || !props.draftsSaved;
 
   return (
-    <div className="dialog-backdrop">
-      <div role="alertdialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>Abmelden?</h2>
-        {!props.draftsSaved && (
-          <p>
-            Die letzten Eingaben in einem Mandatsformular konnten nicht als Entwurf gesichert werden
-            und gehen beim Abmelden verloren.
-          </p>
-        )}
-        {props.drafts > 0 && <p>{draftsText(props.drafts)}</p>}
-        {props.countUnknown && <p>Ob Entwürfe vorliegen, konnte nicht geprüft werden.</p>}
-        {props.unsaved && (
-          <p>Ihre Änderungen in den Einstellungen sind nicht gespeichert und gehen verloren.</p>
-        )}
-        <div className="dialog-actions">
-          <button type="button" onClick={props.onLogout}>
-            Abmelden
-          </button>{' '}
-          <button ref={cancel} type="button" onClick={props.onCancel}>
-            Abbrechen
-          </button>
-        </div>
+    <Modal role="alertdialog" title="Abmelden?" initialFocus={cancel}>
+      {!props.draftsSaved && (
+        <p>
+          Die letzten Eingaben in einem Mandatsformular konnten nicht als Entwurf gesichert werden
+          und gehen beim Abmelden verloren.
+        </p>
+      )}
+      {props.drafts > 0 && <p>{draftsText(props.drafts)}</p>}
+      {props.countUnknown && <p>Ob Entwürfe vorliegen, konnte nicht geprüft werden.</p>}
+      {props.unsaved && (
+        <p>Ihre Änderungen in den Einstellungen sind nicht gespeichert und gehen verloren.</p>
+      )}
+      <div className="dialog-actions">
+        <button
+          type="button"
+          className={losesInputs ? 'danger' : 'primary'}
+          onClick={props.onLogout}
+        >
+          Abmelden
+        </button>{' '}
+        <button ref={cancel} type="button" onClick={props.onCancel}>
+          Abbrechen
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

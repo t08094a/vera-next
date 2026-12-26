@@ -61,6 +61,28 @@ describe('InitialPasswordPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(passwordRejection('COMPROMISED'));
   });
 
+  it('ordnet die Ablehnung dem Feld zu (031 FR-009)', async () => {
+    stubServer({
+      ...SESSION,
+      'POST /api/auth/initial-password': {
+        status: 422,
+        body: { status: 422, code: 'COMPROMISED' },
+      },
+    });
+    await renderPage(<InitialPasswordPage />, 'Eigenes Passwort festlegen');
+    const password = screen.getByLabelText('Neues Passwort');
+    expect(password).not.toHaveAttribute('aria-invalid');
+    expect(password).not.toHaveAttribute('aria-describedby');
+
+    await userEvent.type(password, 'ein ausreichend langes Passwort');
+    await userEvent.click(screen.getByRole('button', { name: 'Passwort speichern' }));
+
+    await waitFor(() => {
+      expect(password).toHaveAccessibleDescription(passwordRejection('COMPROMISED'));
+    });
+    expect(password).toBeInvalid();
+  });
+
   it('kennt alle Ablehnungscodes des Vertrags', () => {
     for (const code of [
       'TOO_SHORT',

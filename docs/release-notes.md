@@ -3,7 +3,7 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
-## Feature 031 – Einheitliches Erscheinungsbild (Schritt 1, Grundlage)
+## Feature 031 – Einheitliches Erscheinungsbild (Schritt 1, Grundlage, Kopfzeile und Anmeldung)
 
 **Grundlage**: specs/031-erscheinungsbild, ADR 0030, Issue #146
 
@@ -16,7 +16,14 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 ### Sichtbare Änderungen
 
 - Alle Seiten haben einheitliche Farben, Schriftgrößen und Abstände. Abläufe, Texte und Rechte sind gleich
-  geblieben. Kopfzeile, Menü, Mandatsliste und Dialoge werden in den nächsten Teilen gestaltet.
+  geblieben. Mandatsliste und übrige Dialoge werden in den nächsten Teilen gestaltet.
+- Die Kopfzeile zeigt Logo, Titel, Menü und „Abmelden“ voneinander abgesetzt; der Menüpunkt der aktuellen Seite ist
+  hervorgehoben.
+- Anmeldung, Kontoanlage und Zurücksetzen des Zugangs stehen in einer schmalen Spalte. Wird ein neues Passwort
+  abgelehnt, steht der Grund direkt am Feld.
+- Die Rückfrage beim Abmelden ist ein Fenster über der gesperrten Seite. Gehen Eingaben verloren, ist „Abmelden“ als
+  endgültige Aktion gekennzeichnet.
+- Die Warnung vor dem Sitzungsende steht oben über allem, auch über einem offenen Dialog. Die Seite bleibt bedienbar.
 - Fehler, Warnung, Hinweis und Erfolg unterscheiden sich durch Farbe und Zeichen.
 - Im Menü der Verwaltung steht an Punkten mit offener Aktion ein „!“. Der Text „(Aktion erforderlich)“ erscheint,
   wenn die Maus darüber steht oder der Punkt den Tastaturfokus hat; Screenreader lesen ihn immer.

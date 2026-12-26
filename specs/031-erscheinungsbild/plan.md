@@ -151,7 +151,7 @@ Risiken:
 - **Sperre vergisst neue Bedienelemente**, wenn später jemand einen gewöhnlichen `Link` auf der Mandatsseite einbaut.
   Gegenmaßnahme: Test, der bei offenem Formular jedes fokussierbare Element außerhalb sucht; Regel in `design.md`.
 - **Pakete lassen sich vor dem 2026-12-28 nicht regulär installieren** (Mindestalter von Vite 8.4.5, R1). Gegenmaßnahme:
-  Sperrdatei vorbereitet, Pull Request 1 bleibt bis dahin Entwurf; Bedingung für den Merge in tasks.md.
+  Sperrdatei vorbereitet; Gegenprobe nach dem Merge von Pull Request 1 in tasks.md.
 - **Laufzeit der CI steigt** durch drei neue E2E-Dateien. Gegenmaßnahme: Seiten eines Schritts in einer Anmeldung
   prüfen, Breiten nacheinander auf derselben Seite.
 

@@ -47,11 +47,11 @@ export function LoginPage(): React.JSX.Element {
   }
 
   return (
-    <form method="post" onSubmit={(event) => void submit(event)}>
+    <form method="post" className="access-page" onSubmit={(event) => void submit(event)}>
       <h1>Anmelden</h1>
       <OrganisationIntro />
       {expired && (
-        <p role="status">
+        <p role="status" className="notice">
           Ihre Sitzung ist abgelaufen. Eingaben in Mandatsformularen sind als Entwurf gesichert und
           nach der Anmeldung wieder verfügbar.
         </p>
@@ -97,7 +97,7 @@ export function LoginPage(): React.JSX.Element {
           }}
         />
       </label>
-      <button type="submit" disabled={sending}>
+      <button type="submit" className="primary" disabled={sending}>
         Weiter
       </button>
       <p className="hint">

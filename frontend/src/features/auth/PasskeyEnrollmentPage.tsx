@@ -126,7 +126,7 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
 
   if (codes === undefined) {
     return (
-      <section>
+      <section className="access-page">
         <h1>Passkey registrieren</h1>
         <p>
           Ein Passkey ist Ihr zweiter Faktor. Sie bestätigen ihn mit PIN, Fingerabdruck oder
@@ -154,7 +154,12 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
             }}
           />
         </label>
-        <button type="button" disabled={sending} onClick={() => void register()}>
+        <button
+          type="button"
+          className="primary"
+          disabled={sending}
+          onClick={() => void register()}
+        >
           {registered ? 'Ersatzcodes abrufen' : 'Passkey registrieren'}
         </button>
       </section>
@@ -162,7 +167,7 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
   }
 
   return (
-    <section>
+    <section className="access-page">
       <h1>Ersatzcodes sichern</h1>
       <p>
         Mit jedem dieser Codes können Sie sich einmal anmelden, wenn kein Passkey verfügbar ist. Sie
@@ -189,7 +194,12 @@ export function PasskeyEnrollmentPage(): React.JSX.Element {
         Ich habe die Ersatzcodes sicher aufbewahrt.
       </label>
       {message !== undefined && <p role="alert">{message}</p>}
-      <button type="button" disabled={!confirmed || sending} onClick={() => void complete()}>
+      <button
+        type="button"
+        className="primary"
+        disabled={!confirmed || sending}
+        onClick={() => void complete()}
+      >
         Weiter
       </button>
     </section>

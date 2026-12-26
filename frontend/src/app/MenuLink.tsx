@@ -1,0 +1,34 @@
+/**
+ * Item of the main menu (031 FR-006, contracts/ui.md „Kopfzeile“). It is the current one on every page
+ * below its area, also where the link itself leads to one of those pages, as „Verwaltung“ does.
+ */
+import type { ReactNode } from 'react';
+import { Link, useMatch } from 'react-router';
+
+/** Properties of {@link MenuLink}. */
+export interface MenuLinkProps {
+  /** Page the link opens. */
+  readonly to: string;
+  /** Path above all pages of the item; without it the page itself. */
+  readonly area?: string;
+  /** Text of the item. */
+  readonly children: ReactNode;
+}
+
+/**
+ * The menu item.
+ *
+ * @param props the properties
+ * @param props.to page the link opens
+ * @param props.area path above all pages of the item
+ * @param props.children text of the item
+ * @returns the link, marked as current for screen readers too
+ */
+export function MenuLink({ to, area = to, children }: MenuLinkProps): React.JSX.Element {
+  const current = useMatch(`${area}/*`) !== null;
+  return (
+    <Link to={to} aria-current={current ? 'page' : undefined}>
+      {children}
+    </Link>
+  );
+}

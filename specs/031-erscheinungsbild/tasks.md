@@ -55,12 +55,11 @@ in den Phasen 6 und 7.
 
 **Checkpoint**: Jede Seite ist schlicht gestaltet und lesbar, Ausdrucke sind unverändert.
 
-**Pull Request 1**: Phasen 1 und 2, dazu Vergleich der Ausdrucke und alle E2E-Dateien wie in T036. Bis dahin Entwurf mit
-diesem Hinweis am Anfang der Beschreibung:
+**Pull Request 1**: Phasen 1 und 2, dazu Vergleich der Ausdrucke und alle E2E-Dateien wie in T036. Am 2026-12-26 gemergt
+(#149, Entscheidung Jochen), weil Vite 8.4.5 schon vorher auf `main` war.
 
-> **Erst ab dem 28.12.2026 mergefähig.** Vite 8.4.5 ist erst dann sieben Tage alt (28.12., 09:26 Uhr). Vor dem Mergen in
-> `frontend` ausführen: `npm install --package-lock-only`. Der Befehl muss ohne Fehler enden und darf
-> `package-lock.json` nicht ändern.
+> **Gegenprobe der Sperrdatei am 28.12.2026 nachholen.** Ab 09:26 Uhr in `frontend` ausführen:
+> `npm install --package-lock-only`. Der Befehl muss ohne Fehler enden und darf `package-lock.json` nicht ändern.
 
 ## Phase 3: User Story 1 - Anmelden und Mandate überblicken (Priority: P1) 🎯 MVP
 
@@ -70,13 +69,13 @@ diesem Hinweis am Anfang der Beschreibung:
 
 ### Kopfzeile und Anmeldung
 
-- [ ] T018 [US1] Test `E/us49-erscheinungsbild-grundlage.spec.ts` (Konten ab `e2e.110`): Szenarien 1 bis 4 aus US1, alle Seiten rund um die Anmeldung mit `E/support/appearance.ts`, Rückfrage beim Abmelden, Sitzungswarnung über einem offenen Dialog.
-- [ ] T019 [P] [US1] Tests in F/app/Layout.test.tsx (spec FR-006): `aria-current="page"` je Menüpunkt, auch auf Unterseiten; Kopfzeile ohne Logo ohne Lücke; Texte unverändert.
-- [ ] T020 [US1] Kopfzeile in F/app/Layout.tsx und F/features/drafts/DraftsMenuLink.tsx nach contracts/ui.md „Kopfzeile“, bis T019 grün ist: `NavLink`, Logo begrenzt, Umbruch statt eingeklapptem Menü.
-- [ ] T021 [US1] F/app/LogoutConfirmation.tsx mit `Modal`; „Abmelden“ ist `danger`, wenn Eingaben verloren gehen, sonst Hauptaktion (spec FR-012). Test zuerst in F/app/Layout.test.tsx.
-- [ ] T022 [US1] F/app/SessionExpiryWarning.tsx mit `data-above-dialogs`, oberster Ebene und Rückkehr des Fokus, ohne Abdunkeln und ohne Sperre (spec FR-011, research R5). Test zuerst in F/app/SessionExpiryWarning.test.tsx: bei offenem `Modal` bedienbar, Eingaben im Dialog bleiben.
-- [ ] T023 [P] [US1] Klassen für Anordnung und Hauptaktion in F/features/auth/LoginPage.tsx, F/features/auth/SecondFactorPage.tsx, F/features/auth/InitialPasswordPage.tsx und F/features/auth/PasskeyEnrollmentPage.tsx (spec FR-008, FR-009): Beschriftung über dem Feld, eine Hauptaktion, Fehler am Feld.
-- [ ] T024 [P] [US1] Ebenso in F/features/registration/RegistrationCodePage.tsx, F/features/registration/RegistrationPasswordPage.tsx, F/features/registration/AwaitingApprovalPage.tsx, F/features/registration/PrivacyNotice.tsx, F/features/reset/ResetCodePage.tsx, F/features/reset/ResetPasswordPage.tsx und F/features/reset/ResetDeadline.tsx.
+- [x] T018 [US1] Test `E/us49-erscheinungsbild-grundlage.spec.ts` (Konten ab `e2e.110`): Szenarien 1 bis 4 aus US1, alle Seiten rund um die Anmeldung mit `E/support/appearance.ts`, Rückfrage beim Abmelden, Sitzungswarnung über einem offenen Dialog.
+- [x] T019 [P] [US1] Tests in F/app/Layout.test.tsx (spec FR-006): `aria-current="page"` je Menüpunkt, auch auf Unterseiten; Kopfzeile ohne Logo ohne Lücke; Texte unverändert.
+- [x] T020 [US1] Kopfzeile in F/app/Layout.tsx und F/features/drafts/DraftsMenuLink.tsx nach contracts/ui.md „Kopfzeile“, bis T019 grün ist: F/app/MenuLink.tsx mit `aria-current` für den ganzen Bereich (`NavLink` kennt nur das Ziel des Links), Logo begrenzt, Umbruch statt eingeklapptem Menü.
+- [x] T021 [US1] F/app/LogoutConfirmation.tsx mit `Modal`; „Abmelden“ ist `danger`, wenn Eingaben verloren gehen, sonst Hauptaktion (spec FR-012). Test zuerst in F/app/Layout.test.tsx.
+- [x] T022 [US1] F/app/SessionExpiryWarning.tsx mit `data-above-dialogs`, oberster Ebene und Rückkehr des Fokus, ohne Abdunkeln und ohne Sperre (spec FR-011, research R5). Test zuerst in F/app/SessionExpiryWarning.test.tsx: bei offenem `Modal` bedienbar, Eingaben im Dialog bleiben.
+- [x] T023 [P] [US1] Klassen für Anordnung und Hauptaktion in F/features/auth/LoginPage.tsx, F/features/auth/SecondFactorPage.tsx, F/features/auth/InitialPasswordPage.tsx und F/features/auth/PasskeyEnrollmentPage.tsx (spec FR-008, FR-009): Beschriftung über dem Feld, eine Hauptaktion, Fehler am Feld.
+- [x] T024 [P] [US1] Ebenso in F/features/registration/RegistrationCodePage.tsx, F/features/registration/RegistrationPasswordPage.tsx, F/features/registration/AwaitingApprovalPage.tsx, F/features/registration/PrivacyNotice.tsx, F/features/reset/ResetCodePage.tsx, F/features/reset/ResetPasswordPage.tsx und F/features/reset/ResetDeadline.tsx.
 
 **Pull Request 2**: „Kopfzeile und Anmeldung“, dazu Vergleich der Ausdrucke und alle E2E-Dateien wie in T036.
 

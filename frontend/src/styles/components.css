@@ -64,6 +64,119 @@
   gap: 1.5rem;
 }
 
+/* Header (FR-006): everything wraps, there is no folded menu */
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  /* As wide as the content of the page below. */
+  padding-inline: max(1rem, calc((100% - 90rem) / 2 + 1rem));
+}
+
+/* After the size of the attribute, which only the print keeps. */
+.app-header > .app-logo {
+  height: 2.5rem;
+  max-width: 10rem;
+}
+
+.app-title {
+  font-weight: 600;
+}
+
+.app-header > nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.app-header > nav > a {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-control);
+  text-decoration: none;
+}
+
+.app-header > nav > a:hover {
+  background: var(--color-accent-soft);
+  text-decoration: underline;
+}
+
+/* The bar replaces a part of the padding, so nothing jumps, and it also stays in contrast mode. */
+.app-header > nav > [aria-current='page'] {
+  padding-bottom: calc(0.5rem - 3px);
+  border-bottom: 3px solid var(--color-accent);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--color-accent-soft);
+  font-weight: 600;
+}
+
+.app-header > button {
+  margin-block: 0;
+  margin-inline-start: auto;
+}
+
+/* Pages around the login: one column, so the next step is in sight */
+
+.access-page {
+  max-width: 36rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+}
+
+/* A button after an explanation stands below it, not in the middle of the sentence. */
+.access-page p > button {
+  display: block;
+  margin-block: 0.5rem 0;
+}
+
+.organisation-name {
+  font-weight: 600;
+}
+
+.access-contact {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+
+.access-contact > :is(h2, p, ul) {
+  margin-block: 0;
+}
+
+.access-contact > h2 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+}
+
+/* The approved text stays in sight as a whole, set apart from the fields below (002 FR-025). */
+.privacy-notice {
+  margin-block: 1.5rem;
+  padding-block: 0.25rem;
+  border-block: 1px solid var(--color-line);
+}
+
+.username-display {
+  font-weight: 600;
+}
+
+/* Codes to copy by hand: equally wide characters; the distance shows where a wrapped code ends. */
+.recovery-codes {
+  padding-inline-start: 2.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-h3);
+}
+
+.recovery-codes > li {
+  margin-block: 0.75rem;
+}
+
 /* Fields */
 
 .field {
@@ -256,6 +369,30 @@
   margin: 0;
   overflow: auto;
   overscroll-behavior: contain;
+}
+
+/*
+ * The warning before the end of the session: at the upper edge above everything, without darkening or
+ * locking the page (FR-011). Beside the box the page stays usable.
+ */
+.session-warning {
+  position: fixed;
+  z-index: var(--layer-session);
+  inset: 0.5rem 0.5rem auto;
+  display: grid;
+  justify-items: center;
+  max-height: calc(100vh - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  pointer-events: none;
+}
+
+.session-warning > .dialog {
+  max-width: 32rem;
+  margin: 0;
+  border-color: var(--color-ink);
+  background: var(--color-mark-soft);
+  pointer-events: auto;
 }
 
 /* Text only for screen readers (FR-014). */

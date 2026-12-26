@@ -2,7 +2,7 @@
  * Tests of the page frame: the one-time notice after an unlock (003 tasks.md T055, FR-009,
  * contracts/ui.md: Anmeldung) and the title with the short name (006 tasks.md T025).
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import { FLUSH_EVENT } from '../features/drafts/useDraft';
 import { navigation } from '../shared/api/client';
 import { stubServer, type StubAnswer } from '../test/session';
 import { Layout } from './Layout';
+import { LogoutConfirmation, type LogoutConfirmationProps } from './LogoutConfirmation';
 import { OrganisationProvider } from './OrganisationContext';
 import { SessionProvider } from './SessionContext';
 import { TrustedPersonProvider } from '../features/settings/TrustedPersonContext';
@@ -43,6 +44,52 @@ function renderFrame(withOrganisation = false): void {
     <SessionProvider>
       {withOrganisation ? <OrganisationProvider>{frame}</OrganisationProvider> : frame}
     </SessionProvider>,
+  );
+}
+
+/**
+ * Renders the frame at an address for an account with every role.
+ *
+ * @param path the address
+ */
+function renderAt(path: string): void {
+  stubServer({
+    'GET /api/auth/session': {
+      status: 200,
+      body: {
+        step: 'AUTHENTICATED',
+        username: 'alle.rollen',
+        roles: ['TRUSTED_PERSON', 'ADMINISTRATOR', 'EXPORT', 'DIRECT_DEBIT'],
+      },
+    },
+  });
+  const router = createMemoryRouter(
+    [{ element: <Layout />, children: [{ path: '*', element: <h1>Seite</h1> }] }],
+    { initialEntries: [path] },
+  );
+  render(
+    <SessionProvider>
+      <RouterProvider router={router} />
+    </SessionProvider>,
+  );
+}
+
+/**
+ * Renders the question before the logout; without details there is one draft on the server.
+ *
+ * @param props properties that differ
+ */
+function renderQuestion(props: Partial<LogoutConfirmationProps>): void {
+  render(
+    <LogoutConfirmation
+      drafts={1}
+      unsaved={false}
+      draftsSaved
+      countUnknown={false}
+      onLogout={vi.fn()}
+      onCancel={vi.fn()}
+      {...props}
+    />,
   );
 }
 
@@ -218,6 +265,106 @@ describe('Layout', () => {
 
     expect(await screen.findByText('VERA next – BF & Co')).toBeVisible();
     expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  describe('Kopfzeile (031 FR-006)', () => {
+    it.each([
+      ['/mandate', 'Meine Mandate'],
+      ['/mandate/neu', 'Meine Mandate'],
+      ['/mandate/ABC/version/2', 'Meine Mandate'],
+      ['/entwuerfe', 'Meine Entwürfe'],
+      ['/einstellungen', 'Einstellungen'],
+      ['/verwaltung/freigaben', 'Verwaltung'],
+      ['/verwaltung/beitragseinzug', 'Verwaltung'],
+      ['/export', 'Export'],
+      ['/beitragseinzug', 'Beitragseinzug'],
+      ['/konto', 'Zugang verwalten'],
+    ])('kennzeichnet auf %s genau den Menüpunkt „%s“', async (path, label) => {
+      renderAt(path);
+
+      const menu = await screen.findByRole('navigation', { name: 'Hauptmenü' });
+      const current = within(menu)
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page');
+      expect(current.map((link) => link.textContent)).toEqual([label]);
+    });
+
+    it('behält Texte, Reihenfolge und Ziele der Menüpunkte', async () => {
+      renderAt('/mandate');
+
+      const menu = await screen.findByRole('navigation', { name: 'Hauptmenü' });
+      const links = within(menu)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]);
+      expect(links).toEqual([
+        ['Meine Mandate', '/mandate'],
+        ['Meine Entwürfe', '/entwuerfe'],
+        ['Einstellungen', '/einstellungen'],
+        ['Verwaltung', '/verwaltung/freigaben'],
+        ['Export', '/export'],
+        ['Beitragseinzug', '/beitragseinzug'],
+        ['Zugang verwalten', '/konto'],
+      ]);
+    });
+
+    it('beginnt ohne Logo mit dem Titel, ohne Platzhalter', async () => {
+      renderAt('/mandate');
+
+      await screen.findByRole('navigation', { name: 'Hauptmenü' });
+      const header = screen.getByRole('banner');
+      expect(header.firstElementChild).toHaveTextContent(/^VERA next$/);
+      expect(within(header).queryByRole('img')).toBeNull();
+    });
+  });
+
+  describe('Fenster beim Abmelden (031 FR-011, FR-012)', () => {
+    it('sperrt die Seite dahinter und gibt den Fokus an „Abmelden“ zurück', async () => {
+      stubServer({
+        'GET /api/auth/session': session(),
+        'GET /api/drafts/count': { status: 200, body: { count: 1, newMandates: 0, open: 1 } },
+      });
+      renderFrame();
+      const logout = await screen.findByRole('button', { name: 'Abmelden' });
+      await userEvent.click(logout);
+
+      await screen.findByRole('alertdialog', { name: 'Abmelden?' });
+      expect(screen.getByRole('banner')).toHaveAttribute('inert');
+      expect(screen.getByRole('main')).toHaveAttribute('inert');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+      expect(screen.getByRole('main')).not.toHaveAttribute('inert');
+      expect(logout).toHaveFocus();
+    });
+
+    it('bleibt bei Escape offen; die Eingabetaste löst die Schaltfläche mit Fokus aus', async () => {
+      const onLogout = vi.fn();
+      const onCancel = vi.fn();
+      renderQuestion({ onLogout, onCancel });
+
+      await userEvent.keyboard('{Escape}');
+      expect(onCancel).not.toHaveBeenCalled();
+
+      await userEvent.keyboard('{Enter}');
+      expect(onCancel).toHaveBeenCalledOnce();
+
+      await userEvent.tab({ shift: true });
+      await userEvent.keyboard('{Enter}');
+      expect(onLogout).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['Entwürfe bleiben', {}, 'primary'],
+      ['die Zahl der Entwürfe unbekannt ist', { countUnknown: true }, 'primary'],
+      ['Änderungen verloren gehen', { unsaved: true }, 'danger'],
+      ['die letzten Eingaben verloren gehen', { draftsSaved: false }, 'danger'],
+    ])('zeigt „Abmelden“ passend, wenn %s', (_case, props, className) => {
+      renderQuestion(props);
+
+      expect(screen.getByRole('button', { name: 'Abmelden' })).toHaveClass(className, {
+        exact: true,
+      });
+      expect(screen.getByRole('button', { name: 'Abbrechen' })).not.toHaveAttribute('class');
+    });
   });
 
   describe('Abmelden (025 FR-014)', () => {
