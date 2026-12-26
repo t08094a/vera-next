@@ -67,7 +67,8 @@ class TerminationIT extends MandateIntegrationTest {
   }
 
   /**
-   * Sends {@code terminateMandate} with confirmation.
+   * Sends {@code terminateMandate} with confirmation. Unless the body says otherwise, the person
+   * was warned of the immediate archiving only at an exclusion.
    *
    * @param person the person
    * @param id the mandate
@@ -78,6 +79,9 @@ class TerminationIT extends MandateIntegrationTest {
    */
   private static MvcResult terminate(TrustedPerson person, String id, long version, ObjectNode body)
       throws Exception {
+    if (!body.has("archivesImmediately")) {
+      body.put("archivesImmediately", "NON_PAYMENT".equals(body.path("kind").asString()));
+    }
     return postJson(
         person,
         "/api/mandates/" + id + "/termination",
@@ -241,7 +245,8 @@ class TerminationIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
 
-    MvcResult result = terminate(a, id, 0, kind("ORDINARY", "2025-03-01", null));
+    MvcResult result =
+        terminate(a, id, 0, kind("ORDINARY", "2025-03-01", null).put("archivesImmediately", true));
 
     assertThat(text(result, "$.status")).isEqualTo("ARCHIVED");
     assertThat(text(result, "$.termination.endsOn")).isEqualTo("2025-12-31");
@@ -253,6 +258,59 @@ class TerminationIT extends MandateIntegrationTest {
                 .first()
                 .getString("status"))
         .isEqualTo("ARCHIVED");
+  }
+
+  /**
+   * FR-027, FR-065 (#139): the turn of the year lies between the preview and the confirmation. The
+   * person was not warned of the final archiving, so nothing changes until they were.
+   */
+  @Test
+  @DisplayName("Jahreswechsel zwischen Vorschau und Bestätigung: ohne Warnung keine Archivierung")
+  void turnOfTheYearWhileConfirming() throws Exception {
+    clock.setBerlinTime(java.time.LocalDateTime.of(2026, 12, 31, 23, 50));
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    String preview = "/api/mandates/" + id + "/termination/preview";
+    MvcResult before = postJson(a, preview, kind("ORDINARY", "2026-03-01", null));
+    clock.setBerlinTime(java.time.LocalDateTime.of(2027, 1, 1, 0, 0));
+
+    MvcResult notWarned = terminate(a, id, 0, kind("ORDINARY", "2026-03-01", null));
+
+    assertThat((Boolean) JsonPath.read(body(before), "$.archivesImmediately")).isFalse();
+    assertThat(problem(notWarned)).isEqualTo("409 WOULD_ARCHIVE");
+    MvcResult unchanged = get(a, "/api/mandates/" + id);
+    assertThat(text(unchanged, "$.status")).isEqualTo("ACTIVE");
+    assertThat((Integer) JsonPath.read(body(unchanged), "$.version")).isZero();
+    Object termination = JsonPath.read(body(unchanged), "$.termination");
+    assertThat(termination).isNull();
+    assertThat(log(id, "TERMINATED")).isEmpty();
+
+    MvcResult after = postJson(a, preview, kind("ORDINARY", "2026-03-01", null));
+    MvcResult warned =
+        terminate(a, id, 0, kind("ORDINARY", "2026-03-01", null).put("archivesImmediately", true));
+
+    assertThat((Boolean) JsonPath.read(body(after), "$.archivesImmediately")).isTrue();
+    assertThat(text(warned, "$.status")).isEqualTo("ARCHIVED");
+    assertThat(text(warned, "$.termination.endsOn")).isEqualTo("2026-12-31");
+  }
+
+  /** #139: the request must say whether the person was warned; also an exclusion needs it. */
+  @Test
+  @DisplayName("ohne Angabe zur Warnung → 400; Ausschluss ohne Warnung → 409")
+  void requiresStatementOfWarning() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    ObjectNode missing =
+        kind("ORDINARY", "2026-03-01", null).put("version", 0).put("confirmed", true);
+    ObjectNode exclusion =
+        kind("NON_PAYMENT", null, "2026-05-15").put("archivesImmediately", false);
+
+    MvcResult withoutStatement = postJson(a, "/api/mandates/" + id + "/termination", missing);
+    MvcResult notWarned = terminate(a, id, 0, exclusion);
+
+    assertThat(withoutStatement.getResponse().getStatus()).isEqualTo(400);
+    assertThat(problem(notWarned)).isEqualTo("409 WOULD_ARCHIVE");
+    assertThat(versionOf(a, id)).isZero();
   }
 
   /**
@@ -304,7 +362,8 @@ class TerminationIT extends MandateIntegrationTest {
   void requiresConfirmation(String confirmation) throws Exception {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
-    ObjectNode body = kind("NON_PAYMENT", null, "2026-05-15").put("version", 0);
+    ObjectNode body =
+        kind("NON_PAYMENT", null, "2026-05-15").put("version", 0).put("archivesImmediately", true);
     switch (confirmation) {
       case "false" -> body.put("confirmed", false);
       case "text" -> body.put("confirmed", "true");

@@ -71,7 +71,7 @@ class LetterPerformanceTest extends MandateIntegrationTest {
         postJson(
             person,
             mandate + "/termination",
-            "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-11-02\"}");
+            "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-11-02\"}");
     assertThat(terminated.getResponse().getStatus()).isEqualTo(200);
     Integer version = JsonPath.read(body(terminated), "$.version");
     String path = mandate + "/terminations/1/letters/termination";

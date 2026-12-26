@@ -140,7 +140,8 @@ class ExportContentIT extends ExportWebTest {
     TrustedPerson person = exporter();
     String id = createClosedMandate(person);
     String path = "/api/mandates/" + id;
-    String termination = "\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-10\"}";
+    String termination =
+        "\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-10\"}";
     for (String[] step :
         new String[][] {
           {"/termination", termination},

@@ -56,7 +56,7 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
             "kündigen",
             json(
                 post(path + "/termination"),
-                "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}")),
+                "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}")),
         new Named(
             "Rücknahme",
             json(

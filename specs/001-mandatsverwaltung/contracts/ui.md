@@ -74,7 +74,9 @@ Passwörter werden unverändert gesendet. „Passwort anzeigen“ ist möglich.
   eigenen Eingaben werden nicht automatisch gespeichert.
 - Kündigen: Eingangsdatum erfassen (bei Eingang ab 1.10. zusätzlich Auswahl
   „außerordentlich wegen Todesfalls“), Vertragsende vom Server anzeigen, dann bestätigen. Wird
-  sofort archiviert, sagt der Dialog das ausdrücklich und nennt es endgültig.
+  sofort archiviert, sagt der Dialog das ausdrücklich und nennt es endgültig. Liegt der Jahreswechsel
+  zwischen Anzeige und Bestätigung (`WOULD_ARCHIVE`), ändert VERA nichts; der Dialog behält die Eingaben,
+  zeigt die Warnung und verlangt eine erneute Bestätigung (#139).
 - „Ausschluss wegen Nichtzahlung“: eigenes Datumsfeld „wirksam zum (laut Bescheid)“; die Nachfrage
   (FR-072) nennt Mandatsnummer, Versicherungsnehmer und die Folgen: sofort und endgültig
   archiviert, keine Änderung oder Rücknahme, Korrektur nur durch Neuanlage mit neuer Nummer.

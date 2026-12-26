@@ -17,6 +17,12 @@ export interface TerminationDates {
   readonly endsOn?: string;
 }
 
+/** A termination as the person confirmed it. */
+export interface ConfirmedTermination extends TerminationDates {
+  /** Whether the person was warned that the mandate is archived at once. */
+  readonly archivesImmediately: boolean;
+}
+
 /** Messages of field errors and conflicts. */
 const MESSAGES: Readonly<Record<string, string>> = {
   ...RESTORE_PROBLEMS,
@@ -82,6 +88,33 @@ export function revocationProblemText(error: unknown): string {
   return problemText(error, REVOCATION_MESSAGES);
 }
 
+/** The termination dialog loads the preview again by itself, so nobody needs to reload the page. */
+const TERMINATION_MESSAGES: Readonly<Record<string, string>> = {
+  WOULD_ARCHIVE:
+    'Das Vertragsende liegt inzwischen in einem früheren Jahr. Es wurde nichts geändert. Bitte die Warnung lesen und erneut bestätigen.',
+};
+
+/**
+ * Describes why a termination failed.
+ *
+ * @param error the error
+ * @returns the German message
+ */
+export function terminationProblemText(error: unknown): string {
+  return problemText(error, TERMINATION_MESSAGES);
+}
+
+/**
+ * Tells whether the server refused to archive the mandate, because the person was not warned: the
+ * turn of the year lay between the preview and the confirmation.
+ *
+ * @param error the error
+ * @returns true if a new preview with the warning is needed
+ */
+export function wouldArchive(error: unknown): boolean {
+  return error instanceof ApiProblem && error.code === 'WOULD_ARCHIVE';
+}
+
 /**
  * Asks the server for end of contract and immediate archiving; changes nothing.
  *
@@ -103,17 +136,18 @@ export function previewTermination(
 }
 
 /**
- * Records a termination or exclusion with the explicit confirmation (FR-072).
+ * Records a termination or exclusion with the explicit confirmation (FR-072). The server refuses to
+ * archive the mandate without the warning.
  *
  * @param mandate the mandate
  * @param kind the kind
- * @param dates the dates
+ * @param confirmed the dates and whether the person was warned of the immediate archiving
  * @returns the mandate after the termination
  */
 export function terminate(
   mandate: Mandate,
   kind: TerminationKind,
-  dates: TerminationDates,
+  confirmed: ConfirmedTermination,
 ): Promise<Mandate> {
   return apiRequest<Mandate>(
     'POST',
@@ -122,7 +156,7 @@ export function terminate(
       version: mandate.version,
       confirmed: true,
       kind,
-      ...dates,
+      ...confirmed,
     },
   );
 }

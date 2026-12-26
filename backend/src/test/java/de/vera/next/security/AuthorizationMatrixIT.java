@@ -282,7 +282,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "terminateMandate",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/termination",
-              "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}",
+              "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}",
               TRUSTED),
           new Operation(
               "revokeTermination",

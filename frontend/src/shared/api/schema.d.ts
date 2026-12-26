@@ -1246,6 +1246,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Kündigung oder Ausschluss erfassen (FR-027, FR-065, FR-069). 409 ARCHIVED, STALE_VERSION, ALREADY_TERMINATED, WOULD_ARCHIVE (das Mandat würde sofort archiviert, ohne dass davor gewarnt wurde; nichts geändert). */
         post: operations["terminateMandate"];
         delete?: never;
         options?: never;
@@ -4281,7 +4282,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 027 NOT_ARCHIVED, NO_DIRECT_DEBIT (Widerruf der Einzugsermächtigung); seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021); seit 023 TRUSTED_PERSON_INCOMPLETE (Name oder Telefon der Vertrauensperson fehlen oder sind nicht lesbar: kein Mandat anlegen, keine Version abschließen; SETTINGS_INCOMPLETE hat Vorrang; 023 FR-007) */
+        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 027 NOT_ARCHIVED, NO_DIRECT_DEBIT (Widerruf der Einzugsermächtigung); seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021); seit 023 TRUSTED_PERSON_INCOMPLETE (Name oder Telefon der Vertrauensperson fehlen oder sind nicht lesbar: kein Mandat anlegen, keine Version abschließen; SETTINGS_INCOMPLETE hat Vorrang; 023 FR-007); seit 030 WOULD_ARCHIVE (würde sofort archivieren, ohne dass davor gewarnt wurde) */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -6839,6 +6840,8 @@ export interface operations {
                      */
                     endsOn?: string;
                     kind: components["schemas"]["TerminationKind"];
+                    /** @description Ob vor der sofortigen Archivierung gewarnt wurde (TerminationPreview); bei NON_PAYMENT immer true */
+                    archivesImmediately: boolean;
                 };
             };
         };

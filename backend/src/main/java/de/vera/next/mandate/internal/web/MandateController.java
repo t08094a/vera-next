@@ -112,7 +112,7 @@ class MandateController {
    * Operation {@code terminateMandate}: termination or exclusion after confirmation.
    *
    * @param mandateId the public ID
-   * @param body version, confirmation, kind and dates
+   * @param body version, confirmation, kind, dates and the consequence the person was shown
    * @return the mandate after the termination
    */
   @PostMapping(path = "/{mandateId}/termination", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -120,7 +120,10 @@ class MandateController {
       @PathVariable String mandateId, @Valid @RequestBody TerminationRequests.Terminate body) {
     return responses.of(
         terminations.terminate(
-            mandateId, body.version(), body.kind(), body.receivedOn(), body.endsOn()));
+            mandateId,
+            body.version(),
+            new MandateTerminations.Confirmed(
+                body.kind(), body.receivedOn(), body.endsOn(), body.archivesImmediately())));
   }
 
   /**

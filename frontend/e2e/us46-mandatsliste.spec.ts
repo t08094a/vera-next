@@ -16,12 +16,15 @@ import {
 /** Term that exists nowhere else. */
 const MARKER = 'markerwert';
 
+/** Today in Berlin as ISO date: a receipt of today never archives at once, whatever the year. */
+const TODAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
+
 /**
  * Ends a mandate over the API of the logged in page.
  *
  * @param page the logged in page
  * @param id the mandate
- * @param end kind and date of the termination
+ * @param end kind and date of the termination and whether it archives at once
  */
 async function terminate(page: Page, id: string, end: object): Promise<void> {
   const status = await page.evaluate(
@@ -75,8 +78,16 @@ test('028: Filtern, Status, Sortieren und Zurückkehren ohne Spuren', async ({ b
   const ended = await createMandate(page, 'Bauer Listenhof', '100');
   const excluded = await createMandate(page, 'Müller Listenhof');
   await closeVersion(page, huber);
-  await terminate(page, ended, { kind: 'ORDINARY', receivedOn: '2026-03-01' });
-  await terminate(page, excluded, { kind: 'NON_PAYMENT', endsOn: '2026-05-15' });
+  await terminate(page, ended, {
+    kind: 'ORDINARY',
+    receivedOn: TODAY,
+    archivesImmediately: false,
+  });
+  await terminate(page, excluded, {
+    kind: 'NON_PAYMENT',
+    endsOn: '2026-05-15',
+    archivesImmediately: true,
+  });
   const addresses: string[] = [];
   page.on('request', (request) => {
     addresses.push(request.url());

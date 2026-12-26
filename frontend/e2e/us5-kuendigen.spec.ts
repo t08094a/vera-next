@@ -101,7 +101,13 @@ test('2, 8 und 9: Folgejahr ab 1.10., Todesfall zum Jahresende, Todesfall vor 1.
       const response = await fetch(`/api/mandates/${id}/termination`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
-        body: JSON.stringify({ version: 0, confirmed: true, kind: 'DEATH', receivedOn }),
+        body: JSON.stringify({
+          version: 0,
+          confirmed: true,
+          kind: 'DEATH',
+          receivedOn,
+          archivesImmediately: false,
+        }),
       });
       return response.status;
     },
@@ -171,7 +177,13 @@ test('5, 6, 7, 10 und 11: Ausschluss mit Nachfrage, sofort archiviert, nicht meh
       {
         path: '/termination',
         method: 'POST',
-        body: { version: 1, confirmed: true, kind: 'ORDINARY', receivedOn: '2026-03-01' },
+        body: {
+          version: 1,
+          confirmed: true,
+          kind: 'ORDINARY',
+          receivedOn: '2026-03-01',
+          archivesImmediately: false,
+        },
       },
       {
         path: '/termination/revocation',
