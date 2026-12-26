@@ -54,9 +54,10 @@ describe('AdminNav', () => {
       </MemoryRouter>,
     );
 
-    expect(
-      await screen.findByRole('link', { name: /Aufbewahrung.*Aktion erforderlich/ }),
-    ).toBeVisible();
+    const link = await screen.findByRole('link', { name: /Aufbewahrung.*Aktion erforderlich/ });
+    expect(link).toBeVisible();
+    // The sign does not rely on colour (031 FR-007).
+    expect(within(link).getByText('!')).toBeVisible();
   });
 
   it('markiert den Beitragseinzug bei geänderten Gläubigerdaten (vier Augen, 009)', async () => {

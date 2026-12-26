@@ -2,8 +2,10 @@
  * Build, development server and unit test configuration (research R2, R12).
  *
  * The development server forwards API, WebAuthn and login requests to the backend on port
- * 8080, so the browser only ever talks to one origin (no CORS).
+ * 8080, so the browser only ever talks to one origin (no CORS). Tailwind CSS runs only at build time
+ * and yields an ordinary CSS file, so the CSP "style-src 'self'" stays as it is (031, research R1).
  */
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
@@ -14,7 +16,7 @@ const BACKEND = 'http://localhost:8080';
 const MINIMUM_COVERAGE_PERCENT = 80;
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
     strictPort: true,

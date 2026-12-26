@@ -80,6 +80,11 @@ updates:
           - "@types/react*"
           - "vite"
           - "@vitejs/*"
+      # Both must have the same version (ADR 0030).
+      tailwind:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
       test:
         patterns:
           - "vitest"

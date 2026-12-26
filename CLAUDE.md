@@ -25,4 +25,5 @@ Verbindlich ist `.specify/memory/constitution.md`; bei Widerspruch gilt sie. Vor
 
 - Entscheidungen: `docs/adr`
 - Betrieb: `docs/operations`
+- Gestaltung der Oberfläche: `frontend/design.md`
 - Features: `specs/`

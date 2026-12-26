@@ -3,6 +3,33 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 031 – Einheitliches Erscheinungsbild (Schritt 1, Grundlage)
+
+**Grundlage**: specs/031-erscheinungsbild, ADR 0030, Issue #146
+
+### Vor dem Einspielen
+
+- **Älteste unterstützte Browser sind Chrome 111, Safari 16.4 und Firefox 128.** Ältere zeigen die Gestaltung
+  unvollständig. VERA lässt sich dort weiter bedienen, und Rechte und Eingaben prüft wie bisher der Server.
+- Keine Änderung an OpenAPI, Datenbank, Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+
+### Sichtbare Änderungen
+
+- Alle Seiten haben einheitliche Farben, Schriftgrößen und Abstände. Abläufe, Texte und Rechte sind gleich
+  geblieben. Kopfzeile, Menü, Mandatsliste und Dialoge werden in den nächsten Teilen gestaltet.
+- Fehler, Warnung, Hinweis und Erfolg unterscheiden sich durch Farbe und Zeichen.
+- Im Menü der Verwaltung steht an Punkten mit offener Aktion ein „!“. Der Text „(Aktion erforderlich)“ erscheint,
+  wenn die Maus darüber steht oder der Punkt den Tastaturfokus hat; Screenreader lesen ihn immer.
+- Texte nur für Screenreader sind nicht mehr sichtbar.
+- Lange Tabellen scrollen in einem eigenen Bereich, die Spaltenüberschriften bleiben stehen.
+- Ausdrucke aus dem Browser sind unverändert.
+
+### Für Entwickler
+
+- Neue Pakete, nur zur Entwicklung: `tailwindcss` und `@tailwindcss/vite` 4.3.5, `@axe-core/playwright` 4.14.1.
+- `npm run check` enthält zusätzlich `check:styles`. Regeln und Bausteine: frontend/design.md.
+- E2E-Konten bis `e2e.115`, `e2eadmin.22` und `e2eexport.06`.
+
 ## Fehlerbehebung – Kündigung beim Jahreswechsel (#139)
 
 - Lag der Jahreswechsel zwischen der Anzeige des Vertragsendes und der Bestätigung, wurde das Mandat ohne

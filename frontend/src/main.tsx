@@ -10,6 +10,7 @@ import { reloadWhenRestoredFromCache } from './app/pageCache';
 import { routes } from './app/Router';
 import { SessionProvider } from './app/SessionContext';
 import { TrustedPersonProvider } from './features/settings/TrustedPersonContext';
+import './styles/app.css';
 import './print.css';
 
 const container = document.getElementById('root');

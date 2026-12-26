@@ -1,5 +1,5 @@
 /*
- * Printing of the conversion preview (008 FR-009, research R7), and its table on small screens.
+ * Printing of the conversion preview (008 FR-009, research R7).
  *
  * Printing of the detail page (016 FR-010): under „4. Häusliches Inventar“ empty rooms, standard
  * groups and buildings are not printed, and the buttons of the positions section never.
@@ -29,11 +29,6 @@
     cursor: grab;
     user-select: none;
     padding: 0 0.25em;
-  }
-
-  /* The preview table is wider than a phone; it scrolls instead of cutting off columns. */
-  .table-scroll {
-    overflow-x: auto;
   }
 }
 
