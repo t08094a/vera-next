@@ -1,0 +1,1118 @@
+[
+  {
+    "name": "Titel ohne Fundstelle",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Titelwort",
+      "description": "Beschreibwort",
+      "internalNote": "Internwort",
+      "publicNote": "Externwort"
+    },
+    "surroundings": [],
+    "term": "titelwort",
+    "expected": []
+  },
+  {
+    "name": "Beschreibung",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Titelwort",
+      "description": "Beschreibwort",
+      "internalNote": "Internwort",
+      "publicNote": "Externwort"
+    },
+    "surroundings": [],
+    "term": "beschreibwort",
+    "expected": [
+      {
+        "field": "description",
+        "text": "Beschreibwort"
+      }
+    ]
+  },
+  {
+    "name": "Bemerkung extern",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Titelwort",
+      "description": "Beschreibwort",
+      "internalNote": "Internwort",
+      "publicNote": "Externwort"
+    },
+    "surroundings": [],
+    "term": "externwort",
+    "expected": [
+      {
+        "field": "publicNote",
+        "text": "Externwort"
+      }
+    ]
+  },
+  {
+    "name": "Bemerkung intern ohne Text",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Titelwort",
+      "description": "Beschreibwort",
+      "internalNote": "Internwort",
+      "publicNote": "Externwort"
+    },
+    "surroundings": [],
+    "term": "internwort",
+    "expected": [
+      {
+        "field": "internalNote",
+        "text": null
+      }
+    ]
+  },
+  {
+    "name": "Kfz: Kennzeichen",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "neaab123",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "NEA-AB 123"
+      }
+    ]
+  },
+  {
+    "name": "Kfz: FIN",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "wam987",
+    "expected": [
+      {
+        "field": "vehicle.vin",
+        "text": "WAM98765400000001"
+      }
+    ]
+  },
+  {
+    "name": "Kfz: Hersteller",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "fendt",
+    "expected": [
+      {
+        "field": "vehicle.manufacturer",
+        "text": "Fendt"
+      }
+    ]
+  },
+  {
+    "name": "Kfz: Modell",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "s4",
+    "expected": [
+      {
+        "field": "vehicle.model",
+        "text": "724 S4"
+      }
+    ]
+  },
+  {
+    "name": "Kfz: Fahrzeugart als Bezeichnung",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "zugmaschine",
+    "expected": [
+      {
+        "field": "vehicle.vehicleType",
+        "text": "Traktor / Zugmaschine"
+      }
+    ]
+  },
+  {
+    "name": "Maschine: Seriennummer",
+    "position": {
+      "kind": "MACHINE",
+      "title": "Große Maschine",
+      "machine": {
+        "manufacturer": "Claas",
+        "model": "Lexion 770",
+        "serialNumber": "C-77.001/9",
+        "yearOfManufacture": "2015",
+        "variant": "Terra Trac",
+        "machineType": "COMBINE_HARVESTER"
+      }
+    },
+    "surroundings": [],
+    "term": "c77001",
+    "expected": [
+      {
+        "field": "machine.serialNumber",
+        "text": "C-77.001/9"
+      }
+    ]
+  },
+  {
+    "name": "Maschine: Fabrikat",
+    "position": {
+      "kind": "MACHINE",
+      "title": "Große Maschine",
+      "machine": {
+        "manufacturer": "Claas",
+        "model": "Lexion 770",
+        "serialNumber": "C-77.001/9",
+        "yearOfManufacture": "2015",
+        "variant": "Terra Trac",
+        "machineType": "COMBINE_HARVESTER"
+      }
+    },
+    "surroundings": [],
+    "term": "claas",
+    "expected": [
+      {
+        "field": "machine.manufacturer",
+        "text": "Claas"
+      }
+    ]
+  },
+  {
+    "name": "Maschine: Typ",
+    "position": {
+      "kind": "MACHINE",
+      "title": "Große Maschine",
+      "machine": {
+        "manufacturer": "Claas",
+        "model": "Lexion 770",
+        "serialNumber": "C-77.001/9",
+        "yearOfManufacture": "2015",
+        "variant": "Terra Trac",
+        "machineType": "COMBINE_HARVESTER"
+      }
+    },
+    "surroundings": [],
+    "term": "lexion",
+    "expected": [
+      {
+        "field": "machine.model",
+        "text": "Lexion 770"
+      }
+    ]
+  },
+  {
+    "name": "Maschine: Ausführung",
+    "position": {
+      "kind": "MACHINE",
+      "title": "Große Maschine",
+      "machine": {
+        "manufacturer": "Claas",
+        "model": "Lexion 770",
+        "serialNumber": "C-77.001/9",
+        "yearOfManufacture": "2015",
+        "variant": "Terra Trac",
+        "machineType": "COMBINE_HARVESTER"
+      }
+    },
+    "surroundings": [],
+    "term": "terra",
+    "expected": [
+      {
+        "field": "machine.variant",
+        "text": "Terra Trac"
+      }
+    ]
+  },
+  {
+    "name": "Maschine: Baujahr",
+    "position": {
+      "kind": "MACHINE",
+      "title": "Große Maschine",
+      "machine": {
+        "manufacturer": "Claas",
+        "model": "Lexion 770",
+        "serialNumber": "C-77.001/9",
+        "yearOfManufacture": "2015",
+        "variant": "Terra Trac",
+        "machineType": "COMBINE_HARVESTER"
+      }
+    },
+    "surroundings": [],
+    "term": "2015",
+    "expected": [
+      {
+        "field": "machine.yearOfManufacture",
+        "text": "2015"
+      }
+    ]
+  },
+  {
+    "name": "Maschine: Maschinenart als Bezeichnung",
+    "position": {
+      "kind": "MACHINE",
+      "title": "Große Maschine",
+      "machine": {
+        "manufacturer": "Claas",
+        "model": "Lexion 770",
+        "serialNumber": "C-77.001/9",
+        "yearOfManufacture": "2015",
+        "variant": "Terra Trac",
+        "machineType": "COMBINE_HARVESTER"
+      }
+    },
+    "surroundings": [],
+    "term": "maehdrescher",
+    "expected": [
+      {
+        "field": "machine.machineType",
+        "text": "Mähdrescher"
+      }
+    ]
+  },
+  {
+    "name": "Einzelstück: Kennzeichen",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Einzelstück",
+      "singleItem": {
+        "model": "Radlader L20",
+        "yearOfManufacture": "1998",
+        "registrationPlate": "NEA-XY 9",
+        "serialNumber": "ES 55-1"
+      }
+    },
+    "surroundings": [],
+    "term": "neaxy9",
+    "expected": [
+      {
+        "field": "singleItem.registrationPlate",
+        "text": "NEA-XY 9"
+      }
+    ]
+  },
+  {
+    "name": "Einzelstück: Seriennummer",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Einzelstück",
+      "singleItem": {
+        "model": "Radlader L20",
+        "yearOfManufacture": "1998",
+        "registrationPlate": "NEA-XY 9",
+        "serialNumber": "ES 55-1"
+      }
+    },
+    "surroundings": [],
+    "term": "es551",
+    "expected": [
+      {
+        "field": "singleItem.serialNumber",
+        "text": "ES 55-1"
+      }
+    ]
+  },
+  {
+    "name": "Einzelstück: Bauart",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Einzelstück",
+      "singleItem": {
+        "model": "Radlader L20",
+        "yearOfManufacture": "1998",
+        "registrationPlate": "NEA-XY 9",
+        "serialNumber": "ES 55-1"
+      }
+    },
+    "surroundings": [],
+    "term": "radlader",
+    "expected": [
+      {
+        "field": "singleItem.model",
+        "text": "Radlader L20"
+      }
+    ]
+  },
+  {
+    "name": "Einzelstück: Baujahr",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Einzelstück",
+      "singleItem": {
+        "model": "Radlader L20",
+        "yearOfManufacture": "1998",
+        "registrationPlate": "NEA-XY 9",
+        "serialNumber": "ES 55-1"
+      }
+    },
+    "surroundings": [],
+    "term": "1998",
+    "expected": [
+      {
+        "field": "singleItem.yearOfManufacture",
+        "text": "1998"
+      }
+    ]
+  },
+  {
+    "name": "Erntewert: Fruchtart als Bezeichnung",
+    "position": {
+      "kind": "HARVEST",
+      "title": "Hof",
+      "harvest": {
+        "cropType": "CLEARANCE_WORK"
+      }
+    },
+    "surroundings": [],
+    "term": "aufraeumarbeiten",
+    "expected": [
+      {
+        "field": "harvest.cropType",
+        "text": "Aufräumarbeiten"
+      }
+    ]
+  },
+  {
+    "name": "Kennzeichen in der Schreibweise „NEA-AB 123“",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "NEA-AB 123",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "NEA-AB 123"
+      }
+    ]
+  },
+  {
+    "name": "Kennzeichen in der Schreibweise „nea ab 123“",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "nea ab 123",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "NEA-AB 123"
+      }
+    ]
+  },
+  {
+    "name": "Kennzeichen in der Schreibweise „nea ab123“",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "nea ab123",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "NEA-AB 123"
+      }
+    ]
+  },
+  {
+    "name": "Kennzeichen in der Schreibweise „ab-123“",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "ab-123",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "NEA-AB 123"
+      }
+    ]
+  },
+  {
+    "name": "Kennzeichen in der Schreibweise „B12“",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "B12",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "NEA-AB 123"
+      }
+    ]
+  },
+  {
+    "name": "Kennzeichen in der Schreibweise „NEA/AB.123“",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "NEA/AB.123",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "NEA-AB 123"
+      }
+    ]
+  },
+  {
+    "name": "Kennzeichen in der Schreibweise „NEA–AB 123“",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "NEA–AB 123",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "NEA-AB 123"
+      }
+    ]
+  },
+  {
+    "name": "Trennzeichen zählen bei gewöhnlichen Texten",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Egge",
+      "description": "Typ A-10"
+    },
+    "surroundings": [],
+    "term": "a10",
+    "expected": null
+  },
+  {
+    "name": "Großschreibung und Umlaut",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Mähwerk"
+    },
+    "surroundings": [],
+    "term": "MAEHWERK",
+    "expected": []
+  },
+  {
+    "name": "Umlaut im Begriff",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Guellefass"
+    },
+    "surroundings": [],
+    "term": "güllefass",
+    "expected": []
+  },
+  {
+    "name": "scharfes s",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Straße"
+    },
+    "surroundings": [],
+    "term": "STRASSE",
+    "expected": []
+  },
+  {
+    "name": "zerlegter Umlaut in der Angabe",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Mähwerk"
+    },
+    "surroundings": [],
+    "term": "mähwerk",
+    "expected": []
+  },
+  {
+    "name": "Akzent",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Citroën"
+    },
+    "surroundings": [],
+    "term": "citroen",
+    "expected": []
+  },
+  {
+    "name": "vollbreite Zeichen",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Ｆｅｎｄｔ"
+    },
+    "surroundings": [],
+    "term": "fendt",
+    "expected": []
+  },
+  {
+    "name": "geschütztes Leerzeichen trennt Wörter",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Pflug alt"
+    },
+    "surroundings": [],
+    "term": "alt pflug",
+    "expected": []
+  },
+  {
+    "name": "Wörter in verschiedenen Angaben",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "traktor fendt",
+    "expected": [
+      {
+        "field": "vehicle.manufacturer",
+        "text": "Fendt"
+      },
+      {
+        "field": "vehicle.vehicleType",
+        "text": "Traktor / Zugmaschine"
+      }
+    ]
+  },
+  {
+    "name": "ein Wort fehlt",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "traktor claas",
+    "expected": null
+  },
+  {
+    "name": "Raum allein reicht nicht",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Herd"
+    },
+    "surroundings": [
+      "Küche",
+      "Wohnhaus"
+    ],
+    "term": "küche",
+    "expected": null
+  },
+  {
+    "name": "Raum und Gebäude allein reichen nicht",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Herd"
+    },
+    "surroundings": [
+      "Küche",
+      "Wohnhaus"
+    ],
+    "term": "küche wohnhaus",
+    "expected": null
+  },
+  {
+    "name": "Raum grenzt ein",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Herd"
+    },
+    "surroundings": [
+      "Küche",
+      "Wohnhaus"
+    ],
+    "term": "küche herd",
+    "expected": []
+  },
+  {
+    "name": "anderer Raum",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Herd"
+    },
+    "surroundings": [
+      "Keller",
+      "Wohnhaus"
+    ],
+    "term": "küche herd",
+    "expected": null
+  },
+  {
+    "name": "Kennungsregel gilt nicht für Namen im Umfeld",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Herd"
+    },
+    "surroundings": [
+      "Halle 1"
+    ],
+    "term": "halle1 herd",
+    "expected": null
+  },
+  {
+    "name": "Raum ist keine Fundstelle",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [
+      "Maschinenhalle"
+    ],
+    "term": "halle fendt",
+    "expected": [
+      {
+        "field": "vehicle.manufacturer",
+        "text": "Fendt"
+      }
+    ]
+  },
+  {
+    "name": "Wort aus Trennzeichen entfällt",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Pflug"
+    },
+    "surroundings": [],
+    "term": "- pflug /",
+    "expected": []
+  },
+  {
+    "name": "Sonderzeichen ohne Wirkung: f*t",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "f*t",
+    "expected": null
+  },
+  {
+    "name": "Sonderzeichen ohne Wirkung: f%t",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "f%t",
+    "expected": null
+  },
+  {
+    "name": "Sonderzeichen ohne Wirkung: f.*t",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "f.*t",
+    "expected": null
+  },
+  {
+    "name": "Sonderzeichen ohne Wirkung: f(t",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "f(t",
+    "expected": null
+  },
+  {
+    "name": "Sonderzeichen ohne Wirkung: f\\t",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "f\\t",
+    "expected": null
+  },
+  {
+    "name": "Sonderzeichen ohne Wirkung: f[a-z]t",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "f[a-z]t",
+    "expected": null
+  },
+  {
+    "name": "Sonderzeichen ohne Wirkung: f?t",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "f?t",
+    "expected": null
+  },
+  {
+    "name": "Sonderzeichen ohne Wirkung: $f",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "$f",
+    "expected": null
+  },
+  {
+    "name": "Sonderzeichen als gewöhnliches Zeichen",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Tank (alt) *"
+    },
+    "surroundings": [],
+    "term": "(alt)",
+    "expected": []
+  },
+  {
+    "name": "Betrag wird nicht durchsucht",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "4711",
+    "expected": null
+  },
+  {
+    "name": "Summe wird nicht durchsucht",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "deadStock",
+    "expected": null
+  },
+  {
+    "name": "Art nur als Bezeichnung",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Vario 724",
+      "vehicle": {
+        "registrationPlate": "NEA-AB 123",
+        "manufacturer": "Fendt",
+        "model": "724 S4",
+        "vehicleType": "TRACTOR",
+        "vin": "WAM98765400000001"
+      }
+    },
+    "surroundings": [],
+    "term": "TRACTOR",
+    "expected": null
+  },
+  {
+    "name": "höchstens drei Fundstellen",
+    "position": {
+      "kind": "VEHICLE",
+      "title": "Anhänger",
+      "vehicle": {
+        "registrationPlate": "AB 1",
+        "manufacturer": "AB Werk",
+        "model": "AB Modell",
+        "vehicleType": "TRAILER",
+        "vin": "AB999"
+      }
+    },
+    "surroundings": [],
+    "term": "ab",
+    "expected": [
+      {
+        "field": "vehicle.registrationPlate",
+        "text": "AB 1"
+      },
+      {
+        "field": "vehicle.vin",
+        "text": "AB999"
+      },
+      {
+        "field": "vehicle.manufacturer",
+        "text": "AB Werk"
+      }
+    ]
+  },
+  {
+    "name": "Text mit 160 Zeichen ungekürzt",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Pflug",
+      "description": "Fundwort xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "surroundings": [],
+    "term": "fundwort",
+    "expected": [
+      {
+        "field": "description",
+        "text": "Fundwort xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    ]
+  },
+  {
+    "name": "Ausschnitt am Anfang",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Pflug",
+      "description": "Fundwort Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende "
+    },
+    "surroundings": [],
+    "term": "fundwort",
+    "expected": [
+      {
+        "field": "description",
+        "text": "Fundwort Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende…"
+      }
+    ]
+  },
+  {
+    "name": "Ausschnitt in der Mitte",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Pflug",
+      "description": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Fundwort Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende "
+    },
+    "surroundings": [],
+    "term": "fundwort",
+    "expected": [
+      {
+        "field": "description",
+        "text": "…Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Fundwort Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende Ende…"
+      }
+    ]
+  },
+  {
+    "name": "Ausschnitt am Ende",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Pflug",
+      "description": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Fundwort"
+    },
+    "surroundings": [],
+    "term": "fundwort",
+    "expected": [
+      {
+        "field": "description",
+        "text": "…Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Fundwort"
+      }
+    ]
+  },
+  {
+    "name": "Emoji an den Schnittstellen (29)",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Pflug",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀 Fundwort 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    "surroundings": [],
+    "term": "fundwort",
+    "expected": [
+      {
+        "field": "description",
+        "text": "…😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀 Fundwort 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…"
+      }
+    ]
+  },
+  {
+    "name": "Emoji an den Schnittstellen (30)",
+    "position": {
+      "kind": "GENERAL",
+      "title": "Pflug",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀 Fundwort 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    "surroundings": [],
+    "term": "fundwort",
+    "expected": [
+      {
+        "field": "description",
+        "text": "…😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀 Fundwort 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…"
+      }
+    ]
+  }
+]

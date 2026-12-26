@@ -566,6 +566,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         singleItemRules={singleItemRules}
         requestedDraft={requestedDraft}
         targetPositionId={target.id}
+        targetKey={target.key}
       />
       <DepreciationPlans mandate={mandate} />
       <VersionHistory mandate={mandate} />

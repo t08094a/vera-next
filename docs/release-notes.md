@@ -40,6 +40,31 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Behoben: Wurde bei einem Prämiensatz nur der Vermerk geändert, ging die Änderung verloren. Fehler bei
   „Gültig ab/bis“ einer Dateiversion stehen jetzt am Feld.
 
+## Feature 029 – Positionsliste im Mandat filtern
+
+**Grundlage**: specs/029-positionsliste-filtern, ADR 0026 (Nachtrag), Issue #125
+
+### Vor dem Einspielen
+
+- Nur das Frontend ändert sich: keine Änderung an OpenAPI, Datenbankrollen, Abhängigkeiten oder
+  Umgebungsvariablen.
+- E2E-Konten bis `e2e.104`.
+
+### Nach dem Einspielen
+
+- Nichts zu tun.
+
+### Sichtbare Änderungen
+
+- Über den Positionen eines Mandats und einer früheren Version steht das Feld „Positionsliste
+  filtern“. Beim Tippen bleiben nur passende Positionen stehen, nach denselben Regeln wie bei der
+  Suche; „2 von 5 Positionen“ nennt die Anzahl. Raum, Gruppe und Gebäude grenzen nur ein: „küche
+  herd“ findet den Herd der Küche, „küche“ allein nichts.
+- Summen, Ausdruck und Rückfragen vor dem Löschen umfassen immer alle Positionen.
+- Der Filter bleibt beim Bearbeiten bestehen. Ist etwas Gespeichertes deshalb nicht zu sehen, sagt
+  VERA das. Räume und Gebäude lassen sich nur ohne Filter verschieben.
+- Der Begriff verlässt den Browser nicht und ist nach dem Verlassen der Seite weg.
+
 ## Feature 026 – Suche nach Versicherungspositionen
 
 **Grundlage**: specs/026-positionssuche, ADR 0026, Issue #57
