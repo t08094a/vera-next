@@ -2,10 +2,13 @@ package de.vera.next.contribution;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoDatabase;
 import de.vera.next.mandate.MandateTestData;
 import de.vera.next.mandate.internal.VersionedTestMandates.TestVersion;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput;
+import de.vera.next.support.MongoTestSupport;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -103,9 +106,15 @@ class ContributionMarkerLeakIT extends ContributionTestSupport {
     Set<String> searched = new TreeSet<>(mongo.getCollectionNames());
     assertThat(searched.remove("mandate_versions")).isTrue();
     assertThat(searched).contains("contribution_runs", "security_events", "mandates");
-    for (String collection : searched) {
-      for (Document document : mongo.getCollection(collection).find()) {
-        outside.add(document.toJson());
+    // Read as root: the application may only write some collections, such as deletion_records,
+    // which
+    // exist here only if a deletion test ran before in the same process.
+    try (MongoClient root = MongoTestSupport.openAdministratorClient()) {
+      MongoDatabase database = root.getDatabase(mongo.getDb().getName());
+      for (String collection : searched) {
+        for (Document document : database.getCollection(collection).find()) {
+          outside.add(document.toJson());
+        }
       }
     }
     String everything = String.join("\n", outside);
