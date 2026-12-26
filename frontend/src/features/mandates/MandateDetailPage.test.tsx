@@ -355,9 +355,12 @@ describe('MandateDetailPage', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Kündigung zurücknehmen' }),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Die Rücknahme ist erfasst. Nur das Schreiben fehlt noch: Das PDF ist mit einem Passwort geschützt. Bitte ohne Schutz speichern oder neu scannen. Es lässt sich nachreichen.',
-    );
+    // Found by its text: the versions are not stubbed here and may show their own alert by then.
+    expect(
+      await screen.findByText(
+        'Die Rücknahme ist erfasst. Nur das Schreiben fehlt noch: Das PDF ist mit einem Passwort geschützt. Bitte ohne Schutz speichern oder neu scannen. Es lässt sich nachreichen.',
+      ),
+    ).toHaveAttribute('role', 'alert');
     expect(screen.getByText('aktiv')).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('02.04.2026')).toBeVisible();
