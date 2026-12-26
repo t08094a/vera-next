@@ -135,10 +135,10 @@ tasks.withType<Test>().configureEach {
 }
 
 // CI runs the tests in two jobs at the same time: -PtestPart=2 takes the modules listed here,
-// -PtestPart=1 all other tests, so a new module cannot be forgotten. The list keeps both jobs about
-// equally long; part 1 also runs the static analysis. Without the property all tests run.
+// -PtestPart=1 all other tests, so a new module cannot be forgotten. The list gives part 2 more
+// tests, because part 1 also runs the static analysis. Without the property all tests run.
 val testPart: String? = providers.gradleProperty("testPart").orNull
-val testPart2 = listOf("identity", "mandate").map { "de/vera/next/$it/**" }
+val testPart2 = listOf("contribution", "identity", "mandate").map { "de/vera/next/$it/**" }
 
 // CI: directory with the execution data of both parts. The coverage tasks then read these files
 // and run no tests.
