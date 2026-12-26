@@ -547,6 +547,7 @@ export function AccountsPage(): React.JSX.Element {
               : []),
           ]}
           confirmLabel="Rücksetzcode erzeugen"
+          reversible
           onConfirm={() => void reset()}
           onCancel={() => {
             setResetting(undefined);
@@ -564,6 +565,7 @@ export function AccountsPage(): React.JSX.Element {
             'Der Grund der Sperre wird gelöscht. Die Person sieht bei der nächsten Anmeldung einmal den Sperrzeitraum.',
           ]}
           confirmLabel="Konto entsperren"
+          reversible
           onConfirm={() => void unlock()}
           onCancel={() => {
             setUnlocking(undefined);
@@ -579,6 +581,7 @@ export function AccountsPage(): React.JSX.Element {
             'Danach gelten die bisherigen Faktoren des Kontos wieder.',
           ]}
           confirmLabel="Rücksetzcode widerrufen"
+          reversible
           onConfirm={() => void revoke()}
           onCancel={() => {
             setRevoking(undefined);
@@ -621,6 +624,7 @@ export function AccountsPage(): React.JSX.Element {
             'Mandate, Passwort, Passkeys und Ersatzcodes des Kontos bleiben erhalten.',
           ]}
           confirmLabel="Konto sperren"
+          reversible
           onConfirm={() => void lock()}
           onCancel={() => {
             setConfirmingLock(false);
@@ -650,6 +654,7 @@ export function AccountsPage(): React.JSX.Element {
               : []),
           ]}
           confirmLabel="Rollen speichern"
+          reversible
           onConfirm={() => void save()}
           onCancel={() => {
             setConfirming(undefined);

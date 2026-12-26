@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { holdAnswer, stubServer } from '../../test/session';
 import type { Recorded } from './lettersApi';
@@ -73,6 +74,16 @@ describe('RevocationDialog', () => {
     const receipt = screen.getByLabelText('Eingang der Rücknahme');
     expect(receipt).toHaveFocus();
     expect(receipt).toHaveAccessibleDescription(/frühester Eingang bei der Vertrauensperson/);
+  });
+
+  it('steht über der gesperrten Seite; die Rücknahme ist umkehrbar (031 FR-011, FR-012)', () => {
+    stubServer({});
+    renderAbovePage(<RevocationDialog mandate={TERMINATED} onDone={vi.fn()} onCancel={vi.fn()} />);
+
+    expectPageLocked(screen.getByRole('dialog', { name: 'Kündigung zurücknehmen' }));
+    expect(screen.getByRole('button', { name: 'Kündigung zurücknehmen' })).toHaveClass('primary', {
+      exact: true,
+    });
   });
 
   it('erfasst ohne Termin nichts und verknüpft die Meldung mit dem Feld', async () => {

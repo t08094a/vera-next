@@ -2,7 +2,7 @@
  * Tests of the warning before the end of the session (025 FR-013, US3).
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { navigation } from '../shared/api/client';
 import { Modal } from '../shared/ui/Modal';
 import { stubServer } from '../test/session';
@@ -50,6 +50,58 @@ async function untilWarning(): Promise<void> {
     await vi.advanceTimersByTimeAsync(6000);
   });
   expect(screen.getByRole('alertdialog', { name: 'Sitzung endet bald' })).toBeVisible();
+}
+
+/** Upper and lower edge of an element in the window of the browser. */
+interface Edges {
+  /** The upper edge. */
+  readonly top: number;
+  /** The lower edge. */
+  readonly bottom: number;
+}
+
+/**
+ * Places an element in the window of the browser, which jsdom does not lay out.
+ *
+ * @param element the element
+ * @param place its place now
+ */
+function placeAt(element: Element, place: () => Edges): void {
+  vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => {
+    const { top, bottom } = place();
+    return new DOMRect(10, top, 100, bottom - top);
+  });
+}
+
+/**
+ * Shows the warning above a page with one button.
+ *
+ * @param button the place of the button
+ * @param height height of the warning in a window of 640 pixels
+ * @returns the button, the area of the warning and the call that scrolls to the button
+ */
+async function warnAbove(
+  button: Edges,
+  height: number,
+): Promise<{ target: HTMLElement; area: HTMLElement; scroll: Mock }> {
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callback(0);
+    return 0;
+  });
+  renderWithPage(<button type="button">Speichern</button>);
+  await untilWarning();
+  const box = screen.getByRole('alertdialog', { name: 'Sitzung endet bald' });
+  const area = box.parentElement ?? box;
+  placeAt(box, () =>
+    area.hasAttribute('data-at-bottom')
+      ? { top: 640 - height, bottom: 640 }
+      : { top: 0, bottom: height },
+  );
+  const target = screen.getByRole('button', { name: 'Speichern' });
+  const scroll = vi.fn();
+  target.scrollIntoView = scroll;
+  placeAt(target, () => button);
+  return { target, area, scroll };
 }
 
 /** Extends the session, which closes the warning. */
@@ -219,6 +271,61 @@ describe('SessionExpiryWarning', () => {
       await extend();
 
       expect(document.body).toHaveFocus();
+    });
+  });
+
+  describe('verdeckt den Fokus nie ganz (031 FR-013)', () => {
+    it('weicht nach unten und wieder nach oben aus, ohne die Seite zu bewegen', async () => {
+      const place = { top: 20, bottom: 60 };
+      const { target, area, scroll } = await warnAbove(place, 200);
+      expect(area).not.toHaveAttribute('data-at-bottom');
+
+      act(() => {
+        target.focus();
+      });
+      expect(area).toHaveAttribute('data-at-bottom');
+
+      target.blur();
+      Object.assign(place, { top: 580, bottom: 620 });
+      act(() => {
+        target.focus();
+      });
+      expect(area).not.toHaveAttribute('data-at-bottom');
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    it('bleibt stehen, wenn ein Teil des Elements zu sehen ist', async () => {
+      const { target, area } = await warnAbove({ top: 180, bottom: 220 }, 200);
+
+      act(() => {
+        target.focus();
+      });
+
+      expect(area).not.toHaveAttribute('data-at-bottom');
+    });
+
+    it('bleibt stehen, wenn ihre eigene Schaltfläche den Fokus bekommt', async () => {
+      const { target, area } = await warnAbove({ top: 300, bottom: 340 }, 200);
+      const own = screen.getByRole('button', { name: 'Sitzung verlängern' });
+      placeAt(own, () => ({ top: 100, bottom: 140 }));
+
+      act(() => {
+        target.focus();
+        own.focus();
+      });
+
+      expect(area).not.toHaveAttribute('data-at-bottom');
+    });
+
+    it('scrollt das Element frei, wenn sie es oben wie unten verdeckt', async () => {
+      const { target, area, scroll } = await warnAbove({ top: 300, bottom: 340 }, 400);
+
+      act(() => {
+        target.focus();
+      });
+
+      expect(area).toHaveAttribute('data-at-bottom');
+      expect(scroll).toHaveBeenCalledWith({ block: 'start' });
     });
   });
 

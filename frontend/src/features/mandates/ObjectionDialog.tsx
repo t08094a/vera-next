@@ -9,6 +9,7 @@ import { useId, useState } from 'react';
 import { ApiProblem, apiRequest } from '../../shared/api/client';
 import { formatDate } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { Modal } from '../../shared/ui/Modal';
 import { DELETION_CONSEQUENCES } from './DeletionDialog';
 import type { Mandate } from './mandateFormValues';
 import { isIsoDate, problemText } from './terminationApi';
@@ -32,7 +33,6 @@ export interface ObjectionDialogProps {
  */
 export function ObjectionDialog(props: ObjectionDialogProps): React.JSX.Element {
   const { mandate } = props;
-  const titleId = useId();
   const dayId = useId();
   const [receivedOn, setReceivedOn] = useState('');
   const [asking, setAsking] = useState(false);
@@ -83,43 +83,41 @@ export function ObjectionDialog(props: ObjectionDialogProps): React.JSX.Element 
     );
   }
   return (
-    <div className="dialog-backdrop">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>Widerspruch erfassen</h2>
-        <p>
-          Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{policyholderName(mandate.content.policyholder)}</strong>
-        </p>
-        <label htmlFor={dayId}>Eingang des Widerspruchs</label>
-        <input
-          id={dayId}
-          type="date"
-          autoComplete="off"
-          aria-describedby={`${dayId}-hint`}
-          value={receivedOn}
-          onChange={(event) => {
-            setReceivedOn(event.target.value);
+    <Modal title="Widerspruch erfassen">
+      <p>
+        Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
+        <strong>{policyholderName(mandate.content.policyholder)}</strong>
+      </p>
+      <label htmlFor={dayId}>Eingang des Widerspruchs</label>
+      <input
+        id={dayId}
+        type="date"
+        autoComplete="off"
+        aria-describedby={`${dayId}-hint`}
+        value={receivedOn}
+        onChange={(event) => {
+          setReceivedOn(event.target.value);
+        }}
+      />
+      <p id={`${dayId}-hint`} className="hint">
+        frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle
+      </p>
+      {problem !== undefined && <p role="alert">{problem}</p>}
+      <div className="dialog-actions">
+        <button type="button" onClick={props.onCancel}>
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={!isIsoDate(receivedOn)}
+          onClick={() => {
+            setAsking(true);
           }}
-        />
-        <p id={`${dayId}-hint`} className="hint">
-          frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle
-        </p>
-        {problem !== undefined && <p role="alert">{problem}</p>}
-        <div className="dialog-actions">
-          <button type="button" onClick={props.onCancel}>
-            Abbrechen
-          </button>
-          <button
-            type="button"
-            disabled={!isIsoDate(receivedOn)}
-            onClick={() => {
-              setAsking(true);
-            }}
-          >
-            Weiter
-          </button>
-        </div>
+        >
+          Weiter
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

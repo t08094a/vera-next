@@ -117,7 +117,8 @@ interface WarningBoxProps {
 
 /**
  * The visible warning, above everything and usable above an open dialog. It neither darkens nor locks
- * the page (031 FR-011); afterwards the focus is where it was, and the page has not moved.
+ * the page (031 FR-011); afterwards the focus is where it was, and the page has not moved. If it
+ * would hide the element with the focus, it makes room (031 FR-013).
  *
  * @param props the properties
  * @returns the dialog
@@ -125,18 +126,34 @@ interface WarningBoxProps {
 function WarningBox(props: WarningBoxProps): React.JSX.Element {
   const { seconds, hard, announced, onDismiss, onExtend } = props;
   const titleId = useId();
+  const area = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
-  useReturnFocus(box, { keepPosition: true });
+  useReturnFocus(area, { keepPosition: true });
 
   useEffect(() => {
     button.current?.focus();
   }, [hard]);
 
+  useEffect(() => {
+    /** Looks where the focus is, after the browser has scrolled to it. */
+    function onFocusIn(): void {
+      requestAnimationFrame(() => {
+        if (area.current !== null && box.current !== null) {
+          makeRoom(area.current, box.current);
+        }
+      });
+    }
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, []);
+
   return (
-    <div ref={box} data-above-dialogs="" className="session-warning">
-      <div role="alertdialog" aria-labelledby={titleId} className="dialog">
+    <div ref={area} data-above-dialogs="" className="session-warning">
+      <div ref={box} role="alertdialog" aria-labelledby={titleId} className="dialog">
         <h2 id={titleId}>Sitzung endet bald</h2>
         <p aria-hidden="true">{text(seconds, hard)}</p>
         <p aria-live="assertive" className="visually-hidden">
@@ -152,6 +169,45 @@ function WarningBox(props: WarningBoxProps): React.JSX.Element {
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Moves the warning to the other edge of the window if it hides the whole element with the focus.
+ * Scrolling alone would not do, because nothing scrolls above the start of the page. It only scrolls
+ * if the warning is so high that it hides the element at both edges.
+ *
+ * @param area the area of the warning, which the attribute `data-at-bottom` moves
+ * @param box the visible warning
+ */
+function makeRoom(area: HTMLElement, box: HTMLElement): void {
+  const focused = document.activeElement;
+  if (focused === null || box.contains(focused) || !hides(box, focused)) {
+    return;
+  }
+  const atBottom = area.toggleAttribute('data-at-bottom');
+  if (hides(box, focused)) {
+    focused.scrollIntoView({ block: atBottom ? 'start' : 'end' });
+  }
+}
+
+/**
+ * Tells whether a box lies over a whole element.
+ *
+ * @param box the box
+ * @param element the element below
+ * @returns true if nothing of the element can be seen; false for an element without a size
+ */
+function hides(box: Element, element: Element): boolean {
+  const cover = box.getBoundingClientRect();
+  const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+  return (
+    width > 0 &&
+    height > 0 &&
+    left >= cover.left &&
+    right <= cover.right &&
+    top >= cover.top &&
+    bottom <= cover.bottom
   );
 }
 

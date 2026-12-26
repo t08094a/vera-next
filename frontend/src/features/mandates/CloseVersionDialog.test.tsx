@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionProvider } from '../../app/SessionContext';
+import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
 import { stubServer, type StubAnswer } from '../../test/session';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { TrustedPersonProvider } from '../settings/TrustedPersonContext';
@@ -22,7 +23,7 @@ const SESSION = {
  * Renders the dialog of version 1 with session and details context.
  */
 function renderDialog(): void {
-  render(
+  renderAbovePage(
     <MemoryRouter>
       <SessionProvider>
         <TrustedPersonProvider>
@@ -53,6 +54,22 @@ describe('CloseVersionDialog', () => {
       '/einstellungen',
     );
     expect(screen.getByRole('button', { name: 'Abschließen' })).toBeDisabled();
+  });
+
+  it('steht über der gesperrten Seite und beginnt bei der Überschrift (031 FR-011)', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/details': { status: 200, body: { complete: true, version: 1 } },
+    });
+    renderDialog();
+
+    const dialog = screen.getByRole('dialog', { name: 'Version 1 abschließen' });
+    expectPageLocked(dialog);
+    expect(screen.getByRole('heading', { name: 'Version 1 abschließen' })).toHaveFocus();
+    // Nothing gets lost by closing (031 FR-012).
+    expect(await screen.findByRole('button', { name: 'Abschließen' })).toHaveClass('primary', {
+      exact: true,
+    });
   });
 
   it('erklärt die Ablehnung TRUSTED_PERSON_INCOMPLETE des Servers', async () => {

@@ -356,6 +356,7 @@ describe('TerminationSection', () => {
       expect(confirmation()).toHaveTextContent('Die bisherige Datei wird gelöscht.');
       expect(screen.getByRole('button', { name: 'Abbrechen' })).toHaveFocus();
       expect(screen.getByRole('button', { name: 'Schreiben speichern' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Schreiben speichern' })).toHaveClass('danger');
       await userEvent.upload(
         screen.getByLabelText('Kündigungsschreiben'),
         new File(['%PDF'], 'neu.pdf', { type: 'application/pdf' }),
@@ -422,6 +423,8 @@ describe('TerminationSection', () => {
         new File(['%PDF'], 'lang.pdf', { type: 'application/pdf' }),
       );
       await screen.findByText('Gewählt: lang.pdf');
+      // Adding deletes nothing, unlike replacing (031 FR-012).
+      expect(screen.getByRole('button', { name: 'Schreiben speichern' })).toHaveClass('primary');
       await press('Schreiben speichern');
 
       expect(await screen.findByRole('alert')).toHaveTextContent('mehr als 20 Seiten');

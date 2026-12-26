@@ -4,6 +4,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 
 /**
@@ -40,6 +41,46 @@ describe('ConfirmDialog', () => {
     expect(dialog).toHaveTextContent('Erika Mustermann');
     expect(dialog).toHaveTextContent('Das Mandat wird sofort und endgültig archiviert.');
     expect(dialog).toHaveTextContent('Keine Änderung oder Rücknahme möglich.');
+  });
+
+  it('steht über der gesperrten Seite (031 FR-011)', () => {
+    renderAbovePage(
+      <ConfirmDialog
+        title="Position löschen"
+        consequences={[]}
+        confirmLabel="Position löschen"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expectPageLocked(screen.getByRole('alertdialog', { name: 'Position löschen' }));
+  });
+
+  it('zeigt eine Bestätigung ohne weitere Angabe als endgültige Aktion (031 FR-012)', () => {
+    renderExclusion();
+
+    expect(screen.getByRole('button', { name: 'Endgültig ausschließen' })).toHaveClass('danger', {
+      exact: true,
+    });
+  });
+
+  it('zeigt eine umkehrbare Bestätigung als Hauptaktion (031 FR-012)', () => {
+    render(
+      <ConfirmDialog
+        title="Konto entsperren"
+        consequences={[]}
+        confirmLabel="Konto entsperren"
+        reversible
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Konto entsperren' })).toHaveClass('primary', {
+      exact: true,
+    });
+    expect(screen.getByRole('button', { name: 'Abbrechen' })).toHaveFocus();
   });
 
   it('hat „Abbrechen“ voreingestellt', () => {

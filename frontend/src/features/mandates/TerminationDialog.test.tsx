@@ -4,6 +4,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
 import { TerminationDialog } from './TerminationDialog';
@@ -26,6 +27,19 @@ function receipt(date: string): void {
 describe('TerminationDialog', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('steht über der gesperrten Seite und beginnt bei der Überschrift (031 FR-011)', async () => {
+    const cancel = vi.fn();
+    stubServer({});
+    renderAbovePage(
+      <TerminationDialog mandate={testMandate()} onDone={vi.fn()} onCancel={cancel} />,
+    );
+
+    expectPageLocked(screen.getByRole('dialog', { name: 'Kündigung erfassen' }));
+    expect(screen.getByRole('heading', { name: 'Kündigung erfassen' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}{Enter}');
+    expect(cancel).not.toHaveBeenCalled();
   });
 
   it('bietet „außerordentlich wegen Todesfalls“ nur bei Eingang ab dem 1.10.', () => {
@@ -98,7 +112,10 @@ describe('TerminationDialog', () => {
 
     receipt('2025-03-01');
 
+    const confirm = screen.getByRole('button', { name: 'Kündigung erfassen' });
+    expect(confirm).toHaveClass('primary', { exact: true });
     expect(await screen.findByText(/sofort\s+und endgültig archiviert/)).toBeVisible();
+    expect(confirm).toHaveClass('danger', { exact: true });
   });
 
   it('legt das Schreiben nach dem Erfassen ab; ohne Schreiben fehlt nur dieses (030)', async () => {

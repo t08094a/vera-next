@@ -9,6 +9,7 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { UNSAFE_DataRouterContext, useBlocker } from 'react-router';
 import { isLeavingApp, REQUEST_FAILED_EVENT, REQUEST_SUCCEEDED_EVENT } from './api/client';
+import { Modal } from './ui/Modal';
 
 /** Key of inputs outside of a form. */
 const PAGE = new EventTarget();
@@ -152,26 +153,19 @@ export interface DiscardQuestionProps {
  * @returns the dialog
  */
 export function DiscardQuestion(props: DiscardQuestionProps): React.JSX.Element {
-  const titleId = useId();
   const back = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    back.current?.focus();
-  }, []);
   return (
-    <div className="dialog-backdrop">
-      <div role="alertdialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>Änderungen verwerfen?</h2>
-        <p>Ihre Änderungen in diesem Formular sind nicht gespeichert und gehen verloren.</p>
-        <div className="dialog-actions">
-          <button type="button" onClick={props.onDiscard}>
-            Verwerfen
-          </button>{' '}
-          <button ref={back} type="button" onClick={props.onBack}>
-            Zurück zum Formular
-          </button>
-        </div>
+    <Modal role="alertdialog" title="Änderungen verwerfen?" initialFocus={back}>
+      <p>Ihre Änderungen in diesem Formular sind nicht gespeichert und gehen verloren.</p>
+      <div className="dialog-actions">
+        <button type="button" className="danger" onClick={props.onDiscard}>
+          Verwerfen
+        </button>{' '}
+        <button ref={back} type="button" onClick={props.onBack}>
+          Zurück zum Formular
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

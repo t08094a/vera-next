@@ -213,6 +213,7 @@ describe('AccountsPage', () => {
     await userEvent.click(within(other).getByRole('button', { name: 'Rollen ändern' }));
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText(/vp-abcdefgh/)).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Rollen speichern' })).toHaveClass('primary');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rollen speichern' }));
 
     await waitFor(() => {
@@ -256,6 +257,7 @@ describe('AccountsPage', () => {
     expect(within(dialog).getByText(/Sitzungen des Kontos enden sofort/)).toBeVisible();
     expect(within(dialog).getByText(/Mandate/)).toBeVisible();
     expect(requests.some((r) => r.call.endsWith('/lock'))).toBe(false);
+    expect(within(dialog).getByRole('button', { name: 'Konto sperren' })).toHaveClass('primary');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Konto sperren' }));
 
     await waitFor(() => {
@@ -326,6 +328,9 @@ describe('AccountsPage', () => {
     ).toBeVisible();
     expect(within(dialog).getByText(/24 Stunden/)).toBeVisible();
     expect(requests.some((r) => r.call.endsWith('/reset-code'))).toBe(false);
+    expect(within(dialog).getByRole('button', { name: 'Rücksetzcode erzeugen' })).toHaveClass(
+      'primary',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rücksetzcode erzeugen' }));
 
     const shown = await screen.findByRole('region', { name: 'Rücksetzcode für vp-abcdefgh' });
@@ -371,6 +376,9 @@ describe('AccountsPage', () => {
     );
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText(/bisherigen Faktoren des Kontos wieder/)).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Rücksetzcode widerrufen' })).toHaveClass(
+      'primary',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rücksetzcode widerrufen' }));
 
     await waitFor(() => {
@@ -429,6 +437,7 @@ describe('AccountsPage', () => {
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('vp-gesperrt');
     expect(within(dialog).getByText(/Zustand vor der Sperre/)).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Konto entsperren' })).toHaveClass('primary');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Konto entsperren' }));
 
     await waitFor(() => {

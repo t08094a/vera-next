@@ -32,10 +32,10 @@ Einzige Quelle ist `frontend/src/styles/app.css` (`@theme`). `frontend/design.md
 | Vordergrund | Hintergrund | Kontrast |
 |---|---|---|
 | `ink` | `page`, `surface` | 14,8 und 15,7 |
-| `muted` | `page`, `surface` | 6,4 und 6,8 |
-| `accent` | `page`, `surface`, `accent-soft` | 9,2, 9,8 und 8,4 |
+| `muted` | `page`, `surface`, `accent-soft` | 6,4, 6,8 und 5,8 |
+| `accent` | `page`, `surface`, `accent-soft`, `danger-soft` | 9,2, 9,8, 8,4 und 8,6 |
 | `surface` | `accent-strong` | 13,1 |
-| `control` (Rand) | `page`, `surface` | 3,8 und 4,0 |
+| `control` (Rand) | `page`, `surface`, `accent-soft` | 3,8, 4,0 und 3,4 |
 | `danger` | `surface`, `danger-soft` | 6,9 und 6,1 |
 | `success` | `surface`, `success-soft` | 7,0 und 6,2 |
 | `ink` | `mark`, `mark-soft` | 12,7 und 14,7 |
