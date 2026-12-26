@@ -28,6 +28,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -77,6 +79,17 @@ class WebHardeningIT {
   @DynamicPropertySource
   static void database(DynamicPropertyRegistry registry) {
     MongoTestSupport.registerApplicationConnection(registry);
+  }
+
+  /**
+   * Serves the assets of this test from their own folder. Below {@code static} they would reach
+   * every other test, where the folder on the disk answers differently from the one in the JAR.
+   *
+   * @param registry property registry of the test context
+   */
+  @DynamicPropertySource
+  static void assets(DynamicPropertyRegistry registry) {
+    registry.add("spring.web.resources.static-locations", () -> "classpath:/web-hardening/");
   }
 
   /**
@@ -314,6 +327,45 @@ class WebHardeningIT {
         .doesNotContain("unsafe-eval");
     assertThat(result.getResponse().getHeader("Cache-Control")).isEqualTo("no-store");
     assertThat(result.getResponse().getHeader("Strict-Transport-Security")).isNotNull();
+  }
+
+  /**
+   * The preview of documents must not loosen the policy, for example for {@code blob:} (032
+   * FR-022).
+   */
+  @Test
+  @DisplayName("Die Content-Security-Policy der Seiten ist wörtlich die vereinbarte")
+  void keepsPagePolicyUnchanged() throws Exception {
+    mvc.perform(get("/seite"))
+        .andExpect(
+            header()
+                .string(
+                    "Content-Security-Policy",
+                    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
+                        + " font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none';"
+                        + " form-action 'self'; frame-ancestors 'none'"));
+  }
+
+  /**
+   * Decoders, modules and fonts of the preview load despite {@code nosniff}, and only once, because
+   * their folder names the version (032 FR-022, research R3).
+   *
+   * @param path address of the file
+   * @param type expected content type
+   */
+  @ParameterizedTest
+  @CsvSource({
+    "/assets/pdfjs-test/decoder.js, text/javascript",
+    "/assets/pdfjs-test/module.mjs, text/javascript",
+    "/assets/pdfjs-test/font.ttf, font/ttf"
+  })
+  @DisplayName("Dateien der Vorschau kommen mit passendem Typ und bleiben im Zwischenspeicher")
+  void deliversPreviewAssets(String path, String type) throws Exception {
+    mvc.perform(get(path))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith(type))
+        .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+        .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"));
   }
 
   /** Successful requests record no rejection. */

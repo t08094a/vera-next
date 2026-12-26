@@ -3,6 +3,20 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 032 – Vorschau für Dokumente und Bilder (Schritt 1, Grundlage)
+
+**Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
+
+- Für Nutzer ändert sich noch nichts. Der Baustein für die Vorschau ist enthalten, aber an keiner Stelle eingebaut.
+- Keine Änderung an OpenAPI, Datenbank, Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+- VERA liefert zusätzlich Schriften und Bilddekoder unter `/assets/pdfjs-<Version>/` aus.
+
+### Für Entwickler
+
+- Neues Paket: `pdfjs-dist` 6.5.438. Kürzere Fristen für Sicherheitslücken: docs/operations/dependency-updates.md.
+- `npm run check` enthält zusätzlich `check:pdfjs`.
+- E2E-Konten bis `e2e.120` und `e2eadmin.24`.
+
 ## Feature 031 – Einheitliches Erscheinungsbild (Schritt 1, Grundlage)
 
 **Grundlage**: specs/031-erscheinungsbild, ADR 0030, Issue #146

@@ -39,6 +39,11 @@ export interface ModalProps {
   /** `alertdialog` for a question that needs an answer; without it a dialog with fields. */
   readonly role?: 'dialog' | 'alertdialog';
   /**
+   * `large` for a document: almost the whole screen, on a narrow one all of it (032 FR-003). The document
+   * scrolls in an area of its own, so that the controls stay visible.
+   */
+  readonly size?: 'large';
+  /**
    * Element for the first focus; without it the heading gets it, where the Enter key does nothing. An
    * own effect with `focus()` would scroll the title out of sight.
    */
@@ -56,7 +61,7 @@ export interface ModalProps {
  * @returns the window with the darkened page behind
  */
 export function Modal(props: ModalProps): React.JSX.Element {
-  const { title, role = 'dialog', initialFocus, onKeyDown, children } = props;
+  const { title, role = 'dialog', size, initialFocus, onKeyDown, children } = props;
   const titleId = useId();
   const backdrop = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -111,7 +116,7 @@ export function Modal(props: ModalProps): React.JSX.Element {
     <div
       ref={backdrop}
       role="presentation"
-      className="modal-backdrop"
+      className={size === 'large' ? 'modal-backdrop modal-backdrop-large' : 'modal-backdrop'}
       onMouseDown={(event) => {
         // A click beside the window does nothing, not even take away the focus.
         if (event.target === event.currentTarget) {
@@ -126,7 +131,7 @@ export function Modal(props: ModalProps): React.JSX.Element {
         aria-labelledby={titleId}
         // A click on a text keeps the focus inside, so the keys still work.
         tabIndex={-1}
-        className="dialog modal"
+        className={size === 'large' ? 'dialog modal modal-large' : 'dialog modal'}
         onKeyDown={onKeyDown}
       >
         <h2 ref={heading} id={titleId} tabIndex={-1}>

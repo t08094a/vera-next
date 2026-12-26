@@ -4,10 +4,12 @@
  * The development server forwards API, WebAuthn and login requests to the backend on port
  * 8080, so the browser only ever talks to one origin (no CORS). Tailwind CSS runs only at build time
  * and yields an ordinary CSS file, so the CSP "style-src 'self'" stays as it is (031, research R1).
+ * Fonts and decoders of the preview come from VERA itself as well (032, research R3).
  */
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { pdfjsAssets } from './scripts/pdfjs-assets.mjs';
 
 /** Backend address during development (`./gradlew -p backend bootRunLocal`). */
 const BACKEND = 'http://localhost:8080';
@@ -16,7 +18,7 @@ const BACKEND = 'http://localhost:8080';
 const MINIMUM_COVERAGE_PERCENT = 80;
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), pdfjsAssets()],
   server: {
     port: 5173,
     strictPort: true,
@@ -30,6 +32,8 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
   },
+  // The worker of pdf.js loads its decoders with import().
+  worker: { format: 'es' },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],

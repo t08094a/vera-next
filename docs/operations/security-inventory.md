@@ -207,6 +207,10 @@ Vorschlag, vom Geschäftsführer zu bestätigen:
 | mittel (4,0–6,9) | 90 Tage |
 | niedrig | mit dem nächsten geplanten Release |
 
+Für pdf.js gelten kürzere Fristen (032 FR-028), wenn sich die Lücke über eine angezeigte Datei ausnutzen lässt: **kritisch
+3 Tage, hoch 7 Tage** ab Erscheinen der Korrektur. Gibt es noch keine Korrektur, erscheint innerhalb derselben Frist ab
+Bekanntwerden ein Release, das Schreiben nur zum Herunterladen anbietet. Ablauf: docs/operations/dependency-updates.md.
+
 Bekannte hohe oder kritische Schwachstellen blockieren jedes Release (Constitution I).
 
 ## 8. Stückliste der Fremdkomponenten
@@ -214,3 +218,30 @@ Bekannte hohe oder kritische Schwachstellen blockieren jedes Release (Constituti
 Die Stückliste im CycloneDX-Format erzeugt `./gradlew -p backend cyclonedxBom`
 (`backend/build/reports/cyclonedx/application.cdx.json`; im Artefakt unter `META-INF/sbom/application.cdx.json`); die Abhängigkeiten des Frontends stehen in
 `frontend/package-lock.json`. Versionen und Begründungen: docs/adr/0002-technology-stack.md.
+
+## 9. Fremde PDFs in der Vorschau (032)
+
+Der Baustein ist ab Feature 032 enthalten, aber noch an keiner Stelle eingebaut. Diese Bewertung gilt, sobald Schreiben in der
+Vorschau erscheinen.
+
+**Bedrohung**: Schreiben zu Kündigung und Rücknahme sind fremde Dateien. Ein präpariertes PDF könnte versuchen, über eine Lücke in
+pdf.js Code auf der Seite von VERA auszuführen, Daten nach außen zu senden, zum Klick auf einen Link zu verleiten oder den
+Browser zu überlasten.
+
+| Schutz | Wirkung | Nachweis |
+|---|---|---|
+| Prüfung beim Hochladen (030 FR-012) | keine Skripte, Aktionen, Formulare und eingebetteten Dateien | Tests von 030 |
+| nur ein Bild je Seite, keine Ebene für Links, Formulare und Text | nichts ist anklickbar; keine Angabe der Datei erscheint in VERA | `previewDocument.test.ts` |
+| Content-Security-Policy unverändert, ohne `unsafe-eval`, `wasm-unsafe-eval` und `blob:` | eingeschleuster Code läuft nicht, Daten gehen nur an VERA | `WebHardeningIT` |
+| Schriften und Dekoder von VERA | keine Anfrage an fremde Adressen | `pdfjs-assets.test.mjs` |
+| Lesen der Datei in einem Worker, der spätestens 1 Sekunde nach dem Schließen endet; Schriften der Datei werden entfernt | die Oberfläche bleibt bedienbar, die Datei bleibt nicht im Speicher | `previewDocument.test.ts` |
+| Meldungen von pdf.js nur als Zeichen ohne Text | kein Inhalt in Konsole, Logs oder Meldungen | `pdf.worker.test.ts` |
+
+**Feste Schutzgrenzen**, nicht von Administratoren änderbar: 40 Megapixel je Bild im PDF, 16 Megapixel je gezeichneter Seite,
+15 Sekunden für das Öffnen und je Seite; beim Zeichnen zählt nur die Zeit, in der der Tab sichtbar ist. Danach endet der Worker, und VERA bietet nur noch das Herunterladen an. Ein
+Sicherheitsereignis entsteht nicht, weil der Server eine Meldung des Browsers nicht prüfen könnte (032 FR-023).
+
+**Überwachung**: `pdfjs-dist` steht in fester Version in `frontend/package-lock.json`. Dependabot und der OSV-Scan der CI
+melden bekannte Lücken; die Fristen stehen in Abschnitt 7.
+
+**Neu zu bewerten**, sobald Dateien angezeigt werden, die andere als die angemeldete Person hochgeladen haben (#60, #75, #78, #80).
