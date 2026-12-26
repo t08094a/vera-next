@@ -33,7 +33,9 @@ public final class RetentionFields {
   private static final Set<String> MANDATORY =
       Set.of(
           "mandateNumber",
-          "policyholder.name",
+          "policyholder.company",
+          "policyholder.firstName",
+          "policyholder.lastName",
           "address.street",
           "address.houseNumber",
           "address.postalCode",

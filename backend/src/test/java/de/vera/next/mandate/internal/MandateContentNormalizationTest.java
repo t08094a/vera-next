@@ -82,7 +82,7 @@ class MandateContentNormalizationTest {
    */
   private static MandateContent stored015(List<Position> positions, List<PositionGroup> groups) {
     return new MandateContent(
-        new MandateContent.Policyholder("Erika Muster", null),
+        new MandateContent.Policyholder(null, null, "Erika Muster", null),
         new MandateContent.Address("Musterweg", "1", "80331", "München"),
         false,
         null,

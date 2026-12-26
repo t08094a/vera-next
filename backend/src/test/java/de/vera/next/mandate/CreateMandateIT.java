@@ -149,7 +149,7 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(integer(result, "$.version")).isZero();
     assertThat(text(result, "$.totalSumNew")).isEqualTo("3400.00");
     assertThat(text(result, "$.totalSumPrevious")).isEqualTo("0.00");
-    assertThat(text(result, "$.content.policyholder.name")).isEqualTo(MandateTestData.NAME);
+    assertThat(text(result, "$.content.policyholder.lastName")).isEqualTo(MandateTestData.NAME);
     assertThat(text(result, "$.content.insuredSums.harvestValue")).isEqualTo("0.00");
     assertThat(text(result, "$.content.insuredSums.precautionaryCover")).isEqualTo("2000.00");
     assertThat(bool(result, "$.documentsHandoverEditable")).isTrue();
@@ -245,7 +245,7 @@ class CreateMandateIT extends MandateIntegrationTest {
         .contains(
             "mandateNumber",
             "ownerId",
-            "policyholder.name",
+            "policyholder.lastName",
             "bankAccount.iban",
             "insuredSums.clearanceAndSalvageCosts",
             "totalSumNew",
@@ -275,7 +275,7 @@ class CreateMandateIT extends MandateIntegrationTest {
     List<String> fields = texts(result, "$.errors[*].field");
     assertThat(fields)
         .contains(
-            "policyholder.name",
+            "policyholder.lastName",
             "address.postalCode",
             "bankAccount.iban",
             "validFrom",
@@ -385,6 +385,40 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(count("mandates", new Document())).isEqualTo(1);
     assertThat(count("change_log", new Document())).isEqualTo(1);
     assertThat(count("security_events", new Document("type", "MANDATE_READ"))).isEqualTo(2);
+  }
+
+  /** 028 FR-022, FR-023: the three fields are stored one by one, the list shows them as one. */
+  @Test
+  @DisplayName("028: Firma, Vorname und Nachname einzeln gespeichert, in der Liste als Anzeige")
+  void companyAndPerson() throws Exception {
+    TrustedPerson person = loggedIn();
+    ObjectNode body = MandateTestData.createBody(UUID.randomUUID(), MandateTestData.valid());
+    ((ObjectNode) body.get("content").get("policyholder"))
+        .put("company", "Huber GbR")
+        .put("firstName", "Hans")
+        .put("lastName", "Huber");
+
+    MvcResult result = create(person.browser(), MandateTestData.json(body));
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(201);
+    assertThat(text(result, "$.content.policyholder.company")).isEqualTo("Huber GbR");
+    assertThat(text(result, "$.content.policyholder.firstName")).isEqualTo("Hans");
+    assertThat(text(result, "$.content.policyholder.lastName")).isEqualTo("Huber");
+    assertThat(body(get(person, "/api/mandates"))).contains("\"Huber GbR, Hans Huber\"");
+  }
+
+  /** 028: the former field {@code name} is unknown and refused, also next to valid fields. */
+  @Test
+  @DisplayName("028: früheres Feld „name“ → 400, nichts gespeichert")
+  void formerNameIsUnknown() throws Exception {
+    TrustedPerson person = loggedIn();
+    ObjectNode body = MandateTestData.createBody(UUID.randomUUID(), MandateTestData.valid());
+    ((ObjectNode) body.get("content").get("policyholder")).put("name", "Hof Alt");
+
+    MvcResult result = create(person.browser(), MandateTestData.json(body));
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(400);
+    assertThat(count("mandates", new Document())).isZero();
   }
 
   /** FR-021: the same form with other content is a conflict naming the existing mandate. */

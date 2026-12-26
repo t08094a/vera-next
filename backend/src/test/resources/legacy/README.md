@@ -20,6 +20,8 @@ python3 generate.py
 | `ungueltige-felder.vera` | PLZ mit vier Ziffern, Anschrift ohne Hausnummer |
 | `lange-notizen.vera` | Notizen mit 9.000 Zeichen auf Überlaufseiten |
 | `varianten.vera` | optierend, Firma, ungültige IBAN, Erntewerte ohne Angaben, Silomais mit Rundung, Futter 2, PKW mit ungültigem Kennzeichen, Maschine über 50.000 €, Einzelstück mit Kaufdaten, Maßeinheit, zu langer Stallname, Name aus dem Katalog der Datei, Zeile ohne Betrag, Gleitkommabetrag |
+| `firma-konto.vera` | Firma, Vorname und Nachname mit gültiger IBAN (028) |
+| `langer-name.vera` | Firma und Nachname je 100 Zeichen, zusammen über der Grenze (028) |
 | `abgelehnt-zeilen.vera` | ungültige Summe 5, unbekannte Summe, negativer Betrag |
 | `viele-zeilen.vera` | 2.100 Zeilen (mehrstufiger B-Baum, zu groß) |
 | `zwei-mandate.vera` | zwei Zeilen in `client` |

@@ -63,7 +63,7 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(content.internalNote()).isNull();
     // „optierend“ says whether the sums are netto or brutto and stays with them (018 FR-009).
     assertThat(content.vatDeductible()).isTrue();
-    assertThat(content.policyholder().name()).isEqualTo(RetentionTestMandates.NAME);
+    assertThat(content.policyholder().displayName()).isEqualTo(RetentionTestMandates.NAME);
     assertThat(content.bankAccount().iban()).isEqualTo(RetentionTestMandates.IBAN);
     assertThat(content.address().city()).isEqualTo("München");
     assertThat(content.validFrom()).hasToString("2020-01-01");
@@ -85,7 +85,7 @@ class ReduceIT extends RetentionProcessTest {
         .doesNotContain(RetentionTestMandates.PHONE)
         .doesNotContain("089 1");
     assertThat(entry.getList("fields", String.class))
-        .containsExactlyInAnyOrder("policyholder.contact.phone", "policyholder.name");
+        .containsExactlyInAnyOrder("policyholder.contact.phone", "policyholder.lastName");
     assertThat(records())
         .singleElement()
         .satisfies(record ->
@@ -126,10 +126,10 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(snapshot.policyholder().contact()).isNull();
     assertThat(snapshot.publicNote()).isNull();
     assertThat(snapshot.internalNote()).isNull();
-    assertThat(snapshot.policyholder().name()).isEqualTo(RetentionTestMandates.NAME);
+    assertThat(snapshot.policyholder().displayName()).isEqualTo(RetentionTestMandates.NAME);
     assertThat(RetentionTestMandates.versionSummaryFields(protector, mandate, reduced))
         .doesNotContain("publicNote")
-        .contains("policyholder.name");
+        .contains("policyholder.company", "policyholder.firstName", "policyholder.lastName");
   }
 
   /** 025 FR-011: the drafts of a mandate go at its reduction; those of other mandates stay. */

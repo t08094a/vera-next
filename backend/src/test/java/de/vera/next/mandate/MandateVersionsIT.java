@@ -140,7 +140,14 @@ class MandateVersionsIT extends MandateIntegrationTest {
     MvcResult renamed =
         put(person, id, versionOf(person, id), withAddressAndName("Neuer Weg", "Hof Neu"));
     assertThat(renamed.getResponse().getStatus()).isEqualTo(422);
-    assertThat(body(renamed)).contains("policyholder.name").contains("VERSION_NOT_OPEN");
+    assertThat(body(renamed)).contains("policyholder.lastName").contains("VERSION_NOT_OPEN");
+    // 028 FR-022: company and first name are locked as the last name.
+    MvcResult company =
+        put(person, id, versionOf(person, id), withNames(moved, "Huber GbR", "Hans"));
+    assertThat(company.getResponse().getStatus()).isEqualTo(422);
+    assertThat(body(company))
+        .contains("policyholder.company", "policyholder.firstName", "VERSION_NOT_OPEN")
+        .doesNotContain("Huber GbR");
     MandateInput later = withValidFrom(moved, "2026-02-01");
     MvcResult validFrom = put(person, id, versionOf(person, id), later);
     assertThat(validFrom.getResponse().getStatus()).isEqualTo(422);
@@ -151,7 +158,8 @@ class MandateVersionsIT extends MandateIntegrationTest {
     close(person, id, "2026-11-29");
     String second = body(get(person, "/api/mandates/" + id + "/versions/2"));
     assertThat((String) JsonPath.read(second, "$.content.address.street")).isEqualTo("Dritter Weg");
-    assertThat((String) JsonPath.read(second, "$.content.policyholder.name")).isEqualTo("Hof Neu");
+    assertThat((String) JsonPath.read(second, "$.content.policyholder.lastName"))
+        .isEqualTo("Hof Neu");
     assertThat((String) JsonPath.read(second, "$.version.kind")).isEqualTo("DATA_CHANGE");
   }
 
@@ -497,6 +505,30 @@ class MandateVersionsIT extends MandateIntegrationTest {
   }
 
   /**
+   * An input with company and first name added.
+   *
+   * @param v the input
+   * @param company the company
+   * @param firstName the first name
+   * @return the changed input
+   */
+  private static MandateInput withNames(MandateInput v, String company, String firstName) {
+    return new MandateInput(
+        new PolicyholderInput(
+            company, firstName, v.policyholder().lastName(), v.policyholder().contact()),
+        v.address(),
+        v.directDebit(),
+        v.bankAccount(),
+        v.validFrom(),
+        v.memberSince(),
+        v.documentsHandedOverOn(),
+        v.publicNote(),
+        v.internalNote(),
+        v.vatDeductible(),
+        v.insuredSums());
+  }
+
+  /**
    * The valid input with another street and name.
    *
    * @param street the street
@@ -506,7 +538,7 @@ class MandateVersionsIT extends MandateIntegrationTest {
   private static MandateInput withAddressAndName(String street, String name) {
     MandateInput v = MandateTestData.valid();
     return new MandateInput(
-        new PolicyholderInput(name, v.policyholder().contact()),
+        new PolicyholderInput(null, null, name, v.policyholder().contact()),
         new AddressInput(street, "12a", "80331", "München"),
         v.directDebit(),
         v.bankAccount(),

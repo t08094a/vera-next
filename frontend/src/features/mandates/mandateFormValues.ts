@@ -50,7 +50,9 @@ export type VatChoice = '' | 'true' | 'false';
 
 /** All fields of the form as typed. */
 export interface MandateFormValues {
-  readonly name: string;
+  readonly company: string;
+  readonly firstName: string;
+  readonly lastName: string;
   readonly phone: string;
   readonly mobile: string;
   readonly email: string;
@@ -77,7 +79,9 @@ export interface MandateFormValues {
  * has no positions, so the sums 1 to 4 are 0,00 € and only shown (spec 017 FR-005).
  */
 export const EMPTY_VALUES: MandateFormValues = {
-  name: '',
+  company: '',
+  firstName: '',
+  lastName: '',
   phone: '',
   mobile: '',
   email: '',
@@ -150,7 +154,9 @@ export function toInput(values: MandateFormValues): Conversion {
     ok: true,
     input: {
       policyholder: {
-        name: values.name,
+        company: optional(values.company),
+        firstName: optional(values.firstName),
+        lastName: optional(values.lastName),
         contact:
           phone === null && mobile === null && email === null ? null : { phone, mobile, email },
       },
@@ -190,7 +196,9 @@ export function fromInput(content: MandateInput): MandateFormValues {
     sums[field] = formatAmount(content.insuredSums[field]);
   }
   return {
-    name: content.policyholder.name,
+    company: content.policyholder.company ?? '',
+    firstName: content.policyholder.firstName ?? '',
+    lastName: content.policyholder.lastName ?? '',
     phone: contact?.phone ?? '',
     mobile: contact?.mobile ?? '',
     email: contact?.email ?? '',

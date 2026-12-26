@@ -3,10 +3,13 @@ package de.vera.next.mandate.internal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -388,7 +391,9 @@ public record MandateContent(
    */
   public static final List<String> CERTIFICATE_FIELDS =
       List.of(
-          "policyholder.name",
+          "policyholder.company",
+          "policyholder.firstName",
+          "policyholder.lastName",
           "publicNote",
           "vatDeductible",
           "commercialOperation",
@@ -407,7 +412,7 @@ public record MandateContent(
    */
   public MandateContent withCertificateOf(MandateContent certificate) {
     return new MandateContent(
-        new Policyholder(certificate.policyholder().name(), policyholder.contact()),
+        certificate.policyholder().withContact(policyholder.contact()),
         address,
         directDebit,
         bankAccount,
@@ -479,7 +484,9 @@ public record MandateContent(
    */
   public Map<String, String> values() {
     Map<String, String> values = new LinkedHashMap<>();
-    values.put("policyholder.name", policyholder.name());
+    putIfPresent(values, "policyholder.company", policyholder.company());
+    putIfPresent(values, "policyholder.firstName", policyholder.firstName());
+    putIfPresent(values, "policyholder.lastName", policyholder.lastName());
     Contact contact = policyholder.contact();
     if (contact != null) {
       putIfPresent(values, "policyholder.contact.phone", contact.phone());
@@ -546,12 +553,74 @@ public record MandateContent(
   }
 
   /**
-   * The insured person.
+   * The insured person or company (028 FR-022): a company, a person or both.
    *
-   * @param name full name or company
+   * @param company company, {@code null} for a person
+   * @param firstName first name, only together with a last name
+   * @param lastName last name, required without a company
    * @param contact contact data, {@code null} if none is given
    */
-  public record Policyholder(String name, @Nullable Contact contact) {
+  public record Policyholder(
+      @Nullable String company,
+      @Nullable String firstName,
+      @Nullable String lastName,
+      @Nullable Contact contact) {
+
+    /**
+     * Rejects a policyholder without a name. Content stored before 028 has only {@code name}, which
+     * Jackson skips; it must count as unreadable instead of nameless (028 research R8).
+     *
+     * @throws IllegalArgumentException without company and last name, or with a first name only
+     */
+    public Policyholder {
+      if (lastName == null && (company == null || firstName != null)) {
+        throw new IllegalArgumentException("policyholder without company or last name");
+      }
+    }
+
+    /**
+     * The name as shown everywhere (028 FR-023), for example {@code Huber GbR, Hans Huber}.
+     *
+     * @return the name, never empty
+     */
+    public String displayName() {
+      return displayName(company, firstName, lastName);
+    }
+
+    /**
+     * The name as shown everywhere, also for input that is not complete yet.
+     *
+     * @param company company
+     * @param firstName first name
+     * @param lastName last name
+     * @return the name from the given parts, empty without any
+     */
+    public static String displayName(
+        @Nullable String company, @Nullable String firstName, @Nullable String lastName) {
+      String person = join(" ", firstName, lastName);
+      return join(", ", company, person.isEmpty() ? null : person);
+    }
+
+    /**
+     * Joins the texts that are present.
+     *
+     * @param separator the text between them
+     * @param texts the texts
+     * @return the joined text
+     */
+    private static String join(String separator, @Nullable String... texts) {
+      return Arrays.stream(texts).filter(Objects::nonNull).collect(Collectors.joining(separator));
+    }
+
+    /**
+     * The same policyholder with other contact data.
+     *
+     * @param newContact the contact data
+     * @return the changed policyholder
+     */
+    public Policyholder withContact(@Nullable Contact newContact) {
+      return new Policyholder(company, firstName, lastName, newContact);
+    }
 
     /**
      * Hides all values.

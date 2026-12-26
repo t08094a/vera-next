@@ -45,7 +45,9 @@ class ExportFormatContractTest {
           "status",
           "eingeschraenkt",
           "nichtPflichtigeAngabenGeloescht",
-          "versicherungsnehmer.name",
+          "versicherungsnehmer.firma",
+          "versicherungsnehmer.vorname",
+          "versicherungsnehmer.nachname",
           "anschrift.strasse",
           "anschrift.hausnummer",
           "anschrift.postleitzahl",
@@ -116,6 +118,12 @@ class ExportFormatContractTest {
           .isEmpty();
       JsonNode json = JSON.readTree(data);
       JsonNode mandate = json.path("mandate").get(0);
+      assertThat(json.path("version").asInt()).as("028: neue Namensfelder").isEqualTo(2);
+      JsonNode holder = mandate.path("versicherungsnehmer");
+      assertThat(holder.path("firma").asString()).isEqualTo("Huber GbR");
+      assertThat(holder.path("vorname").asString()).isEqualTo("Erika");
+      assertThat(holder.path("nachname").asString()).isEqualTo("Mustermann-Testhof");
+      assertThat(holder.has("name")).isFalse();
       assertThat(mandate.path("versicherungssummen").path("erntewert").asString())
           .isEqualTo("1000.50");
       assertThat(mandate.path("versicherungssummen").path("hausrat").asString()).isEqualTo("7.00");
@@ -397,7 +405,9 @@ class ExportFormatContractTest {
    */
   private static Map<String, String> values() {
     Map<String, String> values = new LinkedHashMap<>();
-    values.put("policyholder.name", "Erika Mustermann-Testhof");
+    values.put("policyholder.company", "Huber GbR");
+    values.put("policyholder.firstName", "Erika");
+    values.put("policyholder.lastName", "Mustermann-Testhof");
     values.put("policyholder.contact.email", "erika@example.org");
     values.put("address.street", "Musterweg");
     values.put("address.houseNumber", "12a");

@@ -45,7 +45,7 @@ test('1: gültige Änderungen werden übernommen', async ({ browser }) => {
   const id = await createMandate(page, 'Anna Alt');
   await edit(page, id);
 
-  await field(page, 'Name').fill('Anna Neu');
+  await field(page, 'Nachname').fill('Anna Neu');
   await field(page, 'Ort').fill('Augsburg');
   await save(page);
 
@@ -60,10 +60,10 @@ test('2: geleertes Pflichtfeld weist die ganze Änderung ab', async ({ browser }
   await edit(page, id);
 
   await field(page, 'Ort').fill('Augsburg');
-  await field(page, 'Name').fill('');
+  await field(page, 'Nachname').fill('');
   await save(page);
 
-  await expect(field(page, 'Name')).toHaveAttribute('aria-invalid', 'true');
+  await expect(field(page, 'Nachname')).toHaveAttribute('aria-invalid', 'true');
   await page.goto(`/mandate/${id}`);
   await expect(page.getByText('Berta Bestand').first()).toBeVisible();
   await expect(page.getByText('80331 München')).toBeVisible();

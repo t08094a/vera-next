@@ -2461,7 +2461,7 @@ export interface components {
             objectId?: components["schemas"]["RandomId"] | null;
             /** @description null bei MANDATE_CREATE */
             mandateNumber?: number | null;
-            /** @description Name aus dem Mandat; bei MANDATE_CREATE aus dem Entwurf */
+            /** @description Anzeige „Firma, Vorname Nachname“ aus dem Mandat; bei MANDATE_CREATE aus dem Entwurf, null wenn leer */
             policyholder?: string | null;
             /** @description Titel der Position bzw. Name des Gebäudes oder der Gruppe */
             subject?: string | null;
@@ -2523,7 +2523,7 @@ export interface components {
             /**
              * @description Hinweise: OPTIONAL_OMITTED, POSITION_DETAIL_OMITTED, GROUP_NAME_OMITTED, UNKNOWN_ARTICLE,
              *     SINGLE_ITEM_REVIEW, HARVEST_NOT_CALCULATED, HARVEST_AMOUNT_DIFFERS, TOTAL_DIFFERS,
-             *     ROWS_WITHOUT_ARTICLE, ZERO_ROWS_IGNORED. Fehler: FILE_UNREADABLE, NOT_ONE_MANDATE,
+             *     ROWS_WITHOUT_ARTICLE, ZERO_ROWS_IGNORED, FIRST_NAME_ONLY. Fehler: FILE_UNREADABLE, NOT_ONE_MANDATE,
              *     INVALID_FIELDS, UNKNOWN_SUM, NOTES_TOO_LONG, TOO_LARGE, TOO_MANY_POSITIONS,
              *     TOO_MANY_GROUPS, CONTENT_TOO_LARGE, NUMBER_TWICE_IN_PACKAGE, NUMBER_TAKEN, NOT_REPLACEABLE und die Status
              *     DUPLICATE_OWN_OPEN, DUPLICATE_OWN_CLOSED bei IMPORT
@@ -3256,8 +3256,17 @@ export interface components {
         ShortText: string;
         Note: string | null;
         MandateInput: {
+            /**
+             * @description Firma, Person oder beides (028 FR-022). Fehlercodes: REQUIRED an company und lastName ohne
+             *     jede Angabe, REQUIRED an lastName bei einem Vornamen ohne Nachnamen, TOO_LONG an company
+             *     (ohne Firma an lastName), wenn „Firma, Vorname Nachname“ länger als 200 Zeichen ist.
+             */
             policyholder: {
-                name: components["schemas"]["ShortText"];
+                company?: string | null;
+                /** @description Nur zusammen mit lastName */
+                firstName?: string | null;
+                /** @description Pflicht ohne Firma */
+                lastName?: string | null;
                 contact?: {
                     phone?: components["schemas"]["Phone"];
                     mobile?: components["schemas"]["Phone"];
@@ -3381,7 +3390,7 @@ export interface components {
             positions: components["schemas"]["VersionItemChange"][];
             groups: components["schemas"]["VersionNamedChange"][];
             buildings: components["schemas"]["VersionNamedChange"][];
-            /** @description Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.name, publicNote */
+            /** @description Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.company, policyholder.firstName, policyholder.lastName, publicNote */
             values: components["schemas"]["VersionFieldChange"][];
             totals: {
                 before: components["schemas"]["TotalAmount"];

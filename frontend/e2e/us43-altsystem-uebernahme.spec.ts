@@ -15,6 +15,11 @@ const PACKAGE = fileURLToPath(
   new URL('../../backend/src/test/resources/legacy/paket.zip', import.meta.url),
 );
 
+/** A single artificial file with company, first and last name (028 FR-024). */
+const COMPANY_FILE = fileURLToPath(
+  new URL('../../backend/src/test/resources/legacy/firma-konto.vera', import.meta.url),
+);
+
 test('024: Administrator schaltet ein, Vertrauensperson übernimmt das Paket und prüft ein Mandat', async ({
   page,
   browser,
@@ -56,6 +61,16 @@ test('024: Administrator schaltet ein, Vertrauensperson übernimmt das Paket und
   await expect(
     person.getByText('Aus dem Altsystem übernommen – bitte prüfen').first(),
   ).toBeVisible();
+
+  // 028: company, first and last name of the old system together; the company stays the holder.
+  await person.goto('/mandate/uebernahme');
+  await person.getByLabel('Datei (.zip oder .vera)').setInputFiles(COMPANY_FILE);
+  await person.getByRole('button', { name: 'Vorschau anzeigen' }).click();
+  await expect(preview.getByText('Agrar Konto GmbH, Max Hof Konto')).toBeVisible();
+  await person.getByRole('button', { name: 'Ausgewählte übernehmen' }).click();
+  await person.getByRole('link', { name: 'Mandat öffnen' }).click();
+  await expect(person.getByText('Agrar Konto GmbH, Max Hof Konto').first()).toBeVisible();
+  await expect(person.getByText('Agrar Konto GmbH', { exact: true })).toBeVisible();
 
   await toggle.click();
   await expect(toggle).not.toBeChecked();

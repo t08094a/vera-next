@@ -45,8 +45,8 @@ class MandateVersionStoreIT extends MandateIntegrationTest {
         .isInstanceOf(DuplicateKeyException.class);
     StoredContent read =
         protection.decryptVersion(versions.find(id, 1).orElseThrow(), mandate.dataKey());
-    assertThat(read.content().policyholder().name())
-        .isEqualTo(content.content().policyholder().name());
+    assertThat(read.content().policyholder().displayName())
+        .isEqualTo(content.content().policyholder().displayName());
   }
 
   /** A snapshot of another number or mandate is rejected by the cipher (FR-021). */

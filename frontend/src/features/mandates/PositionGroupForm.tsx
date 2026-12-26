@@ -32,6 +32,7 @@ import {
 } from './positionGroups';
 import { FIELD_MESSAGES, positionProblemText } from './positionsApi';
 import { sumLabel } from './sumGroups';
+import { policyholderName } from './policyholderName';
 
 /** Properties of the dialog. */
 export interface PositionGroupFormProps {
@@ -249,7 +250,7 @@ export function PositionGroupForm(props: PositionGroupFormProps): React.JSX.Elem
         <h2 id={titleId}>{group === undefined ? `${word} hinzufügen` : `${word} ändern`}</h2>
         <p>
           Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{mandate.content.policyholder.name}</strong>
+          <strong>{policyholderName(mandate.content.policyholder)}</strong>
         </p>
         {draft.offer !== undefined ? (
           <DraftOffer

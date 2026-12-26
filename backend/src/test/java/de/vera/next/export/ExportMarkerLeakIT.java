@@ -43,7 +43,7 @@ class ExportMarkerLeakIT extends ExportWebTest {
     createClosedMandate(
         person,
         new MandateInput(
-            new MandateInput.PolicyholderInput(MARKER, valid.policyholder().contact()),
+            new MandateInput.PolicyholderInput(null, null, MARKER, valid.policyholder().contact()),
             valid.address(),
             valid.directDebit(),
             valid.bankAccount(),

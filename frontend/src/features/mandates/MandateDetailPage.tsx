@@ -41,6 +41,7 @@ import { PositionSearchForm } from '../search/PositionSearchForm';
 import { useTargetPosition } from '../search/useTargetPosition';
 import { VersionBar } from './VersionBar';
 import { VersionHistory } from './VersionHistory';
+import { policyholderName } from './policyholderName';
 import { useRequestedDraft } from '../drafts/useRequestedDraft';
 
 /** Open dialog of the page. */
@@ -366,7 +367,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         <ConfirmDialog
           title="Einzugsermächtigung widerrufen"
           mandateNumber={String(mandate.mandateNumber)}
-          policyholder={content.policyholder.name}
+          policyholder={policyholderName(content.policyholder)}
           consequences={[
             'Das Mandat wird auf Barzahler umgestellt. Es wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.',
             'Die Bankverbindung wird aus dem Mandat entfernt. Das lässt sich nicht rückgängig machen.',
@@ -432,7 +433,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         <ConfirmDialog
           title="Kündigung zurücknehmen"
           mandateNumber={String(mandate.mandateNumber)}
-          policyholder={content.policyholder.name}
+          policyholder={policyholderName(content.policyholder)}
           consequences={['Das Vertragsende entfällt; das Mandat bleibt aktiv.']}
           confirmLabel="Kündigung zurücknehmen"
           onConfirm={() => void revoke()}
@@ -453,7 +454,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         onChanged={changed}
       />
       <Group title="Versicherungsnehmer">
-        <Entry label="Name">{content.policyholder.name}</Entry>
+        <Entry label="Name">{policyholderName(content.policyholder)}</Entry>
         {!reduced && (
           <>
             <Entry label="Telefon">{optional(contact?.phone)}</Entry>

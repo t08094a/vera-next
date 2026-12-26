@@ -66,7 +66,7 @@ public class DraftMandates {
         mandate.mandateNumber(),
         mandate.version(),
         EffectiveStatus.of(mandate, now) != MandateStatus.ACTIVE,
-        content.policyholder().name(),
+        content.policyholder().displayName(),
         Map.copyOf(objects));
   }
 

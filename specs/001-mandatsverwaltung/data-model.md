@@ -57,7 +57,7 @@ Steuerzeichen sind verboten (in Bemerkungen sind Zeilenumbrüche erlaubt).
 
 | Feld | Pflicht | Regel |
 |------|---------|-------|
-| `policyholder.name` | ja | ≤ 200 |
+| `policyholder.company`, `.firstName`, `.lastName` | `company` oder `lastName` | je ≤ 200, Anzeige zusammen ≤ 200; `firstName` nur mit `lastName` (seit 028, vorher `policyholder.name`; [028 data-model.md](../028-mandatsliste-filtern/data-model.md)) |
 | `policyholder.contact.phone`, `.mobile` | nein | ≤ 30; `[0-9 +\-/()]` |
 | `policyholder.contact.email` | nein | gültiges Format, ≤ 254 |
 | `address.street`, `.city` | ja | ≤ 200 |

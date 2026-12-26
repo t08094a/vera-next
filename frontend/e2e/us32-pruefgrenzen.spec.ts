@@ -12,7 +12,7 @@ import { loggedInAs, renewOnPage } from './support/session';
 test('US1/US2: Hinweise, Deckel der Aufräumungskosten und Vorsorge-Vorschlag', async ({ page }) => {
   await loggedInAs(page, 'e2e.86');
   await page.getByRole('link', { name: 'Neues Mandat' }).click();
-  await field(page, 'Name').fill('Hof Prüfgrenze');
+  await field(page, 'Nachname').fill('Hof Prüfgrenze');
   await field(page, 'Straße').fill('Feldweg');
   await field(page, 'Hausnummer').fill('7');
   await field(page, 'Postleitzahl').fill('84028');

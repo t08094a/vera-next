@@ -35,7 +35,7 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
       totalSumNew: '100.00',
       totalSumPrevious: '0.00',
       content: {
-        policyholder: { name: 'Erika Mustermann', contact: null },
+        policyholder: { firstName: 'Erika', lastName: 'Mustermann', contact: null },
         address: { street: 'Musterweg', houseNumber: '12a', postalCode: '80331', city: 'München' },
         directDebit: true,
         bankAccount: { accountHolder: 'Erika Mustermann', iban: 'DE89370400440532013000' },

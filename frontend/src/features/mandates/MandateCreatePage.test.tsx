@@ -85,7 +85,7 @@ describe('MandateCreatePage', () => {
           ...summary,
           baseVersion: null,
           mandateChanged: false,
-          values: { name: 'Hof Sonnleiten', directDebit: false },
+          values: { lastName: 'Hof Sonnleiten', directDebit: false },
         },
       },
     });
@@ -93,7 +93,7 @@ describe('MandateCreatePage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
 
-    expect(screen.getByLabelText(/^Name/)).toHaveValue('Hof Sonnleiten');
+    expect(screen.getByLabelText('Nachname')).toHaveValue('Hof Sonnleiten');
     expect(screen.getByRole('radio', { name: 'Nein' })).toBeChecked();
   });
 
@@ -109,7 +109,7 @@ describe('MandateCreatePage', () => {
       'POST /api/drafts/DDDDDDDDDDDDDDDDDDDDDD/saved': { status: 204 },
     });
     renderCreate();
-    const name = await screen.findByLabelText(/^Name/);
+    const name = await screen.findByLabelText('Nachname');
     await waitFor(() => {
       expect(requests.map((r) => r.call)).toContain('GET /api/drafts');
     });
@@ -120,7 +120,7 @@ describe('MandateCreatePage', () => {
     expect(requests.find((r) => r.call === 'PUT /api/drafts')?.body).toMatchObject({
       form: 'MANDATE_CREATE',
       mandateId: null,
-      values: { name: 'Hof' },
+      values: { lastName: 'Hof' },
     });
   });
 });

@@ -346,6 +346,15 @@ def variants():
                     templates=[("2121999999998", "Altgerät aus dem Katalog")])
 
 
+def with_company(number, name, company):
+    """A small mandate with company, first and last name (Feature 028)."""
+    person = client(number, name=name)
+    person["firma"] = company
+    return database(person, [("2121002100010", 3000, {2: "Lemken"})],
+                    sums_row({1: 0, 2: 3000, 3: 0, 4: 0}, 0, 0, 0),
+                    [print_row("2026-10-01 10:00:00", "01.10.2026", 3000)])
+
+
 def rejected_rows():
     row = sums_row({1: 0, 2: 100, 3: 0, 4: 0}, 0, 0, 0)
     row["sumVorsorgeBis15Prozent"] = "abc"
@@ -393,6 +402,8 @@ def main():
         "falscher-schluessel.vera": encrypt(small("90010", 1000, "Hof Falsch"), WRONG_KEY),
     }
     files["varianten.vera"] = encrypt(variants())
+    files["firma-konto.vera"] = encrypt(with_company("90016", "Hof Konto", "Agrar Konto GmbH"))
+    files["langer-name.vera"] = encrypt(with_company("90017", "N" * 100, "G" * 100))
     files["abgelehnt-zeilen.vera"] = encrypt(rejected_rows())
     files["viele-zeilen.vera"] = encrypt(many_rows(2100))
     gueltig = files["gueltig-1.vera"]

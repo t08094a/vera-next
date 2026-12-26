@@ -17,6 +17,7 @@ import type { RequestedDraft } from '../drafts/useFormDraft';
 import { Field } from './MandateForm';
 import type { Mandate } from './mandateFormValues';
 import { FIELD_MESSAGES, positionProblemText } from './positionsApi';
+import { policyholderName } from './policyholderName';
 
 /** Properties of the dialog. */
 export interface BuildingFormProps {
@@ -115,7 +116,7 @@ export function BuildingForm(props: BuildingFormProps): React.JSX.Element {
         <h2 id={titleId}>{building === undefined ? 'Gebäude hinzufügen' : 'Gebäude bearbeiten'}</h2>
         <p>
           Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{mandate.content.policyholder.name}</strong>
+          <strong>{policyholderName(mandate.content.policyholder)}</strong>
         </p>
         {addsSecond && (
           <p>Das bisherige Gebäude heißt „{first.name}“. Sie können es danach umbenennen.</p>

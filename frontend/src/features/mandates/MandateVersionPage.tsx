@@ -18,6 +18,7 @@ import { VersionPositions } from './VersionPositions';
 import { VersionSummaryView } from './VersionSummaryView';
 import { DocumentDownload } from './DocumentDownload';
 import { getVersion, KIND_NAMES, type VersionState } from './versionsApi';
+import { policyholderName } from './policyholderName';
 
 /** Result of loading, remembered with its key. */
 interface Loaded {
@@ -118,7 +119,7 @@ export function MandateVersionPage(): React.JSX.Element {
       <h2>Versicherungsnehmer</h2>
       <dl>
         <dt>Name</dt>
-        <dd>{content.policyholder.name}</dd>
+        <dd>{policyholderName(content.policyholder)}</dd>
         <dt>Adresse</dt>
         <dd>
           {content.address.street} {content.address.houseNumber}, {content.address.postalCode}{' '}

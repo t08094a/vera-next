@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { formatDate } from '../../shared/format/date';
 import type { Mandate } from './mandateFormValues';
 import { isIsoDate, previewTermination, problemText, terminate } from './terminationApi';
+import { policyholderName } from './policyholderName';
 
 /** Consequences of an exclusion (FR-072). */
 export const EXCLUSION_CONSEQUENCES = [
@@ -78,7 +79,7 @@ export function ExclusionDialog(props: ExclusionDialogProps): React.JSX.Element 
       <ConfirmDialog
         title={`Ausschluss wegen Nichtzahlung zum ${formatDate(checkedDay)}`}
         mandateNumber={String(mandate.mandateNumber)}
-        policyholder={mandate.content.policyholder.name}
+        policyholder={policyholderName(mandate.content.policyholder)}
         consequences={EXCLUSION_CONSEQUENCES}
         confirmLabel="Endgültig ausschließen"
         onConfirm={() => void confirm()}
@@ -93,7 +94,7 @@ export function ExclusionDialog(props: ExclusionDialogProps): React.JSX.Element 
         <h2 id={titleId}>Ausschluss wegen Nichtzahlung</h2>
         <p>
           Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{mandate.content.policyholder.name}</strong>
+          <strong>{policyholderName(mandate.content.policyholder)}</strong>
         </p>
         <label htmlFor={dayId}>wirksam zum (laut Bescheid)</label>
         <input

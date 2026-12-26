@@ -48,7 +48,7 @@ class ChangeLogExportIT extends MandateIntegrationTest {
         .containsExactly(ChangeAction.CREATED, ChangeAction.UPDATED);
     assertThat(all.getFirst().changes())
         .anySatisfy(change -> {
-          assertThat(change.field()).isEqualTo("policyholder.name");
+          assertThat(change.field()).isEqualTo("policyholder.lastName");
           assertThat(change.newValue()).isEqualTo(MandateTestData.NAME);
         });
     assertThat(all.get(1).changes())

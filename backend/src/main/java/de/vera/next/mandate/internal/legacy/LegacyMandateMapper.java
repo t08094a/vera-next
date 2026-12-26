@@ -208,6 +208,48 @@ public class LegacyMandateMapper {
     return names;
   }
 
+  /**
+   * The name of the member in the old system.
+   *
+   * @param company company
+   * @param firstName first name
+   * @param lastName last name
+   */
+  private record Member(
+      @Nullable String company, @Nullable String firstName, @Nullable String lastName) {
+
+    /**
+     * The name for the preview.
+     *
+     * @return the name, or {@code null} without any
+     */
+    @Nullable String displayName() {
+      return blankToNull(MandateContent.Policyholder.displayName(company, firstName, lastName));
+    }
+
+    /**
+     * The account holder, unchanged by the separate fields so that direct debits stay the same (028
+     * FR-024): the company, otherwise first and last name.
+     *
+     * @return the account holder, or {@code null} without any
+     */
+    @Nullable String accountHolder() {
+      return company != null
+          ? company
+          : blankToNull(MandateContent.Policyholder.displayName(null, firstName, lastName));
+    }
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "Member[redacted]";
+    }
+  }
+
   /** One mapping of one file. */
   private final class Run {
 
@@ -253,7 +295,8 @@ public class LegacyMandateMapper {
      */
     LegacyMandate map() {
       Integer number = mandateNumber(client.text("mandatnr"));
-      String name = name();
+      Member member = member();
+      String name = member.displayName();
       SqliteReader.Row last = lastPrint();
       LocalDate printValidFrom = last == null ? null : germanDate(last.text("GueltigAb"));
       BigDecimal lastTotal = last == null ? null : euros(last.text("Gesamt"));
@@ -264,7 +307,7 @@ public class LegacyMandateMapper {
       if (sums.size() != 1) {
         errors.add(new Message("INVALID_FIELDS", "sums"));
       }
-      MandateContent master = sums.size() == 1 ? master(name, validFrom) : null;
+      MandateContent master = sums.size() == 1 ? master(member, validFrom) : null;
       boolean vatDeductible = master != null && Boolean.TRUE.equals(master.vatDeductible());
       Positions mapped = positions(validFrom, vatDeductible);
       if (!errors.isEmpty() || master == null) {
@@ -294,19 +337,20 @@ public class LegacyMandateMapper {
     }
 
     /**
-     * The name of the member: the company, otherwise first and last name (024 FR-006).
+     * The name of the member, field by field (024 FR-006, 028 FR-024). Without a last name the
+     * first name takes its place, with a hint.
      *
-     * @return the name, or {@code null} if both are missing
+     * @return the name
      */
-    private @Nullable String name() {
+    private Member member() {
       String company = blankToNull(client.text("firma"));
-      if (company != null) {
-        return company;
-      }
       String first = blankToNull(client.text("vorname"));
       String last = blankToNull(client.text("nachname"));
-      String name = ((first == null ? "" : first) + " " + (last == null ? "" : last)).strip();
-      return name.isEmpty() ? null : name;
+      if (last == null && first != null) {
+        notes.add(new Message("FIRST_NAME_ONLY", null));
+        return new Member(company, null, first);
+      }
+      return new Member(company, first, last);
     }
 
     /**
@@ -334,11 +378,11 @@ public class LegacyMandateMapper {
      * Checks the master data like an entered mandate; invalid optional fields are left out and
      * named, invalid required fields reject the file.
      *
-     * @param name the name of the member
+     * @param member the name of the member
      * @param validFrom „gültig ab“
      * @return the checked mandate without positions, or {@code null} with errors
      */
-    private @Nullable MandateContent master(@Nullable String name, LocalDate validFrom) {
+    private @Nullable MandateContent master(Member member, LocalDate validFrom) {
       String notesText = blankToNull(client.text("notizen"));
       if (notesText != null && notesText.length() > NOTE) {
         errors.add(new Message("NOTES_TOO_LONG", null));
@@ -354,7 +398,7 @@ public class LegacyMandateMapper {
       Set<String> omitted = new HashSet<>();
       for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
         MandateInput input =
-            masterInput(name, validFrom, notesText, precaution, fireBrigade, clearance, omitted);
+            masterInput(member, validFrom, notesText, precaution, fireBrigade, clearance, omitted);
         try {
           return mandates.validate(input, now).content();
         } catch (ValidationFailedException invalid) {
@@ -383,7 +427,7 @@ public class LegacyMandateMapper {
     /**
      * The master data of the file as input of the mandate form.
      *
-     * @param name the name of the member
+     * @param member the name of the member
      * @param validFrom „gültig ab“
      * @param notesText the notes of the old system
      * @param precaution sum 5
@@ -394,7 +438,7 @@ public class LegacyMandateMapper {
      */
     @SuppressWarnings("TooManyParameters") // the parts of the master data
     private MandateInput masterInput(
-        @Nullable String name,
+        Member member,
         LocalDate validFrom,
         @Nullable String notesText,
         String precaution,
@@ -409,7 +453,9 @@ public class LegacyMandateMapper {
       @Nullable String[] street = splitHouseNumber(blankToNull(client.text("strasse")));
       return new MandateInput(
           new PolicyholderInput(
-              name,
+              member.company(),
+              member.firstName(),
+              member.lastName(),
               new ContactInput(
                   optional(omitted, "policyholder.contact.phone", client.text("telefon")),
                   optional(omitted, "policyholder.contact.mobile", client.text("mobil")),
@@ -420,7 +466,7 @@ public class LegacyMandateMapper {
               blankToNull(client.text("plz")),
               blankToNull(client.text("ort"))),
           directDebit,
-          directDebit ? new BankAccountInput(name, iban) : null,
+          directDebit ? new BankAccountInput(member.accountHolder(), iban) : null,
           validFrom.toString(),
           omitted.contains("memberSince") ? null : memberSince(client.text("mitgliedseit")),
           null,

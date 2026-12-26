@@ -272,7 +272,9 @@ werden abgelehnt.
   verhindern. Jede Datei wird für sich übernommen oder nicht; eine teilweise übernommene Datei gibt
   es nicht.
 - <a id="fr-006"></a>**FR-006**: Die Stammdaten MÜSSEN auf das Mandat (001) abgebildet werden:
-  Name aus Firma oder Vorname und Nachname; Anschrift (Straße und Hausnummer getrennt), PLZ, Ort;
+  Name aus Firma oder Vorname und Nachname *(geändert durch
+  [028 FR-024](../028-mandatsliste-filtern/spec.md#fr-024): alle drei Felder einzeln; ohne Nachname wird
+  der Vorname Nachname, mit Hinweis)*; Anschrift (Straße und Hausnummer getrennt), PLZ, Ort;
   Telefon, Mobil, E-Mail; Bankverbindung mit IBAN (Lastschrift, wenn eine IBAN vorhanden ist);
   Mandatsnummer; Mitglied seit; „netto“ als optierend (008); Notizen als öffentliche Bemerkung
   (Jochen 2026-12-23). Fax und Telefon der Vertrauensperson werden nicht übernommen. Alle Angaben

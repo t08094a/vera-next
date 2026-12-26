@@ -91,12 +91,18 @@ public record MandateInput(
   }
 
   /**
-   * The insured person.
+   * The insured person or company (028 FR-022).
    *
-   * @param name full name or company
+   * @param company company
+   * @param firstName first name
+   * @param lastName last name
    * @param contact contact data
    */
-  public record PolicyholderInput(@Nullable String name, @Nullable ContactInput contact) {
+  public record PolicyholderInput(
+      @Nullable String company,
+      @Nullable String firstName,
+      @Nullable String lastName,
+      @Nullable ContactInput contact) {
 
     /**
      * Hides all values.

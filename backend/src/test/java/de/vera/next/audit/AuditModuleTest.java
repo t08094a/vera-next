@@ -80,7 +80,7 @@ class AuditModuleTest {
                 "MANDATE",
                 "m-1",
                 ChangeAction.CREATED,
-                List.of(new FieldChange("policyholder.name", null, "MARKER-NAME")),
+                List.of(new FieldChange("policyholder.lastName", null, "MARKER-NAME")),
                 key,
                 Map.of(),
                 Instant.parse("2026-11-29T09:30:00Z"))));
@@ -88,7 +88,7 @@ class AuditModuleTest {
     Document stored = mongo.getCollection("change_log").find().first();
     assertThat(stored).isNotNull();
     assertThat(stored.get("changes", Binary.class).getData()).isEqualTo(CIPHERTEXT);
-    assertThat(stored.getList("fields", String.class)).containsExactly("policyholder.name");
+    assertThat(stored.getList("fields", String.class)).containsExactly("policyholder.lastName");
     assertThat(stored.toJson()).doesNotContain("MARKER-NAME");
 
     ArgumentCaptor<byte[]> plaintext = ArgumentCaptor.forClass(byte[].class);

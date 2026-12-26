@@ -303,7 +303,7 @@ public class InsuranceDocument {
     PdfPTable table = new PdfPTable(FIELD_COLUMNS);
     table.setWidthPercentage(FULL_WIDTH);
     table.setWidths(FIELD_WIDTHS);
-    field(table, "Versicherungsnehmer", content.policyholder().name(), 1);
+    field(table, "Versicherungsnehmer", content.policyholder().displayName(), 1);
     field(table, "Mandatsnummer", Integer.toString(input.mandateNumber()), 1);
     TrustedPersonLine trustedPerson = input.trustedPerson();
     field(table, "Vertrauensperson", trustedPerson.name(), 1);
@@ -921,7 +921,7 @@ public class InsuranceDocument {
      */
     private void contentsFooter(PdfContentByte canvas, Document document, PdfWriter writer) {
       String text =
-          PdfText.printable(input.content().policyholder().name())
+          PdfText.printable(input.content().policyholder().displayName())
               + " · Positionen: "
               + input.content().positions().size()
               + " · Mandat "

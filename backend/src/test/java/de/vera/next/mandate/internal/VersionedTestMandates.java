@@ -121,7 +121,7 @@ public final class VersionedTestMandates {
             content.policyholder(),
             content.address(),
             true,
-            new MandateContent.BankAccount(content.policyholder().name(), iban),
+            new MandateContent.BankAccount(content.policyholder().displayName(), iban),
             content.validFrom(),
             content.memberSince(),
             content.publicNote(),
