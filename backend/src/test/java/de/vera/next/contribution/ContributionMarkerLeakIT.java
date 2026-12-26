@@ -43,7 +43,7 @@ class ContributionMarkerLeakIT extends ContributionTestSupport {
   private static MandateInput marked() {
     MandateInput v = withoutDirectDebit();
     return new MandateInput(
-        new PolicyholderInput(NAME, null),
+        new PolicyholderInput(null, null, NAME, null),
         v.address(),
         v.directDebit(),
         v.bankAccount(),

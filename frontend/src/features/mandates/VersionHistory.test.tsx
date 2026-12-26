@@ -150,7 +150,7 @@ describe('MandateForm ohne offene Version', () => {
     );
 
     expect(screen.getByText(/Keine Version des Versicherungsscheins/)).toBeVisible();
-    expect(screen.getByLabelText(/^Name/)).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Nachname')).toHaveAttribute('readonly');
     expect(screen.getByLabelText(/^Gültig ab/)).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Optierend')).toBeDisabled();
     expect(screen.getByLabelText(/^Straße/)).not.toHaveAttribute('readonly');

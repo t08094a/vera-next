@@ -68,7 +68,9 @@ final class SampleInput {
     MandateContent content =
         new MandateContent(
                 new MandateContent.Policyholder(
-                    "Erika Mustermann (Probedokument)",
+                    null,
+                    "Erika",
+                    "Mustermann (Probedokument)",
                     new MandateContent.Contact(null, null, "erika@example.org")),
                 new MandateContent.Address("Musterweg", "1", "12345", "Musterstadt"),
                 true,

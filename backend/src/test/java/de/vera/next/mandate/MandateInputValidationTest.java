@@ -77,7 +77,8 @@ class MandateInputValidationTest {
    */
   private static MandateInput withName(@Nullable String name) {
     MandateInput v = MandateTestData.valid();
-    return copy(v, new PolicyholderInput(name, v.policyholder().contact()), v.address());
+    return copy(
+        v, new PolicyholderInput(null, null, name, v.policyholder().contact()), v.address());
   }
 
   /**
@@ -121,7 +122,7 @@ class MandateInputValidationTest {
     ValidatedMandate result = validate(withName("  " + MandateTestData.NAME + "\t"));
 
     MandateContent content = result.content();
-    assertThat(content.policyholder().name()).isEqualTo(MandateTestData.NAME);
+    assertThat(content.policyholder().displayName()).isEqualTo(MandateTestData.NAME);
     assertThat(content.bankAccount()).isNotNull();
     assertThat(content.insuredSums().harvestValue()).isEqualByComparingTo(BigDecimal.ZERO);
     assertThat(content.insuredSums().precautionaryCover()).isEqualByComparingTo("2000");
@@ -140,7 +141,89 @@ class MandateInputValidationTest {
   @DisplayName("leerer Name zählt als fehlend")
   void blankIsMissing(String blank) {
     assertThat(errors(withName(blank)))
-        .containsExactly(new FieldError("policyholder.name", "REQUIRED"));
+        .containsExactlyInAnyOrder(
+            new FieldError("policyholder.company", "REQUIRED"),
+            new FieldError("policyholder.lastName", "REQUIRED"));
+  }
+
+  /**
+   * Changes the three name fields of the valid input.
+   *
+   * @param company company
+   * @param firstName first name
+   * @param lastName last name
+   * @return the input
+   */
+  private static MandateInput withNames(
+      @Nullable String company, @Nullable String firstName, @Nullable String lastName) {
+    MandateInput v = MandateTestData.valid();
+    return copy(
+        v,
+        new PolicyholderInput(company, firstName, lastName, v.policyholder().contact()),
+        v.address());
+  }
+
+  /** 028 FR-022: company, person or both; blank parts count as missing, edges are removed. */
+  @Test
+  @DisplayName("028: Firma, Person oder beides; leere Teile zählen als fehlend")
+  void companyOrPerson() {
+    assertThat(validate(withNames(" Huber GbR ", " ", "")).content().policyholder())
+        .satisfies(holder -> {
+          assertThat(holder.company()).isEqualTo("Huber GbR");
+          assertThat(holder.firstName()).isNull();
+          assertThat(holder.lastName()).isNull();
+        });
+    assertThat(
+            validate(withNames("Huber GbR", " Hans", "Huber\t"))
+                .content()
+                .policyholder()
+                .displayName())
+        .isEqualTo("Huber GbR, Hans Huber");
+  }
+
+  /** 028 FR-022: a first name needs a last name, with and without a company. */
+  @Test
+  @DisplayName("028: Vorname ohne Nachnamen → Fehler nur am Nachnamen")
+  void firstNameNeedsLastName() {
+    FieldError missing = new FieldError("policyholder.lastName", "REQUIRED");
+
+    assertThat(errors(withNames(null, "Hans", null))).containsExactly(missing);
+    assertThat(errors(withNames("Huber GbR", "Hans", " "))).containsExactly(missing);
+  }
+
+  /** 028: the whole display fits the certificate, 200 characters including the separators. */
+  @Test
+  @DisplayName("028: Anzeige höchstens 200 Zeichen, Fehler an Firma, sonst am Nachnamen")
+  void displayLimit() {
+    // "ä" * 100 + ", " + "V" + " " + "n" * 96 are 200 characters.
+    assertThat(
+            validate(withNames("ä".repeat(100), "V", "n".repeat(96)))
+                .content()
+                .policyholder()
+                .displayName())
+        .hasSize(200);
+    assertThat(errors(withNames("ä".repeat(100), "V", "n".repeat(97))))
+        .containsExactly(new FieldError("policyholder.company", "TOO_LONG"));
+    assertThat(errors(withNames(null, "V".repeat(100), "n".repeat(100))))
+        .containsExactly(new FieldError("policyholder.lastName", "TOO_LONG"));
+  }
+
+  /** 028: each field has its own limit and refuses control characters; one error per field. */
+  @Test
+  @DisplayName("028: Länge und Steuerzeichen je Feld")
+  void eachNameField() {
+    assertThat(errors(withNames("x".repeat(201), "y".repeat(201), "z".repeat(201))))
+        .containsExactlyInAnyOrder(
+            new FieldError("policyholder.company", "LENGTH"),
+            new FieldError("policyholder.firstName", "LENGTH"),
+            new FieldError("policyholder.lastName", "LENGTH"));
+    assertThat(errors(withNames("a\u0007", "b\u202e", "c\nd")))
+        .containsExactlyInAnyOrder(
+            new FieldError("policyholder.company", "INVALID_CHARACTERS"),
+            new FieldError("policyholder.firstName", "INVALID_CHARACTERS"),
+            new FieldError("policyholder.lastName", "INVALID_CHARACTERS"));
+    assertThat(errors(withNames("Huber GbR", null, "z".repeat(201))))
+        .containsExactly(new FieldError("policyholder.lastName", "LENGTH"));
   }
 
   /** Every required field is reported, all at once (FR-022). */
@@ -153,7 +236,8 @@ class MandateInputValidationTest {
     assertThat(errors(empty))
         .extracting(FieldError::field)
         .containsExactlyInAnyOrder(
-            "policyholder.name",
+            "policyholder.company",
+            "policyholder.lastName",
             "address.street",
             "address.houseNumber",
             "address.postalCode",
@@ -175,9 +259,10 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("Längengrenzen: 200 Zeichen ja, 201 nein")
   void lengthLimits() {
-    assertThat(validate(withName("ä".repeat(200))).content().policyholder().name()).hasSize(200);
+    assertThat(validate(withName("ä".repeat(200))).content().policyholder().displayName())
+        .hasSize(200);
     assertThat(errors(withName("ä".repeat(201))))
-        .containsExactly(new FieldError("policyholder.name", "LENGTH"));
+        .containsExactly(new FieldError("policyholder.lastName", "LENGTH"));
   }
 
   /**
@@ -249,7 +334,8 @@ class MandateInputValidationTest {
     MandateInput input =
         copy(
             v,
-            new PolicyholderInput(MandateTestData.NAME, new ContactInput(null, phone, null)),
+            new PolicyholderInput(
+                null, null, MandateTestData.NAME, new ContactInput(null, phone, null)),
             v.address());
 
     if (code == null) {
@@ -275,7 +361,8 @@ class MandateInputValidationTest {
     MandateInput input =
         copy(
             v,
-            new PolicyholderInput(MandateTestData.NAME, new ContactInput(null, null, email)),
+            new PolicyholderInput(
+                null, null, MandateTestData.NAME, new ContactInput(null, null, email)),
             v.address());
 
     assertThat(errors(input))
@@ -290,7 +377,8 @@ class MandateInputValidationTest {
     MandateInput input =
         copy(
             v,
-            new PolicyholderInput(MandateTestData.NAME, new ContactInput(" ", "", null)),
+            new PolicyholderInput(
+                null, null, MandateTestData.NAME, new ContactInput(" ", "", null)),
             v.address());
 
     assertThat(validate(input).content().policyholder().contact()).isNull();
@@ -442,7 +530,7 @@ class MandateInputValidationTest {
   @DisplayName("Steuer- und Formatzeichen werden abgewiesen")
   void rejectsControlCharacters(String name) {
     assertThat(errors(withName(name)))
-        .containsExactly(new FieldError("policyholder.name", "INVALID_CHARACTERS"));
+        .containsExactly(new FieldError("policyholder.lastName", "INVALID_CHARACTERS"));
   }
 
   /**
@@ -462,7 +550,7 @@ class MandateInputValidationTest {
   void keepsSymbols() {
     String name = "<script>alert(\"x\")</script> & Söhne GmbH";
 
-    assertThat(validate(withName(name)).content().policyholder().name()).isEqualTo(name);
+    assertThat(validate(withName(name)).content().policyholder().displayName()).isEqualTo(name);
   }
 
   /**

@@ -101,13 +101,13 @@ class DraftServiceIT extends MandateIntegrationTest {
                 editDraft(
                     mandate,
                     0,
-                    "{\"name\":\""
+                    "{\"lastName\":\""
                         + MARKER
                         + "\",\"iban\":\"DE12 34\",\"directDebit\":true,"
                         + "\"publicNote\":\"Zeile 1\\nZeile 2\"}")));
 
     String draft = body(get(person, "/api/drafts/" + id));
-    assertThat((String) JsonPath.read(draft, "$.values.name")).isEqualTo(MARKER);
+    assertThat((String) JsonPath.read(draft, "$.values.lastName")).isEqualTo(MARKER);
     assertThat((String) JsonPath.read(draft, "$.values.iban")).isEqualTo("DE12 34");
     assertThat((Boolean) JsonPath.read(draft, "$.values.directDebit")).isTrue();
     assertThat((String) JsonPath.read(draft, "$.state")).isEqualTo("OPEN");
@@ -130,8 +130,8 @@ class DraftServiceIT extends MandateIntegrationTest {
     TrustedPerson person = loggedIn();
     String mandate = createMandate(person);
 
-    String first = idOf(save(person, editDraft(mandate, 0, "{\"name\":\"A\"}")));
-    String second = idOf(save(person, editDraft(mandate, 0, "{\"name\":\"B\"}")));
+    String first = idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"A\"}")));
+    String second = idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"B\"}")));
     String position =
         idOf(
             save(
@@ -142,7 +142,8 @@ class DraftServiceIT extends MandateIntegrationTest {
 
     assertThat(second).isEqualTo(first);
     assertThat(position).isNotEqualTo(first);
-    assertThat((String) JsonPath.read(body(get(person, "/api/drafts/" + first)), "$.values.name"))
+    assertThat(
+            (String) JsonPath.read(body(get(person, "/api/drafts/" + first)), "$.values.lastName"))
         .isEqualTo("B");
     assertThat(count("mandate_drafts", new Document())).isEqualTo(2);
   }
@@ -156,12 +157,12 @@ class DraftServiceIT extends MandateIntegrationTest {
   void baseVersionUntilSaved() throws Exception {
     TrustedPerson person = loggedIn();
     String mandate = createMandate(person);
-    String id = idOf(save(person, editDraft(mandate, 0, "{\"name\":\"A\"}")));
+    String id = idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"A\"}")));
     addGeneralPosition(person, mandate, 0, "deadStock", "100.00");
 
     String changed = body(get(person, "/api/drafts/" + id));
     assertThat((Boolean) JsonPath.read(changed, "$.mandateChanged")).isTrue();
-    save(person, editDraft(mandate, 1, "{\"name\":\"B\"}"));
+    save(person, editDraft(mandate, 1, "{\"lastName\":\"B\"}"));
     String still = body(get(person, "/api/drafts/" + id));
     assertThat((Boolean) JsonPath.read(still, "$.mandateChanged")).isTrue();
     assertThat(((Number) JsonPath.read(still, "$.baseVersion")).longValue()).isZero();
@@ -171,7 +172,7 @@ class DraftServiceIT extends MandateIntegrationTest {
     assertThat((String) JsonPath.read(afterSave, "$.state")).isEqualTo("SAVED");
     assertThat((Boolean) JsonPath.read(afterSave, "$.mandateChanged")).isFalse();
 
-    save(person, editDraft(mandate, 1, "{\"name\":\"C\"}"));
+    save(person, editDraft(mandate, 1, "{\"lastName\":\"C\"}"));
     assertThat((String) JsonPath.read(body(get(person, "/api/drafts/" + id)), "$.state"))
         .isEqualTo("OPEN");
     assertThat(count("mandate_drafts", new Document())).isEqualTo(1);
@@ -182,7 +183,8 @@ class DraftServiceIT extends MandateIntegrationTest {
   @DisplayName("Bindung nach dem Anlegen eines Mandats; Platz für ein neues frei")
   void bindsNewMandate() throws Exception {
     TrustedPerson person = loggedIn();
-    String id = idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"name\":\"Neu\"}}"));
+    String id =
+        idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"lastName\":\"Neu\"}}"));
     String mandate = createMandate(person);
 
     assertThat(saved(person, id, "{\"mandateId\":\"" + mandate + "\"}").getResponse().getStatus())
@@ -196,7 +198,7 @@ class DraftServiceIT extends MandateIntegrationTest {
     assertThat(stored).isNotNull();
     assertThat(stored.getDate("boundAt")).isNotNull();
     String next =
-        idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"name\":\"Noch eins\"}}"));
+        idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"lastName\":\"Noch eins\"}}"));
     assertThat(next).isNotEqualTo(id);
   }
 
@@ -241,7 +243,7 @@ class DraftServiceIT extends MandateIntegrationTest {
   void atMost500() throws Exception {
     TrustedPerson person = loggedIn();
     String mandate = createMandate(person);
-    String own = idOf(save(person, editDraft(mandate, 0, "{\"name\":\"A\"}")));
+    String own = idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"A\"}")));
     Document template = mongo.getCollection("mandate_drafts").find().first();
     assertThat(template).isNotNull();
     for (int i = 1; i < 500; i++) {
@@ -260,7 +262,7 @@ class DraftServiceIT extends MandateIntegrationTest {
 
     assertThat(refused.getResponse().getStatus()).isEqualTo(422);
     assertThat(body(refused)).contains("TOO_MANY_DRAFTS");
-    assertThat(idOf(save(person, editDraft(mandate, 0, "{\"name\":\"B\"}")))).isEqualTo(own);
+    assertThat(idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"B\"}")))).isEqualTo(own);
   }
 
   /** The 1,201st save of an hour is refused and recorded (FR-010). */
@@ -278,7 +280,7 @@ class DraftServiceIT extends MandateIntegrationTest {
                 .append("count", 1200)
                 .append("expireAt", Date.from(now.plusSeconds(7200))));
 
-    MvcResult refused = save(person, editDraft(mandate, 0, "{\"name\":\"A\"}"));
+    MvcResult refused = save(person, editDraft(mandate, 0, "{\"lastName\":\"A\"}"));
 
     assertThat(refused.getResponse().getStatus()).isEqualTo(429);
     assertThat(count("mandate_drafts", new Document())).isZero();
@@ -293,7 +295,7 @@ class DraftServiceIT extends MandateIntegrationTest {
     String mandate = createMandate(person);
     storeDirectly(mandate, new Document("status", "ARCHIVED"));
 
-    MvcResult refused = save(person, editDraft(mandate, 0, "{\"name\":\"A\"}"));
+    MvcResult refused = save(person, editDraft(mandate, 0, "{\"lastName\":\"A\"}"));
 
     assertThat(refused.getResponse().getStatus()).isEqualTo(409);
     assertThat(body(refused)).contains("ARCHIVED");
@@ -310,7 +312,7 @@ class DraftServiceIT extends MandateIntegrationTest {
     String mandate = createMandate(person);
 
     MvcResult first = save(person, editDraft(mandate, 0, "{\"" + MARKER + "\":\"x\"}"));
-    MvcResult second = save(person, editDraft(mandate, 0, "{\"name\":\"a\\u0007b\"}"));
+    MvcResult second = save(person, editDraft(mandate, 0, "{\"lastName\":\"a\\u0007b\"}"));
     save(
         person,
         "{\"form\":\"POSITION\",\"mandateId\":\""
@@ -320,7 +322,7 @@ class DraftServiceIT extends MandateIntegrationTest {
     assertThat(first.getResponse().getStatus()).isEqualTo(422);
     assertThat(body(first)).contains("UNKNOWN_FIELD").doesNotContain(MARKER);
     assertThat(second.getResponse().getStatus()).isEqualTo(422);
-    assertThat(body(second)).contains("values.name").contains("INVALID_CHARACTERS");
+    assertThat(body(second)).contains("values.lastName").contains("INVALID_CHARACTERS");
     assertThat(count("security_events", new Document("type", "INPUT_REJECTED"))).isEqualTo(2);
     assertThat(count("mandate_drafts", new Document())).isZero();
   }
@@ -354,7 +356,10 @@ class DraftServiceIT extends MandateIntegrationTest {
     String mandate = createMandate(person);
     String position = addGeneralPosition(person, mandate, 0, "deadStock", "10.00");
     String create =
-        idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"name\":\" Hof Neu \"}}"));
+        idOf(
+            save(
+                person,
+                "{\"form\":\"MANDATE_CREATE\",\"values\":{\"company\":\" Huber GbR \",\"firstName\":\"Hans\",\"lastName\":\" \"}}"));
     clock.advance(java.time.Duration.ofDays(2));
     person = logInAgain(person);
     String edit =
@@ -376,7 +381,8 @@ class DraftServiceIT extends MandateIntegrationTest {
     assertThat((String) JsonPath.read(list, "$.drafts[0].subject")).isEqualTo("Testposition");
     assertThat((String) JsonPath.read(list, "$.drafts[0].state")).isEqualTo("OPEN");
     assertThat(JsonPath.<Object>read(list, "$.drafts[0].unchangedDays")).isNull();
-    assertThat((String) JsonPath.read(list, "$.drafts[1].policyholder")).isEqualTo("Hof Neu");
+    assertThat((String) JsonPath.read(list, "$.drafts[1].policyholder"))
+        .isEqualTo("Huber GbR, Hans");
     assertThat((Integer) JsonPath.read(list, "$.drafts[1].unchangedDays")).isEqualTo(2);
     String count = body(get(person, "/api/drafts/count"));
     assertThat((Integer) JsonPath.read(count, "$.count")).isEqualTo(2);
@@ -397,8 +403,9 @@ class DraftServiceIT extends MandateIntegrationTest {
   void deletesOne() throws Exception {
     TrustedPerson person = loggedIn();
     String mandate = createMandate(person);
-    String one = idOf(save(person, editDraft(mandate, 0, "{\"name\":\"A\"}")));
-    String other = idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"name\":\"B\"}}"));
+    String one = idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"A\"}")));
+    String other =
+        idOf(save(person, "{\"form\":\"MANDATE_CREATE\",\"values\":{\"lastName\":\"B\"}}"));
 
     MvcResult deleted =
         person
@@ -430,7 +437,7 @@ class DraftServiceIT extends MandateIntegrationTest {
     TrustedPerson person = loggedIn();
     for (int i = 0; i < 5; i++) {
       String random = "R" + "x".repeat(19) + String.format("%02d", i);
-      assertThat(save(person, editDraft(random, 0, "{\"name\":1}")).getResponse().getStatus())
+      assertThat(save(person, editDraft(random, 0, "{\"lastName\":1}")).getResponse().getStatus())
           .isEqualTo(422);
     }
 

@@ -56,7 +56,8 @@ function fill(label: string, value: string): void {
 
 /** Fills every required field validly. */
 function fillRequired(): void {
-  fill('Name', 'Erika Mustermann');
+  fill('Vorname', 'Erika');
+  fill('Nachname', 'Mustermann');
   fill('Straße', 'Musterweg');
   fill('Hausnummer', '12a');
   fill('Postleitzahl', '80331');
@@ -96,11 +97,16 @@ describe('MandateCreatePage', () => {
     stubServer({});
     renderPage();
 
-    for (const label of ['Name', 'Straße', 'Hausnummer', 'Postleitzahl', 'Ort', 'Gültig ab']) {
+    for (const label of ['Straße', 'Hausnummer', 'Postleitzahl', 'Ort', 'Gültig ab']) {
       expect(screen.getByLabelText(`${label} *`)).toBeInTheDocument();
     }
     expect(screen.getByLabelText('5. Vorsorgeversicherung (Einzelwert) *')).toBeInTheDocument();
     expect(screen.getByLabelText('Telefon')).toBeInTheDocument();
+    const policyholder = screen.getByRole('group', { name: 'Versicherungsnehmer' });
+    expect(policyholder).toHaveAccessibleDescription('Firma oder Nachname ist Pflicht.');
+    for (const label of ['Firma', 'Vorname', 'Nachname']) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('maxlength', '200');
+    }
   });
 
   it('zeigt die Summen 1 bis 4 nur an, mit 0,00 €; nur 5 bis 7 sind Eingabefelder (017 US2)', () => {
@@ -244,8 +250,52 @@ describe('MandateCreatePage', () => {
     expect(iban.getAttribute('aria-describedby')).toContain(message.id);
     expect(iban).toHaveAttribute('aria-invalid', 'true');
     expect(iban).toHaveValue('DE89 3704 0044 0532 0130 00');
-    expect(field('Name')).toHaveValue('Erika Mustermann');
+    expect(field('Vorname')).toHaveValue('Erika');
+    expect(field('Nachname')).toHaveValue('Mustermann');
     expect(screen.getByRole('alert')).toHaveTextContent('Es wurde nichts gespeichert.');
+  });
+
+  it('sendet Firma, Vor- und Nachname einzeln, leere als null (028 FR-022)', async () => {
+    const requests = stubServer({ 'POST /api/mandates': CREATED });
+    renderPage();
+    fillRequired();
+    fill('Firma', 'Huber GbR');
+    fill('Vorname', ' ');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    await waitFor(() => {
+      expect(lastCreation(requests).content.policyholder).toMatchObject({
+        company: 'Huber GbR',
+        firstName: null,
+        lastName: 'Mustermann',
+      });
+    });
+  });
+
+  it('zeigt ohne Firma und Nachnamen den Fehler an beiden Feldern (028)', async () => {
+    stubServer({
+      'POST /api/mandates': {
+        status: 422,
+        body: {
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          errors: [
+            { field: 'policyholder.company', code: 'REQUIRED' },
+            { field: 'policyholder.lastName', code: 'REQUIRED' },
+          ],
+        },
+      },
+    });
+    renderPage();
+    fillRequired();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    expect(await screen.findAllByText('Bitte Firma oder Nachname angeben.')).toHaveLength(2);
+    expect(field('Firma')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Vorname')).toHaveAttribute('aria-invalid', 'false');
+    expect(field('Nachname')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('sperrt die Schaltfläche während des Sendens', async () => {

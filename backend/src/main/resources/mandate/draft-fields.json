@@ -9,7 +9,9 @@
   },
   "fieldSets": {
     "mandate": {
-      "name": { "type": "text", "max": 200 },
+      "company": { "type": "text", "max": 200 },
+      "firstName": { "type": "text", "max": 200 },
+      "lastName": { "type": "text", "max": 200 },
       "phone": { "type": "text", "max": 30 },
       "mobile": { "type": "text", "max": 30 },
       "email": { "type": "text", "max": 254 },

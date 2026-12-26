@@ -203,7 +203,7 @@ class ChangeLogIT {
             "MANDATE",
             "m-1",
             ChangeAction.OBJECTED,
-            List.of(new FieldChange("policyholder.name", null, null)),
+            List.of(new FieldChange("policyholder.lastName", null, null)),
             null,
             Map.of("documentsHandedOverOn", "2026-11-20", "receivedOn", "2026-11-28"),
             NOW);
@@ -215,7 +215,7 @@ class ChangeLogIT {
     assertThat(stored.get("details", Document.class))
         .containsEntry("documentsHandedOverOn", "2026-11-20")
         .containsEntry("receivedOn", "2026-11-28");
-    assertThat(stored.getList("fields", String.class)).containsExactly("policyholder.name");
+    assertThat(stored.getList("fields", String.class)).containsExactly("policyholder.lastName");
     assertThat(stored.containsKey("changes")).isFalse();
   }
 
@@ -247,7 +247,7 @@ class ChangeLogIT {
                   "MANDATE",
                   "m-1",
                   action,
-                  List.of(new FieldChange("policyholder.name", "Muster", null)),
+                  List.of(new FieldChange("policyholder.lastName", "Muster", null)),
                   protector.newDataKey(),
                   Map.of(),
                   NOW))
@@ -299,7 +299,7 @@ class ChangeLogIT {
         "m-1",
         ChangeAction.CREATED,
         List.of(
-            new FieldChange("policyholder.name", null, "Muster"),
+            new FieldChange("policyholder.lastName", null, "Muster"),
             new FieldChange("validFrom", null, "2026-01-01")),
         key,
         Map.of(),

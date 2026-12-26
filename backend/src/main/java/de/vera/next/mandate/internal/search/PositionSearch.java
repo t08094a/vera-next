@@ -341,7 +341,7 @@ public class PositionSearch {
       return new Hit(
           mandate.id(),
           mandate.number(),
-          source.content().policyholder().name(),
+          source.content().policyholder().displayName(),
           mandate.archived(),
           termination == null ? null : termination.kind().name(),
           termination == null ? null : termination.endsOn(),
@@ -430,7 +430,7 @@ public class PositionSearch {
         names.add(building);
       }
       if (withPolicyholder) {
-        names.add(content.policyholder().name());
+        names.add(content.policyholder().displayName());
       }
       return names;
     }

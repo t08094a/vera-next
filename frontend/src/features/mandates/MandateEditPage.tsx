@@ -30,6 +30,7 @@ import {
   type MandateInput,
 } from './mandateFormValues';
 import { RESTORE_PROBLEMS } from './restoreProblem';
+import { policyholderName } from './policyholderName';
 
 /** Messages of failed loads and saves. */
 const PROBLEMS: Readonly<Record<string, string>> = {
@@ -223,7 +224,7 @@ export function MandateEditPage(): React.JSX.Element {
             onSubmit={(content, positionsVatRate) => save(mandate, content, positionsVatRate)}
             stored={{
               mandateNumber: mandate.mandateNumber,
-              policyholderName: mandate.content.policyholder.name,
+              policyholderName: policyholderName(mandate.content.policyholder),
               positions: mandate.positions ?? [],
             }}
             locked={{

@@ -249,7 +249,8 @@ class MandateModuleTest {
     MandateView view = service.get(id);
 
     assertThat(listing.items()).extracting(item -> item.document().id()).containsExactly(id);
-    assertThat(view.stored().content().policyholder().name()).isEqualTo(MandateTestData.NAME);
+    assertThat(view.stored().content().policyholder().displayName())
+        .isEqualTo(MandateTestData.NAME);
     verify(limiter, org.mockito.Mockito.times(2)).consume(owner, UsageKind.MANDATE_READ);
     verify(events)
         .record(
@@ -290,7 +291,7 @@ class MandateModuleTest {
     de.vera.next.mandate.internal.web.MandateInput changed =
         new de.vera.next.mandate.internal.web.MandateInput(
             new de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput(
-                "Neuer Name", v.policyholder().contact()),
+                null, null, "Neuer Name", v.policyholder().contact()),
             v.address(),
             v.directDebit(),
             v.bankAccount(),
@@ -318,7 +319,7 @@ class MandateModuleTest {
         .record(
             argThat((ChangeRecord record) ->
                 record.action() == ChangeAction.UPDATED
-                    && record.fieldNames().equals(List.of("policyholder.name"))));
+                    && record.fieldNames().equals(List.of("policyholder.lastName"))));
   }
 
   /**
@@ -396,7 +397,7 @@ class MandateModuleTest {
                 record.action() == ChangeAction.DELETED
                     && !record.hasValues()
                     && record.valueKey() == null
-                    && record.fieldNames().contains("policyholder.name")));
+                    && record.fieldNames().contains("policyholder.lastName")));
     assertThatThrownBy(() -> service.get(id)).isInstanceOf(ResourceNotAccessibleException.class);
   }
 

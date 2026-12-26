@@ -165,7 +165,7 @@ class PositionSearchIT extends MandateIntegrationTest {
   private static MandateInput named(String name) {
     MandateInput v = MandateTestData.valid();
     return new MandateInput(
-        new MandateInput.PolicyholderInput(name, null),
+        new MandateInput.PolicyholderInput(null, null, name, null),
         v.address(),
         v.directDebit(),
         v.bankAccount(),

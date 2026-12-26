@@ -79,7 +79,7 @@ function creation(creationRequestId: string, handover: string | null): unknown {
   return {
     creationRequestId,
     content: {
-      policyholder: { name: 'Widerspruch Testhof' },
+      policyholder: { lastName: 'Widerspruch Testhof' },
       address: { street: 'Musterweg', houseNumber: '1', postalCode: '80331', city: 'München' },
       directDebit: false,
       validFrom: '2026-01-01',

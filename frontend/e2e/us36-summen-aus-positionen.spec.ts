@@ -67,7 +67,7 @@ test('US1/US2: Summen 1 bis 4 nur aus Positionen, 0,00 € nach dem Löschen', a
     await expect(page.getByRole('status', { name: label })).toHaveText('0,00 €');
   }
   await expect(page.getByRole('textbox', { name: /Totes Inventar/ })).toHaveCount(0);
-  await field(page, 'Name').fill('Hof Summen');
+  await field(page, 'Nachname').fill('Hof Summen');
   await field(page, 'Straße').fill('Feldweg');
   await field(page, 'Hausnummer').fill('2');
   await field(page, 'Postleitzahl').fill('84028');

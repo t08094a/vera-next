@@ -48,6 +48,15 @@ public class MandateInputValidator {
   /** Maximum length of names, streets, cities and account holders. */
   private static final int SHORT_TEXT = 200;
 
+  /** Field path of the company. */
+  private static final String COMPANY = "policyholder.company";
+
+  /** Field path of the last name. */
+  private static final String LAST_NAME = "policyholder.lastName";
+
+  /** Code of a missing value. */
+  private static final String REQUIRED = "REQUIRED";
+
   /** Maximum length of a house number. */
   private static final int HOUSE_NUMBER = 20;
 
@@ -164,7 +173,8 @@ public class MandateInputValidator {
   }
 
   /**
-   * Checks the policyholder.
+   * Checks the policyholder (028 data-model.md: Policyholder): company or last name, a first name
+   * only with a last name, and all together short enough for the insurance certificate.
    *
    * @param input the input
    * @param errors collected errors
@@ -172,10 +182,28 @@ public class MandateInputValidator {
    */
   private static @Nullable Policyholder policyholder(
       @Nullable PolicyholderInput input, Errors errors) {
-    String name =
-        text("policyholder.name", input == null ? null : input.name(), SHORT_TEXT, true, errors);
-    Contact contact = contact(input == null ? null : input.contact(), errors);
-    return name == null ? null : new Policyholder(name, contact);
+    PolicyholderInput given = input == null ? new PolicyholderInput(null, null, null, null) : input;
+    Contact contact = contact(given.contact(), errors);
+    String company = text(COMPANY, given.company(), SHORT_TEXT, false, errors);
+    String firstName = text("policyholder.firstName", given.firstName(), SHORT_TEXT, false, errors);
+    String lastName = text(LAST_NAME, given.lastName(), SHORT_TEXT, false, errors);
+    boolean firstNameGiven = strip(given.firstName()) != null;
+    if (strip(given.lastName()) == null && (firstNameGiven || strip(given.company()) == null)) {
+      if (!firstNameGiven) {
+        errors.add(COMPANY, REQUIRED);
+      }
+      errors.add(LAST_NAME, REQUIRED);
+      return null;
+    }
+    if (lastName == null && (company == null || firstName != null)) {
+      return null;
+    }
+    Policyholder policyholder = new Policyholder(company, firstName, lastName, contact);
+    String name = policyholder.displayName();
+    if (name.codePointCount(0, name.length()) > SHORT_TEXT) {
+      errors.add(company == null ? LAST_NAME : COMPANY, "TOO_LONG");
+    }
+    return policyholder;
   }
 
   /**

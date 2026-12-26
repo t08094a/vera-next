@@ -18,7 +18,7 @@ test('1–3: Erklärung, Hinweis auf Netto-Summen, Anlage ohne Umrechnung', asyn
     page.getByText('Häusliches Inventar bleibt immer mit Umsatzsteuer', { exact: false }),
   ).toBeVisible();
 
-  await field(page, 'Name').fill('Hof Neuanlage');
+  await field(page, 'Nachname').fill('Hof Neuanlage');
   await field(page, 'Straße').fill('Hofweg');
   await field(page, 'Hausnummer').fill('3');
   await field(page, 'Postleitzahl').fill('84028');

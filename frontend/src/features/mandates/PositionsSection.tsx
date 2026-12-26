@@ -66,6 +66,7 @@ import { usePositionFilter } from '../search/usePositionFilter';
 import { positionElementId } from '../search/useTargetPosition';
 import { belongsToSingleItems } from './singleItem';
 import type { SingleItemRules } from './singleItemRulesApi';
+import { policyholderName } from './policyholderName';
 
 /** The busy marker while a new order is saved. */
 const ORDER_BUSY = 'household-order';
@@ -664,7 +665,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
       <ConfirmDialog
         title="Gebäude löschen"
         mandateNumber={String(mandate.mandateNumber)}
-        policyholder={mandate.content.policyholder.name}
+        policyholder={policyholderName(mandate.content.policyholder)}
         subject={building.name}
         consequences={deleteBuildingConsequences(building.name, rooms, count)}
         confirmLabel="Gebäude löschen"
@@ -790,7 +791,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         <ConfirmDialog
           title="Position löschen"
           mandateNumber={String(mandate.mandateNumber)}
-          policyholder={mandate.content.policyholder.name}
+          policyholder={policyholderName(mandate.content.policyholder)}
           subject={dialog.position.title}
           consequences={[
             'Die Position und ihr Foto werden gelöscht.',
@@ -839,7 +840,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         <ConfirmDialog
           title={`${groupWord(dialog.group.insuredSum as SumField)} löschen`}
           mandateNumber={String(mandate.mandateNumber)}
-          policyholder={mandate.content.policyholder.name}
+          policyholder={policyholderName(mandate.content.policyholder)}
           subject={dialog.group.name}
           consequences={deleteGroupConsequences(dialog.group, positions)}
           confirmLabel={`${groupWord(dialog.group.insuredSum as SumField)} löschen`}
@@ -856,7 +857,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         <ConfirmDialog
           title="Foto entfernen"
           mandateNumber={String(mandate.mandateNumber)}
-          policyholder={mandate.content.policyholder.name}
+          policyholder={policyholderName(mandate.content.policyholder)}
           subject={dialog.position.title}
           consequences={['Das Foto der Position wird gelöscht.']}
           confirmLabel="Foto entfernen"

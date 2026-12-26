@@ -69,7 +69,7 @@ final class TestMandates {
   static MandateContent content(Position... positions) {
     MandateContent empty =
         new MandateContent(
-            new MandateContent.Policyholder("Huber, Anna", null),
+            new MandateContent.Policyholder(null, null, "Huber, Anna", null),
             new MandateContent.Address("Musterweg", "1", "80331", "München"),
             false,
             null,

@@ -40,7 +40,7 @@ public record MandateSummaryResponse(
     return new MandateSummaryResponse(
         view.document().id(),
         view.document().mandateNumber(),
-        view.stored().content().policyholder().name(),
+        view.stored().content().policyholder().displayName(),
         view.stored().content().address().city(),
         view.stored().content().validFrom(),
         view.status().name(),

@@ -33,7 +33,7 @@ export async function createMandateWithIban(page: Page, iban: string): Promise<P
   return page.evaluate(async (value) => {
     const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
     const content = {
-      policyholder: { name: 'Erika Mustermann' },
+      policyholder: { lastName: 'Erika Mustermann' },
       address: { street: 'Musterweg', houseNumber: '1', postalCode: '80331', city: 'München' },
       directDebit: true,
       bankAccount: { accountHolder: 'Erika Mustermann', iban: value },
@@ -73,7 +73,7 @@ export async function createFarmMandate(page: Page, name: string): Promise<strin
   return page.evaluate(async (policyholder) => {
     const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
     const content = {
-      policyholder: { name: policyholder },
+      policyholder: { lastName: policyholder },
       address: { street: 'Hofweg', houseNumber: '3', postalCode: '84028', city: 'Landshut' },
       directDebit: true,
       bankAccount: { accountHolder: policyholder, iban: 'DE89370400440532013000' },

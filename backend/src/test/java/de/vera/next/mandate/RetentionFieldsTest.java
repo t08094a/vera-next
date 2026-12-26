@@ -127,7 +127,9 @@ class RetentionFieldsTest {
   void mandatoryAsInTheSpec() {
     assertThat(
             List.of(
-                "policyholder.name",
+                "policyholder.company",
+                "policyholder.firstName",
+                "policyholder.lastName",
                 "address.city",
                 "insuredSums.livestock",
                 "mandateNumber",
@@ -161,7 +163,7 @@ class RetentionFieldsTest {
   private static MandateContent completeContent() {
     BigDecimal one = new BigDecimal("1.00");
     return new MandateContent(
-        new Policyholder("Name", new Contact("0711", "0170", "a@example.org")),
+        new Policyholder(null, null, "Name", new Contact("0711", "0170", "a@example.org")),
         new Address("Weg", "1", "70000", "Ort"),
         true,
         new BankAccount("Inhaber", "DE89370400440532013000"),

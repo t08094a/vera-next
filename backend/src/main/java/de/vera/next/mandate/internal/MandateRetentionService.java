@@ -282,7 +282,7 @@ class MandateRetentionService implements MandateRetention {
    */
   static MandateContent withoutNotMandatory(MandateContent content) {
     return new MandateContent(
-        new MandateContent.Policyholder(content.policyholder().name(), null),
+        content.policyholder().withContact(null),
         content.address(),
         content.directDebit(),
         content.bankAccount(),

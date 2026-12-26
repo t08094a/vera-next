@@ -33,7 +33,9 @@ class DraftFormTest {
   @DisplayName("halbe und fachlich ungültige Eingaben sind erlaubt")
   void halfFinishedInputs() {
     Map<String, Object> values = new LinkedHashMap<>();
-    values.put("name", "");
+    values.put("company", "");
+    values.put("firstName", "Hans");
+    values.put("lastName", "");
     values.put("iban", "DE12 3456");
     values.put("postalCode", "123");
     values.put("validFrom", "31.02.");
@@ -74,6 +76,19 @@ class DraftFormTest {
         .containsExactly(new FieldError("values.vin", "TOO_LONG"));
   }
 
+  /** 028: the three name fields replace {@code name}, each up to 200 characters. */
+  @Test
+  @DisplayName("028: Firma, Vorname, Nachname je 200 Zeichen; „name“ unbekannt")
+  void nameFields() {
+    for (String field : new String[] {"company", "firstName", "lastName"}) {
+      assertThat(DraftForm.MANDATE_CREATE.check(Map.of(field, "x".repeat(200)))).isEmpty();
+      assertThat(DraftForm.MANDATE_CREATE.check(Map.of(field, "x".repeat(201))))
+          .containsExactly(new FieldError("values." + field, "TOO_LONG"));
+    }
+    assertThat(DraftForm.MANDATE_CREATE.check(Map.of("name", "x")))
+        .containsExactly(new FieldError("values", "UNKNOWN_FIELD"));
+  }
+
   /** Length counts characters, not UTF-16 units. */
   @Test
   @DisplayName("Länge zählt Zeichen")
@@ -109,16 +124,16 @@ class DraftFormTest {
   void wrongType() {
     assertThat(DraftForm.MANDATE_EDIT.check(Map.of("directDebit", "true")))
         .containsExactly(new FieldError("values.directDebit", "INVALID_TYPE"));
-    assertThat(DraftForm.MANDATE_EDIT.check(Map.of("name", true)))
-        .containsExactly(new FieldError("values.name", "INVALID_TYPE"));
-    assertThat(DraftForm.MANDATE_EDIT.check(Map.of("name", 12)))
-        .containsExactly(new FieldError("values.name", "INVALID_TYPE"));
+    assertThat(DraftForm.MANDATE_EDIT.check(Map.of("lastName", true)))
+        .containsExactly(new FieldError("values.lastName", "INVALID_TYPE"));
+    assertThat(DraftForm.MANDATE_EDIT.check(Map.of("lastName", 12)))
+        .containsExactly(new FieldError("values.lastName", "INVALID_TYPE"));
     Map<String, Object> withNull = new HashMap<>();
-    withNull.put("name", null);
+    withNull.put("lastName", null);
     assertThat(DraftForm.MANDATE_EDIT.check(withNull))
-        .containsExactly(new FieldError("values.name", "INVALID_TYPE"));
-    assertThat(DraftForm.MANDATE_EDIT.check(Map.of("name", Map.of("a", "b"))))
-        .containsExactly(new FieldError("values.name", "INVALID_TYPE"));
+        .containsExactly(new FieldError("values.lastName", "INVALID_TYPE"));
+    assertThat(DraftForm.MANDATE_EDIT.check(Map.of("lastName", Map.of("a", "b"))))
+        .containsExactly(new FieldError("values.lastName", "INVALID_TYPE"));
   }
 
   /** More than 80 fields are refused as a whole. */

@@ -80,6 +80,7 @@ import {
   type SingleItemInput,
   type VehicleInput,
 } from './positionsApi';
+import { policyholderName } from './policyholderName';
 
 /** Properties of the dialog. */
 export interface PositionFormProps {
@@ -1131,7 +1132,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
         <h2 id={titleId}>{position === undefined ? 'Position hinzufügen' : 'Position ändern'}</h2>
         <p>
           Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{mandate.content.policyholder.name}</strong>
+          <strong>{policyholderName(mandate.content.policyholder)}</strong>
         </p>
         {draft.offer !== undefined ? (
           <DraftOffer

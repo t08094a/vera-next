@@ -2,7 +2,7 @@
  * Tests of the German field messages (contracts/ui.md: Formulare).
  */
 import { describe, expect, it } from 'vitest';
-import { fieldMessage, ibanMessage } from './fieldMessages';
+import { errorOf, fieldMessage, ibanMessage } from './fieldMessages';
 
 describe('fieldMessage', () => {
   it('kennt feldbezogene Meldungen', () => {
@@ -13,6 +13,30 @@ describe('fieldMessage', () => {
   it('fällt auf allgemeine Meldungen zurück', () => {
     expect(fieldMessage('address.city', 'REQUIRED')).toBe('Bitte ausfüllen.');
     expect(fieldMessage('address.city', 'UNBEKANNT')).toBe('Die Eingabe ist ungültig.');
+  });
+});
+
+describe('errorOf', () => {
+  const company = { field: 'policyholder.company', code: 'REQUIRED' };
+  const lastName = { field: 'policyholder.lastName', code: 'REQUIRED' };
+
+  it('nennt ohne Firma und Nachnamen an beiden Feldern dieselbe Pflicht (028 FR-022)', () => {
+    const text = 'Bitte Firma oder Nachname angeben.';
+    expect(errorOf([company, lastName], 'policyholder.company')).toBe(text);
+    expect(errorOf([company, lastName], 'policyholder.lastName')).toBe(text);
+  });
+
+  it('verlangt zum Vornamen den Nachnamen', () => {
+    expect(errorOf([lastName], 'policyholder.lastName')).toBe('Bitte auch den Nachnamen angeben.');
+    expect(errorOf([lastName], 'policyholder.company')).toBeUndefined();
+  });
+
+  it('meldet eine zu lange Anzeige an Firma oder Nachname', () => {
+    for (const field of ['policyholder.company', 'policyholder.lastName']) {
+      expect(errorOf([{ field, code: 'TOO_LONG' }], field)).toBe(
+        'Firma und Name dürfen zusammen höchstens 200 Zeichen haben.',
+      );
+    }
   });
 });
 

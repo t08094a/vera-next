@@ -22,7 +22,7 @@ class DraftRetentionIT extends MandateIntegrationTest {
   void archivedAndActiveAgain() throws Exception {
     TrustedPerson person = loggedIn();
     String mandate = createMandate(person);
-    String draft = idOf(save(person, editDraft(mandate, 0, "{\"name\":\"A\"}")));
+    String draft = idOf(save(person, editDraft(mandate, 0, "{\"lastName\":\"A\"}")));
 
     storeDirectly(mandate, new Document("status", "ARCHIVED"));
     assertThat((String) JsonPath.read(body(get(person, "/api/drafts/" + draft)), "$.state"))

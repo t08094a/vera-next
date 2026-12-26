@@ -145,7 +145,7 @@ class ReadMandatesIT extends MandateIntegrationTest {
 
     assertThat(result.getResponse().getStatus()).isEqualTo(200);
     String body = body(result);
-    assertThat((String) JsonPath.read(body, "$.content.policyholder.name"))
+    assertThat((String) JsonPath.read(body, "$.content.policyholder.lastName"))
         .isEqualTo(MandateTestData.NAME);
     assertThat((String) JsonPath.read(body, "$.content.policyholder.contact.email"))
         .isEqualTo("erika@example.org");

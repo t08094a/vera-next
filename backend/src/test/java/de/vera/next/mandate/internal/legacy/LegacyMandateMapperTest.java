@@ -15,6 +15,7 @@ import de.vera.next.mandate.internal.validation.MandateInputValidator;
 import de.vera.next.mandate.internal.validation.PositionValidator;
 import de.vera.next.organisation.MandateLimits;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -108,6 +109,10 @@ class LegacyMandateMapperTest {
     assertThat(mapped.errors()).isEmpty();
     assertThat(mapped.mandateNumber()).isEqualTo(90001);
     assertThat(mapped.policyholderName()).isEqualTo("Max Hof Testmann");
+    assertThat(mapped.content().policyholder().company()).isNull();
+    assertThat(mapped.content().policyholder().firstName()).isEqualTo("Max");
+    assertThat(mapped.content().policyholder().lastName()).isEqualTo("Hof Testmann");
+    assertThat(mapped.notes()).extracting(Message::code).doesNotContain("FIRST_NAME_ONLY");
     assertThat(mapped.printValidFrom()).isEqualTo(LocalDate.of(2026, 7, 8));
     assertThat(mapped.lastPrintTotal()).isEqualByComparingTo("295400");
     MandateContent content = mapped.content();
@@ -332,6 +337,76 @@ class LegacyMandateMapperTest {
             new Message("INVALID_FIELDS", "address.postalCode"));
   }
 
+  /**
+   * An artificial file whose first and last name are blanked; same length, so that the database
+   * stays valid.
+   *
+   * @param file the file name
+   * @param names first and last name as stored next to each other
+   * @param changed the replacement of the same length
+   * @return the database
+   */
+  private static byte[] renamed(String file, String names, String changed) {
+    assertThat(changed).hasSameSizeAs(names);
+    String database = new String(plain(file), StandardCharsets.ISO_8859_1);
+    assertThat(database).containsOnlyOnce(names);
+    return database.replace(names, changed).getBytes(StandardCharsets.ISO_8859_1);
+  }
+
+  /** 028 FR-024: without a last name the first name takes its place, with a hint. */
+  @Test
+  @DisplayName("028: nur Vorname wird Nachname mit Hinweis, mit und ohne Firma")
+  void firstNameOnly() {
+    LegacyMandate person =
+        mapper.map(renamed("gueltig-1.vera", "MaxHof Testmann", "Max            "), null);
+    LegacyMandate company =
+        mapper.map(renamed("varianten.vera", "MaxHof Varianten", "Max             "), null);
+
+    assertThat(person.errors()).isEmpty();
+    assertThat(person.notes()).contains(new Message("FIRST_NAME_ONLY", null));
+    assertThat(person.content().policyholder().firstName()).isNull();
+    assertThat(person.content().policyholder().lastName()).isEqualTo("Max");
+    assertThat(person.content().bankAccount().accountHolder()).isEqualTo("Max");
+    assertThat(company.errors()).isEmpty();
+    assertThat(company.notes()).contains(new Message("FIRST_NAME_ONLY", null));
+    assertThat(company.policyholderName()).isEqualTo("Agrar Test GmbH, Max");
+  }
+
+  /** 028 FR-024: a company alone is enough; without any name the file is rejected. */
+  @Test
+  @DisplayName("028: nur Firma genügt; ohne jeden Namen Ablehnung")
+  void companyOnlyOrNoName() {
+    LegacyMandate company =
+        mapper.map(renamed("varianten.vera", "MaxHof Varianten", " ".repeat(16)), null);
+    LegacyMandate none =
+        mapper.map(renamed("gueltig-1.vera", "MaxHof Testmann", " ".repeat(15)), null);
+
+    assertThat(company.errors()).isEmpty();
+    assertThat(company.policyholderName()).isEqualTo("Agrar Test GmbH");
+    assertThat(company.notes()).extracting(Message::code).doesNotContain("FIRST_NAME_ONLY");
+    assertThat(none.content()).isNull();
+    assertThat(none.policyholderName()).isNull();
+    assertThat(none.errors())
+        .contains(
+            new Message("INVALID_FIELDS", "policyholder.company"),
+            new Message("INVALID_FIELDS", "policyholder.lastName"));
+  }
+
+  /** 028 FR-024: the account holder stays the company, so direct debits do not change. */
+  @Test
+  @DisplayName("028: Kontoinhaber bleibt die Firma; Anzeige über 200 Zeichen wird abgelehnt")
+  void accountHolderAndLimit() {
+    LegacyMandate company = mapper.map(plain("firma-konto.vera"), null);
+    LegacyMandate tooLong = mapper.map(plain("langer-name.vera"), null);
+
+    assertThat(company.errors()).isEmpty();
+    assertThat(company.policyholderName()).isEqualTo("Agrar Konto GmbH, Max Hof Konto");
+    assertThat(company.content().bankAccount().accountHolder()).isEqualTo("Agrar Konto GmbH");
+    assertThat(tooLong.content()).isNull();
+    assertThat(tooLong.errors())
+        .containsExactly(new Message("INVALID_FIELDS", "policyholder.company"));
+  }
+
   /** A file without a valid number asks for one. */
   @Test
   @DisplayName("Mandatsnummer „unbekannt“")
@@ -395,7 +470,9 @@ class LegacyMandateMapperTest {
 
     assertThat(mapped.errors()).isEmpty();
     MandateContent content = mapped.content();
-    assertThat(content.policyholder().name()).isEqualTo("Agrar Test GmbH");
+    assertThat(content.policyholder().displayName())
+        .isEqualTo("Agrar Test GmbH, Max Hof Varianten");
+    assertThat(content.policyholder().company()).isEqualTo("Agrar Test GmbH");
     assertThat(content.vatDeductible()).isTrue();
     assertThat(content.directDebit()).isFalse();
     assertThat(content.memberSince()).isEqualTo(LocalDate.of(1990, 3, 1));

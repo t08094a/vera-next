@@ -33,7 +33,7 @@ class MandateExportIT extends MandateIntegrationTest {
     ExportedMandate mandate = exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst();
 
     assertThat(mandate.values())
-        .containsEntry("policyholder.name", MandateTestData.NAME)
+        .containsEntry("policyholder.lastName", MandateTestData.NAME)
         .containsEntry("bankAccount.iban", MandateTestData.IBAN)
         .containsEntry("directDebit", "true")
         .containsEntry("validFrom", "2026-01-01")
@@ -69,11 +69,12 @@ class MandateExportIT extends MandateIntegrationTest {
     DraftServiceIT.idOf(
         DraftServiceIT.save(
             person,
-            DraftServiceIT.editDraft(id, versionOf(person, id), "{\"name\":\"Entwurfsname\"}")));
+            DraftServiceIT.editDraft(
+                id, versionOf(person, id), "{\"lastName\":\"Entwurfsname\"}")));
 
     ExportedMandate mandate = exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst();
 
-    assertThat(mandate.values()).containsEntry("policyholder.name", MandateTestData.NAME);
+    assertThat(mandate.values()).containsEntry("policyholder.lastName", MandateTestData.NAME);
     assertThat(mandate.values().values()).doesNotContain("Entwurfsname");
   }
 
@@ -273,7 +274,9 @@ class MandateExportIT extends MandateIntegrationTest {
     var contact = java.util.Objects.requireNonNull(policyholder.contact());
     return new de.vera.next.mandate.internal.web.MandateInput(
         new de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput(
-            policyholder.name(),
+            null,
+            null,
+            policyholder.lastName(),
             new de.vera.next.mandate.internal.web.MandateInput.ContactInput(
                 phone, contact.mobile(), contact.email())),
         v.address(),
