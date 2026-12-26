@@ -23,6 +23,7 @@ import {
   type InvitationSummary,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Longest note (data-model.md: Validierungsregeln note). */
 const MAX_NOTE = 60;
@@ -198,39 +199,41 @@ export function InvitationsPage(): React.JSX.Element {
       <h2>Offene Codes</h2>
       {open?.length === 0 && <p>Keine offenen Einladungscodes.</p>}
       {open?.length !== undefined && open.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Vermerk</th>
-              <th scope="col">Erzeugt</th>
-              <th scope="col">Von</th>
-              <th scope="col">Gültig bis</th>
-              <th scope="col">
-                <span className="visually-hidden">Aktion</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {open.map((invitation) => (
-              <tr key={invitation.id}>
-                <td>{invitation.note}</td>
-                <td>{formatDateTime(invitation.createdAt)}</td>
-                <td>{invitation.createdBy}</td>
-                <td>{formatDateTime(invitation.expiresAt)}</td>
-                <td>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRevoking(invitation);
-                    }}
-                  >
-                    Widerrufen
-                  </button>
-                </td>
+        <TableScroll label="Tabelle der offenen Codes">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Vermerk</th>
+                <th scope="col">Erzeugt</th>
+                <th scope="col">Von</th>
+                <th scope="col">Gültig bis</th>
+                <th scope="col">
+                  <span className="visually-hidden">Aktion</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {open.map((invitation) => (
+                <tr key={invitation.id}>
+                  <td>{invitation.note}</td>
+                  <td>{formatDateTime(invitation.createdAt)}</td>
+                  <td>{invitation.createdBy}</td>
+                  <td>{formatDateTime(invitation.expiresAt)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRevoking(invitation);
+                      }}
+                    >
+                      Widerrufen
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {revoking !== undefined && (
         <ConfirmDialog

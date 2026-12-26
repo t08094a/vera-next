@@ -50,7 +50,11 @@ export function MandateListPage(): React.JSX.Element {
     <section>
       <h1>Meine Mandate</h1>
       <DraftNotice />
-      {notice !== undefined && <p role="status">{notice}</p>}
+      {notice !== undefined && (
+        <p role="status" className="success">
+          {notice}
+        </p>
+      )}
       {previous?.failedAttemptsSince !== undefined && (
         <p className="previous-login">
           {previous.at === undefined || previous.at === null
@@ -60,7 +64,9 @@ export function MandateListPage(): React.JSX.Element {
         </p>
       )}
       <p>
-        <Link to="/mandate/neu">Neues Mandat</Link>
+        <Link to="/mandate/neu" className="primary">
+          Neues Mandat
+        </Link>
         {importEnabled && (
           <>
             {' · '}

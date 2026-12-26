@@ -18,6 +18,7 @@ import {
   type TrustedPersonDetailsInput,
 } from './settingsApi';
 import { DETAILS_MISSING, useTrustedPerson } from './TrustedPersonContext';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Fields of the form, named like the field errors of the server. */
 type Field =
@@ -455,28 +456,30 @@ export function SettingsPage(): React.JSX.Element {
         {history.length === 0 ? (
           <p>Noch keine Änderungen.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Zeitpunkt</th>
-                <th scope="col">Angabe</th>
-                <th scope="col">vorher</th>
-                <th scope="col">nachher</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.flatMap((entry) =>
-                entry.changes.map((change) => (
-                  <tr key={`${entry.occurredAt}-${change.field}`}>
-                    <td>{formatDateTime(entry.occurredAt)}</td>
-                    <td>{HISTORY_FIELDS[change.field] ?? change.field}</td>
-                    <td>{change.old ?? '–'}</td>
-                    <td>{change.new ?? '–'}</td>
-                  </tr>
-                )),
-              )}
-            </tbody>
-          </table>
+          <TableScroll label="Tabelle der Änderungen">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Zeitpunkt</th>
+                  <th scope="col">Angabe</th>
+                  <th scope="col">vorher</th>
+                  <th scope="col">nachher</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.flatMap((entry) =>
+                  entry.changes.map((change) => (
+                    <tr key={`${entry.occurredAt}-${change.field}`}>
+                      <td>{formatDateTime(entry.occurredAt)}</td>
+                      <td>{HISTORY_FIELDS[change.field] ?? change.field}</td>
+                      <td>{change.old ?? '–'}</td>
+                      <td>{change.new ?? '–'}</td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </TableScroll>
         )}
         {more && (
           <button type="button" onClick={() => void older()}>

@@ -195,12 +195,76 @@ describe('MandateListPage', () => {
       'href',
       '/mandate/id-10000',
     );
-    expect(within(row(2)).getByText('1.234.567,50 € (Entwurf)')).toBeVisible();
+    expect(within(row(2)).getAllByRole('cell')[4]).toHaveTextContent(
+      /^1\.234\.567,50 € \(Entwurf\)$/,
+    );
     expect(within(row(2)).getByText('gekündigt zum 31.12.2026')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Tabelle der Mandate' })).toHaveAttribute(
       'tabindex',
       '0',
     );
+  });
+
+  it('öffnet das Mandat über Name oder Nummer, sonst über nichts in der Zeile (031 FR-022)', async () => {
+    const requests = stubServer({
+      'GET /api/auth/session': SESSION,
+      [LIST]: listPage([listLine(10000)]),
+    });
+    const router = createMemoryRouter(
+      [
+        { path: '/mandate', element: <SessionProvider>{PAGE}</SessionProvider> },
+        { path: '/mandate/:id', element: <h1>Geöffnetes Mandat</h1> },
+      ],
+      { initialEntries: ['/mandate'] },
+    );
+    render(<RouterProvider router={router} />);
+    const name = await screen.findByRole('link', { name: 'Versicherungsnehmer 10000' });
+    const number = within(row(1)).getByRole('link', { name: '10000' });
+    expect(name).toHaveAttribute('href', '/mandate/id-10000');
+    expect(number).toHaveAttribute('href', '/mandate/id-10000');
+    expect(within(row(1)).getAllByRole('link')).toHaveLength(2);
+    const before = requests.length;
+
+    // Each opening is logged as an access, so nothing may load a mandate in advance.
+    for (const link of [name, number]) {
+      await userEvent.hover(link);
+      act(() => {
+        link.focus();
+      });
+    }
+    for (const cell of within(row(1)).getAllByRole('cell')) {
+      await userEvent.click(cell);
+    }
+    await userEvent.click(row(1));
+    expect(requests).toHaveLength(before);
+    expect(router.state.location.pathname).toBe('/mandate');
+
+    await userEvent.click(name);
+    expect(await screen.findByRole('heading', { name: 'Geöffnetes Mandat' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/mandate/id-10000');
+  });
+
+  it('zeigt den Status als Marke, je Zustand mit eigenem Rand (031 FR-010)', async () => {
+    const ended = { terminationEndsOn: '2026-12-31', terminationKind: 'ORDINARY' };
+    serve(
+      listPage([
+        listLine(10000),
+        listLine(10001, ended),
+        listLine(10002, { ...ended, status: 'ARCHIVED' }),
+        listLine(10003, {
+          status: 'ARCHIVED',
+          terminationEndsOn: '2026-05-15',
+          terminationKind: 'NON_PAYMENT',
+        }),
+      ]),
+    );
+
+    await renderPage(PAGE, 'Meine Mandate');
+
+    expect(await screen.findByText('aktiv')).toHaveClass('badge', { exact: true });
+    expect(within(row(2)).getByText('gekündigt zum 31.12.2026')).toHaveClass('badge terminated');
+    expect(within(row(3)).getByText('archiviert')).toHaveClass('badge archived');
+    expect(within(row(4)).getByText('ausgeschlossen zum 15.05.2026')).toHaveClass('badge archived');
   });
 
   it('blättert bei mehr als 50 Mandaten', async () => {

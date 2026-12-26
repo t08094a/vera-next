@@ -16,6 +16,7 @@ import {
   type DraftState,
   type DraftSummary,
 } from './draftsApi';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Name of a form in the list, for a new and an existing object. */
 const FORM_LABELS: Readonly<Record<DraftForm, readonly [string, string]>> = {
@@ -136,49 +137,51 @@ export function DraftsPage(): React.JSX.Element {
       )}
       {drafts?.length === 0 && <p>Sie haben keine Entwürfe.</p>}
       {drafts !== undefined && drafts.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Formular</th>
-              <th scope="col">Mandat</th>
-              <th scope="col">Gegenstand</th>
-              <th scope="col">Gesichert</th>
-              <th scope="col">Zustand</th>
-              <th scope="col">Aktionen</th>
-            </tr>
-          </thead>
-          <tbody>
-            {drafts.map((draft) => (
-              <tr key={draft.id}>
-                <td>{formLabel(draft)}</td>
-                <td>{mandateText(draft)}</td>
-                <td>{draft.subject ?? ''}</td>
-                <td>{savedText(draft)}</td>
-                <td>{STATE_LABELS[draft.state]}</td>
-                <td>
-                  {isContinuable(draft.state) && (
+        <TableScroll label="Tabelle der Entwürfe">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Formular</th>
+                <th scope="col">Mandat</th>
+                <th scope="col">Gegenstand</th>
+                <th scope="col">Gesichert</th>
+                <th scope="col">Zustand</th>
+                <th scope="col">Aktionen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {drafts.map((draft) => (
+                <tr key={draft.id}>
+                  <td>{formLabel(draft)}</td>
+                  <td>{mandateText(draft)}</td>
+                  <td>{draft.subject ?? ''}</td>
+                  <td>{savedText(draft)}</td>
+                  <td>{STATE_LABELS[draft.state]}</td>
+                  <td>
+                    {isContinuable(draft.state) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigate(draftPath(draft));
+                        }}
+                      >
+                        Fortsetzen
+                      </button>
+                    )}{' '}
                     <button
                       type="button"
                       onClick={() => {
-                        void navigate(draftPath(draft));
+                        setRemoving(draft);
                       }}
                     >
-                      Fortsetzen
+                      Löschen
                     </button>
-                  )}{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRemoving(draft);
-                    }}
-                  >
-                    Löschen
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {removing !== undefined && (
         <ConfirmDialog

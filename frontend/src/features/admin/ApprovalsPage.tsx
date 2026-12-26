@@ -19,6 +19,7 @@ import {
   type PendingAccount,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** A decision waiting for confirmation. */
 interface Decision {
@@ -108,48 +109,50 @@ export function ApprovalsPage(): React.JSX.Element {
       />
       {pending?.length === 0 && <p>Keine Konten warten auf Freigabe.</p>}
       {pending !== undefined && pending.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Benutzerkennung</th>
-              <th scope="col">Angelegt</th>
-              <th scope="col">Entscheidung bis</th>
-              <th scope="col">Vermerk des Codes</th>
-              <th scope="col">
-                <span className="visually-hidden">Aktionen</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {pending.map((account) => (
-              <tr key={account.id}>
-                <td>{account.username}</td>
-                <td>{formatDateTime(account.registeredAt)}</td>
-                <td>{formatDateTime(account.decisionDeadline)}</td>
-                <td>{account.invitationNote ?? ''}</td>
-                <td>
-                  <button
-                    type="button"
-                    disabled={!renewed}
-                    onClick={() => {
-                      setDecision({ account, approve: true });
-                    }}
-                  >
-                    Freischalten
-                  </button>{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDecision({ account, approve: false });
-                    }}
-                  >
-                    Ablehnen
-                  </button>
-                </td>
+        <TableScroll label="Tabelle der Freigaben">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Benutzerkennung</th>
+                <th scope="col">Angelegt</th>
+                <th scope="col">Entscheidung bis</th>
+                <th scope="col">Vermerk des Codes</th>
+                <th scope="col">
+                  <span className="visually-hidden">Aktionen</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {pending.map((account) => (
+                <tr key={account.id}>
+                  <td>{account.username}</td>
+                  <td>{formatDateTime(account.registeredAt)}</td>
+                  <td>{formatDateTime(account.decisionDeadline)}</td>
+                  <td>{account.invitationNote ?? ''}</td>
+                  <td>
+                    <button
+                      type="button"
+                      disabled={!renewed}
+                      onClick={() => {
+                        setDecision({ account, approve: true });
+                      }}
+                    >
+                      Freischalten
+                    </button>{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDecision({ account, approve: false });
+                      }}
+                    >
+                      Ablehnen
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {decision !== undefined && (
         <ConfirmDialog
