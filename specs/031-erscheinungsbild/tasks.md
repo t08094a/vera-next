@@ -50,8 +50,8 @@ in den Phasen 6 und 7.
 - [x] T013 Tests UI/useReturnFocus.test.tsx und UI/Modal.test.tsx (research R5, R7; spec FR-011, FR-024): Nachbarn bis `body` sind `inert`, außer `data-above-dialogs`; zwei offene Dialoge; Fokus bleibt im Dialog; ohne eigenen ersten Fokus auf der Überschrift; Bildlauf am Anfang; Klick daneben ohne Wirkung; Fokus kehrt zum Auslöser oder zur Überschrift des Abschnitts zurück, nie auf eine endgültige Aktion; Sperre endet auch, wenn der Dialog ohne Schaltfläche verschwindet; ohne `inert` im Browser kein Fehler (spec FR-026).
 - [x] T014 UI/useReturnFocus.ts und UI/Modal.tsx, bis T013 grün ist. Vorher Context7 zu `inert` in React 19.
 - [x] T015 [P] Test UI/ActionMark.test.tsx, danach UI/ActionMark.tsx (research R10, spec FR-007, FR-014, FR-019) und Einbau in FA/AdminNav.tsx anstelle des Punkts: „!“ mit Rand, Text bei Zeiger und Tastaturfokus, für Screenreader immer. Gehört zur Grundlage, weil `visually-hidden` den bisher sichtbaren Text ausblendet.
-- [ ] T016 [P] frontend/design.md (spec FR-005): Tokens und Bausteine mit Zweck und erlaubter Verwendung, Regeln für neue Seiten, Liste der endgültigen Aktionen aus spec FR-012, nur erfundene Beispiele; Verweis unter „Nachschlagen“ in CLAUDE.md.
-- [ ] T017 [P] Release-Hinweise in docs/release-notes.md, Abschnitt 031: sichtbare Änderungen, älteste Browser Chrome 111, Safari 16.4 und Firefox 128 mit Folgen für ältere (spec FR-026), neue Entwicklungspakete, E2E-Konten.
+- [x] T016 [P] frontend/design.md (spec FR-005): Tokens und Bausteine mit Zweck und erlaubter Verwendung, Regeln für neue Seiten, Liste der endgültigen Aktionen aus spec FR-012, nur erfundene Beispiele; Verweis unter „Nachschlagen“ in CLAUDE.md.
+- [x] T017 [P] Release-Hinweise in docs/release-notes.md, Abschnitt 031: sichtbare Änderungen, älteste Browser Chrome 111, Safari 16.4 und Firefox 128 mit Folgen für ältere (spec FR-026), neue Entwicklungspakete, E2E-Konten.
 
 **Checkpoint**: Jede Seite ist schlicht gestaltet und lesbar, Ausdrucke sind unverändert.
 

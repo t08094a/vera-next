@@ -110,6 +110,7 @@ export function Modal(props: ModalProps): React.JSX.Element {
   return (
     <div
       ref={backdrop}
+      role="presentation"
       className="modal-backdrop"
       onMouseDown={(event) => {
         // A click beside the window does nothing, not even take away the focus.
