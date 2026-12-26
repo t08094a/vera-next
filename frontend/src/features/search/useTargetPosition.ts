@@ -14,6 +14,8 @@ export interface TargetPosition {
   readonly id: string | undefined;
   /** Whether the address names a position that the shown state does not have. */
   readonly missing: boolean;
+  /** Changes with every opened hit, also of the same position; a filter must not hide it (029). */
+  readonly key: string;
 }
 
 /**
@@ -53,6 +55,7 @@ export function useTargetPosition(positionIds: readonly string[] | undefined): T
 
   return {
     id,
+    key,
     missing: named !== undefined && positionIds !== undefined && id === undefined && seen !== key,
   };
 }
