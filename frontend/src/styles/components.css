@@ -191,6 +191,32 @@
   top: 0;
 }
 
+/* Open action in a menu (FR-007, research R10); the edge also stays in contrast mode. */
+.action-mark {
+  display: inline-block;
+  min-width: 1.5rem;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  background: var(--color-mark);
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+/* Keeps its place while invisible, so nothing jumps; screen readers always read it. */
+.action-text {
+  display: inline-block;
+  margin-inline-start: 0.375rem;
+  opacity: 0;
+  font-size: var(--text-small);
+}
+
+:is(a, button):is(:hover, :focus-visible) > .action-text {
+  opacity: 1;
+}
+
 /*
  * A box in the flow of the page. Only `Modal` and `SidePanel` lay a dialog above the page and lock
  * the rest; until a dialog uses them, it must not cover anything (FR-019, research R5).
@@ -208,6 +234,30 @@
   margin-top: 0;
 }
 
+/*
+ * The window of `Modal`: above the page, as high as the screen at most, and its content scrolls. The
+ * warning before the end of the session lies above it (data-model.md „Ebenen“).
+ */
+.modal-backdrop {
+  position: fixed;
+  z-index: var(--layer-modal);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--color-ink) 60%, transparent);
+}
+
+.modal {
+  width: 100%;
+  max-width: 36rem;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 /* Text only for screen readers (FR-014). */
 .visually-hidden {
   position: absolute;
@@ -216,4 +266,17 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Without a pointer the sign is enough (FR-007), so the text takes no place. */
+@media (hover: none) {
+  .action-text {
+    position: absolute;
+    width: 1px;
+    margin: 0;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { useOrganisation } from '../../app/OrganisationContext';
 import { formatDateTime } from '../../shared/format/date';
+import { ActionMark } from '../../shared/ui/ActionMark';
 import { BankDirectoryNotice } from './BankDirectoryNotice';
 import { getContributionSettings } from './contributionSettingsApi';
 import { getAdminOrganisation, type AdminOrganisation } from './organisationApi';
@@ -122,20 +123,5 @@ export function AdminNav({
       )}
       <BankDirectoryNotice />
     </nav>
-  );
-}
-
-/**
- * Mark of a page that waits for an action, with text for screen readers.
- *
- * @returns the mark
- */
-function ActionMark(): React.JSX.Element {
-  return (
-    <>
-      {' '}
-      <span aria-hidden="true">●</span>
-      <span className="visually-hidden">(Aktion erforderlich)</span>
-    </>
   );
 }

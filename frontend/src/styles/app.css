@@ -12,9 +12,14 @@
 @import 'tailwindcss/preflight.css' layer(base) screen;
 @import './base.css' layer(base) screen;
 @import './components.css' layer(components) screen;
-@import 'tailwindcss/utilities.css' layer(utilities) screen source(none);
 
-/* Only the application names classes, not its tests. */
+/* The utilities, only for the screen. Only the application names classes, not its tests. */
+@media screen {
+  @layer utilities {
+    @tailwind utilities source(none);
+  }
+}
+
 @source '../**/*.{ts,tsx}';
 @source not '../**/*.test.{ts,tsx}';
 

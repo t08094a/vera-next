@@ -99,8 +99,9 @@ Stelle (Abweichungen wären nur eine Frage der Zeit).
 **Entscheidung**: Eine Komponente `Modal` umschließt die vorhandenen Dialoge. Der Dialog bleibt an seiner Stelle
 im Dokument und wird mit `position: fixed` über die Seite gelegt. Solange er offen ist, setzt `Modal` auf dem Weg
 vom Dialog bis `body` bei allen Nachbarelementen `inert`, außer bei Elementen mit `data-above-dialogs`. Gerät der
-Fokus trotzdem hinaus, holt `Modal` ihn zurück. Je Element wird gezählt, damit zwei offene Dialoge sich nicht
-gegenseitig freigeben.
+Fokus trotzdem hinaus, holt `Modal` ihn zurück. Maßgeblich ist immer der zuletzt geöffnete Dialog; schließt er sich,
+gilt wieder die Sperre des Dialogs darunter. So geben sich zwei offene Dialoge nicht gegenseitig frei, und keiner sperrt
+den, der über ihm liegt. Was während des Dialogs auf der Seite hinzukommt, wird ebenfalls gesperrt.
 
 **Begründung**: `inert` sperrt Maus, Tastatur und Screenreader zugleich. Weil der Dialog nicht umzieht, bleiben
 Druckreihenfolge, React-Struktur und die Bezüge der Tests erhalten. Eingabe- und Escape-Taste bleiben Sache der
@@ -109,7 +110,8 @@ Dialoge wie heute (001 FR-072).
 **Erster Fokus und Anfang des Dialogs**: Setzt ein Dialog selbst keinen Fokus (heute Kündigung, Ausschluss und
 Widerspruch vor „Weiter“, Version abschließen), setzt `Modal` ihn auf die Überschrift (`tabindex="-1"`). Dort löst die
 Eingabetaste nichts aus. Weil „Abbrechen“ in hohen Dialogen weit unten steht, würde der Fokus den Titel aus dem Bild
-schieben; `Modal` stellt den Bildlauf nach dem ersten Fokus auf den Anfang.
+schieben; `Modal` stellt den Bildlauf nach dem ersten Fokus auf den Anfang. Damit die Reihenfolge feststeht, nennt ein
+Dialog sein Element für den ersten Fokus mit `initialFocus`, statt ihn in einem eigenen Effekt zu setzen.
 
 **Übergang** (FR-019): Fenster und Abdunkeln hängen an einer eigenen Klasse von `Modal`, nicht an `dialog` und
 `dialog-backdrop`. Diese tragen heute auch die Sitzungswarnung und die Formulare. Bis zur Umstellung bleiben alle
@@ -160,7 +162,9 @@ die Elemente zu sperren (nicht erkennbar, für Screenreader irreführend).
 **Entscheidung**: `useReturnFocus` merkt sich beim Öffnen das fokussierte Element. Nach dem Schließen, und erst wenn
 die Sperre aufgehoben ist, bekommt es den Fokus zurück. Gibt es das Element nicht mehr oder hatte keines den Fokus
 (Safari fokussiert angeklickte Schaltflächen nicht), geht er an die Überschrift des umgebenden Abschnitts
-(`tabindex="-1"`).
+(`tabindex="-1"`), ebenso bei einem gesperrten Element und bei einer endgültigen Aktion (`danger`). Folgt auf einen
+Dialog ein zweiter, etwa auf das Datum die Rückfrage, gilt das Element, das den ersten geöffnet hat. Liegt darunter noch
+ein offener Dialog, bekommt dessen Überschrift den Fokus, weil alles andere gesperrt ist.
 
 ## R8 – Tabellen
 
@@ -188,6 +192,8 @@ die Sperre aufgehoben ist, bekommt es den Fokus zurück. Gibt es das Element nic
   Screenreader eine Stichprobe von Hand.
 - **Breiten** (SC-003): E2E bei 320, 768 und 1280 Bildpunkten: kein waagrechtes Scrollen der Seite, Bedienelemente im
   Bild.
+- **Selbstprüfung**: `frontend/e2e/erscheinungsbild-pruefung.spec.ts` legt der Hilfsfunktion absichtlich fehlerhafte
+  Seiten vor, damit „keine Befunde“ etwas bedeutet. Sie braucht weder Konto noch Daten.
 - **Schutz** (FR-018, SC-006): E2E zählt Verstöße gegen die CSP und Anfragen an fremde Server; Soll ist 0.
 - **Druck**: Vor der ersten Änderung entstehen auf `main` PDFs der vier Ausdrucke mit festen Testdaten. Danach werden
   Text, Reihenfolge und Seitenzahl verglichen, dazu das Bild von Hand (SC-005).
