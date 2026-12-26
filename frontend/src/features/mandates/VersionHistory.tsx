@@ -17,6 +17,7 @@ import {
   type VersionHistory as History,
   type VersionListEntry,
 } from './versionsApi';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Properties of the section. */
 export interface VersionHistoryProps {
@@ -128,31 +129,33 @@ export function VersionHistory(props: VersionHistoryProps): React.JSX.Element {
       {shown?.history !== undefined && shown.history.items.length > 0 && (
         <>
           <h3>Historie</h3>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Art</th>
-                <th scope="col">Bezeichnung</th>
-                <th scope="col">Verlauf</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.history.items.map((item) => (
-                <tr key={`${item.kind}:${item.id}`}>
-                  <td>{ELEMENTS[item.kind]}</td>
-                  <td>{item.name}</td>
-                  <td>
-                    {item.events
-                      .map(
-                        (event) =>
-                          `${EVENTS[event.change] ?? event.change} V${String(event.versionNumber)} (${berlinDate(event.closedAt)})`,
-                      )
-                      .join(', ')}
-                  </td>
+          <TableScroll label="Tabelle der Historie">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Art</th>
+                  <th scope="col">Bezeichnung</th>
+                  <th scope="col">Verlauf</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.history.items.map((item) => (
+                  <tr key={`${item.kind}:${item.id}`}>
+                    <td>{ELEMENTS[item.kind]}</td>
+                    <td>{item.name}</td>
+                    <td>
+                      {item.events
+                        .map(
+                          (event) =>
+                            `${EVENTS[event.change] ?? event.change} V${String(event.versionNumber)} (${berlinDate(event.closedAt)})`,
+                        )
+                        .join(', ')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </>
       )}
     </section>

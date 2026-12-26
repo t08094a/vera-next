@@ -28,7 +28,7 @@ async function openArchived(page: Page, policyholder: string): Promise<void> {
   await page.getByLabel('Status', { exact: true }).selectOption('Archivierte');
   await page
     .getByRole('row', { name: new RegExp(policyholder) })
-    .getByRole('link')
+    .getByRole('link', { name: new RegExp(policyholder) })
     .click();
   await expect(page.getByRole('heading', { name: /^Mandat \d{5}$/ })).toBeVisible();
 }

@@ -100,3 +100,15 @@
     display: none;
   }
 }
+
+/* Mandate list: the name was no link before (031 FR-017). */
+@media print {
+  .mandate-list .policyholder a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .mandate-list wbr {
+    display: none;
+  }
+}

@@ -111,7 +111,7 @@ export function DraftNotice(): React.JSX.Element | null {
     return null;
   }
   return (
-    <aside className="draft-notice" aria-label="Entwürfe">
+    <aside className="draft-notice notice" aria-label="Entwürfe">
       <p>
         {hintText(drafts)} <Link to="/entwuerfe">Meine Entwürfe</Link>{' '}
         <button

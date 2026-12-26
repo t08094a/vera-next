@@ -8,6 +8,7 @@ import { formatDate } from '../../shared/format/date';
 import type { Mandate } from './mandateFormValues';
 import { germanPercent } from './singleItem';
 import { valueBasis } from './sumGroups';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** The plans of a mandate as the API carries them. */
 type Depreciation = NonNullable<Mandate['depreciation']>;
@@ -72,28 +73,30 @@ export function DepreciationPlans(props: DepreciationPlansProps): React.JSX.Elem
               {germanPercent(plan.rules.depreciationPercent)} % je Kalenderjahr, Untergrenze{' '}
               {formatAmount(plan.rules.floor).replace(/,00$/, '')} €
             </p>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">ab</th>
-                  <th scope="col">Abschreibung</th>
-                  <th scope="col">Versicherungssumme</th>
-                  <th scope="col">in die Vorsorge (kumuliert)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.rows.map((row, index) => (
-                  <tr key={row.from} aria-current={index === current ? 'date' : undefined}>
-                    <td>{formatDate(row.from)}</td>
-                    <td>
-                      {formatAmount(row.amount)} €{row.capped && ' (gekappt)'}
-                    </td>
-                    <td>{formatAmount(row.insuredSum)} €</td>
-                    <td>{formatAmount(row.precautionaryTotal)} €</td>
+            <TableScroll label={`Abschreibung ${title}`}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">ab</th>
+                    <th scope="col">Abschreibung</th>
+                    <th scope="col">Versicherungssumme</th>
+                    <th scope="col">in die Vorsorge (kumuliert)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {plan.rows.map((row, index) => (
+                    <tr key={row.from} aria-current={index === current ? 'date' : undefined}>
+                      <td>{formatDate(row.from)}</td>
+                      <td>
+                        {formatAmount(row.amount)} €{row.capped && ' (gekappt)'}
+                      </td>
+                      <td>{formatAmount(row.insuredSum)} €</td>
+                      <td>{formatAmount(row.precautionaryTotal)} €</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           </section>
         );
       })}

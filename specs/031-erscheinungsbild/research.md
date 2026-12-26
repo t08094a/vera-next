@@ -176,7 +176,8 @@ ein offener Dialog, bekommt dessen Überschrift den Fokus, weil alles andere ges
   haftet an ihm. Ein Element, das seitlich scrollt, ist für `sticky` immer auch der senkrechte Bezug, deshalb geht
   es nicht ohne eigene Höhe.
 - **Stehende Spalte** (FR-021): Die zweite Spalte haftet links, die Mandatsnummer davor wandert hinaus. Die
-  Reihenfolge der Spalten bleibt. Breite höchstens `50vw`.
+  Reihenfolge der Spalten bleibt. Breite `45vw` (erlaubt ist die Hälfte), damit bei 320
+  Bildpunkten die längste Überschrift daneben passt.
 - **Ränder**: `border-collapse: separate` mit Abstand 0, weil Ränder sonst nicht mit haften.
 - **Links** (FR-022): bei `pointer: coarse` mindestens 44 Bildpunkte hoch.
 

@@ -31,6 +31,7 @@ import { PrintMark } from './PrintMark';
 import { RaisedList, RaisedSheet } from './RaisedList';
 import { ReferenceDateChoice } from './ReferenceDateChoice';
 import { chosenYear, referenceDay, type ReferenceChoice } from './referenceDay';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Messages per problem code (contracts/ui.md, Meldungen). */
 const PROBLEMS: Readonly<Record<string, string>> = {
@@ -573,9 +574,9 @@ function PreviewBox({
         <p>Keine. Alle laufenden Mandate werden eingezogen.</p>
       ) : (
         <>
-          <div className="table-scroll">
+          <TableScroll label="Tabelle der Mandate ohne Lastschrift">
             <ListTable list={preview.list} />
-          </div>
+          </TableScroll>
           <button
             type="button"
             onClick={() => {
@@ -673,7 +674,7 @@ function Runs({ year }: { readonly year: ContributionYear }): React.JSX.Element 
   return (
     <>
       <h2>Erzeugte Dateien {year.label}</h2>
-      <div className="table-scroll">
+      <TableScroll label={`Tabelle der Dateien ${year.label}`}>
         <table>
           <thead>
             <tr>
@@ -706,7 +707,7 @@ function Runs({ year }: { readonly year: ContributionYear }): React.JSX.Element 
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </>
   );
 }

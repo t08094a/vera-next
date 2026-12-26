@@ -3,6 +3,7 @@
  */
 import type { components } from '../../shared/api/schema';
 import { formatDate } from '../../shared/format/date';
+import type { BadgeState } from '../../shared/ui/StatusBadge';
 
 /** Effective status of a mandate. */
 export type MandateStatus = components['schemas']['MandateStatus'];
@@ -33,4 +34,18 @@ export function statusText(
     return `gekündigt zum ${formatDate(endsOn)}`;
   }
   return 'aktiv';
+}
+
+/**
+ * Chooses the edge of the status mark (031 FR-010).
+ *
+ * @param status the effective status
+ * @param endsOn the end of the contract, if terminated
+ * @returns the state of the mark
+ */
+export function badgeState(status: MandateStatus, endsOn: string | null | undefined): BadgeState {
+  if (status === 'ARCHIVED') {
+    return 'archived';
+  }
+  return endsOn === null || endsOn === undefined ? 'running' : 'terminated';
 }

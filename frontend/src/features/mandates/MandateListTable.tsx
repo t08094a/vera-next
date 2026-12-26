@@ -1,23 +1,38 @@
 /**
  * Table of the mandate list (028 contracts/ui.md: Tabelle; FR-009 to FR-011). Every heading sorts;
- * on narrow screens the table scrolls in its own area, not the page.
+ * on narrow screens the table scrolls in its own area, not the page. Name and number open the mandate,
+ * the rest of the row does nothing, and nothing loads a mandate in advance: each opening is logged
+ * as an access (031 FR-022).
  */
 import { Link } from 'react-router';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate, formatDay } from '../../shared/format/date';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
 import type { ListDirection, MandateListSort, MandateSummary } from './mandateListApi';
 import './mandateList.css';
-import { statusText } from './mandateStatus';
+import { badgeState, statusText } from './mandateStatus';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** The columns in their order. */
 const COLUMNS: readonly {
   readonly sort: MandateListSort;
-  readonly label: string;
+  readonly label: React.ReactNode;
   readonly className?: string;
 }[] = [
   { sort: 'MANDATE_NUMBER', label: 'Mandatsnummer' },
-  { sort: 'POLICYHOLDER', label: 'Versicherungsnehmer' },
-  { sort: 'CITY', label: 'PLZ und Ort' },
+  {
+    sort: 'POLICYHOLDER',
+    // May break here, because the column is at most half as wide as the screen (031 FR-021).
+    label: (
+      <>
+        Versicherungs
+        <wbr />
+        nehmer
+      </>
+    ),
+    className: 'policyholder',
+  },
+  { sort: 'CITY', label: 'PLZ und Ort', className: 'place' },
   { sort: 'VALID_FROM', label: 'Gültig ab' },
   { sort: 'TOTAL_SUM', label: 'Gesamtsumme', className: 'amount' },
   { sort: 'UPDATED_AT', label: 'Letzte Änderung' },
@@ -75,21 +90,29 @@ function SortHeading(
  * @returns the row
  */
 function Row({ item }: { readonly item: MandateSummary }): React.JSX.Element {
+  const path = `/mandate/${item.id}`;
   return (
     <tr>
       <td>
-        <Link to={`/mandate/${item.id}`}>{item.mandateNumber}</Link>
+        <Link to={path}>{item.mandateNumber}</Link>
       </td>
-      <td>{item.policyholderName}</td>
-      <td>
+      <td className="policyholder">
+        <Link to={path}>{item.policyholderName}</Link>
+      </td>
+      <td className="place">
         {item.postalCode} {item.city}
       </td>
       <td>{formatDate(item.validFrom)}</td>
       <td className="amount">
-        {formatAmount(item.totalSum)} €{item.draft && ' (Entwurf)'}
+        {formatAmount(item.totalSum)} €
+        {item.draft && <span className="draft-mark"> (Entwurf)</span>}
       </td>
       <td>{formatDay(item.updatedAt)}</td>
-      <td>{statusText(item.status, item.terminationKind, item.terminationEndsOn)}</td>
+      <td>
+        <StatusBadge state={badgeState(item.status, item.terminationEndsOn)}>
+          {statusText(item.status, item.terminationKind, item.terminationEndsOn)}
+        </StatusBadge>
+      </td>
     </tr>
   );
 }
@@ -103,8 +126,7 @@ function Row({ item }: { readonly item: MandateSummary }): React.JSX.Element {
 export function MandateListTable(props: MandateListTableProps): React.JSX.Element {
   const { items, sort, direction, onSort } = props;
   return (
-    // The keyboard can only scroll an area that takes the focus.
-    <div className="table-scroll" role="region" aria-label="Tabelle der Mandate" tabIndex={0}>
+    <TableScroll label="Tabelle der Mandate" className="mandate-table">
       <table className="mandate-list">
         <thead>
           <tr>
@@ -125,6 +147,6 @@ export function MandateListTable(props: MandateListTableProps): React.JSX.Elemen
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
