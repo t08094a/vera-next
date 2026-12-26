@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { navigation } from '../shared/api/client';
+import { listPage } from '../test/mandateList';
 import { reloadWhenRestoredFromCache } from './pageCache';
 import { HOME_BY_STEP, routes } from './Router';
 import { SessionProvider } from './SessionContext';
@@ -73,7 +74,7 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
       }
       if (url.startsWith('/api/mandates')) {
         return Promise.resolve(
-          new Response(JSON.stringify({ items: [], page: 0, size: 50, totalItems: 0 }), {
+          new Response(JSON.stringify(listPage([]).body), {
             status: 200,
             headers: { 'Content-Type': 'application/json' },
           }),

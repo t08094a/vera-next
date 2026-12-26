@@ -47,7 +47,7 @@ test('1 bis 3 und 5: jede Person sieht und öffnet nur eigene Mandate', async ({
 test('4: ohne Mandate Hinweis auf leere Liste und „Neues Mandat“', async ({ browser }) => {
   const page = await personPage(browser, 'e2e.28');
 
-  await expect(page.getByText(/noch keine aktiven Mandate/)).toBeVisible();
+  await expect(page.getByText('Sie haben keine laufenden Mandate.')).toBeVisible();
   await page.getByRole('link', { name: 'Neues Mandat' }).click();
   await expect(page.getByRole('heading', { name: 'Neues Mandat' })).toBeVisible();
 });

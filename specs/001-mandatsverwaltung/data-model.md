@@ -150,7 +150,8 @@ Kennungen.
 `MANDATE_NOT_ACCESSIBLE`, `ARCHIVED_CHANGE_REJECTED`, `DELETION_REJECTED`, `INPUT_REJECTED`,
 `USAGE_LIMIT_EXCEEDED`, `MANDATE_LIST_READ`, `MANDATE_READ`, `KEY_MAINTENANCE_PERFORMED`.
 
-**Lesezugriffe** (FR-045): `MANDATE_LIST_READ` mit allen IDs der ausgegebenen Seite,
+**Lesezugriffe** (FR-045): `MANDATE_LIST_READ` mit allen IDs der ausgegebenen Seite (seit 028 bei gesetztem Filterbegriff mit
+`scope=FILTERED`, nie mit dem Begriff),
 `MANDATE_READ` mit der ID des ausgegebenen Mandats (auch bei wiederholtem Absenden einer
 Anlage). Der Eintrag wird vor der Antwort gespeichert; gelingt das nicht, werden keine
 Mandatsdaten ausgegeben. **Index**: (`subjectIds`, `occurredAt`).
@@ -215,7 +216,8 @@ Zähler je (Benutzer, Art, Zeitfenster) für FR-056; atomar erhöht; Ablauf per 
 |-----|--------|-------------|-------|
 | `MANDATE_CREATE` | 10 | Kalendertag (Europe/Berlin) | nur wirksame Anlagen |
 | `MANDATE_CHANGE` | 20 | Kalendertag (Europe/Berlin) | wirksame Änderungen, Kündigungen, Ausschlüsse, Rücknahmen, Löschungen und Widersprüche |
-| `MANDATE_READ` | 300 | 10 Minuten | jeder Abruf (Liste, Öffnen) |
+| `MANDATE_READ` | 300 | 10 Minuten | jedes Öffnen |
+| `MANDATE_LIST` (seit 028) | 300 | 10 Minuten | jeder Abruf der Liste, auch abgewiesene |
 
 ## Sammlung `sessions` (Modul `identity`)
 

@@ -1,0 +1,8 @@
+/*
+ * Mandate list (028 contracts/ui.md: Tabelle). Bundled as a file, so the CSP "style-src 'self'"
+ * allows it.
+ */
+.mandate-list .amount {
+  text-align: right;
+  white-space: nowrap;
+}

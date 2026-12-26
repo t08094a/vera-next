@@ -253,42 +253,6 @@ public class MandateService {
   }
 
   /**
-   * Lists own mandates with an effective status, sorted by number (US3, FR-023, FR-045).
-   *
-   * <p>The page is decrypted, the read with all IDs of the page is recorded, and only then
-   * returned. The list contains no bank account; the caller maps only the summary fields.
-   *
-   * @param status {@code ACTIVE} or {@code ARCHIVED}
-   * @param page the page, starting at 0
-   * @param size the page size, at most 100
-   * @return the decrypted mandates of the page and the number of all matching mandates
-   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
-   * @throws de.vera.next.shared.UsageLimitExceededException after 300 reads in 10 minutes
-   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the read is not recorded
-   */
-  public Listing list(MandateStatus status, int page, int size) {
-    UserId owner = trustedPersons.current();
-    limiter.consume(owner, UsageKind.MANDATE_READ);
-    Instant now = clock.instant();
-    MandateRepository.Page found =
-        mandates.page(owner, status, EffectiveStatus.firstDayOfYear(now), page, size);
-    List<MandateView> items =
-        found.items().stream()
-            .map(document -> MandateDeadlines.view(document, protection.decrypt(document), now))
-            .toList();
-    events.record(
-        new SecurityEvent(
-            now,
-            SecurityEventType.MANDATE_LIST_READ,
-            owner,
-            sourceAddress(),
-            CorrelationIds.current(),
-            items.stream().map(item -> item.document().id()).toList(),
-            null));
-    return new Listing(items, found.total());
-  }
-
-  /**
    * Opens an own mandate with all fields (US3, FR-013, FR-024, FR-045).
    *
    * <p>Foreign, deleted, unknown and malformed IDs take the same path and give the same answer; the
@@ -1560,14 +1524,6 @@ public class MandateService {
     }
     return null;
   }
-
-  /**
-   * A page of own mandates.
-   *
-   * @param items the mandates of the page
-   * @param total the number of all matching mandates
-   */
-  public record Listing(List<MandateView> items, long total) {}
 
   /**
    * Result of a creation.

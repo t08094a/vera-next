@@ -38,10 +38,7 @@ class RestrictedExportIT extends ExportWebTest {
             .append("retention", new Document("restrictedAt", Date.from(clock.instant()))));
 
     assertThat(get(person, "/api/mandates/" + id).getResponse().getStatus()).isEqualTo(404);
-    assertThat(
-            JsonPath.<Integer>read(
-                body(get(person, "/api/mandates?status=ARCHIVED")), "$.totalItems"))
-        .isZero();
+    assertThat(JsonPath.<Integer>read(body(list(person, ARCHIVED)), "$.totalItems")).isZero();
 
     Finished finished = export(person, TAX_AUDIT_ALL);
     Map<String, String> entries =

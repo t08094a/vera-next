@@ -125,6 +125,30 @@ class SecurityEventLogIT {
     assertThat(stored.getList("subjectIds", String.class)).containsExactly("m-1", "m-2");
   }
 
+  /** A list with a term is marked as such, without the term (028 FR-016). */
+  @Test
+  @DisplayName("028: gefilterte Liste nur mit scope=FILTERED und den IDs der Seite")
+  void recordsFilteredListWithoutTerm() {
+    events.record(
+        new SecurityEvent(
+            NOW,
+            SecurityEventType.MANDATE_LIST_READ,
+            UserId.random(),
+            "203.0.113.7",
+            "corr-1",
+            List.of("m-1"),
+            null,
+            Map.of(SecurityEvent.DETAIL_SCOPE, "FILTERED"),
+            null));
+
+    Document stored = mongo.getCollection("security_events").find().first();
+    assertThat(stored).isNotNull();
+    assertThat(ALLOWED_FIELDS).containsAll(stored.keySet());
+    assertThat(stored.getList("subjectIds", String.class)).containsExactly("m-1");
+    assertThat(stored.get("details", Document.class))
+        .containsExactly(Map.entry(SecurityEvent.DETAIL_SCOPE, "FILTERED"));
+  }
+
   /** A search names the mandates of its hits and nothing else (026 FR-015). */
   @Test
   @DisplayName("026: Suche mit den IDs der Mandate, ohne weiteren Inhalt")

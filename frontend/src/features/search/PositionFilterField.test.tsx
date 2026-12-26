@@ -2,7 +2,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PositionFilterField } from './PositionFilterField';
-import { FILTER_DELAY_MS, usePositionFilter, type FilteredState } from './usePositionFilter';
+import { FILTER_DELAY_MS } from './filterTerm';
+import { usePositionFilter, type FilteredState } from './usePositionFilter';
 
 /** Two positions, one of them a plough. */
 const STATE: FilteredState = {

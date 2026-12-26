@@ -18,12 +18,15 @@ import de.vera.next.audit.ChangeRecord;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.mandate.internal.ListEntry;
 import de.vera.next.mandate.internal.MandateBuildings;
 import de.vera.next.mandate.internal.MandateHouseholdOrder;
 import de.vera.next.mandate.internal.MandateService;
 import de.vera.next.mandate.internal.MandateService.Creation;
-import de.vera.next.mandate.internal.MandateStatus;
 import de.vera.next.mandate.internal.MandateView;
+import de.vera.next.mandate.internal.list.ListPage;
+import de.vera.next.mandate.internal.list.ListRequest;
+import de.vera.next.mandate.internal.list.MandateList;
 import de.vera.next.mandate.internal.web.BuildingInput;
 import de.vera.next.mandate.internal.web.HouseholdOrderInput;
 import de.vera.next.protection.DataProtector;
@@ -69,6 +72,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class MandateModuleTest {
 
   @Autowired private MandateService service;
+  @Autowired private MandateList mandateList;
   @Autowired private MandateBuildings buildings;
   @Autowired private MandateHouseholdOrder householdOrder;
   @Autowired private MongoTemplate mongo;
@@ -245,13 +249,16 @@ class MandateModuleTest {
     String id =
         service.create(UUID.randomUUID(), MandateTestData.valid()).mandate().document().id();
 
-    MandateService.Listing listing = service.list(MandateStatus.ACTIVE, 0, 50);
+    mandateList.count(owner);
+    ListPage listing =
+        mandateList.list(owner, new ListRequest.Input(null, null, null, null, null, null));
     MandateView view = service.get(id);
 
-    assertThat(listing.items()).extracting(item -> item.document().id()).containsExactly(id);
+    assertThat(listing.items()).extracting(ListEntry::id).containsExactly(id);
     assertThat(view.stored().content().policyholder().displayName())
         .isEqualTo(MandateTestData.NAME);
-    verify(limiter, org.mockito.Mockito.times(2)).consume(owner, UsageKind.MANDATE_READ);
+    verify(limiter).consume(owner, UsageKind.MANDATE_LIST);
+    verify(limiter).consume(owner, UsageKind.MANDATE_READ);
     verify(events)
         .record(
             argThat(event ->

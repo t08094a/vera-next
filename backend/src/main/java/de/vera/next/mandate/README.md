@@ -253,3 +253,18 @@ Beitrag; der Abruf wird wie das Lesen des Mandats protokolliert.
 `contribution` implementiert sie. Ohne Implementierung (Modultests) gibt es keine Stichtage.
 
 **Tests zusätzlich**: `ContributionFloorsIT` (im Modul `contribution`).
+
+## Ergänzung Feature 028
+
+**Mandatsliste filtern und sortieren** im Paket `internal.list` (ADR 0028), ohne eigene Daten:
+`ListedMandates` (in `internal`) liest und entschlüsselt die eigenen Mandate einer Stufe (`ListedStatus`)
+gruppenweise, behält je Mandat nur einen `ListEntry` und zählt nicht lesbare. `ListRequest` prüft die
+Eingabe, `ListFilter` vergleicht mit `SearchText`, `ListOrder` sortiert mit dem deutschen `Collator`,
+`ListPage` blättert, `MandateList` steuert Ablauf und Protokoll. Endpunkt `POST /api/mandates/list`
+(`MandateListController`); `MandateListCounter` zählt jede Anfrage vor dem Lesen des Rumpfs.
+Nutzungsgrenze `MANDATE_LIST`, Ereignis `MANDATE_LIST_READ`. Tests: `ListRequestTest`, `ListFilterTest`,
+`ListOrderTest`, `ListedMandatesIT`, `MandateListIT`, `MandateListAccessIT`,
+`MandateListPerformanceTest`.
+
+**Name des Versicherungsnehmers**: Firma, Vorname und Nachname sind eigene Felder; angezeigt wird überall
+`Policyholder.displayName()`.

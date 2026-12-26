@@ -40,8 +40,7 @@ class LockedLoginIT extends IdentityIntegrationTest {
 
     assertThat(status).isEqualTo(403);
     assertThat(known.step()).isEqualTo("ANONYMOUS");
-    assertThat(known.perform(MockMvcRequestBuilders.get("/api/mandates")).getResponse().getStatus())
-        .isEqualTo(401);
+    assertThat(known.listMandates()).isEqualTo(401);
     assertThat(events("LOGIN_REFUSED_LOCKED")).isEqualTo(1);
     assertThat(events("LOGIN_SUCCEEDED")).isEqualTo(succeededBefore);
     assertThat(account(username).get("lastLoginAt")).isEqualTo(lastLogin);

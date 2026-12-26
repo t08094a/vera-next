@@ -427,7 +427,7 @@ class AccountManagementIT extends IdentityIntegrationTest {
     MvcResult ended = person.browser().send(delete("/api/account/sessions/" + ref));
 
     assertThat(ended.getResponse().getStatus()).isEqualTo(204);
-    assertThat(other.send(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
+    assertThat(other.listMandates()).isEqualTo(401);
     assertThat(person.browser().step()).isEqualTo("AUTHENTICATED");
     assertThat(events("SESSION_REVOKED")).isEqualTo(1);
     assertThat(mongo.getCollection("known_devices").countDocuments(new Document("userId", userId)))
@@ -455,8 +455,8 @@ class AccountManagementIT extends IdentityIntegrationTest {
     MvcResult result = person.browser().send(post("/api/account/sessions/terminate-others"));
 
     assertThat(result.getResponse().getStatus()).isEqualTo(204);
-    assertThat(second.send(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
-    assertThat(third.send(get("/api/mandates")).getResponse().getStatus()).isEqualTo(401);
+    assertThat(second.listMandates()).isEqualTo(401);
+    assertThat(third.listMandates()).isEqualTo(401);
     List<Object> left =
         JsonPath.read(body(person.browser().send(get("/api/account/sessions"))), "$[*]");
     assertThat(left).hasSize(1);

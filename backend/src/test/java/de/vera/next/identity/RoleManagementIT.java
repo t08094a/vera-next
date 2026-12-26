@@ -78,8 +78,7 @@ class RoleManagementIT extends RegistrationIntegrationTest {
 
     assertThat(person.browser().send(get("/api/admin/invitations")).getResponse().getStatus())
         .isEqualTo(200);
-    assertThat(person.browser().send(get("/api/mandates")).getResponse().getStatus())
-        .isEqualTo(200);
+    assertThat(person.browser().listMandates()).isEqualTo(200);
     assertThat(events("ROLE_GRANTED") - grantedBefore).isEqualTo(1);
 
     assertThat(change(person.id(), "[\"TRUSTED_PERSON\"]").getResponse().getStatus())
@@ -145,8 +144,7 @@ class RoleManagementIT extends RegistrationIntegrationTest {
                 .getStatus())
         .isEqualTo(204);
     assertThat(change(person.id(), "[\"EXPORT\"]").getResponse().getStatus()).isEqualTo(204);
-    assertThat(person.browser().send(get("/api/mandates")).getResponse().getStatus())
-        .isEqualTo(403);
+    assertThat(person.browser().listMandates()).isEqualTo(403);
     assertThat(person.browser().send(get("/api/exports")).getResponse().getStatus())
         .isNotIn(401, 403);
 
@@ -203,8 +201,7 @@ class RoleManagementIT extends RegistrationIntegrationTest {
     assertThat(roleEvents("ROLE_GRANTED", "DIRECT_DEBIT")).isEqualTo(1);
     assertThat(person.browser().send(get("/api/contribution")).getResponse().getStatus())
         .isNotIn(401, 403);
-    assertThat(person.browser().send(get("/api/mandates")).getResponse().getStatus())
-        .isEqualTo(403);
+    assertThat(person.browser().listMandates()).isEqualTo(403);
     assertThat(person.browser().send(get("/api/exports")).getResponse().getStatus()).isEqualTo(403);
 
     assertThat(change(person.id(), "[\"TRUSTED_PERSON\"]").getResponse().getStatus())

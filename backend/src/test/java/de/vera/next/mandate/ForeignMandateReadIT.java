@@ -116,7 +116,7 @@ class ForeignMandateReadIT extends MandateIntegrationTest {
     String archived = createMandate(b);
     storeDirectly(archived, new Document("status", "ARCHIVED"));
 
-    String lists = body(get(a, "/api/mandates")) + body(get(a, "/api/mandates?status=ARCHIVED"));
+    String lists = body(list(a)) + body(list(a, ARCHIVED));
 
     assertThat(lists).doesNotContain(active).doesNotContain(archived);
   }
@@ -133,10 +133,7 @@ class ForeignMandateReadIT extends MandateIntegrationTest {
 
     List<Integer> statuses =
         List.of(
-            passwordOnly
-                .send(MockMvcRequestBuilders.get("/api/mandates"))
-                .getResponse()
-                .getStatus(),
+            passwordOnly.listMandates(),
             passwordOnly
                 .send(MockMvcRequestBuilders.get("/api/mandates/" + id))
                 .getResponse()

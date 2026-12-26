@@ -25,7 +25,7 @@ const HINT =
  */
 async function openArchived(page: Page, policyholder: string): Promise<void> {
   await page.goto('/mandate');
-  await page.getByRole('button', { name: 'Archivierte' }).click();
+  await page.getByLabel('Status', { exact: true }).selectOption('Archivierte');
   await page
     .getByRole('row', { name: new RegExp(policyholder) })
     .getByRole('link')
@@ -39,7 +39,7 @@ test('US3-1, US3-3, US3-6: Angaben ab X+4 gelöscht, Mandat bleibt ohne Export s
   expect(retention()).not.toContain('WAITING_FOR_APPROVAL');
   await loggedInAs(page, 'e2e.78');
 
-  await page.getByRole('button', { name: 'Archivierte' }).click();
+  await page.getByLabel('Status', { exact: true }).selectOption('Archivierte');
   await expect(page.getByText('Aufbewahrung Ende vor fünf Jahren')).toBeVisible();
   await expect(page.getByText('Aufbewahrung Ende vor zwölf Jahren')).toHaveCount(0);
 

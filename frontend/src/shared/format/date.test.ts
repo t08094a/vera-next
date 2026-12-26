@@ -2,7 +2,7 @@
  * Tests of the German date format.
  */
 import { describe, expect, it } from 'vitest';
-import { formatDate } from './date';
+import { formatDate, formatDay } from './date';
 
 describe('formatDate', () => {
   it('zeigt ISO-Daten als TT.MM.JJJJ ohne Zeitzonenumrechnung', () => {
@@ -12,5 +12,12 @@ describe('formatDate', () => {
 
   it('weist anderes ab', () => {
     expect(() => formatDate('31.12.2026')).toThrow(RangeError);
+  });
+});
+
+describe('formatDay', () => {
+  it('zeigt den Tag eines Zeitpunkts in deutscher Zeit', () => {
+    expect(formatDay('2026-12-20T22:59:59Z')).toBe('20.12.2026');
+    expect(formatDay('2026-12-20T23:00:00Z')).toBe('21.12.2026');
   });
 });

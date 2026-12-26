@@ -69,7 +69,7 @@ class MandatePerformanceTest extends MandateIntegrationTest {
     for (int i = 0; i < CALLS; i++) {
       int page = i % (MANDATES / 100);
       long start = System.nanoTime();
-      MvcResult result = get(a, "/api/mandates?size=100&page=" + page);
+      MvcResult result = list(a, "{\"size\":100,\"page\":" + page + "}");
       list.add(Duration.ofNanos(System.nanoTime() - start));
       assertThat(result.getResponse().getStatus()).isEqualTo(200);
       String id = ids.get((i * 37) % MANDATES);

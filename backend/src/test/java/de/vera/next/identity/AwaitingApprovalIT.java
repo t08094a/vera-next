@@ -40,7 +40,7 @@ class AwaitingApprovalIT extends RegistrationIntegrationTest {
     long denied = events("ACCESS_DENIED");
     List<MvcResult> results =
         List.of(
-            pending.browser().send(get("/api/mandates")),
+            pending.browser().listMandates("{}"),
             pending.browser().send(get("/api/mandates/AAAAAAAAAAAAAAAAAAAAAA")),
             pending.browser().sendJson(post("/api/mandates"), "{}"),
             pending.browser().sendJson(put("/api/mandates/AAAAAAAAAAAAAAAAAAAAAA"), "{}"));

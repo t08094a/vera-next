@@ -62,8 +62,7 @@ class ApprovalIT extends RegistrationIntegrationTest {
 
     assertThat(approved.getResponse().getStatus()).isEqualTo(204);
     assertThat(pending.browser().step()).isEqualTo("AUTHENTICATED");
-    assertThat(pending.browser().send(get("/api/mandates")).getResponse().getStatus())
-        .isEqualTo(200);
+    assertThat(pending.browser().listMandates()).isEqualTo(200);
     Document account = account(pending.username());
     assertThat(account.getString("status")).isEqualTo("ACTIVE");
     assertThat(account.getList("roles", String.class)).containsExactly("TRUSTED_PERSON");

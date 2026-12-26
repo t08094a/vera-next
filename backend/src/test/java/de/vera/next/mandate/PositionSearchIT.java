@@ -604,7 +604,7 @@ class PositionSearchIT extends MandateIntegrationTest {
     MvcResult refused = postJson(person, PATH, "{\"query\":\"pflug\"}");
     assertThat(refused.getResponse().getStatus()).isEqualTo(429);
     assertThat(body(refused)).contains("USAGE_LIMIT_EXCEEDED");
-    assertThat(get(person, "/api/mandates").getResponse().getStatus()).isEqualTo(200);
+    assertThat(list(person).getResponse().getStatus()).isEqualTo(200);
 
     clock.advance(Duration.ofMinutes(10));
     all(person, "pflug");

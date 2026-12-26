@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
@@ -155,7 +156,9 @@ class HttpSurfaceIT extends MandateIntegrationTest {
         person
             .browser()
             .send(
-                MockMvcRequestBuilders.get("/api/mandates")
+                MockMvcRequestBuilders.post("/api/mandates/list")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{}")
                     .header("Origin", "https://angreifer.example"));
     MvcResult preflight =
         person

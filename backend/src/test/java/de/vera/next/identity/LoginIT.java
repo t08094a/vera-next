@@ -1,7 +1,6 @@
 package de.vera.next.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import de.vera.next.identity.internal.AccountRepository;
 import de.vera.next.identity.internal.LoginThrottle;
@@ -63,7 +62,7 @@ class LoginIT extends IdentityIntegrationTest {
     LoginBrowser browser = new LoginBrowser(mvc);
     browser.login(username, IdentityTestSupport.OWN_PASSWORD);
 
-    assertThat(browser.perform(get("/api/mandates")).getResponse().getStatus()).isEqualTo(403);
+    assertThat(browser.listMandates()).isEqualTo(403);
     assertThat(events("LOGIN_PASSWORD_ACCEPTED")).isGreaterThanOrEqualTo(1);
   }
 
@@ -92,7 +91,7 @@ class LoginIT extends IdentityIntegrationTest {
 
     assertThat(browser.loginWithPasskey(attackerPasskey, true, true)).isEqualTo(401);
     assertThat(browser.step()).isNotEqualTo("AUTHENTICATED");
-    assertThat(browser.perform(get("/api/mandates")).getResponse().getStatus()).isIn(401, 403);
+    assertThat(browser.listMandates()).isIn(401, 403);
   }
 
   /** Wrong data and unknown accounts get the same neutral answer (scenario 3, FR-002). */
