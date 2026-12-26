@@ -44,6 +44,49 @@ interface Answer {
   readonly failure?: string;
 }
 
+/** What happens to a request, unless it is ended before. */
+interface Outcome {
+  /** Takes the page. */
+  readonly loaded: (page: MandatePage) => void;
+  /** Takes the message of a failure. */
+  readonly failed: (message: string) => void;
+  /** Tells that the request has been running for so long that it is announced. */
+  readonly slow: () => void;
+}
+
+/**
+ * Starts a request. Once ended it reports nothing more, not even an answer already on its way. The
+ * end of the session is no failure of the list, because the application then leaves the page.
+ *
+ * @param wanted what is listed
+ * @param outcome takes what happens
+ * @returns ends the request
+ */
+function startRequest(wanted: MandateListRequest, outcome: Outcome): () => void {
+  const controller = new AbortController();
+  const timer = setTimeout(outcome.slow, ANNOUNCE_AFTER_MS);
+  listMandates(wanted, controller.signal)
+    .then(
+      (page) => {
+        if (!controller.signal.aborted) {
+          outcome.loaded(page);
+        }
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted && !(error instanceof SessionEndedError)) {
+          outcome.failed(listProblem(error));
+        }
+      },
+    )
+    .finally(() => {
+      clearTimeout(timer);
+    });
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+}
+
 /**
  * Loads the list whenever the request changes. A new request ends the running one, so a late answer
  * never replaces a newer one, and none arrives after the page is gone.
@@ -73,36 +116,36 @@ export function useMandateList(
       return undefined;
     }
     const wanted = JSON.parse(key) as MandateListRequest;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      setSlowKey(key);
-    }, ANNOUNCE_AFTER_MS);
-    listMandates(wanted, controller.signal)
-      .then(
-        (page) => {
-          if (controller.signal.aborted) {
-            return;
-          }
-          const shown = { ...wanted, page: page.page };
-          setLoaded({ page, request: shown });
-          setAnswer({ key: JSON.stringify(shown) });
-          if (page.page !== wanted.page) {
-            answered.current = JSON.stringify(shown);
-            otherPage.current(page.page);
-          }
-        },
-        (error: unknown) => {
-          if (!controller.signal.aborted && !(error instanceof SessionEndedError)) {
-            setAnswer({ key, failure: listProblem(error) });
-          }
-        },
-      )
-      .finally(() => {
-        clearTimeout(timer);
-      });
+    const end = startRequest(wanted, {
+      /**
+       * Shows the page; the choice follows if it is another one than requested (FR-013).
+       *
+       * @param page the page
+       */
+      loaded: (page) => {
+        const shown = { ...wanted, page: page.page };
+        setLoaded({ page, request: shown });
+        setAnswer({ key: JSON.stringify(shown) });
+        if (page.page !== wanted.page) {
+          answered.current = JSON.stringify(shown);
+          otherPage.current(page.page);
+        }
+      },
+      /**
+       * Keeps the shown page and tells why there is no newer one.
+       *
+       * @param failure the message
+       */
+      failed: (failure) => {
+        setAnswer({ key, failure });
+      },
+      /** Announces the running request. */
+      slow: () => {
+        setSlowKey(key);
+      },
+    });
     return () => {
-      clearTimeout(timer);
-      controller.abort();
+      end();
       setSlowKey(undefined);
       if (answered.current === undefined) {
         // The same request counts as running again if the user returns to it.

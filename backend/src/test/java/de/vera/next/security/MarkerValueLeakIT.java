@@ -1,9 +1,14 @@
 package de.vera.next.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
+import de.vera.next.audit.SecurityEventLog;
+import de.vera.next.audit.SecurityEventNotRecordedException;
+import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
 import de.vera.next.mandate.internal.web.MandateInput;
@@ -21,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -36,6 +42,8 @@ import tools.jackson.databind.node.ObjectNode;
 class MarkerValueLeakIT extends MandateIntegrationTest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  @MockitoSpyBean private SecurityEventLog events;
 
   /** Text markers, one per text field. */
   private static final List<String> MARKERS =
@@ -360,6 +368,43 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     outside.add(output.getAll());
 
     assertThat(String.join("\n", outside)).doesNotContain(term).doesNotContain(names);
+  }
+
+  /**
+   * 028 SC-006: a list that ends with 503, because its read cannot be recorded, leaves no trace.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("028: Begriff und Namen auch bei 503 ohne Protokolleintrag nirgends")
+  void listMarkersNowhereWithoutEvent(CapturedOutput output) throws Exception {
+    TrustedPerson person = loggedIn();
+    MvcResult created =
+        postJson(
+            person,
+            "/api/mandates",
+            MandateTestData.json(
+                MandateTestData.createBody(UUID.randomUUID(), marked(MARKERS.get(0), IBAN))));
+    assertThat(created.getResponse().getStatus()).isEqualTo(201);
+    doThrow(
+            new SecurityEventNotRecordedException(
+                SecurityEventType.MANDATE_LIST_READ, new IllegalStateException()))
+        .when(events)
+        .record(argThat(event -> event.type() == SecurityEventType.MANDATE_LIST_READ));
+
+    List<String> outside = new ArrayList<>();
+    // Company, first name and last name.
+    List<String> names = List.of(MARKERS.get(9), MARKERS.get(10), MARKERS.get(0));
+    for (String name : names) {
+      MvcResult refused = postJson(person, "/api/mandates/list", "{\"query\":\"" + name + "\"}");
+      assertThat(refused.getResponse().getStatus()).isEqualTo(503);
+      outside.add(body(refused) + headers(refused));
+    }
+    outside.addAll(everythingStored());
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside)).doesNotContain(names);
   }
 
   /**

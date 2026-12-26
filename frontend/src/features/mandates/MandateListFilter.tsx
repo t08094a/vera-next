@@ -44,16 +44,45 @@ function useTypedTerm(): string | undefined {
 }
 
 /**
+ * The choice of the status.
+ *
+ * @param props the properties
+ * @param props.id the ID of the element
+ * @returns the label and the choice
+ */
+function StatusSelect({ id }: { readonly id: string }): React.JSX.Element {
+  const { choice, select } = useMandateListSelection();
+  return (
+    <>
+      <label htmlFor={id}>Status</label>{' '}
+      <select
+        id={id}
+        value={choice.request.status}
+        onChange={(event) => {
+          select({ status: event.target.value as ListedStatus });
+        }}
+      >
+        {STATUSES.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+/**
  * Field, status and reset.
  *
  * @returns the filter
  */
 export function MandateListFilter(): React.JSX.Element {
-  const { choice, setText, select, reset } = useMandateListSelection();
+  const { choice, setText, reset } = useMandateListSelection();
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   const problem = useTypedTerm();
-  const { status } = choice.request;
+  const changed = choice.text !== '' || choice.request.status !== 'RUNNING';
   return (
     <div className="mandate-filter filter-only">
       <label htmlFor={`${id}-text`}>Mandate filtern</label>{' '}
@@ -70,21 +99,8 @@ export function MandateListFilter(): React.JSX.Element {
           setText(event.target.value);
         }}
       />{' '}
-      <label htmlFor={`${id}-status`}>Status</label>{' '}
-      <select
-        id={`${id}-status`}
-        value={status}
-        onChange={(event) => {
-          select({ status: event.target.value as ListedStatus });
-        }}
-      >
-        {STATUSES.map(({ value, label }) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>{' '}
-      {(choice.text !== '' || status !== 'RUNNING') && (
+      <StatusSelect id={`${id}-status`} />{' '}
+      {changed && (
         <button
           type="button"
           onClick={() => {

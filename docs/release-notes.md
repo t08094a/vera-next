@@ -10,6 +10,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 ### Vor dem Einspielen
 
 - OpenAPI 1.32.0: `POST /api/mandates/list` ersetzt `GET /api/mandates`.
+- Alle Endpunkte weisen Zahlen statt der Namen bei Aufzählungswerten jetzt mit 400 ab, zum Beispiel
+  `"status": 0`. Bisher wählte die Zahl den Wert an dieser Stelle. Die Oberfläche sendet nur Namen.
 - Neue Zählerart `MANDATE_LIST` in der vorhandenen Sammlung. Keine neue Sammlung, keine geänderten
   Datenbankrollen, keine neue Abhängigkeit, keine neue Umgebungsvariable.
 

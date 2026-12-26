@@ -18,7 +18,8 @@ const EMPTY: Readonly<Record<ListedStatus, string>> = {
 };
 
 /**
- * The number of listed mandates (FR-006).
+ * The number of listed mandates (FR-006). Without term it counts all of the status, also those that
+ * cannot be read.
  *
  * @param list the list
  * @returns the text; empty before the first answer
@@ -31,7 +32,7 @@ function countText(list: MandateList): string {
   if (request !== undefined && request.query !== '') {
     return `${String(page.totalItems)} von ${String(page.totalInStatus)} Mandaten`;
   }
-  return page.totalItems === 1 ? '1 Mandat' : `${String(page.totalItems)} Mandate`;
+  return page.totalInStatus === 1 ? '1 Mandat' : `${String(page.totalInStatus)} Mandate`;
 }
 
 /**

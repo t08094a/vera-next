@@ -501,6 +501,14 @@ describe('MandateListPage', () => {
     expect(screen.queryByText('Kein Mandat passt zum Filter.')).toBeNull();
   });
 
+  it('zählt ohne Begriff auch unlesbare Mandate mit (FR-006, FR-014)', async () => {
+    serve(listPage([], { totalItems: 0, totalInStatus: 1, unreadableItems: 1 }));
+    await renderPage(PAGE, 'Meine Mandate');
+
+    expect(await screen.findByText('1 Mandat')).toBeVisible();
+    expect(screen.queryByText('0 Mandate')).toBeNull();
+  });
+
   it('behält die Auswahl beim Wechsel der Seite und lädt neu (FR-013, SC-007)', async () => {
     const server = serve(listPage([listLine(10000)], { totalItems: 51 }));
     const router = createMemoryRouter(

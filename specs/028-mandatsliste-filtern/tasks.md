@@ -174,3 +174,10 @@ T034 Zugriff  ∥  T035 Rollen und HTTP  ∥  T036 Markerwerte
 1. **Pull Request 1**: US6 mit Phase 1 und 2. Für sich nützlich und vor dem Produktivstart nötig.
 2. **MVP der Liste**: Phase 3, dann US1, US2 und US5 (alle P1).
 3. **Dann US3 und US4** (P2), danach Polish. Alles zusammen ist Pull Request 2.
+
+## Phase 10: Convergence
+
+- [X] T050 CRITICAL: Zahlen als Aufzählungswerte mit 400 abweisen (`{"status":0}`, `{"sort":1}`, `{"direction":1}` werden heute angenommen); Test zuerst in BT/mandate/MandateListIT.java (`refusesMalformed`), Umsetzung für alle Endpunkte in BV/web/internal/StrictJsonConfiguration.java per FR-003, Constitution II (contradicts)
+- [X] T051 Ohne Begriff die Anzahl aller eigenen Mandate des Status (`totalInStatus`) statt der lesbaren (`totalItems`) nennen, damit bei nicht lesbaren Mandaten nicht „0 Mandate“ erscheint; Test zuerst in FM/MandateListPage.test.tsx, Umsetzung in FM/MandateListSection.tsx per FR-006, FR-014 (partial)
+- [X] T052 Markerprüfung um den Fall 503 ohne Protokolleintrag ergänzen: Begriff, Firma, Vorname und Nachname weder in Antwort, Kopfzeilen noch technischem Protokoll, in BT/security/MarkerValueLeakIT.java oder BT/mandate/MandateListAccessIT.java; in BT/audit/SecurityEventLogIT.java `MANDATE_LIST_READ` mit `scope=FILTERED` prüfen per SC-006, T036 (partial)
+- [X] T053 `useMandateList` in FM/useMandateList.ts (68 Zeilen) und `MandateListFilter` in FM/MandateListFilter.tsx (58 Zeilen) aufteilen oder die Länge im Pull Request begründen per Constitution IV (partial)
