@@ -165,6 +165,23 @@ class MandateController {
   }
 
   /**
+   * Operation {@code revokeDirectDebit}: revocation of the direct debit authorisation of an
+   * archived mandate after confirmation (027 FR-024).
+   *
+   * @param mandateId the public ID
+   * @param body version and confirmation
+   * @return the mandate without direct debit authorisation
+   */
+  @PostMapping(
+      path = "/{mandateId}/direct-debit/revocation",
+      consumes = MediaType.APPLICATION_JSON_VALUE)
+  MandateResponse revokeDirectDebit(
+      @PathVariable String mandateId,
+      @Valid @RequestBody TerminationRequests.DirectDebitRevocation body) {
+    return responses.of(service.revokeDirectDebit(mandateId, body.version()));
+  }
+
+  /**
    * Operation {@code deleteErroneousMandate}: deletion as mistaken creation after confirmation.
    *
    * @param mandateId the public ID

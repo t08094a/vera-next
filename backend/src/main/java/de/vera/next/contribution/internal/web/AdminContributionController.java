@@ -29,8 +29,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Settings of the contribution collection for administrators (009 US3; FR-002 to FR-007, FR-011).
- * The filter chain lets only administrators with both factors through ({@code /api/admin/**}).
+ * Settings of the contribution collection for administrators (009 US3; FR-002 to FR-007, FR-011;
+ * 027 US4). The filter chain lets only administrators with both factors through ({@code
+ * /api/admin/**}).
  */
 @ConditionalOnWebApplication
 @RestController
@@ -87,9 +88,10 @@ class AdminContributionController {
       @RequestBody ContributionSettingsInput input, HttpServletRequest request) {
     ContributionSettings settings = ContributionSettingsValidation.forChange(input);
     long version = Objects.requireNonNull(input.version());
+    boolean confirmed = Boolean.TRUE.equals(input.confirmCollectedYears());
     return ResponseEntity.ok()
         .cacheControl(CacheControl.noStore())
-        .body(view(service.change(settings, version, request)));
+        .body(view(service.change(settings, version, confirmed, request)));
   }
 
   /**

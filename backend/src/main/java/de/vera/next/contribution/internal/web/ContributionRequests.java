@@ -1,5 +1,8 @@
 package de.vera.next.contribution.internal.web;
 
+import de.vera.next.contribution.internal.ContributionService.Expected;
+import de.vera.next.contribution.internal.ContributionService.FileOrder;
+import de.vera.next.contribution.internal.ContributionService.Selection;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.time.LocalDate;
@@ -11,7 +14,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
-/** Bodies of the requests of a holder of the role „Lastschrift“ and their checks (009). */
+/** Bodies of the requests of a holder of the role „Lastschrift“ and their checks (009, 027). */
 final class ContributionRequests {
 
   /** A day as {@code yyyy-MM-dd}. */
@@ -19,6 +22,9 @@ final class ContributionRequests {
 
   /** A format version name. */
   private static final Pattern VERSION = Pattern.compile("pain\\.008\\.001\\.[0-9]{2}");
+
+  /** An amount as VERA sends it; far above every possible sum and always within a long. */
+  private static final Pattern AMOUNT = Pattern.compile("[0-9]{1,15}\\.[0-9]{2}");
 
   /** Strict reader of a day. */
   private static final DateTimeFormatter DAY_FORMAT =
@@ -30,16 +36,32 @@ final class ContributionRequests {
   /**
    * Choice of a preview or file.
    *
-   * @param fiscalYear first day of the fiscal year
+   * @param referenceDate the day whose state counts (027 FR-018)
    * @param formatVersion the format version
    * @param dueDate the due date
    * @param confirmRepeat whether the warning about earlier files is confirmed (file only)
+   * @param expected the numbers of the preview seen last (file only)
    */
   record ChoiceInput(
-      @Nullable String fiscalYear,
+      @Nullable String referenceDate,
       @Nullable String formatVersion,
       @Nullable String dueDate,
-      @Nullable Boolean confirmRepeat) {}
+      @Nullable Boolean confirmRepeat,
+      @Nullable ExpectedInput expected) {}
+
+  /**
+   * Numbers and sums of the preview the holder saw last (027 FR-021).
+   *
+   * @param debitCount number of debits
+   * @param debitSum sum of the debits
+   * @param listCount number of mandates on the list
+   * @param listSum sum of the list
+   */
+  record ExpectedInput(
+      @Nullable Integer debitCount,
+      @Nullable String debitSum,
+      @Nullable Integer listCount,
+      @Nullable String listSum) {}
 
   /**
    * Confirmation of the notice after a change of the creditor.
@@ -49,26 +71,90 @@ final class ContributionRequests {
   record ReviewInput(@Nullable Long creditorVersion) {}
 
   /**
-   * A checked choice.
-   *
-   * @param fiscalYear first day of the fiscal year
-   * @param formatVersion the format version name
-   * @param dueDate the due date
-   * @param confirmRepeat whether confirmed
-   */
-  record CheckedChoice(
-      LocalDate fiscalYear, String formatVersion, LocalDate dueDate, boolean confirmRepeat) {}
-
-  /**
-   * Checks a choice.
+   * Checks the choice of a preview.
    *
    * @param input the body
-   * @return the checked choice
+   * @return the choice in a readable form
    * @throws ValidationFailedException with one code per invalid field
    */
-  static CheckedChoice check(ChoiceInput input) {
+  static Selection selection(ChoiceInput input) {
     List<FieldError> errors = new ArrayList<>();
-    LocalDate year = day("fiscalYear", input.fiscalYear(), errors);
+    Selection selection = selection(input, errors);
+    if (selection == null) {
+      throw new ValidationFailedException(errors);
+    }
+    return selection;
+  }
+
+  /**
+   * Checks the request for a file; it must bring the numbers of the preview (027 FR-021).
+   *
+   * @param input the body
+   * @return the request in a readable form
+   * @throws ValidationFailedException with one code per invalid field
+   */
+  static FileOrder fileOrder(ChoiceInput input) {
+    List<FieldError> errors = new ArrayList<>();
+    Selection selection = selection(input, errors);
+    Expected expected = null;
+    if (input.expected() == null) {
+      errors.add(new FieldError("expected", "REQUIRED"));
+    } else {
+      expected = expected(input.expected());
+      if (expected == null) {
+        errors.add(new FieldError("expected", "INVALID"));
+      }
+    }
+    if (selection == null || expected == null) {
+      throw new ValidationFailedException(errors);
+    }
+    return new FileOrder(selection, expected, Boolean.TRUE.equals(input.confirmRepeat()));
+  }
+
+  /**
+   * Reads the numbers of the preview.
+   *
+   * @param input the numbers as sent
+   * @return the numbers, or {@code null} if one is missing or not in the form VERA sends
+   */
+  private static @Nullable Expected expected(ExpectedInput input) {
+    Integer debitCount = input.debitCount();
+    Integer listCount = input.listCount();
+    Long debitCents = cents(input.debitSum());
+    Long listCents = cents(input.listSum());
+    if (debitCount == null
+        || debitCount < 0
+        || listCount == null
+        || listCount < 0
+        || debitCents == null
+        || listCents == null) {
+      return null;
+    }
+    return new Expected(debitCount, debitCents, listCount, listCents);
+  }
+
+  /**
+   * Reads an amount as VERA sends it.
+   *
+   * @param amount for example {@code 1234.20}
+   * @return the cents, or {@code null} for any other form
+   */
+  private static @Nullable Long cents(@Nullable String amount) {
+    if (amount == null || !AMOUNT.matcher(amount).matches()) {
+      return null;
+    }
+    return Long.valueOf(amount.replace(".", ""));
+  }
+
+  /**
+   * Checks reference day, format version and due date.
+   *
+   * @param input the body
+   * @param errors list to add errors to
+   * @return the choice, or {@code null} with at least one error
+   */
+  private static @Nullable Selection selection(ChoiceInput input, List<FieldError> errors) {
+    LocalDate reference = day("referenceDate", input.referenceDate(), errors);
     LocalDate due = day("dueDate", input.dueDate(), errors);
     String version = input.formatVersion();
     if (version == null || version.isBlank()) {
@@ -76,10 +162,10 @@ final class ContributionRequests {
     } else if (!VERSION.matcher(version).matches()) {
       errors.add(new FieldError("formatVersion", "INVALID"));
     }
-    if (!errors.isEmpty() || year == null || due == null || version == null) {
-      throw new ValidationFailedException(errors);
+    if (!errors.isEmpty() || reference == null || due == null || version == null) {
+      return null;
     }
-    return new CheckedChoice(year, version, due, Boolean.TRUE.equals(input.confirmRepeat()));
+    return new Selection(reference, version, due);
   }
 
   /**

@@ -171,8 +171,10 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
 
   /** A choice of a contribution file (009). */
   private static final String CONTRIBUTION_CHOICE =
-      "{\"fiscalYear\":\"2026-01-01\",\"formatVersion\":\"pain.008.001.08\","
-          + "\"dueDate\":\"2026-12-01\",\"confirmRepeat\":false}";
+      "{\"referenceDate\":\"2026-11-29\",\"formatVersion\":\"pain.008.001.08\","
+          + "\"dueDate\":\"2026-12-01\",\"confirmRepeat\":false,"
+          + "\"expected\":{\"debitCount\":0,\"debitSum\":\"0.00\",\"listCount\":0,"
+          + "\"listSum\":\"0.00\"}}";
 
   /** An invented ID of an account or code. */
   private static final String SOME_ID = "6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11";
@@ -284,6 +286,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0}",
               TRUSTED),
           new Operation(
+              "revokeDirectDebit",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/direct-debit/revocation",
+              "{\"version\":0,\"confirmed\":true}",
+              TRUSTED),
+          new Operation(
               "listVersions",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/versions",
@@ -323,6 +331,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "getVersionDocument",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/versions/1/document",
+              null,
+              TRUSTED),
+          new Operation(
+              "getContributionFloors",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/versions/open/contribution-floors",
               null,
               TRUSTED),
           new Operation(

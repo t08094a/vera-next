@@ -323,6 +323,52 @@ describe('MandateDetailPage', () => {
     expect(screen.queryByRole('link', { name: 'Bearbeiten' })).toBeNull();
   });
 
+  it('widerruft bei archivierten Mandaten die Einzugsermächtigung nach Bestätigung (027)', async () => {
+    const content = (mandate().body as { content: Record<string, unknown> }).content;
+    const requests = stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({ status: 'ARCHIVED' }),
+      [`POST /api/mandates/${ID}/direct-debit/revocation`]: mandate({
+        status: 'ARCHIVED',
+        version: 4,
+        content: { ...content, directDebit: false, bankAccount: null },
+      }),
+    });
+
+    renderView();
+
+    expect((await screen.findAllByRole('note'))[0]).toHaveTextContent(
+      'Nur die Einzugsermächtigung lässt sich noch widerrufen.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Einzugsermächtigung widerrufen' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/Barzahler/);
+    expect(requests.some((r) => r.call.startsWith('POST'))).toBe(false);
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Einzugsermächtigung widerrufen' }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Einzugsermächtigung widerrufen' })).toBeNull();
+    });
+    expect(requests.find((r) => r.call.startsWith('POST'))?.body).toEqual({
+      version: 3,
+      confirmed: true,
+    });
+    expect(screen.getAllByRole('note')[0]).not.toHaveTextContent('Nur die Einzugsermächtigung');
+  });
+
+  it.each([
+    ['aktiv', { status: 'ACTIVE' }],
+    ['nach Ablauf der Frist', { status: 'ARCHIVED', retentionReduced: true }],
+  ])('bietet den Widerruf der Einzugsermächtigung nicht an: %s (027)', async (_, change) => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate(change) });
+
+    renderView();
+
+    expect(await screen.findByRole('heading', { name: 'Mandat 10042' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Einzugsermächtigung widerrufen' })).toBeNull();
+  });
+
   it('nennt nach Ablauf der Frist gelöschte Angaben und zeigt diese Felder nicht', async () => {
     stubServer({
       [`GET /api/mandates/${ID}`]: mandate({

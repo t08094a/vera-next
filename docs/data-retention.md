@@ -352,3 +352,24 @@ Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten um di
 versicherter Gegenstände in den eigenen Mandaten), Kategorien (Positionsdaten einschließlich
 Kennzeichen, FIN und Seriennummer, Name des Versicherungsnehmers), Empfänger (nur die zuständige
 Vertrauensperson), Löschung (keine Speicherung) und Schutz (Protokoll je Suche, Mengenbegrenzung).
+
+## Ergänzung Feature 027 (Beitragsregel mit Stichtag)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Zusätzliche Angaben je erzeugter Datei `contribution_runs` (Bezugstag, Stichtag, Zahl der abweichenden und der archivierten Mandate; keine Namen, Nummern, IBANs oder Summen je Mandat) | 3 Jahre wie der Eintrag bisher | 027 FR-012 |
+| Dieselben Angaben in den Sicherheitsereignissen zu Vorschau, Erzeugung und Abweisung | 731 Tage wie alle Sicherheitsereignisse | 027 FR-012 |
+| Stichtage für Reduzierungen in den Einstellungen `contribution_settings` (Verein, keine personenbezogenen Daten) und ihr Verlauf | Einstellungen solange die Instanz besteht, Verlauf 731 Tage | 027 FR-006, FR-008 |
+| Beitragsrelevante Summen und Listen der Vorschau | werden nicht gespeichert, bei jeder Vorschau neu berechnet; Ausdrucke nach dem Einzug vernichten | 027 FR-009, FR-016 |
+| Widerruf der Einzugsermächtigung an einem archivierten Mandat | Bankverbindung am Mandat sofort entfernt; bisheriger Wert im Änderungsprotokoll, so lange 004 es vorsieht. Abgeschlossene Versionen und Dokumente bleiben unverändert | 027 FR-024, 004 |
+
+**Nutzung archivierter Mandate**: Für einen rückwirkenden Einzug liest VERA auch Mandate, die inzwischen
+archiviert sind, aber am gewählten Tag noch liefen. Der Tag liegt höchstens im vorigen Wirtschaftsjahr.
+Zweck ist allein der Einzug des Beitrags für die Zeit des Vertrags (Art. 6 Abs. 1 lit. b DSGVO).
+Eingeschränkte, reduzierte und gelöschte Mandate liest VERA dafür nie.
+
+Der Verantwortliche ergänzt im Verzeichnis der Verarbeitungstätigkeiten den Beitragseinzug: Zweck
+(Einzug auch rückwirkend für das vorige Wirtschaftsjahr), Kategorien (zusätzlich Gesamtsumme am
+Bezugstag und am Stichtag), Betroffene (auch Mitglieder, deren Vertrag seit dem Bezugstag geendet hat),
+Empfänger (Konten mit der Rolle „Lastschrift“; die Bank erhält weiter nur den Betrag) und Löschung (keine
+Speicherung der Listen, Angaben je Erzeugung 3 Jahre).

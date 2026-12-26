@@ -46,7 +46,8 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
       if (url === '/api/contribution') {
         return Promise.resolve(
           new Response(
-            '{"today":"2026-12-11","earliestDueDate":"2026-12-15","latestDueDate":"2027-01-10",' +
+            '{"today":"2026-12-11","earliestReferenceDate":"2025-01-01",' +
+              '"suggestedReferenceDate":"2025-12-31","earliestDueDate":"2026-12-15","latestDueDate":"2027-01-10",' +
               '"creditor":null,"remittanceExample":"","creditorNotice":null,' +
               '"creditorChecked":false,"fiscalYears":[]}',
             { status: 200, headers: { 'Content-Type': 'application/json' } },

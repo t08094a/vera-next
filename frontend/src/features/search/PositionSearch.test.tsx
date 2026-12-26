@@ -487,6 +487,42 @@ describe('Suche nach Positionen', () => {
     expect(screen.getByRole('main')).toHaveFocus();
   });
 
+  it('zeigt eine Position, die der Filter der Liste ausblendet (029 FR-013)', async () => {
+    const mandate = testMandate({
+      positions: [position(POSITION_ID, 'Vario 724'), position(OTHER_POSITION, 'Pflug')],
+    });
+    open(`/mandate/${MANDATE_ID}`, {
+      [`GET /api/mandates/${MANDATE_ID}`]: { status: 200, body: mandate },
+      [SEARCH]: found([testHit()]),
+    });
+    await searchFor('Positionen in diesem Mandat suchen', 'vario');
+    const link = await screen.findByRole('link', { name: 'Vario 724' });
+    const target = document.getElementById(`position-${POSITION_ID}`);
+    const field = screen.getByLabelText('Positionsliste filtern');
+
+    await userEvent.type(field, 'pflug');
+    await waitFor(() => {
+      expect(target).toHaveClass('filtered-out');
+    });
+    await userEvent.click(link);
+    expect(field).toHaveValue('');
+    expect(target).not.toHaveClass('filtered-out');
+    expect(target).toHaveFocus();
+    expect(scrolled).toHaveBeenCalledTimes(1);
+
+    // The same hit again, and a filter that keeps the position.
+    await userEvent.type(field, 'pflug');
+    await waitFor(() => {
+      expect(target).toHaveClass('filtered-out');
+    });
+    await userEvent.click(link);
+    expect(target).not.toHaveClass('filtered-out');
+    await userEvent.type(field, 'vario');
+    await screen.findByText(/^1 von 2 Positionen/);
+    await userEvent.click(link);
+    expect(field).toHaveValue('vario');
+  });
+
   it('sagt, wenn die Position im geöffneten Stand fehlt', async () => {
     open(`/mandate/${MANDATE_ID}#position-${OTHER_POSITION}`, {});
 

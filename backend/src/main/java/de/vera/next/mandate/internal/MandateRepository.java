@@ -195,6 +195,43 @@ class MandateRepository {
   }
 
   /**
+   * Stores the content of a mandate after the revocation of its direct debit authorisation, the
+   * only change an archived mandate allows (027 FR-024). Sets content, version and time only, so
+   * status, termination and everything else stay as stored. As soon as the retention run marked the
+   * mandate, nothing is changed.
+   *
+   * @param updated the new state, with the version increased by one and the data key as read
+   * @param expectedVersion the version the change is based on
+   * @return true if stored, false if changed or marked concurrently
+   */
+  boolean storeRevokedDirectDebit(MandateDocument updated, long expectedVersion) {
+    return mongo
+            .updateFirst(
+                Query.query(
+                    where("_id")
+                        .is(updated.id())
+                        .and("ownerId")
+                        .is(updated.ownerId().value())
+                        .and("status")
+                        .in(MandateStatus.ACTIVE.name(), MandateStatus.ARCHIVED.name())
+                        .and("version")
+                        .is(expectedVersion)
+                        .and("dataKey")
+                        .is(new org.bson.types.Binary(updated.dataKey().bytes()))
+                        .and(RetentionMarks.REDUCED_AT)
+                        .isNull()
+                        .and(RetentionMarks.RESTRICTED_AT)
+                        .isNull()),
+                new org.springframework.data.mongodb.core.query.Update()
+                    .set("content", new org.bson.types.Binary(updated.content()))
+                    .set("version", updated.version())
+                    .set("updatedAt", java.util.Date.from(updated.updatedAt())),
+                COLLECTION)
+            .getModifiedCount()
+        == 1;
+  }
+
+  /**
    * Finds an own mandate that is not deleted. Foreign, deleted and unknown IDs give the same empty
    * result through the same query (FR-013).
    *

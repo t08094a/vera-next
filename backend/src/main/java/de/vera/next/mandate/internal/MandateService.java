@@ -878,6 +878,86 @@ public class MandateService {
   }
 
   /**
+   * Revokes the direct debit authorisation of an own archived mandate after confirmation (027
+   * FR-024), so a collection for an earlier day leaves it out (027 FR-020). It is the only change
+   * an archived mandate allows; an active one is changed with {@link #update(String, long,
+   * MandateInput)}.
+   *
+   * @param id the public ID
+   * @param version the version the revocation is based on
+   * @return the mandate without direct debit authorisation and bank account
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code NOT_ARCHIVED}, {@code ARCHIVED} after the deletion of
+   *     data without retention duty, {@code STALE_VERSION} or {@code NO_DIRECT_DEBIT}
+   * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
+   */
+  public MandateView revokeDirectDebit(String id, long version) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    if (EffectiveStatus.of(current, now) == MandateStatus.ACTIVE) {
+      throw new StateConflictException("NOT_ARCHIVED");
+    }
+    RetentionMarks marks = current.retention();
+    if (marks != null && marks.reduced()) {
+      // Rejects as every other change of an archived mandate, with its security event.
+      requireChangeable(owner, current, version, now);
+    }
+    if (current.version() != version) {
+      throw new StateConflictException("STALE_VERSION");
+    }
+    StoredContent before = protection.decrypt(current);
+    if (!before.content().directDebit()) {
+      throw new StateConflictException("NO_DIRECT_DEBIT");
+    }
+    StoredContent after = new StoredContent(before.content().withoutDirectDebit(), before.totals());
+    MandateDocument updated =
+        current.withContent(protection.encrypt(after, current.dataKey(), id), now);
+    storeRevokedDirectDebit(
+        updated,
+        version,
+        new ChangeRecord(
+            ChangeActor.user(owner),
+            SUBJECT_TYPE,
+            id,
+            ChangeAction.UPDATED,
+            MandateChanges.between(before.content().values(), after.content().values()),
+            current.dataKey(),
+            Map.of(),
+            now));
+    return readBack(owner, updated, now);
+  }
+
+  /**
+   * Counts and stores the revocation with its change log entry, in one transaction.
+   *
+   * @param updated the mandate after the revocation
+   * @param version the version the revocation is based on
+   * @param entry the change log entry
+   * @throws StateConflictException {@code STALE_VERSION} if changed concurrently
+   */
+  private void storeRevokedDirectDebit(MandateDocument updated, long version, ChangeRecord entry) {
+    for (int attempt = 1; ; attempt++) {
+      try {
+        transactions.executeWithoutResult(tx -> {
+          limiter.consume(updated.ownerId(), UsageKind.MANDATE_CHANGE);
+          if (!mandates.storeRevokedDirectDebit(updated, version)) {
+            throw new StateConflictException("STALE_VERSION");
+          }
+          changeLog.record(entry);
+        });
+        return;
+      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
+        if (attempt == MAX_ATTEMPTS) {
+          throw conflict;
+        }
+        TransactionRetries.pauseAfter(attempt);
+      }
+    }
+  }
+
+  /**
    * Deletes an own mistaken creation after confirmation (US7, FR-066, FR-067, FR-072).
    *
    * <p>Possible for an active mandate without termination until 480 hours after its creation.

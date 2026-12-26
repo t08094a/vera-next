@@ -99,7 +99,8 @@ ACTIVE (auch mit Kündigung) ──Ausschluss──▶ ARCHIVED (sofort)
 - Ausschluss (FR-069): aus `ACTIVE`, auch mit Kündigung; setzt `termination` mit `NON_PAYMENT`
   und sofort `ARCHIVED`.
 - `ACTIVE` mit Kündigung: lesen, ändern, Kündigung zurücknehmen (FR-064), Ausschluss erfassen.
-- `ARCHIVED`: nur lesen (FR-028).
+- `ARCHIVED`: nur lesen (FR-028); einzige Änderung ist der Widerruf der Einzugsermächtigung
+  (027 FR-024).
 - **Wirksamer Status** (FR-065): `ARCHIVED`, wenn gespeichert so oder wenn das Jahr von
   `termination.endsOn` vor dem heutigen Jahr (Europe/Berlin) liegt. Jede Prüfung und Ausgabe
   nutzt den wirksamen Status.

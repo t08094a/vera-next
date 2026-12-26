@@ -1115,6 +1115,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/versions/open/contribution-floors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** @description Stand am Stichtag für Reduzierungen je Wirtschaftsjahr, in das „gültig ab“ der offenen Version fallen kann (027 FR-013 bis FR-015), für den Hinweis im Abschlussdialog. Weder Prämiensatz noch Beitrag. Wird wie das Lesen des Mandats protokolliert. */
+        get: operations["getContributionFloors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/versions/open/reset": {
         parameters: {
             query?: never;
@@ -1223,6 +1242,25 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["revokeTermination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/direct-debit/revocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
+        post: operations["revokeDirectDebit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2063,7 +2101,10 @@ export interface paths {
         put?: never;
         /**
          * Vorschau mit Summen und Liste der Mandate ohne Lastschrift (009 FR-013 bis FR-016)
-         * @description Erzeugt das Sicherheitsereignis CONTRIBUTION_PREVIEWED; speichert nichts sonst.
+         * @description Erzeugt das Sicherheitsereignis CONTRIBUTION_PREVIEWED; speichert nichts sonst. Es zählt der
+         *     Stand am Bezugstag, mindestens der Stand am Stichtag des Wirtschaftsjahres (027 FR-001 bis
+         *     FR-005). Ein Bezugstag außerhalb der zulässigen Tage: 422 am Feld referenceDate mit
+         *     OUT_OF_RANGE und CONTRIBUTION_REJECTED.
          */
         post: operations["previewContribution"];
         delete?: never;
@@ -2085,7 +2126,9 @@ export interface paths {
          * Lastschriftdatei erzeugen (erneute Anmeldung ≤ 5 min; 009 FR-017 bis FR-022)
          * @description Liefert die Datei direkt; VERA speichert sie nicht, nur Zeitpunkt, Person, Version,
          *     Fälligkeit, Anzahl, Summe und SHA-256 (3 Jahre). Eine weitere Datei für dasselbe
-         *     Wirtschaftsjahr braucht confirmRepeat true. Ereignis CONTRIBUTION_FILE_CREATED.
+         *     Wirtschaftsjahr braucht confirmRepeat true. expected bringt Anzahl und Summen der zuletzt
+         *     gezeigten Vorschau mit; fehlt es: 422 am Feld expected (027 FR-021). Ereignis
+         *     CONTRIBUTION_FILE_CREATED.
          */
         post: operations["createContributionFile"];
         delete?: never;
@@ -2124,7 +2167,7 @@ export interface paths {
         /** Beitragseinstellungen mit vollständiger IBAN (009 FR-004 bis FR-006) */
         get: operations["getContributionSettings"];
         /**
-         * Beitragseinstellungen ersetzen (erneute Anmeldung ≤ 5 min; 009 FR-004 bis FR-007)
+         * Beitragseinstellungen ersetzen (erneute Anmeldung ≤ 5 min; 009 FR-004 bis FR-007, 027 FR-006 bis FR-008, FR-023)
          * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag und Ereignis
          *     CONTRIBUTION_SETTINGS_CHANGED (kind CREDITOR bei geänderter Gläubiger-ID oder IBAN, sonst
          *     SETTINGS). Eine geänderte Gläubiger-ID oder IBAN sperrt die Erzeugung, bis eine andere
@@ -2136,7 +2179,10 @@ export interface paths {
          *     REQUIRED, INVALID, OUT_OF_RANGE; premiumRates[i].note TOO_LONG, INVALID_CHARACTERS;
          *     premiumRates[i].validFrom REQUIRED, INVALID, OUT_OF_RANGE, OVERLAP;
          *     premiumRates[i].validUntil INVALID, OUT_OF_RANGE, BEFORE_START; formatVersions REQUIRED,
-         *     INCOMPLETE; formatVersions[i].code REQUIRED, UNKNOWN, DUPLICATE.
+         *     INCOMPLETE; formatVersions[i].code REQUIRED, UNKNOWN, DUPLICATE; reductionCutoffs REQUIRED
+         *     (fehlt oder leer), TOO_MANY; reductionCutoffs[i] REQUIRED; reductionCutoffs[i].month REQUIRED,
+         *     OUT_OF_RANGE; reductionCutoffs[i].day INVALID (gibt es nicht in jedem Jahr);
+         *     reductionCutoffs[i].validFrom, validUntil und note wie bei premiumRates[i].
          */
         put: operations["changeContributionSettings"];
         post?: never;
@@ -2755,16 +2801,48 @@ export interface components {
             perMille: string;
             sha256: string;
             repeatConfirmed: boolean;
+            /**
+             * Format: date
+             * @description Bezugstag (027); null bei Dateien aus der Zeit davor, dort zählte der Tag der Erzeugung
+             */
+            referenceDate: string | null;
+            /**
+             * Format: date
+             * @description Stichtag für Reduzierungen (027); null bei Dateien aus der Zeit davor
+             */
+            reductionCutoff: string | null;
+            /** @description Mandate mit höherer beitragsrelevanter Summe (027) */
+            raisedCount: number | null;
+            /** @description bei der Erzeugung archivierte Mandate (027) */
+            archivedCount: number | null;
         };
         ContributionYear: components["schemas"]["FiscalYear"] & {
             premiumRate: components["schemas"]["PremiumRate"] | null;
+            /**
+             * Format: date
+             * @description Stichtag für Reduzierungen in diesem Jahr (027 FR-007)
+             */
+            reductionCutoff: string | null;
             /** @description höchstens die zwei neuesten im Jahr und heute gültigen, neueste zuerst */
             formatVersions: string[];
             runs: components["schemas"]["ContributionRun"][];
         };
         ContributionOverview: {
-            /** Format: date */
+            /**
+             * Format: date
+             * @description zugleich der späteste Bezugstag
+             */
             today: string;
+            /**
+             * Format: date
+             * @description erster Tag des vorigen Wirtschaftsjahres (027 FR-018)
+             */
+            earliestReferenceDate: string;
+            /**
+             * Format: date
+             * @description letzter Tag des vorigen Wirtschaftsjahres (027 FR-018)
+             */
+            suggestedReferenceDate: string;
             /**
              * Format: date
              * @description zweiter TARGET-Geschäftstag ab heute
@@ -2783,12 +2861,22 @@ export interface components {
             fiscalYears: components["schemas"]["ContributionYear"][];
         };
         ContributionChoice: {
-            /** @description erster Tag des Wirtschaftsjahres */
-            fiscalYear: string;
+            /** @description Bezugstag: Sein Stand zählt, aus ihm folgt das Wirtschaftsjahr (027 FR-018, FR-019) */
+            referenceDate: string;
             formatVersion: string;
             dueDate: string;
             /** @default false */
             confirmRepeat: boolean;
+            expected?: components["schemas"]["ContributionExpected"];
+        };
+        /** @description Anzahl und Summen der zuletzt gezeigten Vorschau; nur für die Datei, dort Pflicht (027 FR-021) */
+        ContributionExpected: {
+            debitCount: number;
+            /** @example 1234.20 */
+            debitSum: string;
+            listCount: number;
+            /** @example 60.00 */
+            listSum: string;
         };
         /** @description Mandat ohne Lastschrift; der Beitrag wird in Rechnung gestellt */
         ContributionListEntry: {
@@ -2799,12 +2887,34 @@ export interface components {
             postalCode: string;
             city: string;
             totalInsuredSum: string;
+            /** @description beitragsrelevante Summe (027 FR-010); höher als totalInsuredSum nach einer Reduzierung nach dem Stichtag */
+            contributionBasis: string;
             contribution: string;
             /** @enum {string} */
             reason: "NO_DIRECT_DEBIT" | "INVALID_BANK_ACCOUNT" | "ZERO_AMOUNT";
         };
+        /** @description Mandat, dessen beitragsrelevante Summe höher ist als die Gesamtsumme am Bezugstag (027 FR-009) */
+        ContributionRaisedEntry: {
+            mandateNumber: number;
+            policyholder: string;
+            totalInsuredSum: string;
+            contributionBasis: string;
+            contribution: string;
+            /**
+             * @description CASH: Barzahler, keine Einzugsermächtigung
+             * @enum {string}
+             */
+            payment: "DIRECT_DEBIT" | "CASH" | "INVALID_BANK_ACCOUNT";
+        };
         ContributionPreview: {
             fiscalYear: components["schemas"]["FiscalYear"];
+            /** Format: date */
+            referenceDate: string;
+            /**
+             * Format: date
+             * @description Stichtag für Reduzierungen in diesem Jahr
+             */
+            reductionCutoff: string;
             premiumRate: components["schemas"]["PremiumRate"];
             formatVersion: string;
             /** Format: date */
@@ -2814,9 +2924,13 @@ export interface components {
             debitSum: string;
             listCount: number;
             listSum: string;
+            /** @description enthaltene Mandate */
+            archivedCount: number;
             /** @description Namen */
             changedNames: number;
             list: components["schemas"]["ContributionListEntry"][];
+            /** @description sortiert nach Mandatsnummer, mit und ohne Lastschrift */
+            raised: components["schemas"]["ContributionRaisedEntry"][];
             previousRuns: components["schemas"]["ContributionRun"][];
         };
         CreditorReview: {
@@ -2843,6 +2957,7 @@ export interface components {
             remittance: string;
             premiumRates: components["schemas"]["PremiumRate"][];
             formatVersions: components["schemas"]["FormatValidity"][];
+            reductionCutoffs: components["schemas"]["ReductionCutoff"][];
             /** Format: date-time */
             lastChangedAt: string | null;
             lastChangedBy: string | null;
@@ -2870,6 +2985,30 @@ export interface components {
                 validFrom: string;
                 validUntil?: string | null;
             }[];
+            reductionCutoffs: {
+                month: number;
+                /** @description null: letzter Tag des Monats */
+                day?: number | null;
+                validFrom: string;
+                validUntil?: string | null;
+                note?: string | null;
+            }[];
+            /**
+             * @description Bestätigung nach 027 FR-023
+             * @default false
+             */
+            confirmCollectedYears: boolean;
+        };
+        /** @description Stichtag für Reduzierungen (027 FR-006); gilt für Wirtschaftsjahre, die im Zeitraum beginnen */
+        ReductionCutoff: {
+            month: number;
+            /** @description null: letzter Tag des Monats */
+            day: number | null;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validUntil: string | null;
+            note: string | null;
         };
         ContributionHistoryEntry: {
             /** Format: date-time */
@@ -2877,7 +3016,7 @@ export interface components {
             userName: string;
             changes: {
                 /** @enum {string} */
-                field: "CREDITOR" | "FISCAL_YEAR" | "REMITTANCE" | "PREMIUM_RATES" | "FORMAT_VERSIONS";
+                field: "CREDITOR" | "FISCAL_YEAR" | "REMITTANCE" | "PREMIUM_RATES" | "REDUCTION_CUTOFFS" | "FORMAT_VERSIONS";
                 before: string | null;
                 after: string | null;
             }[];
@@ -3296,6 +3435,22 @@ export interface components {
             positionGroups: components["schemas"]["PositionGroup"][];
             buildings: components["schemas"]["Building"][];
             depreciation?: components["schemas"]["Depreciation"] | null;
+        };
+        ContributionFloors: {
+            floors: components["schemas"]["ContributionFloor"][];
+        };
+        /** @description Stand am Stichtag eines Wirtschaftsjahres (027 FR-013) */
+        ContributionFloor: {
+            /** @description z. B. 2026 oder 2026/27 */
+            fiscalYear: string;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** Format: date */
+            reductionCutoff: string;
+            /** @description Gesamtsumme der abgeschlossenen Version, die am Stichtag gilt; null, wenn dort keine gilt */
+            sumAtCutoff: string | null;
         };
         VersionHistory: {
             items: {
@@ -3927,7 +4082,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021); seit 023 TRUSTED_PERSON_INCOMPLETE (Name oder Telefon der Vertrauensperson fehlen oder sind nicht lesbar: kein Mandat anlegen, keine Version abschließen; SETTINGS_INCOMPLETE hat Vorrang; 023 FR-007) */
+        /** @description Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 027 NOT_ARCHIVED, NO_DIRECT_DEBIT (Widerruf der Einzugsermächtigung); seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021); seit 023 TRUSTED_PERSON_INCOMPLETE (Name oder Telefon der Vertrauensperson fehlen oder sind nicht lesbar: kein Mandat anlegen, keine Version abschließen; SETTINGS_INCOMPLETE hat Vorrang; 023 FR-007) */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -6270,6 +6425,42 @@ export interface operations {
             503: components["responses"]["RestoreInProgress"];
         };
     };
+    getContributionFloors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Je Wirtschaftsjahr mit Stichtag ein Eintrag, ältestes zuerst */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionFloors"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VERSION_NOT_OPEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
     resetVersionItem: {
         parameters: {
             query?: never;
@@ -6481,6 +6672,46 @@ export interface operations {
         };
         responses: {
             /** @description Kündigung zurückgenommen; ein Ausschluss ist nicht rücknehmbar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    revokeDirectDebit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * @description Ausdrückliche Bestätigung nach Nachfrage mit Folgen
+                     * @constant
+                     */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Einzugsermächtigung widerrufen, Bankverbindung entfernt */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8324,7 +8555,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             /**
-             * @description NO_CREDITOR, CREDITOR_NOT_CHECKED, FISCAL_YEAR_NOT_ALLOWED, NO_PREMIUM_RATE,
+             * @description NO_CREDITOR, CREDITOR_NOT_CHECKED, NO_PREMIUM_RATE, NO_REDUCTION_CUTOFF (027 FR-007),
              *     FORMAT_VERSION_NOT_ALLOWED, DUE_DATE_NOT_ALLOWED; jeweils CONTRIBUTION_REJECTED
              */
             409: {
@@ -8374,8 +8605,9 @@ export interface operations {
                 };
             };
             /**
-             * @description wie bei der Vorschau, dazu REPEAT_NOT_CONFIRMED (Datei für das Jahr existiert) und
-             *     NO_DEBITS (kein Mandat mit Lastschrift)
+             * @description wie bei der Vorschau, dazu REPEAT_NOT_CONFIRMED (Datei für das Jahr existiert),
+             *     PREVIEW_OUTDATED (Anzahl oder Summe weicht von expected ab) und NO_DEBITS (kein Mandat
+             *     mit Lastschrift)
              */
             409: {
                 headers: {
@@ -8478,7 +8710,12 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description STALE_VERSION */
+            /**
+             * @description STALE_VERSION; CUTOFF_CHANGE_NOT_CONFIRMED (027 FR-023): Für das laufende oder vorige
+             *     Wirtschaftsjahr gibt es schon eine Datei, und die Änderung verschiebt oder entfernt
+             *     dessen Stichtag oder ändert das Wirtschaftsjahr. Nichts wird gespeichert; mit
+             *     confirmCollectedYears true erneut senden.
+             */
             409: {
                 headers: {
                     [name: string]: unknown;

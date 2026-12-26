@@ -1,7 +1,7 @@
 /**
  * Page `/verwaltung/beitragseinzug` (009 FR-004 to FR-007; contracts/ui.md): creditor details,
- * start of the fiscal year, remittance text, premium rates with periods and the validity of the
- * file versions, with the change history.
+ * start of the fiscal year, remittance text, premium rates with periods, cutoffs for reductions (027
+ * US4) and the validity of the file versions, with the change history.
  *
  * Saving needs a renewed login and sends the version read before. A changed creditor identifier or
  * IBAN blocks the file until another person confirms the check; the page shows that notice to
@@ -24,9 +24,10 @@ import {
   type ContributionSettings,
 } from './contributionSettingsApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { ReductionCutoffFields, type CutoffDraft } from './ReductionCutoffFields';
 
-/** Most premium rates (research R6). */
-const MAX_RATES = 20;
+/** Most premium rates (009 FR-004) and cutoffs (027 FR-006). */
+const MAX_ENTRIES = 50;
 
 /** The versions VERA can write, in the order shown. */
 const FORMAT_CODES = ['pain.008.001.08', 'pain.008.001.02'] as const;
@@ -56,6 +57,7 @@ interface Draft {
   readonly fiscalYearStart: string;
   readonly remittance: string;
   readonly rates: readonly RateDraft[];
+  readonly cutoffs: readonly CutoffDraft[];
   readonly formats: Readonly<Record<string, FormatDraft>>;
 }
 
@@ -64,6 +66,8 @@ const OVERRIDES: Readonly<Record<string, string>> = {
   VALIDATION_FAILED: 'Bitte die markierten Angaben prüfen.',
   STALE_VERSION:
     'Die Einstellungen wurden inzwischen geändert. Der aktuelle Stand wurde geladen; bitte die Änderung erneut eintragen.',
+  CUTOFF_CHANGE_NOT_CONFIRMED:
+    'Noch nicht gespeichert. Bitte die Warnung am Ende des Formulars lesen und bestätigen.',
 };
 
 /** Names of the groups in the change history. */
@@ -72,6 +76,7 @@ const HISTORY_FIELDS: Readonly<Record<string, string>> = {
   FISCAL_YEAR: 'Beginn des Wirtschaftsjahres',
   REMITTANCE: 'Verwendungszweck',
   PREMIUM_RATES: 'Prämiensätze',
+  REDUCTION_CUTOFFS: 'Stichtage für Reduzierungen',
   FORMAT_VERSIONS: 'Versionen der Datei',
 };
 
@@ -84,6 +89,7 @@ const HISTORY_FIELDS: Readonly<Record<string, string>> = {
  */
 export function contributionErrorText(field: string, code: string): string {
   const last = field.slice(field.lastIndexOf('.') + 1);
+  const cutoff = field.startsWith('reductionCutoffs');
   switch (code) {
     case 'REQUIRED':
       return 'Bitte ausfüllen.';
@@ -92,17 +98,23 @@ export function contributionErrorText(field: string, code: string): string {
         ? 'Mit eingesetztem Wirtschaftsjahr und Mandatsnummer höchstens 140 Zeichen.'
         : 'Zu lang.';
     case 'INVALID_CHARACTERS':
+      if (last === 'note') {
+        return 'Erlaubt sind nur Buchstaben, Ziffern, einzelne Leerzeichen, Anführungszeichen und . , ; : - – & ( ) / % §';
+      }
       return "Erlaubt sind nur Zeichen des SEPA-Zeichensatzes: Buchstaben ohne Umlaute, Ziffern, Leerzeichen und / - ? : ( ) . , ' +";
     case 'OUT_OF_RANGE':
+      if (last === 'month') {
+        return 'Bitte einen Monat wählen.';
+      }
       return last === 'perMille'
         ? 'Der Satz muss größer als 0 und kleiner als 100 ‰ sein.'
         : 'Bitte ein Datum zwischen 01.01.2000 und 31.12.2199 angeben.';
     case 'OVERLAP':
-      return 'Dieser Zeitraum überschneidet sich mit einem anderen Prämiensatz. Bitte beim früheren ein Ende eintragen.';
+      return `Dieser Zeitraum überschneidet sich mit einem anderen ${cutoff ? 'Stichtag' : 'Prämiensatz'}. Bitte beim früheren ein Ende eintragen.`;
     case 'BEFORE_START':
       return 'Das Ende darf nicht vor dem Beginn liegen.';
     case 'TOO_MANY':
-      return `Höchstens ${String(MAX_RATES)} Prämiensätze.`;
+      return `Höchstens ${String(MAX_ENTRIES)} ${cutoff ? 'Stichtage' : 'Prämiensätze'}.`;
     case 'INCOMPLETE':
       return 'Bitte für beide Versionen den Beginn der Gültigkeit angeben.';
     case 'INVALID':
@@ -113,6 +125,8 @@ export function contributionErrorText(field: string, code: string): string {
           return 'Keine gültige BIC (8 oder 11 Zeichen).';
         case 'fiscalYearStart':
           return 'Bitte Tag und Monat wie 01.01. angeben.';
+        case 'day':
+          return 'Diesen Tag gibt es nicht in jedem Jahr. Für das Monatsende bitte „letzter Tag“ wählen.';
         case 'perMille':
           return 'Bitte einen Satz wie 0,6 angeben: höchstens drei Nachkommastellen.';
         default:
@@ -179,6 +193,14 @@ function draftOf(loaded: ContributionSettings): Draft {
       validUntil: rate.validUntil ?? '',
       note: rate.note ?? '',
     })),
+    cutoffs: loaded.reductionCutoffs.map((cutoff) => ({
+      key: key++,
+      month: String(cutoff.month),
+      day: cutoff.day === null ? '' : String(cutoff.day),
+      validFrom: cutoff.validFrom,
+      validUntil: cutoff.validUntil ?? '',
+      note: cutoff.note ?? '',
+    })),
     formats,
   };
 }
@@ -192,6 +214,39 @@ function draftOf(loaded: ContributionSettings): Draft {
 function orNull(value: string): string | null {
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
+}
+
+/**
+ * The file versions a change sends, in this order.
+ *
+ * @param draft the inputs
+ * @returns the names of the versions
+ */
+function sentFormats(draft: Draft): readonly string[] {
+  return FORMAT_CODES.filter((code) => draft.formats[code] !== undefined);
+}
+
+/**
+ * Finds the input of a rejected field: rates and cutoffs are kept by the key of their row, because
+ * rows may be added or removed after sending; file versions by their name.
+ *
+ * @param field the path of the server, for example `premiumRates[0].perMille`
+ * @param sent the inputs sent
+ * @returns the name of the input, for example `rate-3.perMille`, or the path unchanged
+ */
+function inputOf(field: string, sent: Draft): string {
+  const match = /^(premiumRates|reductionCutoffs|formatVersions)\[(\d{1,2})\](.*)$/.exec(field);
+  if (match === null) {
+    return field;
+  }
+  if (match[1] === 'formatVersions') {
+    const code = sentFormats(sent)[Number(match[2])];
+    return code === undefined ? field : `format-${code}${match[3] ?? ''}`;
+  }
+  const [rows, prefix] =
+    match[1] === 'premiumRates' ? [sent.rates, 'rate'] : [sent.cutoffs, 'cutoff'];
+  const row = rows[Number(match[2])];
+  return row === undefined ? field : `${prefix}-${String(row.key)}${match[3] ?? ''}`;
 }
 
 /**
@@ -209,6 +264,8 @@ export function ContributionSettingsPage(): React.JSX.Element {
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
+  // Warning that a file exists for a year whose cutoff changes (027 FR-023), and its confirmation.
+  const [warning, setWarning] = useState<'none' | 'shown' | 'confirmed'>('none');
   const [reloads, setReloads] = useState(0);
   const nextKey = useRef(1000);
   const until = validRenewal(state?.reauthenticatedUntil);
@@ -245,11 +302,14 @@ export function ContributionSettingsPage(): React.JSX.Element {
   }, [reloads]);
 
   /**
-   * Changes the draft.
+   * Changes the draft. A confirmation holds only for the cutoffs and fiscal year it was given for.
    *
    * @param change the new values
    */
   function edit(change: Partial<Draft>): void {
+    if (change.cutoffs !== undefined || change.fiscalYearStart !== undefined) {
+      setWarning('none');
+    }
     setDraft((current) => (current === undefined ? current : { ...current, ...change }));
   }
 
@@ -365,9 +425,9 @@ export function ContributionSettingsPage(): React.JSX.Element {
    * Shows the failure of a request; conflicts load the current state.
    *
    * @param error the error
-   * @param sent the rows in the order sent, to place errors of rates
+   * @param sent the inputs sent, to place the errors of rates and cutoffs
    */
-  function failed(error: unknown, sent: readonly RateDraft[] = []): void {
+  function failed(error: unknown, sent?: Draft): void {
     if (error instanceof SessionEndedError) {
       return;
     }
@@ -378,16 +438,15 @@ export function ContributionSettingsPage(): React.JSX.Element {
     if (error instanceof ApiProblem) {
       const found: Record<string, string> = {};
       for (const fieldError of error.fieldErrors) {
-        const rate = /^premiumRates\[(\d{1,2})\](.*)$/.exec(fieldError.field);
-        const row = rate === null ? undefined : sent[Number(rate[1])];
-        const field =
-          rate !== null && row !== undefined
-            ? `rate-${String(row.key)}${rate[2] ?? ''}`
-            : fieldError.field;
-        found[field] ??= contributionErrorText(fieldError.field, fieldError.code);
+        found[sent === undefined ? fieldError.field : inputOf(fieldError.field, sent)] ??=
+          contributionErrorText(fieldError.field, fieldError.code);
       }
       setErrors(found);
+      if (error.code === 'CUTOFF_CHANGE_NOT_CONFIRMED') {
+        setWarning('shown');
+      }
       if (error.code === 'STALE_VERSION') {
+        setWarning('none');
         setReloads((count) => count + 1);
       }
     }
@@ -407,7 +466,6 @@ export function ContributionSettingsPage(): React.JSX.Element {
     setMessage(undefined);
     setErrors({});
     setSaving(true);
-    const sent = draft.rates;
     try {
       const saved = await changeContributionSettings({
         version: loaded.version,
@@ -419,20 +477,27 @@ export function ContributionSettingsPage(): React.JSX.Element {
         },
         fiscalYearStart: toMonthDay(draft.fiscalYearStart),
         remittance: draft.remittance.trim(),
-        premiumRates: sent.map((rate) => ({
+        premiumRates: draft.rates.map((rate) => ({
           perMille: rate.perMille.trim().replace(',', '.'),
           validFrom: rate.validFrom,
           validUntil: orNull(rate.validUntil),
           note: orNull(rate.note),
         })),
-        formatVersions: FORMAT_CODES.filter((code) => draft.formats[code] !== undefined).map(
-          (code) => ({
-            code,
-            validFrom: draft.formats[code]?.validFrom ?? '',
-            validUntil: orNull(draft.formats[code]?.validUntil ?? ''),
-          }),
-        ),
+        formatVersions: sentFormats(draft).map((code) => ({
+          code,
+          validFrom: draft.formats[code]?.validFrom ?? '',
+          validUntil: orNull(draft.formats[code]?.validUntil ?? ''),
+        })),
+        reductionCutoffs: draft.cutoffs.map((cutoff) => ({
+          month: Number(cutoff.month),
+          day: cutoff.day === '' ? null : Number(cutoff.day),
+          validFrom: cutoff.validFrom,
+          validUntil: orNull(cutoff.validUntil),
+          note: orNull(cutoff.note),
+        })),
+        confirmCollectedYears: warning === 'confirmed',
       });
+      setWarning('none');
       setLoaded(saved);
       setDraft(draftOf(saved));
       setMessage(
@@ -442,7 +507,7 @@ export function ContributionSettingsPage(): React.JSX.Element {
       );
       setReloads((count) => count + 1);
     } catch (error: unknown) {
-      failed(error, sent);
+      failed(error, draft);
     } finally {
       setSaving(false);
     }
@@ -647,11 +712,21 @@ export function ContributionSettingsPage(): React.JSX.Element {
               </fieldset>
             ))}
             <p>
-              <button type="button" onClick={addRate} disabled={draft.rates.length >= MAX_RATES}>
+              <button type="button" onClick={addRate} disabled={draft.rates.length >= MAX_ENTRIES}>
                 Prämiensatz hinzufügen
               </button>
             </p>
           </fieldset>
+          <ReductionCutoffFields
+            cutoffs={draft.cutoffs}
+            errors={errors}
+            onChange={(cutoffs) => {
+              edit({ cutoffs });
+              if (cutoffs.length < draft.cutoffs.length) {
+                setErrors({});
+              }
+            }}
+          />
           <fieldset>
             <legend>Versionen der Datei</legend>
             <p className="hint">
@@ -684,7 +759,28 @@ export function ContributionSettingsPage(): React.JSX.Element {
               </fieldset>
             ))}
           </fieldset>
-          <button type="submit" disabled={!renewed || saving}>
+          {warning !== 'none' && (
+            <div role="alert">
+              <p>
+                Für das laufende oder das vorige Wirtschaftsjahr gibt es schon eine Datei, und Ihre
+                Änderung verschiebt oder entfernt den Stichtag dieses Jahres oder ändert das
+                Wirtschaftsjahr selbst. Eine weitere Datei würde andere Beträge enthalten.
+              </p>
+              <p>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={warning === 'confirmed'}
+                    onChange={(event) => {
+                      setWarning(event.target.checked ? 'confirmed' : 'shown');
+                    }}
+                  />{' '}
+                  Ich will die Einstellungen trotzdem ändern.
+                </label>
+              </p>
+            </div>
+          )}
+          <button type="submit" disabled={!renewed || saving || warning === 'shown'}>
             Einstellungen speichern
           </button>
         </form>

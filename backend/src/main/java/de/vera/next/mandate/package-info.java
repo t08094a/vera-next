@@ -1,8 +1,9 @@
 /**
  * Mandates of the trusted persons (FR-010 to FR-029, FR-063 to FR-072).
  *
- * <p>No Java API for other modules; access only over HTTP. Every data access filters by the
- * responsible trusted person.
+ * <p>Access over HTTP filters every data access by the responsible trusted person. Other modules
+ * use only the interfaces of this package, each published for one module. The port {@link
+ * de.vera.next.mandate.ContributionCutoffs} is implemented by {@code contribution}.
  */
 @ApplicationModule(
     displayName = "Mandate",

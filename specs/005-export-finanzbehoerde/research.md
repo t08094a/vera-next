@@ -167,6 +167,11 @@ Standard 50 ms). Speicherbedarf unabhängig von der Zahl der Mandate. Ziel: 10.0
   Vertrauensperson, Zeitraum, Zahl der Datensätze und Verlaufseinträge, Prüfwert),
   `EXPORT_DOWNLOADED` (Export-ID), `EXPORT_FAILED` (Grund ohne Inhalt), `EXPORT_REJECTED`
   (Aktion, Grund). Rollenänderungen bleiben `ROLE_GRANTED`/`ROLE_REVOKED` mit Rolle `EXPORT`.
+- Reihenfolge (seit #133): `READY` und `EXPORT_CREATED` entstehen in einer Transaktion. Ein Export ist
+  damit nie abrufbar, bevor sein Ereignis geschrieben ist; scheitert das Schreiben, endet er als
+  `FAILED` ohne Datei. `EXPORT_FAILED` wird vor dem Status `FAILED` geschrieben; der Status wird auch
+  gesetzt, wenn das Ereignis nicht gespeichert werden kann, weil ein laufender Export jeden weiteren
+  sperrt.
 - Ablauf: `expiresAt` = Fertigstellung + 24 h. Danach liefert der Download `404`, der Auftrag
   alle 15 Minuten löscht die Datei, ein TTL-Index entfernt das Dokument in `exports` nach
   weiteren 24 h. Nachvollziehbar bleibt der Export über die Ereignisse (731 Tage, 004).

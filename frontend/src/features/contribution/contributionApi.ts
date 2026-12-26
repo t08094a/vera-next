@@ -1,10 +1,10 @@
 /**
- * Requests of the contribution file (009 contracts/openapi.yaml, tag contribution).
+ * Requests of the contribution file (009, 027; contracts/openapi.yaml, tag contribution).
  */
 import type { components } from '../../shared/api/schema';
 import { apiDownload, apiRequest, type DownloadedFile } from '../../shared/api/client';
 
-/** Choice of fiscal year, versions and due dates (ContributionOverview). */
+/** Choice of reference day, versions and due dates (ContributionOverview). */
 export type ContributionOverview = components['schemas']['ContributionOverview'];
 
 /** One fiscal year of the choice (ContributionYear). */
@@ -19,7 +19,10 @@ export type ContributionPreview = components['schemas']['ContributionPreview'];
 /** A mandate without direct debit (ContributionListEntry). */
 export type ContributionListEntry = components['schemas']['ContributionListEntry'];
 
-/** The chosen fiscal year, version and due date (ContributionChoice). */
+/** A mandate whose contribution follows from the higher sum at the cutoff (027 FR-009). */
+export type ContributionRaisedEntry = components['schemas']['ContributionRaisedEntry'];
+
+/** The chosen reference day, version and due date (ContributionChoice). */
 export type ContributionChoice = components['schemas']['ContributionChoice'];
 
 /** Masked creditor details (MaskedCreditor). */
@@ -40,7 +43,7 @@ export function getContribution(): Promise<ContributionOverview> {
 /**
  * Computes the preview without creating a file.
  *
- * @param choice fiscal year, version and due date
+ * @param choice reference day, version and due date
  * @returns sums and the list for invoicing
  */
 export function previewContribution(choice: ContributionChoice): Promise<ContributionPreview> {
@@ -48,12 +51,29 @@ export function previewContribution(choice: ContributionChoice): Promise<Contrib
 }
 
 /**
- * Creates the SEPA file; needs a renewed login.
+ * Creates the SEPA file of a preview; needs a renewed login. Numbers and sums of the preview go
+ * along: if they differ by now, the server refuses with `PREVIEW_OUTDATED` (027 FR-021).
  *
- * @param choice fiscal year, version, due date and the confirmation of a repeat
+ * @param preview the preview the holder saw
+ * @param confirmRepeat whether the warning about earlier files is confirmed
  * @returns the file
  */
-export function createContributionFile(choice: ContributionChoice): Promise<DownloadedFile> {
+export function createContributionFile(
+  preview: ContributionPreview,
+  confirmRepeat: boolean,
+): Promise<DownloadedFile> {
+  const choice: ContributionChoice = {
+    referenceDate: preview.referenceDate,
+    formatVersion: preview.formatVersion,
+    dueDate: preview.dueDate,
+    confirmRepeat,
+    expected: {
+      debitCount: preview.debitCount,
+      debitSum: preview.debitSum,
+      listCount: preview.listCount,
+      listSum: preview.listSum,
+    },
+  };
   return apiDownload('/api/contribution/file', choice);
 }
 

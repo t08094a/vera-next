@@ -424,6 +424,30 @@ public record MandateContent(
   }
 
   /**
+   * Returns this content after the revocation of the direct debit authorisation (027 FR-024): the
+   * bank account goes with it, everything else stays.
+   *
+   * @return the changed content
+   */
+  public MandateContent withoutDirectDebit() {
+    return new MandateContent(
+        policyholder,
+        address,
+        false,
+        null,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        insuredSums,
+        positions,
+        groups,
+        buildings,
+        commercialOperation);
+  }
+
+  /**
    * Returns the content with other positions and the sums that follow from them (010 FR-005).
    *
    * @param newPositions the positions
