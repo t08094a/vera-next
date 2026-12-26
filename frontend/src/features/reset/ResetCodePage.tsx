@@ -66,7 +66,7 @@ export function ResetCodePage(): React.JSX.Element {
   }
 
   return (
-    <section>
+    <section className="access-page">
       <h1>Zugang zurücksetzen</h1>
       <OrganisationIntro />
       <p>
@@ -105,7 +105,7 @@ export function ResetCodePage(): React.JSX.Element {
             setCode(event.target.value);
           }}
         />
-        <button type="submit" disabled={sending}>
+        <button type="submit" className="primary" disabled={sending}>
           Code prüfen
         </button>
       </form>

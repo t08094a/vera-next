@@ -13,6 +13,7 @@ import { requestDraftFlush } from '../features/drafts/useDraft';
 import { MandateListProvider } from '../features/mandates/MandateListContext';
 import { hasUnsavedChanges } from '../shared/UnsavedChanges';
 import { LogoutConfirmation } from './LogoutConfirmation';
+import { MenuLink } from './MenuLink';
 import {
   PositionSearchProvider,
   usePositionSearch,
@@ -89,26 +90,28 @@ export function Layout(): React.JSX.Element {
             <nav aria-label="Hauptmenü">
               {state.step === 'AUTHENTICATED' && hasRole(state, 'TRUSTED_PERSON') && (
                 <>
-                  <Link to="/mandate">Meine Mandate</Link> <DraftsMenuLink />{' '}
-                  <Link to="/einstellungen">Einstellungen</Link>{' '}
+                  <MenuLink to="/mandate">Meine Mandate</MenuLink> <DraftsMenuLink />{' '}
+                  <MenuLink to="/einstellungen">Einstellungen</MenuLink>{' '}
                 </>
               )}
               {state.step === 'AUTHENTICATED' && hasRole(state, 'ADMINISTRATOR') && (
                 <>
-                  <Link to="/verwaltung/freigaben">Verwaltung</Link>{' '}
+                  <MenuLink to="/verwaltung/freigaben" area="/verwaltung">
+                    Verwaltung
+                  </MenuLink>{' '}
                 </>
               )}
               {state.step === 'AUTHENTICATED' && hasRole(state, 'EXPORT') && (
                 <>
-                  <Link to="/export">Export</Link>{' '}
+                  <MenuLink to="/export">Export</MenuLink>{' '}
                 </>
               )}
               {state.step === 'AUTHENTICATED' && hasRole(state, 'DIRECT_DEBIT') && (
                 <>
-                  <Link to="/beitragseinzug">Beitragseinzug</Link>{' '}
+                  <MenuLink to="/beitragseinzug">Beitragseinzug</MenuLink>{' '}
                 </>
               )}
-              <Link to="/konto">Zugang verwalten</Link>
+              <MenuLink to="/konto">Zugang verwalten</MenuLink>
             </nav>
           )}
         {loggedIn && (

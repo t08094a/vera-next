@@ -19,8 +19,8 @@ Versuch entstanden weder `data:`-Adressen noch Verweise auf fremde Server.
   neuer Pakete bis zum 2026-12-28 mit `ERESOLVE`. Die neuen
   Pakete selbst sind älter (am 2026-12-26 mindestens 11 Tage). Deshalb ist die Sperrdatei vorbereitet: npm hat die
   neuen Einträge bei aktiver Altersregel ermittelt, nur der Abgleich mit Vite entfiel (`--legacy-peer-deps`).
-  Übernommen sind nur neue Einträge, kein vorhandener ist geändert oder entfernt. Gemergt wird erst ab dem
-  2026-12-28, wenn npm ohne diese Option dieselbe Sperrdatei bestätigt (tasks.md, Pull Request 1).
+  Übernommen sind nur neue Einträge, kein vorhandener ist geändert oder entfernt. Ab dem 2026-12-28
+  muss npm ohne diese Option dieselbe Sperrdatei bestätigen (tasks.md, Pull Request 1).
 - Dependabot: `tailwindcss` und `@tailwindcss/*` in eine gemeinsame Gruppe, weil ihre Versionen gleich sein
   müssen.
 

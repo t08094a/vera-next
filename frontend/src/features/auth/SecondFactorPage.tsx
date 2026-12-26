@@ -91,10 +91,15 @@ export function SecondFactorPage(): React.JSX.Element {
   }
 
   return (
-    <section>
+    <section className="access-page">
       <h1>Zweiter Faktor</h1>
       {message !== undefined && <p role="alert">{message}</p>}
-      <button type="button" disabled={sending} onClick={() => void confirmWithPasskey()}>
+      <button
+        type="button"
+        className="primary"
+        disabled={sending}
+        onClick={() => void confirmWithPasskey()}
+      >
         Mit Passkey bestätigen
       </button>
       <form method="post" onSubmit={(event) => void submitRecoveryCode(event)}>
