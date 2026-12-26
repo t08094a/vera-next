@@ -14,8 +14,9 @@ on:
 permissions:
   contents: read
 
+# Per event, so that a push to main does not cancel the nightly run with the performance test.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -142,7 +143,8 @@ jobs:
   e2e:
     name: End-to-end (variant A)
     runs-on: ubuntu-24.04
-    needs: [backend, frontend]
+    # Without "needs": the job uses no artifacts of the others, and waiting for the backend tests
+    # would double the duration of the run.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Anonymous pulls from Docker Hub share the limit of the runner's IP and were refused

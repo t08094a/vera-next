@@ -128,6 +128,9 @@ tasks.named<JavaCompile>("compileTestJava") {
 
 tasks.test {
     useJUnitPlatform()
+    // Test classes run in parallel processes, each with its own MongoDB container
+    // (MongoTestSupport) and export directory (src/test/resources/config/application.yaml).
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() * 3 / 4).coerceIn(1, 3)
     // Mockito as agent instead of self-attaching (warning on current JDKs).
     val mockitoAgent = configurations.testRuntimeClasspath.get().find { it.name.startsWith("mockito-core") }
     if (mockitoAgent != null) {

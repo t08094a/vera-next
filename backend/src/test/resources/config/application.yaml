@@ -13,6 +13,10 @@ vera:
     cookie-host-prefix: false
     # Test value only (002 research R5).
     invitation-key: q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=
+  export:
+    # One directory per test process: every start of the application deletes all export files, and
+    # the test processes run in parallel (build.gradle.kts, maxParallelForks).
+    directory: ${java.io.tmpdir}/vera-exports-${org.gradle.test.worker:0}
   legacy-import:
     # Test key of the artificial files in src/test/resources/legacy (024 research R10); never the key
     # of the old system.
