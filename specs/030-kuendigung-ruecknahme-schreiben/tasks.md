@@ -133,7 +133,7 @@ zuerst fehlschlagen. Jede Prüfregel braucht Negativ- und Angriffsfälle (Konsti
   - docs/operations/security-inventory.md, docs/operations/atlas-rolle-veraapp.md (Rechte auf `mandate_letters`), docs/release-notes.md mit dem Hinweis, die Rollen vor VERA auszurollen.
   - backend/src/main/java/de/vera/next/mandate/README.md; docs/risk-acceptance.md enthält R-25 und R-26 schon.
 - [X] T043 Gesamtprüfung: `./gradlew -p backend check`, `performanceTest`, `cd frontend && npm run check`, E2E auf frischem Stack.
-- [ ] T044 Schritte aus specs/030-kuendigung-ruecknahme-schreiben/quickstart.md von Hand, dabei eine Rücknahme mit Scan in unter einer Minute (spec SC-001).
+- [X] T044 Schritte aus specs/030-kuendigung-ruecknahme-schreiben/quickstart.md von Hand, dabei eine Rücknahme mit Scan in unter einer Minute (spec SC-001).
 
 ## Dependencies & Execution Order
 
