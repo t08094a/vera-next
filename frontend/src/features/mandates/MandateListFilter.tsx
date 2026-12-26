@@ -53,8 +53,8 @@ function useTypedTerm(): string | undefined {
 function StatusSelect({ id }: { readonly id: string }): React.JSX.Element {
   const { choice, select } = useMandateListSelection();
   return (
-    <>
-      <label htmlFor={id}>Status</label>{' '}
+    <div className="field">
+      <label htmlFor={id}>Status</label>
       <select
         id={id}
         value={choice.request.status}
@@ -68,7 +68,7 @@ function StatusSelect({ id }: { readonly id: string }): React.JSX.Element {
           </option>
         ))}
       </select>
-    </>
+    </div>
   );
 }
 
@@ -85,21 +85,31 @@ export function MandateListFilter(): React.JSX.Element {
   const changed = choice.text !== '' || choice.request.status !== 'RUNNING';
   return (
     <div className="mandate-filter filter-only">
-      <label htmlFor={`${id}-text`}>Mandate filtern</label>{' '}
-      <input
-        ref={field}
-        id={`${id}-text`}
-        type="text"
-        value={choice.text}
-        autoComplete="off"
-        spellCheck={false}
-        aria-invalid={problem !== undefined}
-        aria-describedby={problem === undefined ? `${id}-hint` : `${id}-problem ${id}-hint`}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-      />{' '}
-      <StatusSelect id={`${id}-status`} />{' '}
+      <div className="field">
+        <label htmlFor={`${id}-text`}>Mandate filtern</label>
+        <input
+          ref={field}
+          id={`${id}-text`}
+          type="text"
+          value={choice.text}
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={problem !== undefined}
+          aria-describedby={problem === undefined ? `${id}-hint` : `${id}-problem ${id}-hint`}
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
+        />
+        {problem !== undefined && (
+          <p id={`${id}-problem`} role="alert">
+            {problem}
+          </p>
+        )}
+        <p id={`${id}-hint`} className="hint">
+          Mandatsnummer, Name, Firma, PLZ oder Ort
+        </p>
+      </div>
+      <StatusSelect id={`${id}-status`} />
       {changed && (
         <button
           type="button"
@@ -111,14 +121,6 @@ export function MandateListFilter(): React.JSX.Element {
           Filter zurücksetzen
         </button>
       )}
-      {problem !== undefined && (
-        <p id={`${id}-problem`} role="alert">
-          {problem}
-        </p>
-      )}
-      <p id={`${id}-hint`} className="hint">
-        Mandatsnummer, Name, Firma, PLZ oder Ort
-      </p>
     </div>
   );
 }

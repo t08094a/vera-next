@@ -1,8 +1,187 @@
 /*
- * Mandate list (028 contracts/ui.md: Tabelle). Bundled as a file, so the CSP "style-src 'self'"
- * allows it.
+ * Mandate list (028 contracts/ui.md: Tabelle; 031 research R8). Bundled as a file, so the CSP
+ * "style-src 'self'" allows it.
  */
 .mandate-list .amount {
   text-align: right;
   white-space: nowrap;
+}
+
+@media screen {
+  /* Filter: field and status beside each other, the button at the height of the fields. */
+  .mandate-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 0.75rem 1rem;
+    margin-block: 0.75rem;
+  }
+
+  .mandate-filter > .field {
+    margin: 0;
+  }
+
+  .mandate-filter > .field:first-child {
+    flex: 0 1 32rem;
+  }
+
+  /* Beside the fields: below the line of the labels. */
+  .mandate-filter > button {
+    margin-block: 1.75rem 0;
+  }
+
+  /* One line for number and progress, so the table does not jump while the list loads. */
+  .list-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    min-height: 1.5rem;
+    margin-block: 0.75rem;
+  }
+
+  .list-state > p {
+    margin: 0;
+  }
+
+  .mandate-section .empty {
+    padding: 1.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-box);
+    background: var(--color-surface);
+  }
+
+  .list-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .list-pages > button {
+    margin: 0;
+  }
+
+  /* Own stacking: nothing in the table can lie above other parts of the page. */
+  .mandate-table {
+    isolation: isolate;
+  }
+
+  .mandate-list {
+    width: 100%;
+  }
+
+  /* Flat, because seven buttons with an edge would be louder than the mandates. */
+  .mandate-list thead button {
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0.25rem 0.375rem;
+    border-color: transparent;
+    background: transparent;
+    font-weight: 600;
+    text-align: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.25em;
+  }
+
+  .mandate-list thead button:hover {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  .mandate-list thead th {
+    padding-inline: 0.375rem;
+  }
+
+  .mandate-list td {
+    vertical-align: middle;
+  }
+
+  .mandate-list a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+  }
+
+  /* Long names and places break; the heading of the names breaks at its own place and elsewhere only if it must. */
+  .mandate-list td:is(.policyholder, .place) {
+    overflow-wrap: anywhere;
+  }
+
+  .mandate-list th.policyholder {
+    overflow-wrap: break-word;
+  }
+
+  /* Below the amount, so the digits of all rows stand under each other. */
+  .mandate-list .draft-mark {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  /* The page scrolls; the headings stay at the edge of the window and do not hide the focus. */
+  @media (width >= 64rem) {
+    .mandate-table {
+      max-height: none;
+      overflow: visible;
+    }
+
+    .mandate-list a {
+      scroll-margin-top: 5rem;
+    }
+
+    .mandate-list .policyholder {
+      min-width: 14rem;
+    }
+
+    .mandate-list .place {
+      min-width: 9rem;
+    }
+  }
+
+  /* The table scrolls in both directions; the name stays, the number before it moves out (FR-021).
+   * Less than half of the screen, so the longest heading beside it fits at 320 pixels. */
+  @media (width < 64rem) {
+    .mandate-table {
+      overscroll-behavior-x: contain;
+      scroll-padding: 5rem 0 0 45vw;
+    }
+
+    .mandate-list td {
+      white-space: nowrap;
+    }
+
+    .mandate-list .policyholder {
+      position: sticky;
+      left: 0;
+      box-sizing: border-box;
+      max-width: 45vw;
+      border-inline-end: 1px solid var(--color-line);
+      white-space: normal;
+      background: var(--color-surface);
+    }
+
+    .mandate-list tr:hover > td.policyholder {
+      background: var(--color-accent-soft);
+    }
+
+    /* Above the names and above the other headings. */
+    .mandate-list th.policyholder {
+      z-index: calc(var(--layer-sticky) + 1);
+      background: var(--color-page);
+    }
+  }
+
+  /* High enough for a finger; the distance to the next row comes from the cell (FR-022). */
+  @media (pointer: coarse) {
+    .mandate-list a {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+
+    .mandate-list thead button {
+      min-height: 2.75rem;
+    }
+  }
 }

@@ -27,6 +27,7 @@ import {
   type ManagedAccount,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** A role of an account. */
 type Role = ManagedAccount['roles'][number];
@@ -403,103 +404,105 @@ export function AccountsPage(): React.JSX.Element {
       />
       {accounts?.length === 0 && <p>Keine Konten.</p>}
       {accounts !== undefined && accounts.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Benutzerkennung</th>
-              <th scope="col">Name</th>
-              <th scope="col">Telefon</th>
-              <th scope="col">Rollen</th>
-              <th scope="col">Zustand</th>
-              <th scope="col">Vermerk</th>
-              <th scope="col">
-                <span className="visually-hidden">Aktionen</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {accounts.map((account) => {
-              const own = account.username === state?.username;
-              const changeable = rolesChangeable(account);
-              const draft = drafts[account.id] ?? account.roles;
-              const changed =
-                draft.length !== account.roles.length ||
-                draft.some((role) => !account.roles.includes(role));
-              return (
-                <tr key={account.id}>
-                  <td>{account.username}</td>
-                  <td>{contactText(account, account.contactName)}</td>
-                  <td>{contactText(account, account.contactPhone)}</td>
-                  <td>
-                    {ROLES.map(([role, label]) => (
-                      <label key={role}>
-                        <input
-                          type="checkbox"
-                          checked={draft.includes(role)}
-                          disabled={!roleSwitchable(account, role, own)}
-                          onChange={() => {
-                            toggle(account, role);
-                          }}
-                        />
-                        {label}
-                      </label>
-                    ))}
-                  </td>
-                  <td>
-                    {stateTexts(account).map((text) => (
-                      <div key={text}>{text}</div>
-                    ))}
-                  </td>
-                  <td>{account.locked ? account.lockNote : null}</td>
-                  <td>
-                    {own ? (
-                      <>
-                        <span>eigenes Konto</span> <span className="hint">{OWN_HINT}</span>{' '}
-                        {changeable && (
-                          <button
-                            type="button"
-                            disabled={!renewed || !changed || draft.length === 0}
-                            onClick={() => {
-                              setConfirming(account);
+        <TableScroll label="Tabelle der Konten">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Benutzerkennung</th>
+                <th scope="col">Name</th>
+                <th scope="col">Telefon</th>
+                <th scope="col">Rollen</th>
+                <th scope="col">Zustand</th>
+                <th scope="col">Vermerk</th>
+                <th scope="col">
+                  <span className="visually-hidden">Aktionen</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.map((account) => {
+                const own = account.username === state?.username;
+                const changeable = rolesChangeable(account);
+                const draft = drafts[account.id] ?? account.roles;
+                const changed =
+                  draft.length !== account.roles.length ||
+                  draft.some((role) => !account.roles.includes(role));
+                return (
+                  <tr key={account.id}>
+                    <td>{account.username}</td>
+                    <td>{contactText(account, account.contactName)}</td>
+                    <td>{contactText(account, account.contactPhone)}</td>
+                    <td>
+                      {ROLES.map(([role, label]) => (
+                        <label key={role}>
+                          <input
+                            type="checkbox"
+                            checked={draft.includes(role)}
+                            disabled={!roleSwitchable(account, role, own)}
+                            onChange={() => {
+                              toggle(account, role);
                             }}
-                          >
-                            Rollen ändern
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        {changeable && (
-                          <button
-                            type="button"
-                            disabled={!renewed || !changed || draft.length === 0}
-                            onClick={() => {
-                              setConfirming(account);
-                            }}
-                          >
-                            Rollen ändern
-                          </button>
-                        )}
-                        {stateActions(account).map((label) => (
-                          <button
-                            key={label}
-                            type="button"
-                            disabled={!renewed}
-                            onClick={() => {
-                              act(label, account);
-                            }}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </td>
+                    <td>
+                      {stateTexts(account).map((text) => (
+                        <div key={text}>{text}</div>
+                      ))}
+                    </td>
+                    <td>{account.locked ? account.lockNote : null}</td>
+                    <td>
+                      {own ? (
+                        <>
+                          <span>eigenes Konto</span> <span className="hint">{OWN_HINT}</span>{' '}
+                          {changeable && (
+                            <button
+                              type="button"
+                              disabled={!renewed || !changed || draft.length === 0}
+                              onClick={() => {
+                                setConfirming(account);
+                              }}
+                            >
+                              Rollen ändern
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          {changeable && (
+                            <button
+                              type="button"
+                              disabled={!renewed || !changed || draft.length === 0}
+                              onClick={() => {
+                                setConfirming(account);
+                              }}
+                            >
+                              Rollen ändern
+                            </button>
+                          )}
+                          {stateActions(account).map((label) => (
+                            <button
+                              key={label}
+                              type="button"
+                              disabled={!renewed}
+                              onClick={() => {
+                                act(label, account);
+                              }}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {shownCode !== undefined && (
         <section aria-labelledby="reset-code-title" className="created-code">

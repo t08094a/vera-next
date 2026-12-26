@@ -6,6 +6,7 @@ import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
 import type { ContributionPreview, ContributionRaisedEntry } from './contributionApi';
 import { PrintMark } from './PrintMark';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** The parts of a preview the list needs. */
 type RaisedPreview = Pick<
@@ -40,9 +41,9 @@ export function RaisedList({ preview }: RaisedProps): React.JSX.Element {
   return (
     <>
       <Explanation preview={preview} />
-      <div className="table-scroll">
+      <TableScroll label="Tabelle der Mandate mit höherer Summe">
         <RaisedTable preview={preview} />
-      </div>
+      </TableScroll>
     </>
   );
 }

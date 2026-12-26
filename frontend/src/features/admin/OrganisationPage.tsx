@@ -27,6 +27,7 @@ import { adminProblemText, needsRenewal } from './problems';
 import { LetterheadSection } from './LetterheadSection';
 import { LegacyImportSection } from './LegacyImportSection';
 import { LogoSection } from './LogoSection';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** The inputs of the form. */
 interface Draft {
@@ -442,37 +443,39 @@ export function OrganisationPage(): React.JSX.Element {
           <h2>Änderungsverlauf</h2>
           {history.length === 0 && <p>Keine Einträge.</p>}
           {history.length > 0 && (
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Zeitpunkt</th>
-                  <th scope="col">Von</th>
-                  <th scope="col">Aktion</th>
-                  <th scope="col">Änderungen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((entry) => (
-                  <tr key={`${entry.occurredAt}-${entry.userName}-${entry.action}`}>
-                    <td>{formatDateTime(entry.occurredAt)}</td>
-                    <td>{entry.userName}</td>
-                    <td>{entry.action === 'CREATED' ? 'Angelegt' : 'Geändert'}</td>
-                    <td>
-                      <ul>
-                        {entry.changes.map((change) => (
-                          <li key={change.field}>
-                            {HISTORY_FIELDS[change.field]}
-                            {change.field === 'LETTERHEAD' || change.field === 'DOCUMENT_TEXTS'
-                              ? ' geändert'
-                              : `: vorher ${historyValue(change.before)}, jetzt ${historyValue(change.after)}`}
-                          </li>
-                        ))}
-                      </ul>
-                    </td>
+            <TableScroll label="Tabelle der Änderungen">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Zeitpunkt</th>
+                    <th scope="col">Von</th>
+                    <th scope="col">Aktion</th>
+                    <th scope="col">Änderungen</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {history.map((entry) => (
+                    <tr key={`${entry.occurredAt}-${entry.userName}-${entry.action}`}>
+                      <td>{formatDateTime(entry.occurredAt)}</td>
+                      <td>{entry.userName}</td>
+                      <td>{entry.action === 'CREATED' ? 'Angelegt' : 'Geändert'}</td>
+                      <td>
+                        <ul>
+                          {entry.changes.map((change) => (
+                            <li key={change.field}>
+                              {HISTORY_FIELDS[change.field]}
+                              {change.field === 'LETTERHEAD' || change.field === 'DOCUMENT_TEXTS'
+                                ? ' geändert'
+                                : `: vorher ${historyValue(change.before)}, jetzt ${historyValue(change.after)}`}
+                            </li>
+                          ))}
+                        </ul>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           )}
         </>
       )}

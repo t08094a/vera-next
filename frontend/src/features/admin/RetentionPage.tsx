@@ -28,6 +28,7 @@ import {
   type RestoreState,
   type RetentionOverview,
 } from './retentionApi';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Messages of this page that replace the general ones. */
 const PROBLEMS: Readonly<Record<string, string>> = {
@@ -437,58 +438,60 @@ function HoldsSection({
       )}
       {holds?.length === 0 && <p>Es bestehen keine Löschsperren.</p>}
       {holds !== undefined && holds.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Umfang</th>
-              <th scope="col">Grund</th>
-              <th scope="col">Vermerk</th>
-              <th scope="col">Gesetzt</th>
-              <th scope="col">Zustand</th>
-              <th scope="col">Aktionen</th>
-            </tr>
-          </thead>
-          <tbody>
-            {holds.map((hold) => (
-              <tr key={hold.id}>
-                <th scope="row">{scopeLabel(hold)}</th>
-                <td>{reasonLabel(hold.reasonKind)}</td>
-                <td>{hold.note}</td>
-                <td>
-                  gesetzt am {formatDateTime(hold.setAt)} von {hold.setBy}
-                </td>
-                <td>
-                  {hold.liftEffectiveAt === undefined
-                    ? 'wirkt'
-                    : `Aufhebung angesetzt von ${hold.liftRequestedBy ?? ''}, frühestens wirksam am ${formatDateTime(hold.liftEffectiveAt)}`}
-                </td>
-                <td>
-                  {hold.liftEffectiveAt === undefined ? (
-                    <button
-                      type="button"
-                      disabled={!renewed}
-                      onClick={() => {
-                        onAction({ kind: 'lift', hold });
-                      }}
-                    >
-                      Aufheben
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!renewed}
-                      onClick={() => {
-                        onAction({ kind: 'revoke', hold });
-                      }}
-                    >
-                      Aufhebung zurücknehmen
-                    </button>
-                  )}
-                </td>
+        <TableScroll label="Tabelle der Löschsperren">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Umfang</th>
+                <th scope="col">Grund</th>
+                <th scope="col">Vermerk</th>
+                <th scope="col">Gesetzt</th>
+                <th scope="col">Zustand</th>
+                <th scope="col">Aktionen</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {holds.map((hold) => (
+                <tr key={hold.id}>
+                  <th scope="row">{scopeLabel(hold)}</th>
+                  <td>{reasonLabel(hold.reasonKind)}</td>
+                  <td>{hold.note}</td>
+                  <td>
+                    gesetzt am {formatDateTime(hold.setAt)} von {hold.setBy}
+                  </td>
+                  <td>
+                    {hold.liftEffectiveAt === undefined
+                      ? 'wirkt'
+                      : `Aufhebung angesetzt von ${hold.liftRequestedBy ?? ''}, frühestens wirksam am ${formatDateTime(hold.liftEffectiveAt)}`}
+                  </td>
+                  <td>
+                    {hold.liftEffectiveAt === undefined ? (
+                      <button
+                        type="button"
+                        disabled={!renewed}
+                        onClick={() => {
+                          onAction({ kind: 'lift', hold });
+                        }}
+                      >
+                        Aufheben
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!renewed}
+                        onClick={() => {
+                          onAction({ kind: 'revoke', hold });
+                        }}
+                      >
+                        Aufhebung zurücknehmen
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </section>
   );

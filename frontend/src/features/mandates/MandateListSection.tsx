@@ -66,12 +66,14 @@ function Messages({ list }: { readonly list: MandateList }): React.JSX.Element {
   const empty = emptyText(list);
   return (
     <>
-      <p role="status">{countText(list)}</p>
-      {/* Two live regions, so a slow request is announced without repeating the number. */}
-      <p role="status">{slow && 'Liste wird geladen'}</p>
-      {busy && !slow && (
-        <p>{page === undefined ? 'Mandate werden geladen …' : 'wird aktualisiert …'}</p>
-      )}
+      <div className="list-state">
+        <p role="status">{countText(list)}</p>
+        {/* Two live regions, so a slow request is announced without repeating the number. */}
+        <p role="status">{slow && 'Liste wird geladen'}</p>
+        {busy && !slow && (
+          <p>{page === undefined ? 'Mandate werden geladen …' : 'wird aktualisiert …'}</p>
+        )}
+      </div>
       {failure !== undefined && (
         <p role="alert">
           {failure}
@@ -108,7 +110,7 @@ function Pages(props: {
     return null;
   }
   return (
-    <nav aria-label="Seiten">
+    <nav aria-label="Seiten" className="list-pages">
       <button
         type="button"
         disabled={current === 0}
@@ -163,7 +165,7 @@ function AccountList(): React.JSX.Element {
   const list = useMandateList(choice.request, openPage);
   const { page, busy } = list;
   return (
-    <section aria-labelledby={id} aria-busy={busy}>
+    <section aria-labelledby={id} aria-busy={busy} className="mandate-section">
       <h2 id={id}>Mandatsliste</h2>
       <MandateListFilter />
       <Messages list={list} />

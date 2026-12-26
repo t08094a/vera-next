@@ -11,6 +11,7 @@
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { components } from '../src/shared/api/schema';
+import { CREDITOR, OVERVIEW, RATE, YEAR } from './support/contribution';
 import { addWholeSumPositions, createFarmMandate, field } from './support/mandates';
 import { closeVersion, loggedInAs } from './support/session';
 
@@ -28,47 +29,6 @@ const ONE_MINUTE_LEFT = new Date(NOW.getTime() + (13 * 60 + 45) * 1000);
 
 /** The bank of every mandate, invented; the real one follows from the directory of the Bundesbank. */
 const BANK: Schemas['Bank'] = { name: 'Musterbank', place: 'Musterdorf', bic: 'MUSTDEFFXXX' };
-
-/** The fiscal year of the fixed preview. */
-const YEAR: Schemas['FiscalYear'] = { start: '2026-01-01', end: '2026-12-31', label: '2026' };
-
-/** Premium rate of the fixed preview. */
-const RATE: Schemas['PremiumRate'] = {
-  validFrom: '2020-01-01',
-  validUntil: null,
-  perMille: '0.6',
-  note: null,
-};
-
-/** Masked creditor of the fixed preview. */
-const CREDITOR: Schemas['MaskedCreditor'] = {
-  id: 'DE98ZZZ09999999999',
-  name: 'Brandversicherung Musterdorf',
-  iban: 'DE** **** **** **** **20 51',
-  bic: null,
-};
-
-/** Fixed answer of `GET /api/contribution`. */
-const OVERVIEW: Schemas['ContributionOverview'] = {
-  today: '2026-12-01',
-  earliestReferenceDate: '2025-01-01',
-  suggestedReferenceDate: '2025-12-31',
-  earliestDueDate: '2026-12-03',
-  latestDueDate: '2026-12-31',
-  creditor: CREDITOR,
-  remittanceExample: 'Beitrag 2026, Mandat 4711',
-  creditorNotice: null,
-  creditorChecked: true,
-  fiscalYears: [
-    {
-      ...YEAR,
-      premiumRate: RATE,
-      reductionCutoff: '2026-02-28',
-      formatVersions: ['pain.008.001.08'],
-      runs: [],
-    },
-  ],
-};
 
 /** Fixed answer of `POST /api/contribution/preview`, long enough for a second page. */
 const PREVIEW: Schemas['ContributionPreview'] = {

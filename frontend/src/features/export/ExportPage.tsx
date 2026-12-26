@@ -18,6 +18,7 @@ import {
   type ExportTrustedPerson,
 } from './exportApi';
 import { PasswordNotice } from './PasswordNotice';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Interval of the status query while an export is running (contracts/ui.md). */
 export const POLL_MILLISECONDS = 5000;
@@ -450,45 +451,47 @@ export function ExportPage(): React.JSX.Element {
       <h2>Eigene Exporte der letzten 24 Stunden</h2>
       {exports?.length === 0 && <p>Keine Exporte.</p>}
       {exports !== undefined && exports.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Art</th>
-              <th scope="col">Umfang</th>
-              <th scope="col">erzeugt am</th>
-              <th scope="col">Status</th>
-              <th scope="col">Mandate</th>
-              <th scope="col">Prüfwert</th>
-              <th scope="col">Aktion</th>
-            </tr>
-          </thead>
-          <tbody>
-            {exports.map((item) => (
-              <tr key={item.id}>
-                <td>{kindText(item.kind)}</td>
-                <td>{scopeText(item.scope)}</td>
-                <td>{formatDateTime(item.requestedAt)}</td>
-                <td>
-                  {statusText(item)}
-                  {item.status === 'FAILED' && <> – {FAILED}</>}
-                </td>
-                <td>{item.counts?.mandates ?? ''}</td>
-                <td>
-                  {item.sha256 !== undefined && (
-                    <span title={item.sha256}>{item.sha256.slice(0, 12)} …</span>
-                  )}
-                </td>
-                <td>
-                  {item.status === 'READY' && (
-                    <button type="button" onClick={() => void download(item)}>
-                      Herunterladen
-                    </button>
-                  )}
-                </td>
+        <TableScroll label="Tabelle der Exporte">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Art</th>
+                <th scope="col">Umfang</th>
+                <th scope="col">erzeugt am</th>
+                <th scope="col">Status</th>
+                <th scope="col">Mandate</th>
+                <th scope="col">Prüfwert</th>
+                <th scope="col">Aktion</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {exports.map((item) => (
+                <tr key={item.id}>
+                  <td>{kindText(item.kind)}</td>
+                  <td>{scopeText(item.scope)}</td>
+                  <td>{formatDateTime(item.requestedAt)}</td>
+                  <td>
+                    {statusText(item)}
+                    {item.status === 'FAILED' && <> – {FAILED}</>}
+                  </td>
+                  <td>{item.counts?.mandates ?? ''}</td>
+                  <td>
+                    {item.sha256 !== undefined && (
+                      <span title={item.sha256}>{item.sha256.slice(0, 12)} …</span>
+                    )}
+                  </td>
+                  <td>
+                    {item.status === 'READY' && (
+                      <button type="button" onClick={() => void download(item)}>
+                        Herunterladen
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </section>
   );

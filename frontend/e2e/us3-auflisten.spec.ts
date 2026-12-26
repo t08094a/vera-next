@@ -23,7 +23,7 @@ test('1 bis 3 und 5: jede Person sieht und öffnet nur eigene Mandate', async ({
 
   await a
     .getByRole('row', { name: /Anna Eigen/ })
-    .getByRole('link')
+    .getByRole('link', { name: /Anna Eigen/ })
     .click();
   await expect(a).toHaveURL(new RegExp(`/mandate/${ownId}$`));
   await expect(a.getByText('DE89 3704 0044 0532 0130 00')).toBeVisible();
