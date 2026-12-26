@@ -38,13 +38,15 @@ final class TerminationRequests {
    * @param kind the kind of termination
    * @param receivedOn the receipt as ISO date, for terminations
    * @param endsOn the day of the notice as ISO date, for exclusions
+   * @param archivesImmediately whether the person was warned that the mandate is archived at once
    */
   record Terminate(
       @NotNull @Min(0) Long version,
       @NotNull @AssertTrue Boolean confirmed,
       @NotNull Termination.Kind kind,
       @Nullable @Pattern(regexp = ISO_DATE) String receivedOn,
-      @Nullable @Pattern(regexp = ISO_DATE) String endsOn) {}
+      @Nullable @Pattern(regexp = ISO_DATE) String endsOn,
+      @NotNull Boolean archivesImmediately) {}
 
   /**
    * Body of {@code revokeTermination}. A malformed date is rejected at the boundary like in {@link

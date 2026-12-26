@@ -4,7 +4,8 @@
  * The receipt is the earliest one at the trusted person or at the office. "Außerordentlich wegen
  * Todesfalls" can be chosen only for a receipt from 1 October. The end of the contract comes from
  * the server before the confirmation; if the mandate would be archived at once, the dialog says so
- * and calls it final.
+ * and calls it final. If the turn of the year makes that so only after the preview, the server
+ * refuses, and the dialog shows a new preview with the warning (#139).
  */
 import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../../shared/format/date';
@@ -18,6 +19,8 @@ import {
   previewTermination,
   problemText,
   terminate,
+  terminationProblemText,
+  wouldArchive,
   type TerminationPreview,
 } from './terminationApi';
 import { policyholderName } from './policyholderName';
@@ -58,11 +61,14 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
   const [shown, setShown] = useState<Shown | undefined>(undefined);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
+  // Counts the previews that the turn of the year made out of date.
+  const [outdated, setOutdated] = useState(0);
   const letter = useLetterChoice();
   const deathPossible = fromOctober(receivedOn);
   const kind: TerminationKind = death && deathPossible ? 'DEATH' : 'ORDINARY';
-  const key = `${kind}:${receivedOn}`;
+  const key = `${kind}:${receivedOn}:${String(outdated)}`;
   const current = shown?.key === key ? shown : undefined;
+  const preview = current?.preview;
 
   useEffect(() => {
     if (!isIsoDate(receivedOn)) {
@@ -91,16 +97,19 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
     setSending(true);
     setFailure(undefined);
     try {
-      const terminated = await terminate(mandate, kind, { receivedOn });
+      const archivesImmediately = preview?.archivesImmediately === true;
+      const terminated = await terminate(mandate, kind, { receivedOn, archivesImmediately });
       const number = terminated.termination?.number ?? 0;
       onDone(await withLetter(terminated, { number, kind: 'termination' }, letter.content));
     } catch (error: unknown) {
-      setFailure(problemText(error));
+      if (wouldArchive(error)) {
+        setOutdated((count) => count + 1);
+      }
+      setFailure(terminationProblemText(error));
       setSending(false);
     }
   }
 
-  const preview = current?.preview;
   return (
     <div className="dialog-backdrop">
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">

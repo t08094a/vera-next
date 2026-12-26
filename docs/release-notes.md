@@ -3,6 +3,14 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Fehlerbehebung – Kündigung beim Jahreswechsel (#139)
+
+- Lag der Jahreswechsel zwischen der Anzeige des Vertragsendes und der Bestätigung, wurde das Mandat ohne
+  Warnung endgültig archiviert. Jetzt ändert VERA in diesem Fall nichts, zeigt die Warnung und verlangt eine
+  erneute Bestätigung. Datum und ausgewähltes Schreiben bleiben im Dialog erhalten.
+- OpenAPI 1.34.0: `POST /api/mandates/{mandateId}/termination` verlangt `archivesImmediately` und antwortet
+  ohne Warnung mit 409 `WOULD_ARCHIVE`. Beim Einspielen offene Seiten einmal neu laden.
+
 ## Feature 030 – Kündigung und Rücknahme mit Termin und Schreiben
 
 **Grundlage**: specs/030-kuendigung-ruecknahme-schreiben, ADR 0029, Issue #95

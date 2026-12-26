@@ -66,7 +66,8 @@ export function ExclusionDialog(props: ExclusionDialogProps): React.JSX.Element 
     }
     setSending(true);
     try {
-      onDone(await terminate(mandate, 'NON_PAYMENT', { endsOn }));
+      // The question always names the immediate, final archiving.
+      onDone(await terminate(mandate, 'NON_PAYMENT', { endsOn, archivesImmediately: true }));
     } catch (error: unknown) {
       setCheckedDay(undefined);
       setProblem(problemText(error));

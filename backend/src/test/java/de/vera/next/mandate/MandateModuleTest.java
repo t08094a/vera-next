@@ -377,7 +377,13 @@ class MandateModuleTest {
 
     MandateView terminated =
         terminations.terminate(
-            id, 0, de.vera.next.mandate.internal.Termination.Kind.ORDINARY, "2026-03-01", null);
+            id,
+            0,
+            new MandateTerminations.Confirmed(
+                de.vera.next.mandate.internal.Termination.Kind.ORDINARY,
+                "2026-03-01",
+                null,
+                false));
     MandateView revoked = terminations.revoke(id, 1, "2026-03-02");
 
     assertThat(terminated.document().termination()).isNotNull();

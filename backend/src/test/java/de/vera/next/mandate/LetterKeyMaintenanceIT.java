@@ -49,7 +49,7 @@ class LetterKeyMaintenanceIT extends MandateIntegrationSupport {
     postJson(
         person,
         "/api/mandates/" + id + "/termination",
-        "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-10\"}");
+        "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-10\"}");
     byte[] pdf = LetterTestFiles.pdf(1, "Schreiben");
     String path = "/api/mandates/" + id + "/terminations/1/letters/termination";
     person

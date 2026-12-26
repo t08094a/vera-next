@@ -181,7 +181,7 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     postJson(
         a,
         "/api/mandates/" + id + "/termination",
-        "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
+        "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
     String path = "/api/mandates/" + id + "/terminations/1/letters/termination";
     byte[] pdf = de.vera.next.mandate.internal.LetterTestFiles.pdf(1, MARKERS.get(0));
     byte[] damaged =
@@ -561,7 +561,7 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
         postJson(
             a,
             "/api/mandates/" + id + "/termination",
-            "{\"version\":3,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
+            "{\"version\":3,\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}");
     outside.add(headers(terminated));
     MvcResult revoked =
         postJson(
