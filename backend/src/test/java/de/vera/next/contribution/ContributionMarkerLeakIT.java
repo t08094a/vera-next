@@ -106,9 +106,8 @@ class ContributionMarkerLeakIT extends ContributionTestSupport {
     Set<String> searched = new TreeSet<>(mongo.getCollectionNames());
     assertThat(searched.remove("mandate_versions")).isTrue();
     assertThat(searched).contains("contribution_runs", "security_events", "mandates");
-    // Read as root: the application may only write some collections, such as deletion_records,
-    // which
-    // exist here only if a deletion test ran before in the same process.
+    // Read as root: the application has no access to some collections, such as deletion_records,
+    // which exist here only if a deletion test ran before in the same process.
     try (MongoClient root = MongoTestSupport.openAdministratorClient()) {
       MongoDatabase database = root.getDatabase(mongo.getDb().getName());
       for (String collection : searched) {
