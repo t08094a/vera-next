@@ -31,6 +31,20 @@ public class MandateTerminations {
   private final Clock clock;
 
   /**
+   * A termination or exclusion as the person confirmed it.
+   *
+   * @param kind the kind of termination
+   * @param receivedOn the receipt as ISO text, for terminations
+   * @param endsOn the day of the notice as ISO text, for exclusions
+   * @param warned whether the person was warned that the mandate is archived at once
+   */
+  public record Confirmed(
+      Termination.Kind kind,
+      @Nullable String receivedOn,
+      @Nullable String endsOn,
+      boolean warned) {}
+
+  /**
    * Creates the service.
    *
    * @param mandates the mandate service
@@ -71,34 +85,30 @@ public class MandateTerminations {
    *
    * <p>A termination keeps the mandate active until the turn of the year after its end, unless that
    * already lies in the past; an exclusion archives at once and replaces an earlier termination,
-   * which stays visible (030 FR-004).
+   * which stays visible (030 FR-004). Archiving is final, so it happens only if the person was
+   * warned: the turn of the year may lie between the preview and the confirmation.
    *
    * @param id the public ID
    * @param version the version the termination is based on
-   * @param kind the kind of termination
-   * @param receivedOn the receipt as ISO text, for terminations
-   * @param endsOn the day of the notice as ISO text, for exclusions
+   * @param confirmed the termination or exclusion with the warning the person was shown
    * @return the mandate after the termination
    * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
    * @throws de.vera.next.shared.ResourceNotAccessibleException if the mandate is not an own one
-   * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION} or {@code
-   *     ALREADY_TERMINATED}
+   * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION}, {@code
+   *     ALREADY_TERMINATED} or {@code WOULD_ARCHIVE} without the warning
    * @throws ValidationFailedException if the input is invalid
    * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
    */
-  public MandateView terminate(
-      String id,
-      long version,
-      Termination.Kind kind,
-      @Nullable String receivedOn,
-      @Nullable String endsOn) {
+  public MandateView terminate(String id, long version, Confirmed confirmed) {
     return mandates.changeTerminations(
         id,
         version,
         TerminationGuard.ACTIVE_ONLY,
         (current, now) -> {
-          requireNotTerminated(current, kind);
-          TerminationRules.Decision decision = decide(kind, receivedOn, endsOn, now);
+          requireNotTerminated(current, confirmed.kind());
+          TerminationRules.Decision decision =
+              decide(confirmed.kind(), confirmed.receivedOn(), confirmed.endsOn(), now);
+          requireWarned(decision.archivesImmediately(), confirmed.warned());
           MandateStatus status =
               decision.archivesImmediately() ? MandateStatus.ARCHIVED : MandateStatus.ACTIVE;
           return change(
@@ -204,9 +214,7 @@ public class MandateTerminations {
             throw new StateConflictException("NOT_REVOKED");
           }
           boolean archives = TerminationRules.archives(undone.termination(), now);
-          if (archives && !warned) {
-            throw new StateConflictException("WOULD_ARCHIVE");
-          }
+          requireWarned(archives, warned);
           MandateStatus status = archives ? MandateStatus.ARCHIVED : MandateStatus.ACTIVE;
           Map<String, String> before = values(null, current.status());
           putIfPresent(before, "termination.revokedOn", undone.revokedOn());
@@ -234,6 +242,19 @@ public class MandateTerminations {
       ChangeAction action,
       List<de.vera.next.audit.FieldChange> changes) {
     return new TerminationChange(status, after, action, changes, UsageKind.MANDATE_CHANGE, null);
+  }
+
+  /**
+   * Refuses to archive a mandate without a warning, because that is final.
+   *
+   * @param archives whether the change archives the mandate at once
+   * @param warned whether the person was warned of that
+   * @throws StateConflictException {@code WOULD_ARCHIVE}
+   */
+  private static void requireWarned(boolean archives, boolean warned) {
+    if (archives && !warned) {
+      throw new StateConflictException("WOULD_ARCHIVE");
+    }
   }
 
   /**

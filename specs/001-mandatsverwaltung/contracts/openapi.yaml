@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.33.0
+  version: 1.34.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1638,6 +1638,7 @@ paths:
     post:
       tags: [mandates]
       operationId: terminateMandate
+      description: "Kündigung oder Ausschluss erfassen (FR-027, FR-065, FR-069). 409 ARCHIVED, STALE_VERSION, ALREADY_TERMINATED, WOULD_ARCHIVE (das Mandat würde sofort archiviert, ohne dass davor gewarnt wurde; nichts geändert)."
       requestBody:
         required: true
         content:
@@ -1645,13 +1646,14 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [version, kind, confirmed]
+              required: [version, kind, confirmed, archivesImmediately]
               properties:
                 version: { type: integer, minimum: 0 }
                 confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen (FR-072) }
                 receivedOn: { type: string, format: date, description: "Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig" }
                 endsOn: { type: string, format: date, description: "Wirksamkeitstag laut Bescheid, nicht in der Zukunft; Pflicht bei NON_PAYMENT, sonst unzulässig" }
                 kind: { $ref: "#/components/schemas/TerminationKind" }
+                archivesImmediately: { type: boolean, description: "Ob vor der sofortigen Archivierung gewarnt wurde (TerminationPreview); bei NON_PAYMENT immer true" }
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -3258,7 +3260,7 @@ components:
       description: Nicht vorhanden ODER fremd; beide Fälle sind identisch
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     Conflict:
-      description: "Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 027 NOT_ARCHIVED, NO_DIRECT_DEBIT (Widerruf der Einzugsermächtigung); seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021); seit 023 TRUSTED_PERSON_INCOMPLETE (Name oder Telefon der Vertrauensperson fehlen oder sind nicht lesbar: kein Mandat anlegen, keine Version abschließen; SETTINGS_INCOMPLETE hat Vorrang; 023 FR-007)"
+      description: "Codes: STALE_VERSION, ARCHIVED, ALREADY_TERMINATED, NOT_TERMINATED, TERMINATED, DELETION_PERIOD_EXPIRED, OBJECTION_NOT_POSSIBLE; seit 027 NOT_ARCHIVED, NO_DIRECT_DEBIT (Widerruf der Einzugsermächtigung); seit 020 VERSION_NOT_OPEN (Versicherungsschein ohne offene Version geändert), VERSION_ALREADY_OPEN, FIRST_VERSION (Version 1 lässt sich nicht verwerfen); seit 021 DOCUMENT_FAILED (Dokument der Version konnte beim Abschluss nicht erzeugt werden, nichts gespeichert), SETTINGS_INCOMPLETE (Briefkopf ohne Pflichtangaben: kein Mandat anlegen, keine Version abschließen; 021 FR-021); seit 023 TRUSTED_PERSON_INCOMPLETE (Name oder Telefon der Vertrauensperson fehlen oder sind nicht lesbar: kein Mandat anlegen, keine Version abschließen; SETTINGS_INCOMPLETE hat Vorrang; 023 FR-007); seit 030 WOULD_ARCHIVE (würde sofort archivieren, ohne dass davor gewarnt wurde)"
       content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
     Invalid:
       description: Feldfehler; nichts gespeichert (Sicherheitsereignis INPUT_REJECTED)

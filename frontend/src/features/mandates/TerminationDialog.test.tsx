@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
-import { holdAnswer, stubServer } from '../../test/session';
+import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
 import { TerminationDialog } from './TerminationDialog';
 
 /** Path of the preview. */
@@ -69,6 +69,7 @@ describe('TerminationDialog', () => {
       confirmed: true,
       kind: 'ORDINARY',
       receivedOn: '2026-10-01',
+      archivesImmediately: false,
     });
   });
 
@@ -142,6 +143,48 @@ describe('TerminationDialog', () => {
       });
     });
     expect(requests.map((r) => r.call).slice(-2)).toEqual([TERMINATE, letter]);
+    expect(requests.at(-2)?.body).toHaveProperty('archivesImmediately', true);
+  });
+
+  it('holt nach einem Jahreswechsel die Vorschau neu und warnt vor dem Archivieren (#139)', async () => {
+    const answers: Record<string, StubAnswer> = {
+      [PREVIEW]: { status: 200, body: { endsOn: '2026-12-31', archivesImmediately: false } },
+      [TERMINATE]: { status: 409, body: { status: 409, code: 'WOULD_ARCHIVE' } },
+    };
+    const requests = stubServer(answers);
+    const done = vi.fn();
+    render(<TerminationDialog mandate={testMandate()} onDone={done} onCancel={vi.fn()} />);
+    receipt('2026-03-01');
+    await userEvent.upload(
+      screen.getByLabelText('Kündigungsschreiben (freiwillig)'),
+      new File(['%PDF'], 'scan.pdf', { type: 'application/pdf' }),
+    );
+    await screen.findByText('31.12.2026');
+    await screen.findByText('Gewählt: scan.pdf');
+    answers[PREVIEW] = { status: 200, body: { endsOn: '2026-12-31', archivesImmediately: true } };
+
+    await userEvent.click(screen.getByRole('button', { name: 'Kündigung erfassen' }));
+
+    // The input stays; the person reads the warning before the second confirmation.
+    expect(await screen.findByText(/sofort\s+und endgültig archiviert/)).toBeVisible();
+    expect(screen.getByText(/Es wurde nichts geändert/)).toHaveTextContent(
+      'Das Vertragsende liegt inzwischen in einem früheren Jahr. Es wurde nichts geändert. Bitte die Warnung lesen und erneut bestätigen.',
+    );
+    expect(screen.getByLabelText('Eingang der Kündigung')).toHaveValue('2026-03-01');
+    expect(screen.getByText('Gewählt: scan.pdf')).toBeVisible();
+    expect(done).not.toHaveBeenCalled();
+
+    answers[TERMINATE] = { status: 200, body: testMandate({ version: 3, status: 'ARCHIVED' }) };
+    await userEvent.click(screen.getByRole('button', { name: 'Kündigung erfassen' }));
+
+    await waitFor(() => {
+      expect(done).toHaveBeenCalledOnce();
+    });
+    expect(
+      requests
+        .filter((r) => r.call === TERMINATE)
+        .map((r) => (r.body as { archivesImmediately: boolean }).archivesImmediately),
+    ).toEqual([false, true]);
   });
 
   it('zeigt abgewiesene Eingangsdaten verständlich an', async () => {

@@ -67,6 +67,7 @@ describe('ExclusionDialog', () => {
       confirmed: true,
       kind: 'NON_PAYMENT',
       endsOn: '2026-05-15',
+      archivesImmediately: true,
     });
   });
 

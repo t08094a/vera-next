@@ -43,7 +43,7 @@ class ArchivingJobIT extends MandateIntegrationTest {
                 post("/api/mandates/" + id + "/termination")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
-                        "{\"version\":0,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}"))
+                        "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-01\"}"))
             .getResponse()
             .getStatus();
     assertThat(status).isEqualTo(200);

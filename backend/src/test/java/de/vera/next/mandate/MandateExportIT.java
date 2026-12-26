@@ -269,7 +269,7 @@ class MandateExportIT extends MandateIntegrationTest {
     postJson(
         person,
         "/api/mandates/" + id + "/termination",
-        "{\"version\":1,\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-10\"}");
+        "{\"version\":1,\"confirmed\":true,\"archivesImmediately\":false,\"kind\":\"ORDINARY\",\"receivedOn\":\"2026-03-10\"}");
     postJson(
         person,
         "/api/mandates/" + id + "/termination/revocation",

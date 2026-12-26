@@ -132,12 +132,14 @@ test('2 und 3: gekündigt, archiviert und fremd lässt sich nicht löschen', asy
     confirmed: true,
     kind: 'ORDINARY',
     receivedOn: TODAY,
+    archivesImmediately: false,
   });
   await call(page, 'POST', `/api/mandates/${archived}/termination`, {
     version: 0,
     confirmed: true,
     kind: 'NON_PAYMENT',
     endsOn: TODAY,
+    archivesImmediately: true,
   });
 
   await page.goto(`/mandate/${terminated}`);

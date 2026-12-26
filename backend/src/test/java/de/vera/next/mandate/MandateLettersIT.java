@@ -135,7 +135,7 @@ class MandateLettersIT extends MandateIntegrationTest {
   }
 
   /**
-   * Records a termination received on a day.
+   * Records a termination received on a day, warned that a receipt of last year archives at once.
    *
    * @param person the person
    * @param id the mandate
@@ -151,7 +151,7 @@ class MandateLettersIT extends MandateIntegrationTest {
             "/api/mandates/" + id + "/termination",
             "{\"version\":"
                 + version
-                + ",\"confirmed\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\""
+                + ",\"confirmed\":true,\"archivesImmediately\":true,\"kind\":\"ORDINARY\",\"receivedOn\":\""
                 + receivedOn
                 + "\"}");
     assertThat(result.getResponse().getStatus()).isEqualTo(200);
@@ -357,7 +357,7 @@ class MandateLettersIT extends MandateIntegrationTest {
     postJson(
         a,
         "/api/mandates/" + id + "/termination",
-        "{\"version\":1,\"confirmed\":true,\"kind\":\"NON_PAYMENT\",\"endsOn\":\"2026-05-15\"}");
+        "{\"version\":1,\"confirmed\":true,\"archivesImmediately\":true,\"kind\":\"NON_PAYMENT\",\"endsOn\":\"2026-05-15\"}");
     assertThat(outcome(storeConfirmed(a, path(id, 2, LETTER), 2, pdf)))
         .isEqualTo("409 LETTER_NOT_POSSIBLE");
     // The replaced termination keeps its place, also at the archived mandate.
