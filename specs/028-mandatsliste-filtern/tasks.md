@@ -142,7 +142,7 @@ Reihenfolge über die Seiten hinweg vergleichen.
 - [X] T046 [P] Dokumentation (spec FR-020): docs/adr/0028-mandatsliste-nach-dem-entschluesseln.md, Ergänzung docs/adr/0007-read-access-log.md, R-25 in docs/risk-acceptance.md, docs/data-retention.md mit Hinweis zum Verzeichnis der Verarbeitungstätigkeiten, docs/operations/security-inventory.md, BV/mandate/README.md, specs/001-mandatsverwaltung/spec.md (FR-023, FR-056) und contracts/ui.md, docs/release-notes.md.
 - [X] T047 Sicherheitsprüfung von Pull Request 2 mit `/security-review` (Constitution, Governance): Zugriff, Eingabeprüfung, Protokoll, Grenze und Spuren nach plan.md T-L1 bis T-L8. Befunde beheben, Ergebnis in die Beschreibung des Pull Requests.
 - [X] T048 Prüfungen für Pull Request 2: `./gradlew -p backend check`, `performanceTest --tests '*MandateListPerformanceTest'`, `npm run check`, volle E2E-Suite auf frischem Stack.
-- [ ] T049 quickstart.md von Hand durchgehen (Jochen), dabei SC-001 prüfen.
+- [X] T049 quickstart.md von Hand durchgehen (Jochen), dabei SC-001 prüfen.
 
 ## Dependencies & Execution Order
 
