@@ -3,7 +3,8 @@
  * number is read again on every change of the page.
  */
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
+import { MenuLink } from '../../app/MenuLink';
 import { countDrafts } from './draftsApi';
 
 /**
@@ -30,5 +31,7 @@ export function DraftsMenuLink(): React.JSX.Element {
     };
   }, [pathname]);
 
-  return <Link to="/entwuerfe">Meine Entwürfe{count > 0 ? ` (${String(count)})` : ''}</Link>;
+  return (
+    <MenuLink to="/entwuerfe">Meine Entwürfe{count > 0 ? ` (${String(count)})` : ''}</MenuLink>
+  );
 }

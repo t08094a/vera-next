@@ -102,6 +102,8 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 | `badge`           | kurzer Zustand mit Text, zum Beispiel an einem Mandat                                                                               |
 | `table-scroll`    | Bereich um eine breite oder lange Tabelle; braucht `tabindex="0"`, `role="region"` und einen Namen, damit die Tastatur ihn erreicht |
 | `visually-hidden` | Text nur für Screenreader. Fehlt Sehenden dadurch etwas, muss es anders erkennbar sein                                              |
+| `access-page`     | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                 |
+| `MenuLink`        | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt                                                            |
 | `ActionMark`      | „!“ an einem Menüpunkt, der auf eine Aktion wartet; steht im Link nach dessen Text                                                  |
 
 ## Dialoge
@@ -115,7 +117,8 @@ und nach umgestellt und stehen bis dahin als Kasten (`dialog`) im Seitentext.
   bekommt ihn die Überschrift.
 - Der erste Fokus steht nie auf einer endgültigen Aktion. Ein Klick neben den Dialog bewirkt nichts.
 - Ein Dialog bleibt an seiner Stelle im Dokument, kein Portal: Sonst ändert sich der Ausdruck.
-- Über allem liegt nur die Warnung vor dem Sitzungsende.
+- Über allem liegt nur die Warnung vor dem Sitzungsende (`data-above-dialogs`). Sie sperrt und verdunkelt nichts; danach steht
+  der Fokus, wo er war, und die Seite scrollt nicht.
 
 ```tsx
 {
