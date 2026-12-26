@@ -227,3 +227,8 @@ Nutzungsgrenze `POSITION_SEARCH`, Ereignis `POSITION_SEARCHED`. Tests:
 `SearchTextTest`, `PositionMatcherTest`, `TypeLabelsTest`, `SearchRequestTest`, `HitStateTest`,
 `PositionSearchTest`, `SearchMandatesIT`, `PositionSearchIT`, `PositionSearchAccessIT`,
 `PositionSearchPerformanceTest`.
+
+Der Filter der Positionsliste (Feature 029) vergleicht nach denselben Regeln im Browser
+(`frontend/src/features/search/positionMatch.ts`). Eine neue durchsuchte Angabe gehört deshalb in
+`PositionMatcher`, in `positionMatch.ts` und in `src/test/resources/mandate/search-cases.json`; die Datei
+prüfen `SearchCasesTest` und das Frontend.

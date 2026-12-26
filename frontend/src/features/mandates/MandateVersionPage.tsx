@@ -1,6 +1,7 @@
 /**
  * Page `/mandate/:id/version/:number`: the state of a closed version of the insurance certificate
- * with the master data at closing, read only (spec 020 FR-004, FR-012, FR-016).
+ * with the master data at closing, read only (spec 020 FR-004, FR-012, FR-016). Its positions can be
+ * filtered (spec 029).
  */
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -8,11 +9,12 @@ import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate, formatDateTime } from '../../shared/format/date';
 import { formatIban } from '../../shared/format/iban';
-import { MissingPosition, TargetMark } from '../search/MissingPosition';
+import { MissingPosition } from '../search/MissingPosition';
 import { PositionSearchForm } from '../search/PositionSearchForm';
-import { positionElementId, useTargetPosition } from '../search/useTargetPosition';
-import { SUM_FIELDS, type SumField } from './mandateFormValues';
+import { useTargetPosition } from '../search/useTargetPosition';
+import { SUM_FIELDS } from './mandateFormValues';
 import { sumLabel, valueBasis } from './sumGroups';
+import { VersionPositions } from './VersionPositions';
 import { VersionSummaryView } from './VersionSummaryView';
 import { DocumentDownload } from './DocumentDownload';
 import { getVersion, KIND_NAMES, type VersionState } from './versionsApi';
@@ -32,16 +34,6 @@ interface Loaded {
  */
 function optional(value: string | null | undefined): string {
   return value === null || value === undefined || value === '' ? '–' : value;
-}
-
-/**
- * The label of a sum named by a position.
- *
- * @param field the field name of the sum
- * @returns the label, or the name if unknown
- */
-function sumName(field: string): string {
-  return (SUM_FIELDS as readonly string[]).includes(field) ? sumLabel(field as SumField) : field;
 }
 
 /**
@@ -165,38 +157,7 @@ export function MandateVersionPage(): React.JSX.Element {
         <dd>{formatAmount(version.totalSumNew)}</dd>
       </dl>
       <h2>Positionen</h2>
-      {state.positions.length === 0 ? (
-        <p>Keine Positionen.</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Summe</th>
-              <th scope="col">Titel</th>
-              <th scope="col">Anzahl</th>
-              <th scope="col">Betrag in €</th>
-            </tr>
-          </thead>
-          <tbody>
-            {state.positions.map((position) => (
-              <tr
-                key={position.id}
-                id={positionElementId(position.id)}
-                tabIndex={-1}
-                {...(position.id === target.id ? { className: 'target-position' } : {})}
-              >
-                <td>{sumName(position.insuredSum)}</td>
-                <td>
-                  {position.title}
-                  {position.id === target.id && <TargetMark />}
-                </td>
-                <td>{position.quantity}</td>
-                <td>{formatAmount(position.amount)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <VersionPositions key={`positions:${key}`} state={state} target={target} />
       <p>
         <DocumentDownload
           mandateId={id}
