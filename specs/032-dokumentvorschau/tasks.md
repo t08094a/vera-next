@@ -9,7 +9,8 @@
 **Voraussetzung**: je Pull Request ein Stand von 031 auf `main` (031 plan „Umsetzungsreihenfolge“):
 
 - Pull Request 1: Teil 1 von 031 mit `Modal` (erfüllt, #149).
-- Pull Requests 2 und 3: Teil 2 von 031, weil die Sitzungswarnung über offenen Dialogen von dort kommt (T021).
+- Pull Requests 2 und 3: die Sitzungswarnung über offenen Dialogen (T021). Sie ist aus Teil 2 von 031 (031 T022) unverändert
+  vorgezogen, weil der Rest dieses Teils länger braucht.
 - Pull Requests 4 und 5: die Teile von 031, die FM/LetterActions.tsx, FM/PositionsSection.tsx, FA/LetterheadSection.tsx und
   FA/LogoSection.tsx umbauen.
 

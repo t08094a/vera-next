@@ -7,6 +7,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { navigation } from '../shared/api/client';
 import { requestDraftFlush } from '../features/drafts/useDraft';
+import { useReturnFocus } from '../shared/ui/useReturnFocus';
 import { extendSession, sessionEnd } from './SessionContext';
 
 /** Lead time of the warning. */
@@ -40,12 +41,10 @@ export function remainingText(seconds: number): string {
  */
 export function SessionExpiryWarning(props: SessionExpiryWarningProps): React.JSX.Element | null {
   const { sessionEndsAt } = props;
-  const titleId = useId();
   const [remaining, setRemaining] = useState<{ seconds: number; hard: boolean } | undefined>();
   const [dismissedHard, setDismissedHard] = useState(false);
   const [announced, setAnnounced] = useState('');
   const flushed = useRef(false);
-  const button = useRef<HTMLButtonElement>(null);
   const shown = remaining !== undefined && !(remaining.hard && dismissedHard);
 
   useEffect(() => {
@@ -82,46 +81,75 @@ export function SessionExpiryWarning(props: SessionExpiryWarningProps): React.JS
     };
   }, [sessionEndsAt]);
 
-  useEffect(() => {
-    if (shown) {
-      button.current?.focus();
-    }
-  }, [shown, remaining?.hard]);
-
   if (!shown) {
     return null;
   }
   return (
-    <div className="dialog-backdrop">
-      <div role="alertdialog" aria-labelledby={titleId} className="dialog session-warning">
+    <WarningBox
+      seconds={remaining.seconds}
+      hard={remaining.hard}
+      announced={announced}
+      onDismiss={() => {
+        setDismissedHard(true);
+      }}
+      onExtend={() => {
+        void extendSession().then(() => {
+          setRemaining(undefined);
+        });
+      }}
+    />
+  );
+}
+
+/** Properties of {@link WarningBox}. */
+interface WarningBoxProps {
+  /** The remaining seconds. */
+  readonly seconds: number;
+  /** Whether the hard end comes. */
+  readonly hard: boolean;
+  /** Text for screen readers. */
+  readonly announced: string;
+  /** Closes the warning before the hard end. */
+  readonly onDismiss: () => void;
+  /** Extends the session. */
+  readonly onExtend: () => void;
+}
+
+/**
+ * The visible warning, above everything and usable above an open dialog. It neither darkens nor locks
+ * the page (031 FR-011); afterwards the focus is where it was, and the page has not moved.
+ *
+ * @param props the properties
+ * @returns the dialog
+ */
+function WarningBox(props: WarningBoxProps): React.JSX.Element {
+  const { seconds, hard, announced, onDismiss, onExtend } = props;
+  const titleId = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useReturnFocus(box, { keepPosition: true });
+
+  useEffect(() => {
+    button.current?.focus();
+  }, [hard]);
+
+  return (
+    <div ref={box} data-above-dialogs="" className="session-warning">
+      <div role="alertdialog" aria-labelledby={titleId} className="dialog">
         <h2 id={titleId}>Sitzung endet bald</h2>
-        <p aria-hidden="true">{text(remaining.seconds, remaining.hard)}</p>
+        <p aria-hidden="true">{text(seconds, hard)}</p>
         <p aria-live="assertive" className="visually-hidden">
           {announced}
         </p>
-        {remaining.hard ? (
-          <button
-            ref={button}
-            type="button"
-            onClick={() => {
-              setDismissedHard(true);
-            }}
-          >
-            Verstanden
-          </button>
-        ) : (
-          <button
-            ref={button}
-            type="button"
-            onClick={() => {
-              void extendSession().then(() => {
-                setRemaining(undefined);
-              });
-            }}
-          >
-            Sitzung verlängern
-          </button>
-        )}
+        <button
+          ref={button}
+          type="button"
+          className="primary"
+          onClick={hard ? onDismiss : onExtend}
+        >
+          {hard ? 'Verstanden' : 'Sitzung verlängern'}
+        </button>
       </div>
     </div>
   );

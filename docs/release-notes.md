@@ -7,7 +7,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
 
-- Für Nutzer ändert sich noch nichts. Der Baustein für die Vorschau ist enthalten, aber an keiner Stelle eingebaut.
+- Die Warnung vor dem Sitzungsende steht oben über allem, auch über einem offenen Dialog. Die Seite bleibt bedienbar.
+- Der Baustein für die Vorschau ist enthalten, aber noch an keiner Stelle eingebaut.
 - Keine Änderung an OpenAPI, Datenbank, Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
 - VERA liefert zusätzlich Schriften und Bilddekoder unter `/assets/pdfjs-<Version>/` aus.
 

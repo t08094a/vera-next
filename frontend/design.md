@@ -115,7 +115,8 @@ und nach umgestellt und stehen bis dahin als Kasten (`dialog`) im Seitentext.
   bekommt ihn die Überschrift.
 - Der erste Fokus steht nie auf einer endgültigen Aktion. Ein Klick neben den Dialog bewirkt nichts.
 - Ein Dialog bleibt an seiner Stelle im Dokument, kein Portal: Sonst ändert sich der Ausdruck.
-- Über allem liegt nur die Warnung vor dem Sitzungsende.
+- Über allem liegt nur die Warnung vor dem Sitzungsende (`data-above-dialogs`). Sie sperrt und verdunkelt nichts; danach steht
+  der Fokus, wo er war, und die Seite scrollt nicht.
 - `size="large"` ist nur für Dokumente gedacht: fast die ganze Fläche, schmal die ganze. Der Inhalt braucht einen eigenen
   Scrollbereich, damit die Bedienelemente stehen bleiben. Dokumente zeigt `useDocumentPreview`, nicht ein eigener Dialog.
 
