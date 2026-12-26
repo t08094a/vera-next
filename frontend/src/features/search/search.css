@@ -31,6 +31,21 @@
     scroll-margin-top: calc(40vh + 1rem);
   }
 
+  /*
+   * Positions and headings that do not match the filter (029 research R3). Only on screen: a printed
+   * mandate always has all positions (029 FR-010).
+   */
+  .filtered-out {
+    display: none;
+  }
+
+  .filter-places {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9em;
+  }
+
   .target-position {
     outline: 3px solid currentcolor;
     outline-offset: 2px;
@@ -54,8 +69,12 @@
   }
 }
 
-/* Hits may name other members, so they never get onto a printed mandate (FR-012). */
+/*
+ * Hits may name other members, so they never get onto a printed mandate (FR-012). Nor does anything
+ * that belongs to the filter (029 FR-010).
+ */
 @media print {
+  .filter-only,
   .position-search,
   .search-results,
   .target-mark {

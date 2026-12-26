@@ -6,8 +6,10 @@
  * Under a sum with groups (rooms, stables, free groups of spec 015) the positions stand under
  * their group with its subtotal, followed by the positions without group.
  * Archived mandates show the positions without any change actions (FR-028 of 001).
+ * A filter hides positions and headings that do not match, on screen only (spec 029); sums, print
+ * and questions before deleting always cover all positions.
  */
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import { getDraft } from '../drafts/draftsApi';
 import type { RequestedDraft } from '../drafts/useFormDraft';
 import { formatAmount } from '../../shared/format/amount';
@@ -59,6 +61,8 @@ import {
   type Position,
 } from './positionsApi';
 import { TargetMark } from '../search/MissingPosition';
+import { PositionFilterField } from '../search/PositionFilterField';
+import { usePositionFilter } from '../search/usePositionFilter';
 import { positionElementId } from '../search/useTargetPosition';
 import { belongsToSingleItems } from './singleItem';
 import type { SingleItemRules } from './singleItemRulesApi';
@@ -89,6 +93,8 @@ export interface PositionsSectionProps {
   readonly requestedDraft?: RequestedDraft | undefined;
   /** The position that a hit of the search opened, if any (026 FR-011). */
   readonly targetPositionId?: string | undefined;
+  /** Changes with every jump to a position, so a filter never hides it (029 FR-013). */
+  readonly targetKey?: string | undefined;
 }
 
 /** Open dialog of the section. */
@@ -101,6 +107,26 @@ type Dialog =
   | { readonly kind: 'building'; readonly building?: Building }
   | { readonly kind: 'deleteBuilding'; readonly building: Building }
   | undefined;
+
+/** An object saved in a dialog. */
+interface Saved {
+  /** What it is. */
+  readonly kind: 'position' | 'group' | 'building';
+  /** Its ID. */
+  readonly id: string;
+  /**
+   * The filter when the saved state was first shown, not when saving started; the notice ends with the
+   * next input (029 research R6).
+   */
+  readonly filterText?: string;
+}
+
+/** The notice about a saved object that the filter hides (029 FR-012, contracts/ui.md). */
+const HIDDEN_NOTICES: Readonly<Record<Saved['kind'], string>> = {
+  position: 'Gespeichert. Die Position ist wegen des Filters ausgeblendet.',
+  group: 'Gespeichert. Der Raum oder die Gruppe ist wegen des Filters ausgeblendet.',
+  building: 'Gespeichert. Das Gebäude ist wegen des Filters ausgeblendet.',
+};
 
 /**
  * The label of a machine type.
@@ -176,9 +202,53 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
     valueBasis(mandate.content.vatDeductible, field);
   const layout = layoutOf(mandate);
   const conflicts = conflictingRoomIds(mandate);
-  const drag = useHouseholdDrag(layout, editable && busy === undefined, (next) => {
-    void run(ORDER_BUSY, () => reorderHousehold(mandate, next));
-  });
+  const filter = usePositionFilter(mandate, { id: props.targetPositionId, key: props.targetKey });
+  const [saved, setSaved] = useState<Saved | undefined>(undefined);
+  if (saved !== undefined && saved.filterText === undefined) {
+    setSaved({ ...saved, filterText: filter.text });
+  } else if (saved !== undefined && saved.filterText !== filter.text) {
+    // The notice ends for good, also if the same term is typed again (029 research R6).
+    setSaved(undefined);
+  }
+  const orderNoteId = useId();
+  const movable = layout.length > 1 || layout.some((building) => building.roomIds.length > 0);
+  // Hidden neighbours would make the new place a guess (029 FR-014).
+  const drag = useHouseholdDrag(
+    layout,
+    editable && busy === undefined && !filter.active,
+    (next) => {
+      void run(ORDER_BUSY, () => reorderHousehold(mandate, next));
+    },
+  );
+
+  /**
+   * The classes of an element that is hidden on screen if the filter leaves none of its positions.
+   *
+   * @param classes its own classes
+   * @param own its positions
+   * @returns the classes
+   */
+  function filtered(classes: string, own: readonly Position[]): string {
+    return filter.active && !own.some((position) => filter.shows(position.id))
+      ? `${classes} filtered-out`
+      : classes;
+  }
+
+  /**
+   * The notice about the last saved object while the filter hides it.
+   *
+   * @returns the text, or undefined
+   */
+  function hiddenNotice(): string | undefined {
+    // A change elsewhere on the page, such as discarding the version, can remove the object again.
+    if (!filter.active || saved === undefined || !exists(mandate, saved)) {
+      return undefined;
+    }
+    const own = positionsOf(mandate, saved);
+    return own.some((position) => filter.shows(position.id))
+      ? undefined
+      : HIDDEN_NOTICES[saved.kind];
+  }
 
   /**
    * Whether a sum is listed: it has positions or groups.
@@ -208,17 +278,20 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
       <div className="actions">
         {/* Only the icon is draggable, so the text of the section stays selectable. Keyboard and
             screen reader users move with „Nach oben“ and „Nach unten“ (016 research R13). */}
-        <span
-          ref={drag.iconRef(item)}
-          className="drag-handle"
-          title="Zum Verschieben ziehen"
-          aria-hidden="true"
-        >
-          ⠿
-        </span>
+        {!filter.active && (
+          <span
+            ref={drag.iconRef(item)}
+            className="drag-handle"
+            title="Zum Verschieben ziehen"
+            aria-hidden="true"
+          >
+            ⠿
+          </span>
+        )}
         <button
           type="button"
-          disabled={busy !== undefined || up === undefined}
+          disabled={busy !== undefined || filter.active || up === undefined}
+          aria-describedby={filter.active ? orderNoteId : undefined}
           aria-label={`${label} nach oben`}
           onClick={() => {
             if (up !== undefined) {
@@ -230,7 +303,8 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         </button>
         <button
           type="button"
-          disabled={busy !== undefined || down === undefined}
+          disabled={busy !== undefined || filter.active || down === undefined}
+          aria-describedby={filter.active ? orderNoteId : undefined}
           aria-label={`${label} nach unten`}
           onClick={() => {
             if (down !== undefined) {
@@ -264,6 +338,8 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
     closeOwn(own);
     setDraftRequest(undefined);
     setProblem(undefined);
+    const object = savedObject(own, mandate, changed);
+    setSaved(object);
     onChanged(changed);
   }
 
@@ -346,9 +422,10 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
             key={position.id}
             id={positionElementId(position.id)}
             tabIndex={-1}
-            className={
-              position.id === props.targetPositionId ? 'position target-position' : 'position'
-            }
+            className={filtered(
+              position.id === props.targetPositionId ? 'position target-position' : 'position',
+              [position],
+            )}
           >
             {position.id === props.targetPositionId && <TargetMark />}
             <PositionView mandate={mandate} position={position} reduced={reduced} />
@@ -476,7 +553,10 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         key={part.group?.id ?? 'ungrouped'}
         ref={ref}
         aria-label={heading}
-        className={hiddenInPrint ? 'position-subgroup print-hidden' : 'position-subgroup'}
+        className={filtered(
+          hiddenInPrint ? 'position-subgroup print-hidden' : 'position-subgroup',
+          part.positions,
+        )}
       >
         <Heading>
           {heading}: Zwischensumme {formatAmount(part.subtotal ?? '0')} €
@@ -516,7 +596,10 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         key={building.id}
         ref={editable ? drag.itemRef({ type: 'building', id: building.id }) : undefined}
         aria-label={building.name}
-        className={empty ? 'position-building print-hidden' : 'position-building'}
+        className={filtered(
+          empty ? 'position-building print-hidden' : 'position-building',
+          section.parts.flatMap((part) => part.positions),
+        )}
       >
         <h4>
           {building.name}: Zwischensumme {formatAmount(section.subtotal ?? '0')} €
@@ -631,7 +714,16 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           </button>
         </div>
       )}
-      {positions.length === 0 && <p>Keine Positionen erfasst.</p>}
+      {positions.length === 0 ? (
+        <p>Keine Positionen erfasst.</p>
+      ) : (
+        <PositionFilterField filter={filter} sumsNote notice={hiddenNotice()} />
+      )}
+      {filter.active && editable && movable && (
+        <p id={orderNoteId} role="note" className="hint filter-only">
+          Räume und Gebäude lassen sich nur ohne Filter verschieben.
+        </p>
+      )}
       {SUM_FIELDS.map((field) => {
         if (!listed(field)) {
           return null;
@@ -644,7 +736,12 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
         return (
           <Fragment key={field}>
             {firstOfDeadStock && (
-              <p className="group-subtotal">
+              <p
+                className={filtered(
+                  'group-subtotal',
+                  positions.filter((position) => isDeadStock(position.insuredSum)),
+                )}
+              >
                 {DEAD_STOCK_GROUP}: Zwischensumme 2a bis 2c{' '}
                 {formatAmount(
                   deadStockSubtotal((part) => mandate.content.insuredSums[part]) ?? '0',
@@ -652,7 +749,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
                 €
               </p>
             )}
-            <section aria-label={sumLabel(field)} className="position-group">
+            <section aria-label={sumLabel(field)} className={filtered('position-group', group)}>
               <h3>
                 {sumLabel(field)}: {formatAmount(mandate.content.insuredSums[field])} €
                 {basisOf(field) !== undefined && (
@@ -774,6 +871,92 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
       )}
     </section>
   );
+}
+
+/**
+ * The object that a dialog saved: the changed one, or the one that was not there before.
+ *
+ * @param own the dialog, if any
+ * @param before the mandate before the change
+ * @param after the mandate after the change
+ * @returns the object, or undefined if nothing was saved in a dialog, for example after deleting
+ */
+function savedObject(
+  own: Dialog,
+  before: Mandate,
+  after: Mandate,
+): Pick<Saved, 'kind' | 'id'> | undefined {
+  /**
+   * The ID that is new in a list.
+   *
+   * @param old the list before
+   * @param now the list after
+   * @returns the ID, if any
+   */
+  function added(
+    old: readonly { readonly id: string }[] | undefined,
+    now: readonly { readonly id: string }[] | undefined,
+  ): string | undefined {
+    const known = new Set(old?.map((entry) => entry.id));
+    return now?.find((entry) => !known.has(entry.id))?.id;
+  }
+  let kind: Saved['kind'];
+  let id: string | undefined;
+  switch (own?.kind) {
+    case 'form':
+      kind = 'position';
+      id = own.position?.id ?? added(before.positions, after.positions);
+      break;
+    case 'group':
+      kind = 'group';
+      id = own.group?.id ?? added(before.positionGroups, after.positionGroups);
+      break;
+    case 'building':
+      kind = 'building';
+      id = own.building?.id ?? added(before.buildings, after.buildings);
+      break;
+    default:
+      return undefined;
+  }
+  return id === undefined ? undefined : { kind, id };
+}
+
+/**
+ * Whether the mandate still has a saved object.
+ *
+ * @param mandate the mandate
+ * @param object the object
+ * @returns true if it does
+ */
+function exists(mandate: Mandate, object: Saved): boolean {
+  const lists = {
+    position: mandate.positions,
+    group: mandate.positionGroups,
+    building: mandate.buildings,
+  };
+  return lists[object.kind]?.some((entry) => entry.id === object.id) === true;
+}
+
+/**
+ * The positions that make an object visible: itself, or those in the group or building.
+ *
+ * @param mandate the mandate
+ * @param object the object
+ * @returns the positions
+ */
+function positionsOf(mandate: Mandate, object: Saved): readonly Position[] {
+  switch (object.kind) {
+    case 'position':
+      return (mandate.positions ?? []).filter((position) => position.id === object.id);
+    case 'group':
+      return SUM_FIELDS.flatMap((field) => partsOf(mandate, field))
+        .filter((part) => part.group?.id === object.id)
+        .flatMap((part) => part.positions);
+    case 'building':
+      return householdSections(mandate)
+        .filter((section) => section.building.id === object.id)
+        .flatMap((section) => section.parts.flatMap((part) => part.positions));
+  }
 }
 
 /**
