@@ -38,7 +38,7 @@ class ChangeLogExportIT extends MandateIntegrationTest {
     Instant created = clock.instant();
     clock.advance(Duration.ofDays(1));
     person = logInAgain(person);
-    updateMandate(person, id, 0, MandateTestData.withHandover("2026-11-30"));
+    updateMandate(person, id, 0, MandateTestData.named("Erika Musterfrau"));
     WrappedDataKey key = key(id);
 
     List<ChangeLogEntryValues> all = changeLog.entries(id, key, clock.instant());
@@ -53,7 +53,7 @@ class ChangeLogExportIT extends MandateIntegrationTest {
         });
     assertThat(all.get(1).changes())
         .singleElement()
-        .satisfies(change -> assertThat(change.newValue()).isEqualTo("2026-11-30"));
+        .satisfies(change -> assertThat(change.newValue()).isEqualTo("Erika Musterfrau"));
     assertThat(changeLog.entries(id, key, created)).hasSize(1);
 
     try (MongoClient admin = MongoTestSupport.openAdministratorClient()) {

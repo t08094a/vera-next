@@ -501,13 +501,14 @@ class MandateLettersIT extends MandateIntegrationTest {
   void deletion() throws Exception {
     TrustedPerson a = loggedIn();
     for (String path : List.of("deletion", "objection")) {
-      String id = createMandate(a, MandateTestData.withHandover("2026-11-20"));
+      String id = createHandedOver(a, "2026-11-20");
       String other = createMandate(a);
       for (String mandate : List.of(id, other)) {
-        terminate(a, mandate, 0, "2026-03-10");
-        store(a, path(mandate, 1, LETTER), 1, LetterTestFiles.pdf(1, "x"));
-        revoke(a, mandate, 2, "2026-04-02");
-        store(a, path(mandate, 1, REVOCATION), 3, LetterTestFiles.image("jpeg"));
+        long version = versionOf(a, mandate);
+        terminate(a, mandate, version, "2026-03-10");
+        store(a, path(mandate, 1, LETTER), version + 1, LetterTestFiles.pdf(1, "x"));
+        revoke(a, mandate, version + 2, "2026-04-02");
+        store(a, path(mandate, 1, REVOCATION), version + 3, LetterTestFiles.image("jpeg"));
       }
       String receipt = "objection".equals(path) ? ",\"receivedOn\":\"2026-11-25\"" : "";
 
@@ -515,7 +516,7 @@ class MandateLettersIT extends MandateIntegrationTest {
           postJson(
               a,
               "/api/mandates/" + id + "/" + path,
-              "{\"version\":4,\"confirmed\":true" + receipt + "}");
+              "{\"version\":5,\"confirmed\":true" + receipt + "}");
 
       assertThat(deleted.getResponse().getStatus()).as(path).isEqualTo(204);
       assertThat(files(id)).as(path).isZero();

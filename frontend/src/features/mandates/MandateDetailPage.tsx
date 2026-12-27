@@ -286,7 +286,9 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
     // Beside a form the page is read only: the arrow keys scroll it while it has the focus (031 FR-020).
     <section {...(lock.open && !lock.covered ? { tabIndex: 0, 'aria-labelledby': titleId } : {})}>
       <LockedArea>
-        <h1 id={titleId}>Mandat {mandate.mandateNumber}</h1>
+        <h1 id={titleId}>
+          Mandat {mandate.mandateNumber} – {policyholderName(content.policyholder)}
+        </h1>
         <p className={archived ? 'status archived' : 'status'}>
           Status:{' '}
           <strong>
@@ -463,7 +465,12 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         )}
         <VersionBar
           mandate={mandate}
-          {...(limits === undefined ? {} : { maxMonths: limits.versionValidFromMonths })}
+          {...(limits === undefined
+            ? {}
+            : {
+                maxMonths: limits.versionValidFromMonths,
+                handoverDays: limits.documentsHandoverDays,
+              })}
           onChanged={changed}
         />
         <Group title="Versicherungsnehmer">
@@ -513,7 +520,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
             <>
               <Entry label="Mitglied seit">{optionalDate(content.memberSince)}</Entry>
               <Entry label="Unterlagen ausgehändigt am">
-                {optionalDate(content.documentsHandedOverOn)}
+                {optionalDate(mandate.documentsHandedOverOn)}
               </Entry>
             </>
           )}

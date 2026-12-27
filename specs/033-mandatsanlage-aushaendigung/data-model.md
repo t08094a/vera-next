@@ -1,0 +1,36 @@
+# Data Model: Mandatsanlage mit Entwurf und Aushändigung
+
+Keine neue Sammlung, keine Migration, keine neuen Rechte der Datenbankrolle.
+
+## Mandat (`mandates`)
+
+| Feld | Änderung |
+|------|----------|
+| `documentsHandedOverOn` | Format unverändert (ISO-Datum, unverschlüsselt). Gesetzt nur beim Abschluss von Version 1, danach unveränderlich; entfällt wie bisher bei der Reduzierung (004). |
+| `insuredSums` (im verschlüsselten Inhalt) | Format unverändert. Bei der Anlage ohne Angabe neunmal `0.00`. |
+
+Regel für `documentsHandedOverOn` beim Abschluss am Tag T (Europe/Berlin), N = Höchstzahl der Tage an T:
+
+| Eingabe | Version 1 | ab Version 2 |
+|---------|-----------|--------------|
+| fehlt oder leer | `REQUIRED` | in Ordnung, gespeichertes Datum bleibt |
+| nicht in der Form `JJJJ-MM-TT` (Prüfung vor dem Lesen des Mandats) | `FORMAT` | `FORMAT` |
+| Form richtig, kein Kalendertag | `FORMAT` | `NOT_ALLOWED` |
+| vor T − N oder nach T | `DATE_RANGE` | `NOT_ALLOWED` |
+| T − N bis T | gespeichert | `NOT_ALLOWED` |
+
+Änderungsprotokoll: Der Eintrag `VERSION_CLOSED` enthält zusätzlich `documentsHandedOverOn` (vorher leer oder
+alter Testwert, nachher Datum).
+
+## Zeitraum der Aushändigung (`organisation`, `_id: "handover_rules"`)
+
+| Feld | Regel |
+|------|-------|
+| `periods[]` | 1 bis 50 Einträge, nach `validFrom` sortiert |
+| `periods[].validFrom` | ISO-Datum 1900-01-01 bis 2199-12-31, je Tag nur ein Eintrag, der früheste ist 1900-01-01 |
+| `periods[].days` | ganze Zahl 1 bis 365 |
+| `version`, `lastChangedAt`, `lastChangedBy`, `lastChangedByName` | wie die übrigen Einstellungen |
+
+Ohne Dokument gilt `[{validFrom: 1900-01-01, days: 20}]` mit Version 0. Am Tag T gilt der Eintrag mit dem
+spätesten `validFrom` ≤ T. Verlauf: Feld `HANDOVER_RULES`, zum Beispiel
+„ab 01.01.1900: 20 Tage; ab 01.07.2027: 30 Tage“.

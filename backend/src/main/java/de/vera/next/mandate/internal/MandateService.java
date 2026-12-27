@@ -10,7 +10,6 @@ import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.internal.draft.DraftStore;
 import de.vera.next.mandate.internal.validation.MandateInputValidator;
-import de.vera.next.mandate.internal.validation.ValidatedMandate;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.organisation.ClearanceCostLimit;
 import de.vera.next.organisation.Letterhead;
@@ -205,10 +204,10 @@ public class MandateService {
       throw new StateConflictException(VersionDocuments.TRUSTED_PERSON_INCOMPLETE);
     }
     Instant now = clock.instant();
-    ValidatedMandate checked = validator.validate(input, now);
+    MandateContent checked = validator.validateNew(input);
     // A new mandate has no positions, so each of the sums 1 to 4 must be 0.00 (017 FR-002).
-    requireSumsOfPositions(checked.content().insuredSums(), List.of());
-    ClearanceCap.require(checked.content().insuredSums(), clearanceLimit.clearanceMaxPercent());
+    requireSumsOfPositions(checked.insuredSums(), List.of());
+    ClearanceCap.require(checked.insuredSums(), clearanceLimit.clearanceMaxPercent());
     if (mandates.createdAndDeleted(owner, creationRequestId)) {
       throw new StateConflictException("ALREADY_CREATED");
     }
@@ -217,8 +216,7 @@ public class MandateService {
       return repeated(owner, existing.get(), checked);
     }
     StoredContent stored =
-        new StoredContent(
-            checked.content(), TotalSums.forCreation(checked.content().insuredSums()));
+        new StoredContent(checked, TotalSums.forCreation(checked.insuredSums()));
     MandateDocument created = null;
     Integer number = null;
     for (int attempt = 1; created == null; attempt++) {
@@ -230,7 +228,7 @@ public class MandateService {
       try {
         created =
             transactions.execute(
-                status -> insert(owner, creationRequestId, taken, checked, stored, now));
+                status -> insert(owner, creationRequestId, taken, stored, now));
       } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
         // After a transient conflict the number is used again: usually nothing was stored. If a
         // commit with unknown result did store the mandate, the lookup below finds it; if not,
@@ -281,10 +279,11 @@ public class MandateService {
 
   /**
    * Changes all fields entered by the trusted person of an own active mandate (US4, FR-025, FR-026,
-   * FR-028, FR-033, FR-034, FR-070, FR-071).
+   * FR-028, FR-033, FR-034, FR-070). The handover of the documents is no part of it; only the
+   * closing of version 1 stores it (033 FR-005, FR-006).
    *
    * <p>Order of the checks: own mandate (otherwise as not existing), not archived, current version,
-   * valid input, handover date still changeable. Without effective change nothing is counted,
+   * valid input. Without effective change nothing is counted,
    * stored or logged. Otherwise the content, the new version and the change log entry with the
    * changed fields only are stored in one transaction, whose update filters on ID, owner, status
    * and version, so a concurrent change is never overwritten (research R8).
@@ -325,28 +324,24 @@ public class MandateService {
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
     requireChangeable(owner, current, version, now);
-    ValidatedMandate checked = validator.validate(input, current.createdAt());
-    requireHandoverChangeable(current, checked, now);
+    MandateContent checked = validator.validate(input);
     StoredContent before = protection.decrypt(current);
-    requireCertificateUnchanged(current, before.content(), checked.content(), positionsVatRate);
+    requireCertificateUnchanged(current, before.content(), checked, positionsVatRate);
     List<Position> positions = before.content().positions();
     if (positionsVatRate != null) {
-      positions = converted(before.content(), checked.content(), positions, positionsVatRate);
+      positions = converted(before.content(), checked, positions, positionsVatRate);
     }
-    requireSumsOfPositions(checked.content().insuredSums(), positions);
+    requireSumsOfPositions(checked.insuredSums(), positions);
     // Without open version the single values are unchanged (checked above); a limit lowered since
     // the last version must not block a change of master data (020 FR-004).
     if (current.openVersion() != null) {
-      ClearanceCap.require(checked.content().insuredSums(), clearanceLimit.clearanceMaxPercent());
+      ClearanceCap.require(checked.insuredSums(), clearanceLimit.clearanceMaxPercent());
     }
     return storeContent(
         owner,
         current,
         before,
-        checked
-            .content()
-            .withBuildings(before.content().buildings(), before.content().groups(), positions),
-        checked.documentsHandedOverOn(),
+        checked.withBuildings(before.content().buildings(), before.content().groups(), positions),
         UsageKind.MANDATE_CHANGE,
         now);
   }
@@ -417,6 +412,8 @@ public class MandateService {
    * @param details fields of the step for the change log besides the changed content
    * @param usage the usage limit the step counts against (020 FR-022)
    * @param document the PDF of the closed version, stored with it (021 FR-002), or {@code null}
+   * @param documentsHandedOverOn the handover of the documents after the step (033 FR-006); every
+   *     step except the closing of version 1 passes on the stored one
    */
   record VersionStepResult(
       MandateContent content,
@@ -425,7 +422,8 @@ public class MandateService {
       ChangeAction action,
       List<FieldChange> details,
       UsageKind usage,
-      @Nullable VersionDocument document) {}
+      @Nullable VersionDocument document,
+      @Nullable LocalDate documentsHandedOverOn) {}
 
   /**
    * Performs a step of the versioning of an own active mandate (020 FR-002, FR-005, FR-010,
@@ -453,7 +451,7 @@ public class MandateService {
     changes.addAll(
         MandateChanges.between(
             MandateChanges.values(before, current.documentsHandedOverOn()),
-            MandateChanges.values(after, current.documentsHandedOverOn())));
+            MandateChanges.values(after, result.documentsHandedOverOn())));
     MandateDocument updated = null;
     for (int attempt = 1; updated == null; attempt++) {
       try {
@@ -498,7 +496,7 @@ public class MandateService {
             current.mandateNumber(),
             current.ownerId(),
             current.status(),
-            current.documentsHandedOverOn(),
+            result.documentsHandedOverOn(),
             current.termination(),
             current.pastTerminations(),
             current.dataKey(),
@@ -595,7 +593,6 @@ public class MandateService {
         current,
         before,
         after,
-        current.documentsHandedOverOn(),
         UsageKind.POSITION_CHANGE,
         now);
   }
@@ -695,7 +692,6 @@ public class MandateService {
    * @param current the stored mandate
    * @param before the stored content and totals
    * @param content the new content
-   * @param documentsHandedOverOn the handover date after the change
    * @param usage the usage limit the change counts against
    * @param now the time of the change
    * @return the mandate after the change
@@ -706,7 +702,6 @@ public class MandateService {
       MandateDocument current,
       StoredContent before,
       MandateContent content,
-      @Nullable LocalDate documentsHandedOverOn,
       UsageKind usage,
       Instant now) {
     String id = current.id();
@@ -715,7 +710,7 @@ public class MandateService {
     List<FieldChange> changes =
         MandateChanges.between(
             MandateChanges.values(before, current.documentsHandedOverOn()),
-            MandateChanges.values(after, documentsHandedOverOn));
+            MandateChanges.values(after, current.documentsHandedOverOn()));
     if (changes.isEmpty()) {
       recordRead(owner, id);
       return MandateDeadlines.view(current, before, now);
@@ -724,8 +719,8 @@ public class MandateService {
     for (int attempt = 1; updated == null; attempt++) {
       try {
         updated =
-            transactions.execute(status ->
-                storeChange(owner, current, documentsHandedOverOn, after, changes, usage, now));
+            transactions.execute(
+                status -> storeChange(owner, current, after, changes, usage, now));
       } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
         if (attempt == MAX_ATTEMPTS) {
           throw conflict;
@@ -1197,33 +1192,11 @@ public class MandateService {
   }
 
   /**
-   * Rejects a change of the handover date: once stored it stays, and it can be recorded only within
-   * 480 hours after the creation (FR-071).
-   *
-   * @param current the stored mandate
-   * @param checked the checked input
-   * @param now the current time
-   * @throws de.vera.next.shared.ValidationFailedException with {@code NOT_CHANGEABLE}
-   */
-  private static void requireHandoverChangeable(
-      MandateDocument current, ValidatedMandate checked, Instant now) {
-    LocalDate stored = current.documentsHandedOverOn();
-    LocalDate wanted = checked.documentsHandedOverOn();
-    boolean changed = !Objects.equals(stored, wanted);
-    boolean periodOver = !now.isBefore(current.createdAt().plus(MandateDeadlines.AFTER_CREATION));
-    if (changed && (stored != null || periodOver)) {
-      throw new ValidationFailedException(
-          List.of(new FieldError("documentsHandedOverOn", "NOT_CHANGEABLE")));
-    }
-  }
-
-  /**
    * Counts the change, stores the new state if the version is still current and writes the change
    * log entry; runs inside the transaction.
    *
    * @param owner the trusted person
    * @param current the mandate the change is based on
-   * @param documentsHandedOverOn the handover date after the change
    * @param after content and totals after the change
    * @param changes the changed fields
    * @param usage the usage limit the change counts against
@@ -1235,7 +1208,6 @@ public class MandateService {
   private MandateDocument storeChange(
       UserId owner,
       MandateDocument current,
-      @Nullable LocalDate documentsHandedOverOn,
       StoredContent after,
       List<FieldChange> changes,
       UsageKind usage,
@@ -1247,7 +1219,7 @@ public class MandateService {
             current.mandateNumber(),
             current.ownerId(),
             current.status(),
-            documentsHandedOverOn,
+            current.documentsHandedOverOn(),
             current.termination(),
             current.pastTerminations(),
             current.dataKey(),
@@ -1308,7 +1280,6 @@ public class MandateService {
    * @param owner the trusted person
    * @param creationRequestId ID of the form
    * @param number the mandate number
-   * @param checked the checked input
    * @param stored content and totals
    * @param now creation time
    * @return the stored mandate
@@ -1317,7 +1288,6 @@ public class MandateService {
       UserId owner,
       UUID creationRequestId,
       int number,
-      ValidatedMandate checked,
       StoredContent stored,
       Instant now) {
     limiter.consume(owner, UsageKind.MANDATE_CREATE);
@@ -1329,7 +1299,7 @@ public class MandateService {
             number,
             owner,
             MandateStatus.ACTIVE,
-            checked.documentsHandedOverOn(),
+            null,
             null,
             List.of(),
             key,
@@ -1362,12 +1332,9 @@ public class MandateService {
    * @return the existing mandate, not created now
    * @throws StateConflictException {@code ALREADY_CREATED} if the content differs
    */
-  private Creation repeated(UserId owner, MandateDocument existing, ValidatedMandate checked) {
+  private Creation repeated(UserId owner, MandateDocument existing, MandateContent checked) {
     StoredContent stored = protection.decrypt(existing);
-    boolean same =
-        stored.content().equals(checked.content())
-            && Objects.equals(existing.documentsHandedOverOn(), checked.documentsHandedOverOn());
-    if (!same) {
+    if (!stored.content().equals(checked)) {
       throw new StateConflictException("ALREADY_CREATED", existing.id());
     }
     recordRead(owner, existing.id());

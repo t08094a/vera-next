@@ -152,7 +152,6 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(text(result, "$.content.policyholder.lastName")).isEqualTo(MandateTestData.NAME);
     assertThat(text(result, "$.content.insuredSums.harvestValue")).isEqualTo("0.00");
     assertThat(text(result, "$.content.insuredSums.precautionaryCover")).isEqualTo("2000.00");
-    assertThat(bool(result, "$.documentsHandoverEditable")).isTrue();
     assertThat(text(result, "$.deletableUntil")).isEqualTo("2026-12-19T09:00:00Z");
 
     Document mandate = stored(id);
@@ -162,6 +161,25 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(new String(content, StandardCharsets.ISO_8859_1))
         .doesNotContain("Mustermann")
         .doesNotContain(MandateTestData.IBAN);
+  }
+
+  /** 033 FR-002: the interface needs no insured sums either; all of them are 0.00 afterwards. */
+  @Test
+  @DisplayName("Anlage ohne insuredSums: alle Summen 0,00 (033)")
+  void createsWithoutSums() throws Exception {
+    TrustedPerson person = loggedIn();
+    String complete =
+        MandateTestData.json(
+            MandateTestData.createBody(UUID.randomUUID(), MandateTestData.valid()));
+    String body = JsonPath.parse(complete).delete("$.content.insuredSums").jsonString();
+    assertThat(body).doesNotContain("insuredSums");
+
+    MvcResult result = create(person.browser(), body);
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(201);
+    assertThat(texts(result, "$.content.insuredSums.*")).hasSize(9).containsOnly("0.00");
+    assertThat(text(result, "$.totalSumNew")).isEqualTo("0.00");
+    assertThat(text(result, "$.totalSumPrevious")).isEqualTo("0.00");
   }
 
   /**
@@ -221,7 +239,6 @@ class CreateMandateIT extends MandateIntegrationTest {
         v.bankAccount(),
         v.validFrom(),
         v.memberSince(),
-        v.documentsHandedOverOn(),
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),
@@ -278,8 +295,9 @@ class CreateMandateIT extends MandateIntegrationTest {
             "policyholder.lastName",
             "address.postalCode",
             "bankAccount.iban",
-            "validFrom",
-            "insuredSums.harvestValue");
+            "validFrom")
+        // Sums are entered in the draft (033 FR-002).
+        .noneMatch(field -> field.startsWith("insuredSums"));
     assertThat(count("mandates", new Document())).isZero();
     assertThat(count("security_events", new Document("type", "INPUT_REJECTED"))).isEqualTo(1);
     assertThat(count("usage_limits", new Document())).isZero();
@@ -338,7 +356,6 @@ class CreateMandateIT extends MandateIntegrationTest {
             null,
             null,
             null,
-            null,
             false,
             v.insuredSums());
     MandateInput debitWithoutBank =
@@ -348,7 +365,6 @@ class CreateMandateIT extends MandateIntegrationTest {
             true,
             null,
             v.validFrom(),
-            null,
             null,
             null,
             null,
@@ -436,7 +452,6 @@ class CreateMandateIT extends MandateIntegrationTest {
             v.bankAccount(),
             "2026-02-01",
             v.memberSince(),
-            null,
             v.publicNote(),
             v.internalNote(),
             null,

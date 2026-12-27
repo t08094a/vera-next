@@ -1,15 +1,18 @@
 /**
- * Tests of the creation form (tasks.md T061; contracts/ui.md: Formulare; FR-016, FR-021, FR-022,
- * FR-032, FR-070; 007 FR-004, FR-005).
+ * Tests of the form (tasks.md T061; contracts/ui.md: Formulare; FR-016, FR-021, FR-022, FR-032,
+ * FR-070; 007 FR-004, FR-005): the creation without insured sums (033 US1) and the insured sums of a
+ * stored mandate.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { testMandate } from '../../test/mandates';
 import { stubServer, type StubAnswer } from '../../test/session';
 import { resetBankDirectory } from '../../shared/banking/useBankDirectory';
 import { MandateCreatePage } from './MandateCreatePage';
-import { SUM_LABELS } from './mandateFormValues';
+import { MandateForm } from './MandateForm';
+import { fromInput, SUM_LABELS, type MandateInput } from './mandateFormValues';
 import { POSITION_SUM_FIELDS, SINGLE_VALUE_FIELDS, sumLabel } from './sumGroups';
 
 /** Answer of a successful creation. */
@@ -65,9 +68,36 @@ function fillRequired(): void {
   fill('Kontoinhaber', 'Erika Mustermann');
   fill('IBAN', 'de89 3704 0044 0532 0130 00');
   fill('Gültig ab', '2026-01-01');
-  for (const sum of SINGLE_VALUE_FIELDS) {
-    fill(SUM_LABELS[sum], '0');
-  }
+}
+
+/**
+ * Shows the form of a stored mandate whose nine sums are 0,00 €.
+ *
+ * @returns the callback that saves
+ */
+function renderStored(): ReturnType<typeof vi.fn<(input: MandateInput) => Promise<void>>> {
+  const onSubmit = vi.fn<(input: MandateInput) => Promise<void>>(() => Promise.resolve());
+  const { content } = testMandate();
+  const insuredSums = Object.fromEntries(
+    Object.keys(content.insuredSums).map((sum) => [sum, '0.00']),
+  ) as MandateInput['insuredSums'];
+  render(
+    <MemoryRouter>
+      <MandateForm
+        initial={fromInput({ ...content, insuredSums })}
+        stored={{ mandateNumber: 10042, policyholderName: 'Erika Mustermann' }}
+        submitLabel="Änderungen speichern"
+        serverErrors={[]}
+        onSubmit={onSubmit}
+      />
+    </MemoryRouter>,
+  );
+  return onSubmit;
+}
+
+/** Saves the form of a stored mandate. */
+async function save(): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
 }
 
 /**
@@ -80,7 +110,6 @@ function lastCreation(requests: readonly { call: string; body: unknown }[]): {
   creationRequestId: string;
   content: Record<string, unknown> & {
     bankAccount: { iban: string } | null;
-    insuredSums: Record<string, string>;
   };
 } {
   const creations = requests.filter((r) => r.call === 'POST /api/mandates');
@@ -123,53 +152,12 @@ describe('MandateCreatePage', () => {
     for (const label of ['Straße', 'Hausnummer', 'Postleitzahl', 'Ort', 'Gültig ab']) {
       expect(screen.getByLabelText(`${label} *`)).toBeInTheDocument();
     }
-    expect(screen.getByLabelText('5. Vorsorgeversicherung (Einzelwert) *')).toBeInTheDocument();
     expect(screen.getByLabelText('Telefon')).toBeInTheDocument();
     const policyholder = screen.getByRole('group', { name: 'Versicherungsnehmer' });
     expect(policyholder).toHaveAccessibleDescription('Firma oder Nachname ist Pflicht.');
     for (const label of ['Firma', 'Vorname', 'Nachname']) {
       expect(screen.getByLabelText(label)).toHaveAttribute('maxlength', '200');
     }
-  });
-
-  it('zeigt die Summen 1 bis 4 nur an, mit 0,00 €; nur 5 bis 7 sind Eingabefelder (017 US2)', () => {
-    stubServer({});
-    renderPage();
-
-    for (const sum of POSITION_SUM_FIELDS) {
-      expect(screen.queryByRole('textbox', { name: new RegExp(SUM_LABELS[sum]) })).toBeNull();
-      const shown = screen.getByRole('status', { name: sumLabel(sum) });
-      expect(shown).toHaveTextContent('0,00 €');
-      expect(shown.getAttribute('aria-describedby')).toBeTruthy();
-    }
-    expect(screen.getAllByText('aus Positionen berechnet')).toHaveLength(
-      POSITION_SUM_FIELDS.length,
-    );
-    for (const sum of SINGLE_VALUE_FIELDS) {
-      expect(screen.getByRole('textbox', { name: new RegExp(SUM_LABELS[sum]) })).toBeVisible();
-    }
-    expect(
-      screen.getByText(
-        /Die Summen 1 bis 4 ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf der Mandatsseite über die Positionen geändert\./,
-      ),
-    ).toBeVisible();
-  });
-
-  it('weist bei „Ja“ für alle Bereiche außer 4 auf Nettowerte hin, sonst nicht (018 FR-004)', async () => {
-    stubServer({});
-    renderPage();
-    const NOTICE =
-      'Optierend: Alle Beträge außer Häuslichem Inventar netto (ohne Umsatzsteuer) eingeben, auch die Positionen auf der Mandatsseite. Häusliches Inventar immer brutto.';
-    expect(screen.queryByText(NOTICE)).toBeNull();
-
-    await userEvent.selectOptions(field('Optierend'), 'Ja');
-    expect(screen.getByText(NOTICE)).toBeVisible();
-    expect(screen.queryByText(/Die Einzelwerte 5 bis 7 ohne Umsatzsteuer/)).toBeNull();
-
-    await userEvent.selectOptions(field('Optierend'), 'Nein');
-    expect(screen.queryByText(NOTICE)).toBeNull();
-    await userEvent.selectOptions(field('Optierend'), 'keine Angabe');
-    expect(screen.queryByText(NOTICE)).toBeNull();
   });
 
   it('fordert keine Speicherung zur Vervollständigung an', () => {
@@ -201,11 +189,10 @@ describe('MandateCreatePage', () => {
     expect(screen.queryByLabelText(/^Kontoinhaber/)).toBeNull();
   });
 
-  it('sendet Beträge, IBAN und leere Felder im Format der API', async () => {
+  it('sendet IBAN und leere Felder im Format der API', async () => {
     const requests = stubServer({ 'POST /api/mandates': CREATED });
     renderPage();
     fillRequired();
-    fill('Vorsorgeversicherung', '1.234,5');
     await userEvent.selectOptions(field('Optierend'), 'Ja');
 
     await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
@@ -214,14 +201,75 @@ describe('MandateCreatePage', () => {
       expect(lastCreation(requests)).toBeDefined();
     });
     const { content } = lastCreation(requests);
-    expect(content.insuredSums.precautionaryCover).toBe('1234.50');
-    for (const sum of POSITION_SUM_FIELDS) {
-      expect(content.insuredSums[sum]).toBe('0.00');
-    }
     expect(content.bankAccount?.iban).toBe('DE89370400440532013000');
     expect(content.memberSince).toBeNull();
     expect(content.vatDeductible).toBe(true);
     expect((content.policyholder as { contact: unknown }).contact).toBeNull();
+  });
+
+  it('zeigt und sendet weder Versicherungssummen noch die Aushändigung (033 US1, US2)', async () => {
+    const requests = stubServer({ 'POST /api/mandates': CREATED });
+    renderPage();
+    fillRequired();
+
+    expect(screen.queryByRole('group', { name: /Versicherungssummen/ })).toBeNull();
+    for (const sum of [...POSITION_SUM_FIELDS, ...SINGLE_VALUE_FIELDS]) {
+      expect(screen.queryByLabelText(new RegExp(SUM_LABELS[sum]))).toBeNull();
+    }
+    expect(screen.queryByText(/Unterlagen ausgehändigt am/)).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    await waitFor(() => {
+      expect(lastCreation(requests)).toBeDefined();
+    });
+    expect(lastCreation(requests).content).not.toHaveProperty('insuredSums');
+    expect(lastCreation(requests).content).not.toHaveProperty('documentsHandedOverOn');
+    // Without sums there is nothing to check against the limits.
+    expect(requests.map((r) => r.call)).not.toContain('GET /api/organisation/sum-limits');
+  });
+
+  it('übergeht Summen und Aushändigung aus einem alten Entwurf (033 Edge Cases)', async () => {
+    const draft = {
+      id: 'DDDDDDDDDDDDDDDDDDDDDD',
+      form: 'MANDATE_CREATE',
+      mandateId: null,
+      objectId: null,
+      state: 'OPEN',
+      savedAt: '2026-12-23T13:05:00Z',
+    };
+    const requests = stubServer({
+      'POST /api/mandates': CREATED,
+      'GET /api/drafts': { status: 200, body: { drafts: [draft] } },
+      [`GET /api/drafts/${draft.id}`]: {
+        status: 200,
+        body: {
+          ...draft,
+          baseVersion: null,
+          mandateChanged: false,
+          values: {
+            city: 'Augsburg',
+            documentsHandedOverOn: '2026-11-20',
+            'sums.precautionaryCover': '12a',
+          },
+        },
+      },
+      [`POST /api/drafts/${draft.id}/saved`]: { status: 204 },
+    });
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+    expect(field('Ort')).toHaveValue('Augsburg');
+    expect(screen.queryByDisplayValue('12a')).toBeNull();
+    expect(screen.queryByDisplayValue('2026-11-20')).toBeNull();
+    fillRequired();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    await waitFor(() => {
+      expect(lastCreation(requests)).toBeDefined();
+    });
+    expect(lastCreation(requests).content).not.toHaveProperty('insuredSums');
+    expect(lastCreation(requests).content).not.toHaveProperty('documentsHandedOverOn');
   });
 
   it('sendet ohne Einzugsermächtigung keine Bankverbindung', async () => {
@@ -237,19 +285,6 @@ describe('MandateCreatePage', () => {
     });
     expect(lastCreation(requests).content.bankAccount).toBeNull();
     expect(lastCreation(requests).content.directDebit).toBe(false);
-  });
-
-  it('weist mehrdeutige Beträge vor dem Senden ab', async () => {
-    const requests = stubServer({ 'POST /api/mandates': CREATED });
-    renderPage();
-    fillRequired();
-    fill('Feuerwehrkosten', '1.23');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
-
-    expect(await screen.findByText(/Der Betrag ist mehrdeutig/)).toBeVisible();
-    expect(field('Feuerwehrkosten')).toHaveAttribute('aria-invalid', 'true');
-    expect(requests.filter((r) => r.call === 'POST /api/mandates')).toHaveLength(0);
   });
 
   it('zeigt Feldfehler des Servers am Feld; Eingaben bleiben', async () => {
@@ -423,13 +458,6 @@ describe('MandateCreatePage', () => {
     ).toHaveAttribute('href', '/mandate/BBBBBBBBBBBBBBBBBBBBBB');
   });
 
-  it('weist auf die Unveränderlichkeit von „Unterlagen ausgehändigt am“ hin', () => {
-    stubServer({});
-    renderPage();
-
-    expect(field('Unterlagen ausgehändigt am')).toHaveAccessibleDescription(/nicht mehr änderbar/);
-  });
-
   describe('IBAN (007 US1)', () => {
     it('gruppiert beim Tippen und meldet „gültig“', () => {
       renderPage();
@@ -508,15 +536,10 @@ describe('MandateCreatePage', () => {
       fill('IBAN', 'DE89 3704 0044 0532 0130 00');
 
       expect(await screen.findByText(/Commerzbank Köln, Köln · COBADEFFXXX/)).toBeVisible();
-      // The form also loads the highest share of the clearance costs (013) and looks for an open
-      // draft of a new mandate (025 FR-003); neither request carries the IBAN.
-      expect(
-        requests
-          .map((r) => r.call)
-          .filter(
-            (call) => call !== 'GET /api/organisation/sum-limits' && call !== 'GET /api/drafts',
-          ),
-      ).toEqual(['GET /api/bank-directory']);
+      // The page also looks for an open draft of a new mandate (025 FR-003), without the IBAN.
+      expect(requests.map((r) => r.call).filter((call) => call !== 'GET /api/drafts')).toEqual([
+        'GET /api/bank-directory',
+      ]);
       expect(JSON.stringify(requests)).not.toContain('37040044');
     });
 
@@ -548,156 +571,6 @@ describe('MandateCreatePage', () => {
     });
   });
 
-  describe('Prüfgrenzen (013)', () => {
-    const LIMITS: StubAnswer = { status: 200, body: { clearanceMaxPercent: '15' } };
-
-    /**
-     * Fills the single values; the sums 1 to 4 of a new mandate are 0,00 € (017 FR-005).
-     *
-     * @param precaution Vorsorge
-     * @param fire Feuerwehrkosten
-     * @param clearance Aufräumungs- und Rettungskosten
-     */
-    function fillSums(precaution: string, fire: string, clearance: string): void {
-      fill('Vorsorgeversicherung', precaution);
-      fill('Feuerwehrkosten', fire);
-      fill('Aufräumungs- und Rettungskosten', clearance);
-    }
-
-    it('zeigt Hinweise sofort bei der Eingabe; Speichern bleibt möglich (US1)', async () => {
-      const requests = stubServer({
-        'GET /api/organisation/sum-limits': LIMITS,
-        'POST /api/mandates': CREATED,
-      });
-      renderPage();
-      fillRequired();
-      await waitFor(() => {
-        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
-      });
-
-      // 0 + 300,000 + 0 + 10,000 = 310,000: precaution 96.8 %, clearance 3.2 %
-      fillSums('300.000', '0', '10.000');
-
-      expect(screen.getByText(/Über 20 %: Die Vorsorge beträgt 96,8 %/)).toBeVisible();
-      expect(screen.getByText('In der Regel mindestens 5.000 €.')).toBeVisible();
-      expect(
-        screen.getByText(/zwischen 7,5 % und 15,0 % \(Höchstanteil\); aktuell 3,2 %/),
-      ).toBeVisible();
-
-      await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
-      await waitFor(() => {
-        expect(lastCreation(requests)).toBeDefined();
-      });
-    });
-
-    it('setzt beim Verlassen des Feldes den Höchstbetrag mit Hinweis (US1 Szenario 4)', async () => {
-      const requests = stubServer({
-        'GET /api/organisation/sum-limits': LIMITS,
-        'POST /api/mandates': CREATED,
-      });
-      renderPage();
-      fillRequired();
-      await waitFor(() => {
-        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
-      });
-      fillSums('845.000', '5.000', '200.000');
-      expect(screen.getByText(/Über dem Höchstbetrag von 150.000,00 € \(15,0 %\)/)).toBeVisible();
-
-      fireEvent.blur(field('Aufräumungs- und Rettungskosten'));
-
-      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('150.000,00');
-      expect(
-        screen.getByText(
-          'Gedeckelt auf 15,0 % der Gesamtsumme: Höchstbetrag 150.000,00 € eingesetzt.',
-        ),
-      ).toBeVisible();
-
-      // Lower other sums: the highest amount follows when a field is left.
-      fill('Vorsorgeversicherung', '595.000');
-      fireEvent.blur(field('Vorsorgeversicherung'));
-      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('105.882,35');
-
-      await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
-      await waitFor(() => {
-        expect(lastCreation(requests).content.insuredSums.clearanceAndSalvageCosts).toBe(
-          '105882.35',
-        );
-      });
-    });
-
-    it('deckelt vor dem Absenden, auch ohne Verlassen des Feldes', async () => {
-      const requests = stubServer({
-        'GET /api/organisation/sum-limits': LIMITS,
-        'POST /api/mandates': CREATED,
-      });
-      renderPage();
-      fillRequired();
-      await waitFor(() => {
-        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
-      });
-      fillSums('845.000', '5.000', '999.999');
-
-      await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
-
-      await waitFor(() => {
-        expect(lastCreation(requests).content.insuredSums.clearanceAndSalvageCosts).toBe(
-          '150000.00',
-        );
-      });
-    });
-
-    it('rechnet bei einem neuen Mandat mit 0,00 € für die Summen 1 bis 4 (017 US2 Szenario 3)', async () => {
-      const requests = stubServer({ 'GET /api/organisation/sum-limits': LIMITS });
-      renderPage();
-      fillRequired();
-      await waitFor(() => {
-        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
-      });
-      // only 5 and 6 count: 5,000 × 15 ÷ 85 = 882.35
-      fillSums('0', '5.000', '1.000');
-      fireEvent.blur(field('Aufräumungs- und Rettungskosten'));
-
-      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('882,35');
-      expect(
-        screen.getByText('Gedeckelt auf 15,0 % der Gesamtsumme: Höchstbetrag 882,35 € eingesetzt.'),
-      ).toBeVisible();
-    });
-
-    it('nennt einen nicht geladenen Höchstanteil und deckelt nicht', async () => {
-      stubServer({ 'GET /api/organisation/sum-limits': { status: 500, body: { status: 500 } } });
-      renderPage();
-      fillRequired();
-
-      expect(
-        await screen.findByText(/Höchstanteil der Aufräumungskosten nicht geladen/),
-      ).toBeVisible();
-      fillSums('0', '5.000', '999.999');
-      fireEvent.blur(field('Aufräumungs- und Rettungskosten'));
-      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('999.999');
-    });
-
-    it('schlägt die Vorsorge vor und übernimmt sie nur ins Feld (US2)', async () => {
-      const requests = stubServer({ 'GET /api/organisation/sum-limits': LIMITS });
-      renderPage();
-      fillRequired();
-      const button = screen.getByRole('button', { name: 'Vorsorge vorschlagen' });
-      expect(button).toBeDisabled();
-
-      // others 850,100 €: total 1,001,000 €, precaution 150,900 €
-      fill('Feuerwehrkosten', '850.000');
-      fill('Aufräumungs- und Rettungskosten', '100');
-      await userEvent.click(screen.getByRole('button', { name: 'Vorsorge vorschlagen' }));
-
-      expect(
-        screen.getByText(/Vorschlag: 150.900,00 € \(Gesamtsumme 1.001.000,00 €\)/),
-      ).toBeVisible();
-      await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
-
-      expect(field('Vorsorgeversicherung')).toHaveValue('150.900,00');
-      expect(requests.map((r) => r.call)).not.toContain('POST /api/mandates');
-    });
-  });
-
   describe('Versicherungsbetrieb gewerblich (019 FR-003)', () => {
     it('bietet Ja/Nein mit Nein vorausgewählt und sendet die Angabe', async () => {
       const requests = stubServer({ 'POST /api/mandates': CREATED });
@@ -723,6 +596,211 @@ describe('MandateCreatePage', () => {
       await waitFor(() => {
         expect(lastCreation(requests).content.commercialOperation).toBe(false);
       });
+    });
+  });
+});
+
+describe('MandateForm eines gespeicherten Mandats: Versicherungssummen', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('zeigt die Summen 1 bis 4 nur an, mit 0,00 €; nur 5 bis 7 sind Eingabefelder (017 US2)', () => {
+    stubServer({});
+    renderStored();
+
+    for (const sum of POSITION_SUM_FIELDS) {
+      expect(screen.queryByRole('textbox', { name: new RegExp(SUM_LABELS[sum]) })).toBeNull();
+      const shown = screen.getByRole('status', { name: sumLabel(sum) });
+      expect(shown).toHaveTextContent('0,00 €');
+      expect(shown.getAttribute('aria-describedby')).toBeTruthy();
+    }
+    expect(screen.getAllByText('aus Positionen berechnet')).toHaveLength(
+      POSITION_SUM_FIELDS.length,
+    );
+    for (const sum of SINGLE_VALUE_FIELDS) {
+      expect(screen.getByRole('textbox', { name: new RegExp(SUM_LABELS[sum]) })).toBeVisible();
+    }
+    // 033 FR-004: no note that the single values have no positions.
+    expect(screen.queryByText(/keine Positionen/)).toBeNull();
+    expect(
+      screen.getByText(
+        /Die Summen 1 bis 4 ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf der Mandatsseite über die Positionen geändert\./,
+      ),
+    ).toBeVisible();
+  });
+
+  it('weist bei „Ja“ für alle Bereiche außer 4 auf Nettowerte hin, sonst nicht (018 FR-004)', async () => {
+    stubServer({});
+    renderStored();
+    const NOTICE =
+      'Optierend: Alle Beträge außer Häuslichem Inventar netto (ohne Umsatzsteuer) eingeben, auch die Positionen auf der Mandatsseite. Häusliches Inventar immer brutto.';
+    expect(screen.queryByText(NOTICE)).toBeNull();
+
+    await userEvent.selectOptions(field('Optierend'), 'Ja');
+    expect(screen.getByText(NOTICE)).toBeVisible();
+    expect(screen.queryByText(/Die Einzelwerte 5 bis 7 ohne Umsatzsteuer/)).toBeNull();
+
+    await userEvent.selectOptions(field('Optierend'), 'Nein');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    await userEvent.selectOptions(field('Optierend'), 'keine Angabe');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+  });
+
+  it('sendet Beträge im Format der API', async () => {
+    stubServer({});
+    const onSubmit = renderStored();
+    fill('Vorsorgeversicherung', '1.234,5');
+
+    await save();
+
+    const input = onSubmit.mock.calls[0]?.[0];
+    expect(input?.insuredSums.precautionaryCover).toBe('1234.50');
+    for (const sum of POSITION_SUM_FIELDS) {
+      expect(input?.insuredSums[sum]).toBe('0.00');
+    }
+  });
+
+  it('weist mehrdeutige Beträge vor dem Senden ab', async () => {
+    stubServer({});
+    const onSubmit = renderStored();
+    fill('Feuerwehrkosten', '1.23');
+
+    await save();
+
+    expect(await screen.findByText(/Der Betrag ist mehrdeutig/)).toBeVisible();
+    expect(field('Feuerwehrkosten')).toHaveAttribute('aria-invalid', 'true');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  describe('Prüfgrenzen (013)', () => {
+    const LIMITS: StubAnswer = { status: 200, body: { clearanceMaxPercent: '15' } };
+
+    /**
+     * Fills the single values; the sums 1 to 4 are 0,00 € without positions.
+     *
+     * @param precaution Vorsorge
+     * @param fire Feuerwehrkosten
+     * @param clearance Aufräumungs- und Rettungskosten
+     */
+    function fillSums(precaution: string, fire: string, clearance: string): void {
+      fill('Vorsorgeversicherung', precaution);
+      fill('Feuerwehrkosten', fire);
+      fill('Aufräumungs- und Rettungskosten', clearance);
+    }
+
+    it('zeigt Hinweise sofort bei der Eingabe; Speichern bleibt möglich (US1)', async () => {
+      const requests = stubServer({
+        'GET /api/organisation/sum-limits': LIMITS,
+      });
+      const onSubmit = renderStored();
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
+      });
+
+      // 0 + 300,000 + 0 + 10,000 = 310,000: precaution 96.8 %, clearance 3.2 %
+      fillSums('300.000', '0', '10.000');
+
+      expect(screen.getByText(/Über 20 %: Die Vorsorge beträgt 96,8 %/)).toBeVisible();
+      expect(screen.getByText('In der Regel mindestens 5.000 €.')).toBeVisible();
+      expect(
+        screen.getByText(/zwischen 7,5 % und 15,0 % \(Höchstanteil\); aktuell 3,2 %/),
+      ).toBeVisible();
+
+      await save();
+      expect(onSubmit).toHaveBeenCalledOnce();
+    });
+
+    it('setzt beim Verlassen des Feldes den Höchstbetrag mit Hinweis (US1 Szenario 4)', async () => {
+      const requests = stubServer({
+        'GET /api/organisation/sum-limits': LIMITS,
+      });
+      const onSubmit = renderStored();
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
+      });
+      fillSums('845.000', '5.000', '200.000');
+      expect(screen.getByText(/Über dem Höchstbetrag von 150.000,00 € \(15,0 %\)/)).toBeVisible();
+
+      fireEvent.blur(field('Aufräumungs- und Rettungskosten'));
+
+      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('150.000,00');
+      expect(
+        screen.getByText(
+          'Gedeckelt auf 15,0 % der Gesamtsumme: Höchstbetrag 150.000,00 € eingesetzt.',
+        ),
+      ).toBeVisible();
+
+      // Lower other sums: the highest amount follows when a field is left.
+      fill('Vorsorgeversicherung', '595.000');
+      fireEvent.blur(field('Vorsorgeversicherung'));
+      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('105.882,35');
+
+      await save();
+      expect(onSubmit.mock.calls[0]?.[0].insuredSums.clearanceAndSalvageCosts).toBe('105882.35');
+    });
+
+    it('deckelt vor dem Absenden, auch ohne Verlassen des Feldes', async () => {
+      const requests = stubServer({
+        'GET /api/organisation/sum-limits': LIMITS,
+      });
+      const onSubmit = renderStored();
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
+      });
+      fillSums('845.000', '5.000', '999.999');
+
+      await save();
+
+      expect(onSubmit.mock.calls[0]?.[0].insuredSums.clearanceAndSalvageCosts).toBe('150000.00');
+    });
+
+    it('rechnet ohne Positionen mit 0,00 € für die Summen 1 bis 4 (017 US2 Szenario 3)', async () => {
+      const requests = stubServer({ 'GET /api/organisation/sum-limits': LIMITS });
+      renderStored();
+      await waitFor(() => {
+        expect(requests.map((r) => r.call)).toContain('GET /api/organisation/sum-limits');
+      });
+      // only 5 and 6 count: 5,000 × 15 ÷ 85 = 882.35
+      fillSums('0', '5.000', '1.000');
+      fireEvent.blur(field('Aufräumungs- und Rettungskosten'));
+
+      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('882,35');
+      expect(
+        screen.getByText('Gedeckelt auf 15,0 % der Gesamtsumme: Höchstbetrag 882,35 € eingesetzt.'),
+      ).toBeVisible();
+    });
+
+    it('nennt einen nicht geladenen Höchstanteil und deckelt nicht', async () => {
+      stubServer({ 'GET /api/organisation/sum-limits': { status: 500, body: { status: 500 } } });
+      renderStored();
+
+      expect(
+        await screen.findByText(/Höchstanteil der Aufräumungskosten nicht geladen/),
+      ).toBeVisible();
+      fillSums('0', '5.000', '999.999');
+      fireEvent.blur(field('Aufräumungs- und Rettungskosten'));
+      expect(field('Aufräumungs- und Rettungskosten')).toHaveValue('999.999');
+    });
+
+    it('schlägt die Vorsorge vor und übernimmt sie nur ins Feld (US2)', async () => {
+      stubServer({ 'GET /api/organisation/sum-limits': LIMITS });
+      const onSubmit = renderStored();
+      const button = screen.getByRole('button', { name: 'Vorsorge vorschlagen' });
+      expect(button).toBeDisabled();
+
+      // others 850,100 €: total 1,001,000 €, precaution 150,900 €
+      fill('Feuerwehrkosten', '850.000');
+      fill('Aufräumungs- und Rettungskosten', '100');
+      await userEvent.click(screen.getByRole('button', { name: 'Vorsorge vorschlagen' }));
+
+      expect(
+        screen.getByText(/Vorschlag: 150.900,00 € \(Gesamtsumme 1.001.000,00 €\)/),
+      ).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+
+      expect(field('Vorsorgeversicherung')).toHaveValue('150.900,00');
+      expect(onSubmit).not.toHaveBeenCalled();
     });
   });
 });

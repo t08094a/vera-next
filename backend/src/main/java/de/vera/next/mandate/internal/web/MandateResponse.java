@@ -38,7 +38,8 @@ import org.jspecify.annotations.Nullable;
  * @param lettersAddable whether missing letters can be added (030 FR-013, FR-014)
  * @param deletableUntil end of the deletion as mistaken creation, while possible
  * @param objectionPossibleUntil last day of an objection, while possible
- * @param documentsHandoverEditable whether the handover date may still be recorded
+ * @param documentsHandedOverOn handover of policy and statutes, stored with the closing of version 1
+ *     (033 FR-006)
  * @param retentionReduced whether the values without retention duty are deleted (spec 004 FR-003);
  *     they are missing then
  * @param version the version for the optimistic lock
@@ -68,7 +69,7 @@ public record MandateResponse(
     boolean lettersAddable,
     @Nullable Instant deletableUntil,
     @Nullable LocalDate objectionPossibleUntil,
-    boolean documentsHandoverEditable,
+    @Nullable LocalDate documentsHandedOverOn,
     boolean retentionReduced,
     long version,
     MandateInput content,
@@ -112,10 +113,10 @@ public record MandateResponse(
         LetterRules.addable(view.document(), view.asOf()),
         view.deletableUntil(),
         view.objectionPossibleUntil(),
-        view.documentsHandoverEditable(),
+        view.document().documentsHandedOverOn(),
         view.document().retention() != null && view.document().retention().reducedAt() != null,
         view.document().version(),
-        input(content, view.document().documentsHandedOverOn()),
+        input(content),
         MandateContent.plain(view.stored().totals().totalSumNew()),
         MandateContent.plain(view.stored().totals().totalSumPrevious()),
         account == null
@@ -192,10 +193,9 @@ public record MandateResponse(
    * Converts the content into the shape of the input.
    *
    * @param content the content
-   * @param documentsHandedOverOn the handover date
    * @return the content as input
    */
-  static MandateInput input(MandateContent content, @Nullable LocalDate documentsHandedOverOn) {
+  static MandateInput input(MandateContent content) {
     Contact contact = content.policyholder().contact();
     MandateContent.BankAccount bank = content.bankAccount();
     InsuredSums sums = content.insuredSums();
@@ -216,7 +216,6 @@ public record MandateResponse(
         bank == null ? null : new BankAccountInput(bank.accountHolder(), bank.iban()),
         content.validFrom().toString(),
         content.memberSince() == null ? null : content.memberSince().toString(),
-        documentsHandedOverOn == null ? null : documentsHandedOverOn.toString(),
         content.publicNote(),
         content.internalNote(),
         content.vatDeductible(),

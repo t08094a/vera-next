@@ -347,7 +347,11 @@ class VersionDocumentIT extends MandateIntegrationTest {
         postJson(
             person,
             "/api/mandates/" + id + "/versions/open/close",
-            "{\"version\":" + versionOf(person, id) + "}");
+            "{\"version\":"
+                + versionOf(person, id)
+                + ",\"documentsHandedOverOn\":\""
+                + berlinToday()
+                + "\"}");
     assertThat(closing.getResponse().getStatus()).isEqualTo(409);
     assertThat(body(closing)).contains("SETTINGS_INCOMPLETE");
     assertThat(count("mandate_versions", new Document("mandateId", id))).isZero();
@@ -431,7 +435,11 @@ class VersionDocumentIT extends MandateIntegrationTest {
         postJson(
             without,
             "/api/mandates/" + id + "/versions/open/close",
-            "{\"version\":" + versionOf(without, id) + "}");
+            "{\"version\":"
+                + versionOf(without, id)
+                + ",\"documentsHandedOverOn\":\""
+                + berlinToday()
+                + "\"}");
     assertThat(closing.getResponse().getStatus()).isEqualTo(409);
     assertThat(body(closing)).contains("TRUSTED_PERSON_INCOMPLETE");
     assertThat(count("mandate_versions", new Document("mandateId", id))).isZero();
@@ -543,7 +551,6 @@ class VersionDocumentIT extends MandateIntegrationTest {
         v.bankAccount(),
         v.validFrom(),
         v.memberSince(),
-        v.documentsHandedOverOn(),
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),

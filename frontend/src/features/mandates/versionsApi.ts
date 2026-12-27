@@ -109,16 +109,23 @@ export async function getContributionFloors(
 }
 
 /**
+ * The date a version is closed with: the handover of the documents for version 1 (033 FR-006), from
+ * when the version applies for every later one.
+ */
+export type ClosingDate =
+  { readonly documentsHandedOverOn: string } | { readonly validFrom: string };
+
+/**
  * Closes the open version (FR-005).
  *
  * @param mandate the mandate as read
- * @param validFrom from when the version applies, from version 2
+ * @param date the date of the version
  * @returns the mandate after closing
  */
-export function closeVersion(mandate: Mandate, validFrom?: string): Promise<Mandate> {
+export function closeVersion(mandate: Mandate, date: ClosingDate): Promise<Mandate> {
   return apiRequest<Mandate>('POST', `${base(mandate)}/versions/open/close`, {
     version: mandate.version,
-    ...(validFrom === undefined ? {} : { validFrom }),
+    ...date,
   });
 }
 

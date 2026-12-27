@@ -236,7 +236,6 @@ class ExportContentIT extends ExportWebTest {
         v.bankAccount(),
         v.validFrom(),
         v.memberSince(),
-        v.documentsHandedOverOn(),
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),

@@ -250,7 +250,6 @@ class LocalRetentionSeeder implements ApplicationRunner {
         new BankAccountInput(policyholder, "DE89370400440532013000"),
         validFrom,
         validFrom,
-        null,
         "öffentliche Bemerkung",
         "interne Bemerkung",
         true,

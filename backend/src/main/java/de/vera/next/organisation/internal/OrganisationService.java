@@ -14,6 +14,7 @@ import de.vera.next.organisation.LetterheadTooLongException;
 import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.LogoImage;
 import de.vera.next.organisation.LogoNotDrawableException;
+import de.vera.next.organisation.internal.OrganisationStore.StoredHandoverRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
@@ -112,6 +113,9 @@ public class OrganisationService {
 
   /** History field of the rules for single items (019 FR-014). */
   static final String SINGLE_ITEM_RULES = "SINGLE_ITEM_RULES";
+
+  /** History field of the rule for the handover of the documents (033 FR-010). */
+  static final String HANDOVER_RULES = "HANDOVER_RULES";
 
   private final MongoTemplate mongo;
   private final OrganisationStore store;
@@ -279,49 +283,18 @@ public class OrganisationService {
     if (current.kinds().equals(kinds)) {
       return current;
     }
-    Instant now = clock.instant();
     List<Document> kindDocuments = kinds.stream().map(OrganisationService::kindDocument).toList();
     List<Document> changes = new ArrayList<>();
     addChange(
         changes, "VAT_RATES", VatRateKind.summary(current.kinds()), VatRateKind.summary(kinds));
-    try {
-      inTransaction(() -> {
-        if (version == 0L) {
-          mongo.insert(
-              new Document("_id", OrganisationCollections.VAT_RATES_ID)
-                  .append("version", 1L)
-                  .append("kinds", kindDocuments)
-                  .append("lastChangedAt", Date.from(now))
-                  .append("lastChangedBy", admin.id().value())
-                  .append("lastChangedByName", admin.name()),
-              OrganisationCollections.ORGANISATION);
-        } else {
-          long modified =
-              mongo
-                  .updateFirst(
-                      Query.query(
-                          where("_id")
-                              .is(OrganisationCollections.VAT_RATES_ID)
-                              .and("version")
-                              .is(version)),
-                      new Update()
-                          .inc("version", 1L)
-                          .set("kinds", kindDocuments)
-                          .set("lastChangedAt", Date.from(now))
-                          .set("lastChangedBy", admin.id().value())
-                          .set("lastChangedByName", admin.name()),
-                      OrganisationCollections.ORGANISATION)
-                  .getModifiedCount();
-          if (modified != 1) {
-            throw new StateConflictException(STALE_VERSION);
-          }
-        }
-        String entry = writeHistory(admin, now, "CHANGED", changes);
-        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, "VAT_RATES");
-      });
-    } catch (DuplicateKeyException concurrent) {
-      throw new StateConflictException(STALE_VERSION);
-    }
+    replaceSetting(
+        OrganisationCollections.VAT_RATES_ID,
+        version,
+        "kinds",
+        kindDocuments,
+        admin,
+        "VAT_RATES",
+        changes);
     return store.vatRates();
   }
 
@@ -351,18 +324,97 @@ public class OrganisationService {
     if (before.equals(after)) {
       return current;
     }
-    Instant now = clock.instant();
     List<Document> periodDocuments =
         periods.stream().map(OrganisationService::periodDocument).toList();
     List<Document> changes = new ArrayList<>();
     addChange(changes, SINGLE_ITEM_RULES, before, after);
+    replaceSetting(
+        OrganisationCollections.SINGLE_ITEM_RULES_ID,
+        version,
+        "periods",
+        periodDocuments,
+        admin,
+        SINGLE_ITEM_RULES,
+        changes);
+    return store.singleItemRules();
+  }
+
+  /**
+   * Replaces the rule for the handover of the documents (033 FR-010). Like a change of the rules for
+   * single items: renewed login, the version read before, document, history entry with old and new
+   * state and security event in one transaction; without a difference nothing is written. Closed
+   * versions keep their stored date.
+   *
+   * @param periods the checked entries by first day
+   * @param version the version the change is based on; 0 while the default applies
+   * @param request the request, for the renewed login and the source address
+   * @return the stored rule
+   * @throws ReauthenticationRequiredException without renewed login
+   * @throws StateConflictException {@code STALE_VERSION} if the version is outdated
+   */
+  public StoredHandoverRules changeHandoverRules(
+      List<HandoverRulesPeriod> periods, long version, HttpServletRequest request) {
+    Administrator admin = Administrator.current();
+    requireReauthentication(admin, request);
+    StoredHandoverRules current = store.handoverRules();
+    if (current.version() != version) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    if (current.periods().equals(periods)) {
+      return current;
+    }
+    List<Document> periodDocuments =
+        periods.stream()
+            .map(period ->
+                new Document("validFrom", period.validFrom().toString())
+                    .append("days", period.days()))
+            .toList();
+    List<Document> changes = new ArrayList<>();
+    addChange(
+        changes,
+        HANDOVER_RULES,
+        HandoverRulesPeriod.summary(current.periods()),
+        HandoverRulesPeriod.summary(periods));
+    replaceSetting(
+        OrganisationCollections.HANDOVER_RULES_ID,
+        version,
+        "periods",
+        periodDocuments,
+        admin,
+        HANDOVER_RULES,
+        changes);
+    return store.handoverRules();
+  }
+
+  /**
+   * Writes a setting with validity dates, its history entry and the security event in one
+   * transaction. The first change creates the document.
+   *
+   * @param id the ID of the setting
+   * @param version the version the change is based on; 0 while the default applies
+   * @param field the field with the entries
+   * @param entries the new entries
+   * @param admin the administrator
+   * @param kind the kind of the security event
+   * @param changes the changes of the history entry
+   * @throws StateConflictException {@code STALE_VERSION} if the setting was changed meanwhile
+   */
+  private void replaceSetting(
+      String id,
+      long version,
+      String field,
+      List<Document> entries,
+      Administrator admin,
+      String kind,
+      List<Document> changes) {
+    Instant now = clock.instant();
     try {
       inTransaction(() -> {
         if (version == 0L) {
           mongo.insert(
-              new Document("_id", OrganisationCollections.SINGLE_ITEM_RULES_ID)
+              new Document("_id", id)
                   .append("version", 1L)
-                  .append("periods", periodDocuments)
+                  .append(field, entries)
                   .append("lastChangedAt", Date.from(now))
                   .append("lastChangedBy", admin.id().value())
                   .append("lastChangedByName", admin.name()),
@@ -371,14 +423,10 @@ public class OrganisationService {
           long modified =
               mongo
                   .updateFirst(
-                      Query.query(
-                          where("_id")
-                              .is(OrganisationCollections.SINGLE_ITEM_RULES_ID)
-                              .and("version")
-                              .is(version)),
+                      Query.query(where("_id").is(id).and("version").is(version)),
                       new Update()
                           .inc("version", 1L)
-                          .set("periods", periodDocuments)
+                          .set(field, entries)
                           .set("lastChangedAt", Date.from(now))
                           .set("lastChangedBy", admin.id().value())
                           .set("lastChangedByName", admin.name()),
@@ -389,12 +437,11 @@ public class OrganisationService {
           }
         }
         String entry = writeHistory(admin, now, "CHANGED", changes);
-        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, SINGLE_ITEM_RULES);
+        record(SecurityEventType.ORGANISATION_CHANGED, admin, entry, kind);
       });
     } catch (DuplicateKeyException concurrent) {
       throw new StateConflictException(STALE_VERSION);
     }
-    return store.singleItemRules();
   }
 
   /**
