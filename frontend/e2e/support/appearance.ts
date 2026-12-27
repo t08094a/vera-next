@@ -122,6 +122,11 @@ function layoutProblems(): string[] {
     problems.push(`Seite scrollt waagrecht (${String(scrollWidth)} statt ${String(clientWidth)})`);
   }
   const [left, top] = [window.scrollX, window.scrollY];
+  const areas = [...document.querySelectorAll('.table-scroll')].map((area) => ({
+    area,
+    left: area.scrollLeft,
+    top: area.scrollTop,
+  }));
   const controls = document.querySelectorAll<HTMLElement>(
     'a[href], button, input, select, textarea, summary',
   );
@@ -147,6 +152,10 @@ function layoutProblems(): string[] {
         `Bedienelement verdeckt oder abgeschnitten: ${control.localName} „${text || control.id}“`,
       );
     }
+  }
+  // Back to the start, or a row half below a heading that stays counts as too small.
+  for (const { area, left, top } of areas) {
+    area.scrollTo(left, top);
   }
   window.scrollTo(left, top);
   return problems;

@@ -12,7 +12,7 @@ echten Organisation.
 | `src/styles/app.css`                      | Farben, Schriftgrößen, Breiten und Ebenen; einziger Ort für Farbwerte |
 | `src/styles/base.css`                     | Aussehen der HTML-Elemente ohne Klasse                                |
 | `src/styles/components.css`               | Bausteine, jeder genau einmal                                         |
-| `src/shared/ui/`                          | Bausteine mit Verhalten (`Modal`, `ConfirmDialog`, `ActionMark`)      |
+| `src/shared/ui/`                          | Bausteine mit Verhalten (`Modal`, `TableScroll`, `StatusBadge` …)     |
 | `src/print.css`, CSS-Dateien der Bereiche | Druckregeln und Besonderheiten eines Bereichs                         |
 
 Reihenfolge bei einer neuen Seite: HTML-Element ohne Klasse, sonst Baustein, sonst Tailwind-Klasse für die Anordnung
@@ -48,7 +48,7 @@ Schrift und Fläche kommt in die Liste in `scripts/check-styles.mjs` und in
 - Größen stehen in `rem`, nicht in Bildpunkten, damit eine größere Schrift des Browsers wirkt.
 - Felder haben 1,25 rem Abstand, Tabellen sind enger.
 - Zuerst für schmale Bildschirme gestalten. `wide:` gilt ab 64 rem, `full:` ab 90 rem. Ab 320 Bildpunkten Breite scrollt keine
-  Seite seitlich, nur breite Tabellen in `table-scroll`.
+  Seite seitlich, nur breite Tabellen in `TableScroll`.
 - Was über der Seite liegt, benutzt die Ebenen `--layer-*` aus `app.css`, keine eigenen Zahlen.
 
 ## Bausteine
@@ -57,7 +57,7 @@ Schrift und Fläche kommt in die Liste in `scripts/check-styles.mjs` und in
 
 | Klasse    | Zweck                                                                                                                        |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `primary` | Hauptaktion; höchstens eine je Formular oder Dialog                                                                          |
+| `primary` | Hauptaktion; höchstens eine je Formular oder Dialog. Auch für den Link zur wichtigsten Aufgabe einer Seite                   |
 | ohne      | alle anderen Aktionen                                                                                                        |
 | `danger`  | genau die Schaltfläche, die eine [endgültige Aktion](#endgültige-aktionen) auslöst, nicht die, die erst die Rückfrage öffnet |
 
@@ -97,14 +97,15 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 
 ### Übrige
 
-| Baustein          | Zweck                                                                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `badge`           | kurzer Zustand mit Text, zum Beispiel an einem Mandat                                                                               |
-| `table-scroll`    | Bereich um eine breite oder lange Tabelle; braucht `tabindex="0"`, `role="region"` und einen Namen, damit die Tastatur ihn erreicht |
-| `visually-hidden` | Text nur für Screenreader. Fehlt Sehenden dadurch etwas, muss es anders erkennbar sein                                              |
-| `access-page`     | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                 |
-| `MenuLink`        | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt                                                            |
-| `ActionMark`      | „!“ an einem Menüpunkt, der auf eine Aktion wartet; steht im Link nach dessen Text                                                  |
+| Baustein          | Zweck                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `badge`           | kurze Angabe mit Text, zum Beispiel die Art einer Position                                                                                     |
+| `StatusBadge`     | Status eines Mandats: laufend mit durchgezogenem, gekündigt mit gestricheltem, archiviert mit doppeltem Rand                                   |
+| `TableScroll`     | Bereich um jede Tabelle, die breiter oder länger als der Bildschirm werden kann; `label` nennt ihn für Screenreader, die Tastatur erreicht ihn |
+| `visually-hidden` | Text nur für Screenreader. Fehlt Sehenden dadurch etwas, muss es anders erkennbar sein                                                         |
+| `access-page`     | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                            |
+| `MenuLink`        | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt                                                                       |
+| `ActionMark`      | „!“ an einem Menüpunkt, der auf eine Aktion wartet; steht im Link nach dessen Text                                                             |
 
 ## Dialoge
 

@@ -7,6 +7,35 @@
  * list never covers it.
  */
 @media screen {
+  /* Field and button in one line, everything else below. */
+  .position-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin-block: 1.25rem;
+    padding: 0.75rem 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-box);
+    background: var(--color-surface);
+  }
+
+  .position-search > label,
+  .position-search > button,
+  .position-search > p {
+    margin-block: 0;
+  }
+
+  .position-search > :is(p, label:first-child) {
+    flex-basis: 100%;
+  }
+
+  .position-search > input {
+    flex: 0 1 32rem;
+    width: auto;
+    min-width: 0;
+  }
+
   .search-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

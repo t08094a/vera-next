@@ -13,6 +13,7 @@ import {
   type AdminReferenceValues,
   type ReferenceSourceStatus,
 } from './referenceApi';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Results of an attempt in words. */
 const OUTCOMES: Readonly<Record<string, string>> = {
@@ -146,38 +147,40 @@ export function ReferenceValuesSection(): React.JSX.Element {
           )}
           {attempt(prices, 'Ausgabe')}
           {values.priceHistory.length > 0 && (
-            <table>
-              <caption>Verlauf der Referenzpreise (€ je dt, netto)</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Ausgabe</th>
-                  <th scope="col">KW</th>
-                  {PRICE_ROWS.map((row) => (
-                    <th key={row.code} scope="col">
-                      {row.label}
-                    </th>
-                  ))}
-                  <th scope="col">übernommen am</th>
-                </tr>
-              </thead>
-              <tbody>
-                {values.priceHistory.map((issue) => (
-                  <tr key={issue.issueMonth}>
-                    <th scope="row">{issueLabel(issue.issueMonth)}</th>
-                    <td>{issue.calendarWeek}</td>
-                    {PRICE_ROWS.map((row) => {
-                      const price = issue.prices[row.code];
-                      return (
-                        <td key={row.code}>
-                          {price === undefined ? '–' : germanDecimal(price, 2)}
-                        </td>
-                      );
-                    })}
-                    <td>{day(issue.adoptedAt)}</td>
+            <TableScroll label="Tabelle der Referenzpreise">
+              <table>
+                <caption>Verlauf der Referenzpreise (€ je dt, netto)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Ausgabe</th>
+                    <th scope="col">KW</th>
+                    {PRICE_ROWS.map((row) => (
+                      <th key={row.code} scope="col">
+                        {row.label}
+                      </th>
+                    ))}
+                    <th scope="col">übernommen am</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {values.priceHistory.map((issue) => (
+                    <tr key={issue.issueMonth}>
+                      <th scope="row">{issueLabel(issue.issueMonth)}</th>
+                      <td>{issue.calendarWeek}</td>
+                      {PRICE_ROWS.map((row) => {
+                        const price = issue.prices[row.code];
+                        return (
+                          <td key={row.code}>
+                            {price === undefined ? '–' : germanDecimal(price, 2)}
+                          </td>
+                        );
+                      })}
+                      <td>{day(issue.adoptedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           )}
           <p className="hint">
             Quellen: Statistisches Bundesamt (Destatis), GENESIS-Online 41241-0001, Datenlizenz

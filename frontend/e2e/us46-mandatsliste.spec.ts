@@ -137,7 +137,7 @@ test('028: Filtern, Status, Sortieren und Zurückkehren ohne Spuren', async ({ b
   // The choice stays while another mandate or area is open.
   await field.fill('huber');
   await expect(names(page)).toHaveText(['Huber Listenhof']);
-  await page.getByRole('row', { name: /Huber/ }).getByRole('link').click();
+  await page.getByRole('link', { name: 'Huber Listenhof' }).click();
   await expect(page).toHaveURL(new RegExp(`/mandate/${huber}$`));
   await page.goBack();
   await expect(names(page)).toHaveText(['Huber Listenhof']);

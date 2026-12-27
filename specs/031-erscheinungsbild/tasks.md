@@ -81,11 +81,11 @@ in den Phasen 6 und 7.
 
 ### Mandatsliste
 
-- [ ] T025 [P] [US1] Tests in FM/MandateListPage.test.tsx (spec FR-010, FR-022): Name oder Firma und Mandatsnummer sind Links auf dasselbe Mandat; Klick in die übrige Zeile öffnet nichts; Darüberfahren und Fokus lösen keine Anfrage aus; Status als Marke mit dem Text aus 028.
-- [ ] T026 [P] [US1] Test UI/StatusBadge.test.tsx, danach UI/StatusBadge.tsx (contracts/ui.md „Mandatsliste“): Text, je Status eigener Rand.
-- [ ] T027 [US1] FM/MandateListTable.tsx und FM/mandateList.css nach contracts/ui.md „Mandatsliste“ und research R8, bis T025 grün ist: haftende Kopfzeile, Spalte Versicherungsnehmer haftet unter 64 rem, höchstens halbe Breite, 44 Bildpunkte bei Touch; im Druck erscheint der Link am Namen wie Text (F/print.css).
-- [ ] T028 [P] [US1] Anordnung in FM/MandateListPage.tsx, FM/MandateListSection.tsx, FM/MandateListFilter.tsx und F/features/search/PositionSearchForm.tsx, auch leere Liste, Laden und Fehler.
-- [ ] T029 [US1] `E/us49-erscheinungsbild-grundlage.spec.ts` um die Mandatsliste ergänzen: Szenario 5 aus US1, Filter und Sortieren, `E/support/appearance.ts`.
+- [x] T025 [P] [US1] Tests in FM/MandateListPage.test.tsx (spec FR-010, FR-022): Name oder Firma und Mandatsnummer sind Links auf dasselbe Mandat; Klick in die übrige Zeile öffnet nichts; Darüberfahren und Fokus lösen keine Anfrage aus; Status als Marke mit dem Text aus 028.
+- [x] T026 [P] [US1] Test UI/StatusBadge.test.tsx, danach UI/StatusBadge.tsx (contracts/ui.md „Mandatsliste“): Text, je Status eigener Rand.
+- [x] T027 [US1] FM/MandateListTable.tsx und FM/mandateList.css nach contracts/ui.md „Mandatsliste“ und research R8, bis T025 grün ist: haftende Kopfzeile, Spalte Versicherungsnehmer haftet unter 64 rem, höchstens halbe Breite, 44 Bildpunkte bei Touch; im Druck erscheint der Link am Namen wie Text (F/print.css).
+- [x] T028 [P] [US1] Anordnung in FM/MandateListPage.tsx, FM/MandateListSection.tsx, FM/MandateListFilter.tsx und F/features/search/PositionSearchForm.tsx, auch leere Liste, Laden und Fehler.
+- [x] T029 [US1] `E/us49-erscheinungsbild-grundlage.spec.ts` um die Mandatsliste ergänzen: Szenario 5 aus US1, Filter und Sortieren, `E/support/appearance.ts`.
 
 **Checkpoint**: Schritt 1 ist gestaltet.
 
@@ -95,10 +95,10 @@ in den Phasen 6 und 7.
 
 **Independent Test**: Seiten aus Schritt 1 bei drei Breiten, 200 % Schrift, nur mit Tastatur und mit Screenreader bedienen.
 
-- [ ] T030 [US4] `E/us49-erscheinungsbild-grundlage.spec.ts` ergänzen (spec FR-013 bis FR-016): nur mit Tastatur, Fokus sichtbar und nicht verdeckt, auch unter der haftenden Kopfzeile; 200 % Schrift bei 320 Bildpunkten; `forcedColors` und `reducedMotion`; dunkles Betriebssystem; Texte für Screenreader unsichtbar.
-- [ ] T031 [US4] `E/us49-erscheinungsbild-grundlage.spec.ts` um die Mandatsliste mit Touch ergänzen (spec FR-021, FR-022): seitlich und senkrecht wischen, Beginn auf einem Link; kein Mandat öffnet sich, und es gibt keine Anfrage an `/api/mandates/{id}`; Spalte Versicherungsnehmer bleibt stehen; Links 44 Bildpunkte hoch, ohne Überschneidung.
-- [ ] T032 [US4] Funde aus T030 und T031 in F/styles/base.css, F/styles/components.css und FM/mandateList.css beheben, nicht in einzelnen Seiten, soweit ein Baustein betroffen ist.
-- [ ] T033 [US4] Grenzfälle aus spec „Edge Cases“ in F/app/Layout.test.tsx und `E/us49-erscheinungsbild-grundlage.spec.ts`: sehr lange Namen, breites und hohes Logo, Konto mit allen Rollen, nicht geladene Gestaltung (CSS-Datei blockiert: Anmelden, Mandatsliste und Abmelden gelingen).
+- [x] T030 [US4] `E/us49-erscheinungsbild-grundlage.spec.ts` ergänzen (spec FR-013 bis FR-016): nur mit Tastatur, Fokus sichtbar und nicht verdeckt, auch unter der haftenden Kopfzeile; 200 % Schrift bei 320 Bildpunkten; `forcedColors` und `reducedMotion`; dunkles Betriebssystem; Texte für Screenreader unsichtbar.
+- [x] T031 [US4] `E/us49-erscheinungsbild-grundlage.spec.ts` um die Mandatsliste mit Touch ergänzen (spec FR-021, FR-022): seitlich und senkrecht wischen, Beginn auf einem Link; kein Mandat öffnet sich, und es gibt keine Anfrage an `/api/mandates/{id}`; Spalte Versicherungsnehmer bleibt stehen; Links 44 Bildpunkte hoch, ohne Überschneidung.
+- [x] T032 [US4] Funde aus T030 und T031 in F/styles/base.css, F/styles/components.css und FM/mandateList.css beheben, nicht in einzelnen Seiten, soweit ein Baustein betroffen ist.
+- [x] T033 [US4] Grenzfälle aus spec „Edge Cases“ in F/app/Layout.test.tsx und `E/us49-erscheinungsbild-grundlage.spec.ts`: sehr lange Namen, breites und hohes Logo, Konto mit allen Rollen, nicht geladene Gestaltung (CSS-Datei blockiert: Anmelden, Mandatsliste und Abmelden gelingen).
 
 **Checkpoint**: Schritt 1 erfüllt WCAG 2.2 AA in der automatischen Prüfung.
 
@@ -108,9 +108,9 @@ in den Phasen 6 und 7.
 
 **Independent Test**: Alle vorhandenen Abnahmetests, Vergleich der Ausdrucke, Prüfung von Anfragen und Sicherheitsvorgaben.
 
-- [ ] T034 [US5] Test in `E/us49-erscheinungsbild-grundlage.spec.ts` (spec FR-018, FR-019, SC-006): Alle Seiten der Schritte 2 und 3 sind nach Schritt 1 lesbar und ohne waagrechtes Scrollen, Rückfragen wirken wie bisher, 0 fremde Anfragen, 0 Verstöße gegen die CSP, nichts im Speicher des Browsers. Dazu die Druckansicht einer früheren Version, für die es noch keinen Test gibt: Inhalt und Reihenfolge wie bisher, keine Regel aus F/styles wirkt (spec FR-017).
-- [ ] T035 [P] [US5] Nachweis, dass die Sicherheits-Header unverändert sind: `WebHardeningIT` läuft ohne Änderung, backend/src/main/java/de/vera/next/web/internal/SecurityHeadersConfiguration.java bleibt unberührt.
-- [ ] T036 [US5] Alle E2E-Dateien in frontend/e2e laufen; Ausdrucke mit `E/ausdrucke.spec.ts` neu erzeugen und mit T001 vergleichen (spec FR-004, FR-017, SC-004, SC-005). Abweichungen beheben oder mit der Regel begründen.
+- [x] T034 [US5] Test in `E/us49-erscheinungsbild-grundlage.spec.ts` (spec FR-018, FR-019, SC-006): Alle Seiten der Schritte 2 und 3 sind nach Schritt 1 lesbar und ohne waagrechtes Scrollen, Rückfragen wirken wie bisher, 0 fremde Anfragen, 0 Verstöße gegen die CSP, nichts im Speicher des Browsers. Dazu die Druckansicht einer früheren Version, für die es noch keinen Test gibt: Inhalt und Reihenfolge wie bisher, keine Regel aus F/styles wirkt (spec FR-017). Eigene Konten `e2e.121`, `e2eadmin.23` und `e2eexport.07`. Breite Tabellen aller Seiten stehen dafür schon jetzt in UI/TableScroll.tsx.
+- [x] T035 [P] [US5] Nachweis, dass die Sicherheits-Header unverändert sind: `WebHardeningIT` läuft ohne Änderung, backend/src/main/java/de/vera/next/web/internal/SecurityHeadersConfiguration.java bleibt unberührt.
+- [x] T036 [US5] Alle E2E-Dateien in frontend/e2e laufen; Ausdrucke mit `E/ausdrucke.spec.ts` neu erzeugen und mit T001 vergleichen (spec FR-004, FR-017, SC-004, SC-005). Abweichungen beheben oder mit der Regel begründen.
 - [ ] T037 [US5] Freigabe von Schritt 1 durch Jochen an der laufenden Anwendung mit erfundenen Daten in drei Breiten (spec SC-007), nach quickstart.md „Von Hand“, Punkte 1, 2, 5, 7 und 8.
 
 **Pull Request 3**: „Mandatsliste“ und Phasen 4 und 5. Ohne Freigabe beginnt Phase 6 nicht.
@@ -171,7 +171,7 @@ in den Phasen 6 und 7.
 - [ ] T062 [US3] Test `E/us51-erscheinungsbild-verwaltung.spec.ts` (`e2eadmin.22`, `e2eexport.06`, `e2e.114`; `e2e.115` erhält die Rolle „Lastschrift“ im Test wie in us31): Szenarien 1 bis 3 aus US3; Organisation, Einladungen, Freigaben, Konten, Aufbewahrung und ihre Dialoge mit `E/support/appearance.ts`, nur mit Tastatur, 200 % Schrift, Kontrastmodus; endgültige und umkehrbare Bestätigungen unterscheiden sich ohne Farbe. Die übrigen acht Seiten kommen in T066 dazu.
 - [ ] T063 [P] [US3] FA/AdminNav.tsx nach contracts/ui.md „Navigation der Verwaltung“, neben dem Inhalt ab 64 rem, sonst darüber; Hinweise in FA/BankDirectoryNotice.tsx. Test zuerst in FA/AdminNav.test.tsx.
 - [ ] T064 [P] [US3] Seiten der Organisation: FA/OrganisationPage.tsx, FA/LetterheadSection.tsx, FA/LogoSection.tsx („Logo entfernen“ und das Speichern über ein vorhandenes Logo sind `danger`, spec FR-012), FA/LegacyImportSection.tsx und UI/OrganisationText.tsx.
-- [ ] T065 [P] [US3] Listen der Verwaltung: FA/AccountsPage.tsx, FA/ApprovalsPage.tsx, FA/InvitationsPage.tsx und FA/RetentionPage.tsx, Tabellen in `table-scroll`.
+- [ ] T065 [P] [US3] Listen der Verwaltung: FA/AccountsPage.tsx, FA/ApprovalsPage.tsx, FA/InvitationsPage.tsx und FA/RetentionPage.tsx, Tabellen in `TableScroll` (seit T034 vorhanden).
 
 **Pull Request 7**: „Verwaltung“, dazu Vergleich der Ausdrucke und alle E2E-Dateien wie in T036.
 

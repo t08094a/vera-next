@@ -12,6 +12,7 @@ import { formatAmount } from '../../shared/format/amount';
 import { SUM_FIELDS, type SumField } from './mandateFormValues';
 import { sumLabel } from './sumGroups';
 import type { VersionState } from './versionsApi';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Properties of {@link VersionPositions}. */
 export interface VersionPositionsProps {
@@ -67,42 +68,44 @@ export function VersionPositions(props: VersionPositionsProps): React.JSX.Elemen
   return (
     <>
       <PositionFilterField filter={filter} />
-      <table className={filter.active && filter.count === 0 ? 'filtered-out' : undefined}>
-        <thead>
-          <tr>
-            <th scope="col">Summe</th>
-            <th scope="col">Titel</th>
-            <th scope="col">Anzahl</th>
-            <th scope="col">Betrag in €</th>
-          </tr>
-        </thead>
-        <tbody>
-          {state.positions.map((position) => {
-            const match = filter.matchOf(position.id);
-            const classes = [
-              position.id === target.id ? 'target-position' : '',
-              filter.shows(position.id) ? '' : 'filtered-out',
-            ].filter((name) => name !== '');
-            return (
-              <tr
-                key={position.id}
-                id={positionElementId(position.id)}
-                tabIndex={-1}
-                className={classes.length === 0 ? undefined : classes.join(' ')}
-              >
-                <td>{sumName(position.insuredSum)}</td>
-                <td>
-                  {position.title}
-                  {position.id === target.id && <TargetMark />}
-                  {match !== undefined && <Places match={match} />}
-                </td>
-                <td>{position.quantity}</td>
-                <td>{formatAmount(position.amount)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <TableScroll label="Tabelle der Positionen">
+        <table className={filter.active && filter.count === 0 ? 'filtered-out' : undefined}>
+          <thead>
+            <tr>
+              <th scope="col">Summe</th>
+              <th scope="col">Titel</th>
+              <th scope="col">Anzahl</th>
+              <th scope="col">Betrag in €</th>
+            </tr>
+          </thead>
+          <tbody>
+            {state.positions.map((position) => {
+              const match = filter.matchOf(position.id);
+              const classes = [
+                position.id === target.id ? 'target-position' : '',
+                filter.shows(position.id) ? '' : 'filtered-out',
+              ].filter((name) => name !== '');
+              return (
+                <tr
+                  key={position.id}
+                  id={positionElementId(position.id)}
+                  tabIndex={-1}
+                  className={classes.length === 0 ? undefined : classes.join(' ')}
+                >
+                  <td>{sumName(position.insuredSum)}</td>
+                  <td>
+                    {position.title}
+                    {position.id === target.id && <TargetMark />}
+                    {match !== undefined && <Places match={match} />}
+                  </td>
+                  <td>{position.quantity}</td>
+                  <td>{formatAmount(position.amount)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
     </>
   );
 }

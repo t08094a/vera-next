@@ -21,6 +21,7 @@ import {
   type ConvertedSum,
   type VatRate,
 } from './vatConversion';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Properties of the preview. */
 export interface VatConversionPreviewProps {
@@ -106,9 +107,9 @@ export function VatConversionPreview(props: VatConversionPreviewProps): React.JS
           </div>
         ))}
       </fieldset>
-      <div className="table-scroll">
+      <TableScroll label="Tabelle der Beträge">
         <ConversionTable rows={props.rows} />
-      </div>
+      </TableScroll>
       <HarvestTable harvests={props.harvests ?? []} />
       <p className="hint">{rateNote(props.rate)}</p>
       {props.applied ? (
@@ -263,7 +264,7 @@ function HarvestTable(props: {
     return null;
   }
   return (
-    <div className="table-scroll">
+    <TableScroll label="Tabelle der Erntewerte">
       <table className="vat-table">
         <caption>Erntewerte</caption>
         <thead>
@@ -289,6 +290,6 @@ function HarvestTable(props: {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

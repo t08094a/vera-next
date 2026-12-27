@@ -21,6 +21,7 @@ import {
   type LegacyPreview,
   type LegacyPreviewEntry,
 } from './legacyImportApi';
+import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Shown while the import is switched off. */
 export const NOT_AVAILABLE = 'Die Übernahme aus dem Altsystem ist derzeit nicht verfügbar.';
@@ -381,38 +382,40 @@ export function LegacyImportPage(): React.JSX.Element {
             : `${String(done.length)} Mandate wurden übernommen.`}{' '}
           Bitte prüfen Sie jedes Mandat und schließen Sie Version 1 ab.
         </p>
-        <table>
-          <caption>Ergebnis je Datei</caption>
-          <thead>
-            <tr>
-              <th scope="col">Datei</th>
-              <th scope="col">Ergebnis</th>
-              <th scope="col">Mandat</th>
-            </tr>
-          </thead>
-          <tbody>
-            {results.map((result) => (
-              <tr key={result.entryId}>
-                <td>{names.get(result.entryId)}</td>
-                <td>
-                  {OUTCOMES[result.outcome]}
-                  {result.errors.length > 0 && (
-                    <ul>
-                      {result.errors.map((error) => (
-                        <li key={`${error.code}-${error.detail ?? ''}`}>{messageText(error)}</li>
-                      ))}
-                    </ul>
-                  )}
-                </td>
-                <td>
-                  {result.mandateId !== undefined && (
-                    <Link to={`/mandate/${result.mandateId}`}>Mandat öffnen</Link>
-                  )}
-                </td>
+        <TableScroll label="Tabelle der Ergebnisse">
+          <table>
+            <caption>Ergebnis je Datei</caption>
+            <thead>
+              <tr>
+                <th scope="col">Datei</th>
+                <th scope="col">Ergebnis</th>
+                <th scope="col">Mandat</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {results.map((result) => (
+                <tr key={result.entryId}>
+                  <td>{names.get(result.entryId)}</td>
+                  <td>
+                    {OUTCOMES[result.outcome]}
+                    {result.errors.length > 0 && (
+                      <ul>
+                        {result.errors.map((error) => (
+                          <li key={`${error.code}-${error.detail ?? ''}`}>{messageText(error)}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                  <td>
+                    {result.mandateId !== undefined && (
+                      <Link to={`/mandate/${result.mandateId}`}>Mandat öffnen</Link>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
         <p>
           <Link to="/mandate">Zu „Meine Mandate“</Link>
         </p>
@@ -463,34 +466,36 @@ export function LegacyImportPage(): React.JSX.Element {
             {preview.skipped.length > 0 &&
               ` Übersprungen, da keine Datei des Altsystems: ${preview.skipped.join(', ')}.`}
           </p>
-          <table>
-            <caption>Vorschau je Datei</caption>
-            <thead>
-              <tr>
-                <th scope="col">Datei</th>
-                <th scope="col">Mandatsnummer</th>
-                <th scope="col">Name</th>
-                <th scope="col">Gesamtsumme</th>
-                <th scope="col">Letzter Ausdruck</th>
-                <th scope="col">Positionen</th>
-                <th scope="col">Hinweise</th>
-                <th scope="col">Auswahl</th>
-              </tr>
-            </thead>
-            <tbody>
-              {preview.entries.map((entry) => (
-                <PreviewRow
-                  key={entry.entryId}
-                  entry={entry}
-                  choice={choices[entry.entryId]}
-                  problem={showProblems ? problems[entry.entryId] : undefined}
-                  onChoose={(change) => {
-                    choose(entry.entryId, change);
-                  }}
-                />
-              ))}
-            </tbody>
-          </table>
+          <TableScroll label="Tabelle der Vorschau">
+            <table>
+              <caption>Vorschau je Datei</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Datei</th>
+                  <th scope="col">Mandatsnummer</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Gesamtsumme</th>
+                  <th scope="col">Letzter Ausdruck</th>
+                  <th scope="col">Positionen</th>
+                  <th scope="col">Hinweise</th>
+                  <th scope="col">Auswahl</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.entries.map((entry) => (
+                  <PreviewRow
+                    key={entry.entryId}
+                    entry={entry}
+                    choice={choices[entry.entryId]}
+                    problem={showProblems ? problems[entry.entryId] : undefined}
+                    onChoose={(change) => {
+                      choose(entry.entryId, change);
+                    }}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
           <p>
             {preview.entries.some((entry) => entry.needsMandateNumber) && (
               <button
