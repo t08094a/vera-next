@@ -19,7 +19,7 @@ nur bei gleichem ersten Tag."
 ### Session 2026-12-27
 
 - Q: Was gilt für die Monate, in denen sich altes und neues Wirtschaftsjahr überschneiden? → A (Jochen): Voller
-  Jahresbeitrag wie in 009 FR-013. VERA warnt, und die Person mit der Rolle „Lastschrift“ entscheidet. Kein
+  Jahresbeitrag wie in 009 FR-015. VERA warnt, und die Person mit der Rolle „Lastschrift“ entscheidet. Kein
   Teilbetrag, keine Sperre (FR-002, FR-006).
 
 ## Ausgangslage
@@ -29,7 +29,7 @@ nur bei gleichem ersten Tag."
 - Ein Administrator kann den Beginn des Wirtschaftsjahres ändern (009 FR-003). VERA warnt ihn dabei, wenn es
   für das laufende oder das vorige Jahr schon eine Datei gibt (027 FR-023). Wer später den Einzug erzeugt,
   erfährt davon nichts.
-- Je Wirtschaftsjahr wird ein voller Jahresbeitrag eingezogen, kein Teilbetrag (009 FR-013).
+- Je Wirtschaftsjahr wird ein voller Jahresbeitrag eingezogen, kein Teilbetrag (009 FR-015).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -79,7 +79,7 @@ anzeigen und jeweils versuchen, ohne Bestätigung eine Datei zu erzeugen.
 - **FR-005**: Die Tabelle „Erzeugte Dateien“ MUSS weiter nur die Dateien des Jahres zeigen, das in ihrer
   Überschrift steht. Die Rückfrage an den Administrator (027 FR-023) bleibt unverändert.
 - **FR-006**: Beträge, Auswahl der Mandate und Inhalt der Datei DÜRFEN sich nicht ändern. Auch für
-  überschneidende Monate gilt der volle Jahresbeitrag (009 FR-013).
+  überschneidende Monate gilt der volle Jahresbeitrag (009 FR-015).
 - **FR-007**: Rollen, erneute Anmeldung, gespeicherte Angaben je Datei und ihre Aufbewahrung (009 FR-020,
   FR-021) DÜRFEN sich nicht ändern. Die Warnung DARF keine Namen von Versicherungsnehmern, Mandatsnummern oder
   IBANs zeigen. Aufbewahrungsübersicht, Verzeichnis der Verarbeitungstätigkeiten und Sicherheitsinventar
