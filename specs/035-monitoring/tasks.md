@@ -107,3 +107,15 @@ US2 steht vor US1: Kein Messwert soll abrufbar sein, bevor der Zugang geschützt
 ## Phase 8: Convergence
 
 - [X] T028 Abbruch eines Referenzwerte-Abrufs aus anderem Grund, zum Beispiel wegen der Datenbank, als `failed` statt `unreachable` zählen; Test in BT/reference/internal/ReferenceUpdateIT.java, dann BV/reference/internal/ReferenceUpdate.java per FR-002 (partial)
+
+## Phase 9: User Story 5 - Log direkt im Dashboard (Priority: P3)
+
+**Goal**: Das Log steht im Dashboard (nachträglicher Wunsch von Jochen, FR-019).
+
+**Independent Test**: quickstart.md, Schritt 9.
+
+- [X] T029 [US5] `DM/loki/loki.yaml` und `DM/alloy/config.alloy`, beide Dienste und der Log-Treiber von `app` in `DM/compose.yaml`, Datenquelle in `DM/grafana/datasource.yaml` (FR-019, research R13).
+- [X] T030 [US5] Bereich „Log“ mit Filter nach Stufe und Korrelations-ID in `DM/grafana/vera-next.json`.
+- [X] T031 [US5] `DM/check.sh` prüft auch die Konfiguration von Loki und Alloy.
+- [X] T032 [US5] Probe mit laufendem VERA: Zeile im Dashboard, Suche nach Korrelations-ID, Neustart von VERA ohne Alloy; Ergebnis in research.md R13.
+- [X] T033 [P] [US5] docs/operations/monitoring.md, docs/adr/0032-monitoring.md, docs/operations/security-inventory.md, docs/operations/dependency-updates.md und docs/release-notes.md.

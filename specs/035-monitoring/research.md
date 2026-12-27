@@ -110,3 +110,18 @@ ermittelt, nicht aus der Dokumentation übernommen.
 - **Rationale**: Splunk löscht einen Bucket erst, wenn sein neuester Eintrag alt genug ist. Tages-Buckets begrenzen den Verzug
   auf einen Tag; ohne sie bliebe ein Eintrag deutlich länger.
 - **Quelle**: Splunk, `indexes.conf` (10.4).
+
+## R13 – Log im Dashboard mit Loki
+
+- **Decision**: Loki (eine Instanz, Dateien in einem Volume, 90 Tage) und Alloy als Sammler im optionalen Aufbau. Docker sendet das Log
+  mit dem Treiber `syslog` über UDP an Alloy auf `127.0.0.1`. Der Aufbau stellt VERA auf JSON um wie im Produktivbetrieb.
+- **Rationale**: Alloy braucht so keinen Zugriff auf Docker; mit dem Docker-Socket könnte es alle Container steuern und deren Geheimnisse
+  lesen. Mit UDP startet VERA auch ohne Empfänger. Nur die Stufe wird Label, die Korrelations-ID bleibt im Inhalt, sonst entstünde je
+  Anfrage ein eigener Datenstrom. Loki hat keine Anmeldung und deshalb keinen Anschluss nach außen; gelesen wird über Grafana.
+- **Grenze**: Docker kennt je Container nur einen Log-Treiber. Kommt die Vorlage für Splunk dazu, geht das Log nur an Splunk. Beides
+  zugleich braucht einen Verteiler; das entscheidet sich mit der Zielumgebung.
+- **Alternatives considered**: Promtail (von Grafana durch Alloy abgelöst); Treiber-Plugin von Loki (Installation von Hand auf jedem
+  Rechner); Alloy mit Docker-Socket (siehe oben); Versand aus VERA (Netzverbindung in der Anwendung).
+- **Probe (2026-12-27)** mit laufendem VERA: Fehlversuche standen im Dashboard, die Suche nach einer Korrelations-ID fand genau ihre
+  Zeile. Ohne Alloy startete VERA neu und antwortete nach 0,1 s mit 200. `docker compose logs app` zeigt das Log weiter.
+- **Quelle**: Grafana, „loki.source.syslog“ und Konfiguration von Loki 3.7; Docker, „Syslog logging driver“.

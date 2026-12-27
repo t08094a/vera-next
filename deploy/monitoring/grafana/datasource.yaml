@@ -11,3 +11,10 @@ datasources:
     jsonData:
       # Same value as scrape_interval in prometheus.yaml.
       timeInterval: 15s
+
+  - name: VERA Loki
+    uid: vera-loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false

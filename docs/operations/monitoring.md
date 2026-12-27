@@ -1,4 +1,4 @@
-# Monitoring: Messwerte, Dashboard, Alarme und Splunk
+# Monitoring: Messwerte, Dashboard, Alarme, Loki und Splunk
 
 **Gilt für**: Überwachung einer VERA-Instanz (035, ADR 0032) · **Dateien**: `deploy/monitoring`
 
@@ -8,7 +8,7 @@ Messwerte zeigen, **dass** etwas nicht stimmt, das Log zeigt, **was** passiert i
 | Frage | Ort |
 |---|---|
 | Läuft VERA, und wie schnell? Gelingen Anmeldungen und Aufgaben? | Grafana, Dashboard „VERA next“ |
-| Was geschah bei der Anfrage mit dieser Korrelations-ID? | Splunk oder `docker compose logs app` |
+| Was geschah bei der Anfrage mit dieser Korrelations-ID? | Grafana, Bereich „Log“ (lokaler Aufbau), oder Splunk |
 | Wer war es? | nur in der Datenbank, `security_events` |
 
 ## Lokal starten
@@ -30,10 +30,29 @@ Messwerte zeigen, **dass** etwas nicht stimmt, das Log zeigt, **was** passiert i
 4. <http://127.0.0.1:3000> öffnen, als `admin` anmelden. Das Dashboard ist die Startseite. Prometheus steht unter
    <http://127.0.0.1:9090>, die Alarme dort unter „Alerts“.
 
-Grafana und Prometheus sind nur auf dem eigenen Rechner erreichbar. Sind die Ports belegt: `GRAFANA_PORT`, `PROMETHEUS_PORT`.
+Grafana und Prometheus sind nur auf dem eigenen Rechner erreichbar. Sind die Ports belegt: `GRAFANA_PORT`,
+`PROMETHEUS_PORT`, `LOKI_SYSLOG_PORT`.
 Grafana übernimmt `GRAFANA_ADMIN_PASSWORD` nur beim ersten Start; später ändert man es in Grafana.
 
 Prometheus hebt Messwerte 90 Tage auf. Sie enthalten keine personenbezogenen Daten.
+
+## Log im Dashboard
+
+Der Aufbau sammelt das Log von VERA in Loki. Im Dashboard ganz unten steht der Bereich „Log“; oben filtern „Log: Stufe“ und
+„Log: Korrelations-ID“. Eigene Suchen gehen in Grafana unter „Explore“ mit der Datenquelle „VERA Loki“:
+
+```logql
+{service_name="vera-next"} | json | correlationId="UVvBsSRwAHrv56vakyn53Q"
+{service_name="vera-next", level="ERROR"}
+```
+
+- **Weg**: Docker sendet jede Zeile an Alloy auf dem eigenen Rechner, Alloy schreibt sie nach Loki. Beide haben keinen Zugriff auf Docker.
+  Läuft Alloy nicht, arbeitet VERA weiter; die Zeilen dieser Zeit fehlen in Loki. `docker compose logs app` zeigt sie weiter.
+- **Zugang**: Loki hat keine Anmeldung und deshalb keinen Anschluss nach außen. Gelesen wird nur über Grafana.
+- **Aufbewahrung**: 90 Tage wie in Splunk (`retention_period` in `deploy/monitoring/loki/loki.yaml`).
+- Mit diesem Aufbau schreibt VERA auch lokal JSON statt lesbarem Text.
+- **Loki oder Splunk**: Docker kennt je Container nur ein Ziel. Kommt `splunk/compose.yaml` dazu, geht das Log an Splunk und nicht mehr an
+  Loki.
 
 ## Messwerte einer Instanz freigeben
 
@@ -210,7 +229,7 @@ docker compose -f compose.yaml -f deploy/monitoring/splunk/compose.yaml --profil
   stehen weiter vollständig in der Datenbank.
 - Docker teilt Zeilen ab 16 KB. VERA kürzt deshalb Stacktraces auf 8 000 Zeichen, die Ursache steht vorn (`application.yaml`).
 - Das Token steht in der Konfiguration des Containers (`docker inspect`). Zugriff auf Docker haben deshalb nur Personen des Betriebs.
-- Lokal schreibt VERA lesbaren Text statt JSON (`application-local.yaml`).
+- Lokal schreibt VERA ohne `deploy/monitoring/compose.yaml` lesbaren Text statt JSON (`application-local.yaml`).
 - Auf Kubernetes übernimmt der Collector von Splunk (OpenTelemetry) die Aufgabe von Docker; Index, Quelltyp und Aufbewahrung bleiben.
 
 ### Suchen
@@ -242,7 +261,7 @@ db.security_events.find({ correlationId: "UVvBsSRwAHrv56vakyn53Q" })
 
 ## Prüfen
 
-- `deploy/monitoring/check.sh`: Konfiguration, Regeln und ihre Tests; Dashboard und Regeln nutzen nur vereinbarte Messwerte. Läuft in
-  der CI.
+- `deploy/monitoring/check.sh`: Konfiguration (auch von Loki und Alloy), Regeln und ihre Tests; Dashboard und Regeln nutzen nur
+  vereinbarte Messwerte. Läuft in der CI.
 - `MetricsEndpointIT`: VERA liefert diese Messwerte, nur mit Token und ohne Markerwerte.
 - Durchlauf von Hand: specs/035-monitoring/quickstart.md.

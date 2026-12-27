@@ -28,6 +28,8 @@ Logs oder Metriken; Alarme für kritische Zustände; Doku in `docs/operations/`.
   noch in der Datenbank und ist dort über die Korrelations-ID zu finden (FR-017).
 - Q: Wie sollen Alarme ankommen, etwa wenn VERA ausfällt? → A (Jochen): Erst mit der Zielumgebung. Bis dahin stehen sie nur im
   Dashboard und in Prometheus; die Betriebsdoku beschreibt den Anschluss (Assumptions, P-22).
+- Q (Jochen, nach dem ersten Pull Request): Kann Loki mit verwendet werden, um die Logs auch direkt griffbereit zu haben? → A: Ja, im
+  lokalen Aufbau zusätzlich zur Vorlage für Splunk (User Story 5, FR-019).
 
 ## Ausgangslage
 
@@ -124,6 +126,20 @@ stellen und ihre Korrelations-ID beim Empfänger suchen.
 2. **Given** der Empfänger ist nicht erreichbar, **Then** arbeitet VERA ohne Einschränkung weiter.
 3. **Given** ein Eintrag älter als 91 Tage, **Then** ist er nach der Vorlage in Splunk nicht mehr vorhanden.
 
+### User Story 5 - Log direkt im Dashboard (Priority: P3)
+
+Der Betrieb liest das Log neben den Messwerten, ohne das Werkzeug zu wechseln.
+
+**Why this priority**: Nachträglich gewünscht (Jochen). Splunk bleibt das getrennte System nach 001 FR-061.
+
+**Independent Test**: Aufbau starten, falsch anmelden, die Korrelations-ID der Antwort im Dashboard eingeben.
+
+**Acceptance Scenarios**:
+
+1. **Given** der Aufbau läuft, **When** eine Anfrage eine Logzeile auslöst, **Then** steht sie nach wenigen Sekunden im Dashboard.
+2. **Given** eine Korrelations-ID, **Then** zeigt das Dashboard nur die Zeilen dieser Anfrage.
+3. **Given** der Sammler ist aus, **Then** startet und antwortet VERA wie sonst.
+
 ### Edge Cases
 
 - **Neustart**: Zähler beginnen bei 0. Regeln und Dashboard rechnen mit Zuwächsen, nicht mit Ständen; jeder
@@ -199,6 +215,12 @@ stellen und ihre Korrelations-ID beim Empfänger suchen.
 
 - **FR-018**: `docs/operations/` MUSS Einrichtung, Zugang, Messwerte, Alarme mit Handlungsanweisung, Splunk und
   Aufbewahrung beschreiben; Sicherheitsinventar und Freigabeliste werden nachgezogen.
+
+#### Log im Dashboard
+
+- **FR-019**: Der lokale Aufbau MUSS das Log von VERA sammeln und im Dashboard zeigen, filterbar nach Stufe und Korrelations-ID. Es
+  gelten FR-017 und dieselbe Aufbewahrung wie in Splunk (90 Tage). Lesen geht nur über das Dashboard mit Kennwort. Ein Ausfall des
+  Sammlers DARF VERA nicht aufhalten, und der Sammler DARF keinen Zugriff auf die Steuerung der Container bekommen.
 
 ### Key Entities
 

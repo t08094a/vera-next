@@ -10,7 +10,8 @@
 VERA stellt Messwerte über Spring Boot Actuator bereit: auf einem eigenen Anschluss, ohne Einstellung aus, nur mit Token und nur
 nach Positivliste (research R1 bis R5). Zwei eigene Zähler ergänzen, was Bibliotheken nicht wissen: Sicherheitsereignisse je Art
 und Ergebnisse der Abrufe (R7, R8). Eine zusätzliche Compose-Datei startet Prometheus und Grafana mit fertigem Dashboard und
-geprüften Alarmregeln (R9, R10). Eine zweite leitet das vorhandene JSON-Log an Splunk weiter (R11, R12).
+geprüften Alarmregeln (R9, R10). Sie sammelt auch das Log mit Loki und zeigt es im
+Dashboard (R13, nachträglich). Eine zweite leitet das vorhandene JSON-Log an Splunk weiter (R11, R12).
 
 ## Technical Context
 
@@ -56,6 +57,7 @@ in gleicher Zeit), V14 und V16 (keine schutzwürdigen Daten in Messwerten und Lo
 | T-M7 | Log-Empfänger fällt aus und hält VERA an | `mode: non-blocking`, keine Prüfung beim Start | Probe gegen einen Empfänger, quickstart |
 | T-M8 | Log verrät in Splunk, wer was getan hat, oder bleibt zu lange dort | keine Konto-ID im Log (Entscheidung von Jochen); eigener Index, 90 Tage, Tages-Buckets | `StructuredLogIT`, `TrustedPersonDetailsIT`, `indexes.conf` |
 | T-M9 | Grafana oder Prometheus offen im Netz | nur `127.0.0.1`, Grafana mit Kennwort aus der Umgebung, keine Anmeldung ohne Konto | Compose-Datei |
+| T-M10 | Log in Loki offen im Netz oder Sammler mit Zugriff auf Docker | Loki ohne Anschluss nach außen, Lesen nur über Grafana; Alloy ohne Docker-Socket, ohne root, Empfang nur auf `127.0.0.1` | Compose-Datei, Probe R13 |
 
 **Restrisiko**: Bei Ausfall des Empfängers gehen Logzeilen verloren, sobald der Puffer voll ist. Sicherheitsereignisse bleiben in der
 Datenbank.
@@ -88,6 +90,7 @@ backend/src/main/java/de/vera/next/shared/DownloadMonitor.java
 backend/src/main/resources/application.yaml
 deploy/monitoring/
 ├── compose.yaml, check.sh
+├── loki/loki.yaml, alloy/config.alloy
 ├── prometheus/{prometheus.yaml,alerts.yaml,alerts.test.yaml}
 ├── grafana/{datasource.yaml,dashboards.yaml,vera-next.json}
 └── splunk/{compose.yaml,indexes.conf,props.conf}

@@ -11,7 +11,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   veröffentlichen.
 - Logzeilen nennen keine Konto-ID mehr (`userId`, `user.id`, `account`). Auswertungen darauf umstellen: Die Korrelations-ID führt zum
   Ereignis in `security_events`.
-- Dashboard, Alarme und die Vorlage für Splunk: docs/operations/monitoring.md. Alarme benachrichtigen noch niemanden (P-22).
+- Dashboard mit Log (Loki), Alarme und die Vorlage für Splunk: docs/operations/monitoring.md. Alarme benachrichtigen noch niemanden (P-22).
 - Keine Änderung an Datenbank, Datenbankrollen und OpenAPI.
 
 ## Feature 034 – Warnung vor weiterer Einzugsdatei nach Umstellung des Wirtschaftsjahres

@@ -3,7 +3,8 @@
 #
 #   deploy/monitoring/check.sh
 #
-# 1. promtool: configuration, alerts and their tests, queries of the dashboard.
+# 1. promtool: configuration, alerts and their tests, queries of the dashboard. Loki and Alloy check
+#    their own configuration.
 # 2. Dashboard and alerts only use metrics of specs/035-monitoring/contracts/metrics.md; that VERA
 #    really offers those is tested by MetricsEndpointIT.
 # 3. Every alert has a test with and one without its state, and a section in the documentation.
@@ -15,6 +16,8 @@ dir=deploy/monitoring
 contract=specs/035-monitoring/contracts/metrics.md
 docs=docs/operations/monitoring.md
 image=$(sed -n 's/^ *image: \(prom\/prometheus:.*\)$/\1/p' "$dir/compose.yaml")
+loki=$(sed -n 's/^ *image: \(grafana\/loki:.*\)$/\1/p' "$dir/compose.yaml")
+alloy=$(sed -n 's/^ *image: \(grafana\/alloy:.*\)$/\1/p' "$dir/compose.yaml")
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -37,7 +40,7 @@ promtool() {
 echo "only-for-promtool" > "$work/token"
 # The queries of the dashboard as recording rules, so promtool checks their syntax.
 jq '{groups: [{name: "dashboard", rules: [
-      [.panels[].targets[]?.expr] | to_entries[]
+      [.panels[] | select(.datasource.type == "prometheus") | .targets[]?.expr] | to_entries[]
       | {record: "dashboard:query\(.key)", expr: (.value | gsub("\\$__(rate_)?interval"; "1m"))}]}]}' \
   "$dir/grafana/vera-next.json" > "$work/dashboard.json"
 chmod 644 "$work"/*
@@ -46,7 +49,12 @@ promtool check config /etc/prometheus/prometheus.yaml || finding "prometheus.yam
 promtool check rules /work/dashboard.json || finding "Abfragen in vera-next.json"
 promtool test rules /etc/prometheus/alerts.test.yaml || finding "alerts.test.yaml"
 
-{ jq -r '.panels[].targets[]?.expr' "$dir/grafana/vera-next.json"; grep -v '^ *#' "$dir/prometheus/alerts.yaml"; } \
+docker run --rm --network none -v "$PWD/$dir/loki:/etc/loki:ro" "$loki" \
+  -config.file=/etc/loki/loki.yaml -verify-config || finding "loki.yaml"
+docker run --rm --network none -v "$PWD/$dir/alloy:/etc/alloy:ro" "$alloy" \
+  validate /etc/alloy/config.alloy || finding "config.alloy"
+
+{ jq -r '.panels[] | select(.datasource.type == "prometheus") | .targets[]?.expr' "$dir/grafana/vera-next.json"; grep -v '^ *#' "$dir/prometheus/alerts.yaml"; } \
   | grep -oE '\b(http|tasks|mongodb|logback|jvm|process|system|vera)_[a-z_]+' | sort -u > "$work/used"
 while read -r metric; do
   grep -qF "\`$metric\`" "$contract" || finding "$metric fehlt in $contract"

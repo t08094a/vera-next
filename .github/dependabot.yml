@@ -141,8 +141,8 @@ updates:
       - dependency-name: "eclipse-temurin"
         update-types: [version-update:semver-major]
 
-  # Prometheus and Grafana of deploy/monitoring/compose.yaml (035), pinned by digest. check.sh runs
-  # promtool of the same version in the CI.
+  # Prometheus, Grafana, Loki and Alloy of deploy/monitoring/compose.yaml (035), pinned by digest.
+  # check.sh runs the same versions in the CI.
   - package-ecosystem: docker-compose
     directory: /deploy/monitoring
     schedule:

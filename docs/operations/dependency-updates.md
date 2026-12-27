@@ -12,7 +12,7 @@ Dependabot schlägt Updates der Abhängigkeiten als Pull Requests vor (Issue #66
 | GitHub Actions (Commit-Hashes in `.github/workflows`) | `/` | alle in einem PR |
 | Basis-Images im `Dockerfile` (Digests) | `/` | je Image |
 | MongoDB-Image in `compose.yaml` (Digest) | `/` | – |
-| Prometheus und Grafana in `deploy/monitoring/compose.yaml` (Digest) | `/deploy/monitoring` | alle in einem PR |
+| Prometheus, Grafana, Loki und Alloy in `deploy/monitoring/compose.yaml` (Digest) | `/deploy/monitoring` | alle in einem PR |
 
 - **Zeitplan:** wöchentlich montags 05:00 Uhr (Europe/Berlin), Label `dependencies`,
   Commit-Präfix „Abhängigkeiten“.

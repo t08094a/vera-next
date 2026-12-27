@@ -11,5 +11,6 @@ Voraussetzung: lokaler Stack nach 001 quickstart.md. Einrichtung im Einzelnen: `
 7. Regeln prüfen: `deploy/monitoring/check.sh`.
 8. Splunk (US4): `deploy/monitoring/splunk/compose.yaml` mit `SPLUNK_HEC_HOST` und `SPLUNK_HEC_TOKEN` dazunehmen, eine Anfrage
    stellen, `X-Correlation-Id` aus der Antwort in Splunk suchen.
+9. Log (US5): Falsch anmelden, `X-Correlation-Id` der Antwort im Dashboard oben eingeben: Der Bereich „Log“ zeigt nur diese Zeile.
 
 Automatisch: `./gradlew -p backend check`, `deploy/monitoring/check.sh`.

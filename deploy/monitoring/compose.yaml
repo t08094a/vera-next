@@ -1,4 +1,4 @@
-# Optional metrics, alerts and dashboard for the local stack (035, docs/operations/monitoring.md).
+# Optional metrics, alerts, log and dashboard for the local stack (035, docs/operations/monitoring.md).
 #
 #   docker compose -f compose.yaml -f deploy/monitoring/compose.yaml --profile app up --build -d
 #
@@ -11,6 +11,43 @@ services:
       # Only reachable inside the network of this project; never add it to "ports".
       VERA_MONITORING_PORT: "9091"
       VERA_MONITORING_TOKEN: ${VERA_MONITORING_TOKEN:?see docs/operations/monitoring.md}
+      # JSON as in production instead of the readable text of the profile "local", for Loki.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    depends_on:
+      alloy:
+        condition: service_started
+        required: false
+    # Docker sends the lines over UDP on this machine: without a receiver VERA starts and runs on.
+    # "docker compose logs app" still works.
+    logging:
+      driver: syslog
+      options:
+        syslog-address: udp://127.0.0.1:${LOKI_SYSLOG_PORT:-5514}
+        syslog-format: rfc5424micro
+        tag: vera-next
+        mode: non-blocking
+
+  alloy:
+    profiles: ["app"]
+    image: grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+    user: "473:473"
+    depends_on: [loki]
+    command: [run, --disable-reporting, --storage.path=/tmp/alloy, /etc/alloy/config.alloy]
+    volumes:
+      - ./deploy/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${LOKI_SYSLOG_PORT:-5514}:5514/udp"
+
+  loki:
+    # Without "ports": Loki has no login of its own, Grafana asks for one.
+    profiles: ["app"]
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    command: [-config.file=/etc/loki/loki.yaml]
+    volumes:
+      - ./deploy/monitoring/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
 
   prometheus:
     profiles: ["app"]
@@ -29,7 +66,7 @@ services:
   grafana:
     profiles: ["app"]
     image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
-    depends_on: [prometheus]
+    depends_on: [prometheus, loki]
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?see docs/operations/monitoring.md}
       GF_USERS_ALLOW_SIGN_UP: "false"
@@ -55,4 +92,5 @@ secrets:
 
 volumes:
   prometheus-data:
+  loki-data:
   grafana-data:

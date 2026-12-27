@@ -16,7 +16,48 @@
     "to": "now"
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "stufe",
+        "label": "Log: Stufe",
+        "type": "custom",
+        "query": "alle : .*,Warnungen und Fehler : WARN|ERROR,Fehler : ERROR",
+        "current": {
+          "text": "alle",
+          "value": ".*"
+        },
+        "options": [
+          {
+            "text": "alle",
+            "value": ".*",
+            "selected": true
+          },
+          {
+            "text": "Warnungen und Fehler",
+            "value": "WARN|ERROR",
+            "selected": false
+          },
+          {
+            "text": "Fehler",
+            "value": "ERROR",
+            "selected": false
+          }
+        ],
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "korrelation",
+        "label": "Log: Korrelations-ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": []
+      }
+    ]
   },
   "annotations": {
     "list": []
@@ -1920,7 +1961,7 @@
       "id": 26,
       "type": "timeseries",
       "title": "Warnungen und Fehler im Log",
-      "description": "Anzahl je Abschnitt. Die Zeilen selbst stehen im Log oder in Splunk.",
+      "description": "Anzahl je Abschnitt. Die Zeilen selbst stehen unten im Log.",
       "gridPos": {
         "x": 18,
         "y": 46,
@@ -2020,6 +2061,61 @@
         }
       },
       "interval": "1m"
+    },
+    {
+      "id": 27,
+      "type": "row",
+      "title": "Log",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 28,
+      "type": "logs",
+      "title": "Log von VERA",
+      "description": "Neueste Zeilen zuerst. Oben nach Stufe und Korrelations-ID filtern; die ID steht in jeder Fehlermeldung von VERA. Eine Zeile anklicken zeigt alle Felder.",
+      "gridPos": {
+        "x": 0,
+        "y": 55,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "vera-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "vera-loki"
+          },
+          "queryType": "range",
+          "maxLines": 500,
+          "expr": "{service_name=\"vera-next\", level=~\"$stufe\"} |= `$korrelation` | json | line_format `{{ if .message }}{{ .message }}{{ else }}{{ __line__ }}{{ end }}`"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false
+      }
     }
   ]
 }
