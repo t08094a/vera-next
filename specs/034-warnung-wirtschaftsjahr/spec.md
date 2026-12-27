@@ -52,6 +52,8 @@ anzeigen und jeweils versuchen, ohne Bestätigung eine Datei zu erzeugen.
 - Die Jahre haben nur einen Tag gemeinsam: Warnung.
 - Mehrere frühere Dateien überschneiden sich, zum Beispiel für 2026 und für 2026/27: Die Warnung nennt alle.
 - Der Beginn wird zurückgestellt: Dateien aus der Zwischenzeit zählen ebenso.
+- Zwischen Vorschau und Erzeugung entsteht eine überschneidende Datei: Der Server weist die Erzeugung ohne
+  Bestätigung ab.
 
 ## Requirements *(mandatory)*
 
@@ -60,14 +62,19 @@ anzeigen und jeweils versuchen, ohne Bestätigung eine Datei zu erzeugen.
 - **FR-001**: Die Vorschau MUSS vor jeder früheren Datei warnen, deren Wirtschaftsjahr mindestens einen Tag
   mit dem gewählten gemeinsam hat, unabhängig vom heute eingestellten Beginn. Das gilt auch für Dateien, die
   vor diesem Feature erzeugt wurden. Die Angaben je Datei bleiben wie in 009 FR-018.
-- **FR-002**: Gibt es eine solche Datei, DARF der Server ohne Bestätigung keine weitere erzeugen. Die
-  Bestätigung steht wie bisher im Sicherheitsereignis.
+- **FR-002**: Gibt es eine solche Datei, DARF der Server ohne Bestätigung keine weitere erzeugen. Er
+  prüft das bei jeder Erzeugung neu, nicht nur in der Vorschau. Bestätigung und abgewiesener Versuch stehen
+  wie bisher im Sicherheitsereignis (009 FR-021).
 - **FR-003**: Dateien angrenzender Wirtschaftsjahre ohne gemeinsamen Tag DÜRFEN keine Warnung auslösen.
 - **FR-004**: Der Text der Warnung und die Meldung bei fehlender Bestätigung MÜSSEN sagen, dass die frühere
   Datei auch zu einem überschneidenden Wirtschaftsjahr gehören kann.
 - **FR-005**: Die Tabelle „Erzeugte Dateien“ MUSS weiter nur die Dateien des Jahres zeigen, das in ihrer
   Überschrift steht. Die Rückfrage an den Administrator (027 FR-023) bleibt unverändert.
 - **FR-006**: Beträge, Auswahl der Mandate und Inhalt der Datei DÜRFEN sich nicht ändern.
+- **FR-007**: Rollen, erneute Anmeldung, gespeicherte Angaben je Datei und ihre Aufbewahrung (009 FR-020,
+  FR-021) DÜRFEN sich nicht ändern. Die Warnung DARF keine Namen von Versicherungsnehmern, Mandatsnummern oder
+  IBANs zeigen. Aufbewahrungsübersicht, Verzeichnis der Verarbeitungstätigkeiten und Sicherheitsinventar
+  bleiben deshalb unverändert.
 
 ## Success Criteria *(mandatory)*
 

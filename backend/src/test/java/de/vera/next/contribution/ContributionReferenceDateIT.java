@@ -282,6 +282,7 @@ class ContributionReferenceDateIT extends ContributionTestSupport {
     assertThat(conflict(send(debit, "/file", fileChoice(previous, false))))
         .isEqualTo("REPEAT_NOT_CONFIRMED");
 
+    assertThat(rejected("REPEAT_NOT_CONFIRMED")).isEqualTo(2);
     assertThat(send(debit, "/file", fileChoice(running, true)).getResponse().getStatus())
         .isEqualTo(200);
     assertThat(

@@ -37,7 +37,7 @@ Entfällt.
 ## Phase 4: Abschluss
 
 - [X] T006 [P] Doku: BC/README.md, specs/009-sepa-einzug/spec.md (FR-018), specs/027-beitragsregel-stichtag/spec.md (FR-019), docs/release-notes.md.
-- [X] T007 `./gradlew -p backend check`, `npm run check` in frontend und Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py. Die vorhandenen Tests zu Beträgen, Datei und Rückfrage an den Administrator (`ContributionIT`, `CutoffSettingsIT`) bleiben unverändert grün (FR-005, FR-006).
+- [X] T007 `./gradlew -p backend check`, `npm run check` in frontend und Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py. Die vorhandenen Tests zu Beträgen, Datei und Rückfrage an den Administrator (`ContributionIT`, `CutoffSettingsIT`) bleiben unverändert grün (FR-005 bis FR-007).
 
 ## Dependencies
 
@@ -47,3 +47,7 @@ Entfällt.
 ## Implementation Strategy
 
 Es gibt nur eine Story; sie ist zugleich das MVP.
+
+## Phase 5: Convergence
+
+- [X] T008 Meldung bei `REPEAT_NOT_CONFIRMED` in FC/ContributionPage.tsx nennt den nächsten Schritt „Vorschau erneut anzeigen“, weil das Kästchen zur Bestätigung erst dort erscheint; Test zuerst in FC/ContributionPage.test.tsx, Text in contracts/ui.md per FR-004, Edge Cases (partial)

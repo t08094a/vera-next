@@ -7,6 +7,6 @@ eingereicht, können Beiträge doppelt eingezogen werden.“ Liste der Dateien u
 
 | Code | Text |
 |---|---|
-| `REPEAT_NOT_CONFIRMED` | „Für dieses oder ein überschneidendes Wirtschaftsjahr gibt es schon eine Datei. Bitte bestätigen Sie, dass Sie eine weitere erzeugen wollen.“ |
+| `REPEAT_NOT_CONFIRMED` | „Für dieses oder ein überschneidendes Wirtschaftsjahr gibt es schon eine Datei. Bitte die Vorschau erneut anzeigen und dort bestätigen, dass Sie eine weitere erzeugen wollen.“ |
 
 Die Tabelle „Erzeugte Dateien“ bleibt unverändert und zeigt nur Dateien des genannten Jahres.

@@ -74,7 +74,7 @@ Server ändert sich nicht.
 specs/034-warnung-wirtschaftsjahr/
 ├── spec.md, plan.md, research.md, quickstart.md, tasks.md
 ├── contracts/ui.md
-└── checklists/requirements.md
+└── checklists/requirements.md, checklists/security.md
 
 backend/src/main/java/de/vera/next/contribution/
 ├── README.md

@@ -492,7 +492,7 @@ describe('ContributionPage', () => {
 
     expect(
       await screen.findByText(
-        'Für dieses oder ein überschneidendes Wirtschaftsjahr gibt es schon eine Datei. Bitte bestätigen Sie, dass Sie eine weitere erzeugen wollen.',
+        'Für dieses oder ein überschneidendes Wirtschaftsjahr gibt es schon eine Datei. Bitte die Vorschau erneut anzeigen und dort bestätigen, dass Sie eine weitere erzeugen wollen.',
       ),
     ).toBeVisible();
   });
