@@ -8,9 +8,16 @@
  * Printing from the preview of a document (032 FR-011, research R7): an own area with one image for
  * each page. Without it the page behind is printed as always, without the open preview.
  *
+ * Parts of a page that a form beside them locks (031 FR-020) have no box of their own, on the screen and
+ * in print, so everything stays in its place.
+ *
  * On screen the print sheet is hidden. When a sheet is present, printing shows only the sheet and
  * hides the application. Bundled as a file, so the CSP "style-src 'self'" allows it.
  */
+.locked-area {
+  display: contents;
+}
+
 @media screen {
   body > .print-sheet,
   body > .print-pages {

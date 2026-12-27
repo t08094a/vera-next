@@ -1,10 +1,13 @@
 /**
  * Tests of the mandate view (tasks.md T072; FR-024, FR-028; contracts/ui.md).
  */
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PageLockProvider } from '../../shared/ui/PageLock';
+import { usableOutsideForm } from '../../test/besideForm';
+import { setScreenWidth } from '../../test/screenWidth';
 import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
 import { MandateDetailPage } from './MandateDetailPage';
 
@@ -81,7 +84,11 @@ function renderView(): void {
   const router = createMemoryRouter([{ path: '/mandate/:id', element: <MandateDetailPage /> }], {
     initialEntries: [`/mandate/${ID}`],
   });
-  render(<RouterProvider router={router} />);
+  render(
+    <PageLockProvider>
+      <RouterProvider router={router} />
+    </PageLockProvider>,
+  );
 }
 
 describe('MandateDetailPage', () => {
@@ -822,6 +829,99 @@ describe('MandateDetailPage', () => {
 
     expect(await screen.findByText('9.900,00')).toBeVisible();
     expect(screen.getByRole('dialog')).toBeVisible();
+  });
+
+  describe('Formular neben dem Mandat (031 FR-020)', () => {
+    /** Changes of a version. */
+    const SUMMARY = {
+      positions: [{ id: 'p-1', change: 'ADDED', title: 'Pflug', fields: [] }],
+      groups: [],
+      buildings: [],
+      values: [],
+      totals: { before: '0.00', after: '50.00' },
+    };
+
+    /** A mandate with everything that can be triggered on its page. */
+    const FULL = mandate({
+      termination: { ...TERMINATED, letter: null },
+      deletableUntil: '2026-12-31',
+      openVersion: { number: 2, startedAt: '2026-11-29T09:00:00Z', preview: SUMMARY },
+      positions: [
+        {
+          id: 'PPPPPPPPPPPPPPPPPPPPPP',
+          kind: 'GENERAL',
+          insuredSum: 'livestock',
+          title: 'Stute',
+          amount: '10.00',
+          quantity: '1',
+          value: '10.00',
+          hasPhoto: true,
+        },
+      ],
+    });
+
+    /** Shows the mandate with its versions and opens the form for a position. */
+    async function openForm(): Promise<void> {
+      const path = `/api/mandates/${ID}`;
+      const version = {
+        number: 1,
+        kind: 'FIRST',
+        validFrom: '2026-01-01',
+        closedAt: '2026-01-02T10:00:00Z',
+        totalSumNew: '50.00',
+        summary: SUMMARY,
+      };
+      const event = { versionNumber: 1, closedAt: '2026-01-02T10:00:00Z', change: 'ADDED' };
+      stubServer({
+        [`GET ${path}`]: FULL,
+        [`GET ${path}/versions`]: { status: 200, body: { items: [version] } },
+        [`GET ${path}/history`]: {
+          status: 200,
+          body: { items: [{ kind: 'POSITION', id: 'p-1', name: 'Pflug', events: [event] }] },
+        },
+      });
+      renderView();
+      await screen.findByRole('link', { name: 'Version 1 ansehen' });
+      await userEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+    }
+
+    it('sperrt alles im Mandat, nur der Lesebereich ist erreichbar', async () => {
+      await openForm();
+
+      const area = screen.getByRole('region', { name: 'Mandat 10042' });
+      expect(area.tabIndex).toBe(0);
+      expect(area).toContainElement(screen.getByRole('dialog'));
+      const table = screen.getByRole('region', { name: 'Tabelle der Historie' });
+      expect(usableOutsideForm()).toEqual([area.textContent, table.getAttribute('aria-label')]);
+      const photo = screen.getByRole('img', { name: 'Foto: Stute' }).closest('a');
+      expect(photo).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByText('erika@example.org')).toBeVisible();
+    });
+
+    it('lässt nichts hinter einem Formular erreichen, das die ganze Fläche füllt', async () => {
+      await openForm();
+      act(() => {
+        setScreenWidth(40);
+      });
+
+      expect(usableOutsideForm()).toEqual([]);
+      expect(screen.queryByRole('region', { name: 'Mandat 10042' })).toBeNull();
+    });
+
+    it('gibt nach „Abbrechen“ alles wieder frei', async () => {
+      await openForm();
+      await userEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Abbrechen' }),
+      );
+
+      expect(screen.getByRole('button', { name: 'Position hinzufügen' })).toHaveFocus();
+      expect(document.querySelector(':disabled, [aria-disabled]')).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Mandat 10042' })).toBeNull();
+      const photo = screen.getByRole('link', { name: 'Foto: Stute' });
+      expect(photo).toHaveAttribute('target', '_blank');
+      expect(photo).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(photo.getAttribute('href')).toContain('/photo');
+    });
   });
 
   describe('eigener Dialog nach dem Schritt (#130)', () => {

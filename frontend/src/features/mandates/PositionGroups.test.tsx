@@ -161,6 +161,18 @@ describe('Räume, Ställe und Gruppen', () => {
     expect(screen.getByText(/Zwischensumme 2a bis 2c/)).toBeVisible();
   });
 
+  it('steht als Formular neben dem Mandat (031 FR-020)', async () => {
+    render(
+      <PositionsSection mandate={testMandate()} editable reduced={false} onChanged={vi.fn()} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Raum oder Gruppe hinzufügen' }));
+
+    const form = screen.getByRole('dialog');
+    expect(form).not.toHaveAttribute('aria-modal');
+    expect(within(form).getByRole('heading')).toHaveFocus();
+    expect(within(form).getByRole('button', { name: 'Speichern' })).toHaveClass('primary');
+  });
+
   it('legt einen Raum an, mit der Art als vorbelegter Bezeichnung', async () => {
     const changed = vi.fn();
     const requests = stubServer({

@@ -60,6 +60,13 @@
     scroll-margin-top: calc(40vh + 1rem);
   }
 
+  /* Nor does it cover what the keyboard reaches (031 FR-013). Dialogs lie above the list. */
+  .search-layout
+    > :not(.search-results)
+    :is(a, button, input, select, textarea, summary, [tabindex='0']):not(.dialog *) {
+    scroll-margin-top: calc(40vh + 1rem);
+  }
+
   /*
    * Positions and headings that do not match the filter (029 research R3). Only on screen: a printed
    * mandate always has all positions (029 FR-010).
@@ -98,6 +105,29 @@
 
     .search-layout .target-position {
       scroll-margin-top: 1rem;
+    }
+
+    .search-layout:not(:has(.side-panel))
+      > :not(.search-results)
+      :is(a, button, input, select, textarea, summary, [tabindex='0']):not(.dialog *) {
+      scroll-margin-top: 0;
+    }
+  }
+
+  /* With a form on the other side (031 FR-020) three columns need 90 rem; below that as above. */
+  @media (60rem <= width < 90rem) {
+    .search-layout:has(.side-panel) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .search-layout:has(.side-panel) > .search-results {
+      max-height: 40vh;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-control);
+    }
+
+    .search-layout:has(.side-panel) .target-position {
+      scroll-margin-top: calc(40vh + 1rem);
     }
   }
 }

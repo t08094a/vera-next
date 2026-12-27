@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Layout } from '../../app/Layout';
 import { SessionProvider } from '../../app/SessionContext';
 import { navigation } from '../../shared/api/client';
+import { setScreenWidth } from '../../test/screenWidth';
 import { LIST, listPage } from '../../test/mandateList';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { POSITION_ID, testHit } from '../../test/positionHits';
@@ -231,8 +232,8 @@ describe('Suche nach Positionen', () => {
     expect(requests.filter((r) => r.call === SEARCH)).toHaveLength(1);
   });
 
-  it('sichert ein offenes Formular als Entwurf, bevor der nächste Treffer öffnet (025)', async () => {
-    const { requests } = open(`/mandate/${OTHER_ID}`, {
+  it('sperrt die Treffer neben einem offenen Formular; beim Verlassen bleibt ein Entwurf (025)', async () => {
+    const { requests, router } = open(`/mandate/${OTHER_ID}`, {
       [SEARCH]: found([testHit({ mandateId: OTHER_ID, versionNumber: 1 })]),
       'GET /api/drafts': { status: 200, body: { drafts: [] } },
       'PUT /api/drafts': {
@@ -244,7 +245,19 @@ describe('Suche nach Positionen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ändern' }));
     await userEvent.type(await screen.findByLabelText(/^Titel/), ' neu');
 
-    await userEvent.click(within(await list()).getByRole('link', { name: 'Vario 724' }));
+    const hits = await list();
+    expect(within(hits).getByRole('link', { name: 'Vario 724' })).not.toHaveAttribute('href');
+    expect(within(hits).getByRole('button', { name: 'Trefferliste schließen' })).toBeDisabled();
+    expect(within(hits).getByText('1 Treffer')).toBeVisible();
+    // On a wide screen the list can still be read with the keyboard, below a form it cannot.
+    expect(hits.tabIndex).toBe(0);
+    act(() => {
+      setScreenWidth(40);
+    });
+    expect(hits.tabIndex).toBe(-1);
+
+    // For example with „back“ of the browser.
+    await act(() => router.navigate('/mandate'));
 
     await waitFor(() => {
       expect(requests.find((r) => r.call === 'PUT /api/drafts')?.body).toMatchObject({

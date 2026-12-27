@@ -111,7 +111,7 @@ async function barriers(page: Page): Promise<string[]> {
 /**
  * Runs in the browser: finds sideways scrolling of the page and controls that are covered or cut off.
  * Each control is scrolled into view first, so tables may scroll in their own area. Controls behind
- * an open dialog are `inert` and left out.
+ * an open dialog are `inert`, and a form that fills the screen hides the page; both are left out.
  *
  * @returns the problems
  */
@@ -130,8 +130,10 @@ function layoutProblems(): string[] {
   const controls = document.querySelectorAll<HTMLElement>(
     'a[href], button, input, select, textarea, summary',
   );
+  const form = document.querySelector('.side-panel[aria-modal="true"]');
   for (const control of controls) {
-    if (control.closest('[inert]') !== null || !control.checkVisibility()) {
+    const behind = control.closest('[inert]') !== null || form?.contains(control) === false;
+    if (behind || !control.checkVisibility()) {
       continue;
     }
     control.scrollIntoView({ block: 'center', inline: 'center' });

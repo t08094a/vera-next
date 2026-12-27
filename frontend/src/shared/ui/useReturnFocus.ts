@@ -16,6 +16,8 @@ export interface ReturnFocusOptions {
    * the focus before, nothing gets it.
    */
   readonly keepPosition?: boolean;
+  /** Whether only the page keeps its position, for a form beside a page that is read (FR-020). */
+  readonly preventScroll?: boolean;
 }
 
 /**
@@ -24,11 +26,12 @@ export interface ReturnFocusOptions {
  *
  * @param box the box of the dialog or form
  * @param options the options
- * @param options.keepPosition whether the page keeps its position
+ * @param options.keepPosition whether the box appeared by itself
+ * @param options.preventScroll whether the page keeps its position
  */
 export function useReturnFocus(
   box: RefObject<HTMLElement | null>,
-  { keepPosition = false }: ReturnFocusOptions = {},
+  { keepPosition = false, preventScroll = keepPosition }: ReturnFocusOptions = {},
 ): void {
   // While rendering for the first time, because the content of the box takes the focus afterwards.
   const [triggers] = useState(openingElements);
@@ -45,14 +48,14 @@ export function useReturnFocus(
       if (element.isConnected || !isFocusLost() || (keepPosition && triggers.length === 0)) {
         return;
       }
-      const options = { preventScroll: keepPosition };
+      const options = { preventScroll };
       const trigger = triggers.find((candidate) => candidate.isConnected);
       if (trigger === undefined || trigger.matches('.danger') || !takesFocus(trigger, options)) {
         const nearby = trigger === undefined ? [] : ancestors(trigger);
         focusHeading([...nearby, ...surroundings], options);
       }
     };
-  }, [box, triggers, keepPosition]);
+  }, [box, triggers, keepPosition, preventScroll]);
 }
 
 /**

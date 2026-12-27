@@ -3,8 +3,10 @@
  * R13). The element adapter of the library is replaced, because jsdom has no native drag and drop.
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { PageLockProvider } from '../../shared/ui/PageLock';
 import { stubServer } from '../../test/session';
 import type { Mandate } from './mandateFormValues';
 import type { PositionGroup } from './positionGroups';
@@ -176,6 +178,32 @@ describe('useHouseholdDrag', () => {
     ).toBeNull();
     expect(of(adapter.targets, 'Sonstiges häusliches Inventar')).toBeDefined();
     expect(adapter.monitors).not.toHaveLength(0);
+  });
+
+  it('zieht nichts, solange ein Formular offen ist (031 FR-020)', async () => {
+    const changed = vi.fn();
+    const requests = stubServer({});
+    render(
+      <PageLockProvider>
+        <PositionsSection mandate={MANDATE} editable reduced={false} onChanged={changed} />
+      </PageLockProvider>,
+    );
+    const kitchen = iconOf('Küche');
+    const misc = of(adapter.targets, 'Sonstiges häusliches Inventar');
+    const canDrag = kitchen?.args.canDrag as () => boolean;
+    if (kitchen === undefined || misc === undefined) {
+      throw new Error('not registered');
+    }
+    expect(canDrag()).toBe(true);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Gebäude hinzufügen' }));
+
+    expect(canDrag()).toBe(false);
+    drop(kitchen, misc);
+    expect(requests.filter((request) => request.call.startsWith('PUT'))).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(canDrag()).toBe(true);
   });
 
   it('meldet beim Unmount alles wieder ab', () => {

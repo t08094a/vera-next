@@ -36,7 +36,8 @@ sind deshalb in Text, Seitenzahl und Bild gleich, auch an verschiedenen Tagen.
    ```
 
    Die Ordner liegen außerhalb des Repositorys.
-3. Beide Fassungen nebeneinander ansehen. Erlaubt sind nur die Abweichungen aus FR-004.
+3. Beide Fassungen nebeneinander ansehen. Erlaubt sind nur die Abweichungen aus FR-004 und die Farben
+   gesperrter Bedienelemente in `mandat-formular.pdf`.
 
 ## Von Hand
 

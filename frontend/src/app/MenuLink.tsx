@@ -3,7 +3,8 @@
  * below its area, also where the link itself leads to one of those pages, as „Verwaltung“ does.
  */
 import type { ReactNode } from 'react';
-import { Link, useMatch } from 'react-router';
+import { useMatch } from 'react-router';
+import { LockableLink } from '../shared/ui/PageLock';
 
 /** Properties of {@link MenuLink}. */
 export interface MenuLinkProps {
@@ -27,8 +28,8 @@ export interface MenuLinkProps {
 export function MenuLink({ to, area = to, children }: MenuLinkProps): React.JSX.Element {
   const current = useMatch(`${area}/*`) !== null;
   return (
-    <Link to={to} aria-current={current ? 'page' : undefined}>
+    <LockableLink to={to} aria-current={current ? 'page' : undefined}>
       {children}
-    </Link>
+    </LockableLink>
   );
 }

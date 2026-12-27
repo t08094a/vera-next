@@ -10,8 +10,9 @@
  * choice is hidden. The name starts as the label of the kind and may be changed. The server
  * checks everything again (FR-002 to FR-004, FR-009).
  */
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
+import { SidePanel } from '../../shared/ui/SidePanel';
 import { DraftOffer } from '../drafts/DraftOffer';
 import { DraftStatus } from '../drafts/DraftStatus';
 import { addedId, useDialogDraft } from '../drafts/useDialogDraft';
@@ -118,7 +119,6 @@ function initialValues(
  */
 export function PositionGroupForm(props: PositionGroupFormProps): React.JSX.Element {
   const { mandate, group, onDone, onCancel } = props;
-  const titleId = useId();
   const [saved] = useState<PositionGroupFormValues>(() => initialValues(group, mandate));
   const [values, setValues] = useState<PositionGroupFormValues>(saved);
   const draft = useDialogDraft(
@@ -245,189 +245,186 @@ export function PositionGroupForm(props: PositionGroupFormProps): React.JSX.Elem
   }
 
   return (
-    <div className="dialog-backdrop">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>{group === undefined ? `${word} hinzufügen` : `${word} ändern`}</h2>
-        <p>
-          Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{policyholderName(mandate.content.policyholder)}</strong>
-        </p>
-        {draft.offer !== undefined ? (
-          <DraftOffer
-            savedAt={draft.offer.savedAt}
-            mandateChanged={draft.offer.mandateChanged}
-            onContinue={draft.continueDraft}
-            onDiscard={draft.discardOffer}
+    <SidePanel title={group === undefined ? `${word} hinzufügen` : `${word} ändern`}>
+      <p>
+        Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
+        <strong>{policyholderName(mandate.content.policyholder)}</strong>
+      </p>
+      {draft.offer !== undefined ? (
+        <DraftOffer
+          savedAt={draft.offer.savedAt}
+          mandateChanged={draft.offer.mandateChanged}
+          onContinue={draft.continueDraft}
+          onDiscard={draft.discardOffer}
+        />
+      ) : (
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <DraftStatus
+            status={draft.control.status}
+            loadFailed={draft.phase === 'failed'}
+            onRetry={draft.retry}
           />
-        ) : (
-          <form
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
-          >
-            <DraftStatus
-              status={draft.control.status}
-              loadFailed={draft.phase === 'failed'}
-              onRetry={draft.retry}
-            />
-            {group === undefined ? (
-              <Field
-                label="Versicherungssumme"
-                required
-                error={errors.insuredSum}
-                saved={savedChoice('insuredSum', (field) => sumLabel(field as SumField))}
-              >
-                {(id, describedBy) => (
-                  <select
-                    id={id}
-                    aria-describedby={describedBy === '' ? undefined : describedBy}
-                    value={values.insuredSum}
-                    onChange={(event) => {
-                      const chosen = GROUP_SUMS.find((field) => field === event.target.value);
-                      if (chosen !== undefined) {
-                        setSum(chosen);
-                      }
-                    }}
-                  >
-                    {GROUP_SUMS.map((field) => (
-                      <option key={field} value={field}>
-                        {sumLabel(field)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-            ) : (
-              <p>
-                Versicherungssumme: <strong>{sumLabel(values.insuredSum)}</strong>
-              </p>
-            )}
-            {household && buildings.length > 1 && (
-              <Field
-                label="Gebäude"
-                saved={savedChoice(
-                  'buildingId',
-                  (id) => buildings.find((building) => building.id === id)?.name,
-                )}
-                required
-                hint="Ändern verschiebt den Raum mit seinen Positionen ans Ende des Gebäudes."
-                error={errors.buildingId}
-              >
-                {(id, describedBy) => (
-                  <select
-                    id={id}
-                    aria-describedby={describedBy === '' ? undefined : describedBy}
-                    value={values.buildingId}
-                    onChange={(event) => {
-                      const buildingId = event.target.value;
-                      setValues((current) => ({ ...current, buildingId }));
-                    }}
-                  >
-                    {buildings.map((building) => (
-                      <option key={building.id} value={building.id}>
-                        {building.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-            )}
-            {kinds.length > 1 && (
-              <Field
-                label="Art"
-                required
-                error={errors.kind}
-                saved={savedChoice('kind', (kind) => kindLabel(kind as GroupKind))}
-              >
-                {(id, describedBy) => (
-                  <select
-                    id={id}
-                    aria-describedby={describedBy === '' ? undefined : describedBy}
-                    value={values.kind}
-                    onChange={(event) => {
-                      const chosen = kinds.find(([code]) => code === event.target.value);
-                      if (chosen !== undefined) {
-                        setKind(chosen[0]);
-                      }
-                    }}
-                  >
-                    {kinds.map(([code, label]) => (
-                      <option key={code} value={code}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-            )}
+          {group === undefined ? (
             <Field
-              label="Bezeichnung"
+              label="Versicherungssumme"
               required
-              hint="z. B. „Kinderzimmer Anna“ oder „Rinderstall Nord“"
-              error={errors.name}
-              saved={draft.hints.name}
+              error={errors.insuredSum}
+              saved={savedChoice('insuredSum', (field) => sumLabel(field as SumField))}
+            >
+              {(id, describedBy) => (
+                <select
+                  id={id}
+                  aria-describedby={describedBy === '' ? undefined : describedBy}
+                  value={values.insuredSum}
+                  onChange={(event) => {
+                    const chosen = GROUP_SUMS.find((field) => field === event.target.value);
+                    if (chosen !== undefined) {
+                      setSum(chosen);
+                    }
+                  }}
+                >
+                  {GROUP_SUMS.map((field) => (
+                    <option key={field} value={field}>
+                      {sumLabel(field)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          ) : (
+            <p>
+              Versicherungssumme: <strong>{sumLabel(values.insuredSum)}</strong>
+            </p>
+          )}
+          {household && buildings.length > 1 && (
+            <Field
+              label="Gebäude"
+              saved={savedChoice(
+                'buildingId',
+                (id) => buildings.find((building) => building.id === id)?.name,
+              )}
+              required
+              hint="Ändern verschiebt den Raum mit seinen Positionen ans Ende des Gebäudes."
+              error={errors.buildingId}
+            >
+              {(id, describedBy) => (
+                <select
+                  id={id}
+                  aria-describedby={describedBy === '' ? undefined : describedBy}
+                  value={values.buildingId}
+                  onChange={(event) => {
+                    const buildingId = event.target.value;
+                    setValues((current) => ({ ...current, buildingId }));
+                  }}
+                >
+                  {buildings.map((building) => (
+                    <option key={building.id} value={building.id}>
+                      {building.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+          {kinds.length > 1 && (
+            <Field
+              label="Art"
+              required
+              error={errors.kind}
+              saved={savedChoice('kind', (kind) => kindLabel(kind as GroupKind))}
+            >
+              {(id, describedBy) => (
+                <select
+                  id={id}
+                  aria-describedby={describedBy === '' ? undefined : describedBy}
+                  value={values.kind}
+                  onChange={(event) => {
+                    const chosen = kinds.find(([code]) => code === event.target.value);
+                    if (chosen !== undefined) {
+                      setKind(chosen[0]);
+                    }
+                  }}
+                >
+                  {kinds.map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+          <Field
+            label="Bezeichnung"
+            required
+            hint="z. B. „Kinderzimmer Anna“ oder „Rinderstall Nord“"
+            error={errors.name}
+            saved={draft.hints.name}
+          >
+            {(id, describedBy) => (
+              <input
+                id={id}
+                type="text"
+                autoComplete="off"
+                maxLength={MAX_NAME}
+                aria-describedby={describedBy === '' ? undefined : describedBy}
+                aria-invalid={errors.name === undefined ? undefined : true}
+                value={values.name}
+                onChange={(event) => {
+                  const name = event.target.value;
+                  setValues((current) => ({ ...current, name }));
+                }}
+              />
+            )}
+          </Field>
+          {nameTaken && (
+            <p role="status" className="name-conflict">
+              Diesen Namen hat schon ein anderer Raum in diesem Gebäude. Bitte einen eindeutigen
+              Namen wählen, zum Beispiel „{values.name.trim()} 2“.
+            </p>
+          )}
+          {!household && (
+            <Field
+              label="Sortierreihenfolge"
+              hint="optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben"
+              error={errors.sortOrder}
+              saved={draft.hints.sortOrder}
             >
               {(id, describedBy) => (
                 <input
                   id={id}
                   type="text"
+                  inputMode="numeric"
                   autoComplete="off"
-                  maxLength={MAX_NAME}
                   aria-describedby={describedBy === '' ? undefined : describedBy}
-                  aria-invalid={errors.name === undefined ? undefined : true}
-                  value={values.name}
+                  aria-invalid={errors.sortOrder === undefined ? undefined : true}
+                  value={values.sortOrder}
                   onChange={(event) => {
-                    const name = event.target.value;
-                    setValues((current) => ({ ...current, name }));
+                    const sortOrder = event.target.value;
+                    setValues((current) => ({ ...current, sortOrder }));
                   }}
                 />
               )}
             </Field>
-            {nameTaken && (
-              <p role="status" className="name-conflict">
-                Diesen Namen hat schon ein anderer Raum in diesem Gebäude. Bitte einen eindeutigen
-                Namen wählen, zum Beispiel „{values.name.trim()} 2“.
-              </p>
-            )}
-            {!household && (
-              <Field
-                label="Sortierreihenfolge"
-                hint="optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben"
-                error={errors.sortOrder}
-                saved={draft.hints.sortOrder}
-              >
-                {(id, describedBy) => (
-                  <input
-                    id={id}
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    aria-describedby={describedBy === '' ? undefined : describedBy}
-                    aria-invalid={errors.sortOrder === undefined ? undefined : true}
-                    value={values.sortOrder}
-                    onChange={(event) => {
-                      const sortOrder = event.target.value;
-                      setValues((current) => ({ ...current, sortOrder }));
-                    }}
-                  />
-                )}
-              </Field>
-            )}
-            {failure !== undefined && <p role="alert">{failure}</p>}
-            <div className="dialog-actions">
-              <button type="button" onClick={onCancel}>
-                Abbrechen
-              </button>
-              <button type="submit" disabled={sending}>
-                Speichern
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          )}
+          {failure !== undefined && <p role="alert">{failure}</p>}
+          <div className="dialog-actions">
+            <button type="button" onClick={onCancel}>
+              Abbrechen
+            </button>
+            <button type="submit" className="primary" disabled={sending}>
+              Speichern
+            </button>
+          </div>
+        </form>
+      )}
+    </SidePanel>
   );
 }
 

@@ -7,8 +7,9 @@
  * buildings are shown. The server checks everything again (FR-006, FR-013). The name is saved as
  * draft while the user types (025 FR-001).
  */
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
+import { SidePanel } from '../../shared/ui/SidePanel';
 import { buildingProblemText, createBuilding, updateBuilding, type Building } from './buildings';
 import { DraftOffer } from '../drafts/DraftOffer';
 import { DraftStatus } from '../drafts/DraftStatus';
@@ -48,7 +49,6 @@ const MAX_NAME = 100;
  */
 export function BuildingForm(props: BuildingFormProps): React.JSX.Element {
   const { mandate, building, onDone, onCancel } = props;
-  const titleId = useId();
   const [saved] = useState(() => ({ name: building?.name ?? '' }));
   const [values, setValues] = useState(saved);
   const name = values.name;
@@ -111,70 +111,67 @@ export function BuildingForm(props: BuildingFormProps): React.JSX.Element {
   }
 
   return (
-    <div className="dialog-backdrop">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>{building === undefined ? 'Gebäude hinzufügen' : 'Gebäude bearbeiten'}</h2>
-        <p>
-          Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{policyholderName(mandate.content.policyholder)}</strong>
-        </p>
-        {addsSecond && (
-          <p>Das bisherige Gebäude heißt „{first.name}“. Sie können es danach umbenennen.</p>
-        )}
-        {draft.offer !== undefined ? (
-          <DraftOffer
-            savedAt={draft.offer.savedAt}
-            mandateChanged={draft.offer.mandateChanged}
-            onContinue={draft.continueDraft}
-            onDiscard={draft.discardOffer}
+    <SidePanel title={building === undefined ? 'Gebäude hinzufügen' : 'Gebäude bearbeiten'}>
+      <p>
+        Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
+        <strong>{policyholderName(mandate.content.policyholder)}</strong>
+      </p>
+      {addsSecond && (
+        <p>Das bisherige Gebäude heißt „{first.name}“. Sie können es danach umbenennen.</p>
+      )}
+      {draft.offer !== undefined ? (
+        <DraftOffer
+          savedAt={draft.offer.savedAt}
+          mandateChanged={draft.offer.mandateChanged}
+          onContinue={draft.continueDraft}
+          onDiscard={draft.discardOffer}
+        />
+      ) : (
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <DraftStatus
+            status={draft.control.status}
+            loadFailed={draft.phase === 'failed'}
+            onRetry={draft.retry}
           />
-        ) : (
-          <form
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
+          <Field
+            label="Bezeichnung"
+            required
+            hint="z. B. „Altenteil“"
+            error={error}
+            saved={draft.hints.name}
           >
-            <DraftStatus
-              status={draft.control.status}
-              loadFailed={draft.phase === 'failed'}
-              onRetry={draft.retry}
-            />
-            <Field
-              label="Bezeichnung"
-              required
-              hint="z. B. „Altenteil“"
-              error={error}
-              saved={draft.hints.name}
-            >
-              {(id, describedBy) => (
-                <input
-                  id={id}
-                  type="text"
-                  autoComplete="off"
-                  maxLength={MAX_NAME}
-                  aria-describedby={describedBy === '' ? undefined : describedBy}
-                  aria-invalid={error === undefined ? undefined : true}
-                  value={name}
-                  onChange={(event) => {
-                    setName(event.target.value);
-                  }}
-                />
-              )}
-            </Field>
-            {failure !== undefined && <p role="alert">{failure}</p>}
-            <div className="dialog-actions">
-              <button type="button" onClick={onCancel}>
-                Abbrechen
-              </button>
-              <button type="submit" disabled={sending}>
-                Speichern
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+            {(id, describedBy) => (
+              <input
+                id={id}
+                type="text"
+                autoComplete="off"
+                maxLength={MAX_NAME}
+                aria-describedby={describedBy === '' ? undefined : describedBy}
+                aria-invalid={error === undefined ? undefined : true}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                }}
+              />
+            )}
+          </Field>
+          {failure !== undefined && <p role="alert">{failure}</p>}
+          <div className="dialog-actions">
+            <button type="button" onClick={onCancel}>
+              Abbrechen
+            </button>
+            <button type="submit" className="primary" disabled={sending}>
+              Speichern
+            </button>
+          </div>
+        </form>
+      )}
+    </SidePanel>
   );
 }

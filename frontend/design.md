@@ -110,7 +110,7 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 ## Dialoge
 
 Rückfragen und kurze Dialoge stehen in `Modal`, einfache Rückfragen in `ConfirmDialog`. Die Formulare für Position,
-Gruppe/Raum und Gebäude stehen bis zu ihrer Umstellung als Kasten (`dialog`) im Seitentext.
+Gruppe/Raum und Gebäude stehen in `SidePanel` neben dem Mandat, siehe „Formulare neben dem Mandat“.
 
 - `Modal` sperrt die Seite dahinter, hält den Fokus und gibt ihn danach zurück. Das verhindert nur Bedienfehler; Rechte und
   Eingaben prüft allein der Server.
@@ -144,6 +144,21 @@ Gruppe/Raum und Gebäude stehen bis zu ihrer Umstellung als Kasten (`dialog`) im
   );
 }
 ```
+
+## Formulare neben dem Mandat
+
+`SidePanel` steht ab 64 rem am rechten Rand, die Seite macht Platz und bleibt lesbar; darunter füllt es den Bildschirm.
+Solange es offen ist, sind die Bedienelemente der Seite gesperrt, ab 64 rem außer „Abmelden“
+([FR-020](../specs/031-erscheinungsbild/spec.md#fr-020)). Das gilt auch ohne die CSS-Datei.
+
+- **Neue Bedienelemente** auf der Mandatsseite, in der Kopfzeile und in der Trefferliste stehen in `LockedArea`. Es sperrt
+  Schaltflächen und Felder, aber weder Links noch `summary`.
+- **Neue Links** dort sind `LockableLink` statt `Link` oder `<a>`, aufklappbare Angaben `LockableSummary` statt `summary`.
+- `LockedArea` hat keine eigene Fläche, auch im Druck nicht. Ein Formular oder ein `Modal` steht nie darin, sonst wäre es selbst
+  gesperrt.
+- Den ersten Fokus bekommt das Angebot, einen Entwurf fortzusetzen, sonst die Überschrift.
+- Beim Öffnen und Schließen bleibt stehen, was man gerade liest.
+- Haftende Bereiche dürfen das Element mit dem Tastaturfokus nicht verdecken; `scroll-margin-top` hält den Abstand.
 
 ## Endgültige Aktionen
 

@@ -19,6 +19,7 @@ import {
   type ResetKind,
 } from './versionsApi';
 import { policyholderName } from './policyholderName';
+import { LockableSummary } from '../../shared/ui/PageLock';
 
 /** Properties of the bar. */
 export interface VersionBarProps {
@@ -193,7 +194,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
       )}
       {open?.preview !== undefined && (
         <details open={!archived}>
-          <summary>Änderungen dieser Version</summary>
+          <LockableSummary>Änderungen dieser Version</LockableSummary>
           <VersionSummaryView
             summary={open.preview}
             busy={busy}

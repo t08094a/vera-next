@@ -662,15 +662,25 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await press(page, 'Schließen');
   });
 
-  test('Szenario 4: ungespeicherte Eingaben und Leseposition bleiben', async () => {
+  test('Szenario 4: Eingaben und Leseposition bleiben, neben einem Formular gesperrt (031 FR-020)', async () => {
     const { page, mandate } = other;
     await page.goto(`/mandate/${mandate}`);
     await page.getByRole('button', { name: 'Versicherungsschein aktualisieren' }).click();
+    const trigger = page.getByRole('button', { name: `${VIEW}, Version 1` });
+
+    // Beside an open form only „Abmelden“ stays usable, so nothing can cover what is not saved yet.
     await page.getByRole('button', { name: 'Position hinzufügen' }).click();
     const title = page.getByRole('textbox', { name: /^(Titel|Bezeichnung)/ }).first();
     await title.fill('Noch nicht gespeichert');
+    await expect(trigger).toBeDisabled();
+    await expect(title).toHaveValue('Noch nicht gespeichert');
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(title).toBeHidden();
 
-    const trigger = page.getByRole('button', { name: `${VIEW}, Version 1` });
+    const filter = page.getByLabel('Positionsliste filtern');
+    await filter.fill('Noch nicht');
+    // The list gets shorter a moment later; only then does the page keep its height.
+    await expect(page.getByText('Keine Position passt zum Filter')).toBeVisible();
     await trigger.scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => window.scrollY);
     await trigger.click();
@@ -679,7 +689,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
 
     await expect(trigger).toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
-    await expect(title).toHaveValue('Noch nicht gespeichert');
+    await expect(filter).toHaveValue('Noch nicht');
   });
 
   test('fremde und geratene Dokumente werden gleich abgewiesen (SC-008)', async () => {

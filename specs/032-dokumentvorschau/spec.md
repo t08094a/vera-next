@@ -77,7 +77,8 @@ und schließen, am Rechner und auf dem Handy; danach prüfen, dass nichts herunt
 3. **Given** die offene Vorschau, **When** vergrößert wird, **Then** bleibt die Schrift scharf, und jeder Teil der Seite
    lässt sich erreichen.
 4. **Given** ein Mandat mit ungespeicherten Eingaben, **When** die Vorschau geöffnet und geschlossen wird, **Then** sind die
-   Eingaben unverändert, und der Fokus steht wieder auf dem auslösenden Element.
+   Eingaben unverändert, und der Fokus steht wieder auf dem auslösenden Element. Neben einem offenen Formular für Position,
+   Gruppe/Raum oder Gebäude ist „Versicherungsschein ansehen“ gesperrt (031 FR-020).
 5. **Given** ein beschädigtes oder nicht vorhandenes Dokument, **When** es angesehen werden soll, **Then** nennt VERA den
    Grund wie beim Download, statt eine leere Fläche zu zeigen.
 
