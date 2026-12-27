@@ -251,6 +251,85 @@ class ContributionReferenceDateIT extends ContributionTestSupport {
         .isEqualTo(200);
   }
 
+  /**
+   * Nach der Umstellung auf den 01.07. zählt die Datei für 2026 für beide Jahre, die sie berührt.
+   */
+  @Test
+  @DisplayName("Warnung vor einer weiteren Datei auch nach Umstellung des Wirtschaftsjahres (#132)")
+  void warnsAfterChangeOfFiscalYear() throws Exception {
+    TrustedPerson admin = administrator();
+    renew(admin);
+    assertThat(change(admin, longRate(0)).getResponse().getStatus()).isEqualTo(200);
+    TrustedPerson debit = holder();
+    confirm(debit);
+    contract(loggedIn(), MandateTestData.valid(), new TestVersion("2025-01-01", "100000.00"));
+    file(debit, preview(debit, "2026-11-29"));
+    ObjectNode july =
+        longRate(1).put("fiscalYearStart", "07-01").put("confirmCollectedYears", true);
+    assertThat(change(admin, july).getResponse().getStatus()).isEqualTo(200);
+
+    JsonNode running = preview(debit, "2026-11-29");
+    assertThat(running.path("fiscalYear").path("label").asString()).isEqualTo("2026/27");
+    assertThat(running.path("previousRuns")).hasSize(1);
+    for (JsonNode year : overview(debit).path("fiscalYears")) {
+      assertThat(year.path("runs")).isEmpty();
+    }
+    assertThat(conflict(send(debit, "/file", fileChoice(running, false))))
+        .isEqualTo("REPEAT_NOT_CONFIRMED");
+    JsonNode previous = preview(debit, "2026-06-30");
+    assertThat(previous.path("fiscalYear").path("label").asString()).isEqualTo("2025/26");
+    assertThat(previous.path("previousRuns")).hasSize(1);
+    assertThat(conflict(send(debit, "/file", fileChoice(previous, false))))
+        .isEqualTo("REPEAT_NOT_CONFIRMED");
+
+    assertThat(send(debit, "/file", fileChoice(running, true)).getResponse().getStatus())
+        .isEqualTo(200);
+    assertThat(
+            count(
+                "security_events",
+                new Document("type", "CONTRIBUTION_FILE_CREATED")
+                    .append("details.action", "REPEAT_CONFIRMED")))
+        .isEqualTo(1);
+  }
+
+  /** Gewarnt wird nur vor Dateien, deren Wirtschaftsjahr mindestens einen Tag gemeinsam hat. */
+  @Test
+  @DisplayName("Warnung ab einem gemeinsamen Tag, nicht bei angrenzendem Wirtschaftsjahr")
+  void warnsOnlyForOverlappingYears() throws Exception {
+    TrustedPerson debit = readyHolder();
+    contract(loggedIn(), MandateTestData.valid(), new TestVersion("2026-01-01", "100000.00"));
+    file(debit, preview(debit, "2026-11-29"));
+    Document stored = mongo.getCollection("contribution_runs").find().first();
+    assertThat(stored).isNotNull();
+    List<String> starts =
+        List.of("2025-01-01", "2025-01-02", "2025-07-01", "2026-12-31", "2027-01-01");
+    for (String start : starts) {
+      mongo
+          .getCollection("contribution_runs")
+          .insertOne(
+              new Document(stored)
+                  .append("_id", start)
+                  .append("fiscalYearStart", start)
+                  .append("createdByName", start));
+    }
+
+    assertThat(preview(debit, "2026-11-29").path("previousRuns"))
+        .extracting(run -> run.path("createdBy").asString())
+        .containsExactlyInAnyOrder(debit.username(), "2025-01-02", "2025-07-01", "2026-12-31");
+  }
+
+  /**
+   * Valid settings whose premium rate also covers the fiscal year 2025/26.
+   *
+   * @param version the version read before
+   * @return the body
+   */
+  private static ObjectNode longRate(long version) {
+    ObjectNode body = settingsBody(version, CREDITOR_ID);
+    ((ObjectNode) body.path("premiumRates").get(0)).put("validFrom", "2025-01-01");
+    return body;
+  }
+
   /** Fälligkeitstag und Formatversion richten sich nach dem Tag der Erzeugung. */
   @Test
   @DisplayName("Fälligkeitstag und Formatversion gelten für heute, nicht für den Bezugstag")

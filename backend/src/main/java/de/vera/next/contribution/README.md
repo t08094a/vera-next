@@ -1,7 +1,8 @@
 # Modul `contribution`
 
-SEPA-Lastschriftdatei (pain.008, CORE, wiederkehrend) für den Jahresbeitrag (Features 009 und 027; ADR
-0014 und 0027; specs/009-sepa-einzug, specs/027-beitragsregel-stichtag). Wer die Rolle `DIRECT_DEBIT`
+SEPA-Lastschriftdatei (pain.008, CORE, wiederkehrend) für den Jahresbeitrag (Features 009, 027 und 034;
+ADR 0014 und 0027; specs/009-sepa-einzug, specs/027-beitragsregel-stichtag,
+specs/034-warnung-wirtschaftsjahr). Wer die Rolle `DIRECT_DEBIT`
 („Lastschrift“) hat, wählt den Bezugstag, Version der Datei und Fälligkeitstag, sieht eine Vorschau mit
 den Listen der Mandate ohne Lastschrift und mit höherer beitragsrelevanter Summe und lädt die Datei
 herunter. Das Wirtschaftsjahr folgt aus dem Bezugstag. Administratoren pflegen Gläubigerdaten, Beginn
@@ -10,6 +11,11 @@ der Versionen.
 
 **Beitragsregel** (027): Es zählt der höhere Wert aus der Gesamtsumme am Bezugstag und am Stichtag
 (`ContributionBasis`), aufgerundet auf volle 1.000 €, mal Prämiensatz (`ContributionAmount`).
+
+**Weitere Datei** (034): Vor jeder Datei, deren Wirtschaftsjahr sich mit dem gewählten überschneidet, warnt
+die Vorschau, und die Erzeugung verlangt eine Bestätigung (`ContributionRuns.overlapping`), auch nach einer
+Umstellung des Wirtschaftsjahres. Die Liste der erzeugten Dateien und die Rückfrage beim Ändern der
+Einstellungen richten sich nach dem genauen Jahr (`ContributionRuns.of`).
 
 **Nutzt**: `mandate.ContributionMandates` (laufende Mandate an einem Tag, nur für dieses Modul),
 `banking` (IBAN-Prüfung der Gläubiger-IBAN), `identity.RecentReauthentication`,

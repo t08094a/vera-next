@@ -116,7 +116,7 @@ public class ContributionService {
    * @param rate the premium rate, or {@code null}
    * @param cutoffDate the cutoff for reductions, or {@code null}
    * @param versions the offered format versions, newest first
-   * @param runs the files created before, newest first
+   * @param runs the files created before for exactly this year, newest first
    */
   public record YearOption(
       FiscalYear year,
@@ -184,7 +184,7 @@ public class ContributionService {
    * @param choice the choice
    * @param creditor the creditor
    * @param collection the computed collection
-   * @param previousRuns the files created before for the fiscal year
+   * @param previousRuns the files created before for the same or an overlapping fiscal year (034)
    */
   public record Preview(
       Choice choice, Creditor creditor, CollectionResult collection, List<Run> previousRuns) {}
@@ -265,7 +265,10 @@ public class ContributionService {
         Integer.toString(collection.debits().size() + collection.list().size()));
     events.record(SecurityEventType.CONTRIBUTION_PREVIEWED, actor, List.of(), details);
     return new Preview(
-        prepared.choice(), prepared.creditor(), collection, runs.of(prepared.choice().year()));
+        prepared.choice(),
+        prepared.creditor(),
+        collection,
+        runs.overlapping(prepared.choice().year()));
   }
 
   /**
@@ -287,7 +290,7 @@ public class ContributionService {
     }
     Prepared prepared = prepare(actor, order.selection());
     Choice choice = prepared.choice();
-    boolean repeat = !runs.of(choice.year()).isEmpty();
+    boolean repeat = !runs.overlapping(choice.year()).isEmpty();
     if (repeat && !order.repeatConfirmed()) {
       throw refused(actor, "REPEAT_NOT_CONFIRMED");
     }
@@ -341,7 +344,7 @@ public class ContributionService {
    * @param at the time
    * @param by user name of the creator
    * @param checksum SHA-256 of the file
-   * @param repeat whether it is a further file for the fiscal year
+   * @param repeat whether it is a further file for the same or an overlapping fiscal year
    */
   private record Creation(Instant at, String by, String checksum, boolean repeat) {}
 
