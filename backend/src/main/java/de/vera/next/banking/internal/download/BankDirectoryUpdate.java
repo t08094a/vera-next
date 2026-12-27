@@ -155,34 +155,39 @@ public class BankDirectoryUpdate {
   }
 
   /**
-   * Looks for new versions and stores them.
+   * Looks for new versions and stores them. Reports exactly one result to the monitoring (035
+   * FR-002); a problem counts more than a version stored before it.
    *
    * @return the number of versions stored by this instance
    */
   @Scheduled(cron = "0 30 5 * * *", zone = "Europe/Berlin")
   public int run() {
     int stored = 0;
+    Outcome problem = null;
     try {
       byte[] page = download.fetch(pageUrl, PAGE_LIMIT, PAGE_TIMEOUT);
       List<FileLink> links =
           BundesbankPage.links(
               new String(page, StandardCharsets.UTF_8), pageUrl, originOf(pageUrl));
       for (FileLink link : links) {
-        if (take(link)) {
-          stored++;
+        switch (take(link)) {
+          case ADOPTED -> stored++;
+          case REJECTED -> problem = Outcome.REJECTED;
+          default -> {
+            // Nothing new behind this link.
+          }
         }
-      }
-      if (stored == 0) {
-        finished(Outcome.UNCHANGED);
       }
     } catch (DownloadRejectedException e) {
       reject(e.reason());
+      problem = e.reason() == RejectionReason.UNREACHABLE ? Outcome.UNREACHABLE : Outcome.REJECTED;
     } catch (RuntimeException e) {
       LOG.warn("Bank directory download failed: {}", e.getClass().getSimpleName());
-      finished(Outcome.FAILED);
+      problem = Outcome.FAILED;
     }
+    Outcome success = stored > 0 ? Outcome.ADOPTED : Outcome.UNCHANGED;
+    downloads.finished(DownloadMonitor.Source.BANK_DIRECTORY, problem == null ? success : problem);
     if (stored > 0) {
-      finished(Outcome.ADOPTED);
       versions.removeOld();
       directory.refresh();
     }
@@ -203,16 +208,18 @@ public class BankDirectoryUpdate {
    * Fetches, checks and stores one version if it is newer than the newest known one.
    *
    * @param link the link from the page
-   * @return true if this instance stored it
+   * @return {@link Outcome#ADOPTED} if this instance stored it, {@link Outcome#REJECTED} if it is
+   *     older than the version in use, otherwise {@link Outcome#UNCHANGED}
    */
-  private boolean take(FileLink link) {
+  private Outcome take(FileLink link) {
     DirectoryVersion newest = directory.newestKnown();
     if (!link.validFrom().isAfter(newest.validFrom())) {
       if (link.validFrom().isBefore(newest.validFrom())
           && !link.validUntil().isBefore(LocalDate.now(clock.withZone(BERLIN)))) {
         reject(RejectionReason.OLDER_THAN_IN_USE);
+        return Outcome.REJECTED;
       }
-      return false;
+      return Outcome.UNCHANGED;
     }
     byte[] file = download.fetch(link.file(), FILE_LIMIT, FILE_TIMEOUT);
     ParsedDirectory parsed;
@@ -233,7 +240,7 @@ public class BankDirectoryUpdate {
       throw new DownloadRejectedException(implausible.get());
     }
     if (!versions.insert(candidate, link.file().toString(), clock.instant())) {
-      return false;
+      return Outcome.UNCHANGED;
     }
     events.record(
         event(
@@ -250,7 +257,7 @@ public class BankDirectoryUpdate {
         candidate.validUntil(),
         candidate.banks().size());
     notifyChanges(candidate, newest);
-    return true;
+    return Outcome.ADOPTED;
   }
 
   /**
@@ -269,22 +276,12 @@ public class BankDirectoryUpdate {
   }
 
   /**
-   * Reports a result to the monitoring (035 FR-002).
-   *
-   * @param outcome the result
-   */
-  private void finished(Outcome outcome) {
-    downloads.finished(DownloadMonitor.Source.BANK_DIRECTORY, outcome);
-  }
-
-  /**
    * Records a refusal.
    *
    * @param reason the reason
    */
   private void reject(RejectionReason reason) {
     LOG.warn("Bank directory download refused: {}", reason);
-    finished(reason == RejectionReason.UNREACHABLE ? Outcome.UNREACHABLE : Outcome.REJECTED);
     try {
       events.record(
           event(

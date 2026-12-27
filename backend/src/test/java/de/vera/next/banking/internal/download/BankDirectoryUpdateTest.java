@@ -216,6 +216,44 @@ class BankDirectoryUpdateTest {
     verifyNoMoreInteractions(downloads);
   }
 
+  /** An offered older version is one refusal, not also a run without news (035 FR-002). */
+  @Test
+  @DisplayName("ältere Fassung: genau ein Ergebnis im Monitoring, abgelehnt")
+  void countsOlderVersionOnce() {
+    page(FILE, "01.12.2026 bis 07.03.2027");
+
+    assertThat(update.run()).isZero();
+
+    assertThat(recorded())
+        .extracting(e -> e.details().get("reason"))
+        .containsExactly("OLDER_THAN_IN_USE");
+    verify(downloads)
+        .finished(DownloadMonitor.Source.BANK_DIRECTORY, DownloadMonitor.Outcome.REJECTED);
+    verifyNoMoreInteractions(downloads);
+  }
+
+  /** A problem after a stored version is the one result of the run; the version stays. */
+  @Test
+  @DisplayName("eine Fassung übernommen, die nächste nicht erreichbar: genau ein Ergebnis")
+  void countsPartialRunOnce() {
+    String next = FILE.replace("blz-neu", "blz-folgend");
+    server.serve(
+        "/page",
+        (BundesbankPageTest.page(FILE, "Bankleitzahlendateien gültig vom 08.03.2027 bis 06.06.2027")
+                + BundesbankPageTest.page(
+                    next, "Bankleitzahlendateien gültig vom 07.06.2027 bis 05.09.2027"))
+            .getBytes(StandardCharsets.UTF_8));
+    server.serve(FILE, TestRecords.plausibleFile(3_100));
+
+    assertThat(update.run()).isEqualTo(1);
+
+    assertThat(stored).hasSize(1);
+    verify(versions).removeOld();
+    verify(downloads)
+        .finished(DownloadMonitor.Source.BANK_DIRECTORY, DownloadMonitor.Outcome.UNREACHABLE);
+    verifyNoMoreInteractions(downloads);
+  }
+
   /** Fassung ohne geänderte bekannte Einträge: Hinweis ohne Änderungen (R-20). */
   @Test
   @DisplayName("Fassung ohne geänderte bekannte Einträge: Hinweis ohne Änderungen")
