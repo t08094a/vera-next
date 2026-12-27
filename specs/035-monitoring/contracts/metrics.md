@@ -6,6 +6,7 @@
 |---|---|
 | `Authorization: Bearer <Token>` richtig | 200, Textformat von Prometheus |
 | Token fehlt, falsch, anderes Verfahren | 401, `WWW-Authenticate: Bearer`, leerer Rumpf |
+| schreibende Anfrage (z. B. `POST`), auch mit richtigem Token | 401, leerer Rumpf, weder Sitzung noch Cookie |
 | jeder andere Pfad an diesem Anschluss | 401, 403 oder 404, kein Inhalt |
 | derselbe Pfad am Anschluss der Anwendung | wie jeder unbekannte Pfad: 401 oder 403 |
 

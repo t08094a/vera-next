@@ -12,7 +12,8 @@ Messwerte für den Betrieb (Feature 035; ADR 0032; docs/operations/monitoring.md
 **Regeln**
 
 - `MonitoringSettings` verhindert den Start bei fehlendem oder kurzem Token und beim Anschluss der Anwendung.
-- `MetricsAccessConfiguration` prüft nur das Token; Sitzungen und Rollen öffnen die Messwerte nie. Alles andere am Anschluss verweigert die
+- `MetricsAccessConfiguration` prüft nur das Token; Sitzungen und Rollen öffnen die Messwerte nie. Der
+  CSRF-Schutz bleibt an und gibt kein Token aus: Jede schreibende Anfrage endet mit 401, ohne Sitzung oder Cookie. Alles andere am Anschluss verweigert die
   Filterkette von `identity`.
 - Messwerte tragen nur Zahlen und feste Bezeichnungen. Neue Messwerte brauchen einen Eintrag in der Positivliste
   (`management.metrics.enable` in `application.yaml`) und im Vertrag.

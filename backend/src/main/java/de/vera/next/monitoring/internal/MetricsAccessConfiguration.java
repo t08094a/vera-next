@@ -2,6 +2,7 @@ package de.vera.next.monitoring.internal;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.actuate.autoconfigure.web.server.ConditionalOnManagementPort;
 import org.springframework.boot.actuate.autoconfigure.web.server.ManagementPortType;
@@ -16,6 +17,9 @@ import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
 
 /**
  * Access to the metrics endpoint (035 FR-006, FR-007, FR-009): only with the token, only on its own
@@ -24,6 +28,9 @@ import org.springframework.security.web.SecurityFilterChain;
  * <p>The chain exists only if the metrics have their own port, and its matcher applies only there.
  * Everything else, there and on the port of the application, stays with the deny-by-default chain
  * of module {@code identity}.
+ *
+ * <p>The endpoint is read only: the CSRF protection stays on and, as no token is ever handed out,
+ * refuses every writing request.
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -45,8 +52,7 @@ class MetricsAccessConfiguration {
   SecurityFilterChain metricsFilterChain(HttpSecurity http, MonitoringSettings settings)
       throws Exception {
     return http.securityMatcher(EndpointRequest.toAnyEndpoint())
-        // Read only and without cookies: neither session nor CSRF token.
-        .csrf(csrf -> csrf.disable())
+        .csrf(csrf -> csrf.csrfTokenRepository(new NoCsrfTokens()))
         .requestCache(cache -> cache.disable())
         .formLogin(form -> form.disable())
         .httpBasic(basic -> basic.disable())
@@ -85,5 +91,47 @@ class MetricsAccessConfiguration {
   private static void refuse(HttpServletResponse response) {
     response.setHeader(HttpHeaders.WWW_AUTHENTICATE, BEARER);
     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+  }
+
+  /**
+   * Hands out no CSRF token and keeps none: the default would start a session for every refused
+   * request.
+   */
+  private static final class NoCsrfTokens implements CsrfTokenRepository {
+
+    /**
+     * A token nobody ever sees, so no request can carry it.
+     *
+     * @param request the request
+     * @return the token
+     */
+    @Override
+    public CsrfToken generateToken(HttpServletRequest request) {
+      return new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", UUID.randomUUID().toString());
+    }
+
+    /**
+     * Keeps nothing.
+     *
+     * @param token the token, or {@code null}
+     * @param request the request
+     * @param response the response
+     */
+    @Override
+    public void saveToken(
+        @Nullable CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
+      // Neither session nor cookie.
+    }
+
+    /**
+     * Knows no token.
+     *
+     * @param request the request
+     * @return always {@code null}
+     */
+    @Override
+    public @Nullable CsrfToken loadToken(HttpServletRequest request) {
+      return null;
+    }
   }
 }

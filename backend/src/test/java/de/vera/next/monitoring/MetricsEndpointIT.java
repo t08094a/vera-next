@@ -82,6 +82,7 @@ class MetricsEndpointIT extends MandateIntegrationTest {
   private String scrape() throws Exception {
     HttpResponse<String> response = request("local.management.port", METRICS, "Bearer " + TOKEN);
     assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
     return response.body();
   }
 
@@ -122,6 +123,27 @@ class MetricsEndpointIT extends MandateIntegrationTest {
       assertThat(response.headers().firstValue("WWW-Authenticate")).contains("Bearer");
       assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
       assertThat(response.body()).as(authorization).isEmpty();
+    }
+  }
+
+  /** The port is for reading: even with the token a writing request is refused. */
+  @Test
+  @DisplayName("schreibende Anfragen abgelehnt, auch mit Token")
+  void refusesWriting() throws Exception {
+    HttpRequest request =
+        HttpRequest.newBuilder(
+                URI.create(
+                    "http://localhost:"
+                        + environment.getProperty("local.management.port")
+                        + METRICS))
+            .header("Authorization", "Bearer " + TOKEN)
+            .POST(HttpRequest.BodyPublishers.noBody())
+            .build();
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+      assertThat(response.statusCode()).isEqualTo(401);
+      assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
+      assertThat(response.body()).isEmpty();
     }
   }
 
