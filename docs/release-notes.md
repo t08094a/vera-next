@@ -9,6 +9,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - „Beitragseinzug“ warnt jetzt auch vor früheren Dateien, deren Wirtschaftsjahr sich mit dem gewählten überschneidet, zum
   Beispiel nach einer Umstellung von 01.01. auf 01.07. Ohne Bestätigung entsteht keine Datei.
+- Die Warnung nennt je früherer Datei auch die Formatversion und den Fälligkeitstag.
 - Vor dem Einspielen ist nichts zu tun. Die Beträge ändern sich nicht.
 
 ## Feature 032 – Vorschau für Dokumente und Bilder
