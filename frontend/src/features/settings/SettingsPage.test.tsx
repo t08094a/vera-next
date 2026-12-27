@@ -67,6 +67,19 @@ describe('SettingsPage', () => {
     vi.unstubAllGlobals();
   });
 
+  it('meldet, wenn die Angaben nicht geladen werden konnten', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      [`GET ${DETAILS}`]: { status: 500 },
+      [`GET ${DETAILS}/history`]: NO_HISTORY,
+    });
+    await renderSettings();
+
+    expect(await screen.findByText('Die Angaben konnten nicht geladen werden.')).toHaveClass(
+      'failure',
+    );
+  });
+
   it('markiert Name und Telefon als Pflicht und weist auf die Sperre hin (FR-002)', async () => {
     stubServer({
       'GET /api/auth/session': SESSION,
@@ -79,6 +92,8 @@ describe('SettingsPage', () => {
     expect(screen.getByLabelText('Telefon *')).toHaveAttribute('aria-required', 'true');
     expect(screen.getByLabelText('Mobil')).toHaveAttribute('aria-required', 'false');
     expect(screen.getByRole('note')).toHaveTextContent('keine Mandate anlegen');
+    expect(screen.getByRole('note')).toHaveClass('warning');
+    expect(screen.getByRole('button', { name: 'Speichern' })).toHaveClass('primary');
     expect(screen.getByText('Noch keine Änderungen.')).toBeVisible();
   });
 
@@ -99,6 +114,7 @@ describe('SettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Ihre Angaben sind gespeichert.');
+    expect(screen.getByRole('status')).toHaveClass('success');
     const put = requests.find((r) => r.call === `PUT ${DETAILS}`);
     expect(put?.body).toMatchObject({ name: 'Max', phone: '0911 1', mobile: null, version: 0 });
   });
@@ -127,6 +143,7 @@ describe('SettingsPage', () => {
     expect(iban).toHaveAttribute('aria-invalid', 'true');
     expect(iban).toHaveValue('DE02 1203 0000 0000 2020 52');
     expect(screen.getByRole('status')).toHaveTextContent('Bitte die markierten Angaben prüfen.');
+    expect(screen.getByRole('status')).toHaveClass('failure');
   });
 
   it('behält die Eingaben bei veraltetem Stand und bei Serverfehler (FR-010)', async () => {

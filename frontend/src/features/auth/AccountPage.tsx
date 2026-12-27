@@ -26,6 +26,7 @@ import {
 import { registerPasskey, supportsPasskeys } from './webauthn';
 import { useSession } from '../../app/SessionContext';
 import { formatDateTime } from '../../shared/format/date';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from './Renewal';
 
 /** Messages of failed requests. */
@@ -39,6 +40,35 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   SECURITY_EVENT_NOT_RECORDED: 'Die Änderung konnte nicht protokolliert werden und unterbleibt.',
 };
 
+/** A password that the server refused, with the reason for its field (031 FR-009). */
+interface PasswordRefusal {
+  /** The field, named as by the server. */
+  readonly field: 'currentPassword' | 'newPassword';
+  /** The German message. */
+  readonly text: string;
+}
+
+/**
+ * Finds the field of a refused password change.
+ *
+ * @param error the error
+ * @returns field and message, or undefined if the error belongs to no password field
+ */
+function passwordRefusal(error: unknown): PasswordRefusal | undefined {
+  const problem = error instanceof ApiProblem ? error.fieldErrors[0] : undefined;
+  if (problem?.field === 'currentPassword') {
+    return { field: problem.field, text: 'Das aktuelle Passwort stimmt nicht.' };
+  }
+  if (problem?.field === 'newPassword') {
+    const text =
+      problem.code === 'SAME_AS_CURRENT_PASSWORD'
+        ? 'Das neue Passwort muss sich vom aktuellen unterscheiden.'
+        : passwordRejection(problem.code);
+    return { field: problem.field, text };
+  }
+  return undefined;
+}
+
 /**
  * Describes a failed request.
  *
@@ -47,15 +77,6 @@ const PROBLEMS: Readonly<Record<string, string>> = {
  */
 function problemText(error: unknown): string {
   if (error instanceof ApiProblem) {
-    const field = error.fieldErrors[0];
-    if (field?.field === 'currentPassword') {
-      return 'Das aktuelle Passwort stimmt nicht.';
-    }
-    if (field?.field === 'newPassword') {
-      return field.code === 'SAME_AS_CURRENT_PASSWORD'
-        ? 'Das neue Passwort muss sich vom aktuellen unterscheiden.'
-        : passwordRejection(field.code);
-    }
     const message = PROBLEMS[error.code];
     if (message !== undefined) {
       return message;
@@ -74,7 +95,8 @@ export function AccountPage(): React.JSX.Element {
   const [renewal, setRenewal] = useState<RenewalProgress>('none');
   const [passkeys, setPasskeys] = useState<readonly Passkey[] | undefined>(undefined);
   const [sessions, setSessions] = useState<readonly SessionEntry[] | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
+  const [refusal, setRefusal] = useState<PasswordRefusal | undefined>(undefined);
   const [offerEndOthers, setOfferEndOthers] = useState(false);
   const [codes, setCodes] = useState<readonly string[] | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
@@ -93,7 +115,7 @@ export function AccountPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(problemText(error));
+          setMessage(refused(problemText(error)));
         }
       },
     );
@@ -127,9 +149,10 @@ export function AccountPage(): React.JSX.Element {
    */
   async function run(action: () => Promise<unknown>, done: string, offer = false): Promise<void> {
     setMessage(undefined);
+    setRefusal(undefined);
     try {
       await action();
-      setMessage(done);
+      setMessage(succeeded(done));
       setOfferEndOthers(offer);
       setReloads((count) => count + 1);
       await refresh();
@@ -138,7 +161,11 @@ export function AccountPage(): React.JSX.Element {
         setRenewal('none');
         void refresh();
       }
-      setMessage(problemText(error));
+      const found = passwordRefusal(error);
+      setRefusal(found);
+      if (found === undefined) {
+        setMessage(refused(problemText(error)));
+      }
     }
   }
 
@@ -146,17 +173,17 @@ export function AccountPage(): React.JSX.Element {
   return (
     <section>
       <h1>Zugang verwalten</h1>
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       {offerEndOthers && (
-        <p>
-          Haben Sie den Verdacht, dass jemand anderes angemeldet ist?{' '}
+        <div className="notice">
+          <p>Haben Sie den Verdacht, dass jemand anderes angemeldet ist?</p>
           <button
             type="button"
             onClick={() => void run(endOtherSessions, 'Alle anderen Sitzungen wurden beendet.')}
           >
             Andere Sitzungen beenden
           </button>
-        </p>
+        </div>
       )}
       <Renewal
         renewal={renewal}
@@ -172,11 +199,12 @@ export function AccountPage(): React.JSX.Element {
       <PasswordChange
         enabled={renewed}
         username={state?.username ?? ''}
+        refusal={refusal}
         onSubmit={(current, next) =>
           run(() => changePassword(current, next), 'Das Passwort wurde geändert.', true)
         }
       />
-      <section aria-labelledby="passkeys-title">
+      <section aria-labelledby="passkeys-title" className="box">
         <h2 id="passkeys-title">Passkeys</h2>
         <ul>
           {(passkeys ?? []).map((passkey) => (
@@ -188,6 +216,7 @@ export function AccountPage(): React.JSX.Element {
               {!onlyPasskey && (
                 <button
                   type="button"
+                  className="danger"
                   disabled={!renewed}
                   onClick={() =>
                     void run(
@@ -211,11 +240,12 @@ export function AccountPage(): React.JSX.Element {
           }
         />
       </section>
-      <section aria-labelledby="codes-title">
+      <section aria-labelledby="codes-title" className="box">
         <h2 id="codes-title">Ersatzcodes</h2>
         <p>Neue Ersatzcodes machen alle bisherigen ungültig.</p>
         <button
           type="button"
+          className="danger"
           disabled={!renewed}
           onClick={() =>
             void run(async () => {
@@ -235,7 +265,7 @@ export function AccountPage(): React.JSX.Element {
           </ol>
         )}
       </section>
-      <section aria-labelledby="sessions-title">
+      <section aria-labelledby="sessions-title" className="box">
         <h2 id="sessions-title">Sitzungen</h2>
         <p className="hint">Zum Beenden genügt die erneute Eingabe des Passworts.</p>
         <ul>
@@ -283,7 +313,7 @@ function AccessHistorySection({ history }: { readonly history: AccessHistory }):
   const lastResetAt = history.lastResetAt ?? null;
   const lastLock = history.lastLock ?? null;
   return (
-    <section aria-labelledby="history-title">
+    <section aria-labelledby="history-title" className="box">
       <h2 id="history-title">Verlauf Ihres Zugangs</h2>
       <p>Letzte Neueinrichtung: {lastResetAt === null ? 'keine' : formatDateTime(lastResetAt)}</p>
       <p>
@@ -304,6 +334,7 @@ function AccessHistorySection({ history }: { readonly history: AccessHistory }):
 interface PasswordChangeProps {
   readonly enabled: boolean;
   readonly username: string;
+  readonly refusal: PasswordRefusal | undefined;
   readonly onSubmit: (current: string, next: string) => Promise<void>;
 }
 
@@ -320,6 +351,37 @@ function PasswordChange(props: PasswordChangeProps): React.JSX.Element {
   const [next, setNext] = useState('');
 
   /**
+   * The mark of a field that the server refused.
+   *
+   * @param field the field
+   * @param id the ID of its input
+   * @returns the attributes of the input
+   */
+  function mark(
+    field: PasswordRefusal['field'],
+    id: string,
+  ): Pick<React.AriaAttributes, 'aria-invalid' | 'aria-describedby'> {
+    return props.refusal?.field === field
+      ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` }
+      : {};
+  }
+
+  /**
+   * The reason below a field that the server refused.
+   *
+   * @param field the field
+   * @param id the ID of its input
+   * @returns the reason, or nothing
+   */
+  function reason(field: PasswordRefusal['field'], id: string): React.JSX.Element | null {
+    return props.refusal?.field === field ? (
+      <p id={`${id}-error`} className="field-error" role="alert">
+        {props.refusal.text}
+      </p>
+    ) : null;
+  }
+
+  /**
    * Sends the change.
    *
    * @param event the submit event
@@ -332,7 +394,7 @@ function PasswordChange(props: PasswordChangeProps): React.JSX.Element {
   }
 
   return (
-    <section aria-labelledby="password-title">
+    <section aria-labelledby="password-title" className="box">
       <h2 id="password-title">Passwort ändern</h2>
       <form method="post" onSubmit={(event) => void submit(event)}>
         <input
@@ -343,34 +405,42 @@ function PasswordChange(props: PasswordChangeProps): React.JSX.Element {
           readOnly
           hidden
         />
-        <label htmlFor={currentId}>Aktuelles Passwort</label>
-        <input
-          id={currentId}
-          name="current-password"
-          type="password"
-          autoComplete="current-password"
-          required
-          maxLength={128}
-          value={current}
-          onChange={(event) => {
-            setCurrent(event.target.value);
-          }}
-        />
-        <label htmlFor={nextId}>Neues Passwort</label>
-        <input
-          id={nextId}
-          name="new-password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={15}
-          maxLength={128}
-          value={next}
-          onChange={(event) => {
-            setNext(event.target.value);
-          }}
-        />
-        <button type="submit" disabled={!props.enabled}>
+        <div className="field">
+          <label htmlFor={currentId}>Aktuelles Passwort</label>
+          <input
+            id={currentId}
+            name="current-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            maxLength={128}
+            {...mark('currentPassword', currentId)}
+            value={current}
+            onChange={(event) => {
+              setCurrent(event.target.value);
+            }}
+          />
+          {reason('currentPassword', currentId)}
+        </div>
+        <div className="field">
+          <label htmlFor={nextId}>Neues Passwort</label>
+          <input
+            id={nextId}
+            name="new-password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={15}
+            maxLength={128}
+            {...mark('newPassword', nextId)}
+            value={next}
+            onChange={(event) => {
+              setNext(event.target.value);
+            }}
+          />
+          {reason('newPassword', nextId)}
+        </div>
+        <button type="submit" className="primary" disabled={!props.enabled}>
           Passwort ändern
         </button>
       </form>
@@ -394,7 +464,7 @@ function AddPasskey(props: AddPasskeyProps): React.JSX.Element {
   const labelId = useId();
   const [label, setLabel] = useState('Weiteres Gerät');
   return (
-    <div>
+    <div className="field">
       <label htmlFor={labelId}>Name des neuen Passkeys</label>
       <input
         id={labelId}

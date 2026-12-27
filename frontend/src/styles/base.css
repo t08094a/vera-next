@@ -332,9 +332,11 @@ fieldset:disabled {
   border-color: var(--color-line);
 }
 
-/* Focus: an outline, so it also shows in the contrast mode of the system (FR-016) */
+/* Focus: an outline, so it also shows in the contrast mode of the system (FR-016). In a date
+   field also while its calendar button has the focus, which the browser marks with an own colour. */
 
-:focus-visible {
+:focus-visible,
+input[type='date']:focus-within {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }

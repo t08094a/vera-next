@@ -11,6 +11,7 @@ import { Link } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { AdminPage } from './AdminPage';
 import { changeSumLimits, getAdminSumLimits, type AdminSumLimits } from './organisationApi';
@@ -163,7 +164,7 @@ export function SumLimitsPage(): React.JSX.Element {
   const [loaded, setLoaded] = useState<AdminSumLimits | undefined>(undefined);
   const [values, setValues] = useState<LimitValues | undefined>(undefined);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<LimitField, string>>>({});
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
@@ -180,7 +181,7 @@ export function SumLimitsPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -216,7 +217,7 @@ export function SumLimitsPage(): React.JSX.Element {
         setReloads((count) => count + 1);
       }
     }
-    setMessage(adminProblemText(error, OVERRIDES));
+    setMessage(refused(adminProblemText(error, OVERRIDES)));
   }
 
   /**
@@ -275,7 +276,9 @@ export function SumLimitsPage(): React.JSX.Element {
       setLoaded(saved);
       setValues(typed(saved));
       setMessage(
-        'Die Prüfgrenzen wurden gespeichert. Sie gelten ab sofort für alle Mandate beim Anlegen und Bearbeiten.',
+        succeeded(
+          'Die Prüfgrenzen wurden gespeichert. Sie gelten ab sofort für alle Mandate beim Anlegen und Bearbeiten.',
+        ),
       );
     } catch (error: unknown) {
       failed(error);
@@ -312,7 +315,7 @@ export function SumLimitsPage(): React.JSX.Element {
           Es gelten die Vorgaben von 15 % und 7,5 bis 30 %. Sie wurden noch nicht geändert.
         </p>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       <Renewal
         renewal={renewal}
         until={until}
@@ -326,7 +329,12 @@ export function SumLimitsPage(): React.JSX.Element {
         }}
       />
       {loaded !== undefined && values !== undefined && (
-        <form method="post" autoComplete="off" onSubmit={(event) => void save(event)}>
+        <form
+          method="post"
+          autoComplete="off"
+          className="box"
+          onSubmit={(event) => void save(event)}
+        >
           {FIELDS.map(({ field, label, hint }) => {
             const fieldId = `${id}-${field}`;
             const error = fieldErrors[field];
@@ -363,7 +371,7 @@ export function SumLimitsPage(): React.JSX.Element {
               </div>
             );
           })}
-          <button type="submit" disabled={!renewed || saving}>
+          <button type="submit" className="primary" disabled={!renewed || saving}>
             Prüfgrenzen speichern
           </button>
         </form>

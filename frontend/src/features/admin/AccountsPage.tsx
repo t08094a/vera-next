@@ -27,7 +27,7 @@ import {
   type ManagedAccount,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
-import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** A role of an account. */

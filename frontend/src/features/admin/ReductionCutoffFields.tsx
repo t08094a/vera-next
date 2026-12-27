@@ -109,11 +109,9 @@ export function ReductionCutoffFields({
           }
         />
       ))}
-      <p>
-        <button type="button" onClick={add} disabled={cutoffs.length >= MAX_CUTOFFS}>
-          Stichtag hinzufügen
-        </button>
-      </p>
+      <button type="button" onClick={add} disabled={cutoffs.length >= MAX_CUTOFFS}>
+        Stichtag hinzufügen
+      </button>
     </fieldset>
   );
 }
@@ -262,8 +260,8 @@ function CutoffInput({
     onChange: report,
   };
   return (
-    <p>
-      <label htmlFor={id}>{label}</label>{' '}
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
       {options === undefined ? (
         <input type={type} {...shared} />
       ) : (
@@ -276,11 +274,10 @@ function CutoffInput({
         </select>
       )}
       {error !== undefined && (
-        <span id={`${id}-error`} className="field-error" role="alert">
-          {' '}
+        <p id={`${id}-error`} className="field-error" role="alert">
           {error}
-        </span>
+        </p>
       )}
-    </p>
+    </div>
   );
 }

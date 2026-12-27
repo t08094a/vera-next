@@ -150,7 +150,7 @@ describe('ReferenceDateChoice', () => {
       fiscalYears: [year('2027', { premiumRate: null, reductionCutoff: null }), year('2026')],
     });
 
-    expect(screen.getByText(/kein Prämiensatz hinterlegt/)).toBeVisible();
-    expect(screen.getByText(/kein Stichtag für Reduzierungen hinterlegt/)).toBeVisible();
+    expect(screen.getByText(/kein Prämiensatz hinterlegt/)).toHaveClass('warning');
+    expect(screen.getByText(/kein Stichtag für Reduzierungen hinterlegt/)).toHaveClass('warning');
   });
 });

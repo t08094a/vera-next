@@ -17,7 +17,7 @@ import {
   type LetterheadChange,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
-import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 
 /** Fields of the form. */
 type Field = Exclude<keyof LetterheadChange, 'version'>;

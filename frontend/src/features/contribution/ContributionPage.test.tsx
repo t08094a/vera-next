@@ -159,6 +159,15 @@ describe('ContributionPage', () => {
     vi.restoreAllMocks();
   });
 
+  it('meldet, wenn die Angaben nicht geladen werden konnten', async () => {
+    stubServer(server({ 'GET /api/contribution': { status: 500 } }));
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+
+    expect(
+      await screen.findByText('Die Aktion war nicht möglich. Bitte erneut versuchen.'),
+    ).toHaveClass('failure');
+  });
+
   it('bietet den Stand, höchstens zwei Versionen und den Fälligkeitstag an', async () => {
     stubServer(server());
 
@@ -209,6 +218,10 @@ describe('ContributionPage', () => {
     ).toBeVisible();
     expect(within(box).getByText('Stichtag für Reduzierungen')).toBeVisible();
     expect(within(box).getByText('28.02.2026')).toBeVisible();
+    for (const name of ['Gesamtsumme', 'Beitrag']) {
+      expect(within(box).getByRole('columnheader', { name })).toHaveClass('amount');
+    }
+    expect(within(box).getByRole('cell', { name: '60,00 €' })).toHaveClass('amount');
     expect(within(box).queryByText('davon inzwischen archiviert')).toBeNull();
   });
 
@@ -436,6 +449,10 @@ describe('ContributionPage', () => {
       name: 'Datei für 2026 erzeugen und herunterladen',
     });
     expect(create).toBeDisabled();
+    expect(create).toHaveClass('primary');
+    expect(screen.getByText(/wurde bereits eine Datei erzeugt/).parentElement).toHaveClass(
+      'warning',
+    );
 
     await userEvent.click(screen.getByLabelText(/Ich will trotzdem eine weitere Datei erzeugen/));
     await userEvent.click(create);
@@ -449,7 +466,9 @@ describe('ContributionPage', () => {
         expected: { debitCount: 2, debitSum: '120.60', listCount: 1, listSum: '60.00' },
       });
     });
-    expect(await screen.findByText(/Die Datei wurde erzeugt und heruntergeladen/)).toBeVisible();
+    expect(await screen.findByText(/Die Datei wurde erzeugt und heruntergeladen/)).toHaveClass(
+      'success',
+    );
   });
 
   it('sperrt die Datei bei geänderten Gläubigerdaten, bis die Prüfung bestätigt ist', async () => {
@@ -512,6 +531,8 @@ describe('ContributionPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('zweite Bankgeschäftstag ab heute');
+    expect(screen.getByRole('status')).toHaveClass('failure');
+    expect(screen.getByRole('button', { name: 'Vorschau anzeigen' })).toHaveClass('primary');
   });
 
   it('übersetzt Codes und Promille', () => {

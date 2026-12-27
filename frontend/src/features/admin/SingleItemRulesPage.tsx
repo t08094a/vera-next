@@ -13,6 +13,7 @@ import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
 import { formatDateTime } from '../../shared/format/date';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { AdminPage } from './AdminPage';
 import {
@@ -144,7 +145,7 @@ export function SingleItemRulesPage(): React.JSX.Element {
   const [loaded, setLoaded] = useState<AdminSingleItemRules | undefined>(undefined);
   const [periods, setPeriods] = useState<PeriodValues[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
@@ -161,7 +162,7 @@ export function SingleItemRulesPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -196,7 +197,7 @@ export function SingleItemRulesPage(): React.JSX.Element {
         setReloads((count) => count + 1);
       }
     }
-    setMessage(adminProblemText(error, OVERRIDES));
+    setMessage(refused(adminProblemText(error, OVERRIDES)));
   }
 
   /**
@@ -269,7 +270,9 @@ export function SingleItemRulesPage(): React.JSX.Element {
         setPeriods(typed(saved));
       }
       setMessage(
-        'Die Regeln wurden gespeichert. Laufende Abschreibungspläne behalten die Fassung zum Datum ihrer ersten Abschreibung.',
+        succeeded(
+          'Die Regeln wurden gespeichert. Laufende Abschreibungspläne behalten die Fassung zum Datum ihrer ersten Abschreibung.',
+        ),
       );
     } catch (error: unknown) {
       failed(error);
@@ -305,7 +308,7 @@ export function SingleItemRulesPage(): React.JSX.Element {
           Kalenderjahr, Untergrenze 50.000 €. Sie wurde noch nicht geändert.
         </p>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       <Renewal
         renewal={renewal}
         until={until}
@@ -374,12 +377,16 @@ export function SingleItemRulesPage(): React.JSX.Element {
           {fieldErrors.periods !== undefined && (
             <p className="field-error">{fieldErrors.periods}</p>
           )}
-          <button type="button" onClick={add}>
-            Zeitraum hinzufügen
-          </button>{' '}
-          <button type="submit" disabled={!renewed || saving}>
-            Regeln speichern
-          </button>
+          <div className="actions">
+            <button type="button" onClick={add}>
+              Zeitraum hinzufügen
+            </button>
+          </div>
+          <div className="actions">
+            <button type="submit" className="primary" disabled={!renewed || saving}>
+              Regeln speichern
+            </button>
+          </div>
         </form>
       )}
     </AdminPage>

@@ -24,7 +24,7 @@ import {
   type OrganisationInput,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
-import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { LetterheadSection } from './LetterheadSection';
 import { LegacyImportSection } from './LegacyImportSection';
 import { LogoSection } from './LogoSection';

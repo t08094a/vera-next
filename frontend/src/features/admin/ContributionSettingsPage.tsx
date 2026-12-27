@@ -12,6 +12,7 @@ import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDate, formatDateTime } from '../../shared/format/date';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { CreditorNoticeBox } from '../contribution/ContributionPage';
 import { AdminPage } from './AdminPage';
@@ -262,7 +263,7 @@ export function ContributionSettingsPage(): React.JSX.Element {
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
   const [history, setHistory] = useState<readonly ContributionHistoryEntry[]>([]);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   // Warning that a file exists for a year whose cutoff changes (027 FR-023), and its confirmation.
   const [warning, setWarning] = useState<'none' | 'shown' | 'confirmed'>('none');
@@ -284,7 +285,7 @@ export function ContributionSettingsPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -450,7 +451,7 @@ export function ContributionSettingsPage(): React.JSX.Element {
         setReloads((count) => count + 1);
       }
     }
-    setMessage(adminProblemText(error, OVERRIDES));
+    setMessage(refused(adminProblemText(error, OVERRIDES)));
   }
 
   /**
@@ -501,9 +502,11 @@ export function ContributionSettingsPage(): React.JSX.Element {
       setLoaded(saved);
       setDraft(draftOf(saved));
       setMessage(
-        saved.creditorNotice === null && saved.version !== loaded.version
-          ? 'Die Einstellungen wurden gespeichert.'
-          : 'Die Einstellungen wurden gespeichert. Geänderte Gläubigerdaten muss eine andere Person prüfen, bevor eine Datei erzeugt werden kann.',
+        succeeded(
+          saved.creditorNotice === null && saved.version !== loaded.version
+            ? 'Die Einstellungen wurden gespeichert.'
+            : 'Die Einstellungen wurden gespeichert. Geänderte Gläubigerdaten muss eine andere Person prüfen, bevor eine Datei erzeugt werden kann.',
+        ),
       );
       setReloads((count) => count + 1);
     } catch (error: unknown) {
@@ -522,7 +525,7 @@ export function ContributionSettingsPage(): React.JSX.Element {
     setMessage(undefined);
     try {
       await reviewCreditorAsAdministrator(creditorVersion);
-      setMessage('Danke. Die Prüfung der Gläubigerdaten ist bestätigt.');
+      setMessage(succeeded('Danke. Die Prüfung der Gläubigerdaten ist bestätigt.'));
       setReloads((count) => count + 1);
     } catch (error: unknown) {
       failed(error);
@@ -551,27 +554,34 @@ export function ContributionSettingsPage(): React.JSX.Element {
   }): React.JSX.Element {
     const id = `${baseId}-${props.name}`;
     const error = errors[props.name];
+    const described = [
+      props.hint === undefined ? undefined : `${id}-hint`,
+      error === undefined ? undefined : `${id}-error`,
+    ].filter((part) => part !== undefined);
     return (
-      <p>
-        <label htmlFor={id}>{props.label}</label>{' '}
+      <div className="field">
+        <label htmlFor={id}>{props.label}</label>
         <input
           id={id}
           type={props.type ?? 'text'}
           value={props.value}
           aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={error === undefined ? undefined : `${id}-error`}
+          aria-describedby={described.length === 0 ? undefined : described.join(' ')}
           onChange={(event) => {
             props.onChange(event.target.value);
           }}
         />
-        {props.hint !== undefined && <span className="hint"> {props.hint}</span>}
-        {error !== undefined && (
-          <span id={`${id}-error`} className="field-error" role="alert">
-            {' '}
-            {error}
-          </span>
+        {props.hint !== undefined && (
+          <p id={`${id}-hint`} className="hint">
+            {props.hint}
+          </p>
         )}
-      </p>
+        {error !== undefined && (
+          <p id={`${id}-error`} className="field-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -588,7 +598,7 @@ export function ContributionSettingsPage(): React.JSX.Element {
           Zuletzt geändert am {formatDateTime(lastChangedAt)} von {loaded?.lastChangedBy}.
         </p>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       {notice !== null && (
         <CreditorNoticeBox
           notice={notice}
@@ -710,11 +720,9 @@ export function ContributionSettingsPage(): React.JSX.Element {
                 </button>
               </fieldset>
             ))}
-            <p>
-              <button type="button" onClick={addRate} disabled={draft.rates.length >= MAX_ENTRIES}>
-                Prämiensatz hinzufügen
-              </button>
-            </p>
+            <button type="button" onClick={addRate} disabled={draft.rates.length >= MAX_ENTRIES}>
+              Prämiensatz hinzufügen
+            </button>
           </fieldset>
           <ReductionCutoffFields
             cutoffs={draft.cutoffs}
@@ -759,27 +767,29 @@ export function ContributionSettingsPage(): React.JSX.Element {
             ))}
           </fieldset>
           {warning !== 'none' && (
-            <div role="alert">
+            <div role="alert" className="warning">
               <p>
                 Für das laufende oder das vorige Wirtschaftsjahr gibt es schon eine Datei, und Ihre
                 Änderung verschiebt oder entfernt den Stichtag dieses Jahres oder ändert das
                 Wirtschaftsjahr selbst. Eine weitere Datei würde andere Beträge enthalten.
               </p>
-              <p>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={warning === 'confirmed'}
-                    onChange={(event) => {
-                      setWarning(event.target.checked ? 'confirmed' : 'shown');
-                    }}
-                  />{' '}
-                  Ich will die Einstellungen trotzdem ändern.
-                </label>
-              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={warning === 'confirmed'}
+                  onChange={(event) => {
+                    setWarning(event.target.checked ? 'confirmed' : 'shown');
+                  }}
+                />{' '}
+                Ich will die Einstellungen trotzdem ändern.
+              </label>
             </div>
           )}
-          <button type="submit" disabled={!renewed || saving || warning === 'shown'}>
+          <button
+            type="submit"
+            className="primary"
+            disabled={!renewed || saving || warning === 'shown'}
+          >
             Einstellungen speichern
           </button>
         </form>

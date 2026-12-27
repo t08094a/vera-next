@@ -133,7 +133,7 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 | `access-page`     | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                            |
 | `MenuLink`        | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt                                                                       |
 | `AdminPage`       | Rahmen jeder Seite der Verwaltung: Navigation, Hinweise, Inhalt; ab 64 rem steht die Navigation links                                          |
-| `ResultMessage`   | Meldung nach einer Aktion der Verwaltung; `succeeded` und `refused` legen fest, ob sie Erfolg oder Fehler zeigt                                |
+| `ResultMessage`   | Meldung nach einer Aktion; `succeeded` und `refused` legen fest, ob sie Erfolg oder Fehler zeigt                                               |
 | `code-display`    | Code zum Weitergeben, in gleich breiten Zeichen                                                                                                |
 | `ActionMark`      | „!“ an einem Menüpunkt, der auf eine Aktion wartet; steht im Link nach dessen Text                                                             |
 

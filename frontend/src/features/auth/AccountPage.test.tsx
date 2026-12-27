@@ -60,6 +60,15 @@ describe('AccountPage', () => {
     vi.restoreAllMocks();
   });
 
+  it('meldet, wenn Passkeys und Sitzungen nicht geladen werden konnten', async () => {
+    stubServer({ ...server(null), 'GET /api/account/passkeys': { status: 500 } });
+    await renderPage(<AccountPage />, 'Zugang verwalten');
+
+    expect(
+      await screen.findByText('Die Aktion war nicht möglich. Bitte erneut versuchen.'),
+    ).toHaveClass('failure');
+  });
+
   it('verlangt vor Änderungen die erneute Anmeldung', async () => {
     stubServer(server(null));
 
@@ -92,8 +101,14 @@ describe('AccountPage', () => {
     await renderPage(<AccountPage />, 'Zugang verwalten');
 
     fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'mein Passwort' } });
+    expect(screen.getByRole('button', { name: 'Weiter' })).toHaveClass('primary');
     await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Mit Passkey bestätigen' }));
+    const passkey = await screen.findByRole('button', { name: 'Mit Passkey bestätigen' });
+    expect(passkey).toHaveClass('primary');
+    expect(screen.getByRole('button', { name: 'Mit Ersatzcode bestätigen' })).not.toHaveClass(
+      'primary',
+    );
+    await userEvent.click(passkey);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Passwort ändern' })).toBeEnabled();
@@ -123,7 +138,10 @@ describe('AccountPage', () => {
       'POST /api/account/sessions/terminate-others': { status: 204 },
     });
     await renderPage(<AccountPage />, 'Zugang verwalten');
-    expect(await screen.findAllByRole('button', { name: 'Entfernen' })).toHaveLength(2);
+    const removals = await screen.findAllByRole('button', { name: 'Entfernen' });
+    expect(removals).toHaveLength(2);
+    expect(removals[0]).toHaveClass('danger');
+    expect(screen.getByRole('button', { name: 'Passwort ändern' })).toHaveClass('primary');
 
     fireEvent.change(screen.getByLabelText('Aktuelles Passwort'), { target: { value: 'alt' } });
     fireEvent.change(screen.getByLabelText('Neues Passwort'), {
@@ -136,6 +154,53 @@ describe('AccountPage', () => {
       expect(requests.map((r) => r.call)).toContain('POST /api/account/sessions/terminate-others');
     });
     expect(await screen.findByText('Alle anderen Sitzungen wurden beendet.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveClass('success');
+  });
+
+  it.each([
+    [
+      'currentPassword',
+      'WRONG_PASSWORD',
+      'Aktuelles Passwort',
+      'Das aktuelle Passwort stimmt nicht.',
+    ],
+    [
+      'newPassword',
+      'SAME_AS_CURRENT_PASSWORD',
+      'Neues Passwort',
+      'Das neue Passwort muss sich vom aktuellen unterscheiden.',
+    ],
+  ])('zeigt ein abgelehntes Passwort am Feld %s (031 FR-009)', async (field, code, label, text) => {
+    const answers: Record<string, StubAnswer> = {
+      ...server('2099-01-01T09:05:00Z'),
+      'PUT /api/account/password': {
+        status: 422,
+        body: { status: 422, code: 'VALIDATION_FAILED', errors: [{ field, code }] },
+      },
+    };
+    stubServer(answers);
+    await renderPage(<AccountPage />, 'Zugang verwalten');
+    /** Fills in both passwords and sends them. */
+    const send = async (): Promise<void> => {
+      fireEvent.change(screen.getByLabelText('Aktuelles Passwort'), { target: { value: 'alt' } });
+      fireEvent.change(screen.getByLabelText('Neues Passwort'), {
+        target: { value: 'ein neues langes Passwort' },
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }));
+    };
+
+    await send();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(screen.getByLabelText(label)).toHaveAccessibleDescription(text);
+    expect(screen.getAllByText(text)).toHaveLength(1);
+    expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
+    expect(screen.getByLabelText(label)).toBeInvalid();
+
+    answers['PUT /api/account/password'] = { status: 204 };
+    await send();
+    expect(await screen.findByText('Das Passwort wurde geändert.')).toBeVisible();
+    expect(document.querySelector('[aria-invalid="true"]')).toBeNull();
   });
 
   it('zeigt Sitzungen und fordert beim Beenden ohne Bestätigung zur Anmeldung auf', async () => {
@@ -153,6 +218,7 @@ describe('AccountPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Beenden' }));
 
     expect(await screen.findByText(/Bitte melden Sie sich zuerst erneut an/)).toBeVisible();
+    expect(screen.getByRole('status')).toHaveClass('failure');
   });
 
   it('zeigt neue Ersatzcodes einmal an', async () => {
@@ -170,7 +236,9 @@ describe('AccountPage', () => {
     });
     await renderPage(<AccountPage />, 'Zugang verwalten');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Neue Ersatzcodes erzeugen' }));
+    const renew = screen.getByRole('button', { name: 'Neue Ersatzcodes erzeugen' });
+    expect(renew).toHaveClass('danger');
+    await userEvent.click(renew);
 
     expect(await screen.findByText('ABCD EFGH IJKL MNOP QRST UVWX Y0')).toBeVisible();
     expect(screen.getByText(/nur jetzt angezeigt/)).toBeVisible();

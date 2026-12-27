@@ -28,7 +28,7 @@ import {
   type LogoUsage,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
-import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 
 /** Bytes of one MB (decimal, 022 FR-008). */
 const MEGABYTE = 1_000_000;

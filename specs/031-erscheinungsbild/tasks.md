@@ -177,20 +177,20 @@ in den Phasen 6 und 7.
 
 ### Übrige Seiten
 
-- [ ] T066 [US3] `E/us51-erscheinungsbild-verwaltung.spec.ts` um die übrigen acht Seiten aus Schritt 3 und ihre Dialoge ergänzen.
-- [ ] T067 [P] [US3] Werte der Verwaltung: FA/VatRatesPage.tsx, FA/SumLimitsPage.tsx, FA/SingleItemRulesPage.tsx, FA/ReferenceValuesSection.tsx, FA/ContributionSettingsPage.tsx und FA/ReductionCutoffFields.tsx.
-- [ ] T068 [P] [US3] F/features/settings/SettingsPage.tsx, F/features/auth/AccountPage.tsx und F/features/auth/Renewal.tsx; Passkey entfernen und neue Ersatzcodes sind `danger`, ohne neue Rückfrage (spec FR-012).
-- [ ] T069 [P] [US3] F/features/export/ExportPage.tsx, F/features/export/PasswordNotice.tsx, F/features/contribution/ContributionPage.tsx, F/features/contribution/RaisedList.tsx und F/features/contribution/ReferenceDateChoice.tsx; F/features/contribution/PrintMark.tsx und der Ausdruck bleiben unverändert.
-- [ ] T070 [US3] Alle E2E-Dateien in frontend/e2e und Vergleich der Ausdrucke wie T036.
+- [x] T066 [US3] `E/us51-erscheinungsbild-verwaltung.spec.ts` um die übrigen acht Seiten aus Schritt 3 und ihre Dialoge ergänzen. Alle Seiten prüft `e2eadmin.22`; außerhalb der Verwaltung meldet der Test dem Browser alle Rollen, weil die Zustände ohnehin aus erfundenen Antworten kommen (`E/support/valueStates.ts`). `e2eexport.06`, `e2e.114` und `e2e.115` braucht er deshalb nicht.
+- [x] T067 [P] [US3] Werte der Verwaltung: FA/VatRatesPage.tsx, FA/SumLimitsPage.tsx, FA/SingleItemRulesPage.tsx, FA/ReferenceValuesSection.tsx, FA/ContributionSettingsPage.tsx und FA/ReductionCutoffFields.tsx.
+- [x] T068 [P] [US3] F/features/settings/SettingsPage.tsx, F/features/auth/AccountPage.tsx und F/features/auth/Renewal.tsx; Passkey entfernen und neue Ersatzcodes sind `danger`, ohne neue Rückfrage (spec FR-012).
+- [x] T069 [P] [US3] F/features/export/ExportPage.tsx, F/features/export/PasswordNotice.tsx, F/features/contribution/ContributionPage.tsx, F/features/contribution/RaisedList.tsx und F/features/contribution/ReferenceDateChoice.tsx; F/features/contribution/PrintMark.tsx und der Ausdruck bleiben unverändert.
+- [x] T070 [US3] Alle E2E-Dateien in frontend/e2e und Vergleich der Ausdrucke wie T036.
 
 **Checkpoint**: Alle 31 Seiten sind gestaltet.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T071 [P] Vollständigkeit (spec SC-001): alle 31 Seiten und alle Dialoge gegen frontend/design.md durchgehen; nicht mehr gebrauchte Klassen und Regeln in F/styles/components.css, FM/mandateList.css und F/features/search/search.css entfernen.
-- [ ] T072 [P] Endgültige Aktionen (spec FR-012): jede Schaltfläche mit `danger` gegen die Liste in spec FR-012 prüfen und umgekehrt; Abweichungen im Code oder in specs/031-erscheinungsbild/spec.md beheben.
-- [ ] T073 [P] Dokumentation: docs/release-notes.md, docs/adr/0030-erscheinungsbild-mit-tailwind.md und frontend/design.md auf den Endstand bringen; keine echten Namen, Logos oder Mandatsdaten (spec FR-005).
-- [ ] T074 Gesamtprüfung: `cd frontend && npm run check`, `./gradlew -p backend check`, alle E2E-Dateien in frontend/e2e auf frischem Stack, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py.
+- [x] T071 [P] Vollständigkeit (spec SC-001): alle 31 Seiten und alle Dialoge gegen frontend/design.md durchgehen; nicht mehr gebrauchte Klassen und Regeln in F/styles/components.css, FM/mandateList.css und F/features/search/search.css entfernen. Ergebnis: Jede Klasse im CSS wird verwendet. Acht Dialoge fehlten im Aussehenstest und stehen jetzt in `E/us50-erscheinungsbild-mandat.spec.ts`. Datumsfelder zeigen den Rahmen des Fokus auch am Kalendersymbol.
+- [x] T072 [P] Endgültige Aktionen (spec FR-012): jede Schaltfläche mit `danger` gegen die Liste in spec FR-012 prüfen und umgekehrt; Abweichungen im Code oder in specs/031-erscheinungsbild/spec.md beheben. Ergebnis: keine Abweichung.
+- [x] T073 [P] Dokumentation: docs/release-notes.md, docs/adr/0030-erscheinungsbild-mit-tailwind.md und frontend/design.md auf den Endstand bringen; keine echten Namen, Logos oder Mandatsdaten (spec FR-005).
+- [x] T074 Gesamtprüfung: `cd frontend && npm run check`, `./gradlew -p backend check`, alle E2E-Dateien in frontend/e2e auf frischem Stack, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py.
 - [ ] T075 Freigabe von Schritt 3 durch Jochen (spec SC-007), nach specs/031-erscheinungsbild/quickstart.md „Von Hand“, alle Punkte.
 
 **Pull Request 8**: „Übrige Seiten“ und Phase 8.

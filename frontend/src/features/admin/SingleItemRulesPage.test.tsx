@@ -49,6 +49,15 @@ describe('SingleItemRulesPage (019 US3)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('meldet, wenn die Regeln nicht geladen werden konnten', async () => {
+    stubServer({ ...server(), [`GET ${RULES}`]: { status: 500 } });
+    await renderPage(<SingleItemRulesPage />, 'Einzelstücke');
+
+    expect(
+      await screen.findByText('Die Aktion war nicht möglich. Bitte erneut versuchen.'),
+    ).toHaveClass('failure');
+  });
+
   it('zeigt die Voreinstellung ab 01.01.1900 in deutschem Format', async () => {
     stubServer(server());
     await renderPage(<SingleItemRulesPage />, 'Einzelstücke');
@@ -95,6 +104,8 @@ describe('SingleItemRulesPage (019 US3)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Regeln speichern' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Die Regeln wurden gespeichert.');
+    expect(screen.getByRole('status')).toHaveClass('success');
+    expect(screen.getByRole('button', { name: 'Regeln speichern' })).toHaveClass('primary');
     const saved = requests.find((r) => r.call === `PUT ${RULES}`);
     expect(saved?.body).toEqual({
       version: 0,
@@ -161,6 +172,7 @@ describe('SingleItemRulesPage (019 US3)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Regeln speichern' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/inzwischen geändert/);
+    expect(screen.getByRole('status')).toHaveClass('failure');
     expect(requests.filter((r) => r.call === `GET ${RULES}`)).toHaveLength(2);
   });
 });
