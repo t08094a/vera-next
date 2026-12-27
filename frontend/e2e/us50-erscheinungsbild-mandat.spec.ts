@@ -718,17 +718,6 @@ test('US2-1, US2-2: Formular in Abschnitten, Fehler direkt am Feld, nur mit der 
   const save = page.getByRole('button', { name: 'Mandat anlegen' });
   await expect(page.locator('main .primary')).toHaveCount(1);
   await expect(save).toHaveClass('primary');
-  const sums = page.getByRole('group', { name: 'Versicherungssummen in Euro' });
-  expect(await rightEdges(sums.locator('output'))).toHaveLength(1);
-  await expect(sums.locator('input').first()).toHaveCSS('text-align', 'end');
-
-  // The form itself finds the empty amounts, the server everything else.
-  await save.click();
-  await expect(page.getByText('Bitte die markierten Felder prüfen.')).toBeVisible();
-  expect(await errorProblems(page)).toEqual({ count: 3, problems: [] });
-  for (const sum of await sums.locator('input').all()) {
-    await sum.fill('0');
-  }
   await save.click();
   const street = page.locator('.field', { has: page.getByLabel(/^Straße/) });
   await expect(street.locator('.field-error')).toBeVisible();
@@ -770,12 +759,30 @@ test('US2-1, US2-2: Formular in Abschnitten, Fehler direkt am Feld, nur mit der 
   await type('Ja', '');
   await page.keyboard.press('ArrowDown');
   await type('Gültig ab', '01012026');
+  await page.keyboard.press('Enter');
+  const title = page.getByRole('heading', { name: /^Mandat \d{5} – Hof Tastatur$/ });
+  await expect(title).toBeVisible();
+
+  // The insured sums follow in the version in progress (033 FR-001, FR-003).
+  await page.getByRole('link', { name: 'Bearbeiten' }).click();
+  const sums = page.getByRole('group', { name: 'Versicherungssummen in Euro' });
+  await expect(sums.locator('input')).toHaveCount(3);
+  expect(await rightEdges(sums.locator('output'))).toHaveLength(1);
+  await expect(sums.locator('input').first()).toHaveCSS('text-align', 'end');
+  for (const sum of await sums.locator('input').all()) {
+    await sum.fill('');
+  }
+  // The form itself finds the empty amounts.
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  await expect(page.getByText('Bitte die markierten Felder prüfen.')).toBeVisible();
+  expect(await errorProblems(page)).toEqual({ count: 3, problems: [] });
+  await page.locator('h1').click();
   await type('5. ', '100');
   await type('6. ', '100');
   await type('7. ', '0');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: /^Mandat \d{5} – / })).toBeVisible();
-  await expect(page.getByText('Hof Tastatur').first()).toBeVisible();
+  await expect(title).toBeVisible();
+  await expect(page.getByText(/^100,00/).first()).toBeVisible();
   expect(breaches).toEqual([]);
 });
 

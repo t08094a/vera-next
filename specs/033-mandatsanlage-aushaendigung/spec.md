@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Planned
+**Status**: Implemented
 
 **Issue**: [#163](https://github.com/t08094a/vera-next/issues/163)
 

@@ -33,7 +33,8 @@ test('US1 bis US3: Anlage ohne Summen, Name im Titel, Aushändigung beim Abschlu
   await expect(page.getByRole('heading', { name: 'Neues Mandat' })).toBeVisible();
 
   await test.step('US1: das Formular hat keine Summen und keine Aushändigung', async () => {
-    await expect(page.getByText(/Versicherungssummen/)).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /^Versicherungssummen/ })).toHaveCount(0);
+    await expect(page.locator('output')).toHaveCount(0);
     await expect(page.getByLabel(/Vorsorgeversicherung/)).toHaveCount(0);
     await expect(page.getByLabel(/^Unterlagen ausgehändigt am/)).toHaveCount(0);
     await field(page, 'Firma').fill('Hof Anlage GbR');
