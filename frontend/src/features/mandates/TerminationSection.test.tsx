@@ -1,14 +1,24 @@
 /**
  * Tests of the section „Kündigung“ with letters and corrections (030 tasks.md T017, T032, T036,
- * T039; FR-004 to FR-008, FR-010 to FR-015; contracts/ui.md).
+ * T039; FR-004 to FR-008, FR-010 to FR-015; contracts/ui.md), and of the preview of the letters (032
+ * tasks.md T036).
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { stubLayout, testDocument } from '../../test/preview';
 import { holdAnswer, stubServer } from '../../test/session';
+import { openPreviewDocument } from '../../shared/preview/previewDocument';
+import { saveFile } from '../../shared/ui/saveFile';
 import type { Mandate } from './mandateFormValues';
 import { TerminationSection } from './TerminationSection';
+
+vi.mock('../../shared/preview/previewDocument', async (original) => ({
+  ...(await original<typeof import('../../shared/preview/previewDocument')>()),
+  openPreviewDocument: vi.fn(),
+}));
+vi.mock('../../shared/ui/saveFile', () => ({ saveFile: vi.fn() }));
 
 /** Path of the mandate. */
 const PATH = `/api/mandates/${MANDATE_ID}`;
@@ -224,35 +234,114 @@ describe('TerminationSection', () => {
     /** Path of the letter of the current termination. */
     const LETTER_PATH = `${PATH}/terminations/3/letters/termination`;
 
-    it('öffnet das Schreiben als Datei und meldet ein fehlendes', async () => {
-      const created = vi.fn(() => 'blob:schreiben');
-      Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });
-      stubServer({ [`GET ${LETTER_PATH}`]: { status: 200, body: {} } });
-      renderSection(testMandate({ termination: CURRENT }));
+    /** Name of the button that opens the letter. */
+    const VIEW = 'Kündigungsschreiben (PDF, 0,4 MB)';
 
-      await press('Kündigungsschreiben (PDF, 0,4 MB)');
+    /** Name of the button for the download without a preview. */
+    const DOWNLOAD = 'Kündigungsschreiben herunterladen';
+
+    /**
+     * The open preview.
+     *
+     * @param name its heading
+     * @returns the dialog
+     */
+    function preview(name = 'Kündigungsschreiben'): Promise<HTMLElement> {
+      return screen.findByRole('dialog', { name });
+    }
+
+    beforeEach(() => {
+      stubLayout({ width: 500, wide: true });
+      vi.mocked(saveFile).mockReset();
+      vi.mocked(openPreviewDocument).mockReset().mockResolvedValue(testDocument(2));
+    });
+
+    it('zeigt das Schreiben mit Angaben aus VERA, ohne es zu speichern (032 FR-002, FR-004)', async () => {
+      const requests = stubServer({ [`GET ${LETTER_PATH}`]: { status: 200, body: {} } });
+      const mandate = testMandate({ termination: CURRENT });
+      renderSection(mandate);
+      expect(requests).toEqual([]);
+
+      await press(VIEW);
+
+      const dialog = await preview();
+      const details = `Mandat ${String(mandate.mandateNumber)}, eingegangen am 05.10.2026`;
+      expect(within(dialog).getByText(details)).toBeVisible();
+      // A file from someone else: its text is not read, and VERA says so (032 FR-021, FR-033).
+      expect(
+        await within(dialog).findByText(
+          `Kündigungsschreiben, ${details}, Seite 1 von 2. ` +
+            'Der Text eingescannter Schreiben kann nicht vorgelesen werden.',
+        ),
+      ).toBeInTheDocument();
+      expect(vi.mocked(openPreviewDocument).mock.calls[0]?.[1]).toBe('FOREIGN');
+      expect(requests).toHaveLength(1);
+      expect(saveFile).not.toHaveBeenCalled();
+    });
+
+    it('nennt beim Rücknahmeschreiben den Eingang der Rücknahme', async () => {
+      const path = `${PATH}/terminations/1/letters/revocation`;
+      stubServer({ [`GET ${path}`]: { status: 200, body: {} } });
+      renderSection(testMandate({ termination: null, pastTerminations: [REVOKED] }));
+
+      await press('Rücknahmeschreiben (Bild, 0,4 MB)');
+
+      expect(
+        within(await preview('Rücknahmeschreiben')).getByText(/, eingegangen am 02\.05\.2026$/),
+      ).toBeVisible();
+    });
+
+    it('lädt daneben ohne Vorschau herunter und meldet ein fehlendes (032 FR-002)', async () => {
+      const requests = stubServer({ [`GET ${LETTER_PATH}`]: { status: 200, body: {} } });
+      const mandate = testMandate({ termination: CURRENT });
+      renderSection(mandate);
+
+      await press(DOWNLOAD);
+
       await waitFor(() => {
-        expect(created).toHaveBeenCalled();
+        expect(saveFile).toHaveBeenCalledWith(
+          expect.any(Blob),
+          `Kündigungsschreiben-${String(mandate.mandateNumber)}`,
+        );
       });
+      expect(requests).toHaveLength(1);
+      expect(screen.queryByRole('dialog')).toBeNull();
       vi.unstubAllGlobals();
       stubServer({});
-      await press('Kündigungsschreiben (PDF, 0,4 MB)');
+      await press(DOWNLOAD);
 
       expect(await screen.findByRole('alert')).toHaveTextContent('nicht mehr hinterlegt');
     });
 
-    it('nennt bei zu vielen Abrufen nicht die Grenze der Ablagen', async () => {
-      stubServer({
-        [`GET ${LETTER_PATH}`]: {
-          status: 429,
-          body: { status: 429, code: 'USAGE_LIMIT_EXCEEDED' },
-        },
-      });
-      renderSection(testMandate({ termination: CURRENT }));
+    it.each([
+      [429, 'USAGE_LIMIT_EXCEEDED', 'Zu viele Abrufe in kurzer Zeit.'],
+      [404, 'NOT_FOUND', 'nicht mehr hinterlegt'],
+      // Without the entry in the log there is no letter (032 FR-025).
+      [503, 'AUDIT_UNAVAILABLE', 'Bitte später erneut versuchen.'],
+    ])(
+      'nennt bei %i in der Vorschau und beim Herunterladen denselben Grund (032 FR-031)',
+      async (status, code, reason) => {
+        stubServer({ [`GET ${LETTER_PATH}`]: { status, body: { status, code } } });
+        renderSection(testMandate({ termination: CURRENT }));
 
-      await press('Kündigungsschreiben (PDF, 0,4 MB)');
+        await press(DOWNLOAD);
+        expect(await screen.findByRole('alert')).toHaveTextContent(reason);
+        const text = screen.getByRole('alert').textContent;
+        await press(VIEW);
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Zu viele Abrufe in kurzer Zeit.');
+        const dialog = await preview();
+        expect(await within(dialog).findByRole('alert')).toHaveTextContent(text);
+        expect(openPreviewDocument).not.toHaveBeenCalled();
+        expect(saveFile).not.toHaveBeenCalled();
+      },
+    );
+
+    it('bietet am archivierten Mandat nur Ansehen und Herunterladen', () => {
+      renderSection(testMandate({ status: 'ARCHIVED', termination: CURRENT }));
+
+      expect(screen.getByRole('button', { name: VIEW })).toBeVisible();
+      expect(screen.getByRole('button', { name: DOWNLOAD })).toBeVisible();
+      expect(screen.queryByRole('button', { name: /ersetzen|entfernen/ })).toBeNull();
     });
 
     it('ersetzt und entfernt nur nach Nachfrage', async () => {

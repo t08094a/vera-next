@@ -14,7 +14,13 @@ import {
 import { PreviewPage } from './PreviewPage';
 import type { PreviewDocument } from './previewDocument';
 import { usePinchZoom } from './usePinchZoom';
-import { currentPage, pagesToDraw, type PageBox, type ViewState } from './viewState';
+import {
+  currentPage,
+  pagesToDraw,
+  type PageBox,
+  type PagesToDraw,
+  type ViewState,
+} from './viewState';
 
 /** Waiting time after the last change of the size before the pages are drawn anew. */
 const SETTLE_MS = 150;
@@ -55,7 +61,7 @@ export function PreviewPages(props: PreviewPagesProps): React.JSX.Element {
   const { file, view, describePage, onZoom, onProblem, onDownload } = props;
   const area = useRef<HTMLDivElement>(null);
   const [measures, setMeasures] = useState<Measures>();
-  const [near, setNear] = useState<readonly number[]>([]);
+  const [near, setNear] = useState<PagesToDraw>({ visible: [], neighbours: [] });
   const width = Math.floor((measures?.width ?? 0) * view.zoom);
   const drawWidth = useSettled(Math.round(width * (measures?.density ?? 1)));
 
@@ -65,7 +71,7 @@ export function PreviewPages(props: PreviewPagesProps): React.JSX.Element {
     if (element !== null) {
       const { scrollTop, clientHeight } = element;
       const next = pagesToDraw(boxesIn(element), scrollTop, scrollTop + clientHeight);
-      setNear((before) => (before.join() === next.join() ? before : next));
+      setNear((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
     }
   }
 
@@ -122,7 +128,8 @@ export function PreviewPages(props: PreviewPagesProps): React.JSX.Element {
               width={width}
               drawWidth={drawWidth}
               rotation={view.rotation}
-              needed={view.layout === 'SINGLE' || near.includes(page)}
+              visible={view.layout === 'SINGLE' || near.visible.includes(page)}
+              neighbour={near.neighbours.includes(page)}
               text={describePage?.(page) ?? texts[page - 1]}
               onProblem={onProblem}
               onDownload={onDownload}

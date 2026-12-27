@@ -3,7 +3,8 @@
  *
  * The tests run against a started instance, by default variant A of the quickstart
  * (`docker compose --profile app up --build`, http://localhost:8080). Passkeys use the virtual
- * WebAuthn authenticator of Chromium; other browsers and real devices are accepted manually.
+ * WebAuthn authenticator of Chromium; other browsers and real devices are accepted manually. Only the
+ * test files of the preview also run in Firefox, which needs no login for them (032 research R4).
  */
 import { defineConfig, devices } from '@playwright/test';
 
@@ -27,6 +28,11 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'firefox',
+      testMatch: 'us53-vorschau-pruefdateien.spec.ts',
+      use: { ...devices['Desktop Firefox'] },
     },
   ],
 });

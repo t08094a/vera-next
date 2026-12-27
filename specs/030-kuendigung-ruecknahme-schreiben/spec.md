@@ -251,6 +251,8 @@ nicht ersetzen und nur in den ersten 24 Stunden entfernen lässt.
 - <a id="fr-021"></a>**FR-021**: Schreiben MÜSSEN wie Mandatsinhalte verschlüsselt gespeichert werden, mit dem Schlüssel des
   Mandats. Auslieferungen DÜRFEN nicht zwischengespeichert werden. Damit eine Datei im Browser nichts ausführen kann, MUSS
   sie immer als Download und mit dem beim Prüfen erkannten Format ausgeliefert werden, nie mit einem Format aus der Anfrage.
+  *(Ergänzt 2026-12-27 durch 032: VERA zeigt das Schreiben neben dem Download auch selbst an, nur als Bild der Seiten;
+  032 FR-020, FR-021.)*
 - <a id="fr-022"></a>**FR-022**: Jedes Öffnen eines Schreibens MUSS vor der Ausgabe als Lesezugriff protokolliert sein; ohne
   Eintrag keine Ausgabe (001 FR-045, ADR 0007). Der Eintrag nennt Konto, Zeitpunkt und Mandat, nicht das einzelne Schreiben,
   wie beim gespeicherten Versicherungsschein (021).

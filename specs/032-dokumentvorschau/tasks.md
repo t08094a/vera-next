@@ -11,8 +11,9 @@
 - Pull Request 1: Teil 1 von 031 mit `Modal` (erfüllt, #149).
 - Pull Requests 2 und 3: die Sitzungswarnung über offenen Dialogen (T021). Sie ist aus Teil 2 von 031 (031 T022) unverändert
   vorgezogen, weil der Rest dieses Teils länger braucht.
-- Pull Requests 4 und 5: die Teile von 031, die FM/LetterActions.tsx, FM/PositionsSection.tsx, FA/LetterheadSection.tsx und
-  FA/LogoSection.tsx umbauen.
+- Pull Request 4 (Schreiben): keine. 031 ändert FM/LetterActions.tsx nur in einer Zeile, deshalb am 2026-12-27 vorgezogen.
+- Pull Request 5 (Fotos): der Teil von 031, der FM/PositionsSection.tsx umbaut (#159).
+- Pull Request 6 (Probedokument, Abschluss): der Teil von 031, der FA/LetterheadSection.tsx und FA/LogoSection.tsx umbaut.
 
 **Tests**: Pflicht nach Konstitution VI/VII. Jede Aufgabe mit „Test“ wird vor der zugehörigen Umsetzung geschrieben und muss
 zuerst fehlschlagen.
@@ -113,17 +114,19 @@ wiederholen sie nicht.
 
 **Independent Test**: PDF, Bild und präparierte PDFs ansehen; nichts wird ausgeführt oder nachgeladen, das Öffnen ist protokolliert.
 
-- [ ] T032 [US3] Test `E/us53-vorschau-schreiben-foto.spec.ts` (Konten `e2e.118` und `e2e.119`), Teil Schreiben: Szenarien 1 und 3 bis 7 aus US3; `E/support/appearance.ts`; Schreiben mit 10 MB und 20 Seiten, erste Seite in 3 s (spec SC-002); entferntes und ersetztes Schreiben (spec „Edge Cases“); fremdes Schreiben und geratene Kennung (spec SC-008).
-- [ ] T033 [US3] `E/us53-vorschau-schreiben-foto.spec.ts`, Teil präparierte Dateien aus T004 über `page.route`: Szenario 2 aus US3, Links, Formular und Skript wirkungslos, 0 fremde Anfragen, riesige und aufwendige Seite, VERA bleibt bedienbar (spec FR-020, FR-023, SC-004).
-- [ ] T034 [US3] Test `E/us53-vorschau-pruefdateien.spec.ts` in Chromium und Firefox (research R4): Schnittstelle über `page.route` beantwortet, ohne Anmeldung; alle 5 defekten Dateien mit Hinweis und ohne Druck, alle 6 heilen ohne Hinweis (spec FR-030, SC-009), 0 Verstöße gegen die CSP. Dazu Projekt `firefox` nur für diese Datei in frontend/playwright.config.ts und Firefox in .github/scripts/e2e-prepare.sh.
-- [ ] T035 [P] [US3] Test in P/previewDocument.test.ts, danach Bilder in P/previewDocument.ts (research R8): `createImageBitmap`, eine Seite (data-model.md `PreviewDocument.kind`, data-model.md `PreviewDocument.pageCount`), defektes Bild als nicht darstellbar, Druck auf eine Seite (spec FR-011).
-- [ ] T036 [P] [US3] Tests in FM/TerminationSection.test.tsx (contracts/ui.md „Wo die Vorschau angeboten wird“, „Screenreader“): Klick öffnet die Vorschau, „Herunterladen“ daneben ohne Vorschau; Titel, Eingangsdatum und Beschreibung nur aus VERA (spec FR-002, FR-004, FR-021, FR-033); Störung bei nicht protokolliertem Lesezugriff (spec FR-025).
-- [ ] T037 [US3] FM/LetterActions.tsx mit `useDocumentPreview` und getrenntem Download, `PreviewRequest.origin` nach data-model.md als fremd, bis T032, T033, T034 und T036 grün sind.
-- [ ] T038 [US3] `E/us48-kuendigungsschreiben.spec.ts` an den getrennten Download anpassen (spec FR-002).
-- [ ] T039 [P] [US3] docs/risk-acceptance.md: R-26 anpassen, R-28 neu (plan „Threat Model“, spec FR-040). Jochen hat am 2026-12-26 zugestimmt, auch dazu, dass das Limit von 15 s beim Zeichnen in einem verdeckten Tab pausiert (research R5); beides in R-28 nennen, Datum und Name eintragen. Weicht das Risiko bei der Umsetzung vom Plan ab, erneut fragen.
-- [ ] T040 [P] [US3] Ergänzungen in docs/adr/0029-schreiben-zu-kuendigung-und-ruecknahme.md, specs/030-kuendigung-ruecknahme-schreiben/spec.md (FR-021) und backend/src/main/java/de/vera/next/mandate/README.md: Anzeige in VERA neben dem Download (spec FR-040).
+- [x] T032 [US3] Test `E/us53-vorschau-schreiben-foto.spec.ts` (Konten `e2e.118` und `e2e.119`), Teil Schreiben: Szenarien 1 und 3 bis 7 aus US3; `E/support/appearance.ts`; Schreiben mit 10 MB und 20 Seiten, erste Seite in 3 s (spec SC-002); entferntes und ersetztes Schreiben (spec „Edge Cases“); fremdes Schreiben und geratene Kennung (spec SC-008).
+- [x] T033 [US3] `E/us53-vorschau-schreiben-foto.spec.ts`, Teil präparierte Dateien aus T004 über `page.route`: Szenario 2 aus US3, Links, Formular und Skript wirkungslos, 0 fremde Anfragen, riesige und aufwendige Seite, VERA bleibt bedienbar (spec FR-020, FR-023, SC-004).
+- [x] T034 [US3] Test `E/us53-vorschau-pruefdateien.spec.ts` in Chromium und Firefox (research R4): Schnittstelle über `page.route` beantwortet, ohne Anmeldung; alle 5 defekten Dateien mit Hinweis und ohne Druck, alle 6 heilen ohne Hinweis (spec FR-030, SC-009), 0 Verstöße gegen die CSP. Dazu Projekt `firefox` nur für diese Datei in frontend/playwright.config.ts und Firefox in .github/scripts/e2e-prepare.sh.
+- [x] T035 [P] [US3] Test in P/previewDocument.test.ts, danach Bilder in P/previewDocument.ts (research R8): `createImageBitmap`, eine Seite (data-model.md `PreviewDocument.kind`, data-model.md `PreviewDocument.pageCount`), defektes Bild als nicht darstellbar, Druck auf eine Seite (spec FR-011).
+- [x] T036 [P] [US3] Tests in FM/TerminationSection.test.tsx (contracts/ui.md „Wo die Vorschau angeboten wird“, „Screenreader“): Klick öffnet die Vorschau, „Herunterladen“ daneben ohne Vorschau; Titel, Eingangsdatum und Beschreibung nur aus VERA (spec FR-002, FR-004, FR-021, FR-033); Störung bei nicht protokolliertem Lesezugriff (spec FR-025).
+- [x] T037 [US3] FM/LetterActions.tsx mit `useDocumentPreview` und getrenntem Download, `PreviewRequest.origin` nach data-model.md als fremd, bis T032, T033, T034 und T036 grün sind.
+- [x] T038 [US3] `E/us48-kuendigungsschreiben.spec.ts` an den getrennten Download anpassen (spec FR-002).
+- [x] T039 [P] [US3] docs/risk-acceptance.md: R-26 anpassen, R-28 neu (plan „Threat Model“, spec FR-040). Jochen hat am 2026-12-26 zugestimmt, auch dazu, dass das Limit von 15 s beim Zeichnen in einem verdeckten Tab pausiert (research R5); beides in R-28 nennen, Datum und Name eintragen. Weicht das Risiko bei der Umsetzung vom Plan ab, erneut fragen.
+- [x] T040 [P] [US3] Ergänzungen in docs/adr/0029-schreiben-zu-kuendigung-und-ruecknahme.md, specs/030-kuendigung-ruecknahme-schreiben/spec.md (FR-021) und backend/src/main/java/de/vera/next/mandate/README.md: Anzeige in VERA neben dem Download (spec FR-040).
 
 **Checkpoint**: Schreiben lassen sich ansehen; jede unvollständige Seite ist als solche erkennbar.
+
+**Pull Request 4**: Phase 5. T039 gehört in denselben Pull Request.
 
 ## Phase 6: User Story 4 - Foto einer Position groß ansehen (Priority: P2)
 
@@ -137,7 +140,7 @@ wiederholen sie nicht.
 
 **Checkpoint**: Schreiben und Fotos nutzen dieselbe Vorschau.
 
-**Pull Request 4**: Phasen 5 und 6. T039 gehört in denselben Pull Request.
+**Pull Request 5**: Phase 6.
 
 ## Phase 7: User Story 5 - Probedokument zum Briefkopf ansehen (Priority: P3)
 
@@ -158,7 +161,7 @@ wiederholen sie nicht.
 - [ ] T049 Alle Prüfungen: `./gradlew -p backend check`, `npm run check` in frontend, alle Dateien in frontend/e2e, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, OSV-Scan. Alle Dateiarten aus spec FR-001 haben eine Vorschau.
 - [ ] T050 Abnahme durch Jochen nach quickstart.md „Von Hand“, alle Punkte: iPhone, Android, Safari am Mac, Firefox, ein älterer Browser, Screenreader, mehrere Scanner und Handy-Apps mit erfundenen Schreiben (spec FR-034, SC-002; plan „Risiken“). Ergebnisse und Abweichungen in docs/release-notes.md.
 
-**Pull Request 5**: Phasen 7 und 8.
+**Pull Request 6**: Phasen 7 und 8.
 
 ## Dependencies & Execution Order
 
@@ -208,6 +211,7 @@ T045 Tests Verwaltung  ∥  T044 E2E Probedokument
 1. **MVP**: Phasen 1 bis 3 (Pull Requests 1 und 2). Der Versicherungsschein lässt sich ansehen; gedruckt wird bis Pull Request 3 über den
    Download wie heute.
 2. **Drucken**: Phase 4 (Pull Request 3) mit Probedruck.
-3. **Fremde Dateien**: Phasen 5 und 6 (Pull Request 4), zusammen mit R-26 und R-28 in der Risikoakzeptanz.
-4. **Abschluss**: Phasen 7 und 8 (Pull Request 5) mit Abnahme auf den Geräten.
-5. Jeder Pull Request lässt `main` auslieferbar.
+3. **Schreiben**: Phase 5 (Pull Request 4), zusammen mit R-26 und R-28 in der Risikoakzeptanz.
+4. **Fotos**: Phase 6 (Pull Request 5), sobald #159 auf `main` ist.
+5. **Abschluss**: Phasen 7 und 8 (Pull Request 6) mit Abnahme auf den Geräten.
+6. Jeder Pull Request lässt `main` auslieferbar.

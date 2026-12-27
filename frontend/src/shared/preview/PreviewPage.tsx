@@ -3,7 +3,12 @@
  * notice if something is missing, and a text for screen readers.
  */
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { releaseCanvas, type PreviewDocument, type Rotation } from './previewDocument';
+import {
+  releaseCanvas,
+  type DrawnPage,
+  type PreviewDocument,
+  type Rotation,
+} from './previewDocument';
 
 /** Properties of {@link PreviewPage}. */
 export interface PreviewPageProps {
@@ -17,8 +22,10 @@ export interface PreviewPageProps {
   readonly drawWidth: number;
   /** Turn of the page. */
   readonly rotation: Rotation;
-  /** Whether the page is visible or close to it. */
-  readonly needed: boolean;
+  /** Whether the page is in sight. */
+  readonly visible: boolean;
+  /** Whether the page is next to one in sight; it is drawn after those. */
+  readonly neighbour: boolean;
   /** Text for screen readers: that of the page, or a description if it may not be read. */
   readonly text: string | undefined;
   /** Receives that the file cannot be drawn. */
@@ -34,10 +41,12 @@ export interface PreviewPageProps {
  * @returns the page
  */
 export function PreviewPage(props: PreviewPageProps): React.JSX.Element {
-  const { file, page, width, drawWidth, rotation, needed, text, onDownload } = props;
+  const { file, page, width, drawWidth, rotation, visible, neighbour, text, onDownload } = props;
+  const needed = visible || neighbour;
   const image = useRef<HTMLDivElement>(null);
   const [incomplete, setIncomplete] = useState(false);
   const reportProblem = useEffectEvent(props.onProblem);
+  const isVisible = useEffectEvent(() => visible);
 
   // An image that nobody sees, or one with the old rotation, is dropped at once.
   useEffect(() => {
@@ -54,7 +63,15 @@ export function PreviewPage(props: PreviewPageProps): React.JSX.Element {
       return undefined;
     }
     const controller = new AbortController();
-    file.draw(page, drawWidth, rotation, controller.signal).then(
+    /**
+     * Asks for the image; one page is drawn after the other.
+     *
+     * @returns the image
+     */
+    const draw = (): Promise<DrawnPage | undefined> =>
+      file.draw(page, drawWidth, rotation, controller.signal);
+    // The pages in sight ask at once, their neighbours after them, so that a jump is quick (SC-002).
+    (isVisible() ? draw() : Promise.resolve().then(draw)).then(
       (result) => {
         if (result === undefined) {
           return;

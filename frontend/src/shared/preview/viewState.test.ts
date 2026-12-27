@@ -134,9 +134,9 @@ describe('Ausschnitt', () => {
       bottom: index * 110 + 100,
     }));
 
-    expect(pagesToDraw(many, 0, 50)).toEqual([1, 2]);
-    expect(pagesToDraw(many, 450, 600)).toEqual([4, 5, 6, 7]);
-    expect(pagesToDraw(many, 1000, 1090)).toEqual([9, 10]);
-    expect(pagesToDraw(many, 5000, 5100)).toEqual([]);
+    expect(pagesToDraw(many, 0, 50)).toEqual({ visible: [1], neighbours: [2] });
+    expect(pagesToDraw(many, 450, 600)).toEqual({ visible: [5, 6], neighbours: [4, 7] });
+    expect(pagesToDraw(many, 1000, 1090)).toEqual({ visible: [10], neighbours: [9] });
+    expect(pagesToDraw(many, 5000, 5100)).toEqual({ visible: [], neighbours: [] });
   });
 });
