@@ -413,6 +413,11 @@ test.describe.serial('Verwaltung', () => {
     await showStates(page);
   });
 
+  // A page may load a state again while the test ends; its handler must not fail the finished test.
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
   test('US3-1, US3-2: Navigation neben oder über dem Inhalt, aktuelle Seite hervorgehoben', async ({
     page,
   }) => {
