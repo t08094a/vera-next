@@ -155,9 +155,10 @@ neue Grenze.
 - Vor dem Abschluss von Version 1 gibt es keine erfasste Aushändigung und damit keinen Widerspruch; ein
   falsch angelegtes Mandat wird als Fehlanlage gelöscht (001 FR-066).
 - Ein vor der Umstellung gesicherter Entwurf des Formulars kann noch Summen oder ein Datum enthalten. Beim
-  Fortsetzen der Anlage werden sie weder gezeigt noch übermittelt.
-- Wird bei der Anlage über die Schnittstelle ein Datum der Aushändigung mitgeschickt, weist der Server die
-  Anfrage ab; Versicherungssummen dürfen fehlen, werden sonst aber wie bisher geprüft.
+  Fortsetzen der Anlage werden sie weder gezeigt noch übermittelt. Beim Fortsetzen einer Bearbeitung entfällt nur
+  das Datum; die Summen 5 bis 7 bleiben.
+- Wird bei der Anlage oder einer Änderung über die Schnittstelle ein Datum der Aushändigung mitgeschickt, weist
+  der Server die Anfrage ab. Versicherungssummen dürfen bei der Anlage fehlen, werden sonst aber wie bisher geprüft.
 - Wird bei Version 2 oder später oder bei einem übernommenen Mandat ein Datum mitgeschickt, weist der Server den Abschluss ab, statt es still
   zu übergehen.
 - Zwei Fenster schließen dieselbe Version ab: Nur eines gelingt (020 FR-001); das Datum des anderen wird
@@ -181,7 +182,8 @@ neue Grenze.
 - **FR-005**: „Unterlagen ausgehändigt am“ DARF weder beim Anlegen noch beim Bearbeiten eines Mandats
   erfassbar sein, auch nicht über die Schnittstelle. Ändert 001 FR-017 und 020 FR-004.
 - **FR-006**: Der Abschluss von Version 1 MUSS, außer bei übernommenen Mandaten (FR-013), das Datum der Aushändigung verlangen und es zusammen mit dem
-  Abschluss speichern und protokollieren, ganz oder gar nicht. Wer abschließen darf, bleibt wie in 020.
+  Abschluss speichern und protokollieren, ganz oder gar nicht. Abschließen darf wie in 020 nur die
+  zuständige Vertrauensperson.
   Ändert 020 FR-005.
 - **FR-007**: Das Datum DARF nicht in der Zukunft und höchstens so viele Tage vor dem Tag des Abschlusses
   liegen, wie die Einstellung für diesen Tag festlegt; beide Grenztage sind eingeschlossen (Europe/Berlin).
@@ -225,13 +227,16 @@ neue Grenze.
 
 - Es gibt nur Testversionen; bereits abgeschlossene Versionen ohne Datum bleiben, wie sie sind.
 - Vor der Umstellung übernommene Testmandate mit offener Version 1 werden an ihrer Anlage aus dem Altsystem
-  erkannt (024 FR-013). Ein schon eingetragenes Datum der Aushändigung bleibt dort stehen.
+  erkannt (024 FR-013). Ein dort schon eingetragenes Datum der Aushändigung bleibt stehen; nur dann ist auch dort ein
+  Widerspruch erfassbar (Ausnahme zu FR-013 und SC-002).
 - Nicht erkennbar sind Testmandate, die in VERA angelegt und vor der Umstellung durch eine Datei ersetzt wurden:
   Das Änderungsprotokoll zeigt nur eine Änderung. Für sie gilt FR-006.
 - Hat ein Testmandat mit offener Version 1 schon ein Datum aus der Zeit vor der Umstellung, ersetzt es das
   Datum des Abschlusses.
 - Ein falsch erfasstes Datum lässt sich wie bisher nicht über die Anwendung berichtigen (001 FR-071); deshalb
   weist der Dialog vor dem Speichern darauf hin.
+- Neu gespeichert wird nur das technische Kennzeichen „übernommen“ an der offenen Version, ohne Personenbezug und
+  nur bis zum Abschluss von Version 1 (docs/data-retention.md).
 - Zweck, Empfänger und Speicherdauer des Datums ändern sich nicht (docs/data-retention.md); das Verzeichnis der
   Verarbeitungstätigkeiten und die Datenschutzhinweise bleiben, wie sie sind.
 - Die Höchstzahl der Tage liegt zwischen 1 und 365; das ist eine technische Schutzgrenze.

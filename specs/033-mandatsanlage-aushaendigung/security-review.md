@@ -18,7 +18,7 @@
 ## Weitere Punkte
 
 - **Widerspruch**: Regeln unverändert (001 FR-068). Übernommene Mandate haben kein Datum der Aushändigung und
-  damit nie einen Widerspruch (Entscheidung von Jochen, FR-013); eine Fehlanlage lässt sich weiter löschen.
+  damit keinen Widerspruch (Entscheidung von Jochen, FR-013), außer ein Testmandat trug das Datum schon vor 033; eine Fehlanlage lässt sich weiter löschen.
 - **Browser-Speicher**: Das eingegebene Datum steht nur im Dialog und gehört nicht mehr zum gesicherten Entwurf
   (`draft-fields.json`).
 - **Keine neuen Abhängigkeiten, Sammlungen oder Datenbankrechte.**
