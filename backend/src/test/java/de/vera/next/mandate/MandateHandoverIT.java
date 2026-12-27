@@ -93,7 +93,11 @@ class MandateHandoverIT extends MandateIntegrationTest {
         .isEqualTo(400);
   }
 
-  /** The handover is stored and logged with the closing, both limits included (FR-006, FR-007). */
+  /**
+   * The handover is stored and logged with the closing, both limits included (FR-006, FR-007).
+   *
+   * @param handover the entered date
+   */
   @ParameterizedTest
   @ValueSource(strings = {"2026-11-09", "2026-11-29"})
   @DisplayName("Abschluss von V1 speichert die Aushändigung: heute und genau 20 Tage zurück")
@@ -117,7 +121,12 @@ class MandateHandoverIT extends MandateIntegrationTest {
         .contains("documentsHandedOverOn", "versionNumber");
   }
 
-  /** Without valid date nothing is closed and nothing stored (FR-006, FR-007, T-H2, T-H3). */
+  /**
+   * Without valid date nothing is closed and nothing stored (FR-006, FR-007, T-H2, T-H3).
+   *
+   * @param handover the entered date, or null to leave it out
+   * @param code the expected code
+   */
   @ParameterizedTest
   @CsvSource({
     ",REQUIRED",
