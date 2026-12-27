@@ -74,6 +74,10 @@ file“).
 
 - **Backend, Frontend, E2E, SAST:** laufen ohne Secrets. Ohne Docker-Hub-Secrets lädt die CI
   Images anonym.
+- **Images:** Die CI fragt zuerst den Zwischenspeicher von Google für Docker Hub (`mirror.gcr.io`,
+  `.github/scripts/docker-mirror.sh`). Diese Abrufe zählen nicht zum Kontingent des Docker-Kontos.
+  Fehlt dort ein Image, lädt Docker es von Docker Hub. Die Digests im Repository gelten in beiden
+  Fällen; ein anderer Inhalt wird abgelehnt.
 - **SonarQube Cloud:** Das Ruleset „Sonar“ verlangt die Prüfung „SonarCloud Code Analysis“ für
   jeden Merge. Dependabot-Läufe lesen Secrets nur aus dem eigenen Speicher der Dependabot-Secrets.
   Deshalb muss `SONAR_TOKEN` zusätzlich unter *Settings → Secrets and variables → Dependabot*
