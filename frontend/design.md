@@ -119,6 +119,7 @@ und nach umgestellt und stehen bis dahin als Kasten (`dialog`) im Seitentext.
   der Fokus, wo er war, und die Seite scrollt nicht.
 - `size="large"` ist nur für Dokumente gedacht: fast die ganze Fläche, schmal die ganze. Der Inhalt braucht einen eigenen
   Scrollbereich, damit die Bedienelemente stehen bleiben. Dokumente zeigt `useDocumentPreview`, nicht ein eigener Dialog.
+  Er wird als einziger Dialog nicht mitgedruckt: Strg+P druckt die Seite dahinter, „Drucken“ darin nur das Dokument.
 
 ```tsx
 {

@@ -67,7 +67,7 @@ export class PreviewError extends Error {
   }
 }
 
-/** Width and height of a page; only their ratio matters. */
+/** Width and height of a page in points, a 72nd of an inch; printing keeps this size (FR-011). */
 export interface PageSize {
   /** Width without zoom and rotation. */
   readonly width: number;

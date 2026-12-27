@@ -117,6 +117,7 @@ frontend/
     │   ├── viewState.ts                # Seite, Zoom, Drehung (reine Funktionen)
     │   ├── previewDocument.ts          # einzige Stelle mit pdf.js, dazu Bilder
     │   ├── pdf.worker.ts               # Worker-Einstieg mit Meldung der Warnungen
+    │   ├── PrintControl.tsx            # „Drucken“ mit Fortschritt und Abbrechen
     │   └── printDocument.ts
     ├── features/mandates/              # DocumentDownload, VersionBar, VersionHistory, MandateVersionPage,
     │                                   # LetterActions, PositionsSection

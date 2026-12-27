@@ -2,16 +2,21 @@
  * Tests of the preview dialog (032 FR-004, FR-006 to FR-008, FR-010, FR-014, FR-023, FR-030 to FR-034;
  * contracts/ui.md „Dialog“, „Screenreader“ and „Meldungen“).
  */
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubLayout, testDocument, type TestLayout } from '../../test/preview';
 import { saveFile } from '../ui/saveFile';
 import { DocumentPreview } from './DocumentPreview';
-import type { PreviewDocument } from './previewDocument';
+import { PreviewError, type PreviewDocument } from './previewDocument';
 import type { PreviewFile, PreviewRequest, PreviewState } from './previewRequest';
+import { PrintError, printDocument, type PrintOptions } from './printDocument';
 
 vi.mock('../ui/saveFile', () => ({ saveFile: vi.fn() }));
+vi.mock('./printDocument', async (original) => ({
+  ...(await original<typeof import('./printDocument')>()),
+  printDocument: vi.fn(),
+}));
 
 /** A certificate, invented. */
 const REQUEST: PreviewRequest = {
@@ -307,9 +312,134 @@ describe('Ansicht', () => {
 
     expect(saveFile).toHaveBeenCalledExactlyOnceWith(FILE.blob, FILE.fileName);
   });
+});
 
-  it('bietet das Drucken noch nicht an', async () => {
-    await showReady(testDocument(1));
+describe('Drucken', () => {
+  const COMPLAINT =
+    'Mindestens eine Seite lässt sich nicht vollständig darstellen. ' +
+    'Bitte die Datei herunterladen und dort drucken.';
+
+  /** Ends the replaced printing. */
+  let end: { done: () => void; fail: (error: unknown) => void };
+
+  beforeEach(() => {
+    vi.mocked(printDocument)
+      .mockReset()
+      .mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            end = { done: resolve, fail: reject };
+          }),
+      );
+  });
+
+  /**
+   * The options of a call.
+   *
+   * @param call number of the call, from 0
+   * @returns the options
+   */
+  function options(call = 0): PrintOptions {
+    const given = vi.mocked(printDocument).mock.calls[call]?.[1];
+    if (given === undefined) {
+      throw new Error('not printed');
+    }
+    return given;
+  }
+
+  it('druckt das Dokument einmal, auch bei doppeltem Antippen, und nennt den Fortschritt', async () => {
+    const file = testDocument(12);
+    await showReady(file);
+
+    await userEvent.dblClick(button('Drucken'));
+    expect(printDocument).toHaveBeenCalledExactlyOnceWith(
+      file,
+      expect.objectContaining({ origin: 'VERA' }),
+    );
+    act(() => {
+      options().onProgress(3);
+    });
+    expect(screen.getByText('Seite 3 von 12 wird für den Druck vorbereitet …')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
+    expect(button('Drucken')).toHaveAttribute('aria-disabled', 'true');
+
+    await act(async () => {
+      end.done();
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(/wird für den Druck vorbereitet/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abbrechen' })).not.toBeInTheDocument();
+    expect(button('Drucken')).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('bricht ab und gibt den Fokus an „Drucken“ zurück', async () => {
+    await showReady(testDocument(2));
+    await userEvent.click(button('Drucken'));
+
+    await userEvent.click(button('Abbrechen'));
+
+    expect(options().signal.aborted).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Abbrechen' })).not.toBeInTheDocument();
+    expect(button('Drucken')).toHaveFocus();
+    await userEvent.click(button('Drucken'));
+    expect(options(1).signal.aborted).toBe(false);
+  });
+
+  it('beendet das Drucken mit dem Schließen (FR-026)', async () => {
+    const { unmount } = render(dialog({ status: 'READY', file: FILE, document: testDocument(1) }));
+    await userEvent.click(button('Drucken'));
+    await act(async () => {
+      end.done();
+      await Promise.resolve();
+    });
+    // The print area may still be there, if the browser does not tell the end.
+    expect(options().signal.aborted).toBe(false);
+
+    unmount();
+
+    expect(options().signal.aborted).toBe(true);
+  });
+
+  it.each([
+    ['INCOMPLETE', COMPLAINT],
+    [
+      'NO_PRINTING',
+      'Dieser Browser kann hier nicht drucken. Bitte die Datei herunterladen und dort drucken.',
+    ],
+  ] as const)(
+    'nennt den Grund %s und lässt die Vorschau offen (FR-012, FR-030)',
+    async (problem, text) => {
+      await showReady(testDocument(2));
+      await userEvent.click(button('Drucken'));
+
+      await act(async () => {
+        end.fail(new PrintError(problem));
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole('alert')).toHaveTextContent(text);
+      expect(onProblem).not.toHaveBeenCalled();
+      await userEvent.click(button('Drucken'));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    },
+  );
+
+  it('meldet eine Datei, die sich beim Drucken nicht zeichnen lässt', async () => {
+    await showReady(testDocument(2));
+    await userEvent.click(button('Drucken'));
+
+    await act(async () => {
+      end.fail(new PreviewError('FILE'));
+      await Promise.resolve();
+    });
+
+    expect(onProblem).toHaveBeenCalledOnce();
+  });
+
+  it('bietet das Drucken erst an, wenn das Dokument offen ist', () => {
+    render(dialog({ status: 'LOADING' }));
 
     expect(screen.queryByRole('button', { name: 'Drucken' })).not.toBeInTheDocument();
   });

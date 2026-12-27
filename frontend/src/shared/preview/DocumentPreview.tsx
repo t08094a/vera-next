@@ -1,5 +1,5 @@
 /**
- * The dialog with the preview of a document (032 FR-003, FR-004, FR-010, FR-030 to FR-034;
+ * The dialog with the preview of a document (032 FR-003, FR-004, FR-010 to FR-012, FR-030 to FR-034;
  * contracts/ui.md). It only shows; fetching and closing are up to `useDocumentPreview`.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -9,6 +9,7 @@ import type { PreviewDocument } from './previewDocument';
 import { PreviewPages } from './PreviewPages';
 import type { PreviewRequest, PreviewState } from './previewRequest';
 import { PreviewToolbar } from './PreviewToolbar';
+import { PrintControl } from './PrintControl';
 import { goTo, initialView, withLayout, zoomText, zoomTo, type ViewState } from './viewState';
 
 /** From here on all pages stand below each other; the same limit as `wide` in app.css (FR-009). */
@@ -95,6 +96,9 @@ export function DocumentPreview(props: DocumentPreviewProps): React.JSX.Element 
               show(next, state.document.pageCount);
             }}
           />
+        )}
+        {state.status === 'READY' && (
+          <PrintControl file={state.document} origin={request.origin} onProblem={onProblem} />
         )}
         <div className="preview-controls">
           {file !== undefined && (

@@ -3,7 +3,7 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
-## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 und 2)
+## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 bis 3)
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
 
@@ -18,8 +18,11 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 ### Sichtbare Änderungen
 
 - „Versicherungsschein ansehen“ öffnet das Dokument einer abgeschlossenen Version in VERA, ohne dass eine Datei auf dem Gerät
-  entsteht: in der Versionsleiste, in der Versionsliste und auf der Seite der Version. Blättern, Zoomen, Drehen und
-  Herunterladen sind dort möglich, Drucken folgt.
+  entsteht: in der Versionsleiste, in der Versionsliste und auf der Seite der Version. Blättern, Zoomen, Drehen,
+  Drucken und Herunterladen sind dort möglich.
+- „Drucken“ in der Vorschau druckt immer alle Seiten ungedreht in Originalgröße auf DIN A4, mit 300 dpi. Im Druckdialog
+  „Tatsächliche Größe“ oder 100 % lassen. Safari vor 18.2 kann zusätzliche Ränder drucken; dann die Datei herunterladen und
+  dort drucken.
 - Jedes Öffnen steht wie ein Download als Lesezugriff im Protokoll und zählt zur Grenze der Lesezugriffe.
 - Das Herunterladen bleibt daneben. In der Versionsliste heißt es „Herunterladen (PDF)“ statt „Dokument (PDF)“. Das steht
   auch so auf dem Ausdruck der Mandatsseite, sonst sind Ausdrucke unverändert.
