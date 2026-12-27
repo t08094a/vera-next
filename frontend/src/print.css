@@ -3,7 +3,8 @@
  *
  * Printing of the detail page (016 FR-010): under „4. Häusliches Inventar“ empty rooms, standard
  * groups and buildings are not printed, and the buttons of the positions section never. The button
- * that shows an insurance certificate is not printed either (032 FR-012).
+ * that shows an insurance certificate is not printed either (032 FR-012). The photo of a position is
+ * printed without the look of the button that opens it.
  *
  * Printing from the preview of a document (032 FR-011, research R7): an own area with one image for
  * each page. Without it the page behind is printed as always, without the open preview.
@@ -111,6 +112,15 @@
   .positions-section .actions,
   .positions-section .name-conflict {
     display: none;
+  }
+}
+
+@media print {
+  .positions-section button.position-photo {
+    border: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
   }
 }
 

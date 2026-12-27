@@ -18,6 +18,10 @@ export interface PreviewRequest {
   readonly title: string;
   /** Up to three short details, for example mandate number and version. */
   readonly details: readonly string[];
+  /**
+   * Read out in place of the text of the file, for a picture whose place knows what it shows (FR-033).
+   */
+  readonly description?: string;
   /** `FOREIGN` for a file from someone else: only its image is shown (FR-021). */
   readonly origin: PreviewOrigin;
   /** Fetches the file; called once for each opening and each new attempt (FR-025). */

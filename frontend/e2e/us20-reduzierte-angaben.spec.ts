@@ -30,7 +30,7 @@ async function openArchived(page: Page, policyholder: string): Promise<void> {
     .getByRole('row', { name: new RegExp(policyholder) })
     .getByRole('link', { name: new RegExp(policyholder) })
     .click();
-  await expect(page.getByRole('heading', { name: /^Mandat \d{5}$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Mandat \d{5} – / })).toBeVisible();
 }
 
 test('US3-1, US3-3, US3-6: Angaben ab X+4 gelöscht, Mandat bleibt ohne Export sichtbar', async ({

@@ -103,7 +103,8 @@ Identnummer lässt sich ein Fahrzeug im Schadenfall nicht eindeutig zuordnen.
 ### User Story 3 - Foto zu einer Position (Priority: P2)
 
 Die Vertrauensperson nimmt mit dem Mobiltelefon ein Foto auf oder wählt eines aus und hängt es an
-die Position. VERA zeigt es als Vorschaubild in der Liste und groß beim Öffnen.
+die Position. VERA zeigt es als Vorschaubild in der Liste und groß beim Öffnen; seit 032 in der
+Vorschau von VERA mit Zoom, Drehen, Herunterladen und Drucken statt in einem neuen Tab.
 
 **Why this priority**: Hilft im Schadenfall, ist aber für die Summen nicht nötig.
 
@@ -120,6 +121,8 @@ Standortdaten nicht gespeichert sind.
    **Then** wird sie abgewiesen und als Sicherheitsereignis protokolliert.
 3. **Given** ein Foto, **Then** sieht es nur die zuständige Vertrauensperson; die Adresse des
    Bildes ist ohne Anmeldung und für andere Konten nicht abrufbar.
+4. **Given** ein Foto, **When** sein Vorschaubild gewählt wird, **Then** öffnet es sich in der
+   Vorschau über der Seite, nicht in einem neuen Tab (032 US4).
 
 ---
 

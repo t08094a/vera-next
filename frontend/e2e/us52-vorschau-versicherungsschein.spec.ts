@@ -7,6 +7,7 @@
  */
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
+import { addPositions, numberTitle } from './support/mandates';
 import {
   drawn,
   duration,
@@ -93,47 +94,6 @@ async function personWithDocument(
   await addPositions(page, mandate, positions);
   await closeVersion(page, mandate);
   return { page, mandate, breaches, fetched, saved };
-}
-
-/**
- * Adds positions over the API of the logged in page.
- *
- * @param page the logged in page
- * @param id the mandate
- * @param count how many
- */
-async function addPositions(page: Page, id: string, count: number): Promise<void> {
-  await page.evaluate(
-    async ([path, count]) => {
-      const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
-      let { version } = (await (await fetch(path)).json()) as { version: number };
-      for (let index = 1; index <= count; index += 1) {
-        const title = `Gerät ${String(index)}`;
-        const response = await fetch(`${path}/positions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-XSRF-TOKEN': decodeURIComponent(token),
-          },
-          body: JSON.stringify({
-            version,
-            position: {
-              kind: 'GENERAL',
-              insuredSum: 'livestock',
-              title,
-              amount: '10.00',
-              quantity: '1',
-            },
-          }),
-        });
-        if (response.status !== 200) {
-          throw new Error(`position failed: ${String(response.status)}`);
-        }
-        ({ version } = (await response.json()) as { version: number });
-      }
-    },
-    [`/api/mandates/${id}`, count] as const,
-  );
 }
 
 /**
@@ -308,7 +268,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
       }
     });
     await page.goto(`/mandate/${mandate}`);
-    const heading = await page.getByRole('heading', { name: /^Mandat \d{5}$/ }).textContent();
+    const heading = await numberTitle(page);
     const trigger = versionBar(page).getByRole('button', { name: VIEW });
     // The library comes from VERA, in files of its own, and only when it is needed (FR-022).
     expect(library).toEqual([]);
@@ -320,7 +280,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await transferred;
     const first = await duration(() => drawn(page, 1));
     expect(first).toBeLessThan(FIRST_PAGE_MS);
-    await expect(preview(page)).toContainText(`${heading ?? ''}, Version 1`);
+    await expect(preview(page)).toContainText(`${heading}, Version 1`);
     expect(library.filter((path) => path.endsWith('.js'))).toHaveLength(2);
 
     const field = preview(page).getByRole('textbox', { name: 'Seite' });

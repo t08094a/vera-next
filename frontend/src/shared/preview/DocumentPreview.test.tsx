@@ -457,6 +457,13 @@ describe('Beschreibung für Screenreader (FR-033)', () => {
     ).toHaveClass('visually-hidden');
   });
 
+  it('beschreibt ein Foto mit dem Text der Stelle, die es zeigt', async () => {
+    await showReady(testDocument(1), { ...REQUEST, description: 'Foto: Schlepper' });
+
+    expect(screen.getByText('Foto: Schlepper')).toHaveClass('visually-hidden');
+    expect(screen.queryByText(/kann nicht vorgelesen werden/)).not.toBeInTheDocument();
+  });
+
   it('liest bei Dokumenten von VERA den Text der Seite', async () => {
     await showReady(testDocument(1, { withText: true }));
 

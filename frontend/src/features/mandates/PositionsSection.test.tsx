@@ -4,13 +4,22 @@
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openPreviewDocument } from '../../shared/preview/previewDocument';
+import { saveFile } from '../../shared/ui/saveFile';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { stubLayout, testDocument } from '../../test/preview';
 import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
 import type { Mandate } from './mandateFormValues';
 import { PositionsSection } from './PositionsSection';
 import type { PositionGroup } from './positionGroups';
 import type { Position } from './positionsApi';
+
+vi.mock('../../shared/ui/saveFile', () => ({ saveFile: vi.fn() }));
+vi.mock('../../shared/preview/previewDocument', async (original) => ({
+  ...(await original<typeof import('../../shared/preview/previewDocument')>()),
+  openPreviewDocument: vi.fn(),
+}));
 
 /** Path of the positions. */
 const POSITIONS = `/api/mandates/${MANDATE_ID}/positions`;
@@ -549,10 +558,83 @@ describe('PositionsSection', () => {
     );
 
     expect(screen.queryByText('nur intern')).toBeNull();
-    expect(screen.getByRole('img', { name: 'Foto: Traktor' })).toHaveAttribute(
+    expect(screen.getByRole('img', { name: 'Foto ansehen: Traktor' })).toHaveAttribute(
       'src',
       `${POSITIONS}/${POSITION_ID}/photo?size=THUMBNAIL&v=2`,
     );
+  });
+
+  describe('Foto ansehen (032 US4)', () => {
+    /** The large photo. */
+    const PHOTO = `GET ${POSITIONS}/${POSITION_ID}/photo?size=FULL&v=2`;
+
+    /** The mandate with the photo. */
+    const MANDATE = withPositions([tractor({ hasPhoto: true })]);
+
+    /** The number of the mandate as the page shows it. */
+    const NUMBER = String(MANDATE.mandateNumber);
+
+    beforeEach(() => {
+      stubLayout({ width: 500, wide: true });
+      vi.mocked(saveFile).mockReset();
+      vi.mocked(openPreviewDocument)
+        .mockReset()
+        .mockResolvedValue(testDocument(1, { kind: 'IMAGE' }));
+    });
+
+    /**
+     * Shows the position with its photo.
+     *
+     * @returns the thumbnail
+     */
+    function thumbnail(): HTMLElement {
+      render(
+        <PositionsSection mandate={MANDATE} editable={false} reduced={false} onChanged={vi.fn()} />,
+      );
+      return screen.getByRole('button', { name: 'Foto ansehen: Traktor' });
+    }
+
+    it('öffnet das Foto mit dem Titel der Position in VERA (FR-002, FR-004, FR-033)', async () => {
+      const requests = stubServer({ [PHOTO]: { status: 200, body: {} } });
+      const button = thumbnail();
+      expect(screen.queryByRole('link')).toBeNull();
+      await userEvent.hover(button);
+      button.focus();
+      expect(requests).toEqual([]);
+
+      await userEvent.click(button);
+
+      const dialog = await screen.findByRole('dialog', { name: 'Foto' });
+      expect(within(dialog).getByText(`Mandat ${NUMBER}, Traktor`)).toBeVisible();
+      expect(await within(dialog).findByText('Foto: Traktor')).toHaveClass('visually-hidden');
+      expect(vi.mocked(openPreviewDocument).mock.calls[0]?.[1]).toBe('VERA');
+      expect(requests).toHaveLength(1);
+    });
+
+    it('speichert es ohne neuen Abruf und ohne den Titel im Namen (FR-010, FR-013)', async () => {
+      const requests = stubServer({ [PHOTO]: { status: 200, body: {} } });
+      await userEvent.click(thumbnail());
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Herunterladen' }));
+
+      expect(saveFile).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), `Foto-${NUMBER}.jpg`);
+      expect(requests).toHaveLength(1);
+    });
+
+    it.each([
+      [404, 'NOT_FOUND', 'Dieses Foto gibt es nicht mehr. Bitte die Seite neu laden.'],
+      [503, 'UNAVAILABLE', 'Das Foto konnte nicht geladen werden. Bitte später erneut versuchen.'],
+    ])('nennt bei %i den Grund und versucht es erneut (FR-031)', async (status, code, text) => {
+      stubServer({ [PHOTO]: { status, body: { status, code } } });
+      await userEvent.click(thumbnail());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+
+      stubServer({ [PHOTO]: { status: 200, body: {} } });
+      await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+      expect(await screen.findByRole('button', { name: 'Drehen' })).toBeVisible();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 
   describe('Erntewerte (014)', () => {

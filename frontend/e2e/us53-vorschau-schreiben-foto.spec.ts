@@ -1,9 +1,10 @@
 /**
- * End-to-end tests of 032 US3 „Kündigungs- und Rücknahmeschreiben ansehen“ (tasks.md T032 and T033,
- * quickstart.md). `e2e.118` has a scan with 20 pages, `e2e.119` a picture. Files that the server would
- * refuse or that nobody may upload are answered by the test. All data and files are invented.
+ * End-to-end tests of 032 US3 „Kündigungs- und Rücknahmeschreiben ansehen“ and US4 „Foto einer Position
+ * groß ansehen“ (tasks.md T032, T033 and T041, quickstart.md). `e2e.118` has a scan with 20 pages,
+ * `e2e.119` a picture as letter, `e2e.120` a photo of a position. Files that the server would refuse or
+ * that nobody may upload are answered by the test. All data and files are invented.
  */
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
 import {
   drawn,
@@ -26,6 +27,7 @@ import {
   scanPdf,
   textPdf,
 } from './support/previewFiles';
+import { addPositions, numberTitle } from './support/mandates';
 import { createMandate, loggedInAs } from './support/session';
 
 /** Longest time until the first page of a letter with 10 MB, without the transfer (SC-002). */
@@ -44,6 +46,12 @@ const TODAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).fo
 const INCOMPLETE =
   'Diese Seite ist möglicherweise nicht vollständig dargestellt. Bitte die Datei herunterladen.';
 
+/** Positions of the mandate with the photo; far more than fit on a screen. */
+const POSITIONS = 12;
+
+/** Title of the position with the photo. */
+const PHOTOGRAPHED = `Gerät ${String(POSITIONS)}`;
+
 /** Name of the button for the download without a preview. */
 const DOWNLOAD = 'Kündigungsschreiben herunterladen';
 
@@ -61,6 +69,97 @@ interface Person {
   readonly fetched: readonly string[];
   /** Names of the files saved so far. */
   readonly saved: readonly string[];
+}
+
+/** A logged in person with a photo of a position. */
+interface Photographer {
+  /** The page. */
+  readonly page: Page;
+  /** The mandate. */
+  readonly mandate: string;
+  /** Address of the large photo in the interface. */
+  readonly address: string;
+  /** Breaches of the content security policy and requests to other servers. */
+  readonly breaches: readonly string[];
+  /** Fetches of the large photo so far. */
+  readonly fetched: readonly string[];
+}
+
+/**
+ * Logs in and adds a photo to the last of many positions, so that the page has to be scrolled.
+ *
+ * @param browser the browser
+ * @param username the account
+ * @returns the person
+ */
+async function personWithPhoto(browser: Browser, username: string): Promise<Photographer> {
+  const page = await (await browser.newContext()).newPage();
+  const breaches = await watchProtection(page);
+  const fetched: string[] = [];
+  page.on('request', (request) => {
+    const { pathname, searchParams } = new URL(request.url());
+    if (pathname.endsWith('/photo') && searchParams.get('size') !== 'THUMBNAIL') {
+      fetched.push(`${request.method()} ${pathname}`);
+    }
+  });
+  await loggedInAs(page, username);
+  const mandate = await createMandate(page, `Hof ${username}`);
+  await addPositions(page, mandate, POSITIONS);
+  await page.goto(`/mandate/${mandate}`);
+  const stored = page.waitForRequest((request) => request.method() === 'PUT');
+  await photographed(page)
+    .getByLabel('Foto hinzufügen')
+    .setInputFiles({ name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: await typePlate(page) });
+  const address = new URL((await stored).url()).pathname;
+  await expect(thumbnail(page)).toBeVisible();
+  fetched.length = 0;
+  return { page, mandate, address, breaches, fetched };
+}
+
+/**
+ * Draws the photo of a machine.
+ *
+ * @param page any page of the browser
+ * @returns the JPEG
+ */
+async function typePlate(page: Page): Promise<Buffer> {
+  const encoded = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [2400, 1600];
+    const context = canvas.getContext('2d');
+    if (context === null) {
+      throw new Error('Der Browser zeichnet nicht.');
+    }
+    context.fillStyle = 'darkgreen';
+    context.fillRect(0, 0, 2400, 1600);
+    context.fillStyle = 'white';
+    context.font = '60px sans-serif';
+    context.fillText('Musterwerk Typ 12, Nr. 0000', 800, 800);
+    return canvas.toDataURL('image/jpeg').split(',')[1] ?? '';
+  });
+  return Buffer.from(encoded, 'base64');
+}
+
+/**
+ * The position with the photo.
+ *
+ * @param page the page
+ * @returns the position in the list
+ */
+function photographed(page: Page): Locator {
+  return page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('article', { name: PHOTOGRAPHED, exact: true }) });
+}
+
+/**
+ * The thumbnail of the photo.
+ *
+ * @param page the page
+ * @returns the button
+ */
+function thumbnail(page: Page): Locator {
+  return page.getByRole('button', { name: `Foto ansehen: ${PHOTOGRAPHED}`, exact: true });
 }
 
 /**
@@ -162,39 +261,63 @@ function proportion(page: Page): Promise<number> {
   return sheet(page, 1).evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.height);
 }
 
+/**
+ * Fetches files as a person who may not see them.
+ *
+ * @param page the page of this person
+ * @param paths the files
+ * @returns status and body of each answer, without what differs with every request
+ */
+async function refusals(page: Page, paths: readonly string[]): Promise<string[]> {
+  return page.evaluate(
+    (addresses) =>
+      Promise.all(
+        addresses.map(async (path) => {
+          const answer = await fetch(path);
+          const body = await answer.text();
+          return `${String(answer.status)} ${body.replace(/"(correlationId|instance)":"[^"]*",?/g, '')}`;
+        }),
+      ),
+    [...paths],
+  );
+}
+
 test.describe.configure({ mode: 'serial' });
 
+/** Has a scan. */
+let owner: Person;
+
+/** The scan. */
+let scan: Buffer;
+
+/** Has a picture. */
+let other: Person;
+
+/** Has a photo of a position. */
+let photographer: Photographer;
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(120_000);
+  [owner, other, photographer] = await Promise.all([
+    personWithLetter(browser, 'e2e.118', 'application/pdf', async (page) => {
+      scan = await scanPdf(page);
+      return scan;
+    }),
+    personWithLetter(browser, 'e2e.119', 'image/jpeg', photo),
+    personWithPhoto(browser, 'e2e.120'),
+  ]);
+});
+
+test.afterAll(async () => {
+  await Promise.all([owner, other, photographer].map(({ page }) => page.context().close()));
+});
+
 test.describe('032 US3: Schreiben ansehen', () => {
-  /** Has a scan. */
-  let owner: Person;
-
-  /** The scan. */
-  let scan: Buffer;
-
-  /** Has a picture. */
-  let other: Person;
-
-  test.beforeAll(async ({ browser }) => {
-    test.setTimeout(120_000);
-    [owner, other] = await Promise.all([
-      personWithLetter(browser, 'e2e.118', 'application/pdf', async (page) => {
-        scan = await scanPdf(page);
-        return scan;
-      }),
-      personWithLetter(browser, 'e2e.119', 'image/jpeg', photo),
-    ]);
-  });
-
-  test.afterAll(async () => {
-    await Promise.all([owner.page.context().close(), other.page.context().close()]);
-  });
-
   test('Szenarien 1 und 6: Scan mit 10 MB ansehen, blättern und drehen (SC-002)', async () => {
     const { page, mandate, letter, fetched, saved, breaches } = owner;
     expect(scan.length).toBeGreaterThan(9 * 1024 * 1024);
     await page.goto(`/mandate/${mandate}`);
-    const heading =
-      (await page.getByRole('heading', { name: /^Mandat \d{5}$/ }).textContent()) ?? '';
+    const heading = await numberTitle(page);
     expect(fetched).toEqual([]);
 
     const transferred = page.waitForEvent('requestfinished', (request) =>
@@ -356,17 +479,10 @@ test.describe('032 US3: Schreiben ansehen', () => {
   });
 
   test('Szenario 4: fremde und geratene Schreiben werden gleich abgewiesen (SC-008)', async () => {
-    const answers = await other.page.evaluate(
-      (paths) =>
-        Promise.all(
-          paths.map(async (path) => {
-            const answer = await fetch(path);
-            const body = await answer.text();
-            return `${String(answer.status)} ${body.replace(/"(correlationId|instance)":"[^"]*",?/g, '')}`;
-          }),
-        ),
-      [owner.letter, owner.letter.replace(owner.mandate, 'A'.repeat(22))],
-    );
+    const answers = await refusals(other.page, [
+      owner.letter,
+      owner.letter.replace(owner.mandate, 'A'.repeat(22)),
+    ]);
     expect(answers[0]).toMatch(/^404 /);
     expect(answers[1]).toBe(answers[0]);
   });
@@ -397,5 +513,110 @@ test.describe('032 US3: Schreiben ansehen', () => {
       'Dieses Schreiben ist nicht mehr hinterlegt.',
     );
     await second.close();
+  });
+});
+
+test.describe('032 US4: Foto ansehen', () => {
+  test('Szenarien 1 bis 3: Foto ansehen, drucken, herunterladen und zurück an dieselbe Stelle', async () => {
+    const { page, mandate, address, fetched, breaches } = photographer;
+    await page.goto(`/mandate/${mandate}`);
+    const heading = await numberTitle(page);
+    const trigger = thumbnail(page);
+    await trigger.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => trigger.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
+    // Only the picture opens the preview, not the empty row beside it.
+    const [button, picture] = [
+      await trigger.boundingBox(),
+      await trigger.locator('img').boundingBox(),
+    ];
+    expect(button?.width).toBeCloseTo(picture?.width ?? 0, 0);
+    await trigger.hover();
+    await trigger.focus();
+    expect(fetched).toEqual([]);
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+
+    await trigger.dblclick();
+    await expect(sheet(page, 1)).toBeVisible();
+    await expect(preview(page)).toHaveAccessibleName('Foto');
+    await expect(
+      preview(page).getByText(`${heading}, ${PHOTOGRAPHED}`, { exact: true }),
+    ).toBeVisible();
+    await expect(preview(page).getByText(`Foto: ${PHOTOGRAPHED}`, { exact: true })).toBeAttached();
+    expect(page.context().pages()).toHaveLength(1);
+    expect(new URL(page.url()).pathname).toBe(`/mandate/${mandate}`);
+
+    await expect(preview(page).getByRole('textbox', { name: 'Seite' })).toHaveCount(0);
+    await expect(preview(page).getByRole('button', { name: /Seite$/ })).toHaveCount(0);
+    await press(page, 'Vergrößern');
+    await expect(preview(page).getByRole('status')).not.toHaveText('Seite 1 von 1');
+    await press(page, 'Drehen');
+    await expect.poll(() => proportion(page)).toBeCloseTo(2 / 3, 1);
+
+    // Turned and enlarged for looking only; paper and file stay as they are.
+    const [size, ...more] = pageSizes(await printedFile(page));
+    expect(more).toEqual([]);
+    expect(size?.[0]).toBeCloseTo(841.9, -0.5);
+    expect(size?.[1]).toBeCloseTo(595.3, -0.5);
+    const file = await savedFile(page, () => press(page, 'Herunterladen'));
+    expect(file.name).toBe(`Foto-${heading.replace('Mandat ', '')}.jpg`);
+    expect(fetched).toHaveLength(1);
+    expect(file.content.equals(await (await page.request.get(address)).body())).toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect(preview(page)).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    expect(breaches).toEqual([]);
+  });
+
+  test('Breiten und Barrieren (SC-007)', async () => {
+    const { page } = photographer;
+    await thumbnail(page).click();
+    await expect(sheet(page, 1)).toBeVisible();
+    expect(await appearanceProblems(page, 'Vorschau Foto')).toEqual([]);
+    await press(page, 'Schließen');
+  });
+
+  test('auf dem Ausdruck der Mandatsseite steht wie bisher nur das Bild (FR-012)', async () => {
+    const { page } = photographer;
+    await page.emulateMedia({ media: 'print' });
+    const button = thumbnail(page);
+    await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const [outer, picture] = [
+      await button.boundingBox(),
+      await button.locator('img').boundingBox(),
+    ];
+    expect(outer?.width).toBeCloseTo(picture?.width ?? 0, 0);
+    expect(outer?.x).toBeCloseTo(picture?.x ?? 0, 0);
+    await page.emulateMedia({ media: null });
+  });
+
+  test('fremde und geratene Fotos werden gleich abgewiesen (SC-008)', async () => {
+    const { mandate, address } = photographer;
+    const answers = await refusals(other.page, [address, address.replace(mandate, 'A'.repeat(22))]);
+    expect(answers[0]).toMatch(/^404 /);
+    expect(answers[1]).toBe(answers[0]);
+  });
+
+  test('in einem anderen Fenster entfernt: VERA nennt den Grund (FR-031)', async () => {
+    const { page, mandate } = photographer;
+    const second = await page.context().newPage();
+    await second.goto(`/mandate/${mandate}`);
+    await second.getByRole('button', { name: 'Foto entfernen' }).click();
+    await second
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Foto entfernen', exact: true })
+      .click();
+    await expect(thumbnail(second)).toHaveCount(0);
+    await second.close();
+
+    await thumbnail(page).click();
+    await expect(preview(page).getByRole('alert')).toContainText(
+      'Dieses Foto gibt es nicht mehr. Bitte die Seite neu laden.',
+    );
+    await press(page, 'Schließen');
   });
 });

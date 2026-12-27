@@ -88,10 +88,11 @@ describe('Druckseiten', () => {
   });
 
   it.each([
-    ['VERA', 'image/png'],
-    ['FOREIGN', 'image/jpeg'],
-  ] as const)('bettet Seiten von %s als %s ein (research R7)', async (origin, type) => {
-    await start(testDocument(1), origin);
+    ['VERA', 'PDF', 'image/png'],
+    ['VERA', 'IMAGE', 'image/jpeg'],
+    ['FOREIGN', 'PDF', 'image/jpeg'],
+  ] as const)('bettet Seiten von %s (%s) als %s ein (research R7)', async (origin, kind, type) => {
+    await start(testDocument(1, { kind }), origin);
 
     expect(images()[0]?.src).toMatch(new RegExp(`^data:${type};base64,`));
   });

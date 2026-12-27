@@ -26,6 +26,7 @@ const PAGES = [
   'Umsatzsteuersätze',
   'Prüfgrenzen',
   'Einzelstücke',
+  'Aushändigung der Unterlagen',
   'Beitragseinzug',
 ] as const;
 
@@ -45,6 +46,7 @@ const PARTS = {
     '/verwaltung/steuersaetze': 'Umsatzsteuersätze speichern',
     '/verwaltung/pruefgrenzen': 'Verlauf der Referenzpreise',
     '/verwaltung/einzelstuecke': 'Regeln speichern',
+    '/verwaltung/aushaendigung': 'Regeln speichern',
     '/verwaltung/beitragseinzug': 'Einstellungen speichern',
   },
   'Eigene Angaben, Export und Beitragseinzug': {
@@ -656,6 +658,12 @@ test.describe.serial('Verwaltung', () => {
         'admin/organisation/single-item-rules',
         'Regeln speichern',
         [['periods[0].floor', 'FLOOR_ABOVE_LIMIT']],
+      ],
+      [
+        '/verwaltung/aushaendigung',
+        'admin/organisation/handover-rules',
+        'Regeln speichern',
+        [['periods[0].days', 'OUT_OF_RANGE']],
       ],
       [
         '/verwaltung/beitragseinzug',

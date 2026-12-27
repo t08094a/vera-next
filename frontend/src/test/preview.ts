@@ -28,6 +28,8 @@ export interface TestDocument extends PreviewDocument {
 
 /** Peculiarities of a document for tests. */
 interface TestDocumentOptions {
+  /** Format, if not a PDF. */
+  readonly kind?: PreviewDocument['kind'];
   /** Pages with something missing. */
   readonly incomplete?: readonly number[];
   /** Whether the pages have a text, as in documents of VERA. */
@@ -49,7 +51,7 @@ export function testDocument(pageCount: number, options: TestDocumentOptions = {
     return { size: { width, height } };
   });
   return {
-    kind: 'PDF',
+    kind: options.kind ?? 'PDF',
     pageCount,
     pages,
     draw: vi.fn<PreviewDocument['draw']>((page, width, _rotation, signal) => {

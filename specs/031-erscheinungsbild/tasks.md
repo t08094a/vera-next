@@ -191,7 +191,7 @@ in den Phasen 6 und 7.
 - [x] T072 [P] Endgültige Aktionen (spec FR-012): jede Schaltfläche mit `danger` gegen die Liste in spec FR-012 prüfen und umgekehrt; Abweichungen im Code oder in specs/031-erscheinungsbild/spec.md beheben. Ergebnis: keine Abweichung.
 - [x] T073 [P] Dokumentation: docs/release-notes.md, docs/adr/0030-erscheinungsbild-mit-tailwind.md und frontend/design.md auf den Endstand bringen; keine echten Namen, Logos oder Mandatsdaten (spec FR-005).
 - [x] T074 Gesamtprüfung: `cd frontend && npm run check`, `./gradlew -p backend check`, alle E2E-Dateien in frontend/e2e auf frischem Stack, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py.
-- [ ] T075 Freigabe von Schritt 3 durch Jochen (spec SC-007), nach specs/031-erscheinungsbild/quickstart.md „Von Hand“, alle Punkte.
+- [x] T075 Freigabe von Schritt 3 durch Jochen (spec SC-007), nach specs/031-erscheinungsbild/quickstart.md „Von Hand“, alle Punkte. Freigegeben am 2026-12-27.
 
 **Pull Request 8**: „Übrige Seiten“ und Phase 8.
 

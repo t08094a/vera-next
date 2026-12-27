@@ -3,7 +3,7 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
-## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 bis 4)
+## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 bis 5)
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
 
@@ -26,8 +26,11 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Ein Klick auf ein Kündigungs- oder Rücknahmeschreiben öffnet es in VERA, statt es herunterzuladen. „Herunterladen“ steht
   daneben. Links, Formulare und Skripte im Schreiben sind in der Anzeige wirkungslos. Kann VERA eine Seite nicht sicher
   vollständig darstellen, steht an ihr ein Hinweis, und VERA druckt das Schreiben nicht.
+- Ein Klick auf das kleine Foto einer Position öffnet das große in VERA statt in einem neuen Tab. Zoomen, Drehen, Drucken
+  und Herunterladen sind dort möglich; die Datei heißt `Foto-<Mandatsnummer>.jpg`.
 - Lässt sich ein Schreiben wegen einer Störung nicht laden, nennt VERA das jetzt so, statt um Prüfung der Eingabe zu bitten.
-- Jedes Öffnen steht wie ein Download als Lesezugriff im Protokoll und zählt zur Grenze der Lesezugriffe.
+- Jedes Öffnen eines Versicherungsscheins oder Schreibens steht wie ein Download als Lesezugriff im Protokoll und zählt zur
+  Grenze der Lesezugriffe. Fotos gehören wie bisher zum Öffnen des Mandats.
 - Das Herunterladen bleibt daneben. In der Versionsliste heißt es „Herunterladen (PDF)“ statt „Dokument (PDF)“. Das steht
   auch so auf dem Ausdruck der Mandatsseite, sonst sind Ausdrucke unverändert.
 - Ist die Grenze der Lesezugriffe erreicht, nennt VERA jetzt auch beim Herunterladen diesen Grund.

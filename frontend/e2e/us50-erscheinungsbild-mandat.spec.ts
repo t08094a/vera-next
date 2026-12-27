@@ -87,9 +87,9 @@ test('US2-3, US2-4: Rückfrage über der gesperrten Seite, endgültige Aktion de
   await loggedInAs(page, 'e2e.112');
   const id = await createMandate(page, 'Hof Fenster');
   await page.goto(`/mandate/${id}`);
-  const title = page.getByRole('heading', { name: /^Mandat \d{5}$/ });
+  const title = page.getByRole('heading', { name: /^Mandat \d{5} – / });
   await expect(title).toBeVisible();
-  const number = ((await title.textContent()) ?? '').replace('Mandat ', '');
+  const number = /\d{5}/.exec((await title.textContent()) ?? '')?.[0] ?? '';
   const beginning = [number, 'Hof Fenster'];
   const open = page.getByRole('button', { name: 'Als Fehlanlage löschen' });
   const question = page.getByRole('alertdialog', { name: 'Als Fehlanlage löschen' });
@@ -311,7 +311,7 @@ test('US2-6, US2-7: Formular neben dem lesbaren, gesperrten Mandat', async ({ pa
   await openLongMandate(page, 'Hof Nebenan');
   const opener = page.getByRole('button', { name: 'Position hinzufügen' });
   const logout = page.getByRole('button', { name: 'Abmelden' });
-  const mandate = page.getByRole('region', { name: /^Mandat \d{5}$/ });
+  const mandate = page.getByRole('region', { name: /^Mandat \d{5} – / });
 
   // The page becomes narrower, but what was clicked stays where it is.
   await opener.evaluate((button) => {
@@ -774,7 +774,7 @@ test('US2-1, US2-2: Formular in Abschnitten, Fehler direkt am Feld, nur mit der 
   await type('6. ', '100');
   await type('7. ', '0');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: /^Mandat \d{5}$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Mandat \d{5} – / })).toBeVisible();
   await expect(page.getByText('Hof Tastatur').first()).toBeVisible();
   expect(breaches).toEqual([]);
 });

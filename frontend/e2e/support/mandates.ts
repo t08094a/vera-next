@@ -1,7 +1,7 @@
 /**
  * Helpers for end-to-end tests of the mandate form and API (007 US1, US2). All data is invented.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /** Answer of a request sent from the page. */
 export interface PageAnswer {
@@ -20,6 +20,30 @@ export interface PageAnswer {
  */
 export function field(page: Page, label: string): ReturnType<Page['getByLabel']> {
   return page.getByLabel(new RegExp(`^(\\d[a-c]?[.)] )?${label}( \\(Einzelwert\\))?( \\*)?$`));
+}
+
+/**
+ * Closes version 1 in its dialog with today as the day the documents were handed over (033 FR-006).
+ *
+ * @param dialog the open dialog „Version 1 abschließen“
+ */
+export async function confirmFirstVersion(dialog: Locator): Promise<void> {
+  await dialog
+    .getByLabel('Unterlagen ausgehändigt am')
+    .fill(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date()));
+  await dialog.getByRole('button', { name: 'Abschließen' }).click();
+}
+
+/**
+ * Reads „Mandat 30001“ from the heading of the mandate page, without the name behind it
+ * (033 FR-012).
+ *
+ * @param page the open mandate page
+ * @returns the beginning of the heading
+ */
+export async function numberTitle(page: Page): Promise<string> {
+  const heading = page.getByRole('heading', { name: /^Mandat \d{5} – / });
+  return /^Mandat \d{5}/.exec((await heading.textContent()) ?? '')?.[0] ?? '';
 }
 
 /**
@@ -154,5 +178,46 @@ export async function addWholeSumPositions(
       }
     },
     [id, entries] as const,
+  );
+}
+
+/**
+ * Adds positions „Gerät 1“, „Gerät 2“ and so on over the API of the logged in page.
+ *
+ * @param page the logged in page
+ * @param id the mandate
+ * @param count how many
+ */
+export async function addPositions(page: Page, id: string, count: number): Promise<void> {
+  await page.evaluate(
+    async ([path, count]) => {
+      const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
+      let { version } = (await (await fetch(path)).json()) as { version: number };
+      for (let index = 1; index <= count; index += 1) {
+        const title = `Gerät ${String(index)}`;
+        const response = await fetch(`${path}/positions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': decodeURIComponent(token),
+          },
+          body: JSON.stringify({
+            version,
+            position: {
+              kind: 'GENERAL',
+              insuredSum: 'livestock',
+              title,
+              amount: '10.00',
+              quantity: '1',
+            },
+          }),
+        });
+        if (response.status !== 200) {
+          throw new Error(`position failed: ${String(response.status)}`);
+        }
+        ({ version } = (await response.json()) as { version: number });
+      }
+    },
+    [`/api/mandates/${id}`, count] as const,
   );
 }

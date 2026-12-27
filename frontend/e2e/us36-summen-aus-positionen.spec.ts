@@ -53,9 +53,21 @@ async function addPosition(
 test('US1/US2: Summen 1 bis 4 nur aus Positionen, 0,00 € nach dem Löschen', async ({ page }) => {
   await loggedInAs(page, 'e2e.90');
 
-  // US2: the form shows the sums 1 to 4 with 0,00 € and no field to type into.
+  // 033: the creation has no sums; they follow in the draft.
   await page.getByRole('link', { name: 'Neues Mandat' }).click();
   await expect(page.getByRole('heading', { name: 'Neues Mandat' })).toBeVisible();
+  await field(page, 'Nachname').fill('Hof Summen');
+  await field(page, 'Straße').fill('Feldweg');
+  await field(page, 'Hausnummer').fill('2');
+  await field(page, 'Postleitzahl').fill('84028');
+  await field(page, 'Ort').fill('Landshut');
+  await page.getByLabel('Nein').first().check();
+  await field(page, 'Gültig ab').fill('2026-01-01');
+  await page.getByRole('button', { name: 'Mandat anlegen' }).click();
+  await expect(page).toHaveURL(/\/mandate\/[A-Za-z0-9_-]{22}$/);
+
+  // US2: the edit form shows the sums 1 to 4 with 0,00 € and no field to type into.
+  await page.getByRole('link', { name: 'Bearbeiten' }).click();
   for (const label of [
     '1. Erntewerte',
     '2a) Totes Inventar',
@@ -67,18 +79,9 @@ test('US1/US2: Summen 1 bis 4 nur aus Positionen, 0,00 € nach dem Löschen', a
     await expect(page.getByRole('status', { name: label })).toHaveText('0,00 €');
   }
   await expect(page.getByRole('textbox', { name: /Totes Inventar/ })).toHaveCount(0);
-  await field(page, 'Nachname').fill('Hof Summen');
-  await field(page, 'Straße').fill('Feldweg');
-  await field(page, 'Hausnummer').fill('2');
-  await field(page, 'Postleitzahl').fill('84028');
-  await field(page, 'Ort').fill('Landshut');
-  await page.getByLabel('Nein').first().check();
-  await field(page, 'Gültig ab').fill('2026-01-01');
   await field(page, 'Vorsorgeversicherung').fill('10.000');
   await field(page, 'Feuerwehrkosten').fill('5.000');
-  await field(page, 'Aufräumungs- und Rettungskosten').fill('0');
-  await page.getByRole('button', { name: 'Mandat anlegen' }).click();
-  await expect(page).toHaveURL(/\/mandate\/[A-Za-z0-9_-]{22}$/);
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
   await expect(entry(page, 'Gesamte Versicherungssumme neu')).toHaveText('15.000,00');
 
   // US1 scenario 3: a position moved to another sum takes its amount with it.

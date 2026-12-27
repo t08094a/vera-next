@@ -2,7 +2,8 @@
  * Positions of a mandate on its detail page (spec 010 US1 to US4, contracts/ui.md).
  *
  * Positions are grouped by their insured sum in the grouping 1 to 7 of spec 012, with the
- * subtotal of group 2, and ordered as the server sends them (sort order, then title). Each shows amount × quantity, notes, vehicle details and a thumbnail of its photo.
+ * subtotal of group 2, and ordered as the server sends them (sort order, then title). Each shows
+ * amount × quantity, notes, vehicle details and a thumbnail of its photo, which opens the large one.
  * Under a sum with groups (rooms, stables, free groups of spec 015) the positions stand under
  * their group with its subtotal, followed by the positions without group.
  * Archived mandates show the positions without any change actions (FR-028 of 001).
@@ -14,9 +15,10 @@ import { getDraft } from '../drafts/draftsApi';
 import type { RequestedDraft } from '../drafts/useFormDraft';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
+import { useDocumentPreview } from '../../shared/preview/useDocumentPreview';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { isWindowOpen } from '../../shared/ui/Modal';
-import { LockableLink, LockedArea } from '../../shared/ui/PageLock';
+import { LockedArea } from '../../shared/ui/PageLock';
 import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
 import {
   DEAD_STOCK_FIELDS,
@@ -54,11 +56,13 @@ import {
   deletePhoto,
   deletePosition,
   KIND_LABELS,
-  photoUrl,
   positionProblemText,
   uploadPhoto,
   formatMeasure,
+  loadPhoto,
   MACHINE_TYPES,
+  photoProblemText,
+  thumbnailUrl,
   VEHICLE_TYPES,
   type Position,
 } from './positionsApi';
@@ -160,6 +164,7 @@ function vehicleTypeLabel(value: string | null | undefined): string | undefined 
  */
 export function PositionsSection(props: PositionsSectionProps): React.JSX.Element {
   const { mandate, editable, reduced, onChanged, singleItemRules } = props;
+  const preview = useDocumentPreview();
   const [dialog, setDialog] = useState<Dialog>(undefined);
   const [draftRequest, setDraftRequest] = useState<RequestedDraft | undefined>(undefined);
   const requested = props.requestedDraft;
@@ -414,6 +419,24 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
   }
 
   /**
+   * Shows the large photo above the page (032 US4). VERA has written its file anew, so it is not one
+   * from someone else.
+   *
+   * @param position the position with the photo
+   */
+  function viewPhoto(position: Position): void {
+    preview.open({
+      title: 'Foto',
+      details: [`Mandat ${String(mandate.mandateNumber)}`, position.title],
+      description: `Foto: ${position.title}`,
+      origin: 'VERA',
+      /** @inheritdoc */
+      load: () => loadPhoto(mandate, position.id),
+      describeProblem: photoProblemText,
+    });
+  }
+
+  /**
    * The list of positions with their actions.
    *
    * @param list the positions
@@ -433,7 +456,15 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
             )}
           >
             {position.id === props.targetPositionId && <TargetMark />}
-            <PositionView mandate={mandate} position={position} reduced={reduced} />
+            <PositionView
+              mandate={mandate}
+              position={position}
+              reduced={reduced}
+              /** Shows the photo of this position. */
+              onViewPhoto={() => {
+                viewPhoto(position);
+              }}
+            />
             {belongsTo2c(position) && (
               <p className="notice">
                 Dieser Gegenstand gehört nach 2c (Totes Inventar Einzelstücke) und wird dort
@@ -860,6 +891,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           }}
         />
       )}
+      {preview.dialog}
       {dialog?.kind === 'deletePhoto' && (
         <ConfirmDialog
           title="Foto entfernen"
@@ -995,16 +1027,18 @@ export function deleteGroupConsequences(
 /**
  * One position.
  *
- * @param props mandate, position and whether reduced
+ * @param props mandate, position, whether reduced and what the photo does
  * @param props.mandate the mandate
  * @param props.position the position
  * @param props.reduced whether values without retention duty were deleted
+ * @param props.onViewPhoto shows the large photo
  * @returns the position
  */
 function PositionView(props: {
   readonly mandate: Mandate;
   readonly position: Position;
   readonly reduced: boolean;
+  readonly onViewPhoto: () => void;
 }): React.JSX.Element {
   const { mandate, position, reduced } = props;
   const vehicle = position.vehicle;
@@ -1029,18 +1063,13 @@ function PositionView(props: {
         <p className="review warning">Aus dem Altsystem übernommen – bitte prüfen</p>
       )}
       {position.hasPhoto && (
-        <LockableLink
-          href={photoUrl(mandate, position.id, false)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <button type="button" className="link position-photo" onClick={props.onViewPhoto}>
           <img
-            src={photoUrl(mandate, position.id, true)}
-            alt={`Foto: ${position.title}`}
-            className="position-photo"
+            src={thumbnailUrl(mandate, position.id)}
+            alt={`Foto ansehen: ${position.title}`}
             loading="lazy"
           />
-        </LockableLink>
+        </button>
       )}
       <dl>
         <div className="entry amount">

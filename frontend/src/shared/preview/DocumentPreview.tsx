@@ -189,16 +189,24 @@ function pageText(page: number, pageCount: number): string {
 }
 
 /**
- * Describes the pages of a letter from what VERA knows, since its text may not be read (FR-021, FR-033).
+ * Describes the pages from what VERA knows, if the file has no text or it may not be read (FR-021,
+ * FR-033).
  *
  * @param request what is shown
  * @param file the open file
- * @returns the description, for files from someone else only
+ * @returns the description, for pictures with an own one and for files from someone else only
  */
 function describing(
   request: PreviewRequest,
   file: PreviewDocument,
 ): { describePage?: (page: number) => string } {
+  const { description } = request;
+  if (description !== undefined) {
+    return {
+      /** @inheritdoc */
+      describePage: () => description,
+    };
+  }
   if (request.origin === 'VERA') {
     return {};
   }
