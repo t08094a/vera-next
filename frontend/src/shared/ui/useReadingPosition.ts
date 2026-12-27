@@ -13,6 +13,9 @@ interface Place {
 /** Distance of the points where text is looked for, in pixels. */
 const STEP = 16;
 
+/** Distance from the left edge of the title: beyond the edge and the room of a `box`. */
+const INDENT = 32;
+
 /** Keeps the position when the form that calls it appears and when it disappears. */
 export function useReadingPosition(): void {
   // While rendering for the first time, before the form takes its room and the focus.
@@ -54,7 +57,7 @@ function findPlace(trigger: Element | null): Place | undefined {
   // The text begins below the title of the page.
   const left = document.querySelector('h1')?.getBoundingClientRect().left ?? 0;
   for (let y = middle; y < window.innerHeight; y += STEP) {
-    const element = document.elementFromPoint(left + STEP, y);
+    const element = document.elementFromPoint(left + INDENT, y);
     // `undefined` outside the window, else the form that hides the page.
     if (element?.closest('[role="dialog"]') !== null) {
       continue;

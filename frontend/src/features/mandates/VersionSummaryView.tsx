@@ -5,6 +5,7 @@
  */
 import { formatAmount } from '../../shared/format/amount';
 import type { ResetKind, VersionSummary } from './versionsApi';
+import './mandatePages.css';
 
 /** Properties of the view. */
 export interface VersionSummaryViewProps {

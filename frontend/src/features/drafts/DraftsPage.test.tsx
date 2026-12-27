@@ -132,6 +132,23 @@ describe('DraftsPage', () => {
     expect(requests.map((r) => r.call)).toContain('DELETE /api/drafts/NNNNNNNNNNNNNNNNNNNNNN');
   });
 
+  it('zeigt gescheitertes Löschen als Fehler, nicht als Erfolg (031 FR-009)', async () => {
+    stubServer({
+      'GET /api/drafts': { status: 200, body: { drafts: DRAFTS } },
+      'DELETE /api/drafts/NNNNNNNNNNNNNNNNNNNNNN': { status: 500, body: { status: 500 } },
+    });
+    renderPage();
+
+    const rows = await screen.findAllByRole('row');
+    await userEvent.click(within(rowAt(rows, 2)).getByRole('button', { name: 'Löschen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Entwurf löschen' }));
+
+    const message = await screen.findByText(/konnte nicht gelöscht werden/);
+    expect(message).toHaveClass('field-error');
+    expect(message).not.toHaveClass('success');
+    expect(screen.getAllByRole('row')).toHaveLength(4);
+  });
+
   it('sagt, wenn es keine Entwürfe gibt', async () => {
     stubServer({ 'GET /api/drafts': { status: 200, body: { drafts: [] } } });
     renderPage();

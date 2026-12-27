@@ -8,29 +8,30 @@
  */
 @media screen {
   /* Field and button in one line, everything else below. */
-  .position-search {
+  :is(.position-search, .position-filter) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 1rem;
     margin-block: 1.25rem;
+  }
+
+  .position-search {
     padding: 0.75rem 1.25rem;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-box);
     background: var(--color-surface);
   }
 
-  .position-search > label,
-  .position-search > button,
-  .position-search > p {
+  :is(.position-search, .position-filter) > :is(label, button, p) {
     margin-block: 0;
   }
 
-  .position-search > :is(p, label:first-child) {
+  :is(.position-search, .position-filter) > :is(p, div, label:first-child) {
     flex-basis: 100%;
   }
 
-  .position-search > input {
+  :is(.position-search, .position-filter) > input {
     flex: 0 1 32rem;
     width: auto;
     min-width: 0;
@@ -103,14 +104,15 @@
       border-bottom: 0;
     }
 
+    /* `--heading-height`: headings of the list that stay (mandatePages.css). */
     .search-layout .target-position {
-      scroll-margin-top: 1rem;
+      scroll-margin-top: calc(var(--heading-height, 0rem) + 1rem);
     }
 
     .search-layout:not(:has(.side-panel))
       > :not(.search-results)
       :is(a, button, input, select, textarea, summary, [tabindex='0']):not(.dialog *) {
-      scroll-margin-top: 0;
+      scroll-margin-top: var(--heading-height, 0);
     }
   }
 

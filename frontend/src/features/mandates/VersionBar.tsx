@@ -97,7 +97,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
   }
 
   return (
-    <section aria-label="Version des Versicherungsscheins" className="version-bar">
+    <section aria-label="Version des Versicherungsscheins" className="version-bar box">
       <h2>Versicherungsschein</h2>
       {open !== undefined ? (
         <p className="status draft">
@@ -127,7 +127,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
         </div>
       )}
       {open !== undefined && mandate.letterheadIncomplete === true && !archived && (
-        <p role="note">
+        <p role="note" className="notice">
           Der Briefkopf des Versicherungsscheins ist noch nicht vollständig gepflegt. Die Version
           lässt sich erst abschließen, wenn ein Administrator ihn unter „Organisation“ gepflegt hat.
         </p>
@@ -138,13 +138,13 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
         </p>
       )}
       {last !== undefined && last.validFrom > today && (
-        <p role="note">
+        <p role="note" className="notice">
           Version {last.number} gilt ab {formatDate(last.validFrom)}; bis dahin gilt die vorige
           Version.
         </p>
       )}
       {open?.number === 1 && !archived && (
-        <p role="note">
+        <p role="note" className="notice">
           Das Mandat zählt erst nach dem Abschluss von Version 1 für Beitrag und Export.
         </p>
       )}
@@ -161,6 +161,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
           {open === undefined ? (
             <button
               type="button"
+              className="primary"
               disabled={busy}
               onClick={() => void run(() => openVersion(mandate))}
             >
@@ -170,6 +171,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
             <>
               <button
                 type="button"
+                className="primary"
                 disabled={busy}
                 onClick={() => {
                   setDialog('close');

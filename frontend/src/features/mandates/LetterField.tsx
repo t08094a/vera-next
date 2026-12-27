@@ -107,7 +107,7 @@ export function LetterField(props: LetterFieldProps): React.JSX.Element {
   const id = useId();
   const refused = choice.problem !== undefined;
   return (
-    <>
+    <div className="field">
       <label htmlFor={id}>
         {LETTER_NAMES[kind]}
         {voluntary && ' (freiwillig)'}
@@ -146,6 +146,6 @@ export function LetterField(props: LetterFieldProps): React.JSX.Element {
           Auswahl entfernen
         </button>
       )}
-    </>
+    </div>
   );
 }

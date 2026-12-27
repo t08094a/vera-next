@@ -69,6 +69,7 @@ import { positionElementId } from '../search/useTargetPosition';
 import { belongsToSingleItems } from './singleItem';
 import type { SingleItemRules } from './singleItemRulesApi';
 import { policyholderName } from './policyholderName';
+import './mandatePages.css';
 
 /** The busy marker while a new order is saved. */
 const ORDER_BUSY = 'household-order';
@@ -450,7 +451,8 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
                 >
                   Ändern
                 </button>
-                <label>
+                {/* A new photo deletes the old one at once (031 FR-012). */}
+                <label className={position.hasPhoto ? 'file-button danger' : 'file-button'}>
                   {position.hasPhoto ? 'Foto ersetzen' : 'Foto hinzufügen'}
                   <input
                     type="file"
@@ -566,7 +568,7 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           {heading}: Zwischensumme {formatAmount(part.subtotal ?? '0')} €
         </Heading>
         {room && conflicts.has(group.id) && (
-          <p role="status" className="name-conflict">
+          <p role="status" className="name-conflict warning">
             Namenskonflikt: In diesem Gebäude gibt es mehrere Räume „{group.name}“. Bitte den Raum
             umbenennen.
           </p>
@@ -1024,7 +1026,7 @@ function PositionView(props: {
         )}
       </h4>
       {position.importReview === true && (
-        <p className="review">Aus dem Altsystem übernommen – bitte prüfen</p>
+        <p className="review warning">Aus dem Altsystem übernommen – bitte prüfen</p>
       )}
       {position.hasPhoto && (
         <LockableLink
@@ -1041,7 +1043,7 @@ function PositionView(props: {
         </LockableLink>
       )}
       <dl>
-        <div className="entry">
+        <div className="entry amount">
           <dt>Betrag</dt>
           <dd>
             {position.quantity === '1'
@@ -1098,9 +1100,9 @@ function PositionView(props: {
         )}
         {!reduced && (
           <>
-            <Line label="Beschreibung" value={position.description} />
-            <Line label="Bemerkung extern" value={position.publicNote} />
-            <Line label="Bemerkung intern" value={position.internalNote} />
+            <Line label="Beschreibung" value={position.description} long />
+            <Line label="Bemerkung extern" value={position.publicNote} long />
+            <Line label="Bemerkung intern" value={position.internalNote} long />
           </>
         )}
       </dl>
@@ -1114,17 +1116,19 @@ function PositionView(props: {
  * @param props label and value
  * @param props.label the label
  * @param props.value the value
+ * @param props.long whether the value may be a longer text and gets lines of its own
  * @returns the entry, or nothing
  */
 function Line(props: {
   readonly label: string;
   readonly value: string | null | undefined;
+  readonly long?: boolean;
 }): React.JSX.Element | null {
   if (props.value === null || props.value === undefined || props.value === '') {
     return null;
   }
   return (
-    <div className="entry">
+    <div className={props.long === true ? 'entry long' : 'entry'}>
       <dt>{props.label}</dt>
       <dd className="preserve-lines">{props.value}</dd>
     </div>

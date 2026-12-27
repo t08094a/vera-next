@@ -1,0 +1,272 @@
+/*
+ * Pages of a mandate: form, positions, versions and the import (031 T055 to T058). Bundled as a file,
+ * so the CSP "style-src 'self'" allows it. Only for the screen; the print rules stand in print.css.
+ */
+@media screen {
+  /* Form: no wider than its fields need, amounts below each other. */
+  .mandate-form {
+    max-width: 48rem;
+  }
+
+  .mandate-form > .actions {
+    margin-block-end: 1rem;
+  }
+
+  .mandate-form .sum-fields :is(input, output) {
+    max-width: 16rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .mandate-form .sum-fields output {
+    display: block;
+    padding-inline: calc(0.75rem + 1px);
+  }
+
+  .mandate-form p.subtotal,
+  .group-subtotal {
+    font-weight: 600;
+  }
+
+  .vat-explanation[open] {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-page);
+  }
+
+  /*
+   * Positions: tighter than forms (FR-023). Each sum has its own surface, its rooms, groups and
+   * buildings a band across it.
+   */
+  .position-group {
+    --inset: min(1.25rem, 5vw);
+
+    margin-block: 1.25rem;
+    padding: 0 var(--inset) 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-box);
+    background: var(--color-surface);
+  }
+
+  .position-group > h3 {
+    margin: 0 calc(-1 * var(--inset));
+    padding: 0.5rem var(--inset);
+    border-bottom: 1px solid var(--color-line);
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
+    background: var(--color-surface);
+  }
+
+  .position-group p {
+    margin-block: 0.5rem;
+  }
+
+  .position-subgroup > :is(h4, h5),
+  .position-building > h4 {
+    margin: 0 calc(-1 * var(--inset));
+    padding: 0.375rem var(--inset);
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-page);
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: var(--text-base--line-height);
+  }
+
+  .position-building > h4 {
+    background: var(--color-accent-soft);
+  }
+
+  :is(.position-subgroup, .position-building) + :is(.position-subgroup, .position-building),
+  .position-building > .position-subgroup {
+    border-top: 1px solid var(--color-line);
+    margin-inline: calc(-1 * var(--inset));
+    padding-inline: var(--inset);
+  }
+
+  /* The line where something is dropped (print.css) shows on the band, which would cover it. */
+  [data-drop-edge='top'] > :is(h4, h5) {
+    box-shadow: inherit;
+  }
+
+  .positions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .position {
+    padding-block: 0.5rem;
+  }
+
+  .position + .position {
+    border-top: 1px solid var(--color-line);
+  }
+
+  /*
+   * Title and amount in the first line, as long as there is room for two columns; everything else
+   * fills the columns below. `dense` lets the amount move up beside the title.
+   */
+  .position > article {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    grid-auto-flow: row dense;
+    gap: 0 1.5rem;
+  }
+
+  .position > article > dl {
+    display: contents;
+  }
+
+  .position h4 {
+    grid-column: 1 / -2;
+    margin: 0;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  .position .entry {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    min-width: 0;
+  }
+
+  .position .entry > * {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .position .entry.amount {
+    grid-column: -2 / -1;
+    justify-content: end;
+    white-space: normal;
+  }
+
+  .position > article > :is(p, a),
+  .position .entry.long {
+    grid-column: 1 / -1;
+  }
+
+  .position-photo {
+    width: auto;
+    max-height: 6rem;
+  }
+
+  .position-group .actions {
+    margin-block: 0.375rem;
+  }
+
+  .position-group .actions:not(:has(> .danger)) {
+    gap: 0.5rem;
+  }
+
+  /* Moving and editing a room, group or building stand in one line, if there is room. */
+  :is(.position-subgroup, .position-building) > .actions {
+    display: inline-flex;
+    margin-inline-end: 1rem;
+    vertical-align: top;
+  }
+
+  .position-group .actions > :is(button, .file-button),
+  .version-summary li > button {
+    min-height: 2rem;
+    padding: 0.125rem 0.75rem;
+  }
+
+  .drag-handle {
+    min-width: 1.5rem;
+    font-size: var(--text-h2);
+    line-height: 1;
+    text-align: center;
+  }
+
+  /* On narrow screens the headings take several lines, so they do not stay there. */
+  @media (width >= 40rem) {
+    .position-group {
+      --heading-height: 3.5rem;
+    }
+
+    .position-group > h3 {
+      position: sticky;
+      z-index: var(--layer-sticky);
+      top: 0;
+    }
+
+    .position-group :is(a, button, input) {
+      scroll-margin-top: var(--heading-height);
+    }
+
+    .position-group .position {
+      scroll-margin-top: calc(var(--heading-height) + 1rem);
+    }
+  }
+
+  /* The row of the depreciation plan that counts today */
+  .depreciation-plan tr[aria-current] {
+    background: var(--color-mark-soft);
+    font-weight: 600;
+  }
+
+  /* Versions */
+
+  .versions {
+    padding: 0;
+    list-style: none;
+  }
+
+  .versions > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .versions > li > details {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .version-summary h4 {
+    margin-block: 0.75rem 0.25rem;
+    font-size: var(--text-base);
+  }
+
+  .version-summary ul {
+    margin-block: 0.25rem;
+  }
+
+  .version-positions {
+    width: 100%;
+  }
+
+  /* Import from the old system */
+
+  .import-preview fieldset {
+    min-width: 14rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .import-preview fieldset fieldset {
+    margin-block: 0.5rem 0;
+  }
+
+  .import-preview legend {
+    padding: 0;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  .import-preview .difference {
+    background: var(--color-mark-soft);
+    font-weight: 600;
+  }
+
+  .import-preview td > ul {
+    margin-block: 0.25rem 0;
+  }
+}

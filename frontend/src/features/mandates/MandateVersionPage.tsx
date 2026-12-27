@@ -3,7 +3,7 @@
  * with the master data at closing, read only (spec 020 FR-004, FR-012, FR-016). Its positions can be
  * filtered (spec 029).
  */
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
@@ -16,6 +16,7 @@ import { SUM_FIELDS } from './mandateFormValues';
 import { sumLabel, valueBasis } from './sumGroups';
 import { VersionPositions } from './VersionPositions';
 import { VersionSummaryView } from './VersionSummaryView';
+import { Entry } from './DetailEntry';
 import { DocumentDownload } from './DocumentDownload';
 import { getVersion, KIND_NAMES, type VersionState } from './versionsApi';
 import { policyholderName } from './policyholderName';
@@ -100,7 +101,7 @@ export function MandateVersionPage(): React.JSX.Element {
   return (
     <section>
       <h1>Version {version.number} des Versicherungsscheins</h1>
-      <p role="note">
+      <p role="note" className="notice">
         Abgeschlossene Version, nur lesbar: {KIND_NAMES[version.kind]}, gültig ab{' '}
         {formatDate(version.validFrom)}, abgeschlossen am {formatDateTime(version.closedAt)}. Die
         Stammdaten zeigen den Stand beim Abschluss.
@@ -116,34 +117,28 @@ export function MandateVersionPage(): React.JSX.Element {
           hasEarlierVersions: version.number > 1,
         }}
       />
-      <h2>Versicherungsnehmer</h2>
-      <dl>
-        <dt>Name</dt>
-        <dd>{policyholderName(content.policyholder)}</dd>
-        <dt>Adresse</dt>
-        <dd>
-          {content.address.street} {content.address.houseNumber}, {content.address.postalCode}{' '}
-          {content.address.city}
-        </dd>
-        <dt>Einzugsermächtigung</dt>
-        <dd>{content.directDebit ? 'Ja' : 'Nein'}</dd>
-        {account !== null && account !== undefined && (
-          <>
-            <dt>Bankverbindung</dt>
-            <dd>
+      <div className="box">
+        <h2>Versicherungsnehmer</h2>
+        <dl className="entries">
+          <Entry label="Name">{policyholderName(content.policyholder)}</Entry>
+          <Entry label="Adresse">
+            {content.address.street} {content.address.houseNumber}, {content.address.postalCode}{' '}
+            {content.address.city}
+          </Entry>
+          <Entry label="Einzugsermächtigung">{content.directDebit ? 'Ja' : 'Nein'}</Entry>
+          {account !== null && account !== undefined && (
+            <Entry label="Bankverbindung">
               {account.accountHolder}, {formatIban(account.iban)}
-            </dd>
-          </>
-        )}
-        <dt>Bemerkung (öffentlich)</dt>
-        <dd className="preserve-lines">{optional(content.publicNote)}</dd>
-      </dl>
-      <h2>Versicherungssummen in Euro</h2>
-      <dl>
-        {SUM_FIELDS.map((field) => (
-          <Fragment key={field}>
-            <dt>{sumLabel(field)}</dt>
-            <dd>
+            </Entry>
+          )}
+          <Entry label="Bemerkung (öffentlich)">{optional(content.publicNote)}</Entry>
+        </dl>
+      </div>
+      <div className="box">
+        <h2>Versicherungssummen in Euro</h2>
+        <dl className="entries sums">
+          {SUM_FIELDS.map((field) => (
+            <Entry key={field} label={sumLabel(field)}>
               {formatAmount(content.insuredSums[field])}
               {valueBasis(content.vatDeductible, field) !== undefined && (
                 <span className="hint value-basis">
@@ -151,12 +146,13 @@ export function MandateVersionPage(): React.JSX.Element {
                   {valueBasis(content.vatDeductible, field)}
                 </span>
               )}
-            </dd>
-          </Fragment>
-        ))}
-        <dt>Gesamte Versicherungssumme</dt>
-        <dd>{formatAmount(version.totalSumNew)}</dd>
-      </dl>
+            </Entry>
+          ))}
+          <Entry label="Gesamte Versicherungssumme" total>
+            {formatAmount(version.totalSumNew)}
+          </Entry>
+        </dl>
+      </div>
       <h2>Positionen</h2>
       <VersionPositions key={`positions:${key}`} state={state} target={target} />
       <div className="document-actions">
@@ -167,8 +163,10 @@ export function MandateVersionPage(): React.JSX.Element {
           label="Dokument herunterladen (PDF)"
         />
       </div>
-      <h2>Zusammenfassung</h2>
-      <VersionSummaryView summary={version.summary} />
+      <div className="box">
+        <h2>Zusammenfassung</h2>
+        <VersionSummaryView summary={version.summary} />
+      </div>
       {back}
     </section>
   );

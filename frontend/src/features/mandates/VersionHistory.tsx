@@ -18,6 +18,7 @@ import {
 } from './versionsApi';
 import { TableScroll } from '../../shared/ui/TableScroll';
 import { LockableLink, LockableSummary } from '../../shared/ui/PageLock';
+import './mandatePages.css';
 
 /** Properties of the section. */
 export interface VersionHistoryProps {
@@ -95,7 +96,7 @@ export function VersionHistory(props: VersionHistoryProps): React.JSX.Element {
 
   const shown = loaded?.key === key ? loaded : undefined;
   return (
-    <section aria-label="Versionen">
+    <section aria-label="Versionen" className="box">
       <h2>Versionen</h2>
       {shown === undefined && <p aria-busy="true">Versionen werden geladen …</p>}
       {shown?.failed === true && <p role="alert">Die Versionen konnten nicht geladen werden.</p>}

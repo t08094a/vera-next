@@ -220,6 +220,30 @@ describe('LegacyImportPage', () => {
     ]);
   });
 
+  it('zeigt eine Übernahme ohne ein einziges Mandat nicht als Erfolg (031 FR-009)', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      'GET /api/legacy-import/status': ON,
+      'POST /api/legacy-import/preview': {
+        status: 200,
+        body: { entries: [entry(ID_A, {})], skipped: [] },
+      },
+      'POST /api/legacy-import': {
+        status: 200,
+        body: { results: [{ entryId: ID_A, outcome: 'SKIPPED', errors: [] }] },
+      },
+    });
+    await renderPage(<LegacyImportPage />, 'Übernahme aus dem Altsystem');
+    await screen.findByLabelText('Datei (.zip oder .vera)');
+    await choosePackage();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ausgewählte übernehmen' }));
+
+    const status = await screen.findByText(/^0 Mandate wurden übernommen/);
+    expect(status).toHaveClass('notice');
+    expect(status).not.toHaveClass('success');
+  });
+
   it('nennt den Grund eines abgelehnten Pakets ohne Inhalte (FR-012)', async () => {
     stubServer({
       'GET /api/auth/session': SESSION,

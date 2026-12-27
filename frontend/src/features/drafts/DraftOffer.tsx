@@ -37,7 +37,7 @@ export function DraftOffer(props: DraftOfferProps): React.JSX.Element {
   }, []);
 
   return (
-    <section ref={offer} role="region" aria-labelledby={headingId} className="draft-offer">
+    <section ref={offer} role="region" aria-labelledby={headingId} className="draft-offer notice">
       <p id={headingId}>
         <strong>Es gibt einen Entwurf vom {formatDateTime(props.savedAt)} Uhr.</strong>
       </p>
@@ -45,21 +45,30 @@ export function DraftOffer(props: DraftOfferProps): React.JSX.Element {
       {props.mandateChanged && (
         <p>Das Mandat wurde nach diesem Entwurf gespeichert. Abweichende Felder sind markiert.</p>
       )}
-      <button ref={first} type="button" disabled={busy} onClick={props.onContinue}>
-        Entwurf fortsetzen
-      </button>{' '}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => {
-          setBusy(true);
-          void props.onDiscard().finally(() => {
-            setBusy(false);
-          });
-        }}
-      >
-        Entwurf verwerfen
-      </button>
+      <div className="actions">
+        <button
+          ref={first}
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={props.onContinue}
+        >
+          Entwurf fortsetzen
+        </button>
+        <button
+          type="button"
+          className="danger"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void props.onDiscard().finally(() => {
+              setBusy(false);
+            });
+          }}
+        >
+          Entwurf verwerfen
+        </button>
+      </div>
     </section>
   );
 }

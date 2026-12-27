@@ -20,6 +20,19 @@ describe('DraftStatus', () => {
   });
 });
 
+describe('DraftStatus', () => {
+  it('sieht nur wie eine Warnung aus, wenn nichts gesichert ist (031 FR-009)', () => {
+    const { rerender } = render(<DraftStatus status={{ state: 'pending' }} />);
+    const line = screen.getByText('Entwurf wird gesichert …');
+    expect(line).not.toHaveClass('warning');
+
+    rerender(<DraftStatus status={{ state: 'failed' }} />);
+
+    expect(line).toHaveTextContent('Entwurf nicht gesichert.');
+    expect(line).toHaveClass('warning');
+  });
+});
+
 describe('DraftOffer', () => {
   it('bietet Fortsetzen und Verwerfen an und nimmt den Fokus', async () => {
     const onContinue = vi.fn();

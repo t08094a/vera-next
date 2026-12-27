@@ -22,7 +22,8 @@ import {
   valueBasis,
   type ValueBasis,
 } from './sumGroups';
-import { statusText } from './mandateStatus';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { badgeState, statusText } from './mandateStatus';
 import { clearanceWorkHint } from './harvest';
 import { getSumLimits, type SumLimits } from './sumLimitsApi';
 import { sumLimitHints } from './sumLimits';
@@ -48,6 +49,7 @@ import { VersionBar } from './VersionBar';
 import { VersionHistory } from './VersionHistory';
 import { policyholderName } from './policyholderName';
 import { useRequestedDraft } from '../drafts/useRequestedDraft';
+import './mandatePages.css';
 
 /** Open dialog of the page. */
 type Dialog =
@@ -288,11 +290,13 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         <p className={archived ? 'status archived' : 'status'}>
           Status:{' '}
           <strong>
-            {statusText(mandate.status, mandate.termination?.kind, mandate.termination?.endsOn)}
+            <StatusBadge state={badgeState(mandate.status, mandate.termination?.endsOn)}>
+              {statusText(mandate.status, mandate.termination?.kind, mandate.termination?.endsOn)}
+            </StatusBadge>
           </strong>
         </p>
         {archived && (
-          <p role="note" className="archived-note">
+          <p role="note" className="archived-note notice">
             Dieses Mandat ist archiviert und kann nicht mehr geändert werden.
             {directDebitRevocable && ' Nur die Einzugsermächtigung lässt sich noch widerrufen.'}
           </p>
@@ -452,7 +456,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
           />
         )}
         {reduced && (
-          <p>
+          <p className="notice">
             Kontaktdaten, Bemerkungen, ‚Mitglied seit‘ und die Aushändigung der Unterlagen wurden
             nach Ablauf der Aufbewahrungsfrist gelöscht.
           </p>
@@ -525,7 +529,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
           )}
           <Entry label="Optierend">{vat}</Entry>
         </Group>
-        <Group title="Versicherungssummen in Euro">
+        <Group title="Versicherungssummen in Euro" amounts>
           {SUM_FIELDS.map((field) => (
             <Fragment key={field}>
               {field === DEAD_STOCK_FIELDS[0] && (
@@ -555,7 +559,9 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
               </Entry>
             </Fragment>
           ))}
-          <Entry label="Gesamte Versicherungssumme neu">{formatAmount(mandate.totalSumNew)}</Entry>
+          <Entry label="Gesamte Versicherungssumme neu" total>
+            {formatAmount(mandate.totalSumNew)}
+          </Entry>
           <Entry label="Gesamte Versicherungssumme alt">
             {formatAmount(mandate.totalSumPrevious)}
           </Entry>
@@ -586,14 +592,19 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
  *
  * @param props title and entries
  * @param props.title the title
+ * @param props.amounts whether the values are amounts and stand below each other
  * @param props.children the entries
  * @returns the group
  */
-function Group(props: { readonly title: string; readonly children: ReactNode }): React.JSX.Element {
+function Group(props: {
+  readonly title: string;
+  readonly amounts?: boolean;
+  readonly children: ReactNode;
+}): React.JSX.Element {
   return (
-    <section aria-label={props.title}>
+    <section aria-label={props.title} className="box">
       <h2>{props.title}</h2>
-      <dl>{props.children}</dl>
+      <dl className={props.amounts === true ? 'entries sums' : 'entries'}>{props.children}</dl>
     </section>
   );
 }

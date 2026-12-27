@@ -61,6 +61,10 @@ Schrift und Fläche kommt in die Liste in `scripts/check-styles.mjs` und in
 | ohne      | alle anderen Aktionen                                                                                                        |
 | `danger`  | genau die Schaltfläche, die eine [endgültige Aktion](#endgültige-aktionen) auslöst, nicht die, die erst die Rückfrage öffnet |
 
+Eine Datei wählt man mit `file-button`, wenn der Klick sofort hochlädt: Die Beschriftung umschließt das Feld und sieht aus wie
+eine Schaltfläche. Ersetzt die Datei eine vorhandene, gehört `danger` dazu. Wird erst danach gespeichert, bleibt es beim
+gewöhnlichen Feld. `link` ist eine Schaltfläche im Text, die eine Datei öffnet.
+
 Mehrere Schaltflächen stehen in `actions`, in Dialogen in `dialog-actions`. Beide halten bei `danger` den nötigen Abstand zu
 „Abbrechen“ ein. Links führen zu Seiten, Schaltflächen lösen etwas aus.
 
@@ -94,6 +98,28 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 | `notice`                      | Hinweis, der nichts verlangt oder auf eine Aufgabe zeigt                          |
 | `success`                     | abgeschlossene Aktion                                                             |
 | `role="status"` ohne Klasse   | laufender Zustand, zum Beispiel „Wird gespeichert …“                              |
+
+### Abschnitte und Werte
+
+| Klasse           | Zweck                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| `box`            | Abschnitt einer Seite auf eigener Fläche, mit Überschrift. In Formularen übernimmt das `fieldset`            |
+| `entries`        | `dl` mit Angaben, je Angabe ein `div` mit der Klasse `entry`; so viele Spalten, wie Platz haben              |
+| `entries sums`   | `dl` mit Beträgen untereinander, Hinweise unter dem Betrag; `total` kennzeichnet die Summe                   |
+| `amount`         | Zelle und Spaltenüberschrift mit Betrag oder Anzahl: rechtsbündig, gleich breite Ziffern, kein Zeilenumbruch |
+| `preserve-lines` | Freier Text, der seine Zeilenumbrüche behält                                                                 |
+
+```html
+<section class="box" aria-label="Adresse">
+  <h2>Adresse</h2>
+  <dl class="entries">
+    <div class="entry">
+      <dt>Ort</dt>
+      <dd>Musterstadt</dd>
+    </div>
+  </dl>
+</section>
+```
 
 ### Übrige
 

@@ -26,10 +26,63 @@ a.primary {
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
-  padding: 0.375rem 1rem;
+  padding: 0.375rem min(1rem, 5vw);
   border-width: 1px;
   border-radius: var(--radius-control);
   text-decoration: none;
+}
+
+/* Choosing a file with one click: the label looks like a button, the field lies invisible on it. */
+.file-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0.375rem min(1rem, 5vw);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-weight: 400;
+}
+
+.file-button:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.file-button:focus-within {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.file-button > input {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-button:has(:disabled) {
+  border-style: dashed;
+  color: var(--color-muted);
+  background: var(--color-page);
+}
+
+/* A button in a text or a list of values that opens a file. */
+button.link {
+  min-height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-accent);
+  background: none;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 /* Only the button that triggers a final action (FR-012), not the one that opens the question. */
@@ -64,6 +117,11 @@ a.primary {
   align-items: center;
   gap: 0.75rem;
   margin-block: 1.25rem 0;
+}
+
+/* Room around the outline of the focus */
+:is(.notice, .warning) > .actions {
+  margin-block: 0.75rem 0.375rem;
 }
 
 :is(.actions, .dialog-actions) > button {
@@ -204,6 +262,83 @@ a.primary {
   font-size: var(--text-small);
   font-weight: 400;
   line-height: var(--text-small--line-height);
+}
+
+/* Sections of a page and their values */
+
+.box {
+  margin-block: 1.25rem;
+  padding: 0.75rem min(1.25rem, 5vw) 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+}
+
+.box > :is(h2, h3):first-child {
+  margin-top: 0;
+}
+
+.box > :last-child {
+  margin-bottom: 0;
+}
+
+/* Labelled values: as many columns as fit beside each other, in the order of the text. */
+.entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.entries dd,
+.entries dd > p {
+  margin: 0;
+}
+
+/* Amounts below each other instead: label on the left, amount on the right, hints below it. */
+.entries.sums {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  max-width: 48rem;
+}
+
+.sums > .entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding-block: 0.25rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.sums dt {
+  font-weight: 400;
+}
+
+.sums dd {
+  max-width: 20rem;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.sums dd > .hint {
+  display: block;
+}
+
+.sums > .total > * {
+  font-weight: 600;
+}
+
+/* Amounts and numbers in tables (FR-010) */
+.amount {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Text of a member with its own line breaks */
+.preserve-lines {
+  white-space: pre-line;
 }
 
 /* Messages: surface, strong edge and sign, so they differ without colour (FR-009) */
