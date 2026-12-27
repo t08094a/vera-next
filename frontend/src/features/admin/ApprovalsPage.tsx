@@ -172,6 +172,7 @@ export function ApprovalsPage(): React.JSX.Element {
                 ]
           }
           confirmLabel={decision.approve ? 'Konto freischalten' : 'Konto ablehnen'}
+          reversible={decision.approve}
           onConfirm={() => void decide()}
           onCancel={() => {
             setDecision(undefined);

@@ -199,6 +199,8 @@ test('US1-1, US1-3, US1-4: Erstanmeldung, Kopfzeile mit und ohne Logo, zweiter F
   await checkPage(page, 'Erstanmeldung Passkey', ['Passkey registrieren']);
   await page.getByRole('button', { name: 'Passkey registrieren' }).click();
   await expect(page.getByRole('heading', { name: 'Ersatzcodes sichern' })).toBeVisible();
+  // Only headings are larger than the text (FR-023).
+  await expect(page.locator('.recovery-codes > li').first()).toHaveCSS('font-size', '16px');
   await page.getByLabel('Ich habe die Ersatzcodes sicher aufbewahrt.').check();
   await checkPage(page, 'Ersatzcodes', ['Weiter']);
   await page.getByRole('button', { name: 'Weiter' }).click();
@@ -530,7 +532,11 @@ async function walk(
   const names: string[] = [];
   for (let stop = 0; stop < stops; stop += 1) {
     await page.keyboard.press(key);
-    const { name, outline, shown } = await page.evaluate(() => {
+    const { name, outline, shown } = await page.evaluate(async () => {
+      // The warning before the end of the session makes room in the next frame.
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
       const element = document.activeElement ?? document.body;
       const { left, top, width, height } = element.getBoundingClientRect();
       const style = getComputedStyle(element);
@@ -585,6 +591,43 @@ test('US4-3: nur mit der Tastatur, Fokus sichtbar und nie verdeckt', async ({ pa
   await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
   await page.getByRole('link', { name: 'Musterhof 3', exact: true }).press('Enter');
   await expect(page).toHaveURL(new RegExp(`/mandate/${String(listLine(2).id)}$`));
+});
+
+test('US4-3: die Sitzungswarnung verdeckt den Fokus nie', async ({ page }) => {
+  test.slow();
+  await page.clock.install();
+  await showMandateList(page, { lines: Array.from({ length: 25 }, (_, index) => listLine(index)) });
+  // The hard end: a key extends the session, so the warning about inactivity would disappear.
+  const sessionEndsAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  await page.route('**/api/auth/session', (route) =>
+    route.fulfill({
+      json: {
+        step: 'AUTHENTICATED',
+        username: 'vp-abcdefgh',
+        roles: ['TRUSTED_PERSON'],
+        sessionEndsAt,
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/mandate');
+  await expect(page.locator('.mandate-list tbody tr')).toHaveCount(25);
+  await page.clock.fastForward('08:00');
+  const warning = page.getByRole('alertdialog', { name: 'Sitzung endet bald' });
+  await expect(warning).toBeVisible();
+
+  // The menu stands at the upper edge, where the page cannot scroll any further.
+  await page.getByRole('link', { name: 'Musterhof 25', exact: true }).focus();
+  const up = await walk(page, 'Shift+Tab', 69);
+  expect(up.names.at(-1)).toBe('Meine Mandate');
+  await test.info().attach('Sitzungswarnung ausgewichen, 320', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
+  const down = await walk(page, 'Tab', 69);
+  expect(down.names.at(-1)).toBe('Musterhof 25');
+  await expect(warning).toBeVisible();
+  expect([...up.problems, ...down.problems]).toEqual([]);
 });
 
 test('US4-1: doppelt so große Schrift bei 320 Bildpunkten', async ({ baseURL }) => {

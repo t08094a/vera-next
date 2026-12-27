@@ -4,6 +4,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { stubServer } from '../../test/session';
 import { ExclusionDialog } from './ExclusionDialog';
@@ -48,6 +49,20 @@ describe('ExclusionDialog', () => {
     expect(dialog).toHaveTextContent(/weder geändert noch .*zurückgenommen/);
     expect(dialog).toHaveTextContent(/Neuanlage mit neuer Mandatsnummer/);
     expect(screen.getByRole('button', { name: 'Abbrechen' })).toHaveFocus();
+  });
+
+  it('sperrt die Seite beim Datum und bei der Rückfrage; erst diese ist endgültig (031)', async () => {
+    stubServer(SERVER);
+    renderAbovePage(
+      <ExclusionDialog mandate={testMandate()} onDone={vi.fn()} onCancel={vi.fn()} />,
+    );
+
+    expectPageLocked(screen.getByRole('dialog', { name: 'Ausschluss wegen Nichtzahlung' }));
+    expect(screen.getByRole('heading', { name: 'Ausschluss wegen Nichtzahlung' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Weiter' })).toHaveClass('primary', { exact: true });
+    await toConfirmation();
+    expectPageLocked(screen.getByRole('alertdialog'));
+    expect(screen.getByRole('button', { name: 'Endgültig ausschließen' })).toHaveClass('danger');
   });
 
   it('schließt erst mit der eigens beschrifteten Schaltfläche aus', async () => {

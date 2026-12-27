@@ -241,6 +241,7 @@ export function InvitationsPage(): React.JSX.Element {
           subject={`Code für „${revoking.note}“, gültig bis ${formatDateTime(revoking.expiresAt)}`}
           consequences={['Der Code kann danach nicht mehr eingelöst werden.']}
           confirmLabel="Code widerrufen"
+          reversible
           onConfirm={() => void revoke()}
           onCancel={() => {
             setRevoking(undefined);

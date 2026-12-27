@@ -9,7 +9,7 @@ import { RetentionPage } from './RetentionPage';
 
 /** An open approval of the first run. */
 const APPROVAL = {
-  id: '6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11',
+  id: 'freigabe-1',
   createdAt: '2041-01-01T01:30:00Z',
   firstRun: true,
   status: 'PENDING',
@@ -123,6 +123,9 @@ describe('RetentionPage', () => {
     expect(
       within(dialog).getByText(/120 Mandate werden beim nächsten Löschlauf endgültig gelöscht/),
     ).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Löschung freigeben' })).toHaveClass(
+      'danger',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Löschung freigeben' }));
 
     await waitFor(() => {
@@ -267,6 +270,7 @@ describe('RetentionPage', () => {
         'Die Sperre wirkt noch 7 Tage weiter. Danach werden fällige Löschungen ausgeführt. Aufheben?',
       ),
     ).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Aufheben' })).toHaveClass('primary');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Aufheben' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/frühestens wirksam am/);
@@ -285,6 +289,9 @@ describe('RetentionPage', () => {
     await renderPage(<RetentionPage />, 'Aufbewahrung');
     await userEvent.click(await screen.findByRole('button', { name: 'Aufhebung zurücknehmen' }));
     const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByRole('button', { name: 'Aufhebung zurücknehmen' })).toHaveClass(
+      'primary',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Aufhebung zurücknehmen' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/wirkt weiter/);

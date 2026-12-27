@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { stubServer } from '../../test/session';
 import { MandateDetailPage } from './MandateDetailPage';
@@ -61,6 +62,20 @@ describe('ObjectionDialog', () => {
       expect(done).toHaveBeenCalledOnce();
     });
     expect(requests[0]?.body).toEqual({ version: 2, confirmed: true, receivedOn: '2026-11-25' });
+  });
+
+  it('sperrt die Seite beim Datum und bei der Rückfrage; erst diese ist endgültig (031)', async () => {
+    stubServer({});
+    renderAbovePage(<ObjectionDialog mandate={HANDED_OVER} onDone={vi.fn()} onCancel={vi.fn()} />);
+
+    expectPageLocked(screen.getByRole('dialog', { name: 'Widerspruch erfassen' }));
+    expect(screen.getByRole('heading', { name: 'Widerspruch erfassen' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Weiter' })).toHaveClass('primary', { exact: true });
+    await toConfirmation();
+    expectPageLocked(screen.getByRole('alertdialog'));
+    expect(screen.getByRole('button', { name: 'Widerspruch erfassen und löschen' })).toHaveClass(
+      'danger',
+    );
   });
 
   it('ändert beim Abbrechen nichts', async () => {

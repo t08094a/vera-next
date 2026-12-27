@@ -9,6 +9,7 @@
  */
 import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../../shared/format/date';
+import { Modal } from '../../shared/ui/Modal';
 import { LetterField, useLetterChoice } from './LetterField';
 import { withLetter, type Recorded } from './lettersApi';
 import type { Mandate } from './mandateFormValues';
@@ -54,7 +55,6 @@ interface Shown {
  */
 export function TerminationDialog(props: TerminationDialogProps): React.JSX.Element {
   const { mandate, onDone, onCancel } = props;
-  const titleId = useId();
   const receiptId = useId();
   const [receivedOn, setReceivedOn] = useState('');
   const [death, setDeath] = useState(false);
@@ -111,69 +111,68 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
   }
 
   return (
-    <div className="dialog-backdrop">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>Kündigung erfassen</h2>
-        <p>
-          Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{policyholderName(mandate.content.policyholder)}</strong>
+    <Modal title="Kündigung erfassen">
+      <p>
+        Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
+        <strong>{policyholderName(mandate.content.policyholder)}</strong>
+      </p>
+      <label htmlFor={receiptId}>Eingang der Kündigung</label>
+      <input
+        id={receiptId}
+        type="date"
+        autoComplete="off"
+        aria-describedby={`${receiptId}-hint`}
+        value={receivedOn}
+        onChange={(event) => {
+          setReceivedOn(event.target.value);
+        }}
+      />
+      <p id={`${receiptId}-hint`} className="hint">
+        frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle
+      </p>
+      {deathPossible && (
+        <label>
+          <input
+            type="checkbox"
+            checked={death}
+            onChange={(event) => {
+              setDeath(event.target.checked);
+            }}
+          />
+          außerordentlich wegen Todesfalls
+        </label>
+      )}
+      {current?.problem !== undefined && <p role="alert">{current.problem}</p>}
+      {preview !== undefined && (
+        <p className="preview">
+          Vertragsende: <strong>{formatDate(preview.endsOn)}</strong>
         </p>
-        <label htmlFor={receiptId}>Eingang der Kündigung</label>
-        <input
-          id={receiptId}
-          type="date"
-          autoComplete="off"
-          aria-describedby={`${receiptId}-hint`}
-          value={receivedOn}
-          onChange={(event) => {
-            setReceivedOn(event.target.value);
-          }}
-        />
-        <p id={`${receiptId}-hint`} className="hint">
-          frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle
+      )}
+      <LetterField kind="termination" voluntary choice={letter} disabled={sending} />
+      {preview?.archivesImmediately === true && (
+        <p role="alert" className="warning">
+          Das Vertragsende liegt in einem früheren Jahr. Das Mandat wird mit dem Erfassen sofort und
+          endgültig archiviert und kann danach nicht mehr geändert werden.
+          {letter.name !== undefined &&
+            ` Das Schreiben „${letter.name}“ lässt sich danach nicht ersetzen und nur 24 Stunden lang entfernen.`}
         </p>
-        {deathPossible && (
-          <label>
-            <input
-              type="checkbox"
-              checked={death}
-              onChange={(event) => {
-                setDeath(event.target.checked);
-              }}
-            />
-            außerordentlich wegen Todesfalls
-          </label>
-        )}
-        {current?.problem !== undefined && <p role="alert">{current.problem}</p>}
-        {preview !== undefined && (
-          <p className="preview">
-            Vertragsende: <strong>{formatDate(preview.endsOn)}</strong>
-          </p>
-        )}
-        <LetterField kind="termination" voluntary choice={letter} disabled={sending} />
-        {preview?.archivesImmediately === true && (
-          <p role="alert" className="warning">
-            Das Vertragsende liegt in einem früheren Jahr. Das Mandat wird mit dem Erfassen sofort
-            und endgültig archiviert und kann danach nicht mehr geändert werden.
-            {letter.name !== undefined &&
-              ` Das Schreiben „${letter.name}“ lässt sich danach nicht ersetzen und nur 24 Stunden lang entfernen.`}
-          </p>
-        )}
-        {failure !== undefined && <p role="alert">{failure}</p>}
-        {sending && <p role="status">Wird gespeichert …</p>}
-        <div className="dialog-actions">
-          <button type="button" disabled={sending} onClick={onCancel}>
-            Abbrechen
-          </button>
-          <button
-            type="button"
-            disabled={preview === undefined || sending || letter.busy}
-            onClick={() => void confirm()}
-          >
-            Kündigung erfassen
-          </button>
-        </div>
+      )}
+      {failure !== undefined && <p role="alert">{failure}</p>}
+      {sending && <p role="status">Wird gespeichert …</p>}
+      <div className="dialog-actions">
+        <button type="button" disabled={sending} onClick={onCancel}>
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          // Only a termination that archives at once is final (031 FR-012).
+          className={preview?.archivesImmediately === true ? 'danger' : 'primary'}
+          disabled={preview === undefined || sending || letter.busy}
+          onClick={() => void confirm()}
+        >
+          Kündigung erfassen
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

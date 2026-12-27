@@ -10,7 +10,7 @@ import { ApprovalsPage } from './ApprovalsPage';
 
 /** A pending account. */
 const PENDING = {
-  id: '6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11',
+  id: 'konto-1',
   username: 'vp-abcdefgh',
   registeredAt: '2030-01-01T09:00:00Z',
   decisionDeadline: '2030-01-31T09:00:00Z',
@@ -86,6 +86,9 @@ describe('ApprovalsPage', () => {
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText(/vp-abcdefgh/)).toBeVisible();
     expect(within(dialog).getByText(/Benutzerkennung bei der Person/)).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Konto freischalten' })).toHaveClass(
+      'primary',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Konto freischalten' }));
 
     await waitFor(() => {
@@ -108,6 +111,7 @@ describe('ApprovalsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ablehnen' }));
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText(/endgültig/)).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Konto ablehnen' })).toHaveClass('danger');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Konto ablehnen' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/bereits entschieden/);

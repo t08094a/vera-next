@@ -183,7 +183,6 @@ a.primary {
 .recovery-codes {
   padding-inline-start: 2.5rem;
   font-family: var(--font-mono);
-  font-size: var(--text-h3);
 }
 
 .recovery-codes > li {
@@ -381,7 +380,8 @@ a.primary {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 1rem;
+  /* With a large font on a narrow screen the margins must leave room for the text (FR-015). */
+  padding: min(1rem, 4vw);
   background: color-mix(in srgb, var(--color-ink) 60%, transparent);
 }
 
@@ -391,8 +391,17 @@ a.primary {
   max-height: calc(100vh - 2rem);
   max-height: calc(100dvh - 2rem);
   margin: 0;
+  padding: min(1.25rem, 5vw);
   overflow: auto;
+  overflow-wrap: anywhere;
   overscroll-behavior: contain;
+}
+
+/* Long German words get a hyphen where the browser knows how; otherwise they just break. */
+@media (width < 30rem) {
+  .modal {
+    hyphens: auto;
+  }
 }
 
 /*
@@ -409,6 +418,11 @@ a.primary {
   max-height: calc(100dvh - 1rem);
   overflow: auto;
   pointer-events: none;
+}
+
+/* While it would hide the element with the focus at the upper edge (FR-013). */
+.session-warning[data-at-bottom] {
+  inset: auto 0.5rem 0.5rem;
 }
 
 .session-warning > .dialog {

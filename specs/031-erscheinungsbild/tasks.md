@@ -111,7 +111,7 @@ in den Phasen 6 und 7.
 - [x] T034 [US5] Test in `E/us49-erscheinungsbild-grundlage.spec.ts` (spec FR-018, FR-019, SC-006): Alle Seiten der Schritte 2 und 3 sind nach Schritt 1 lesbar und ohne waagrechtes Scrollen, Rückfragen wirken wie bisher, 0 fremde Anfragen, 0 Verstöße gegen die CSP, nichts im Speicher des Browsers. Dazu die Druckansicht einer früheren Version, für die es noch keinen Test gibt: Inhalt und Reihenfolge wie bisher, keine Regel aus F/styles wirkt (spec FR-017). Eigene Konten `e2e.121`, `e2eadmin.23` und `e2eexport.07`. Breite Tabellen aller Seiten stehen dafür schon jetzt in UI/TableScroll.tsx.
 - [x] T035 [P] [US5] Nachweis, dass die Sicherheits-Header unverändert sind: `WebHardeningIT` läuft ohne Änderung, backend/src/main/java/de/vera/next/web/internal/SecurityHeadersConfiguration.java bleibt unberührt.
 - [x] T036 [US5] Alle E2E-Dateien in frontend/e2e laufen; Ausdrucke mit `E/ausdrucke.spec.ts` neu erzeugen und mit T001 vergleichen (spec FR-004, FR-017, SC-004, SC-005). Abweichungen beheben oder mit der Regel begründen.
-- [ ] T037 [US5] Freigabe von Schritt 1 durch Jochen an der laufenden Anwendung mit erfundenen Daten in drei Breiten (spec SC-007), nach quickstart.md „Von Hand“, Punkte 1, 2, 5, 7 und 8.
+- [x] T037 [US5] Freigabe von Schritt 1 durch Jochen an der laufenden Anwendung mit erfundenen Daten in drei Breiten (spec SC-007), nach quickstart.md „Von Hand“, Punkte 1, 2, 5, 7 und 8. Freigegeben am 2026-12-26.
 
 **Pull Request 3**: „Mandatsliste“ und Phasen 4 und 5. Ohne Freigabe beginnt Phase 6 nicht.
 
@@ -123,14 +123,14 @@ in den Phasen 6 und 7.
 
 ### Rückfragen
 
-- [ ] T038 [US2] Test `E/us50-erscheinungsbild-mandat.spec.ts` (Konten ab `e2e.112`), Teil Rückfragen: Szenarien 3 bis 5 aus US2 bei 320 und 1280 Bildpunkten; Titel, Mandatsnummer und Versicherungsnehmer beim Öffnen sichtbar, auch bei 200 % Schrift; Seite dahinter mit Maus und Tastatur nicht bedienbar; Sitzungswarnung über der Rückfrage; nach dem Sitzungsende keine Mandatsdaten sichtbar, auch über „Zurück“ (spec FR-011, FR-025).
-- [ ] T039 [P] [US2] Tests in UI/ConfirmDialog.test.tsx (spec FR-011, FR-012; contracts/ui.md „Schaltflächen und Links“): in `Modal`, ohne Angabe `danger`, umkehrbare Bestätigung `primary`; Tasten und erster Fokus wie bisher (001 FR-072).
-- [ ] T040 [US2] UI/ConfirmDialog.tsx mit `Modal` und der Angabe für umkehrbare Aktionen, bis T039 grün ist; Angabe setzen in FM/LetterActions.tsx (nur „hinzufügen“).
-- [ ] T041 [US2] Umkehrbare Bestätigungen der Verwaltung nach contracts/ui.md „Schaltflächen und Links“ angeben (spec FR-012): FA/AccountsPage.tsx, FA/InvitationsPage.tsx, FA/ApprovalsPage.tsx (nur Freischalten) und FA/RetentionPage.tsx (nicht „Löschung freigeben“). Tests zuerst in den zugehörigen Testdateien.
-- [ ] T042 [P] [US2] FM/TerminationDialog.tsx, FM/RevocationDialog.tsx und FM/CloseVersionDialog.tsx mit `Modal`, erster Fokus und Tasten nach der Tabelle in contracts/ui.md; Kündigung ist `danger`, wenn sie sofort archiviert. Tests zuerst in den zugehörigen Testdateien.
-- [ ] T043 [P] [US2] FM/ExclusionDialog.tsx, FM/ObjectionDialog.tsx und FM/DeletionDialog.tsx ebenso; „Weiter“ ist Hauptaktion, erst die Rückfrage ist `danger`. Tests zuerst in den zugehörigen Testdateien.
-- [ ] T044 [P] [US2] F/shared/UnsavedChanges.tsx mit `Modal`, „Verwerfen“ ist `danger`. Test zuerst in F/shared/UnsavedChanges.test.tsx.
-- [ ] T045 [US2] Alle E2E-Dateien in frontend/e2e und Vergleich der Ausdrucke wie T036, auch mit offener Rückfrage.
+- [x] T038 [US2] Test `E/us50-erscheinungsbild-mandat.spec.ts` (Konten ab `e2e.112`), Teil Rückfragen: Szenarien 3 bis 5 aus US2 bei 320 und 1280 Bildpunkten; Titel, Mandatsnummer und Versicherungsnehmer beim Öffnen sichtbar, auch bei 200 % Schrift; Seite dahinter mit Maus und Tastatur nicht bedienbar; Sitzungswarnung über der Rückfrage; nach dem Sitzungsende keine Mandatsdaten sichtbar, auch über „Zurück“ (spec FR-011, FR-025).
+- [x] T039 [P] [US2] Tests in UI/ConfirmDialog.test.tsx (spec FR-011, FR-012; contracts/ui.md „Schaltflächen und Links“): in `Modal`, ohne Angabe `danger`, umkehrbare Bestätigung `primary`; Tasten und erster Fokus wie bisher (001 FR-072).
+- [x] T040 [US2] UI/ConfirmDialog.tsx mit `Modal` und der Angabe für umkehrbare Aktionen, bis T039 grün ist; Angabe setzen in FM/LetterActions.tsx (nur „hinzufügen“).
+- [x] T041 [US2] Umkehrbare Bestätigungen der Verwaltung nach contracts/ui.md „Schaltflächen und Links“ angeben (spec FR-012): FA/AccountsPage.tsx, FA/InvitationsPage.tsx, FA/ApprovalsPage.tsx (nur Freischalten) und FA/RetentionPage.tsx (nicht „Löschung freigeben“). Tests zuerst in den zugehörigen Testdateien.
+- [x] T042 [P] [US2] FM/TerminationDialog.tsx, FM/RevocationDialog.tsx und FM/CloseVersionDialog.tsx mit `Modal`, erster Fokus und Tasten nach der Tabelle in contracts/ui.md; Kündigung ist `danger`, wenn sie sofort archiviert. Tests zuerst in den zugehörigen Testdateien.
+- [x] T043 [P] [US2] FM/ExclusionDialog.tsx, FM/ObjectionDialog.tsx und FM/DeletionDialog.tsx ebenso; „Weiter“ ist Hauptaktion, erst die Rückfrage ist `danger`. Tests zuerst in den zugehörigen Testdateien.
+- [x] T044 [P] [US2] F/shared/UnsavedChanges.tsx mit `Modal`, „Verwerfen“ ist `danger`. Test zuerst in F/shared/UnsavedChanges.test.tsx.
+- [x] T045 [US2] Alle E2E-Dateien in frontend/e2e und Vergleich der Ausdrucke wie T036, auch mit offener Rückfrage.
 
 **Pull Request 4**: „Rückfragen“.
 
@@ -249,3 +249,11 @@ US4 hat keine parallelen Aufgaben, weil fast alle dieselbe Testdatei ändern.
 2. **Schritt 2**: Phase 6 in drei Pull Requests. Rückfragen vor Formularen, weil die Rückfrage über dem Formular `Modal` braucht.
 3. **Schritt 3**: Phasen 7 und 8 in zwei Pull Requests.
 4. Jeder Pull Request lässt `main` auslieferbar und vergleicht die Ausdrucke neu.
+
+## Phase 9: Convergence
+
+- [x] T076 Fokus unter der Sitzungswarnung sichtbar halten: Bei 320 × 640 Bildpunkten verdeckt `.session-warning` in F/styles/components.css beim Zurückgehen mit der Tastatur Bedienelemente vollständig. Test zuerst in `E/us49-erscheinungsbild-grundlage.spec.ts`, ohne die Seite zu sperren oder beim Erscheinen zu verschieben (spec FR-011) per FR-013, US4/AC3 (partial)
+- [ ] T077 Fokus unter der haftenden Trefferliste sichtbar halten: Auf schmalen Bildschirmen verdeckt `.search-results` in F/features/search/search.css Bedienelemente des Mandats vollständig; T052 nennt nur die gesuchte Position. Test zuerst in `E/us50-erscheinungsbild-mandat.spec.ts`, Umsetzung am besten zusammen mit T052 per FR-013, US4/AC3 (partial)
+- [ ] T078 Gegenprobe der Sperrdatei ab 2026-12-28, 09:26 Uhr, in `frontend` ausführen: `npm install --package-lock-only` endet ohne Fehler und ändert frontend/package-lock.json nicht; Ergebnis hier vermerken per plan: T-G3 (partial)
+- [x] T079 Ersatzcodes (`.recovery-codes` in F/styles/components.css) in der Grundgröße statt in der Größe einer Überschrift zeigen; gleich breite Zeichen und Abstände bleiben per FR-023 (contradicts)
+- [x] T080 Benutzte, aber ungeprüfte Farbpaare in `PAIRS` in frontend/scripts/check-styles.mjs und in data-model.md „Geprüfte Farbpaare“ aufnehmen: mindestens `accent` auf `danger-soft` (Link in einer Fehlermeldung), `muted` auf `accent-soft` (Entwurfshinweis unter dem Zeiger) und `control` auf `accent-soft` (Rand der Statusmarke unter dem Zeiger); Test zuerst in frontend/scripts/check-styles.test.mjs per FR-013, plan: `check:styles` (partial)

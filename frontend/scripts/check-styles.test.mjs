@@ -154,9 +154,17 @@ test('Kontrast nach WCAG', () => {
 test('alle Farbpaare genügen, ein schwacher oder fehlender Wert wird gemeldet', () => {
   assert.deepEqual(contrastProblems(tokensOf(TOKENS)), []);
   const weak = contrastProblems(tokensOf(TOKENS.replace('#525b70', '#a0a6b4')));
-  assert.equal(weak.length, 2);
+  assert.equal(weak.length, 3);
   assert.match(weak[0], /muted auf page.*4,5/);
   const missing = contrastProblems(tokensOf(TOKENS.replace('--color-mark-soft: #fff8d1;', '')));
   assert.equal(missing.length, 1);
   assert.match(missing[0], /mark-soft/);
+});
+
+test('Farbpaare in Meldungen und in der Zeile unter dem Zeiger werden geprüft', () => {
+  const row = contrastProblems(tokensOf(TOKENS.replace('#ececfd', '#9a9ad0'))).join('\n');
+  assert.match(row, /muted auf accent-soft/);
+  assert.match(row, /control auf accent-soft/);
+  const message = contrastProblems(tokensOf(TOKENS.replace('#fdecec', '#c08080'))).join('\n');
+  assert.match(message, /accent auf danger-soft/);
 });

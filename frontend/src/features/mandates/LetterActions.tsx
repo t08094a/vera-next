@@ -263,6 +263,7 @@ function StoreDialog(props: StoreDialogProps): React.JSX.Element {
       policyholder={policyholderName(mandate.content.policyholder)}
       consequences={consequences}
       confirmLabel="Schreiben speichern"
+      reversible={!replaces}
       confirmDisabled={letter.content === undefined}
       sending={sending}
       onConfirm={() => void confirm()}

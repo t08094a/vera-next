@@ -25,10 +25,10 @@ const BORDER = 3;
 /** Foreground, backgrounds and least contrast, as in data-model.md „Geprüfte Farbpaare“. */
 const PAIRS = [
   ['ink', ['page', 'surface'], TEXT],
-  ['muted', ['page', 'surface'], TEXT],
-  ['accent', ['page', 'surface', 'accent-soft'], TEXT],
+  ['muted', ['page', 'surface', 'accent-soft'], TEXT],
+  ['accent', ['page', 'surface', 'accent-soft', 'danger-soft'], TEXT],
   ['surface', ['accent-strong'], TEXT],
-  ['control', ['page', 'surface'], BORDER],
+  ['control', ['page', 'surface', 'accent-soft'], BORDER],
   ['danger', ['surface', 'danger-soft'], TEXT],
   ['success', ['surface', 'success-soft'], TEXT],
   ['ink', ['mark', 'mark-soft'], TEXT],

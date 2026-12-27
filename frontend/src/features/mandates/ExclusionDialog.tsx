@@ -7,6 +7,7 @@
  */
 import { useId, useState } from 'react';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { Modal } from '../../shared/ui/Modal';
 import { formatDate } from '../../shared/format/date';
 import type { Mandate } from './mandateFormValues';
 import { isIsoDate, previewTermination, problemText, terminate } from './terminationApi';
@@ -41,7 +42,6 @@ export interface ExclusionDialogProps {
  */
 export function ExclusionDialog(props: ExclusionDialogProps): React.JSX.Element {
   const { mandate, onDone, onCancel } = props;
-  const titleId = useId();
   const dayId = useId();
   const [endsOn, setEndsOn] = useState('');
   const [checkedDay, setCheckedDay] = useState<string | undefined>(undefined);
@@ -90,33 +90,35 @@ export function ExclusionDialog(props: ExclusionDialogProps): React.JSX.Element 
   }
 
   return (
-    <div className="dialog-backdrop">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>Ausschluss wegen Nichtzahlung</h2>
-        <p>
-          Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{policyholderName(mandate.content.policyholder)}</strong>
-        </p>
-        <label htmlFor={dayId}>wirksam zum (laut Bescheid)</label>
-        <input
-          id={dayId}
-          type="date"
-          autoComplete="off"
-          value={endsOn}
-          onChange={(event) => {
-            setEndsOn(event.target.value);
-          }}
-        />
-        {problem !== undefined && <p role="alert">{problem}</p>}
-        <div className="dialog-actions">
-          <button type="button" onClick={onCancel}>
-            Abbrechen
-          </button>
-          <button type="button" disabled={!isIsoDate(endsOn)} onClick={() => void check()}>
-            Weiter
-          </button>
-        </div>
+    <Modal title="Ausschluss wegen Nichtzahlung">
+      <p>
+        Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
+        <strong>{policyholderName(mandate.content.policyholder)}</strong>
+      </p>
+      <label htmlFor={dayId}>wirksam zum (laut Bescheid)</label>
+      <input
+        id={dayId}
+        type="date"
+        autoComplete="off"
+        value={endsOn}
+        onChange={(event) => {
+          setEndsOn(event.target.value);
+        }}
+      />
+      {problem !== undefined && <p role="alert">{problem}</p>}
+      <div className="dialog-actions">
+        <button type="button" onClick={onCancel}>
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={!isIsoDate(endsOn)}
+          onClick={() => void check()}
+        >
+          Weiter
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

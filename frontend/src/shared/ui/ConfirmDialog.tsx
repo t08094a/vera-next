@@ -1,13 +1,15 @@
 /**
- * Confirmation before an irreversible action: exclusion, deletion as erroneous entry and
- * objection (FR-072, contracts/ui.md: Formulare); in the administration revocation, approval,
- * rejection and changes of roles (002 contracts/ui.md: Verwaltung).
+ * Confirmation in a window above the page (031 FR-011), before an irreversible action: exclusion,
+ * deletion as erroneous entry and objection (FR-072, contracts/ui.md: Formulare); in the
+ * administration revocation, approval, rejection and changes of roles (002 contracts/ui.md:
+ * Verwaltung).
  *
  * "Abbrechen" has the focus and the Enter key always cancels, also when the confirm button has
  * the focus, so that a confirmation is never the default and needs a deliberate click (or the
  * space key on the explicitly labelled button).
  */
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { Modal } from './Modal';
 
 /** Properties of {@link ConfirmDialog}. */
 export interface ConfirmDialogProps {
@@ -32,6 +34,11 @@ export interface ConfirmDialogProps {
   readonly sending?: boolean;
   /** Label of the confirm button naming the action, for example "Endgültig ausschließen". */
   readonly confirmLabel: string;
+  /**
+   * Whether VERA can take the action back; without it the confirm button is marked as a final action
+   * (031 FR-012).
+   */
+  readonly reversible?: boolean;
   /** Called after the deliberate confirmation. */
   readonly onConfirm: () => void;
   /** Called on cancel; nothing has been changed. */
@@ -55,15 +62,11 @@ export function ConfirmDialog(props: ConfirmDialogProps): React.JSX.Element {
     confirmDisabled = false,
     sending = false,
     confirmLabel,
+    reversible = false,
     onConfirm,
     onCancel,
   } = props;
-  const titleId = useId();
   const cancelButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    cancelButton.current?.focus();
-  }, []);
 
   /**
    * Cancels on Enter and Escape, wherever the focus is inside the dialog; only in a field Enter
@@ -83,45 +86,36 @@ export function ConfirmDialog(props: ConfirmDialogProps): React.JSX.Element {
   }
 
   return (
-    <div className="dialog-backdrop">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="dialog"
-        onKeyDown={handleKey}
-      >
-        <h2 id={titleId}>{title}</h2>
-        {mandateNumber !== undefined && (
-          <p>
-            Mandat <strong>{mandateNumber}</strong>, Versicherungsnehmer{' '}
-            <strong>{policyholder}</strong>
-          </p>
-        )}
-        {subject !== undefined && <p>{subject}</p>}
-        {consequences.length > 0 && (
-          <ul>
-            {consequences.map((consequence) => (
-              <li key={consequence}>{consequence}</li>
-            ))}
-          </ul>
-        )}
-        {children}
-        {sending && <p role="status">Wird gespeichert …</p>}
-        <div className="dialog-actions">
-          <button ref={cancelButton} type="button" disabled={sending} onClick={onCancel}>
-            Abbrechen
-          </button>
-          <button
-            type="button"
-            className="danger"
-            disabled={confirmDisabled || sending}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-        </div>
+    <Modal role="alertdialog" title={title} initialFocus={cancelButton} onKeyDown={handleKey}>
+      {mandateNumber !== undefined && (
+        <p>
+          Mandat <strong>{mandateNumber}</strong>, Versicherungsnehmer{' '}
+          <strong>{policyholder}</strong>
+        </p>
+      )}
+      {subject !== undefined && <p>{subject}</p>}
+      {consequences.length > 0 && (
+        <ul>
+          {consequences.map((consequence) => (
+            <li key={consequence}>{consequence}</li>
+          ))}
+        </ul>
+      )}
+      {children}
+      {sending && <p role="status">Wird gespeichert …</p>}
+      <div className="dialog-actions">
+        <button ref={cancelButton} type="button" disabled={sending} onClick={onCancel}>
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          className={reversible ? 'primary' : 'danger'}
+          disabled={confirmDisabled || sending}
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

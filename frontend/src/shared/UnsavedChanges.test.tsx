@@ -72,6 +72,11 @@ describe('UnsavedChanges', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Änderungen verwerfen?' });
     expect(screen.getByRole('button', { name: 'Zurück zum Formular' })).toHaveFocus();
     expect(dialog).toBeVisible();
+    // The form behind is locked, and discarding is a final action (031 FR-011, FR-012).
+    expect(screen.getByLabelText('Name').closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Verwerfen' })).toHaveClass('danger', {
+      exact: true,
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Zurück zum Formular' }));
     expect(router.state.location.pathname).toBe('/einstellungen');
     expect(screen.getByLabelText('Name')).toHaveValue('Neu');

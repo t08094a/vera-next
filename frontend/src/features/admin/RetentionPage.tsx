@@ -281,6 +281,7 @@ export function RetentionPage(): React.JSX.Element {
             'Die Sperre wirkt noch 7 Tage weiter. Danach werden fällige Löschungen ausgeführt. Aufheben?',
           ]}
           confirmLabel="Aufheben"
+          reversible
           onConfirm={() => void changeHold()}
           onCancel={() => {
             setHoldAction(undefined);
@@ -293,6 +294,7 @@ export function RetentionPage(): React.JSX.Element {
           subject={scopeLabel(holdAction.hold)}
           consequences={['Die Löschsperre wirkt ohne angesetzte Aufhebung weiter.']}
           confirmLabel="Aufhebung zurücknehmen"
+          reversible
           onConfirm={() => void changeHold()}
           onCancel={() => {
             setHoldAction(undefined);

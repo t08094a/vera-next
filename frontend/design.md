@@ -109,17 +109,20 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 
 ## Dialoge
 
-Rückfragen und kurze Dialoge stehen in `Modal`, einfache Rückfragen in `ConfirmDialog`. Vorhandene Dialoge werden nach
-und nach umgestellt und stehen bis dahin als Kasten (`dialog`) im Seitentext.
+Rückfragen und kurze Dialoge stehen in `Modal`, einfache Rückfragen in `ConfirmDialog`. Die Formulare für Position,
+Gruppe/Raum und Gebäude stehen bis zu ihrer Umstellung als Kasten (`dialog`) im Seitentext.
 
 - `Modal` sperrt die Seite dahinter, hält den Fokus und gibt ihn danach zurück. Das verhindert nur Bedienfehler; Rechte und
   Eingaben prüft allein der Server.
 - Das Element für den ersten Fokus nennt der Dialog mit `initialFocus`, nicht mit einem eigenen `focus()`. Ohne Angabe
   bekommt ihn die Überschrift.
+- `ConfirmDialog` kennzeichnet seine Bestätigung als endgültig. Lässt sich die Aktion zurücknehmen, gehört `reversible` dazu;
+  dann ist sie die Hauptaktion.
 - Der erste Fokus steht nie auf einer endgültigen Aktion. Ein Klick neben den Dialog bewirkt nichts.
 - Ein Dialog bleibt an seiner Stelle im Dokument, kein Portal: Sonst ändert sich der Ausdruck.
 - Über allem liegt nur die Warnung vor dem Sitzungsende (`data-above-dialogs`). Sie sperrt und verdunkelt nichts; danach steht
-  der Fokus, wo er war, und die Seite scrollt nicht.
+  der Fokus, wo er war, und die Seite scrollt nicht. Verdeckt sie das Element mit dem Fokus ganz, wechselt sie an den anderen
+  Rand.
 - `size="large"` ist nur für Dokumente gedacht: fast die ganze Fläche, schmal die ganze. Der Inhalt braucht einen eigenen
   Scrollbereich, damit die Bedienelemente stehen bleiben. Dokumente zeigt `useDocumentPreview`, nicht ein eigener Dialog.
   Er wird als einziger Dialog nicht mitgedruckt: Strg+P druckt die Seite dahinter, „Drucken“ darin nur das Dokument.

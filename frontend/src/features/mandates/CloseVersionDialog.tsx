@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import { ApiProblem } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
+import { Modal } from '../../shared/ui/Modal';
 import {
   DETAILS_MISSING,
   DETAILS_UNREADABLE,
@@ -83,7 +84,6 @@ export function derivedKind(number: number, before: string, after: string): Vers
  */
 export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.Element {
   const { mandate, maxMonths, onDone, onCancel } = props;
-  const titleId = useId();
   const dateId = useId();
   const open = mandate.openVersion;
   const number = open?.number ?? 1;
@@ -121,87 +121,88 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
   }
 
   return (
-    <div className="dialog-backdrop">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>Version {number} abschließen</h2>
-        <p>
-          Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{policyholderName(mandate.content.policyholder)}</strong>
-        </p>
-        {preview !== undefined && (
-          <>
-            <p>
-              Art:{' '}
-              <strong>
-                {KIND_NAMES[derivedKind(number, preview.totals.before, preview.totals.after)]}
-              </strong>
-            </p>
-            <h3>Zusammenfassung</h3>
-            <VersionSummaryView summary={preview} />
-          </>
-        )}
-        {number > 1 ? (
-          <>
-            <label htmlFor={dateId}>Gültig ab</label>
-            <input
-              id={dateId}
-              type="date"
-              autoComplete="off"
-              aria-describedby={`${dateId}-hint`}
-              value={validFrom}
-              onChange={(event) => {
-                setValidFrom(event.target.value);
-              }}
-            />
-            <p id={`${dateId}-hint`} className="hint">
-              frühestens heute
-              {maxMonths === undefined
-                ? ''
-                : `, höchstens ${String(maxMonths)} Monate in der Zukunft`}
-              , nicht vor „gültig ab“ der vorigen Version
-            </p>
-            <div aria-live="polite">
-              {preview !== undefined && (
-                <LateReductionNote
-                  floors={floors}
-                  validFrom={validFrom}
-                  total={preview.totals.after}
-                />
-              )}
-            </div>
-          </>
-        ) : (
+    <Modal title={`Version ${String(number)} abschließen`}>
+      <p>
+        Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
+        <strong>{policyholderName(mandate.content.policyholder)}</strong>
+      </p>
+      {preview !== undefined && (
+        <>
           <p>
-            Version 1 gilt ab dem „gültig ab“ des Mandats. Erst nach dem Abschluss zählt das Mandat
-            für Beitrag und Export.
+            Art:{' '}
+            <strong>
+              {KIND_NAMES[derivedKind(number, preview.totals.before, preview.totals.after)]}
+            </strong>
           </p>
-        )}
-        <p>Nach dem Abschluss ist die Version unveränderlich.</p>
-        {detailsMissing && unreadable && <p role="note">{DETAILS_UNREADABLE}</p>}
-        {detailsMissing && !unreadable && (
-          <p role="note">
-            Bitte tragen Sie zuerst Ihren Namen und Ihre Telefonnummer in den{' '}
-            <Link to="/einstellungen">Einstellungen</Link> ein. Sie stehen auf dem
-            Versicherungsschein; bis dahin lässt sich die Version nicht abschließen.
+          <h3>Zusammenfassung</h3>
+          <VersionSummaryView summary={preview} />
+        </>
+      )}
+      {number > 1 ? (
+        <>
+          <label htmlFor={dateId}>Gültig ab</label>
+          <input
+            id={dateId}
+            type="date"
+            autoComplete="off"
+            aria-describedby={`${dateId}-hint`}
+            value={validFrom}
+            onChange={(event) => {
+              setValidFrom(event.target.value);
+            }}
+          />
+          <p id={`${dateId}-hint`} className="hint">
+            frühestens heute
+            {maxMonths === undefined
+              ? ''
+              : `, höchstens ${String(maxMonths)} Monate in der Zukunft`}
+            , nicht vor „gültig ab“ der vorigen Version
           </p>
-        )}
-        {number > 1 && empty && (
-          <p role="note">
-            Diese Version enthält keine Änderung. Sie kann nicht abgeschlossen, nur verworfen
-            werden.
-          </p>
-        )}
-        {problem !== undefined && <p role="alert">{problem}</p>}
-        <div className="dialog-actions">
-          <button type="button" onClick={onCancel}>
-            Abbrechen
-          </button>
-          <button type="button" disabled={blocked || sending} onClick={() => void confirm()}>
-            Abschließen
-          </button>
-        </div>
+          <div aria-live="polite">
+            {preview !== undefined && (
+              <LateReductionNote
+                floors={floors}
+                validFrom={validFrom}
+                total={preview.totals.after}
+              />
+            )}
+          </div>
+        </>
+      ) : (
+        <p>
+          Version 1 gilt ab dem „gültig ab“ des Mandats. Erst nach dem Abschluss zählt das Mandat
+          für Beitrag und Export.
+        </p>
+      )}
+      <p>Nach dem Abschluss ist die Version unveränderlich.</p>
+      {detailsMissing && unreadable && <p role="note">{DETAILS_UNREADABLE}</p>}
+      {detailsMissing && !unreadable && (
+        <p role="note">
+          Bitte tragen Sie zuerst Ihren Namen und Ihre Telefonnummer in den{' '}
+          <Link to="/einstellungen">Einstellungen</Link> ein. Sie stehen auf dem
+          Versicherungsschein; bis dahin lässt sich die Version nicht abschließen.
+        </p>
+      )}
+      {number > 1 && empty && (
+        <p role="note">
+          Diese Version enthält keine Änderung. Sie kann nicht abgeschlossen, nur verworfen werden.
+        </p>
+      )}
+      {problem !== undefined && <p role="alert">{problem}</p>}
+      <div className="dialog-actions">
+        <button type="button" onClick={onCancel}>
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={blocked || sending}
+          onClick={() => void confirm()}
+        >
+          Abschließen
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }
 

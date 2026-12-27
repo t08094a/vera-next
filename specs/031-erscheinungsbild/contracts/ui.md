@@ -107,7 +107,8 @@ Betroffen: Position, Gruppe/Raum, Gebäude.
 
 ## Sitzungswarnung
 
-Oben in der Mitte über allem, ohne Abdunkeln. Text, Ansage und Schaltflächen wie 025.
+Oben in der Mitte über allem, ohne Abdunkeln. Text, Ansage und Schaltflächen wie 025. Würde sie das Element mit dem Fokus
+ganz verdecken, wechselt sie an den unteren Rand und bei Bedarf wieder zurück (FR-013).
 
 ## Drucken (FR-017)
 

@@ -12,7 +12,7 @@ import { InvitationsPage } from './InvitationsPage';
 
 /** An open code of the list. */
 const OPEN = {
-  id: '6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11',
+  id: 'einladung-1',
   note: 'Bezirk Nord',
   createdAt: '2030-01-01T09:00:00Z',
   expiresAt: '2030-01-08T09:00:00Z',
@@ -130,6 +130,7 @@ describe('InvitationsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Widerrufen' }));
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText(/Bezirk Nord/)).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Code widerrufen' })).toHaveClass('primary');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Code widerrufen' }));
 
     await waitFor(() => {
