@@ -3,7 +3,7 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
-## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 bis 5)
+## Feature 032 – Vorschau für Dokumente und Bilder
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
 
@@ -28,6 +28,9 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   vollständig darstellen, steht an ihr ein Hinweis, und VERA druckt das Schreiben nicht.
 - Ein Klick auf das kleine Foto einer Position öffnet das große in VERA statt in einem neuen Tab. Zoomen, Drehen, Drucken
   und Herunterladen sind dort möglich; die Datei heißt `Foto-<Mandatsnummer>.jpg`.
+- Administratoren sehen sich das Probedokument zum Briefkopf und zum ausgewählten Logo in VERA an, bevor sie speichern:
+  „Probedokument ansehen“ und „Probedokument mit diesem Logo ansehen“. Bei ungültigen Angaben stehen die Fehler am Feld, und
+  nichts öffnet sich. Das Herunterladen steht daneben.
 - Lässt sich ein Schreiben wegen einer Störung nicht laden, nennt VERA das jetzt so, statt um Prüfung der Eingabe zu bitten.
 - Jedes Öffnen eines Versicherungsscheins oder Schreibens steht wie ein Download als Lesezugriff im Protokoll und zählt zur
   Grenze der Lesezugriffe. Fotos gehören wie bisher zum Öffnen des Mandats.

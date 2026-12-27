@@ -261,8 +261,8 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
 - <a id="fr-012"></a>**FR-012**: Das Dokument MUSS Briefkopf, Angaben der Vertrauensperson, Bankname mit BIC zur IBAN
   (aus dem Verzeichnis in Gebrauch, 007) und die Grenze für Schlepper so zeigen, wie sie beim
   Abschluss galten; mit dem gespeicherten Dokument (FR-002) bleiben sie erhalten.
-- <a id="fr-013"></a>**FR-013**: Nach dem Abschluss einer Version MUSS die Mandatsseite das Dokument zum Herunterladen
-  anbieten; die Versionsliste (020) je Version ebenso.
+- <a id="fr-013"></a>**FR-013**: Nach dem Abschluss einer Version MUSS die Mandatsseite das Dokument zum Ansehen (032
+  FR-002) und zum Herunterladen anbieten; die Versionsliste (020) je Version ebenso.
 - <a id="fr-014"></a>**FR-014**: Das Dokument DARF nur die zuständige Vertrauensperson abrufen; Administratoren,
   Geschäftsstelle und Exporteure nicht; fremde Mandate oder unbekannte Versionen sind „nicht
   vorhanden“ (001). Jeder Abruf MUSS im Lesezugriffsprotokoll stehen (ADR 0007) und zählt zur
@@ -311,7 +311,7 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
   wird mit einem Hinweis abgelehnt, welcher Teil zu lang ist, und nichts gekürzt. Kopf und Fuß
   hängen nur von Vereinsname und Briefkopf ab, die Prüfung gilt damit für jedes Dokument.
   Administratoren MÜSSEN vor dem Speichern ein Probedokument mit erfundenen Daten und dem
-  eingegebenen Briefkopf herunterladen können; es wird nichts gespeichert. Beim Abschluss wird
+  eingegebenen Briefkopf ansehen (032 FR-002) und herunterladen können; es wird nichts gespeichert. Beim Abschluss wird
   zusätzlich geprüft; passt etwas nicht, wird mit „Dokument konnte nicht erzeugt werden“ abgelehnt
   (FR-002).
 - <a id="fr-021"></a>**FR-021**: Solange der Briefkopf eine Pflichtangabe (FR-011) nicht enthält, DÜRFEN keine
@@ -344,7 +344,7 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
 
 ## Assumptions
 
-- Das Dokument wird heruntergeladen; eine Vorschau im Browser kommt mit #61.
+- Das Dokument lässt sich herunterladen und seit 032 (#61) auch in VERA ansehen.
 - Unterschrieben wird handschriftlich auf dem Ausdruck; die digitale Unterschrift kommt mit #59.
 - Zusammenstellung, Anzahl und Leerseiten nach Druck- bzw. PDF-Profil kommen mit #71; bis dahin
   gibt es genau eine Zusammenstellung (Seite 1 und Inhalt).
@@ -360,7 +360,7 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
 ## Out of Scope
 
 - Digitale Unterschrift und Ablage unterschriebener Dokumente (#59, #60).
-- PDF-Vorschau im Browser (#61), Druck- und PDF-Profile (#71), Anlagen zum Antrag (#72).
+- PDF-Vorschau im Browser (#61, umgesetzt in 032), Druck- und PDF-Profile (#71), Anlagen zum Antrag (#72).
 - QR-Prüfcode und seine Prüfung durch die Geschäftsstelle (#73).
 - Pflege eigener Daten der Vertrauensperson (#74).
 - Logo des Vereins im Briefkopf (später, z. B. mit #71).

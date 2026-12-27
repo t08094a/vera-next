@@ -1,11 +1,19 @@
 /**
- * Tests of the section „Logos“ (spec 022 tasks.md T022, T026, T029; FR-001 to FR-008).
+ * Tests of the section „Logos“ (spec 022 tasks.md T022, T026, T029; FR-001 to FR-008) and of the preview
+ * of the sample certificate (spec 032 US5).
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openPreviewDocument } from '../../shared/preview/previewDocument';
+import { stubLayout, testDocument } from '../../test/preview';
 import { stubServer, type StubAnswer } from '../../test/session';
 import { LogoSection } from './LogoSection';
+
+vi.mock('../../shared/preview/previewDocument', async (original) => ({
+  ...(await original<typeof import('../../shared/preview/previewDocument')>()),
+  openPreviewDocument: vi.fn(),
+}));
 
 /** Path of the logos. */
 const LOGOS = '/api/admin/organisation/logos';
@@ -165,7 +173,9 @@ describe('LogoSection', () => {
     await userEvent.upload(within(certificate).getByLabelText(/^Datei auswählen/), png());
     await within(certificate).findByRole('img', { name: /^Vorschau/ });
     await userEvent.click(
-      within(certificate).getByRole('button', { name: /^Probedokument mit diesem Logo/ }),
+      within(certificate).getByRole('button', {
+        name: 'Probedokument mit diesem Logo herunterladen (PDF)',
+      }),
     );
 
     await vi.waitFor(() => {
@@ -182,6 +192,71 @@ describe('LogoSection', () => {
     expect(sent.certificateLogo.type).toBe('PNG');
     expect(sent.certificateLogo.content).toBe('iVBORw==');
     expect(requests.some((r) => r.call.startsWith('PUT'))).toBe(false);
+  });
+
+  it('zeigt das Probedokument mit der ausgewählten Datei, ohne zu speichern (032 US5)', async () => {
+    stubLayout({ width: 500, wide: true });
+    vi.mocked(openPreviewDocument).mockResolvedValue(testDocument(2));
+    const requests = stubServer({
+      [`GET ${LOGOS}`]: { status: 200, body: EMPTY },
+      [`POST ${LOGOS}/certificate/check`]: CHECKED,
+      'GET /api/admin/organisation/letterhead': { status: 200, body: LETTERHEAD },
+      'POST /api/admin/organisation/letterhead/sample': { status: 200, body: {} },
+    });
+    render(<LogoSection renewed={false} onRenewalNeeded={vi.fn()} />);
+
+    const certificate = await panel('Logo für den Versicherungsschein');
+    const view = within(certificate).getByRole('button', {
+      name: 'Probedokument mit diesem Logo ansehen',
+    });
+    expect(view).toBeDisabled();
+    await userEvent.upload(within(certificate).getByLabelText(/^Datei auswählen/), png());
+    await within(certificate).findByRole('img', { name: /^Vorschau/ });
+    await userEvent.click(view);
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Probedokument (erfundene Daten)' }),
+    ).toBeVisible();
+    const sent = requests.filter((r) => r.call.endsWith('/letterhead/sample'));
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.body).toMatchObject({
+      chairman: 'Max',
+      certificateLogo: { type: 'PNG', content: 'iVBORw==' },
+    });
+    expect(requests.some((r) => r.call.startsWith('PUT'))).toBe(false);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Schließen' }));
+    expect(view).toHaveFocus();
+  });
+
+  it('zeigt eine Ablehnung am Feld und keine Vorschau (032 US5)', async () => {
+    stubServer({
+      [`GET ${LOGOS}`]: { status: 200, body: EMPTY },
+      [`POST ${LOGOS}/certificate/check`]: CHECKED,
+      'GET /api/admin/organisation/letterhead': { status: 200, body: LETTERHEAD },
+      'POST /api/admin/organisation/letterhead/sample': {
+        status: 422,
+        body: {
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'documentHeader', code: 'TOO_LONG_FOR_DOCUMENT' }],
+        },
+      },
+    });
+    render(<LogoSection renewed onRenewalNeeded={vi.fn()} />);
+
+    const certificate = await panel('Logo für den Versicherungsschein');
+    const field = within(certificate).getByLabelText(/^Datei auswählen/);
+    await userEvent.upload(field, png());
+    await within(certificate).findByRole('img', { name: /^Vorschau/ });
+    await userEvent.click(
+      within(certificate).getByRole('button', { name: 'Probedokument mit diesem Logo ansehen' }),
+    );
+
+    await vi.waitFor(() => {
+      expect(within(certificate).getByLabelText(/^Datei auswählen/)).toBeInvalid();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('zeigt das gespeicherte Logo und entfernt es (FR-001)', async () => {

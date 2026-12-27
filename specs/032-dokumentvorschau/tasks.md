@@ -148,17 +148,17 @@ wiederholen sie nicht.
 
 **Independent Test**: Briefkopf ändern, ohne zu speichern, ansehen, schließen, erneut ändern und ansehen.
 
-- [ ] T044 [US5] Test `E/us54-vorschau-probedokument.spec.ts` (Konto `e2eadmin.24`): Szenarien 1 und 2 aus US5 für Briefkopf und Logo; nichts gespeichert; ohne Administratorrolle abgewiesen (spec FR-024, SC-008); `E/support/appearance.ts`. Bestehende Tests in `E/us41-organisation-logo.spec.ts` und `E/us42-vertrauensperson-angaben.spec.ts` bleiben unverändert grün.
-- [ ] T045 [P] [US5] Tests in P/useDocumentPreview.test.tsx, FA/LetterheadSection.test.tsx und FA/LogoSection.test.tsx: Dialog erst nach erfolgreichem Abruf nach data-model.md `PreviewRequest.load`, Fehler am Feld wie beim Download, Probe in der Überschrift erkennbar (spec FR-004), Download daneben bleibt.
-- [ ] T046 [US5] P/useDocumentPreview.tsx, FA/LetterheadSection.tsx und FA/LogoSection.tsx, bis T044 und T045 grün sind; backend/src/main/java/de/vera/next/organisation/README.md ergänzen.
+- [x] T044 [US5] Test `E/us54-vorschau-probedokument.spec.ts` (Konto `e2eadmin.24`): Szenarien 1 und 2 aus US5 für Briefkopf und Logo; nichts gespeichert; ohne Administratorrolle abgewiesen (spec FR-024, SC-008); `E/support/appearance.ts`. Bestehende Tests in `E/us41-organisation-logo.spec.ts` und `E/us42-vertrauensperson-angaben.spec.ts` bleiben grün; us41 nennt den Download jetzt mit vollem Namen, weil „Probedokument mit diesem Logo“ nach contracts/ui.md auf zwei Schaltflächen passt.
+- [x] T045 [P] [US5] Tests in P/useDocumentPreview.test.tsx, FA/LetterheadSection.test.tsx und FA/LogoSection.test.tsx: Dialog erst nach erfolgreichem Abruf nach data-model.md `PreviewRequest.load`, Fehler am Feld wie beim Download, Probe in der Überschrift erkennbar (spec FR-004), Download daneben bleibt.
+- [x] T046 [US5] P/useDocumentPreview.tsx, FA/LetterheadSection.tsx und FA/LogoSection.tsx, bis T044 und T045 grün sind; backend/src/main/java/de/vera/next/organisation/README.md ergänzen.
 
 **Checkpoint**: Alle vier Dateiarten aus spec FR-001 haben eine Vorschau.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T047 [P] docs/data-retention.md: Zweck, Empfänger, Rechtsgrundlage und Speicherdauer unverändert (spec FR-041).
-- [ ] T048 [P] specs/021-*/spec.md (Ansehen neben Herunterladen), frontend/design.md (große Ausführung des Dialogs, Vorschau als Baustein) und docs/release-notes.md: sichtbare Änderungen, älteste Browser der Vorschau, Druckränder in älterem Safari, neue Abhängigkeit, E2E-Konten (spec FR-034, FR-040; research R2, R7).
-- [ ] T049 Alle Prüfungen: `./gradlew -p backend check`, `npm run check` in frontend, alle Dateien in frontend/e2e, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, OSV-Scan. Alle Dateiarten aus spec FR-001 haben eine Vorschau.
+- [x] T047 [P] docs/data-retention.md: Zweck, Empfänger, Rechtsgrundlage und Speicherdauer unverändert (spec FR-041).
+- [x] T048 [P] specs/021-*/spec.md (Ansehen neben Herunterladen), frontend/design.md (große Ausführung des Dialogs, Vorschau als Baustein) und docs/release-notes.md: sichtbare Änderungen, älteste Browser der Vorschau, Druckränder in älterem Safari, neue Abhängigkeit, E2E-Konten (spec FR-034, FR-040; research R2, R7).
+- [x] T049 Alle Prüfungen: `./gradlew -p backend check`, `npm run check` in frontend, alle Dateien in frontend/e2e, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, OSV-Scan. Alle Dateiarten aus spec FR-001 haben eine Vorschau.
 - [ ] T050 Abnahme durch Jochen nach quickstart.md „Von Hand“, alle Punkte: iPhone, Android, Safari am Mac, Firefox, ein älterer Browser, Screenreader, mehrere Scanner und Handy-Apps mit erfundenen Schreiben (spec FR-034, SC-002; plan „Risiken“). Ergebnisse und Abweichungen in docs/release-notes.md.
 
 **Pull Request 6**: Phasen 7 und 8.

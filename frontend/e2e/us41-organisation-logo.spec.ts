@@ -42,7 +42,9 @@ test('022: Logo prüfen, Probedokument, speichern; Programm-Logo in Kopfzeile un
   await expect(certificate.getByRole('img', { name: /^Vorschau/ })).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    certificate.getByRole('button', { name: /^Probedokument mit diesem Logo/ }).click(),
+    certificate
+      .getByRole('button', { name: 'Probedokument mit diesem Logo herunterladen (PDF)' })
+      .click(),
   ]);
   const pdf = await readFile(await download.path());
   expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
