@@ -36,6 +36,16 @@ Grundlage: Issue #163 mit den Entscheidungen von Jochen, Stand `main` 2026-12-27
   Übergehen folgt Prinzip II.
 - **Alternatives considered**: Eigener Endpunkt für das Datum: zwei Schritte, die auseinanderfallen können.
 
+## R3a Mandate aus dem Altsystem erkennen (FR-013)
+
+- **Decision**: `OpenVersion` bekommt das Kennzeichen `takenOver`. `MandateImports` setzt es beim Übernehmen und
+  beim Ersetzen; mit dem Abschluss von Version 1 entfällt es, weil es danach niemand braucht. Die Antwort nennt es
+  nur, wenn es gilt; der Dialog blendet das Feld danach aus, `MandateVersions.close` entscheidet.
+- **Rationale**: Die offene Version wird bei jeder Änderung des Mandats unverändert weitergegeben; ein eigenes
+  Feld am Mandat müsste jede dieser Stellen mitführen. Fehlt es, gilt die strengere Regel.
+- **Alternatives considered**: Den Eintrag `IMPORTED` im Änderungsprotokoll suchen: Das Protokoll ist Nachweis,
+  keine Entscheidungsgrundlage, und ersetzte Mandate tragen `UPDATED`.
+
 ## R4 Einstellung mit Gültigkeitsdatum
 
 - **Decision**: Eigenes Dokument `handover_rules` in der Sammlung `organisation` mit Einträgen

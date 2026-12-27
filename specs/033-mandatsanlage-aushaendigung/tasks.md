@@ -51,13 +51,12 @@ frontend/src/features.
 **Independent Test**: Version 1 ohne, mit künftigem, zu altem und gültigem Datum abschließen; danach Widerspruch.
 
 - [X] T008 [P] [US2] Test in BT/mandate/MandateHandoverIT.java: `REQUIRED`, `FORMAT`, `DATE_RANGE` (morgen, 21 Tage), gültig heute und 20 Tage zurück; abgewiesen → nichts gespeichert; Anlage vor mehr als 20 Tagen → gültig; Summen 5 bis 7 auf 0,00 €; ab Version 2 ohne Datum in Ordnung, mit Datum `NOT_ALLOWED`; Änderungsprotokoll; geänderte Höchstzahl ab ihrem Tag; ObjectionIT mit Datum aus dem Abschluss
-- [X] T009 [P] [US2] Test: `documentsHandedOverOn` in Anlage und Änderung → 400 in BT/mandate/CreateMandateIT.java und UpdateMandateIT.java; Antwort mit `documentsHandedOverOn` in ReadMandatesIT.java
+- [X] T009 [P] [US2] Test: `documentsHandedOverOn` in Anlage und Änderung → 400; Antwort mit `documentsHandedOverOn` in BT/mandate/MandateHandoverIT.java
 - [X] T010 [US2] `MandateVersions.close` mit Datum, `VersionStepResult` und `storeStep` mit Datum, `CloseRequest` in BE/mandate/internal/ (data-model.md: `mandates.documentsHandedOverOn`)
 - [X] T011 [US2] Datum aus `MandateInput`, `ValidatedMandate`, `MandateDeadlines`, `MandateView`, `MandateService.update` entfernen; `MandateResponse.documentsHandedOverOn`; Seeder in backend/src/localDev und Test-Helfer in BT/ umstellen
 - [X] T012 [US2] `documentsHandoverDays` in `GET /api/organisation/sum-limits` mit Test in BE/organisation/internal/web/ und BT/organisation/HandoverRulesIT.java
 - [X] T013 [P] [US2] Test des Dialogs (Pflichtfeld nur bei Version 1, Hinweis mit Tagen, Fehlertexte, Anfrage) in FE/mandates/CloseVersionDialog.test.tsx; Formular und Entwurf ohne Datum in MandateForm.test.tsx und FE/drafts/
 - [X] T014 [US2] `CloseVersionDialog`, `VersionBar`, `versionsApi`, `MandateForm`, `MandateDetailPage`, `fieldMessages` in FE/mandates/, FE/drafts/draftFields.ts, backend/src/main/resources/mandate/draft-fields.json
-
 - [X] T026 [US2] Tests zuerst: übernommenes und ersetztes Mandat ohne Datum abschließbar, mit Datum `NOT_ALLOWED`, kein Widerspruch in BT/mandate/LegacyImportIT.java; Dialog ohne Feld in FE/mandates/CloseVersionDialog.test.tsx; Abschluss in frontend/e2e/us43-altsystem-uebernahme.spec.ts
 - [X] T027 [US2] `OpenVersion.takenOver` (data-model.md: `mandates.openVersion.takenOver`) in BE/mandate/internal/OpenVersion.java, MandateImports.java, MandateVersions.java und web/MandateResponse.java; OpenAPI und Typen; `CloseVersionDialog` in FE/mandates/
 

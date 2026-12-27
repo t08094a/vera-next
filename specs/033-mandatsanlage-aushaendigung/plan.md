@@ -9,7 +9,8 @@
 
 „Neues Mandat“ verliert Versicherungssummen und Aushändigung. Ohne `insuredSums` legt der Server neun Summen
 mit 0,00 € an. Das Datum der Aushändigung gehört nicht mehr zur Eingabe des Mandats; `closeVersion` verlangt es
-für Version 1, prüft es gegen den Tag des Abschlusses und speichert es in der Transaktion des Abschlusses. Die
+für Version 1, prüft es gegen den Tag des Abschlusses und speichert es in der Transaktion des Abschlusses.
+Mandate aus dem Altsystem sind ausgenommen (FR-013, Kennzeichen `openVersion.takenOver`). Die
 Höchstzahl der Tage liegt mit Gültigkeitsdatum in den Einstellungen der Organisation (Voreinstellung 20). Die
 Überschrift der Mandatsseite nennt Nummer und Name. Details: [research.md](research.md).
 
@@ -72,7 +73,7 @@ Restrisiko: keines über den Stand vor 033 hinaus.
 | II Eingabeprüfung | Datum, Tage und Einträge am Server geprüft, abgewiesen statt korrigiert | ✅ | ✅ |
 | III Modulith | `mandate` nutzt die neue veröffentlichte Schnittstelle `HandoverRules` von `organisation`; die Abhängigkeit besteht schon | ✅ | ✅ |
 | IV Lesbarkeit | Prüfung des Datums in einer Methode, `ValidatedMandate` entfällt | ✅ | ✅ |
-| V Dokumentation | Doku-Kommentare, OpenAPI 1.36.0, README `mandate` und `organisation`, Hinweise in 001, 017, 020, Release-Notiz; keine ADR nötig (research) | ✅ | ✅ |
+| V Dokumentation | Doku-Kommentare, OpenAPI 1.36.0, README `mandate` und `organisation`, Hinweise in 001, 017, 020, 024, Release-Notiz; keine ADR nötig (research) | ✅ | ✅ |
 | VI Test-First | je Schritt zuerst der fehlschlagende Test | ✅ | ✅ |
 | VII Testschichten | Unit, Integration, Komponenten, E2E je Story | ✅ | ✅ |
 | VIII Einfachheit | keine neue Sammlung; Einträge ohne Enddatum; dritte Kopie ausgelagert (R5) | ✅ | ✅ |
@@ -99,6 +100,7 @@ backend/src/main/java/de/vera/next/organisation/
     HandoverRulesService.java, CalendarDays.java, OrganisationStore.java, OrganisationService.java,
     web/AdminOrganisationController.java, web/OrganisationController.java, web/OrganisationViews.java
 backend/src/main/java/de/vera/next/mandate/internal/
+├── OpenVersion.java, MandateImports.java      # Kennzeichen „übernommen“ (FR-013)
 ├── MandateVersions.java, MandateService.java, MandateDeadlines.java, MandateView.java
 ├── validation/MandateInputValidator.java  # ValidatedMandate entfällt
 └── web/MandateInput.java, web/MandateResponse.java, web/VersionController.java
