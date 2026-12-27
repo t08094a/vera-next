@@ -115,7 +115,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
         )
       )}
       {last !== undefined && open === undefined && (
-        <p className="document">
+        <div className="document-actions">
           <DocumentDownload
             mandateId={mandate.id}
             mandateNumber={mandate.mandateNumber}
@@ -123,7 +123,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
             label="Dokument herunterladen (PDF)"
           />{' '}
           <span className="hint">Bitte ausdrucken und unterschreiben lassen.</span>
-        </p>
+        </div>
       )}
       {open !== undefined && mandate.letterheadIncomplete === true && !archived && (
         <p role="note">

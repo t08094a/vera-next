@@ -3587,6 +3587,8 @@ export interface components {
         };
         /** @description Stand einer abgeschlossenen Version mit den Stammdaten zum Abschluss (020 FR-004, FR-012); nur lesbar */
         VersionState: {
+            /** @description Für die Überschrift der Vorschau (032 FR-004) */
+            mandateNumber: number;
             version: components["schemas"]["VersionListEntry"];
             content: components["schemas"]["MandateInput"];
             positions: components["schemas"]["Position"][];

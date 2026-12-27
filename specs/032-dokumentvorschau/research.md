@@ -140,8 +140,11 @@ Skriptausführung bzw. `eval` voraus; beides ist hier nicht vorhanden und durch 
 
 ## R11: Abruf und Protokoll
 
-- **Decision**: Keine Änderung am Backend. Der Abruf startet im Klick, nicht beim Anzeigen der Komponente, und läuft je Öffnen einmal.
+- **Decision**: Kein neuer Endpunkt. Der Abruf startet im Klick, nicht beim Anzeigen der Komponente, und läuft je Öffnen einmal.
   Vorschau und Download benutzen dieselben Adressen, Rechte, Grenzen und Lesezugriffe.
+- **Ergänzung (2026-12-27, Umsetzung von US1)**: `GET /api/mandates/{id}/versions/{n}` liefert zusätzlich `mandateNumber`. Die Seite der
+  Version kannte die Mandatsnummer nicht, die Vorschau muss sie nennen (FR-004). Verworfen: aus dem Dateinamen lesen (kein
+  verlässlicher Vertrag) und das Mandat zusätzlich abrufen (zweiter Eintrag im Zugriffsprotokoll).
 - **Rationale**: Ein Abruf im Effekt liefe in Reacts StrictMode doppelt und stünde doppelt im Protokoll (SC-005).
 
 ## Messwerte zu SC-002

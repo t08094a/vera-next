@@ -344,7 +344,10 @@ public class MandateVersions {
     for (MandateVersion version : versions.all(view.document().id())) {
       closed.add(
           new ClosedVersion(
-              version, protection.decryptSummary(version, view.document().dataKey()), null));
+              view.document().mandateNumber(),
+              version,
+              protection.decryptSummary(version, view.document().dataKey()),
+              null));
     }
     return closed;
   }
@@ -362,6 +365,7 @@ public class MandateVersions {
         .find(view.document().id(), number)
         .map(version ->
             new ClosedVersion(
+                view.document().mandateNumber(),
                 version,
                 protection.decryptSummary(version, view.document().dataKey()),
                 snapshot(view.document(), version)));
@@ -558,12 +562,16 @@ public class MandateVersions {
   /**
    * A closed version with its decrypted parts.
    *
+   * @param mandateNumber the number of its mandate
    * @param version the stored version
    * @param summary its summary
    * @param snapshot its snapshot, or {@code null} in lists
    */
   public record ClosedVersion(
-      MandateVersion version, VersionSummary summary, @Nullable StoredContent snapshot) {
+      int mandateNumber,
+      MandateVersion version,
+      VersionSummary summary,
+      @Nullable StoredContent snapshot) {
 
     @Override
     public String toString() {

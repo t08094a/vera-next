@@ -119,7 +119,8 @@ export function VersionHistory(props: VersionHistoryProps): React.JSX.Element {
                 mandateId={mandate.id}
                 mandateNumber={mandate.mandateNumber}
                 number={version.number}
-                label="Dokument (PDF)"
+                label="Herunterladen (PDF)"
+                nameVersion
               />
             </li>
           ))}

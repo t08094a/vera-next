@@ -48,6 +48,34 @@ class RestrictedMandateIT extends MandateIntegrationTest {
   }
 
   /**
+   * 032 FR-024: the insurance certificate of a restricted mandate is no longer handed out, neither
+   * for the preview nor for the download, with the same answer as for an unknown mandate.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("eingeschränktes Mandat: Versicherungsschein wie nicht vorhanden")
+  void documentOfRestrictedLikeNotExisting() throws Exception {
+    TrustedPerson owner = loggedIn();
+    String id = createMandate(owner);
+    closeVersion(owner, id);
+    String path = "/api/mandates/%s/versions/1/document";
+    assertThat(get(owner, path.formatted(id)).getResponse().getStatus()).isEqualTo(200);
+    archive(id);
+    storeDirectly(
+        id,
+        new Document(
+            "retention",
+            new Document("restrictedAt", Date.from(Instant.parse("2026-01-01T01:30:00Z")))));
+
+    MvcResult answer = get(owner, path.formatted(id));
+    MvcResult unknown = get(owner, path.formatted("AAAAAAAAAAAAAAAAAAAAAA"));
+
+    assertThat(answer.getResponse().getStatus()).isEqualTo(404);
+    assertThat(stripCorrelation(body(answer))).isEqualTo(stripCorrelation(body(unknown)));
+  }
+
+  /**
    * US3 scenarios 1 and 6: a reduced mandate stays readable for its trusted person, marked as
    * reduced, without the deleted values.
    *

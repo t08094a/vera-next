@@ -543,6 +543,7 @@ describe('Suche nach Positionen', () => {
       [`GET /api/mandates/${OTHER_ID}/versions/1`]: {
         status: 200,
         body: {
+          mandateNumber: 12345,
           version: {
             ...VERSION,
             totalSumNew: '10.00',

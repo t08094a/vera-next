@@ -9,13 +9,13 @@
 
 Versicherungsschein, Schreiben, Fotos und Probedokument öffnen sich in einem großen Dialog mit Blättern, Zoom, Drehen, Drucken
 und Herunterladen. PDFs zeichnet die mitgelieferte Bibliothek pdf.js als Bild (research R1); nichts aus der Datei wird
-ausgeführt oder anklickbar. Die Content-Security-Policy bleibt unverändert, ebenso das Backend: Die Vorschau benutzt die
-Adressen, Rechte und Lesezugriffe der heutigen Downloads (R11). Ein eigener Worker-Einstieg meldet unvollständige Seiten, die
-pdf.js sonst verschweigt (R4). Gedruckt wird mit 300 dpi (R7).
+ausgeführt oder anklickbar. Die Content-Security-Policy bleibt unverändert. Im Backend kommt nur die Mandatsnummer im Stand
+einer Version dazu. Die Vorschau benutzt die Adressen, Rechte und Lesezugriffe der heutigen Downloads (R11). Ein eigener
+Worker-Einstieg meldet unvollständige Seiten, die pdf.js sonst verschweigt (R4). Gedruckt wird mit 300 dpi (R7).
 
 ## Technical Context
 
-**Language/Version**: unverändert: TypeScript 5.9 mit React 19, Vite 8; Backend unverändert
+**Language/Version**: unverändert: TypeScript 5.9 mit React 19, Vite 8; Backend bis auf ein Feld unverändert (R11)
 
 **Primary Dependencies**: neu zur Laufzeit: `pdfjs-dist` 6.5.438 (Apache-2.0, Mozilla, monatliche Versionen). Begründung in R1,
 Lücken und Lieferkette in R1 und R9. Das Paket nennt `@napi-rs/canvas` als optionale Abhängigkeit; sie dient nur Node und
@@ -82,7 +82,7 @@ Jochen auch zugestimmt, dass das Limit von 15 s beim Zeichnen in einem verdeckte
 |---------|-----------|--------|---------|
 | I Security-First | Bedrohungsmodell T-V1 bis T-V11, CSP unverändert, Rechte unverändert, R-28 dokumentiert | ✅ | ✅ |
 | II Eingabeprüfung | keine neue Eingabe an den Server; Prüfung der Schreiben aus 030 bleibt; Format vor der Anzeige geprüft | ✅ | ✅ |
-| III Modulith | Backend unverändert; gemeinsamer Baustein in `shared/preview`, die Bereiche kennen pdf.js nicht | ✅ | ✅ |
+| III Modulith | Backend bis auf ein Feld in `mandate` unverändert (R11); gemeinsamer Baustein in `shared/preview`, die Bereiche kennen pdf.js nicht | ✅ | ✅ |
 | IV Lesbarkeit | pdf.js hinter einer einzigen Datei; Zustand, Seiten, Leiste und Druck getrennt | ✅ | ✅ |
 | V Dokumentation | ADR 0031, Ergänzung ADR 0029, Specs 010, 021, 030, `design.md`, Sicherheitsinventar, Release-Hinweise | ✅ | ✅ |
 | VI Test-First | je Schritt zuerst Tests; Prüfdateien vor der Anbindung von pdf.js | ✅ | ✅ |
@@ -124,7 +124,7 @@ frontend/
 frontend/e2e/us52-…, us53-…, us54-….spec.ts, support/previewFiles.ts
 frontend/e2e/us40-…, us48-….spec.ts     # geänderte Bezeichnungen und getrennter Download
 backend/src/test/…/WebHardeningIT.java
-.github/workflows/ci.yml                # E2E-Konten ab e2e.116 und e2eadmin.24
+.github/workflows/ci.yml                # E2E-Konten ab e2e.116, e2eadmin.24 und .25
 .github/scripts/e2e-prepare.sh          # Firefox für die Prüfdateien
 docs/adr/0031-dokumentvorschau-mit-pdfjs.md, docs/adr/0029-…, docs/risk-acceptance.md,
 docs/operations/security-inventory.md, docs/operations/dependency-updates.md (Frist aus FR-028),

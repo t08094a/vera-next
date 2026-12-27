@@ -71,7 +71,11 @@ describe('VersionHistory', () => {
       'href',
       `/mandate/${MANDATE_ID}/version/1`,
     );
-    expect(screen.getByRole('button', { name: 'Dokument (PDF)' })).toBeVisible();
+    // For screen readers each button names its version (032 contracts/ui.md).
+    expect(
+      screen.getByRole('button', { name: 'Versicherungsschein ansehen, Version 1' }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Herunterladen (PDF), Version 1' })).toBeVisible();
     expect(
       screen.getByRole('cell', { name: 'hinzugekommen V1 (02.01.2026), entfernt V2 (04.03.2026)' }),
     ).toBeVisible();
@@ -102,6 +106,7 @@ describe('MandateVersionPage', () => {
       [`GET ${BASE}/versions/1`]: {
         status: 200,
         body: {
+          mandateNumber: mandate.mandateNumber,
           version: FIRST,
           content: {
             ...mandate.content,
@@ -127,8 +132,9 @@ describe('MandateVersionPage', () => {
     ).toBeVisible();
     expect(screen.getByText(/Alter Weg 12a/)).toBeVisible();
     expect(screen.getByRole('note')).toHaveTextContent('Stand beim Abschluss');
-    // Read only: the download of the document is the only button.
+    // Read only: the only buttons are those of the document.
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Versicherungsschein ansehen',
       'Dokument herunterladen (PDF)',
     ]);
   });

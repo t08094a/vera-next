@@ -159,13 +159,14 @@ export function MandateVersionPage(): React.JSX.Element {
       </dl>
       <h2>Positionen</h2>
       <VersionPositions key={`positions:${key}`} state={state} target={target} />
-      <p>
+      <div className="document-actions">
         <DocumentDownload
           mandateId={id}
+          mandateNumber={state.mandateNumber}
           number={version.number}
           label="Dokument herunterladen (PDF)"
         />
-      </p>
+      </div>
       <h2>Zusammenfassung</h2>
       <VersionSummaryView summary={version.summary} />
       {back}

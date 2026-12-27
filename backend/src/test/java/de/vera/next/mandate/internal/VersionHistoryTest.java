@@ -100,6 +100,6 @@ class VersionHistoryTest {
             new byte[0],
             new byte[0],
             null);
-    return new ClosedVersion(version, summary, null);
+    return new ClosedVersion(12345, version, summary, null);
   }
 }
