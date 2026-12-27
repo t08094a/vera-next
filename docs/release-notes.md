@@ -19,7 +19,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   Version in Bearbeitung eingetragen.
 - „Unterlagen ausgehändigt am“ steht nicht mehr im Mandatsformular. Der Dialog „Version abschließen“ verlangt es bei
   Version 1; danach ist es nicht mehr änderbar. Bei Mandaten aus dem Altsystem wird es nicht abgefragt, dort gibt es
-  keinen Widerspruch. Vor dieser Version übernommene Mandate mit offener Version 1 werden noch gefragt.
+  keinen Widerspruch. Das gilt auch für schon früher übernommene Mandate mit offener Version 1; sie werden beim
+  ersten Start erkannt. Nur in VERA angelegte und vorher durch eine Datei ersetzte Mandate werden noch gefragt.
 - Neu unter Verwaltung: „Aushändigung der Unterlagen“ legt fest, wie viele Tage das Datum höchstens vor dem Abschluss
   liegen darf, mit Gültigkeitsdatum. Voreinstellung: 20 Tage.
 - Die Überschrift der Mandatsseite nennt Mandatsnummer und Name oder Firma.

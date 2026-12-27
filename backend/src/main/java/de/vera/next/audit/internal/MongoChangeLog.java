@@ -16,11 +16,13 @@ import de.vera.next.protection.WrappedDataKey;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import org.bson.Document;
@@ -255,6 +257,19 @@ class MongoChangeLog
     Query query =
         Query.query(criteria).with(Sort.by(Sort.Direction.DESC, "occurredAt", "_id")).limit(limit);
     return read(query, key);
+  }
+
+  /**
+   * Tells which subjects have at least one entry with an action (033 FR-013); reads no values.
+   *
+   * @param action the action
+   * @param subjectIds the subjects in question
+   * @return those of them with such an entry
+   */
+  @Override
+  public Set<String> subjectsWith(ChangeAction action, Collection<String> subjectIds) {
+    Query query = Query.query(where("subjectId").in(subjectIds).and("action").is(action.name()));
+    return Set.copyOf(mongo.findDistinct(query, "subjectId", COLLECTION, String.class));
   }
 
   /**

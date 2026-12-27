@@ -80,4 +80,26 @@ class ChangeLogExportIT extends MandateIntegrationTest {
     assertThat(mandate).isNotNull();
     return WrappedDataKey.of(mandate.get("dataKey", Binary.class).getData());
   }
+
+  /**
+   * Only subjects with an entry of the action are named, each once.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("033: nennt nur Mandate mit einem Eintrag der Art")
+  void subjectsWith() throws Exception {
+    TrustedPerson person = loggedIn();
+    String changed = createMandate(person);
+    String created = createMandate(person);
+    updateMandate(person, changed, 0, MandateTestData.named("Erika Musterfrau"));
+    List<String> both = List.of(changed, created);
+
+    assertThat(changeLog.subjectsWith(ChangeAction.UPDATED, both)).containsExactly(changed);
+    assertThat(changeLog.subjectsWith(ChangeAction.CREATED, both))
+        .containsExactlyInAnyOrder(changed, created);
+    assertThat(changeLog.subjectsWith(ChangeAction.CREATED, List.of(created)))
+        .containsExactly(created);
+    assertThat(changeLog.subjectsWith(ChangeAction.IMPORTED, both)).isEmpty();
+  }
 }

@@ -13,7 +13,7 @@
 | T-H5 | Unsinnige Einstellung verhindert jeden Abschluss oder hebt die Grenze auf | 1 bis 365 Tage, erster Eintrag ab 01.01.1900, je Tag ein Eintrag, höchstens 50 | `HandoverRulesValidationTest` | erfüllt |
 | T-H6 | Fehlende Summen beim Ändern löschen Beträge | `insuredSums` darf nur bei der Anlage fehlen, sonst `REQUIRED` | `MandateHandoverIT.changeNeedsSums`, `MandateInputValidationTest` | erfüllt |
 | T-H7 | Name in Adresse, Fenstertitel, Browserverlauf oder Logs | Name nur in der Überschrift; abgewiesene Eingaben nennen Feld und Code, nie den Wert | `MandateDetailPage.test.tsx`, `MarkerValueLeakIT` | erfüllt |
-| T-H8 | Pflicht umgangen, indem ein Mandat als übernommen ausgegeben wird | `openVersion.takenOver` setzt nur `MandateImports`; kein Feld einer Anfrage (400) | `MandateHandoverIT.takenOverNotAccepted`, `LegacyImportIT.closesWithoutHandover` | erfüllt |
+| T-H8 | Pflicht umgangen, indem ein Mandat als übernommen ausgegeben wird | `openVersion.takenOver` setzen nur `MandateImports` und für den Bestand `TakenOverBootstrap` anhand des Eintrags `IMPORTED`; kein Feld einer Anfrage (400) | `MandateHandoverIT.takenOverNotAccepted`, `LegacyImportIT.closesWithoutHandover`, `TakenOverBootstrapIT` | erfüllt |
 
 ## Weitere Punkte
 

@@ -301,6 +301,7 @@ setzt dann alle neun Summen auf 0,00; `validate` (Ändern, Übernahme) verlangt 
 `MandateVersions.close` setzt es, bei Version 1, gemeinsam mit dem Abschluss und nach
 `organisation.HandoverRules` (höchstens N Kalendertage vor dem Abschluss, Europe/Berlin). Ab Version 2
 und bei übernommenen Mandaten ist ein Datum `NOT_ALLOWED`. `OpenVersion.takenOver` kennzeichnet Version 1
-eines Mandats aus dem Altsystem; nur `MandateImports` setzt es (FR-013).
+eines Mandats aus dem Altsystem; nur `MandateImports` setzt es (FR-013). `TakenOverBootstrap` holt es beim Start
+für Mandate nach, die vor 033 übernommen wurden (Eintrag `IMPORTED` über `audit.ChangeLogExport.subjectsWith`).
 
-**Tests zusätzlich**: `MandateHandoverIT`, `LegacyImportIT` (Abschluss ohne Aushändigung).
+**Tests zusätzlich**: `MandateHandoverIT`, `LegacyImportIT` (Abschluss ohne Aushändigung), `TakenOverBootstrapIT`.

@@ -59,6 +59,7 @@ frontend/src/features.
 - [X] T014 [US2] `CloseVersionDialog`, `VersionBar`, `versionsApi`, `MandateForm`, `MandateDetailPage`, `fieldMessages` in FE/mandates/, FE/drafts/draftFields.ts, backend/src/main/resources/mandate/draft-fields.json
 - [X] T026 [US2] Tests zuerst: übernommenes und ersetztes Mandat ohne Datum abschließbar, mit Datum `NOT_ALLOWED`, kein Widerspruch in BT/mandate/LegacyImportIT.java; Dialog ohne Feld in FE/mandates/CloseVersionDialog.test.tsx; Abschluss in frontend/e2e/us43-altsystem-uebernahme.spec.ts
 - [X] T027 [US2] `OpenVersion.takenOver` (data-model.md: `mandates.openVersion.takenOver`) in BE/mandate/internal/OpenVersion.java, MandateImports.java, MandateVersions.java und web/MandateResponse.java; OpenAPI und Typen; `CloseVersionDialog` in FE/mandates/
+- [X] T028 [US2] Test zuerst, dann Bestand: vor 033 übernommene Mandate mit offener Version 1 beim Start kennzeichnen (data-model.md: `mandates.openVersion.takenOver`) in BT/mandate/internal/TakenOverBootstrapIT.java, BT/audit/ChangeLogExportIT.java, BE/mandate/internal/TakenOverBootstrap.java und BE/audit/ChangeLogExport.java
 
 **Checkpoint**: Das Datum entsteht nur beim Abschluss von Version 1; Widerspruch unverändert.
 

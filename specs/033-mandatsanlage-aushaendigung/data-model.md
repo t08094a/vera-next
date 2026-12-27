@@ -1,13 +1,14 @@
 # Data Model: Mandatsanlage mit Entwurf und Aushändigung
 
-Keine neue Sammlung, keine Migration, keine neuen Rechte der Datenbankrolle.
+Keine neue Sammlung, keine neuen Rechte der Datenbankrolle. Einzige Migration: Beim Start erhalten vor 033
+übernommene Mandate mit offener Version 1 das Kennzeichen `openVersion.takenOver` (research.md R3a, wiederholbar).
 
 ## Mandat (`mandates`)
 
 | Feld | Änderung |
 |------|----------|
 | `documentsHandedOverOn` | Format unverändert (ISO-Datum, unverschlüsselt). Gesetzt nur beim Abschluss von Version 1, danach unveränderlich; entfällt wie bisher bei der Reduzierung (004). |
-| `openVersion.takenOver` | neu, unverschlüsselt, nur `true` oder fehlend: Version 1 stammt aus einer Übernahme aus dem Altsystem (FR-013). Gesetzt nur beim Übernehmen und Ersetzen (024), entfällt mit dem Abschluss von Version 1. |
+| `openVersion.takenOver` | neu, unverschlüsselt, nur `true` oder fehlend: Version 1 stammt aus einer Übernahme aus dem Altsystem (FR-013). Gesetzt nur beim Übernehmen und Ersetzen (024) und einmalig für den Bestand, entfällt mit dem Abschluss von Version 1. |
 | `insuredSums` (im verschlüsselten Inhalt) | Format unverändert. Bei der Anlage ohne Angabe neunmal `0.00`. |
 
 Regel für `documentsHandedOverOn` beim Abschluss am Tag T (Europe/Berlin), N = Höchstzahl der Tage an T:

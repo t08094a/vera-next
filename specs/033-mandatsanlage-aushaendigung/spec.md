@@ -199,7 +199,8 @@ neue Grenze.
   Versicherungsnehmers zeigen. Der Name DARF weder in der Adresse noch im Titel des Browserfensters stehen.
 - **FR-013**: Beim Abschluss von Version 1 eines aus dem Altsystem übernommenen Mandats (024) DARF kein Datum
   der Aushändigung verlangt oder angenommen werden; der Dialog zeigt das Feld nicht. Damit ist dort kein
-  Widerspruch erfassbar. Ob ein Mandat übernommen ist, DARF nur die Übernahme selbst festlegen.
+  Widerspruch erfassbar. Ob ein Mandat übernommen ist, DARF nur die Übernahme selbst festlegen. Das gilt auch
+  für Mandate, die vor der Einführung übernommen wurden und deren Version 1 noch offen ist.
 
 ### Key Entities
 
@@ -223,8 +224,10 @@ neue Grenze.
 ## Assumptions
 
 - Es gibt nur Testversionen; bereits abgeschlossene Versionen ohne Datum bleiben, wie sie sind.
-- Vor der Umstellung übernommene Testmandate mit offener Version 1 sind nicht als übernommen gekennzeichnet;
-  für sie gilt FR-006.
+- Vor der Umstellung übernommene Testmandate mit offener Version 1 werden an ihrer Anlage aus dem Altsystem
+  erkannt (024 FR-013). Ein schon eingetragenes Datum der Aushändigung bleibt dort stehen.
+- Nicht erkennbar sind Testmandate, die in VERA angelegt und vor der Umstellung durch eine Datei ersetzt wurden:
+  Das Änderungsprotokoll zeigt nur eine Änderung. Für sie gilt FR-006.
 - Hat ein Testmandat mit offener Version 1 schon ein Datum aus der Zeit vor der Umstellung, ersetzt es das
   Datum des Abschlusses.
 - Ein falsch erfasstes Datum lässt sich wie bisher nicht über die Anwendung berichtigen (001 FR-071); deshalb

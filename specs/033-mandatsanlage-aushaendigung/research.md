@@ -43,8 +43,11 @@ Grundlage: Issue #163 mit den Entscheidungen von Jochen, Stand `main` 2026-12-27
   nur, wenn es gilt; der Dialog blendet das Feld danach aus, `MandateVersions.close` entscheidet.
 - **Rationale**: Die offene Version wird bei jeder Änderung des Mandats unverändert weitergegeben; ein eigenes
   Feld am Mandat müsste jede dieser Stellen mitführen. Fehlt es, gilt die strengere Regel.
-- **Alternatives considered**: Den Eintrag `IMPORTED` im Änderungsprotokoll suchen: Das Protokoll ist Nachweis,
-  keine Entscheidungsgrundlage, und ersetzte Mandate tragen `UPDATED`.
+- **Bestand**: `TakenOverBootstrap` setzt das Kennzeichen beim Start einmalig nach, wenn Version 1 offen ist und das
+  Änderungsprotokoll einen Eintrag `IMPORTED` hat; den schreibt jede Übernahme seit 024. Vor 033 ersetzte Mandate
+  tragen nur `UPDATED` und sind nicht sicher erkennbar; dort gilt die strengere Regel.
+- **Alternatives considered**: Den Eintrag `IMPORTED` bei jedem Abschluss suchen: Das Protokoll ist Nachweis, keine
+  laufende Entscheidungsgrundlage, und ersetzte Mandate tragen `UPDATED`.
 
 ## R4 Einstellung mit Gültigkeitsdatum
 

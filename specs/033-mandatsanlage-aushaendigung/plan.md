@@ -59,7 +59,7 @@ Versicherungssummen, Name des Versicherungsnehmers, Einstellung der Höchstzahl 
 | T-H5 | Unsinnige Einstellung verhindert jeden Abschluss oder hebt die Grenze auf | 1 bis 365 Tage, erster Eintrag ab 1900, keine doppelten Tage | `HandoverRulesValidationTest` |
 | T-H6 | Fehlende Summen beim Ändern löschen Beträge | beim Ändern bleibt `insuredSums` Pflicht | `MandateHandoverIT` |
 | T-H7 | Name in Adresse, Fenstertitel, Browserverlauf oder Logs | Name nur in der Überschrift; Fehler nennen Feld und Code | `MandateDetailPage.test.tsx`, `MarkerValueLeakIT` |
-| T-H8 | Pflicht umgangen, indem ein Mandat als übernommen ausgegeben wird | Kennzeichen setzt nur die Übernahme (024), kein Feld einer Anfrage (400); mit Datum `NOT_ALLOWED` | `LegacyImportIT`, `MandateHandoverIT` |
+| T-H8 | Pflicht umgangen, indem ein Mandat als übernommen ausgegeben wird | Kennzeichen setzt nur die Übernahme (024) und für den Bestand der Start anhand des Eintrags `IMPORTED`, kein Feld einer Anfrage (400); mit Datum `NOT_ALLOWED` | `LegacyImportIT`, `MandateHandoverIT`, `TakenOverBootstrapIT` |
 
 Restrisiko: keines über den Stand vor 033 hinaus.
 
@@ -101,6 +101,7 @@ backend/src/main/java/de/vera/next/organisation/
     web/AdminOrganisationController.java, web/OrganisationController.java, web/OrganisationViews.java
 backend/src/main/java/de/vera/next/mandate/internal/
 ├── OpenVersion.java, MandateImports.java      # Kennzeichen „übernommen“ (FR-013)
+├── TakenOverBootstrap.java                    # Kennzeichen für den Bestand (FR-013)
 ├── MandateVersions.java, MandateService.java, MandateDeadlines.java, MandateView.java
 ├── validation/MandateInputValidator.java  # ValidatedMandate entfällt
 └── web/MandateInput.java, web/MandateResponse.java, web/VersionController.java
