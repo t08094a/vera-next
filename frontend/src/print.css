@@ -5,11 +5,15 @@
  * groups and buildings are not printed, and the buttons of the positions section never. The button
  * that shows an insurance certificate is not printed either (032 FR-012).
  *
+ * Printing from the preview of a document (032 FR-011, research R7): an own area with one image for
+ * each page. Without it the page behind is printed as always, without the open preview.
+ *
  * On screen the print sheet is hidden. When a sheet is present, printing shows only the sheet and
  * hides the application. Bundled as a file, so the CSP "style-src 'self'" allows it.
  */
 @media screen {
-  body > .print-sheet {
+  body > .print-sheet,
+  body > .print-pages {
     display: none;
   }
 
@@ -100,5 +104,59 @@
   .positions-section .actions,
   .positions-section .name-conflict {
     display: none;
+  }
+}
+
+@media print {
+  .modal-backdrop-large {
+    display: none;
+  }
+
+  @page document-portrait {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  @page document-landscape {
+    size: A4 landscape;
+    margin: 0;
+  }
+
+  /* The area replaces everything else, also the sheet of the conversion preview (008). */
+  body:has(> .print-pages) > :not(.print-pages) {
+    display: none;
+  }
+
+  /* Otherwise the margin of the body moves every page by 2 mm. */
+  body:has(> .print-pages) {
+    margin: 0;
+  }
+
+  .print-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    break-inside: avoid;
+  }
+
+  .print-page + .print-page {
+    break-before: page;
+  }
+
+  .print-page.portrait {
+    page: document-portrait;
+    width: 210mm;
+    height: 297mm;
+  }
+
+  .print-page.landscape {
+    page: document-landscape;
+    width: 297mm;
+    height: 210mm;
+  }
+
+  .print-page > img {
+    flex: none;
   }
 }

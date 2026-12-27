@@ -1,11 +1,14 @@
 /**
- * End-to-end tests of 032 US1 „Versicherungsschein ansehen“ (tasks.md T020 to T022, quickstart.md).
+ * End-to-end tests of 032 US1 „Versicherungsschein ansehen“ and US2 „Aus der Vorschau drucken und
+ * herunterladen“ (tasks.md T020 to T022 and T026, quickstart.md).
  * `e2e.116` looks at the certificate of a mandate with 200 positions; `e2e.117` checks accesses,
  * storage, foreign documents and the end of the session; `e2eadmin.25` locks an account. The tests build on each other, because each
  * account can be set up only once. All data is invented.
  */
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
+import { mixedPdf, partlyDefectivePdf } from './support/previewFiles';
 import {
   closeVersion,
   createMandate,
@@ -212,6 +215,180 @@ async function kept(page: Page, path: string): Promise<{ entries: number; cached
   }, path);
 }
 
+/**
+ * The number of pages that the preview names.
+ *
+ * @param page the page
+ * @returns the number
+ */
+async function pageCount(page: Page): Promise<number> {
+  const text =
+    (await preview(page)
+      .getByText(/^von \d+$/)
+      .textContent()) ?? '';
+  return Number(text.replace('von ', ''));
+}
+
+/**
+ * Goes to a page of the document.
+ *
+ * @param page the page
+ * @param number the number of the page
+ */
+async function goToPage(page: Page, number: number): Promise<void> {
+  const field = preview(page).getByRole('textbox', { name: 'Seite' });
+  await field.fill(String(number));
+  await field.press('Enter');
+  await expect(sheet(page, number)).toBeInViewport();
+}
+
+/**
+ * Saves a file as the person would.
+ *
+ * @param page the page
+ * @param step what starts it
+ * @returns its name and content
+ */
+async function savedFile(
+  page: Page,
+  step: () => Promise<void>,
+): Promise<{ name: string; content: Buffer }> {
+  const [download] = await Promise.all([page.waitForEvent('download'), step()]);
+  return { name: download.suggestedFilename(), content: await readFile(await download.path()) };
+}
+
+/**
+ * Presses „Drucken“ and returns what the browser would print at that moment. There is no print dialog
+ * in the test, so the call is only noted; making the PDF then ends the printing for the page.
+ *
+ * @param page the page with the open preview
+ * @returns the PDF
+ */
+async function printedFile(page: Page): Promise<Buffer> {
+  await page.evaluate(() => {
+    /** Notes the call in place of the print dialog. */
+    window.print = () => {
+      document.documentElement.dataset.printed = 'true';
+    };
+  });
+  await press(page, 'Drucken');
+  await expect(page.locator('html[data-printed]')).toHaveCount(1, { timeout: 60_000 });
+  const printed = await page.pdf({ preferCSSPageSize: true });
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.printed;
+  });
+  return printed;
+}
+
+/**
+ * Opens the preview with another file in place of the certificate.
+ *
+ * @param person the person
+ * @param file the PDF
+ */
+async function openInstead(person: Person, file: Buffer): Promise<void> {
+  await person.page.route(`**/api/mandates/${person.mandate}/versions/1/document`, (route) =>
+    route.fulfill({ contentType: 'application/pdf', body: file }),
+  );
+  await openFromBar(person);
+}
+
+/**
+ * Reads the sizes of the pages from a PDF of the browser, whose structure is not compressed.
+ *
+ * @param file the PDF
+ * @returns width and height of each page in points
+ */
+function pageSizes(file: Buffer): [number, number][] {
+  return [...file.toString('latin1').matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map(
+    ([, width, height]) => [Number(width), Number(height)],
+  );
+}
+
+/**
+ * Reads the widths of the images from a PDF of the browser.
+ *
+ * @param file the PDF
+ * @returns the widths in dots
+ */
+function imageWidths(file: Buffer): number[] {
+  return [...file.toString('latin1').matchAll(/\/Subtype \/Image\s+\/Width (\d+)/g)].map(
+    ([, width]) => Number(width),
+  );
+}
+
+/** The dark points of a page. */
+interface Ink {
+  /** Width of the image in points. */
+  readonly width: number;
+  /** Places of the dark points, counted line by line. */
+  readonly points: readonly number[];
+}
+
+/**
+ * Reads the dark points of some pages from the preview.
+ *
+ * @param page the page with the open preview
+ * @param numbers the numbers of the pages
+ * @returns the points of each page
+ */
+async function inkOf(page: Page, numbers: readonly number[]): Promise<Ink[]> {
+  const ink: Ink[] = [];
+  for (const number of numbers) {
+    await goToPage(page, number);
+    ink.push(
+      await sheet(page, number).evaluate((canvas: HTMLCanvasElement) => {
+        const { width, height } = canvas;
+        const data = canvas.getContext('2d')?.getImageData(0, 0, width, height).data ?? [];
+        const points: number[] = [];
+        for (let place = 0; place < width * height; place += 1) {
+          if ((data[place * 4] ?? 255) < 128) {
+            points.push(place);
+          }
+        }
+        return { width, points };
+      }),
+    );
+  }
+  return ink;
+}
+
+/**
+ * Compares a printed page with that of the PDF. A dark point counts as found if there is one at most
+ * half a millimetre beside it.
+ *
+ * @param expected the page of the PDF
+ * @param actual the printed page
+ * @returns the share of points without a counterpart, in both directions
+ */
+function difference(expected: Ink, actual: Ink | undefined): number {
+  if (actual?.width !== expected.width) {
+    return 1;
+  }
+  const reach = Math.floor((expected.width / 210) * 0.5);
+  return Math.max(missing(expected, actual, reach), missing(actual, expected, reach));
+}
+
+/**
+ * Counts the points of a page without a counterpart in another one.
+ *
+ * @param from the page with the points
+ * @param to the other page
+ * @param reach the largest distance across and down
+ * @returns their share
+ */
+function missing(from: Ink, to: Ink, reach: number): number {
+  const there = new Set(to.points);
+  const offsets = Array.from({ length: 2 * reach + 1 }, (_, index) => index - reach);
+  const lost = from.points.filter(
+    (place) =>
+      !offsets.some((down) =>
+        offsets.some((across) => there.has(place + down * from.width + across)),
+      ),
+  );
+  return lost.length / from.points.length;
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test.describe('032 US1: Versicherungsschein ansehen', () => {
@@ -257,9 +434,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     expect(library.filter((path) => path.endsWith('.js'))).toHaveLength(2);
 
     const field = preview(page).getByRole('textbox', { name: 'Seite' });
-    const count = Number(
-      /von (\d+)/.exec((await preview(page).getByRole('status').textContent()) ?? '')?.[1],
-    );
+    const count = await pageCount(page);
     expect(count).toBeGreaterThan(3);
     // A certificate of VERA is always complete (research R4).
     await expect(preview(page).getByText(/möglicherweise nicht vollständig/)).toHaveCount(0);
@@ -390,7 +565,14 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
       );
     }
     expect([...reached].filter((name) => name.startsWith('dahinter'))).toEqual([]);
-    for (const name of ['Nächste Seite', 'Vergrößern', 'Seitenbreite', 'Drehen', 'Herunterladen']) {
+    for (const name of [
+      'Nächste Seite',
+      'Vergrößern',
+      'Seitenbreite',
+      'Drehen',
+      'Drucken',
+      'Herunterladen',
+    ]) {
       expect(reached).toContain(name);
     }
 
@@ -443,6 +625,129 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     expect(download.suggestedFilename()).toMatch(/^Versicherungsschein-\d{5}-V1\.pdf$/);
     await page.unrouteAll();
     expect(breaches).toEqual([]);
+  });
+
+  test('US2: Herunterladen liefert dieselbe Datei mit demselben Namen (FR-010, SC-003)', async () => {
+    const { page, mandate } = owner;
+    await openFromBar(owner);
+    const fromPreview = await savedFile(page, () => press(page, 'Herunterladen'));
+    await press(page, 'Schließen');
+    const direct = await savedFile(page, () =>
+      versionBar(page).getByRole('button', { name: 'Dokument herunterladen (PDF)' }).click(),
+    );
+    const stored = await page.request.get(`/api/mandates/${mandate}/versions/1/document`);
+
+    expect(fromPreview.name).toMatch(/^Versicherungsschein-\d{5}-V1\.pdf$/);
+    expect(direct.name).toBe(fromPreview.name);
+    expect(fromPreview.content.equals(await stored.body())).toBe(true);
+    expect(direct.content.equals(fromPreview.content)).toBe(true);
+  });
+
+  test('US2: Ausdruck gleicht dem PDF, auch vergrößert und gedreht (FR-011, FR-013, FR-027)', async () => {
+    test.setTimeout(90_000);
+    const { page, mandate, fetched } = owner;
+    await openFromBar(owner);
+    const reads = fetched.length;
+    const title = await page.title();
+    const count = await pageCount(page);
+    await goToPage(page, 3);
+    await press(page, 'Drehen');
+    await press(page, 'Vergrößern');
+
+    const printed = await printedFile(page);
+
+    // The preview stays as it was, and nothing was fetched again.
+    await expect(preview(page).getByRole('textbox', { name: 'Seite' })).toHaveValue('3');
+    await expect(preview(page).getByText('125 %').first()).toBeVisible();
+    expect(await page.title()).toBe(title);
+    expect(title).not.toMatch(/Hof|\d{5}/);
+    expect(fetched).toHaveLength(reads);
+    await expect(page.locator('.print-pages')).toHaveCount(0);
+
+    const sizes = pageSizes(printed);
+    expect(sizes).toHaveLength(count);
+    for (const [width, height] of sizes) {
+      expect(width).toBeCloseTo(595.3, -0.5);
+      expect(height).toBeCloseTo(841.9, -0.5);
+    }
+    // 300 dpi across the 209.87 mm of the page on the sheet.
+    const dots = imageWidths(printed);
+    expect(dots.length).toBeGreaterThanOrEqual(count);
+    expect(Math.min(...dots)).toBeGreaterThanOrEqual(2479);
+
+    const pages = [1, 3, count];
+    await press(page, 'Schließen');
+    await openFromBar(owner);
+    const original = await inkOf(page, pages);
+    await press(page, 'Schließen');
+    await openInstead(owner, printed);
+    expect(await pageCount(page)).toBe(count);
+    const paper = await inkOf(page, pages);
+    await press(page, 'Schließen');
+    await page.unrouteAll();
+    for (const [index, ink] of original.entries()) {
+      expect(ink.points.length).toBeGreaterThan(1000);
+      expect(difference(ink, paper[index])).toBeLessThan(0.001);
+    }
+    await page.goto(`/mandate/${mandate}`);
+  });
+
+  test('US2: Querformat, unvollständige Seiten und Browser ohne Druck (FR-011, FR-012, FR-030)', async () => {
+    const { page } = owner;
+    await openInstead(owner, mixedPdf());
+    const sizes = pageSizes(await printedFile(page));
+    expect(sizes.map(([width, height]) => (width > height ? 'quer' : 'hoch'))).toEqual([
+      'hoch',
+      'quer',
+      'hoch',
+    ]);
+    await press(page, 'Schließen');
+
+    await openInstead(owner, partlyDefectivePdf());
+    await page.evaluate(() => {
+      /** Notes the call in place of the print dialog. */
+      window.print = () => {
+        document.body.append('gedruckt');
+      };
+    });
+    await press(page, 'Drucken');
+    await expect(
+      preview(page).getByText(
+        'Mindestens eine Seite lässt sich nicht vollständig darstellen. Bitte die Datei herunterladen und dort drucken.',
+      ),
+    ).toBeVisible();
+    await expect(page.getByText('gedruckt')).toHaveCount(0);
+    await press(page, 'Schließen');
+    await page.unrouteAll();
+
+    await openFromBar(owner);
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'print', { value: undefined });
+    });
+    await press(page, 'Drucken');
+    await expect(
+      preview(page).getByText(
+        'Dieser Browser kann hier nicht drucken. Bitte die Datei herunterladen und dort drucken.',
+      ),
+    ).toBeVisible();
+    await press(page, 'Schließen');
+  });
+
+  test('Strg+P bei offener Vorschau druckt die Seite dahinter, ohne den Dialog (FR-012)', async () => {
+    const { page, mandate } = owner;
+    await page.goto(`/mandate/${mandate}`);
+    await expect(page.getByRole('heading', { name: 'Historie' })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^${VIEW}`) })).toHaveCount(2);
+    const before = pageSizes(await page.pdf({ preferCSSPageSize: true })).length;
+    await versionBar(page).getByRole('button', { name: VIEW }).click();
+    await expect(sheet(page, 1)).toBeVisible();
+
+    await page.emulateMedia({ media: 'print' });
+    await expect(preview(page)).toBeHidden();
+    await expect(versionBar(page)).toBeVisible();
+    await page.emulateMedia({ media: null });
+    expect(pageSizes(await page.pdf({ preferCSSPageSize: true }))).toHaveLength(before);
+    await press(page, 'Schließen');
   });
 
   test('ein Lesezugriff je Öffnen, auch bei doppeltem Antippen (SC-005)', async () => {

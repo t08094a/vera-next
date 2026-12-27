@@ -96,12 +96,12 @@ wiederholen sie nicht.
 
 **Independent Test**: Herunterladen und mit der bisherigen Datei vergleichen; drucken und die Seiten mit dem PDF vergleichen.
 
-- [ ] T026 [US2] Test `E/us52-vorschau-versicherungsschein.spec.ts`, Teil Drucken und Herunterladen: Szenarien 1 bis 4 aus US2; Dateien Byte für Byte gleich, Name gleich (spec FR-010, SC-003); `page.pdf()` bei vergrößerter und gedrehter Seite 3 gegen das heruntergeladene PDF: Seitenzahl, Inhalt, Lage höchstens 0,5 mm daneben, mindestens 300 dpi (spec FR-011); Titel unverändert (spec FR-027); kein weiterer Lesezugriff (spec FR-013, SC-005).
-- [ ] T027 [P] [US2] Test P/printDocument.test.ts (research R7, contracts/ui.md „Drucken“; spec FR-011, FR-012, FR-030): alle Seiten ungedreht, PNG oder JPEG nach data-model.md `PreviewRequest.origin`, Hoch- und Querformat nach data-model.md `PreviewDocument.pages[n].size`, Seiten über DIN A4 verkleinert und kleinere nicht vergrößert, Fortschritt, Abbrechen, Aufräumen nach `afterprint`, kein Druck bei unvollständiger Seite, Hinweis ohne `window.print`.
-- [ ] T028 [US2] P/printDocument.ts und Druckbereich in F/print.css, bis T027 grün ist; Bildformat und Seitenlage nach data-model.md `PreviewRequest.origin` und data-model.md `PreviewDocument.pages[n].size`; der Druckbogen der Netto-Umrechnung (008) und der Dialog sind dabei ausgeblendet.
-- [ ] T029 [US2] „Drucken“ mit Fortschritt und Abbrechen in P/DocumentPreview.tsx, bis T026 grün ist. Test zuerst in P/DocumentPreview.test.tsx.
-- [ ] T030 [US2] Bestehende Ausdrucke mit `E/ausdrucke.spec.ts` vor und nach T028 vergleichen, dazu Strg+P bei offener Vorschau (spec FR-012, contracts/ui.md „Drucken“).
-- [ ] T031 [US2] Probedruck durch Jochen nach quickstart.md „Von Hand“, Punkte 4 und 5, mit erfundenen Daten; Ergebnis im Pull Request.
+- [x] T026 [US2] Test `E/us52-vorschau-versicherungsschein.spec.ts`, Teil Drucken und Herunterladen: Szenarien 1 bis 4 aus US2; Dateien Byte für Byte gleich, Name gleich (spec FR-010, SC-003); `page.pdf()` bei vergrößerter und gedrehter Seite 3 gegen das heruntergeladene PDF: Seitenzahl, Inhalt, Lage höchstens 0,5 mm daneben, mindestens 300 dpi (spec FR-011); Titel unverändert (spec FR-027); kein weiterer Lesezugriff (spec FR-013, SC-005).
+- [x] T027 [P] [US2] Test P/printDocument.test.ts (research R7, contracts/ui.md „Drucken“; spec FR-011, FR-012, FR-030): alle Seiten ungedreht, PNG oder JPEG nach data-model.md `PreviewRequest.origin`, Hoch- und Querformat nach data-model.md `PreviewDocument.pages[n].size`, Seiten über DIN A4 verkleinert und kleinere nicht vergrößert, Fortschritt, Abbrechen, Aufräumen nach `afterprint`, kein Druck bei unvollständiger Seite, Hinweis ohne `window.print`.
+- [x] T028 [US2] P/printDocument.ts und Druckbereich in F/print.css, bis T027 grün ist; Bildformat und Seitenlage nach data-model.md `PreviewRequest.origin` und data-model.md `PreviewDocument.pages[n].size`; der Druckbogen der Netto-Umrechnung (008) und der Dialog sind dabei ausgeblendet.
+- [x] T029 [US2] „Drucken“ mit Fortschritt und Abbrechen in P/DocumentPreview.tsx, bis T026 grün ist. Test zuerst in P/DocumentPreview.test.tsx.
+- [x] T030 [US2] Bestehende Ausdrucke mit `E/ausdrucke.spec.ts` vor und nach T028 vergleichen, dazu Strg+P bei offener Vorschau (spec FR-012, contracts/ui.md „Drucken“).
+- [x] T031 [US2] Probedruck durch Jochen nach quickstart.md „Von Hand“, Punkte 4 und 5, mit erfundenen Daten; Ergebnis im Pull Request.
 
 **Checkpoint**: Der Versicherungsschein lässt sich ohne Umweg prüfen, drucken und speichern.
 

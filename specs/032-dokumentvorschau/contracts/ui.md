@@ -80,4 +80,5 @@ Keine Meldung enthält Angaben aus der Datei oder Texte von pdf.js (FR-027).
 | `DocumentPreview` | Dialog, Leiste, Zustände |
 | `PreviewPages`, `PreviewPage` | Seitenfläche, sichtbare Seiten, Zoom, Geste |
 | `openPreviewDocument(blob, origin)` | einzige Stelle, die pdf.js kennt; liefert `PreviewDocument` |
-| `printDocument(document, onProgress, signal)` | Druckbereich und Druck |
+| `PrintControl` | „Drucken“ mit Fortschritt, Abbrechen und Gründen |
+| `printDocument(document, { origin, onProgress, signal })` | Druckbereich und Druck |
