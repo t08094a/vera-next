@@ -101,7 +101,7 @@ wiederholen sie nicht.
 - [x] T028 [US2] P/printDocument.ts und Druckbereich in F/print.css, bis T027 grün ist; Bildformat und Seitenlage nach data-model.md `PreviewRequest.origin` und data-model.md `PreviewDocument.pages[n].size`; der Druckbogen der Netto-Umrechnung (008) und der Dialog sind dabei ausgeblendet.
 - [x] T029 [US2] „Drucken“ mit Fortschritt und Abbrechen in P/DocumentPreview.tsx, bis T026 grün ist. Test zuerst in P/DocumentPreview.test.tsx.
 - [x] T030 [US2] Bestehende Ausdrucke mit `E/ausdrucke.spec.ts` vor und nach T028 vergleichen, dazu Strg+P bei offener Vorschau (spec FR-012, contracts/ui.md „Drucken“).
-- [ ] T031 [US2] Probedruck durch Jochen nach quickstart.md „Von Hand“, Punkte 4 und 5, mit erfundenen Daten; Ergebnis im Pull Request.
+- [x] T031 [US2] Probedruck durch Jochen nach quickstart.md „Von Hand“, Punkte 4 und 5, mit erfundenen Daten; Ergebnis im Pull Request.
 
 **Checkpoint**: Der Versicherungsschein lässt sich ohne Umweg prüfen, drucken und speichern.
 
