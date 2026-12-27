@@ -14,8 +14,8 @@
   - Regelung: FR-001 (mindestens ein gemeinsamer Tag), FR-003, Edge Cases
 - [ ] CHK002 Ist festgelegt, dass auch Dateien aus der Zeit vor diesem Feature und nach einer Rückstellung zählen? [Coverage, Spec §FR-001, Edge Cases]
   - Regelung: FR-001, Edge Cases
-- [ ] CHK003 Ist festgelegt, was für die überschneidenden Monate selbst gilt? [Ambiguity, Assumptions]
-  - Regelung: offen, Frage an Jochen; bis dahin voller Jahresbeitrag (009 FR-013)
+- [ ] CHK003 Ist festgelegt, was für die überschneidenden Monate selbst gilt? [Ambiguity, Spec §FR-006]
+  - Regelung: FR-006, Clarifications (Jochen 2026-12-27)
 - [ ] CHK004 Ist begründet, warum die Rückfrage an den Administrator beim genauen Jahr bleibt, ohne dem Schutzziel zu widersprechen? [Consistency, Spec §FR-005, Research R2]
   - Regelung: FR-005, research R2
 
@@ -48,4 +48,4 @@
 
 - Die Prüfpunkte bewerten die Qualität der Anforderungen, nicht die Umsetzung.
 - Beim Erstellen ergänzt: FR-002 (Prüfung bei jeder Erzeugung, abgewiesene Versuche), FR-007 und ein Edge Case.
-- Einschätzung des Autors: Alle Punkte außer CHK003 sind geregelt. Die Haken setzt der Prüfer.
+- Einschätzung des Autors: Alle Punkte sind geregelt. Die Haken setzt der Prüfer.

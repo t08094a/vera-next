@@ -31,5 +31,4 @@
 
 ## Notes
 
-- Die Frage zu den überschneidenden Monaten ist offen und steht unter „Assumptions“. Die Warnung hängt nicht
-  von der Antwort ab.
+- Die Frage zu den überschneidenden Monaten ist beantwortet (Jochen 2026-12-27).

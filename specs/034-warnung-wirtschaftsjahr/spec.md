@@ -14,6 +14,14 @@ Beispiel von 01.01. auf 01.07., findet VERA die früheren Einzugsdateien nicht m
 eingezogen werden. Vor jeder Datei warnen, deren Wirtschaftsjahr sich mit dem gewählten überschneidet, nicht
 nur bei gleichem ersten Tag."
 
+## Clarifications
+
+### Session 2026-12-27
+
+- Q: Was gilt für die Monate, in denen sich altes und neues Wirtschaftsjahr überschneiden? → A (Jochen): Voller
+  Jahresbeitrag wie in 009 FR-013. VERA warnt, und die Person mit der Rolle „Lastschrift“ entscheidet. Kein
+  Teilbetrag, keine Sperre (FR-002, FR-006).
+
 ## Ausgangslage
 
 - Vor einer weiteren Datei für dasselbe Wirtschaftsjahr warnt VERA und verlangt eine Bestätigung (009
@@ -70,7 +78,8 @@ anzeigen und jeweils versuchen, ohne Bestätigung eine Datei zu erzeugen.
   Datei auch zu einem überschneidenden Wirtschaftsjahr gehören kann.
 - **FR-005**: Die Tabelle „Erzeugte Dateien“ MUSS weiter nur die Dateien des Jahres zeigen, das in ihrer
   Überschrift steht. Die Rückfrage an den Administrator (027 FR-023) bleibt unverändert.
-- **FR-006**: Beträge, Auswahl der Mandate und Inhalt der Datei DÜRFEN sich nicht ändern.
+- **FR-006**: Beträge, Auswahl der Mandate und Inhalt der Datei DÜRFEN sich nicht ändern. Auch für
+  überschneidende Monate gilt der volle Jahresbeitrag (009 FR-013).
 - **FR-007**: Rollen, erneute Anmeldung, gespeicherte Angaben je Datei und ihre Aufbewahrung (009 FR-020,
   FR-021) DÜRFEN sich nicht ändern. Die Warnung DARF keine Namen von Versicherungsnehmern, Mandatsnummern oder
   IBANs zeigen. Aufbewahrungsübersicht, Verzeichnis der Verarbeitungstätigkeiten und Sicherheitsinventar
@@ -87,9 +96,6 @@ anzeigen und jeweils versuchen, ohne Bestätigung eine Datei zu erzeugen.
 
 ## Assumptions
 
-- **Offene Frage an Jochen**: Was gilt für die Monate, in denen sich altes und neues Wirtschaftsjahr
-  überschneiden? Bis zur Antwort bleibt es beim vollen Jahresbeitrag (009 FR-013). VERA warnt, und die Person
-  mit der Rolle „Lastschrift“ entscheidet.
 - Angaben früherer Dateien werden drei Jahre aufbewahrt (009). Ältere können sich mit keinem wählbaren Jahr
   überschneiden, weil höchstens das vorige Wirtschaftsjahr wählbar ist (027 FR-018).
 - Die Warnung nennt das Wirtschaftsjahr der früheren Datei nicht einzeln. Zeitpunkt und Stand der Datei
