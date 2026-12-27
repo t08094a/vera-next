@@ -27,3 +27,17 @@ Verbindlich ist `.specify/memory/constitution.md`; bei Widerspruch gilt sie. Vor
 - Betrieb: `docs/operations`
 - Gestaltung der Oberfläche: `frontend/design.md`
 - Features: `specs/`
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues über `gh`; Specs liegen in `specs/`. Siehe `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Die fünf Standard-Labels. Siehe `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` und `docs/adr/`. Siehe `docs/agents/domain.md`.
