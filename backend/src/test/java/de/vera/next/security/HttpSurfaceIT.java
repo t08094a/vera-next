@@ -25,6 +25,7 @@ class HttpSurfaceIT extends MandateIntegrationTest {
           "/actuator",
           "/actuator/env",
           "/actuator/health",
+          "/actuator/prometheus",
           "/v3/api-docs",
           "/swagger-ui.html",
           "/.git/config",

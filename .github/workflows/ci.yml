@@ -315,6 +315,8 @@ jobs:
           else
             echo "No Docker Hub secrets; pulling anonymously."
           fi
+      - name: Monitoring configuration, alerts and dashboard (035)
+        run: deploy/monitoring/check.sh
       - name: Semgrep (SAST)
         run: >-
           docker run --rm -v "$PWD:/src" -w /src

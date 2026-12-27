@@ -24,8 +24,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * <p>{@link #record} runs outside any business transaction ({@link Propagation#NOT_SUPPORTED}), so
  * the event stays when the business change is rolled back (for example refused actions). {@link
  * #recordInTransaction} joins the running transaction, for events that describe a change which took
- * effect (002 FR-021). The log line carries type, user, correlation ID and the number of affected
- * mandates, never content.
+ * effect (002 FR-021). The log line carries type, correlation ID and the number of affected
+ * mandates, never the user or content; the correlation ID leads to the stored event (035 FR-017).
  */
 @Component
 class MongoSecurityEventLog implements SecurityEventLog {
@@ -40,14 +40,17 @@ class MongoSecurityEventLog implements SecurityEventLog {
   private static final Logger LOG = LoggerFactory.getLogger(MongoSecurityEventLog.class);
 
   private final MongoTemplate mongo;
+  private final SecurityEventMetrics metrics;
 
   /**
    * Creates the log.
    *
    * @param mongo database access
+   * @param metrics counters of the events
    */
-  MongoSecurityEventLog(MongoTemplate mongo) {
+  MongoSecurityEventLog(MongoTemplate mongo, SecurityEventMetrics metrics) {
     this.mongo = mongo;
+    this.metrics = metrics;
   }
 
   /**
@@ -59,7 +62,7 @@ class MongoSecurityEventLog implements SecurityEventLog {
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public void record(SecurityEvent event) {
     store(event);
-    logLine(event);
+    stored(event);
   }
 
   /**
@@ -79,7 +82,7 @@ class MongoSecurityEventLog implements SecurityEventLog {
         new TransactionSynchronization() {
           @Override
           public void afterCommit() {
-            logLine(event);
+            stored(event);
           }
         });
   }
@@ -94,6 +97,7 @@ class MongoSecurityEventLog implements SecurityEventLog {
     try {
       mongo.insert(document(event), COLLECTION);
     } catch (DataAccessException e) {
+      metrics.notRecorded();
       LOG.error(
           "security_event_not_recorded type={} correlationId={} cause={}",
           event.type(),
@@ -104,6 +108,16 @@ class MongoSecurityEventLog implements SecurityEventLog {
   }
 
   /**
+   * Counts a stored event and writes its log line.
+   *
+   * @param event the event
+   */
+  private void stored(SecurityEvent event) {
+    metrics.recorded(event.type());
+    logLine(event);
+  }
+
+  /**
    * Writes the structured log line of a stored event.
    *
    * @param event the event
@@ -111,13 +125,11 @@ class MongoSecurityEventLog implements SecurityEventLog {
   private static void logLine(SecurityEvent event) {
     SECURITY_LOG
         .atInfo()
-        .setMessage("security_event type={} userId={} correlationId={} subjects={}")
+        .setMessage("security_event type={} correlationId={} subjects={}")
         .addArgument(event.type())
-        .addArgument(event.userId())
         .addArgument(event.correlationId())
         .addArgument(event.subjectIds().size())
         .addKeyValue("event.type", event.type().name())
-        .addKeyValue("user.id", event.userId())
         .addKeyValue("correlation.id", event.correlationId())
         .log();
   }

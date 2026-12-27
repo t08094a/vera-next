@@ -74,6 +74,9 @@ dependencies {
     implementation(libs.spring.boot.starter.data.mongodb)
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.session)
+    // Issue 65 (ADR 0032): metrics for Prometheus on a separate, protected port; off by default.
+    implementation(libs.spring.boot.starter.actuator)
+    runtimeOnly(libs.micrometer.registry.prometheus)
     implementation(libs.spring.security.webauthn)
     implementation(libs.spring.modulith.starter.core)
     implementation(libs.mongodb.spring.session)

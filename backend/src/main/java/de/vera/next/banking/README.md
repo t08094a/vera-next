@@ -3,7 +3,7 @@
 IBAN-Prüfung je SEPA-Land und Bankleitzahlenverzeichnis der Deutschen Bundesbank (Feature 007;
 ADR 0013; specs/007-iban-pruefung).
 
-**Nutzt**: `audit.SecurityEventLog` (Ereignisse des Abrufs), `shared`. Kein anderes Modul.
+**Nutzt**: `audit.SecurityEventLog` (Ereignisse des Abrufs), `shared` (u. a. `DownloadMonitor`: Ergebnis jedes Abrufs, 035). Kein anderes Modul.
 
 **Veröffentlicht**: `IbanRules` (`sepa()`, `check(iban)` → `IbanViolation`, `countries()`,
 `lengthOf(country)`), `IbanViolation`, `BankDirectory` (`findForIban`, `findByBankCode`), `Bank`.

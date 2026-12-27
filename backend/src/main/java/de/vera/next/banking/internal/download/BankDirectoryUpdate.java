@@ -14,6 +14,8 @@ import de.vera.next.banking.internal.InvalidDirectoryException;
 import de.vera.next.banking.internal.download.BundesbankPage.FileLink;
 import de.vera.next.banking.internal.notice.BankDirectoryNotices;
 import de.vera.next.banking.internal.notice.DirectoryChanges;
+import de.vera.next.shared.DownloadMonitor;
+import de.vera.next.shared.DownloadMonitor.Outcome;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -77,6 +79,7 @@ public class BankDirectoryUpdate {
   private final ActiveBankDirectory directory;
   private final SecurityEventLog events;
   private final BankDirectoryNotices notices;
+  private final DownloadMonitor downloads;
   private final Clock clock;
 
   /**
@@ -87,6 +90,7 @@ public class BankDirectoryUpdate {
    * @param directory the version in use
    * @param events the security events
    * @param notices the notices to the administrators
+   * @param downloads receives the result of every run
    * @param clock the clock
    * @throws IllegalStateException if the page address is not on {@code https://www.bundesbank.de/}
    *     (stops the start)
@@ -98,8 +102,9 @@ public class BankDirectoryUpdate {
       ActiveBankDirectory directory,
       SecurityEventLog events,
       BankDirectoryNotices notices,
+      DownloadMonitor downloads,
       Clock clock) {
-    this(BUNDESBANK, properties.pageUrl(), versions, directory, events, notices, clock);
+    this(BUNDESBANK, properties.pageUrl(), versions, directory, events, notices, downloads, clock);
   }
 
   /**
@@ -111,6 +116,7 @@ public class BankDirectoryUpdate {
    * @param directory the version in use
    * @param events the security events
    * @param notices the notices to the administrators
+   * @param downloads receives the result of every run
    * @param clock the clock
    * @throws IllegalStateException if the page address is not on the origin
    */
@@ -121,6 +127,7 @@ public class BankDirectoryUpdate {
       ActiveBankDirectory directory,
       SecurityEventLog events,
       BankDirectoryNotices notices,
+      DownloadMonitor downloads,
       Clock clock) {
     if (!Origins.sameOrigin(pageUrl, origin)
         || pageUrl.getRawPath() == null
@@ -134,6 +141,7 @@ public class BankDirectoryUpdate {
     this.directory = directory;
     this.events = events;
     this.notices = notices;
+    this.downloads = downloads;
     this.clock = clock;
   }
 
@@ -164,12 +172,17 @@ public class BankDirectoryUpdate {
           stored++;
         }
       }
+      if (stored == 0) {
+        finished(Outcome.UNCHANGED);
+      }
     } catch (DownloadRejectedException e) {
       reject(e.reason());
     } catch (RuntimeException e) {
       LOG.warn("Bank directory download failed: {}", e.getClass().getSimpleName());
+      finished(Outcome.FAILED);
     }
     if (stored > 0) {
+      finished(Outcome.ADOPTED);
       versions.removeOld();
       directory.refresh();
     }
@@ -256,12 +269,22 @@ public class BankDirectoryUpdate {
   }
 
   /**
+   * Reports a result to the monitoring (035 FR-002).
+   *
+   * @param outcome the result
+   */
+  private void finished(Outcome outcome) {
+    downloads.finished(DownloadMonitor.Source.BANK_DIRECTORY, outcome);
+  }
+
+  /**
    * Records a refusal.
    *
    * @param reason the reason
    */
   private void reject(RejectionReason reason) {
     LOG.warn("Bank directory download refused: {}", reason);
+    finished(reason == RejectionReason.UNREACHABLE ? Outcome.UNREACHABLE : Outcome.REJECTED);
     try {
       events.record(
           event(

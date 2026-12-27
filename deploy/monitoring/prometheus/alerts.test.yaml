@@ -1,0 +1,426 @@
+# Tests of the alerts (035 SC-006): every alert once with and once without its critical state.
+# Run by deploy/monitoring/check.sh. "0+2x20" means 0 and then 20 steps of +2, "1x20" 21 times 1.
+rule_files:
+  - alerts.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: VERA ist aus
+    interval: 1m
+    input_series:
+      - series: 'up{job="vera-next", instance="app:9091"}'
+        values: '1x4 0x20'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: VeraNichtErreichbar
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: VeraNichtErreichbar
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: VERA antwortet seit 5 Minuten nicht.
+              runbook: docs/operations/monitoring.md#veranichterreichbar
+
+  - name: VERA fehlt in der Messung ganz
+    interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: VeraNichtErreichbar
+        exp_alerts:
+          - exp_labels: {severity: critical, job: vera-next}
+            exp_annotations:
+              summary: VERA antwortet seit 5 Minuten nicht.
+              runbook: docs/operations/monitoring.md#veranichterreichbar
+
+  # Several instances: one is replaced while the other answers.
+  - name: Eine von zwei Instanzen ist aus
+    interval: 1m
+    input_series:
+      - series: 'up{job="vera-next", instance="a:9091"}'
+        values: '1x20'
+      - series: 'up{job="vera-next", instance="b:9091"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: VeraNichtErreichbar
+        exp_alerts: []
+
+  - name: Viele Serverfehler
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="vera-next", uri="/api/mandates", status="200"}'
+        values: '0+10x30'
+      - series: 'http_server_requests_seconds_count{job="vera-next", uri="/api/mandates", status="500"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: VeraServerfehler
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Mehr als 5 % der Anfragen enden mit einem Serverfehler.
+              runbook: docs/operations/monitoring.md#veraserverfehler
+
+  # One error at night among few requests is a high share, but no failure.
+  - name: Einzelner Serverfehler
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="vera-next", uri="/api/mandates", status="200"}'
+        values: '0x10 1x20'
+      - series: 'http_server_requests_seconds_count{job="vera-next", uri="/api/mandates", status="500"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: VeraServerfehler
+        exp_alerts: []
+
+  - name: Langsame Antworten
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{job="vera-next", le="1.0"}'
+        values: '0+8x40'
+      - series: 'http_server_requests_seconds_bucket{job="vera-next", le="5.0"}'
+        values: '0+10x40'
+      - series: 'http_server_requests_seconds_bucket{job="vera-next", le="+Inf"}'
+        values: '0+10x40'
+      - series: 'http_server_requests_seconds_count{job="vera-next"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: VeraLangsameAntworten
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: 5 % der Anfragen dauern länger als 2 Sekunden.
+              runbook: docs/operations/monitoring.md#veralangsameantworten
+
+  - name: Schnelle Antworten, und langsame bei kaum Nutzung
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{job="vera-next", le="1.0"}'
+        values: '0+10x40 400x40'
+      - series: 'http_server_requests_seconds_bucket{job="vera-next", le="5.0"}'
+        values: '0+10x40 400+1x40'
+      - series: 'http_server_requests_seconds_bucket{job="vera-next", le="+Inf"}'
+        values: '0+10x40 400+1x40'
+      - series: 'http_server_requests_seconds_count{job="vera-next"}'
+        values: '0+10x40 400+1x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: VeraLangsameAntworten
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: VeraLangsameAntworten
+        exp_alerts: []
+
+  # Failed attempts, attack and lost event each raise only their own alert.
+  - name: Fehlversuche gehäuft
+    interval: 1m
+    input_series:
+      - series: 'vera_security_events_total{job="vera-next", type="LOGIN_FAILED"}'
+        values: '0+2x30'
+      - series: 'vera_security_events_total{job="vera-next", type="LOGIN_THROTTLED"}'
+        values: '0+1x30'
+      - series: 'vera_security_events_total{job="vera-next", type="INVITATION_ATTACK_REPORTABLE"}'
+        values: '0x30'
+      - series: 'vera_security_events_unrecorded_total{job="vera-next"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: VeraVieleFehlversuche
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Mindestens 30 gescheiterte Anmeldungen in 15 Minuten.
+              runbook: docs/operations/monitoring.md#veravielefehlversuche
+      - eval_time: 20m
+        alertname: VeraAngriffEinladungscodes
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: VeraEreignisNichtGespeichert
+        exp_alerts: []
+
+  # Counters fall back to 0 at a restart; earlier events must not count again.
+  - name: Vertippte Kennwörter und Neustart
+    interval: 1m
+    input_series:
+      - series: 'vera_security_events_total{job="vera-next", type="LOGIN_FAILED"}'
+        values: '200+1x10 0x5 1x20'
+      - series: 'vera_security_events_total{job="vera-next", type="RETENTION_RUN_MISSED"}'
+        values: '0x40'
+      - series: 'logback_events_total{job="vera-next", level="error"}'
+        values: '0x40'
+      - series: 'logback_events_total{job="vera-next", level="warn"}'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: VeraVieleFehlversuche
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: VeraLoeschlaufAusgeblieben
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: VeraFehlerImLog
+        exp_alerts: []
+
+  - name: Ein einzelnes Ereignis genügt
+    interval: 1m
+    input_series:
+      - series: 'vera_security_events_total{job="vera-next", type="INVITATION_ATTACK_REPORTABLE"}'
+        values: '0x10 1x20'
+      - series: 'vera_security_events_total{job="vera-next", type="RETENTION_RUN_MISSED"}'
+        values: '0x10 1x20'
+      - series: 'vera_security_events_unrecorded_total{job="vera-next"}'
+        values: '0x10 1x20'
+      - series: 'logback_events_total{job="vera-next", level="error"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: VeraAngriffEinladungscodes
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Meldepflichtiger Angriff auf Einladungscodes.
+              runbook: docs/operations/monitoring.md#veraangriffeinladungscodes
+      - eval_time: 12m
+        alertname: VeraLoeschlaufAusgeblieben
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Der tägliche Löschlauf ist ausgeblieben.
+              runbook: docs/operations/monitoring.md#veraloeschlaufausgeblieben
+      - eval_time: 12m
+        alertname: VeraEreignisNichtGespeichert
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Ein Sicherheitsereignis konnte nicht gespeichert werden.
+              runbook: docs/operations/monitoring.md#veraereignisnichtgespeichert
+      - eval_time: 12m
+        alertname: VeraFehlerImLog
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: VERA hat Fehler in das Log geschrieben.
+              runbook: docs/operations/monitoring.md#verafehlerimlog
+
+  - name: Archivierung scheitert
+    interval: 5m
+    input_series:
+      - series: 'up{job="vera-next", instance="app:9091"}'
+        values: '1x100'
+      - series: 'tasks_scheduled_execution_seconds_count{job="vera-next", code_namespace="de.vera.next.mandate.internal.ArchivingJob", outcome="SUCCESS"}'
+        values: '5x100'
+      - series: 'tasks_scheduled_execution_seconds_count{job="vera-next", code_namespace="de.vera.next.mandate.internal.ArchivingJob", outcome="ERROR"}'
+        values: '0x11 1x11 2x11 3x11 4x50'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: VeraArchivierungOhneErfolg
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: VeraArchivierungOhneErfolg
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Die stündliche Archivierung ist seit 3 Stunden nicht gelungen.
+              runbook: docs/operations/monitoring.md#veraarchivierungohneerfolg
+
+  # The series disappears with the restart after 5 hours and starts again with its first run.
+  - name: Archivierung läuft, mit Neustart
+    interval: 5m
+    input_series:
+      - series: 'up{job="vera-next", instance="app:9091"}'
+        values: '1x100'
+      - series: 'tasks_scheduled_execution_seconds_count{job="vera-next", code_namespace="de.vera.next.mandate.internal.ArchivingJob", outcome="SUCCESS"}'
+        values: '7x11 8x11 9x11 10x11 11x11 _x11 1x11 2x11 3x11'
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: VeraArchivierungOhneErfolg
+        exp_alerts: []
+      - eval_time: 6h
+        alertname: VeraArchivierungOhneErfolg
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: VeraArchivierungOhneErfolg
+        exp_alerts: []
+
+  - name: VERA war aus und läuft gerade erst wieder
+    interval: 5m
+    input_series:
+      - series: 'up{job="vera-next", instance="app:9091"}'
+        values: '1x12 0x60 1x12'
+    alert_rule_test:
+      - eval_time: 6h30m
+        alertname: VeraArchivierungOhneErfolg
+        exp_alerts: []
+
+  - name: Abrufe scheitern mehrfach
+    interval: 1h
+    input_series:
+      - series: 'vera_downloads_total{job="vera-next", source="bank_directory", outcome="unreachable"}'
+        values: '0x5 1x23 2x60'
+      - series: 'vera_downloads_total{job="vera-next", source="bank_directory", outcome="adopted"}'
+        values: '0x100'
+      - series: 'vera_downloads_total{job="vera-next", source="bank_directory", outcome="unchanged"}'
+        values: '0x100'
+      - series: 'vera_downloads_total{job="vera-next", source="reference_prices", outcome="rejected"}'
+        values: '0x5 1x90'
+    alert_rule_test:
+      - eval_time: 20h
+        alertname: VeraBankverzeichnisOhneErfolg
+        exp_alerts: []
+      - eval_time: 32h
+        alertname: VeraBankverzeichnisOhneErfolg
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Das Bankleitzahlenverzeichnis ließ sich mehrfach nicht abrufen.
+              runbook: docs/operations/monitoring.md#verabankverzeichnisohneerfolg
+      - eval_time: 10h
+        alertname: VeraReferenzwerteAbgelehnt
+        exp_alerts:
+          - exp_labels: {severity: warning, source: reference_prices}
+            exp_annotations:
+              summary: Neue Referenzwerte wurden abgelehnt (reference_prices).
+              runbook: docs/operations/monitoring.md#verareferenzwerteabgelehnt
+
+  - name: Ein Fehlschlag zwischen Erfolgen, und ausgeschaltete Referenzwerte
+    interval: 1h
+    input_series:
+      - series: 'vera_downloads_total{job="vera-next", source="bank_directory", outcome="unreachable"}'
+        values: '0x5 1x23 2x60'
+      - series: 'vera_downloads_total{job="vera-next", source="bank_directory", outcome="unchanged"}'
+        values: '0x15 1x80'
+      - series: 'vera_downloads_total{job="vera-next", source="reference_prices", outcome="rejected"}'
+        values: '0x100'
+    alert_rule_test:
+      - eval_time: 32h
+        alertname: VeraBankverzeichnisOhneErfolg
+        exp_alerts: []
+      - eval_time: 32h
+        alertname: VeraReferenzwerteAbgelehnt
+        exp_alerts: []
+
+  - name: Abruf des Bankleitzahlenverzeichnisses ausgeschaltet
+    interval: 1h
+    input_series:
+      - series: 'vera_downloads_total{job="vera-next", source="bank_directory", outcome="unreachable"}'
+        values: '0x100'
+      - series: 'vera_downloads_total{job="vera-next", source="bank_directory", outcome="unchanged"}'
+        values: '0x100'
+    alert_rule_test:
+      - eval_time: 90h
+        alertname: VeraBankverzeichnisOhneErfolg
+        exp_alerts: []
+
+  - name: Befehle an MongoDB scheitern
+    interval: 1m
+    input_series:
+      - series: 'mongodb_driver_commands_seconds_count{job="vera-next", collection="mandates", command="find", status="FAILED"}'
+        values: '0+2x30'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: VeraDatenbankfehler
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Befehle an MongoDB scheitern oder warten auf eine Verbindung.
+              runbook: docs/operations/monitoring.md#veradatenbankfehler
+
+  - name: Keine Verbindung zu MongoDB
+    interval: 1m
+    input_series:
+      - series: 'mongodb_driver_pool_checkoutfailed_total{job="vera-next"}'
+        values: '0+2x30'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: VeraDatenbankfehler
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Befehle an MongoDB scheitern oder warten auf eine Verbindung.
+              runbook: docs/operations/monitoring.md#veradatenbankfehler
+
+  - name: Alle Verbindungen zu MongoDB belegt
+    interval: 1m
+    input_series:
+      - series: 'mongodb_driver_pool_waitqueuesize{job="vera-next"}'
+        values: '0x5 3x30'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: VeraDatenbankfehler
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Befehle an MongoDB scheitern oder warten auf eine Verbindung.
+              runbook: docs/operations/monitoring.md#veradatenbankfehler
+
+  - name: MongoDB mit einzelnen Fehlern und kurzen Wartezeiten
+    interval: 1m
+    input_series:
+      - series: 'mongodb_driver_commands_seconds_count{job="vera-next", collection="mandates", command="commitTransaction", status="FAILED"}'
+        values: '0x5 3x30'
+      - series: 'mongodb_driver_pool_checkoutfailed_total{job="vera-next"}'
+        values: '0x40'
+      - series: 'mongodb_driver_pool_waitqueuesize{job="vera-next"}'
+        values: '0x10 2 0x30'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: VeraDatenbankfehler
+        exp_alerts: []
+
+  # The young areas have no limit (-1) and must not falsify the share.
+  - name: Speicher knapp
+    interval: 1m
+    input_series:
+      - series: 'jvm_memory_used_bytes{job="vera-next", instance="app:9091", area="heap", id="G1 Old Gen"}'
+        values: '950x40'
+      - series: 'jvm_memory_max_bytes{job="vera-next", instance="app:9091", area="heap", id="G1 Old Gen"}'
+        values: '1000x40'
+      - series: 'jvm_memory_used_bytes{job="vera-next", instance="app:9091", area="heap", id="G1 Eden Space"}'
+        values: '10x40'
+      - series: 'jvm_memory_max_bytes{job="vera-next", instance="app:9091", area="heap", id="G1 Eden Space"}'
+        values: '-1x40'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: VeraSpeicherKnapp
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: "app:9091"}
+            exp_annotations:
+              summary: VERA nutzt seit 15 Minuten mehr als 90 % des Speichers (app:9091).
+              runbook: docs/operations/monitoring.md#veraspeicherknapp
+
+  - name: Speicher nur kurz voll
+    interval: 1m
+    input_series:
+      - series: 'jvm_memory_used_bytes{job="vera-next", instance="app:9091", area="heap", id="G1 Old Gen"}'
+        values: '950x10 300x30'
+      - series: 'jvm_memory_max_bytes{job="vera-next", instance="app:9091", area="heap", id="G1 Old Gen"}'
+        values: '1000x40'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: VeraSpeicherKnapp
+        exp_alerts: []
+
+  - name: Normaler Betrieb
+    interval: 1m
+    input_series:
+      - series: 'up{job="vera-next", instance="app:9091"}'
+        values: '1x30'
+      - series: 'http_server_requests_seconds_count{job="vera-next", uri="/api/mandates", status="200"}'
+        values: '0+10x30'
+      - series: 'http_server_requests_seconds_count{job="vera-next", uri="UNKNOWN", status="404"}'
+        values: '0+5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: VeraNichtErreichbar
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: VeraServerfehler
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: VeraDatenbankfehler
+        exp_alerts: []

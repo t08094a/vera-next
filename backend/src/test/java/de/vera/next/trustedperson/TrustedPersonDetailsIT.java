@@ -289,11 +289,12 @@ class TrustedPersonDetailsIT extends MandateIntegrationTest {
   /**
    * Details that cannot be decrypted are not shown, recorded, and count as incomplete (FR-011).
    *
+   * @param output the log
    * @throws Exception if a request fails
    */
   @Test
   @DisplayName("nicht lesbare Angaben: DETAILS_UNREADABLE, Ereignis, gesperrt")
-  void unreadableDetails() throws Exception {
+  void unreadableDetails(CapturedOutput output) throws Exception {
     TrustedPerson person = loggedInWithoutDetails();
     save(person, details("Max", "09123 1", 0));
     adminClient
@@ -310,6 +311,10 @@ class TrustedPersonDetailsIT extends MandateIntegrationTest {
     assertThat(contact.complete(person.id())).isFalse();
     assertThat(contact.contact(person.id())).isEmpty();
     assertThat(events("TRUSTED_PERSON_DETAILS_UNREADABLE")).isGreaterThanOrEqualTo(1);
+    // 035 FR-017: the account stands in the security event, never in the log.
+    assertThat(output.getAll())
+        .contains("trusted_person_details_unreadable")
+        .doesNotContain(person.id().value().toString());
   }
 
   /**

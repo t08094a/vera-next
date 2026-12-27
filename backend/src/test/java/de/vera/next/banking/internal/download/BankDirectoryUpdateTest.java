@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import de.vera.next.audit.SecurityEvent;
@@ -22,6 +23,7 @@ import de.vera.next.banking.internal.notice.BankDirectoryNotices;
 import de.vera.next.banking.internal.notice.DirectoryChanges;
 import de.vera.next.banking.internal.notice.DirectoryChanges.Change;
 import de.vera.next.banking.internal.notice.DirectoryChanges.Field;
+import de.vera.next.shared.DownloadMonitor;
 import de.vera.next.support.TestClock;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -46,6 +48,7 @@ class BankDirectoryUpdateTest {
   private final BankDirectoryVersions versions = mock(BankDirectoryVersions.class);
   private final SecurityEventLog events = mock(SecurityEventLog.class);
   private final BankDirectoryNotices notices = mock(BankDirectoryNotices.class);
+  private final DownloadMonitor downloads = mock(DownloadMonitor.class);
   private final List<DirectoryVersion> stored = new ArrayList<>();
   private TestClock clock;
   private ActiveBankDirectory directory;
@@ -66,7 +69,14 @@ class BankDirectoryUpdateTest {
             new BankingProperties(false, server.at("/page"), "banking/test-blz"), versions, clock);
     update =
         new BankDirectoryUpdate(
-            server.origin(), server.at("/page"), versions, directory, events, notices, clock);
+            server.origin(),
+            server.at("/page"),
+            versions,
+            directory,
+            events,
+            notices,
+            downloads,
+            clock);
   }
 
   /** Stops the local server. */
@@ -107,6 +117,8 @@ class BankDirectoryUpdateTest {
     server.serve(FILE, TestRecords.plausibleFile(3_100));
 
     assertThat(update.run()).isEqualTo(1);
+    verify(downloads)
+        .finished(DownloadMonitor.Source.BANK_DIRECTORY, DownloadMonitor.Outcome.ADOPTED);
 
     assertThat(stored).hasSize(1);
     SecurityEvent event = recorded().getFirst();
@@ -135,6 +147,8 @@ class BankDirectoryUpdateTest {
 
     assertThat(server.requests()).hasSize(1);
     assertThat(recorded()).isEmpty();
+    verify(downloads)
+        .finished(DownloadMonitor.Source.BANK_DIRECTORY, DownloadMonitor.Outcome.UNCHANGED);
   }
 
   /** Zweiter Lauf übernimmt nichts mehr; andere Instanz zuerst → kein Ereignis. */
@@ -165,6 +179,9 @@ class BankDirectoryUpdateTest {
     SecurityEvent event = recorded().getFirst();
     assertThat(event.type()).isEqualTo(SecurityEventType.BANK_DIRECTORY_REJECTED);
     assertThat(event.details()).containsEntry("reason", "INVALID_FILE");
+    verify(downloads)
+        .finished(DownloadMonitor.Source.BANK_DIRECTORY, DownloadMonitor.Outcome.REJECTED);
+    verifyNoMoreInteractions(downloads);
   }
 
   /** Unplausible Fassung und fremder Link werden mit Grund abgelehnt. */
@@ -194,6 +211,9 @@ class BankDirectoryUpdateTest {
     assertThat(recorded())
         .extracting(e -> e.details().get("reason"))
         .containsExactly("UNREACHABLE");
+    verify(downloads)
+        .finished(DownloadMonitor.Source.BANK_DIRECTORY, DownloadMonitor.Outcome.UNREACHABLE);
+    verifyNoMoreInteractions(downloads);
   }
 
   /** Fassung ohne geänderte bekannte Einträge: Hinweis ohne Änderungen (R-20). */
@@ -276,6 +296,7 @@ class BankDirectoryUpdateTest {
                 directory,
                 events,
                 notices,
+                downloads,
                 clock))
         .isInstanceOf(IllegalStateException.class);
     assertThatThrownBy(() ->
@@ -286,6 +307,7 @@ class BankDirectoryUpdateTest {
                 directory,
                 events,
                 notices,
+                downloads,
                 clock))
         .isInstanceOf(IllegalStateException.class);
   }

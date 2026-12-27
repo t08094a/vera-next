@@ -60,6 +60,43 @@ vera:
     # Key of the old system VERA (024 FR-001), exactly 16 characters; an operating secret, never in
     # the repository, a ticket or a log. Empty: no import. Remove it after the change of system.
     key: ${VERA_LEGACY_IMPORT_KEY:}
+  monitoring:
+    # Token of the metrics endpoint (035 FR-007), a secret with at least 32 characters. Needed as
+    # soon as VERA_MONITORING_PORT is set, otherwise the application does not start.
+    token: ${VERA_MONITORING_TOKEN:}
+
+# Metrics for Prometheus (035, docs/operations/monitoring.md): off by default. Never publish the
+# port; it must differ from the port of the application.
+management:
+  server:
+    port: ${VERA_MONITORING_PORT:-1}
+  endpoints:
+    web:
+      exposure:
+        include: prometheus
+      # No list of endpoints under /actuator.
+      discovery:
+        enabled: false
+  observations:
+    enable:
+      # Traces every security filter; of no use here and names internals.
+      spring.security: false
+  metrics:
+    # Positive list (035 FR-004): a new library adds no metric without a decision here.
+    enable:
+      all: false
+      http.server.requests: true
+      tasks.scheduled: true
+      mongodb.driver: true
+      logback: true
+      jvm: true
+      process: true
+      system: true
+      vera: true
+    distribution:
+      # Steps of the response times, enough for median and 95 % in dashboard and alerts.
+      slo:
+        "[http.server.requests]": 50ms,100ms,250ms,500ms,1s,2500ms,5s,10s
 
 server:
   error:
@@ -81,6 +118,12 @@ logging:
   structured:
     format:
       console: ecs
+    # Docker splits a line at 16 KiB; half a line is no JSON in Splunk any more (035 FR-014). The
+    # root cause comes first, so the limit cuts only the outer frames.
+    json:
+      stacktrace:
+        root: first
+        max-length: 8000
   level:
     root: INFO
     # Web and database libraries may log request details or values at lower levels (R11).

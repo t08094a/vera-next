@@ -1,0 +1,26 @@
+# Template: sends the log of VERA to Splunk over the HTTP Event Collector (035 FR-015,
+# docs/operations/monitoring.md). Docker sends the lines, VERA itself stays unchanged.
+#
+#   docker compose -f compose.yaml -f deploy/monitoring/splunk/compose.yaml --profile app up -d
+#
+# Needs in .env: SPLUNK_HEC_HOST (host and port, for example splunk.example.org:8088) and
+# SPLUNK_HEC_TOKEN. The connection is always https; the certificate is always checked.
+services:
+  app:
+    logging:
+      driver: splunk
+      options:
+        splunk-url: https://${SPLUNK_HEC_HOST:?see docs/operations/monitoring.md}
+        splunk-token: ${SPLUNK_HEC_TOKEN:?see docs/operations/monitoring.md}
+        splunk-index: vera
+        splunk-sourcetype: vera:json
+        splunk-source: vera-next
+        # The JSON line exactly as VERA wrote it, without a tag in front.
+        splunk-format: raw
+        tag: ""
+        splunk-gzip: "true"
+        # A failure of Splunk neither prevents the start nor slows VERA down; lines that no longer
+        # fit into the buffer are lost.
+        splunk-verify-connection: "false"
+        mode: non-blocking
+        max-buffer-size: 8m

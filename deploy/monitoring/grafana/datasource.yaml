@@ -1,0 +1,13 @@
+apiVersion: 1
+
+datasources:
+  - name: VERA Prometheus
+    uid: vera-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      # Same value as scrape_interval in prometheus.yaml.
+      timeInterval: 15s

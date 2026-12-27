@@ -141,6 +141,24 @@ updates:
       - dependency-name: "eclipse-temurin"
         update-types: [version-update:semver-major]
 
+  # Prometheus and Grafana of deploy/monitoring/compose.yaml (035), pinned by digest. check.sh runs
+  # promtool of the same version in the CI.
+  - package-ecosystem: docker-compose
+    directory: /deploy/monitoring
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    labels: [dependencies]
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      monitoring:
+        patterns: ["*"]
+
   # MongoDB image of compose.yaml (local stack and end-to-end tests), pinned by digest.
   - package-ecosystem: docker-compose
     directory: /
