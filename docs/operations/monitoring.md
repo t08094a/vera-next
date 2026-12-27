@@ -262,6 +262,6 @@ db.security_events.find({ correlationId: "UVvBsSRwAHrv56vakyn53Q" })
 ## Prüfen
 
 - `deploy/monitoring/check.sh`: Konfiguration (auch von Loki und Alloy), Regeln und ihre Tests; Dashboard und Regeln nutzen nur
-  vereinbarte Messwerte. Läuft in der CI.
+  vereinbarte Messwerte. Läuft in der CI, bei Pull Requests nur nach Änderungen am Monitoring (Abruflimit von Docker Hub).
 - `MetricsEndpointIT`: VERA liefert diese Messwerte, nur mit Token und ohne Markerwerte.
 - Durchlauf von Hand: specs/035-monitoring/quickstart.md.
