@@ -30,6 +30,12 @@ interface Shown {
 export interface DocumentPreviewControl {
   /** Opens the preview; call it in the click. Does nothing while it is already open. */
   readonly open: (request: PreviewRequest) => void;
+  /**
+   * Fetches the file first and opens the preview only with it, for a place that shows a failed fetch
+   * itself, for example at its fields (032 US5). Rejects with the reason of a failed fetch; after the
+   * page is left nothing opens or rejects any more. Does nothing while a preview is open or fetched.
+   */
+  readonly openLoaded: (request: PreviewRequest) => Promise<void>;
   /** The dialog; to be rendered beside the button. */
   readonly dialog: ReactNode;
 }
@@ -63,12 +69,12 @@ export function useDocumentPreview(): DocumentPreviewControl {
   }, [close]);
 
   /**
-   * Fetches and opens the file.
+   * Shows the dialog, then fetches and opens the file.
    *
    * @param request what to show
+   * @param own the opening
    */
-  function start(request: PreviewRequest): void {
-    const own: Opening = { controller: new AbortController() };
+  function start(request: PreviewRequest, own: Opening): void {
     opening.current = own;
     setShown({ request, state: { status: 'LOADING' } });
     void load(request, own).then((state) => {
@@ -78,11 +84,48 @@ export function useDocumentPreview(): DocumentPreviewControl {
     });
   }
 
+  /**
+   * Fetches the file and only then shows the dialog.
+   *
+   * @param request what to show
+   * @throws {unknown} the reason of a failed fetch, unless the page was left meanwhile
+   */
+  async function startLoaded(request: PreviewRequest): Promise<void> {
+    const own = newOpening();
+    const { signal } = own.controller;
+    opening.current = own;
+    let file: PreviewFile;
+    try {
+      file = await request.load();
+    } catch (error: unknown) {
+      if (isClosed(signal)) {
+        return;
+      }
+      opening.current = undefined;
+      throw error;
+    }
+    if (!isClosed(signal)) {
+      /**
+       * Hands over the fetched file, so that opening does not fetch it again.
+       *
+       * @returns the file
+       */
+      const loaded = (): Promise<PreviewFile> => Promise.resolve(file);
+      start({ ...request, load: loaded }, own);
+    }
+  }
+
   return {
     /** @inheritdoc */
     open: (request) => {
       if (opening.current === undefined) {
-        start(request);
+        start(request, newOpening());
+      }
+    },
+    /** @inheritdoc */
+    openLoaded: async (request) => {
+      if (opening.current === undefined) {
+        await startLoaded(request);
       }
     },
     dialog: shown !== undefined && (
@@ -91,7 +134,7 @@ export function useDocumentPreview(): DocumentPreviewControl {
         state={shown.state}
         onClose={close}
         onRetry={() => {
-          start(shown.request);
+          start(shown.request, newOpening());
         }}
         onProblem={() => {
           if (shown.state.status === 'READY') {
@@ -105,6 +148,15 @@ export function useDocumentPreview(): DocumentPreviewControl {
       />
     ),
   };
+}
+
+/**
+ * Begins an opening; nothing is fetched yet.
+ *
+ * @returns the opening
+ */
+function newOpening(): Opening {
+  return { controller: new AbortController() };
 }
 
 /**

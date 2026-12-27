@@ -3,11 +3,12 @@
  * FR-011, FR-018, contracts/ui.md): letterhead and fixed texts of the insurance certificate.
  * Changes apply to versions closed afterwards; documents of earlier versions stay as they are.
  * Without the parts marked as needed no mandate can be created (FR-021); a sample certificate shows
- * the entered letterhead before it is stored (FR-020).
+ * the entered letterhead before it is stored (FR-020), in the preview or as download (032 US5).
  */
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
-import { saveFile } from '../../shared/ui/saveFile';
+import type { PreviewFile } from '../../shared/preview/previewRequest';
+import { useDocumentPreview } from '../../shared/preview/useDocumentPreview';
 import { formatDateTime } from '../../shared/format/date';
 import {
   changeLetterhead,
@@ -17,6 +18,7 @@ import {
   type LetterheadChange,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { downloadSample, sampleFile, samplePreview } from './sampleDocument';
 import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 
 /** Fields of the form. */
@@ -145,6 +147,7 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reloads, setReloads] = useState(0);
+  const preview = useDocumentPreview();
 
   useEffect(() => {
     let active = true;
@@ -244,21 +247,38 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
     }
   }
 
-  /** Downloads a sample certificate with the entered, not yet stored letterhead (FR-020). */
-  async function sample(): Promise<void> {
-    if (loaded === undefined || values === undefined) {
+  /**
+   * Fetches a sample certificate with the entered, not yet stored letterhead and shows or saves it
+   * (FR-020; 032 US5). Invalid values are reported at their fields, and nothing opens.
+   *
+   * @param deliver what to do with the sample; receives the function that fetches it
+   */
+  async function sample(
+    deliver: (load: () => Promise<PreviewFile>) => Promise<void>,
+  ): Promise<void> {
+    if (saving || loaded === undefined || values === undefined) {
       return;
     }
+    const change = changeOf(values, loaded.version);
     setSaving(true);
     clearMessages();
     try {
-      const file = await sampleLetterheadDocument(changeOf(values, loaded.version));
-      saveFile(file.blob, file.fileName ?? 'Probedokument-Versicherungsschein.pdf');
+      await deliver(async () => sampleFile(await sampleLetterheadDocument(change)));
     } catch (error: unknown) {
       showProblem(error);
     } finally {
       setSaving(false);
     }
+  }
+
+  /**
+   * Opens the preview of the sample.
+   *
+   * @param load fetches the sample
+   * @returns when the preview is open
+   */
+  function view(load: () => Promise<PreviewFile>): Promise<void> {
+    return preview.openLoaded(samplePreview(load));
   }
 
   return (
@@ -335,12 +355,17 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
             <button type="submit" className="primary" disabled={!props.renewed || saving}>
               Briefkopf speichern
             </button>{' '}
-            <button type="button" disabled={saving} onClick={() => void sample()}>
+            {/* Not `disabled`: it would lose the focus that returns to it after the preview. */}
+            <button type="button" aria-disabled={saving} onClick={() => void sample(view)}>
+              Probedokument ansehen
+            </button>{' '}
+            <button type="button" disabled={saving} onClick={() => void sample(downloadSample)}>
               Probedokument herunterladen (PDF)
             </button>
           </div>
         </form>
       )}
+      {preview.dialog}
     </section>
   );
 }

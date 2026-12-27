@@ -124,18 +124,19 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 
 ### Übrige
 
-| Baustein          | Zweck                                                                                                                                          |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `badge`           | kurze Angabe mit Text, zum Beispiel die Art einer Position                                                                                     |
-| `StatusBadge`     | Status eines Mandats: laufend mit durchgezogenem, gekündigt mit gestricheltem, archiviert mit doppeltem Rand                                   |
-| `TableScroll`     | Bereich um jede Tabelle, die breiter oder länger als der Bildschirm werden kann; `label` nennt ihn für Screenreader, die Tastatur erreicht ihn |
-| `visually-hidden` | Text nur für Screenreader. Fehlt Sehenden dadurch etwas, muss es anders erkennbar sein                                                         |
-| `access-page`     | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                            |
-| `MenuLink`        | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt                                                                       |
-| `AdminPage`       | Rahmen jeder Seite der Verwaltung: Navigation, Hinweise, Inhalt; ab 64 rem steht die Navigation links                                          |
-| `ResultMessage`   | Meldung nach einer Aktion; `succeeded` und `refused` legen fest, ob sie Erfolg oder Fehler zeigt                                               |
-| `code-display`    | Code zum Weitergeben, in gleich breiten Zeichen                                                                                                |
-| `ActionMark`      | „!“ an einem Menüpunkt, der auf eine Aktion wartet; steht im Link nach dessen Text                                                             |
+| Baustein             | Zweck                                                                                                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `badge`              | kurze Angabe mit Text, zum Beispiel die Art einer Position                                                                                                                                           |
+| `StatusBadge`        | Status eines Mandats: laufend mit durchgezogenem, gekündigt mit gestricheltem, archiviert mit doppeltem Rand                                                                                         |
+| `TableScroll`        | Bereich um jede Tabelle, die breiter oder länger als der Bildschirm werden kann; `label` nennt ihn für Screenreader, die Tastatur erreicht ihn                                                       |
+| `visually-hidden`    | Text nur für Screenreader. Fehlt Sehenden dadurch etwas, muss es anders erkennbar sein                                                                                                               |
+| `access-page`        | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                                                                                  |
+| `MenuLink`           | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt                                                                                                                             |
+| `AdminPage`          | Rahmen jeder Seite der Verwaltung: Navigation, Hinweise, Inhalt; ab 64 rem steht die Navigation links                                                                                                |
+| `ResultMessage`      | Meldung nach einer Aktion; `succeeded` und `refused` legen fest, ob sie Erfolg oder Fehler zeigt                                                                                                     |
+| `code-display`       | Code zum Weitergeben, in gleich breiten Zeichen                                                                                                                                                      |
+| `useDocumentPreview` | Vorschau eines Dokuments oder Bildes mit Blättern, Zoom, Drehen, Drucken und Herunterladen; `open` zeigt den Dialog sofort, `openLoaded` erst mit der Datei, wenn Fehler an Feldern der Seite stehen |
+| `ActionMark`         | „!“ an einem Menüpunkt, der auf eine Aktion wartet; steht im Link nach dessen Text                                                                                                                   |
 
 ## Dialoge
 
@@ -156,6 +157,8 @@ Gruppe/Raum und Gebäude stehen in `SidePanel` neben dem Mandat, siehe „Formul
 - `size="large"` ist nur für Dokumente gedacht: fast die ganze Fläche, schmal die ganze. Der Inhalt braucht einen eigenen
   Scrollbereich, damit die Bedienelemente stehen bleiben. Dokumente zeigt `useDocumentPreview`, nicht ein eigener Dialog.
   Er wird als einziger Dialog nicht mitgedruckt: Strg+P druckt die Seite dahinter, „Drucken“ darin nur das Dokument.
+- Eine Schaltfläche, die einen Dialog erst nach dem Laden öffnet, ist solange `aria-disabled`, nicht `disabled`. Sonst verliert
+  sie den Fokus und bekommt ihn nach dem Schließen nicht zurück.
 
 ```tsx
 {
