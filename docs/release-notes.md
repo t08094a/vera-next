@@ -40,7 +40,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - E2E-Konten bis `e2e.120` und `e2eadmin.25`.
 - Die Prüfdateien der Vorschau laufen in der CI zusätzlich in Firefox (`us53-vorschau-pruefdateien`).
 
-## Feature 031 – Einheitliches Erscheinungsbild (Schritte 1 und 2)
+## Feature 031 – Einheitliches Erscheinungsbild (Schritte 1 und 2, Verwaltung)
 
 **Grundlage**: specs/031-erscheinungsbild, ADR 0030, Issue #146
 
@@ -53,7 +53,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 ### Sichtbare Änderungen
 
 - Alle Seiten haben einheitliche Farben, Schriftgrößen und Abstände. Abläufe, Texte und Rechte sind gleich
-  geblieben. Verwaltung, Einstellungen, Export und Beitragseinzug werden im letzten Schritt gestaltet.
+  geblieben. Umsatzsteuersätze, Prüfgrenzen, Einzelstücke, Einstellungen, Export und Beitragseinzug folgen.
 - Die Kopfzeile zeigt Logo, Titel, Menü und „Abmelden“ voneinander abgesetzt; der Menüpunkt der aktuellen Seite ist
   hervorgehoben.
 - Anmeldung, Kontoanlage und Zurücksetzen des Zugangs stehen in einer schmalen Spalte. Wird ein neues Passwort
@@ -69,6 +69,11 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   breiten Bildschirmen beim Scrollen stehen. Bemerkungen behalten ihre Zeilenumbrüche.
 - „Foto hinzufügen“ und „Foto ersetzen“ sind Schaltflächen ohne die Angabe des Browsers „Keine ausgewählt“. „Foto
   ersetzen“ und „Entwurf verwerfen“ sind als endgültige Aktionen gekennzeichnet; eine Rückfrage kommt nicht dazu.
+- Die Navigation der Verwaltung steht auf breiten Bildschirmen neben dem Inhalt, sonst darüber. Die aktuelle Seite ist
+  hervorgehoben, Hinweise stehen über dem Inhalt. Organisation, Aufbewahrung, Einladungscodes und Konten sind in
+  Abschnitte gegliedert; Erfolg und Fehler einer Aktion tragen verschiedene Zeichen.
+- „Logo entfernen“ und „Logo speichern“ über einem vorhandenen Logo sind als endgültige Aktionen gekennzeichnet; eine
+  Rückfrage kommt nicht dazu.
 - Die Formulare für Position, Gruppe oder Raum und Gebäude stehen auf breiten Bildschirmen rechts neben dem Mandat, das
   lesbar bleibt; auf schmalen füllen sie den Bildschirm. Solange ein Formular offen ist, sind die Bedienelemente der
   Seite gesperrt. Nur „Abmelden“ bleibt auf breiten Bildschirmen bedienbar.

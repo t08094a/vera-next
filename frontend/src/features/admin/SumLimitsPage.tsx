@@ -12,7 +12,7 @@ import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import { changeSumLimits, getAdminSumLimits, type AdminSumLimits } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
 import { ReferenceValuesSection } from './ReferenceValuesSection';
@@ -285,8 +285,7 @@ export function SumLimitsPage(): React.JSX.Element {
   }
 
   return (
-    <section>
-      <AdminNav />
+    <AdminPage>
       <h1>Prüfgrenzen</h1>
       <p>
         VERA weist bei den Einzelwerten auf ungewöhnliche Beträge hin. Diese Grenzen sind fest: Die
@@ -370,6 +369,6 @@ export function SumLimitsPage(): React.JSX.Element {
         </form>
       )}
       <ReferenceValuesSection />
-    </section>
+    </AdminPage>
   );
 }

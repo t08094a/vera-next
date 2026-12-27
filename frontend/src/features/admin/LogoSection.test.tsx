@@ -98,12 +98,19 @@ describe('LogoSection', () => {
     const preview = await within(certificate).findByRole('img', { name: /^Vorschau/ });
     expect(preview.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
     expect(requests.some((r) => r.call.startsWith('PUT'))).toBe(false);
+    // Nothing is replaced yet; the stored logo would get lost (031 FR-012).
+    expect(within(certificate).getByRole('button', { name: 'Logo speichern' })).toHaveClass(
+      'primary',
+    );
     await userEvent.click(within(certificate).getByRole('button', { name: 'Logo speichern' }));
 
     expect(await within(certificate).findByRole('status')).toHaveTextContent(
       'Das Logo wurde gespeichert.',
     );
     expect(requests.map((r) => r.call)).toContain(`PUT ${LOGOS}/certificate?version=0`);
+    for (const name of ['Logo speichern', 'Logo entfernen']) {
+      expect(within(certificate).getByRole('button', { name })).toHaveClass('danger');
+    }
   });
 
   it('zeigt den Grund einer Ablehnung am Feld, ohne Vorschau (FR-002, FR-003)', async () => {

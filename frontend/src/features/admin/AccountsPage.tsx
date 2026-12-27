@@ -12,7 +12,7 @@
  */
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import { SessionEndedError } from '../../shared/api/client';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
@@ -27,6 +27,7 @@ import {
   type ManagedAccount,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
 import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** A role of an account. */
@@ -180,7 +181,7 @@ export function AccountsPage(): React.JSX.Element {
   const [unlocking, setUnlocking] = useState<ManagedAccount | undefined>(undefined);
   const [shownCode, setShownCode] = useState<ShownResetCode | undefined>(undefined);
   const lockNoteId = useId();
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
   const renewed = until !== undefined || renewal === 'complete';
@@ -196,7 +197,7 @@ export function AccountsPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -229,7 +230,7 @@ export function AccountsPage(): React.JSX.Element {
     setMessage(undefined);
     try {
       await changeRoles(target.id, [...(drafts[target.id] ?? target.roles)]);
-      setMessage(`Die Rollen von ${target.username} wurden geändert.`);
+      setMessage(succeeded(`Die Rollen von ${target.username} wurden geändert.`));
     } catch (error: unknown) {
       if (error instanceof SessionEndedError) {
         return;
@@ -238,7 +239,7 @@ export function AccountsPage(): React.JSX.Element {
         setRenewal('none');
         void refresh();
       }
-      setMessage(adminProblemText(error, ROLE_PROBLEMS));
+      setMessage(refused(adminProblemText(error, ROLE_PROBLEMS)));
     }
     setReloads((count) => count + 1);
   }
@@ -272,7 +273,9 @@ export function AccountsPage(): React.JSX.Element {
     setMessage(undefined);
     try {
       await lockAccount(target.id, lockNote);
-      setMessage(`Das Konto ${target.username} wurde gesperrt. Seine Sitzungen sind beendet.`);
+      setMessage(
+        succeeded(`Das Konto ${target.username} wurde gesperrt. Seine Sitzungen sind beendet.`),
+      );
       setLocking(undefined);
       setLockNote('');
     } catch (error: unknown) {
@@ -283,7 +286,7 @@ export function AccountsPage(): React.JSX.Element {
         setRenewal('none');
         void refresh();
       }
-      setMessage(adminProblemText(error, LOCK_PROBLEMS));
+      setMessage(refused(adminProblemText(error, LOCK_PROBLEMS)));
     }
     setReloads((count) => count + 1);
   }
@@ -302,7 +305,7 @@ export function AccountsPage(): React.JSX.Element {
       setRenewal('none');
       void refresh();
     }
-    setMessage(adminProblemText(error, overrides));
+    setMessage(refused(adminProblemText(error, overrides)));
   }
 
   /** Creates a reset code for the confirmed account and shows it once. */
@@ -321,7 +324,9 @@ export function AccountsPage(): React.JSX.Element {
         expiresAt: created.expiresAt,
       });
       setMessage(
-        `Für das Konto ${target.username} wurde ein Rücksetzcode erzeugt. Seine Sitzungen sind beendet.`,
+        succeeded(
+          `Für das Konto ${target.username} wurde ein Rücksetzcode erzeugt. Seine Sitzungen sind beendet.`,
+        ),
       );
     } catch (error: unknown) {
       failed(error, RESET_PROBLEMS);
@@ -340,7 +345,9 @@ export function AccountsPage(): React.JSX.Element {
     try {
       await revokeResetCode(target.id);
       setMessage(
-        `Der Rücksetzcode von ${target.username} wurde widerrufen. Die bisherigen Faktoren gelten wieder.`,
+        succeeded(
+          `Der Rücksetzcode von ${target.username} wurde widerrufen. Die bisherigen Faktoren gelten wieder.`,
+        ),
       );
     } catch (error: unknown) {
       failed(error, {});
@@ -358,7 +365,7 @@ export function AccountsPage(): React.JSX.Element {
     setMessage(undefined);
     try {
       await unlockAccount(target.id);
-      setMessage(`Das Konto ${target.username} wurde entsperrt.`);
+      setMessage(succeeded(`Das Konto ${target.username} wurde entsperrt.`));
     } catch (error: unknown) {
       failed(error, {});
     }
@@ -386,10 +393,9 @@ export function AccountsPage(): React.JSX.Element {
   }
 
   return (
-    <section>
-      <AdminNav />
+    <AdminPage>
       <h1>Konten und Rollen</h1>
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       <Renewal
         renewal={renewal}
         until={until}
@@ -505,7 +511,7 @@ export function AccountsPage(): React.JSX.Element {
         </TableScroll>
       )}
       {shownCode !== undefined && (
-        <section aria-labelledby="reset-code-title" className="created-code">
+        <section aria-labelledby="reset-code-title" className="created-code box">
           <h2 id="reset-code-title">Rücksetzcode für {shownCode.username}</h2>
           <p>
             <output className="code-display">{shownCode.code}</output>{' '}
@@ -589,7 +595,7 @@ export function AccountsPage(): React.JSX.Element {
         />
       )}
       {locking !== undefined && (
-        <form method="post" autoComplete="off" onSubmit={askLock}>
+        <form method="post" autoComplete="off" className="box" onSubmit={askLock}>
           <h2>Konto {locking.username} sperren</h2>
           <label htmlFor={lockNoteId}>Grund</label>
           <input
@@ -604,10 +610,10 @@ export function AccountsPage(): React.JSX.Element {
               setLockNote(event.target.value);
             }}
           />
-          <p id={`${lockNoteId}-hint`}>
+          <p id={`${lockNoteId}-hint`} className="hint">
             Keine Angaben aus Mandaten, keine Gesundheits- oder vergleichbar sensiblen Angaben.
           </p>
-          <button type="submit" disabled={!renewed}>
+          <button type="submit" className="primary" disabled={!renewed}>
             Weiter
           </button>
           <button type="button" onClick={cancelLock}>
@@ -661,6 +667,6 @@ export function AccountsPage(): React.JSX.Element {
           }}
         />
       )}
-    </section>
+    </AdminPage>
   );
 }

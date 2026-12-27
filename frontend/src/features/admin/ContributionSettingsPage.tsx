@@ -14,7 +14,7 @@ import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDate, formatDateTime } from '../../shared/format/date';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { CreditorNoticeBox } from '../contribution/ContributionPage';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import {
   changeContributionSettings,
   getContributionHistory,
@@ -576,8 +576,7 @@ export function ContributionSettingsPage(): React.JSX.Element {
   }
 
   return (
-    <section>
-      <AdminNav />
+    <AdminPage>
       <h1>Beitragseinzug</h1>
       <p>
         Diese Angaben braucht die SEPA-Lastschriftdatei für den Jahresbeitrag. Die Datei erzeugt,
@@ -810,6 +809,6 @@ export function ContributionSettingsPage(): React.JSX.Element {
         pain.008.001.08 ab {formatDate('2023-11-17')}, pain.008.001.02 bis{' '}
         {formatDate('2026-11-14')}.
       </p>
-    </section>
+    </AdminPage>
   );
 }

@@ -8,12 +8,13 @@
  */
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { adminProblemText, needsRenewal } from './problems';
+import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
 import {
   approveRetentionRun,
   confirmRestoreHolds,
@@ -92,7 +93,7 @@ export function RetentionPage(): React.JSX.Element {
   const { state, refresh } = useSession();
   const [renewal, setRenewal] = useState<RenewalProgress>('none');
   const [overview, setOverview] = useState<RetentionOverview | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [confirming, setConfirming] = useState<Approval | undefined>(undefined);
   const [holdAction, setHoldAction] = useState<PendingHoldAction | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
@@ -109,7 +110,7 @@ export function RetentionPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -131,7 +132,7 @@ export function RetentionPage(): React.JSX.Element {
       setRenewal('none');
       void refresh();
     }
-    setMessage(adminProblemText(error, PROBLEMS));
+    setMessage(refused(adminProblemText(error, PROBLEMS)));
   }
 
   /** Carries out the confirmed approval. */
@@ -145,9 +146,11 @@ export function RetentionPage(): React.JSX.Element {
     try {
       const approved = await approveRetentionRun(target.id);
       setMessage(
-        `Freigegeben am ${formatDateTime(approved.approvedAt ?? new Date().toISOString())} von ${
-          approved.approvedBy ?? ''
-        }. Der nächste Löschlauf führt die Löschungen aus.`,
+        succeeded(
+          `Freigegeben am ${formatDateTime(approved.approvedAt ?? new Date().toISOString())} von ${
+            approved.approvedBy ?? ''
+          }. Der nächste Löschlauf führt die Löschungen aus.`,
+        ),
       );
     } catch (error: unknown) {
       failed(error);
@@ -161,7 +164,9 @@ export function RetentionPage(): React.JSX.Element {
     try {
       const confirmed = await confirmRestoreHolds();
       setMessage(
-        `${confirmedText(confirmed)} Der nächste Löschlauf führt die fälligen Löschungen aus.`,
+        succeeded(
+          `${confirmedText(confirmed)} Der nächste Löschlauf führt die fälligen Löschungen aus.`,
+        ),
       );
     } catch (error: unknown) {
       failed(error);
@@ -181,13 +186,19 @@ export function RetentionPage(): React.JSX.Element {
       if (target.kind === 'lift') {
         const lifted = await requestHoldLift(target.hold.id);
         setMessage(
-          `Aufhebung der Löschsperre (${scopeLabel(lifted)}) angesetzt, frühestens wirksam am ${formatDateTime(
-            lifted.liftEffectiveAt ?? new Date().toISOString(),
-          )}.`,
+          succeeded(
+            `Aufhebung der Löschsperre (${scopeLabel(lifted)}) angesetzt, frühestens wirksam am ${formatDateTime(
+              lifted.liftEffectiveAt ?? new Date().toISOString(),
+            )}.`,
+          ),
         );
       } else {
         const kept = await revokeHoldLift(target.hold.id);
-        setMessage(`Aufhebung zurückgenommen. Die Löschsperre (${scopeLabel(kept)}) wirkt weiter.`);
+        setMessage(
+          succeeded(
+            `Aufhebung zurückgenommen. Die Löschsperre (${scopeLabel(kept)}) wirkt weiter.`,
+          ),
+        );
       }
     } catch (error: unknown) {
       failed(error);
@@ -206,9 +217,11 @@ export function RetentionPage(): React.JSX.Element {
     try {
       const hold = await setDeletionHold(input);
       setMessage(
-        hold.scope === 'INSTANCE'
-          ? 'Löschsperre für die ganze Instanz gesetzt.'
-          : `Löschsperre für Mandat ${String(input.mandateNumber)} gesetzt.`,
+        succeeded(
+          hold.scope === 'INSTANCE'
+            ? 'Löschsperre für die ganze Instanz gesetzt.'
+            : `Löschsperre für Mandat ${String(input.mandateNumber)} gesetzt.`,
+        ),
       );
       setReloads((count) => count + 1);
       return true;
@@ -222,10 +235,9 @@ export function RetentionPage(): React.JSX.Element {
   const restore = overview?.restore;
 
   return (
-    <section>
-      <AdminNav attention={overview === undefined ? undefined : needsAttention(overview)} />
+    <AdminPage attention={overview === undefined ? undefined : needsAttention(overview)}>
       <h1>Aufbewahrung</h1>
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       <Renewal
         renewal={renewal}
         until={until}
@@ -301,7 +313,7 @@ export function RetentionPage(): React.JSX.Element {
           }}
         />
       )}
-    </section>
+    </AdminPage>
   );
 }
 
@@ -337,7 +349,7 @@ function RestoreSection({
   readonly onConfirm: () => void;
 }): React.JSX.Element {
   return (
-    <section aria-labelledby="wiederherstellung">
+    <section aria-labelledby="wiederherstellung" className="box">
       <h2 id="wiederherstellung">Wiederherstellung</h2>
       <p>
         Die Datenbank wurde aus einer Sicherung wiederhergestellt. Bis die fälligen Löschungen
@@ -345,7 +357,7 @@ function RestoreSection({
         unten und setzen Sie fehlende neu, die nach dem Sicherungszeitpunkt gesetzt worden waren.
       </p>
       {restore.holdsConfirmedAt === undefined ? (
-        <button type="button" disabled={!renewed} onClick={onConfirm}>
+        <button type="button" className="primary" disabled={!renewed} onClick={onConfirm}>
           Löschsperren sind aktuell
         </button>
       ) : (
@@ -375,7 +387,7 @@ function ApprovalSection({
 }): React.JSX.Element {
   const { counts } = approval;
   return (
-    <section aria-labelledby="freigabe">
+    <section aria-labelledby="freigabe" className="box">
       <h2 id="freigabe">Freigabe</h2>
       <p>
         {approval.firstRun
@@ -392,7 +404,7 @@ function ApprovalSection({
         <li>Mandate vollständig löschen: {counts.erase}</li>
         <li>Reste gelöschter Fehlanlagen und Widersprüche entfernen: {counts.eraseResidue}</li>
       </ul>
-      <p>
+      <p className="warning">
         Gelöschte Daten lassen sich nicht wiederherstellen. Bestehen Hinderungsgründe (z. B.
         Außenprüfung), setzen Sie zuerst eine Löschsperre.
       </p>
@@ -430,10 +442,10 @@ function HoldsSection({
 }): React.JSX.Element {
   const lifting = holds?.filter((hold) => hold.liftEffectiveAt !== undefined).length ?? 0;
   return (
-    <section aria-labelledby="loeschsperren">
+    <section aria-labelledby="loeschsperren" className="box">
       <h2 id="loeschsperren">Löschsperren</h2>
       {lifting > 0 && (
-        <p>
+        <p className="warning">
           Für {lifting} Löschsperren ist eine Aufhebung angesetzt. Prüfen Sie, ob sie mit dem
           Verantwortlichen abgestimmt ist.
         </p>
@@ -539,7 +551,7 @@ function HoldForm({
   }
 
   return (
-    <section aria-labelledby={`${id}-title`}>
+    <section aria-labelledby={`${id}-title`} className="box">
       <h2 id={`${id}-title`}>Löschsperre setzen</h2>
       <form
         method="post"
@@ -621,11 +633,13 @@ function HoldForm({
             setNote(event.target.value);
           }}
         />
-        <p id={`${id}-note-hint`}>Keine Namen oder Inhalte von Mandaten eintragen.</p>
-        <p id={`${id}-note-count`}>
+        <p id={`${id}-note-hint`} className="hint">
+          Keine Namen oder Inhalte von Mandaten eintragen.
+        </p>
+        <p id={`${id}-note-count`} className="hint">
           {note.length} von {MAX_NOTE} Zeichen
         </p>
-        <button type="submit" disabled={!renewed}>
+        <button type="submit" className="primary" disabled={!renewed}>
           Löschsperre setzen
         </button>
       </form>

@@ -222,6 +222,7 @@ describe('RetentionPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Löschsperre für Mandat 12345 gesetzt.',
     );
+    expect(screen.getByRole('status')).toHaveClass('success');
     expect(requests.find((r) => r.call === 'POST /api/admin/retention/holds')?.body).toEqual({
       scope: 'MANDATE',
       mandateNumber: 12345,
@@ -248,6 +249,7 @@ describe('RetentionPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Für diesen Umfang besteht bereits eine Löschsperre.',
     );
+    expect(screen.getByRole('status')).toHaveClass('failure');
   });
 
   it('fragt vor dem Aufheben nach und setzt die Aufhebung an', async () => {

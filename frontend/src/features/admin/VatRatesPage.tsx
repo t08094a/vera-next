@@ -17,7 +17,7 @@ import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { formatRate } from '../mandates/vatConversion';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import { changeVatRates, getAdminVatRates, type AdminVatRates } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
 
@@ -328,8 +328,7 @@ export function VatRatesPage(): React.JSX.Element {
   }
 
   return (
-    <section>
-      <AdminNav />
+    <AdminPage>
       <h1>Umsatzsteuersätze</h1>
       <p>
         Diese Sätze bietet VERA bei optierenden Mandaten an, um die Umsatzsteuer aus den
@@ -409,7 +408,7 @@ export function VatRatesPage(): React.JSX.Element {
           </button>
         </form>
       )}
-    </section>
+    </AdminPage>
   );
 }
 

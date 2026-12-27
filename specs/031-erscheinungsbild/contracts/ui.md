@@ -52,6 +52,8 @@ und sind deshalb selbst `danger`.
 ## Navigation der Verwaltung (FR-007)
 
 - Ab 64 rem links neben dem Inhalt, 16 rem breit; darunter über dem Inhalt mit Umbruch.
+- Hinweise der Verwaltung (Prüfung der Organisation, Bankleitzahlenverzeichnis) stehen über dem Inhalt, nicht in der
+  Navigation: Neben dem Inhalt ist sie zu schmal dafür.
 - Offene Aktion: „!“ auf `mark` mit Rand `ink`. „(Aktion erforderlich)“ wird bei Zeiger und Tastaturfokus im Eintrag
   sichtbar, ohne dass etwas springt.
 

@@ -95,7 +95,7 @@ export function LegacyImportSection(props: LegacyImportSectionProps): React.JSX.
   }
 
   return (
-    <section aria-labelledby="legacy-import-heading">
+    <section aria-labelledby="legacy-import-heading" className="box">
       <h2 id="legacy-import-heading">Import aus dem Altsystem</h2>
       <p>
         Vertrauenspersonen können ihre Mandate aus dem Altsystem VERA übernehmen, solange der Import
@@ -104,7 +104,11 @@ export function LegacyImportSection(props: LegacyImportSectionProps): React.JSX.
       {loaded === undefined && failure === undefined && <p aria-busy="true">Wird geladen …</p>}
       {loaded !== undefined && (
         <>
-          {!loaded.keyConfigured && <p role="note">Im Betrieb ist kein Schlüssel hinterlegt.</p>}
+          {!loaded.keyConfigured && (
+            <p role="note" className="notice">
+              Im Betrieb ist kein Schlüssel hinterlegt.
+            </p>
+          )}
           <label>
             <input
               type="checkbox"
@@ -116,7 +120,7 @@ export function LegacyImportSection(props: LegacyImportSectionProps): React.JSX.
             />
             Import aus dem Altsystem eingeschaltet
           </label>
-          {!renewed && <p>Zum Ändern bitte zuerst erneut anmelden.</p>}
+          {!renewed && <p className="hint">Zum Ändern bitte zuerst erneut anmelden.</p>}
           {loaded.lastChangedAt !== undefined && (
             <p>
               Zuletzt geändert am {formatDateTime(loaded.lastChangedAt)} von{' '}
@@ -125,7 +129,11 @@ export function LegacyImportSection(props: LegacyImportSectionProps): React.JSX.
           )}
         </>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
+      {message !== undefined && (
+        <p role="status" className="success">
+          {message}
+        </p>
+      )}
       {failure !== undefined && <p role="alert">{failure}</p>}
     </section>
   );

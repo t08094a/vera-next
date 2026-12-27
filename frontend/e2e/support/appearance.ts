@@ -78,6 +78,26 @@ export async function appearanceProblems(page: Page, name: string): Promise<stri
 }
 
 /**
+ * A picture of the whole page for the report. The window grows to the height of the page for it,
+ * because Chromium draws a full-page picture without the contrast mode of {@link Page.emulateMedia}.
+ *
+ * @param page the page
+ * @returns the picture as PNG
+ */
+export async function wholePage(page: Page): Promise<Buffer> {
+  const before = page.viewportSize();
+  if (before === null) {
+    return page.screenshot({ fullPage: true });
+  }
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: before.width, height: Math.max(before.height, height) });
+  await settled(page);
+  const picture = await page.screenshot();
+  await page.setViewportSize(before);
+  return picture;
+}
+
+/**
  * Waits until the page is drawn and no colour changes any more; a colour on its way would make the
  * contrast a matter of chance.
  *

@@ -28,6 +28,7 @@ import {
   type LogoUsage,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
 
 /** Bytes of one MB (decimal, 022 FR-008). */
 const MEGABYTE = 1_000_000;
@@ -209,13 +210,13 @@ export function LogoSection(props: LogoSectionProps): React.JSX.Element {
   }
 
   return (
-    <section aria-labelledby={`${id}-title`}>
+    <section aria-labelledby={`${id}-title`} className="box">
       <h2 id={`${id}-title`}>Logos</h2>
       <p className="hint">
         PNG oder SVG. Ein SVG darf keinen Text, keine Skripte und keine Verweise auf andere Dateien
         enthalten; Schriftzüge bitte in Pfade umwandeln. Beide Logos sind freiwillig.
       </p>
-      {loadFailed && <p className="hint">Die Logos konnten nicht geladen werden.</p>}
+      {loadFailed && <p className="failure">Die Logos konnten nicht geladen werden.</p>}
       {logos !== undefined &&
         USAGES.map(({ usage, title, hint }) => (
           <LogoPanel
@@ -266,7 +267,7 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
   const id = useId();
   const [selected, setSelected] = useState<Selected | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [inputKey, setInputKey] = useState(0);
   const current = adminLogoUrl(props.usage, props.logo);
@@ -295,7 +296,7 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
         return;
       }
     }
-    setMessage(adminProblemText(failure));
+    setMessage(refused(adminProblemText(failure)));
   }
 
   /** Clears selection and messages. */
@@ -344,7 +345,7 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
     try {
       props.onChanged(await saveLogo(props.usage, selected.file, props.logo.version));
       reset();
-      setMessage('Das Logo wurde gespeichert.');
+      setMessage(succeeded('Das Logo wurde gespeichert.'));
     } catch (failure: unknown) {
       show(failure);
     } finally {
@@ -359,7 +360,7 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
     try {
       props.onChanged(await removeLogo(props.usage, props.logo.version));
       reset();
-      setMessage('Das Logo wurde entfernt.');
+      setMessage(succeeded('Das Logo wurde entfernt.'));
     } catch (failure: unknown) {
       show(failure);
     } finally {
@@ -428,30 +429,38 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
           gespeichert.
         </p>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
-      {props.usage === 'certificate' && (
-        <>
+      <ResultMessage result={message} />
+      <div className="actions">
+        {props.usage === 'certificate' && (
+          <>
+            <button
+              type="button"
+              disabled={busy || selected === undefined}
+              onClick={() => void sample()}
+            >
+              Probedokument mit diesem Logo herunterladen (PDF)
+            </button>{' '}
+          </>
+        )}
+        <button
+          type="button"
+          className={current === undefined ? 'primary' : 'danger'}
+          disabled={!props.renewed || busy || selected === undefined}
+          onClick={() => void save()}
+        >
+          Logo speichern
+        </button>{' '}
+        {current !== undefined && (
           <button
             type="button"
-            disabled={busy || selected === undefined}
-            onClick={() => void sample()}
+            className="danger"
+            disabled={!props.renewed || busy}
+            onClick={() => void remove()}
           >
-            Probedokument mit diesem Logo herunterladen (PDF)
-          </button>{' '}
-        </>
-      )}
-      <button
-        type="button"
-        disabled={!props.renewed || busy || selected === undefined}
-        onClick={() => void save()}
-      >
-        Logo speichern
-      </button>{' '}
-      {current !== undefined && (
-        <button type="button" disabled={!props.renewed || busy} onClick={() => void remove()}>
-          Logo entfernen
-        </button>
-      )}
+            Logo entfernen
+          </button>
+        )}
+      </div>
     </fieldset>
   );
 }
@@ -474,7 +483,7 @@ function MaxSizeForm(props: MaxSizeFormProps): React.JSX.Element {
   const id = useId();
   const [value, setValue] = useState(megabytes(props.logos.settings.maxBytes));
   const [error, setError] = useState<string | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [busy, setBusy] = useState(false);
 
   /**
@@ -498,7 +507,9 @@ function MaxSizeForm(props: MaxSizeFormProps): React.JSX.Element {
       props.onChanged(saved);
       setValue(megabytes(saved.settings.maxBytes));
       setMessage(
-        'Die Höchstgröße wurde gespeichert. Sie gilt für Logos, die ab jetzt hochgeladen werden.',
+        succeeded(
+          'Die Höchstgröße wurde gespeichert. Sie gilt für Logos, die ab jetzt hochgeladen werden.',
+        ),
       );
     } catch (failure: unknown) {
       if (failure instanceof SessionEndedError) {
@@ -508,7 +519,7 @@ function MaxSizeForm(props: MaxSizeFormProps): React.JSX.Element {
       if (failure instanceof ApiProblem && failure.fieldErrors.length > 0) {
         setError('Bitte einen Wert von 0,1 bis 2,0 MB eingeben.');
       } else {
-        setMessage(adminProblemText(failure));
+        setMessage(refused(adminProblemText(failure)));
       }
     } finally {
       setBusy(false);
@@ -536,8 +547,8 @@ function MaxSizeForm(props: MaxSizeFormProps): React.JSX.Element {
           </p>
         )}
       </div>
-      {message !== undefined && <p role="status">{message}</p>}
-      <button type="submit" disabled={!props.renewed || busy}>
+      <ResultMessage result={message} />
+      <button type="submit" className="primary" disabled={!props.renewed || busy}>
         Höchstgröße speichern
       </button>
     </form>

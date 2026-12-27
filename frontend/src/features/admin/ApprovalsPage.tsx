@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useSession } from '../../app/SessionContext';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -19,6 +19,7 @@ import {
   type PendingAccount,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
 import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** A decision waiting for confirmation. */
@@ -37,7 +38,7 @@ export function ApprovalsPage(): React.JSX.Element {
   const [renewal, setRenewal] = useState<RenewalProgress>('none');
   const [pending, setPending] = useState<readonly PendingAccount[] | undefined>(undefined);
   const [decision, setDecision] = useState<Decision | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
   const renewed = until !== undefined || renewal === 'complete';
@@ -52,7 +53,7 @@ export function ApprovalsPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -72,10 +73,10 @@ export function ApprovalsPage(): React.JSX.Element {
     try {
       if (target.approve) {
         await approveAccount(target.account.id);
-        setMessage(`Das Konto ${target.account.username} ist freigeschaltet.`);
+        setMessage(succeeded(`Das Konto ${target.account.username} ist freigeschaltet.`));
       } else {
         await rejectAccount(target.account.id);
-        setMessage(`Das Konto ${target.account.username} wurde abgelehnt.`);
+        setMessage(succeeded(`Das Konto ${target.account.username} wurde abgelehnt.`));
       }
     } catch (error: unknown) {
       if (error instanceof SessionEndedError) {
@@ -85,16 +86,15 @@ export function ApprovalsPage(): React.JSX.Element {
         setRenewal('none');
         void refresh();
       }
-      setMessage(adminProblemText(error));
+      setMessage(refused(adminProblemText(error)));
     }
     setReloads((count) => count + 1);
   }
 
   return (
-    <section>
-      <AdminNav />
+    <AdminPage>
       <h1>Freigaben</h1>
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       <Renewal
         renewal={renewal}
         until={until}
@@ -179,6 +179,6 @@ export function ApprovalsPage(): React.JSX.Element {
           }}
         />
       )}
-    </section>
+    </AdminPage>
   );
 }

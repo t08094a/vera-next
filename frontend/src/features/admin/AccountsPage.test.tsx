@@ -268,6 +268,7 @@ describe('AccountsPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Das Konto vp-abcdefgh wurde gesperrt.',
     );
+    expect(screen.getByRole('status')).toHaveClass('success');
   });
 
   it('sperrt nicht ohne erneute Anmeldung und nicht nach Abbruch', async () => {
@@ -303,6 +304,7 @@ describe('AccountsPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Es muss immer ein handlungsfähiger Administrator bleiben.',
     );
+    expect(screen.getByRole('status')).toHaveClass('failure');
   });
 
   it('setzt nach Nachfrage zurück und zeigt den Code genau einmal', async () => {

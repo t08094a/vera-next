@@ -12,7 +12,7 @@ import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import {
   changeOrganisation,
   confirmOrganisationReview,
@@ -24,6 +24,7 @@ import {
   type OrganisationInput,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
 import { LetterheadSection } from './LetterheadSection';
 import { LegacyImportSection } from './LegacyImportSection';
 import { LogoSection } from './LogoSection';
@@ -196,7 +197,7 @@ export function OrganisationPage(): React.JSX.Element {
   const [history, setHistory] = useState<readonly OrganisationHistoryEntry[]>([]);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
@@ -215,7 +216,7 @@ export function OrganisationPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -260,7 +261,7 @@ export function OrganisationPage(): React.JSX.Element {
         setReloads((count) => count + 1);
       }
     }
-    setMessage(adminProblemText(error, OVERRIDES));
+    setMessage(refused(adminProblemText(error, OVERRIDES)));
   }
 
   /**
@@ -280,10 +281,14 @@ export function OrganisationPage(): React.JSX.Element {
       const input = inputOf(draft);
       if (loaded === null) {
         await createOrganisation(input);
-        setMessage('Die Organisation wurde angelegt. Einladungscodes können jetzt erzeugt werden.');
+        setMessage(
+          succeeded(
+            'Die Organisation wurde angelegt. Einladungscodes können jetzt erzeugt werden.',
+          ),
+        );
       } else {
         await changeOrganisation({ ...input, version: loaded.version });
-        setMessage('Die Angaben wurden gespeichert.');
+        setMessage(succeeded('Die Angaben wurden gespeichert.'));
       }
       setReloads((count) => count + 1);
       await reloadPublic();
@@ -303,7 +308,9 @@ export function OrganisationPage(): React.JSX.Element {
     setMessage(undefined);
     try {
       await confirmOrganisationReview(version);
-      setMessage('Danke. Der Hinweis wird bis zur nächsten Änderung nicht mehr angezeigt.');
+      setMessage(
+        succeeded('Danke. Der Hinweis wird bis zur nächsten Änderung nicht mehr angezeigt.'),
+      );
       setReloads((count) => count + 1);
     } catch (error: unknown) {
       failed(error);
@@ -329,7 +336,7 @@ export function OrganisationPage(): React.JSX.Element {
     const error = errors[field];
     const errorId = `${ids[field]}-error`;
     return (
-      <p>
+      <p className="field">
         <label htmlFor={ids[field]}>{label}</label>
         <input
           id={ids[field]}
@@ -355,11 +362,10 @@ export function OrganisationPage(): React.JSX.Element {
   }
 
   return (
-    <section>
-      <AdminNav reviewed />
+    <AdminPage reviewed>
       <h1>Organisation</h1>
       {loaded === null && (
-        <p className="hint">
+        <p className="notice">
           Es ist noch keine Organisation angelegt. Einladungscodes können erst erzeugt werden, wenn
           Name, Kurzname und ein Kontakt für Fragen zum Zugang angegeben sind.
         </p>
@@ -369,7 +375,7 @@ export function OrganisationPage(): React.JSX.Element {
           Zuletzt geändert am {formatDateTime(loaded.lastChangedAt)} von {loaded.lastChangedBy}.
         </p>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       {loaded?.reviewPending === true && (
         <section aria-label="Änderung prüfen" className="notice">
           <p>
@@ -396,7 +402,12 @@ export function OrganisationPage(): React.JSX.Element {
         }}
       />
       {loaded !== undefined && (
-        <form method="post" autoComplete="off" onSubmit={(event) => void save(event)}>
+        <form
+          method="post"
+          autoComplete="off"
+          className="box"
+          onSubmit={(event) => void save(event)}
+        >
           {input('name', 'Name der Organisation')}
           {input('shortName', 'Kurzname')}
           <fieldset>
@@ -404,9 +415,9 @@ export function OrganisationPage(): React.JSX.Element {
             {input('label', 'Bezeichnung, zum Beispiel „Geschäftsstelle“')}
             {input('email', 'E-Mail-Adresse', { type: 'email', required: false })}
             {input('phone', 'Telefonnummer', { type: 'tel', required: false })}
-            <p>Mindestens E-Mail-Adresse oder Telefonnummer angeben.</p>
+            <p className="hint">Mindestens E-Mail-Adresse oder Telefonnummer angeben.</p>
           </fieldset>
-          <button type="submit" disabled={!renewed || saving}>
+          <button type="submit" className="primary" disabled={!renewed || saving}>
             {loaded === null ? 'Organisation anlegen' : 'Änderungen speichern'}
           </button>
         </form>
@@ -479,6 +490,6 @@ export function OrganisationPage(): React.JSX.Element {
           )}
         </>
       )}
-    </section>
+    </AdminPage>
   );
 }
