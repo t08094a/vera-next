@@ -17,6 +17,7 @@ import {
   type LetterheadChange,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
 
 /** Fields of the form. */
 type Field = Exclude<keyof LetterheadChange, 'version'>;
@@ -140,7 +141,7 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
   const [values, setValues] = useState<Values | undefined>(undefined);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [layout, setLayout] = useState<readonly string[]>([]);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reloads, setReloads] = useState(0);
@@ -205,7 +206,7 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
         setReloads((count) => count + 1);
       }
     }
-    setMessage(adminProblemText(error));
+    setMessage(refused(adminProblemText(error)));
   }
 
   /** Clears the messages of an earlier attempt. */
@@ -232,7 +233,9 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
       setLoaded(saved);
       setValues(valuesOf(saved));
       setMessage(
-        'Der Briefkopf wurde gespeichert. Er gilt für Versionen, die ab jetzt abgeschlossen werden.',
+        succeeded(
+          'Der Briefkopf wurde gespeichert. Er gilt für Versionen, die ab jetzt abgeschlossen werden.',
+        ),
       );
     } catch (error: unknown) {
       showProblem(error);
@@ -259,7 +262,7 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
   }
 
   return (
-    <section aria-labelledby={`${id}-title`}>
+    <section aria-labelledby={`${id}-title`} className="box">
       <h2 id={`${id}-title`}>Briefkopf und Texte des Versicherungsscheins</h2>
       <p className="hint">
         Erscheinen auf dem Versicherungsschein (Seite 1 und Kopf des Inhalts). Änderungen gelten für
@@ -270,14 +273,14 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
           Zuletzt geändert am {formatDateTime(loaded.lastChangedAt)} von {loaded.lastChangedBy}.
         </p>
       )}
-      {loadFailed && <p className="hint">Der Briefkopf konnte nicht geladen werden.</p>}
+      {loadFailed && <p className="failure">Der Briefkopf konnte nicht geladen werden.</p>}
       {loaded !== undefined && incomplete(loaded) && (
-        <p role="note">
+        <p role="note" className="warning">
           Der Briefkopf ist noch unvollständig. Bis alle Pflichtangaben (*) gespeichert sind, können
           keine Mandate angelegt und keine Versionen abgeschlossen werden.
         </p>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       {layout.map((text) => (
         <p key={text} className="field-error">
           {text}
@@ -328,12 +331,14 @@ export function LetterheadSection(props: LetterheadSectionProps): React.JSX.Elem
             );
           })}
           <p className="hint">* Pflichtangabe</p>
-          <button type="submit" disabled={!props.renewed || saving}>
-            Briefkopf speichern
-          </button>{' '}
-          <button type="button" disabled={saving} onClick={() => void sample()}>
-            Probedokument herunterladen (PDF)
-          </button>
+          <div className="actions">
+            <button type="submit" className="primary" disabled={!props.renewed || saving}>
+              Briefkopf speichern
+            </button>{' '}
+            <button type="button" disabled={saving} onClick={() => void sample()}>
+              Probedokument herunterladen (PDF)
+            </button>
+          </div>
         </form>
       )}
     </section>

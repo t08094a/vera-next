@@ -14,7 +14,7 @@ import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
 import { formatDateTime } from '../../shared/format/date';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import {
   changeSingleItemRules,
   getAdminSingleItemRules,
@@ -279,8 +279,7 @@ export function SingleItemRulesPage(): React.JSX.Element {
   }
 
   return (
-    <section>
-      <AdminNav />
+    <AdminPage>
       <h1>Einzelstücke</h1>
       <p>
         Einzelstücke im Toten Inventar mit einem Betrag über der Wertgrenze werden in 2c jährlich
@@ -383,6 +382,6 @@ export function SingleItemRulesPage(): React.JSX.Element {
           </button>
         </form>
       )}
-    </section>
+    </AdminPage>
   );
 }

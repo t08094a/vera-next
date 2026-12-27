@@ -10,7 +10,7 @@ import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useOrganisation } from '../../app/OrganisationContext';
 import { useSession } from '../../app/SessionContext';
-import { AdminNav } from './AdminNav';
+import { AdminPage } from './AdminPage';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -23,6 +23,7 @@ import {
   type InvitationSummary,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
 import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Longest note (data-model.md: Validierungsregeln note). */
@@ -43,7 +44,7 @@ export function InvitationsPage(): React.JSX.Element {
   const [note, setNote] = useState('');
   const [created, setCreated] = useState<CreatedInvitation | undefined>(undefined);
   const [revoking, setRevoking] = useState<InvitationSummary | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
   const renewed = until !== undefined || renewal === 'complete';
@@ -60,7 +61,7 @@ export function InvitationsPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -82,7 +83,7 @@ export function InvitationsPage(): React.JSX.Element {
       setRenewal('none');
       void refresh();
     }
-    setMessage(adminProblemText(error));
+    setMessage(refused(adminProblemText(error)));
     setReloads((count) => count + 1);
   }
 
@@ -113,7 +114,7 @@ export function InvitationsPage(): React.JSX.Element {
     setMessage(undefined);
     try {
       await revokeInvitation(target.id);
-      setMessage(`Der Code „${target.note}“ wurde widerrufen.`);
+      setMessage(succeeded(`Der Code „${target.note}“ wurde widerrufen.`));
       setReloads((count) => count + 1);
     } catch (error: unknown) {
       failed(error);
@@ -121,26 +122,25 @@ export function InvitationsPage(): React.JSX.Element {
   }
 
   return (
-    <section>
-      <AdminNav />
+    <AdminPage>
       <h1>Einladungscodes</h1>
       {firstSetup && (
-        <p className="hint">
+        <p className="notice">
           Die Ersteinrichtung ist abgeschlossen; Sie sind Administrator. Bitte ernennen Sie bald
           einen zweiten Administrator unter „Konten und Rollen“, damit die Verwaltung nicht an einer
           Person hängt.
         </p>
       )}
       {organisationMissing && (
-        <p className="hint">
+        <p className="notice">
           Zuerst die Organisation anlegen: Einladungscodes sind erst möglich, wenn Name, Kurzname
           und ein Kontakt für Fragen zum Zugang angegeben sind.{' '}
           <Link to="/verwaltung/organisation">Organisation anlegen</Link>
         </p>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       {created !== undefined && (
-        <section aria-labelledby="created-title" className="created-code">
+        <section aria-labelledby="created-title" className="created-code box">
           <h2 id="created-title">Neuer Code für „{created.note}“</h2>
           <p>
             <output className="code-display">{created.code}</output>{' '}
@@ -179,7 +179,12 @@ export function InvitationsPage(): React.JSX.Element {
           await refresh();
         }}
       />
-      <form method="post" autoComplete="off" onSubmit={(event) => void create(event)}>
+      <form
+        method="post"
+        autoComplete="off"
+        className="box"
+        onSubmit={(event) => void create(event)}
+      >
         <label htmlFor={noteId}>Vermerk zur vorgesehenen Person</label>
         <input
           id={noteId}
@@ -192,7 +197,7 @@ export function InvitationsPage(): React.JSX.Element {
             setNote(event.target.value);
           }}
         />
-        <button type="submit" disabled={!renewed || organisationMissing}>
+        <button type="submit" className="primary" disabled={!renewed || organisationMissing}>
           Neuen Code erzeugen
         </button>
       </form>
@@ -248,6 +253,6 @@ export function InvitationsPage(): React.JSX.Element {
           }}
         />
       )}
-    </section>
+    </AdminPage>
   );
 }

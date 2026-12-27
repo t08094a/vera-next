@@ -156,7 +156,7 @@ in den Phasen 6 und 7.
 - [x] T058 [P] [US2] Frühere Versionen und Übernahme: FM/MandateVersionPage.tsx, FM/VersionPositions.tsx, FM/VersionSummaryView.tsx und FM/LegacyImportPage.tsx.
 - [x] T059 [P] [US2] Entwürfe: F/features/drafts/DraftsPage.tsx, DraftOffer.tsx, DraftNotice.tsx, DraftKeptNotice.tsx, DraftStatus.tsx und DraftDifference.tsx im selben Ordner; „Entwurf verwerfen“ ist `danger`, ohne neue Rückfrage (spec FR-012).
 - [x] T060 [US2] Alle E2E-Dateien und Vergleich der Ausdrucke wie T036; Release-Hinweise in docs/release-notes.md ergänzen.
-- [ ] T061 [US2] Freigabe von Schritt 2 durch Jochen (spec SC-007), nach quickstart.md „Von Hand“, Punkte 3, 4, 5, 7 und 8.
+- [x] T061 [US2] Freigabe von Schritt 2 durch Jochen (spec SC-007), nach quickstart.md „Von Hand“, Punkte 3, 4, 5, 7 und 8. Freigegeben am 2026-12-27.
 
 **Pull Request 6**: „Mandatsseiten“. Ohne Freigabe beginnt Phase 7 nicht.
 
@@ -168,10 +168,10 @@ in den Phasen 6 und 7.
 
 ### Verwaltung
 
-- [ ] T062 [US3] Test `E/us51-erscheinungsbild-verwaltung.spec.ts` (`e2eadmin.22`, `e2eexport.06`, `e2e.114`; `e2e.115` erhält die Rolle „Lastschrift“ im Test wie in us31): Szenarien 1 bis 3 aus US3; Organisation, Einladungen, Freigaben, Konten, Aufbewahrung und ihre Dialoge mit `E/support/appearance.ts`, nur mit Tastatur, 200 % Schrift, Kontrastmodus; endgültige und umkehrbare Bestätigungen unterscheiden sich ohne Farbe. Die übrigen acht Seiten kommen in T066 dazu.
-- [ ] T063 [P] [US3] FA/AdminNav.tsx nach contracts/ui.md „Navigation der Verwaltung“, neben dem Inhalt ab 64 rem, sonst darüber; Hinweise in FA/BankDirectoryNotice.tsx. Test zuerst in FA/AdminNav.test.tsx.
-- [ ] T064 [P] [US3] Seiten der Organisation: FA/OrganisationPage.tsx, FA/LetterheadSection.tsx, FA/LogoSection.tsx („Logo entfernen“ und das Speichern über ein vorhandenes Logo sind `danger`, spec FR-012), FA/LegacyImportSection.tsx und UI/OrganisationText.tsx.
-- [ ] T065 [P] [US3] Listen der Verwaltung: FA/AccountsPage.tsx, FA/ApprovalsPage.tsx, FA/InvitationsPage.tsx und FA/RetentionPage.tsx, Tabellen in `TableScroll` (seit T034 vorhanden).
+- [x] T062 [US3] Test `E/us51-erscheinungsbild-verwaltung.spec.ts` (`e2eadmin.22`, `e2eexport.06`, `e2e.114`; `e2e.115` erhält die Rolle „Lastschrift“ im Test wie in us31): Szenarien 1 bis 3 aus US3; Organisation, Einladungen, Freigaben, Konten, Aufbewahrung und ihre Dialoge mit `E/support/appearance.ts`, nur mit Tastatur, 200 % Schrift, Kontrastmodus; endgültige und umkehrbare Bestätigungen unterscheiden sich ohne Farbe. Die übrigen acht Seiten kommen in T066 dazu.
+- [x] T063 [P] [US3] FA/AdminNav.tsx nach contracts/ui.md „Navigation der Verwaltung“, neben dem Inhalt ab 64 rem, sonst darüber; Hinweise in FA/BankDirectoryNotice.tsx. Test zuerst in FA/AdminNav.test.tsx. Der gemeinsame Rahmen aller neun Seiten ist FA/AdminPage.tsx mit eigenem Test.
+- [x] T064 [P] [US3] Seiten der Organisation: FA/OrganisationPage.tsx, FA/LetterheadSection.tsx, FA/LogoSection.tsx („Logo entfernen“ und das Speichern über ein vorhandenes Logo sind `danger`, spec FR-012), FA/LegacyImportSection.tsx und UI/OrganisationText.tsx.
+- [x] T065 [P] [US3] Listen der Verwaltung: FA/AccountsPage.tsx, FA/ApprovalsPage.tsx, FA/InvitationsPage.tsx und FA/RetentionPage.tsx, Tabellen in `TableScroll` (seit T034 vorhanden).
 
 **Pull Request 7**: „Verwaltung“, dazu Vergleich der Ausdrucke und alle E2E-Dateien wie in T036.
 

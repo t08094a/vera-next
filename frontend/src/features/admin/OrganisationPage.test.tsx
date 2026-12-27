@@ -85,6 +85,7 @@ describe('OrganisationPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Organisation anlegen' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Die Organisation wurde angelegt.');
+    expect(screen.getByRole('status')).toHaveClass('success');
     const created = requests.find((r) => r.call === 'POST /api/admin/organisation');
     expect(created?.body).toEqual({
       name: 'Testverein für Brandfälle',
@@ -128,6 +129,7 @@ describe('OrganisationPage', () => {
     expect(screen.getByLabelText('Kurzname')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Bitte E-Mail-Adresse oder Telefonnummer angeben.')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Bitte die markierten Angaben prüfen.');
+    expect(screen.getByRole('status')).toHaveClass('failure');
   });
 
   it('zeigt letzte Änderung und Verlauf mit alten und neuen Werten', async () => {

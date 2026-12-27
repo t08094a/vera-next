@@ -192,5 +192,6 @@ describe('InvitationsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Neuen Code erzeugen' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Zuerst die Organisation anlegen');
+    expect(screen.getByRole('status')).toHaveClass('failure');
   });
 });

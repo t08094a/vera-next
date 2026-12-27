@@ -76,7 +76,7 @@ export function BankDirectoryNotice(): React.JSX.Element | null {
 
   if (notices.length === 0) {
     return message === undefined ? null : (
-      <p role="status" className="notice">
+      <p role="status" className="success">
         {message}
       </p>
     );

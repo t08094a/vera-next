@@ -96,6 +96,7 @@ describe('ApprovalsPage', () => {
         `POST /api/admin/pending-accounts/${PENDING.id}/approval`,
       );
     });
+    expect(await screen.findByRole('status')).toHaveClass('success');
   });
 
   it('nennt beim Ablehnen die Endgültigkeit und meldet bereits Entschiedenes', async () => {
@@ -114,7 +115,9 @@ describe('ApprovalsPage', () => {
     expect(within(dialog).getByRole('button', { name: 'Konto ablehnen' })).toHaveClass('danger');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Konto ablehnen' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/bereits entschieden/);
+    const message = await screen.findByRole('status');
+    expect(message).toHaveTextContent(/bereits entschieden/);
+    expect(message).toHaveClass('failure');
   });
 
   it('behandelt eine abgelaufene erneute Anmeldung wie keine', async () => {

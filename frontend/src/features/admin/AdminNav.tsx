@@ -12,27 +12,34 @@ import { getContributionSettings } from './contributionSettingsApi';
 import { getAdminOrganisation, type AdminOrganisation } from './organisationApi';
 import { getRetentionOverview, needsAttention } from './retentionApi';
 
+/** Properties of {@link AdminNav}. */
+export interface AdminNavProps {
+  /**
+   * The state from the page „Aufbewahrung“, which knows it after each of its actions; without it the
+   * navigation loads the overview itself.
+   */
+  readonly attention?: boolean | undefined;
+  /**
+   * The state from the page „Organisation“, which knows after a confirmation that no check is
+   * pending; without it the navigation loads the organisation itself.
+   */
+  readonly reviewed?: boolean | undefined;
+}
+
 /**
  * Links to the pages of the administration. „Organisation“ comes first and carries a mark while
  * no organisation is created (006 US1). „Aufbewahrung“ carries a mark with text for screen
  * readers when an approval, a confirmation after a restore or a requested lifting waits. After
  * another administrator changed the organisation, a notice asks to check it until confirmed (R-19).
- * Conspicuous changes of the bank sort code directory show a notice until confirmed (R-20).
+ * Conspicuous changes of the bank sort code directory show a notice until confirmed (R-20). The
+ * notices follow the navigation, because beside the content it is too narrow for them (031 FR-007).
  *
  * @param props the properties
- * @param props.attention the state from the page „Aufbewahrung“, which knows it after each of its
- *     actions; without it the navigation loads the overview itself
- * @param props.reviewed the state from the page „Organisation“, which knows after a confirmation
- *     that no check is pending; without it the navigation loads the organisation itself
- * @returns the navigation
+ * @param props.attention the state from the page „Aufbewahrung“
+ * @param props.reviewed the state from the page „Organisation“
+ * @returns the navigation and the notices
  */
-export function AdminNav({
-  attention: known,
-  reviewed,
-}: {
-  readonly attention?: boolean | undefined;
-  readonly reviewed?: boolean | undefined;
-}): React.JSX.Element {
+export function AdminNav({ attention: known, reviewed }: AdminNavProps): React.JSX.Element {
   const [loaded, setLoaded] = useState(false);
   const attention = known ?? loaded;
   const { organisation } = useOrganisation();
@@ -95,33 +102,37 @@ export function AdminNav({
   }, [known]);
 
   return (
-    <nav aria-label="Verwaltung" className="admin-nav">
-      <NavLink to="/verwaltung/organisation">
-        Organisation
-        {(organisation === null || review !== undefined) && <ActionMark />}
-      </NavLink>{' '}
-      <NavLink to="/verwaltung/freigaben">Freigaben</NavLink>{' '}
-      <NavLink to="/verwaltung/einladungen">Einladungscodes</NavLink>{' '}
-      <NavLink to="/verwaltung/konten">Konten und Rollen</NavLink>{' '}
-      <NavLink to="/verwaltung/aufbewahrung">
-        Aufbewahrung
-        {attention && <ActionMark />}
-      </NavLink>{' '}
-      <NavLink to="/verwaltung/steuersaetze">Umsatzsteuersätze</NavLink>{' '}
-      <NavLink to="/verwaltung/pruefgrenzen">Prüfgrenzen</NavLink>{' '}
-      <NavLink to="/verwaltung/einzelstuecke">Einzelstücke</NavLink>{' '}
-      <NavLink to="/verwaltung/beitragseinzug">
-        Beitragseinzug
-        {creditorChanged && <ActionMark />}
-      </NavLink>
-      {review !== undefined && (
-        <p role="note" className="notice">
-          Die Angaben der Organisation wurden am {formatDateTime(review.lastChangedAt)} von{' '}
-          {review.lastChangedBy} geändert. Bitte prüfen Sie sie, vor allem den Kontakt für Fragen
-          zum Zugang. <Link to="/verwaltung/organisation">Angaben prüfen</Link>
-        </p>
-      )}
-      <BankDirectoryNotice />
-    </nav>
+    <>
+      <nav aria-label="Verwaltung" className="admin-nav">
+        <NavLink to="/verwaltung/organisation">
+          Organisation
+          {(organisation === null || review !== undefined) && <ActionMark />}
+        </NavLink>{' '}
+        <NavLink to="/verwaltung/freigaben">Freigaben</NavLink>{' '}
+        <NavLink to="/verwaltung/einladungen">Einladungscodes</NavLink>{' '}
+        <NavLink to="/verwaltung/konten">Konten und Rollen</NavLink>{' '}
+        <NavLink to="/verwaltung/aufbewahrung">
+          Aufbewahrung
+          {attention && <ActionMark />}
+        </NavLink>{' '}
+        <NavLink to="/verwaltung/steuersaetze">Umsatzsteuersätze</NavLink>{' '}
+        <NavLink to="/verwaltung/pruefgrenzen">Prüfgrenzen</NavLink>{' '}
+        <NavLink to="/verwaltung/einzelstuecke">Einzelstücke</NavLink>{' '}
+        <NavLink to="/verwaltung/beitragseinzug">
+          Beitragseinzug
+          {creditorChanged && <ActionMark />}
+        </NavLink>
+      </nav>
+      <div className="admin-notices">
+        {review !== undefined && (
+          <p role="note" className="notice">
+            Die Angaben der Organisation wurden am {formatDateTime(review.lastChangedAt)} von{' '}
+            {review.lastChangedBy} geändert. Bitte prüfen Sie sie, vor allem den Kontakt für Fragen
+            zum Zugang. <Link to="/verwaltung/organisation">Angaben prüfen</Link>
+          </p>
+        )}
+        <BankDirectoryNotice />
+      </div>
+    </>
   );
 }

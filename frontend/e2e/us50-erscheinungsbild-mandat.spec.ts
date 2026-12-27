@@ -8,7 +8,7 @@
  * here nothing final is confirmed.
  */
 import { chromium, expect, test, type Locator, type Page } from '@playwright/test';
-import { appearanceProblems, watchProtection } from './support/appearance';
+import { appearanceProblems, watchProtection, wholePage } from './support/appearance';
 import { OUTSIDE, walk } from './support/keyboard';
 import { addWholeSumPositions, createFarmMandate } from './support/mandates';
 import { closeVersion, createMandate, goBackAfterLogout, loggedInAs } from './support/session';
@@ -978,7 +978,7 @@ test('US4-1, US4-5: Mandatsseiten mit doppelt so großer Schrift und im Kontrast
       );
       expect.soft(wide, `${label}: scrollt seitlich`).toBe(0);
       await test.info().attach(label, {
-        body: await view.screenshot({ fullPage: true }),
+        body: await wholePage(view),
         contentType: 'image/png',
       });
     }

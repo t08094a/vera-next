@@ -97,6 +97,7 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 | `warning`                     | etwas, das man vor dem Weitermachen bedenken muss; hat Vorrang vor `role="alert"` |
 | `notice`                      | Hinweis, der nichts verlangt oder auf eine Aufgabe zeigt                          |
 | `success`                     | abgeschlossene Aktion                                                             |
+| `failure`                     | fehlgeschlagene Aktion in `role="status"`, die Screenreader nicht unterbricht     |
 | `role="status"` ohne Klasse   | laufender Zustand, zum Beispiel „Wird gespeichert …“                              |
 
 ### Abschnitte und Werte
@@ -131,6 +132,9 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 | `visually-hidden` | Text nur für Screenreader. Fehlt Sehenden dadurch etwas, muss es anders erkennbar sein                                                         |
 | `access-page`     | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                            |
 | `MenuLink`        | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt                                                                       |
+| `AdminPage`       | Rahmen jeder Seite der Verwaltung: Navigation, Hinweise, Inhalt; ab 64 rem steht die Navigation links                                          |
+| `ResultMessage`   | Meldung nach einer Aktion der Verwaltung; `succeeded` und `refused` legen fest, ob sie Erfolg oder Fehler zeigt                                |
+| `code-display`    | Code zum Weitergeben, in gleich breiten Zeichen                                                                                                |
 | `ActionMark`      | „!“ an einem Menüpunkt, der auf eine Aktion wartet; steht im Link nach dessen Text                                                             |
 
 ## Dialoge
@@ -205,6 +209,8 @@ Endgültig ist, was etwas löscht, verwirft, ablehnt oder archiviert, das VERA n
 ## Schutz und Druck
 
 - Kein `style`-Attribut, keine fremden Schriften, Bilder oder Stylesheets: Die Content-Security-Policy sperrt sie.
+- Kein durchsichtiger Rand als Platzhalter: Im Kontrastmodus des Betriebssystems ist er sichtbar. Den Platz hält der
+  Innenabstand frei.
 - Klassennamen sind feste Werte im Programm. Sie entstehen nie aus Eingaben oder Mandatsdaten, auch nicht
   zusammengesetzt; Tailwind fände sie ohnehin nicht.
 - Alle Gestaltung gilt nur für den Bildschirm. Klassen mit `print:` wirken nicht. Druckregeln stehen in `print.css` und in

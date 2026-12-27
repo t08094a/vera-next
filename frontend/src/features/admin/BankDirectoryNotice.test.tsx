@@ -106,7 +106,7 @@ describe('BankDirectoryNotice', () => {
     expect(screen.getByRole('note')).toBeVisible();
   });
 
-  it('zeigt in der Navigation nichts ohne Hinweise oder bei Fehlern', async () => {
+  it('zeigt in der Verwaltung nichts ohne Hinweise oder bei Fehlern', async () => {
     const requests = stubServer({ [NOTICES]: { status: 500, body: { status: 500 } } });
 
     render(
@@ -121,7 +121,7 @@ describe('BankDirectoryNotice', () => {
     expect(screen.queryByRole('note')).toBeNull();
   });
 
-  it('zeigt den Hinweis in der Navigation der Verwaltung', async () => {
+  it('zeigt den Hinweis unter der Navigation, nicht in ihr (031 FR-007)', async () => {
     stubServer({ [NOTICES]: { status: 200, body: { notices: [REJECTED] } } });
 
     render(
@@ -130,8 +130,10 @@ describe('BankDirectoryNotice', () => {
       </MemoryRouter>,
     );
 
-    expect(
-      await within(screen.getByRole('navigation', { name: 'Verwaltung' })).findByRole('note'),
-    ).toHaveTextContent('Hinweis zum Bankleitzahlenverzeichnis der Bundesbank');
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent('Hinweis zum Bankleitzahlenverzeichnis der Bundesbank');
+    const navigation = screen.getByRole('navigation', { name: 'Verwaltung' });
+    expect(navigation).not.toContainElement(note);
+    expect(navigation.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

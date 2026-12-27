@@ -189,6 +189,85 @@ button.link {
   margin-inline-start: auto;
 }
 
+/* Pages of the administration (FR-007): navigation above the content, on wide screens beside it. */
+
+.admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0;
+}
+
+/* No transparent edge for the bar of the current page: it would be visible in contrast mode. */
+.admin-nav > a {
+  padding: 0.375rem 0.75rem;
+  padding-inline-start: calc(0.75rem + 3px);
+  border-radius: var(--radius-control);
+  text-decoration: none;
+}
+
+.admin-nav > a:hover {
+  background: var(--color-accent-soft);
+  text-decoration: underline;
+}
+
+.admin-nav > [aria-current='page'] {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--color-accent);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: var(--color-accent-soft);
+  font-weight: 600;
+}
+
+.admin-notices:not(:empty) {
+  margin-bottom: 1.5rem;
+}
+
+/* Narrower cells: with the navigation beside them the wide tables just fit on a common screen. */
+.admin-content :is(th, td) {
+  padding-inline: 0.375rem;
+}
+
+/* Roles below each other in a table (FR-023); still high enough to hit. */
+.admin-content td > label {
+  margin-block: 0.125rem;
+}
+
+@media (width >= 64rem) {
+  .admin-page {
+    display: grid;
+    /* A navigation longer than the content must not stretch the row of the notices. */
+    grid-template: auto 1fr / 16rem minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .admin-nav {
+    grid-row: span 2;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+
+  .admin-notices > :first-child {
+    margin-top: 0;
+  }
+}
+
+/* A code to pass on: equally wide characters, large enough to read aloud. */
+.code-display {
+  display: inline-block;
+  max-width: 100%;
+  margin-inline-end: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  font-family: var(--font-mono);
+  font-size: var(--text-h3);
+  user-select: all;
+}
+
 /* Pages around the login: one column, so the next step is in sight */
 
 .access-page {
@@ -274,7 +353,7 @@ button.link {
   background: var(--color-surface);
 }
 
-.box > :is(h2, h3):first-child {
+.box > :is(h2, h3, .field):first-child {
   margin-top: 0;
 }
 
@@ -345,6 +424,7 @@ button.link {
 
 [role='alert']:not(:empty),
 .field-error,
+.failure,
 .warning,
 .notice,
 .success {
@@ -364,6 +444,7 @@ button.link {
 
 [role='alert']:not(:empty)::before,
 .field-error::before,
+.failure::before,
 .warning::before,
 .notice::before,
 .success::before {
