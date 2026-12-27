@@ -893,8 +893,7 @@ describe('MandateDetailPage', () => {
       expect(area).toContainElement(screen.getByRole('dialog'));
       const table = screen.getByRole('region', { name: 'Tabelle der Historie' });
       expect(usableOutsideForm()).toEqual([area.textContent, table.getAttribute('aria-label')]);
-      const photo = screen.getByRole('img', { name: 'Foto: Stute' }).closest('a');
-      expect(photo).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Foto ansehen: Stute' })).toBeDisabled();
       expect(screen.getByText('erika@example.org')).toBeVisible();
     });
 
@@ -917,10 +916,7 @@ describe('MandateDetailPage', () => {
       expect(screen.getByRole('button', { name: 'Position hinzufügen' })).toHaveFocus();
       expect(document.querySelector(':disabled, [aria-disabled]')).toBeNull();
       expect(screen.queryByRole('region', { name: 'Mandat 10042' })).toBeNull();
-      const photo = screen.getByRole('link', { name: 'Foto: Stute' });
-      expect(photo).toHaveAttribute('target', '_blank');
-      expect(photo).toHaveAttribute('rel', 'noopener noreferrer');
-      expect(photo.getAttribute('href')).toContain('/photo');
+      expect(screen.getByRole('button', { name: 'Foto ansehen: Stute' })).toBeEnabled();
     });
   });
 

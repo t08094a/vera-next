@@ -18,7 +18,8 @@ Arbeitsspeicher der Seite; er endet mit dem Schließen (FR-026).
 |---|---|---|
 | `title` | Pflicht, aus Angaben in VERA, nie aus der Datei | Überschrift des Dialogs (FR-004) |
 | `details` | 0 bis 3 kurze Angaben | Mandatsnummer, Version, Eingangsdatum, Titel der Position |
-| `origin` | `VERA` oder `FOREIGN` | `FOREIGN`: kein Text aus der Datei, Druck als JPEG (FR-021) |
+| `description` | optional, aus Angaben in VERA | wird statt des Textes der Datei vorgelesen, z. B. „Foto: Schlepper“ (FR-033) |
+| `origin` | `VERA` oder `FOREIGN` | `FOREIGN`: kein Text aus der Datei (FR-021); Druck als JPEG, wie auch Bilder von VERA (research R7) |
 | `load` | Funktion, liefert Inhalt und Dateiname | wird je Öffnen oder „Erneut versuchen“ einmal aufgerufen |
 | `describeProblem` | Funktion | Meldungen wie beim Download (FR-031) |
 

@@ -634,11 +634,14 @@ class MandatePositionsIT extends MandateIntegrationTest {
     assertThat((Boolean) JsonPath.read(body(uploaded), "$.positions[0].hasPhoto")).isTrue();
     assertThat(count("mandate_photos", new Document("mandateId", id))).isEqualTo(1);
 
+    long reads = count("security_events", new Document("type", "MANDATE_READ"));
     MvcResult full =
         a.browser()
             .send(
                 org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
                     "/api/mandates/" + id + "/positions/" + positionId + "/photo"));
+    // The photo belongs to the opening of the mandate, which is in the log already (032 FR-025).
+    assertThat(count("security_events", new Document("type", "MANDATE_READ"))).isEqualTo(reads);
     assertThat(full.getResponse().getStatus()).isEqualTo(200);
     assertThat(full.getResponse().getContentType()).isEqualTo("image/jpeg");
     assertThat(full.getResponse().getHeader("Cache-Control")).isEqualTo("no-store");

@@ -156,3 +156,44 @@ export async function addWholeSumPositions(
     [id, entries] as const,
   );
 }
+
+/**
+ * Adds positions „Gerät 1“, „Gerät 2“ and so on over the API of the logged in page.
+ *
+ * @param page the logged in page
+ * @param id the mandate
+ * @param count how many
+ */
+export async function addPositions(page: Page, id: string, count: number): Promise<void> {
+  await page.evaluate(
+    async ([path, count]) => {
+      const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
+      let { version } = (await (await fetch(path)).json()) as { version: number };
+      for (let index = 1; index <= count; index += 1) {
+        const title = `Gerät ${String(index)}`;
+        const response = await fetch(`${path}/positions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': decodeURIComponent(token),
+          },
+          body: JSON.stringify({
+            version,
+            position: {
+              kind: 'GENERAL',
+              insuredSum: 'livestock',
+              title,
+              amount: '10.00',
+              quantity: '1',
+            },
+          }),
+        });
+        if (response.status !== 200) {
+          throw new Error(`position failed: ${String(response.status)}`);
+        }
+        ({ version } = (await response.json()) as { version: number });
+      }
+    },
+    [`/api/mandates/${id}`, count] as const,
+  );
+}

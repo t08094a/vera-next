@@ -142,12 +142,19 @@
     white-space: normal;
   }
 
-  .position > article > :is(p, a),
+  .position > article > p,
   .position .entry.long {
     grid-column: 1 / -1;
   }
 
-  .position-photo {
+  /* Only the picture itself is pressed, not the empty row beside it. It has no size until it is loaded. */
+  .position > article > .position-photo {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-width: 1.5rem;
+  }
+
+  .position-photo > img {
     width: auto;
     max-height: 6rem;
   }

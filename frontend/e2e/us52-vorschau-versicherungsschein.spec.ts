@@ -7,6 +7,7 @@
  */
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
+import { addPositions } from './support/mandates';
 import {
   drawn,
   duration,
@@ -93,47 +94,6 @@ async function personWithDocument(
   await addPositions(page, mandate, positions);
   await closeVersion(page, mandate);
   return { page, mandate, breaches, fetched, saved };
-}
-
-/**
- * Adds positions over the API of the logged in page.
- *
- * @param page the logged in page
- * @param id the mandate
- * @param count how many
- */
-async function addPositions(page: Page, id: string, count: number): Promise<void> {
-  await page.evaluate(
-    async ([path, count]) => {
-      const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
-      let { version } = (await (await fetch(path)).json()) as { version: number };
-      for (let index = 1; index <= count; index += 1) {
-        const title = `Gerät ${String(index)}`;
-        const response = await fetch(`${path}/positions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-XSRF-TOKEN': decodeURIComponent(token),
-          },
-          body: JSON.stringify({
-            version,
-            position: {
-              kind: 'GENERAL',
-              insuredSum: 'livestock',
-              title,
-              amount: '10.00',
-              quantity: '1',
-            },
-          }),
-        });
-        if (response.status !== 200) {
-          throw new Error(`position failed: ${String(response.status)}`);
-        }
-        ({ version } = (await response.json()) as { version: number });
-      }
-    },
-    [`/api/mandates/${id}`, count] as const,
-  );
 }
 
 /**
