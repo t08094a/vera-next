@@ -144,6 +144,16 @@ export function Modal(props: ModalProps): React.JSX.Element {
 }
 
 /**
+ * Tells whether a question or dialog is open. A form that opens by itself must wait then: it would
+ * lock the page together with the window.
+ *
+ * @returns whether a window is open
+ */
+export function isWindowOpen(): boolean {
+  return windows.length > 0;
+}
+
+/**
  * Registers an open window and locks the page behind it.
  *
  * @param element the window

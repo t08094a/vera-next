@@ -5,7 +5,7 @@
  * marked clearly and offer no editing (FR-028). Active mandates offer termination, exclusion and,
  * once terminated, the revocation of the termination (US5, FR-027, FR-064, FR-069).
  */
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiProblem, apiRequest, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
@@ -27,6 +27,7 @@ import { clearanceWorkHint } from './harvest';
 import { getSumLimits, type SumLimits } from './sumLimitsApi';
 import { sumLimitHints } from './sumLimits';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { LockableLink, LockedArea, usePageLock } from '../../shared/ui/PageLock';
 import { DeletionDialog } from './DeletionDialog';
 import { ExclusionDialog } from './ExclusionDialog';
 import { ObjectionDialog } from './ObjectionDialog';
@@ -107,6 +108,8 @@ export function MandateDetailPage(): React.JSX.Element {
  */
 function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
   const requestedDraft = useRequestedDraft();
+  const titleId = useId();
+  const lock = usePageLock();
   const [loaded, setLoaded] = useState<Loaded | undefined>(undefined);
   const [dialog, setDialog] = useState<Dialog>(undefined);
   const navigate = useNavigate();
@@ -278,283 +281,286 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         : 'Nein';
 
   return (
-    <section>
-      <h1>Mandat {mandate.mandateNumber}</h1>
-      <p className={archived ? 'status archived' : 'status'}>
-        Status:{' '}
-        <strong>
-          {statusText(mandate.status, mandate.termination?.kind, mandate.termination?.endsOn)}
-        </strong>
-      </p>
-      {archived && (
-        <p role="note" className="archived-note">
-          Dieses Mandat ist archiviert und kann nicht mehr geändert werden.
-          {directDebitRevocable && ' Nur die Einzugsermächtigung lässt sich noch widerrufen.'}
+    // Beside a form the page is read only: the arrow keys scroll it while it has the focus (031 FR-020).
+    <section {...(lock.open && !lock.covered ? { tabIndex: 0, 'aria-labelledby': titleId } : {})}>
+      <LockedArea>
+        <h1 id={titleId}>Mandat {mandate.mandateNumber}</h1>
+        <p className={archived ? 'status archived' : 'status'}>
+          Status:{' '}
+          <strong>
+            {statusText(mandate.status, mandate.termination?.kind, mandate.termination?.endsOn)}
+          </strong>
         </p>
-      )}
-      {actionProblem !== undefined && <p role="alert">{actionProblem}</p>}
-      {target.missing && <MissingPosition />}
-      <PositionSearchForm
-        key={mandate.id}
-        area={{
-          kind: 'mandate',
-          mandateId: mandate.id,
-          draft: mandate.openVersion !== undefined,
-          // The versions follow each other without gap from 1 (020 FR-001).
-          hasEarlierVersions: (mandate.openVersion ?? mandate.lastVersion)?.number !== 1,
-        }}
-      />
-      {!archived && (
-        <div className="actions">
-          <Link to={`/mandate/${mandate.id}/bearbeiten`}>Bearbeiten</Link>
-          {mandate.termination === null || mandate.termination === undefined ? (
-            <button
-              type="button"
-              onClick={() => {
-                setDialog('termination');
-              }}
-            >
-              Kündigen
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setDialog('revocation');
-              }}
-            >
-              Kündigung zurücknehmen
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setDialog('exclusion');
-            }}
-          >
-            Ausschluss wegen Nichtzahlung
-          </button>
-          {mandate.deletableUntil !== null && mandate.deletableUntil !== undefined && (
-            <button
-              type="button"
-              onClick={() => {
-                setDialog('deletion');
-              }}
-            >
-              Als Fehlanlage löschen
-            </button>
-          )}
-          {mandate.objectionPossibleUntil !== null &&
-            mandate.objectionPossibleUntil !== undefined && (
+        {archived && (
+          <p role="note" className="archived-note">
+            Dieses Mandat ist archiviert und kann nicht mehr geändert werden.
+            {directDebitRevocable && ' Nur die Einzugsermächtigung lässt sich noch widerrufen.'}
+          </p>
+        )}
+        {actionProblem !== undefined && <p role="alert">{actionProblem}</p>}
+        {target.missing && <MissingPosition />}
+        <PositionSearchForm
+          key={mandate.id}
+          area={{
+            kind: 'mandate',
+            mandateId: mandate.id,
+            draft: mandate.openVersion !== undefined,
+            // The versions follow each other without gap from 1 (020 FR-001).
+            hasEarlierVersions: (mandate.openVersion ?? mandate.lastVersion)?.number !== 1,
+          }}
+        />
+        {!archived && (
+          <div className="actions">
+            <LockableLink to={`/mandate/${mandate.id}/bearbeiten`}>Bearbeiten</LockableLink>
+            {mandate.termination === null || mandate.termination === undefined ? (
               <button
                 type="button"
                 onClick={() => {
-                  setDialog('objection');
+                  setDialog('termination');
                 }}
               >
-                Widerspruch erfassen
+                Kündigen
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('revocation');
+                }}
+              >
+                Kündigung zurücknehmen
               </button>
             )}
-        </div>
-      )}
-      {directDebitRevocable && (
-        <div className="actions">
-          <button
-            type="button"
-            onClick={() => {
-              setDialog('directDebit');
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('exclusion');
+              }}
+            >
+              Ausschluss wegen Nichtzahlung
+            </button>
+            {mandate.deletableUntil !== null && mandate.deletableUntil !== undefined && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('deletion');
+                }}
+              >
+                Als Fehlanlage löschen
+              </button>
+            )}
+            {mandate.objectionPossibleUntil !== null &&
+              mandate.objectionPossibleUntil !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDialog('objection');
+                  }}
+                >
+                  Widerspruch erfassen
+                </button>
+              )}
+          </div>
+        )}
+        {directDebitRevocable && (
+          <div className="actions">
+            <button
+              type="button"
+              onClick={() => {
+                setDialog('directDebit');
+              }}
+            >
+              Einzugsermächtigung widerrufen
+            </button>
+          </div>
+        )}
+        {dialog === 'directDebit' && (
+          <ConfirmDialog
+            title="Einzugsermächtigung widerrufen"
+            mandateNumber={String(mandate.mandateNumber)}
+            policyholder={policyholderName(content.policyholder)}
+            consequences={[
+              'Das Mandat wird auf Barzahler umgestellt. Es wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.',
+              'Die Bankverbindung wird aus dem Mandat entfernt. Das lässt sich nicht rückgängig machen.',
+            ]}
+            confirmLabel="Einzugsermächtigung widerrufen"
+            onConfirm={() => void endDirectDebit()}
+            onCancel={() => {
+              setDialog(undefined);
             }}
-          >
-            Einzugsermächtigung widerrufen
-          </button>
-        </div>
-      )}
-      {dialog === 'directDebit' && (
-        <ConfirmDialog
-          title="Einzugsermächtigung widerrufen"
-          mandateNumber={String(mandate.mandateNumber)}
-          policyholder={policyholderName(content.policyholder)}
-          consequences={[
-            'Das Mandat wird auf Barzahler umgestellt. Es wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.',
-            'Die Bankverbindung wird aus dem Mandat entfernt. Das lässt sich nicht rückgängig machen.',
-          ]}
-          confirmLabel="Einzugsermächtigung widerrufen"
-          onConfirm={() => void endDirectDebit()}
-          onCancel={() => {
-            setDialog(undefined);
-          }}
-        />
-      )}
-      {dialog === 'deletion' && (
-        <DeletionDialog
-          mandate={mandate}
-          onDone={() => {
-            void navigate('/mandate', { state: { notice: 'Das Mandat wurde gelöscht.' } });
-          }}
-          onCancel={() => {
-            setDialog(undefined);
-          }}
-          onProblem={(problem) => {
-            closeOwn('deletion');
-            setActionProblem(problem);
-          }}
-        />
-      )}
-      {dialog === 'objection' && (
-        <ObjectionDialog
-          mandate={mandate}
-          onDone={() => {
-            void navigate('/mandate', {
-              state: { notice: 'Der Widerspruch wurde erfasst und das Mandat gelöscht.' },
-            });
-          }}
-          onCancel={() => {
-            setDialog(undefined);
-          }}
-        />
-      )}
-      {dialog === 'termination' && (
-        <TerminationDialog
-          mandate={mandate}
-          onDone={(recorded) => {
-            finished(recorded, 'termination');
-          }}
-          onCancel={() => {
-            setDialog(undefined);
-          }}
-        />
-      )}
-      {dialog === 'exclusion' && (
-        <ExclusionDialog
-          mandate={mandate}
-          onDone={(excluded) => {
-            changed(excluded, 'exclusion');
-          }}
-          onCancel={() => {
-            setDialog(undefined);
-          }}
-        />
-      )}
-      {dialog === 'revocation' && (
-        <RevocationDialog
-          mandate={mandate}
-          onDone={(recorded) => {
-            finished(recorded, 'revocation');
-          }}
-          onCancel={() => {
-            setDialog(undefined);
-          }}
-        />
-      )}
-      {reduced && (
-        <p>
-          Kontaktdaten, Bemerkungen, ‚Mitglied seit‘ und die Aushändigung der Unterlagen wurden nach
-          Ablauf der Aufbewahrungsfrist gelöscht.
-        </p>
-      )}
-      <VersionBar
-        mandate={mandate}
-        {...(limits === undefined ? {} : { maxMonths: limits.versionValidFromMonths })}
-        onChanged={changed}
-      />
-      <Group title="Versicherungsnehmer">
-        <Entry label="Name">{policyholderName(content.policyholder)}</Entry>
-        {!reduced && (
-          <>
-            <Entry label="Telefon">{optional(contact?.phone)}</Entry>
-            <Entry label="Mobiltelefon">{optional(contact?.mobile)}</Entry>
-            <Entry label="E-Mail">{optional(contact?.email)}</Entry>
-          </>
+          />
         )}
-      </Group>
-      <Group title="Adresse">
-        <Entry label="Straße und Hausnummer">
-          {content.address.street} {content.address.houseNumber}
-        </Entry>
-        <Entry label="Postleitzahl und Ort">
-          {content.address.postalCode} {content.address.city}
-        </Entry>
-      </Group>
-      <Group title="Einzugsermächtigung">
-        <Entry label="Einzugsermächtigung">{content.directDebit ? 'Ja' : 'Nein'}</Entry>
-        {content.bankAccount !== null && content.bankAccount !== undefined && (
-          <>
-            <Entry label="Kontoinhaber">{content.bankAccount.accountHolder}</Entry>
-            <Entry label="IBAN">
-              {formatIban(content.bankAccount.iban)}
-              {!checkIban(content.bankAccount.iban).valid && (
-                <span className="hint">
-                  {' '}
-                  IBAN entspricht nicht den Regeln, bitte mit dem Mitglied klären. Das Mandat lässt
-                  sich erst nach Korrektur der IBAN wieder speichern.
-                </span>
-              )}
-            </Entry>
-            {mandate.bank !== undefined && mandate.bank !== null && (
-              <Entry label="Bank">
-                <BankInfo lookup={{ kind: 'bank', bank: mandate.bank }} />
+        {dialog === 'deletion' && (
+          <DeletionDialog
+            mandate={mandate}
+            onDone={() => {
+              void navigate('/mandate', { state: { notice: 'Das Mandat wurde gelöscht.' } });
+            }}
+            onCancel={() => {
+              setDialog(undefined);
+            }}
+            onProblem={(problem) => {
+              closeOwn('deletion');
+              setActionProblem(problem);
+            }}
+          />
+        )}
+        {dialog === 'objection' && (
+          <ObjectionDialog
+            mandate={mandate}
+            onDone={() => {
+              void navigate('/mandate', {
+                state: { notice: 'Der Widerspruch wurde erfasst und das Mandat gelöscht.' },
+              });
+            }}
+            onCancel={() => {
+              setDialog(undefined);
+            }}
+          />
+        )}
+        {dialog === 'termination' && (
+          <TerminationDialog
+            mandate={mandate}
+            onDone={(recorded) => {
+              finished(recorded, 'termination');
+            }}
+            onCancel={() => {
+              setDialog(undefined);
+            }}
+          />
+        )}
+        {dialog === 'exclusion' && (
+          <ExclusionDialog
+            mandate={mandate}
+            onDone={(excluded) => {
+              changed(excluded, 'exclusion');
+            }}
+            onCancel={() => {
+              setDialog(undefined);
+            }}
+          />
+        )}
+        {dialog === 'revocation' && (
+          <RevocationDialog
+            mandate={mandate}
+            onDone={(recorded) => {
+              finished(recorded, 'revocation');
+            }}
+            onCancel={() => {
+              setDialog(undefined);
+            }}
+          />
+        )}
+        {reduced && (
+          <p>
+            Kontaktdaten, Bemerkungen, ‚Mitglied seit‘ und die Aushändigung der Unterlagen wurden
+            nach Ablauf der Aufbewahrungsfrist gelöscht.
+          </p>
+        )}
+        <VersionBar
+          mandate={mandate}
+          {...(limits === undefined ? {} : { maxMonths: limits.versionValidFromMonths })}
+          onChanged={changed}
+        />
+        <Group title="Versicherungsnehmer">
+          <Entry label="Name">{policyholderName(content.policyholder)}</Entry>
+          {!reduced && (
+            <>
+              <Entry label="Telefon">{optional(contact?.phone)}</Entry>
+              <Entry label="Mobiltelefon">{optional(contact?.mobile)}</Entry>
+              <Entry label="E-Mail">{optional(contact?.email)}</Entry>
+            </>
+          )}
+        </Group>
+        <Group title="Adresse">
+          <Entry label="Straße und Hausnummer">
+            {content.address.street} {content.address.houseNumber}
+          </Entry>
+          <Entry label="Postleitzahl und Ort">
+            {content.address.postalCode} {content.address.city}
+          </Entry>
+        </Group>
+        <Group title="Einzugsermächtigung">
+          <Entry label="Einzugsermächtigung">{content.directDebit ? 'Ja' : 'Nein'}</Entry>
+          {content.bankAccount !== null && content.bankAccount !== undefined && (
+            <>
+              <Entry label="Kontoinhaber">{content.bankAccount.accountHolder}</Entry>
+              <Entry label="IBAN">
+                {formatIban(content.bankAccount.iban)}
+                {!checkIban(content.bankAccount.iban).valid && (
+                  <span className="hint">
+                    {' '}
+                    IBAN entspricht nicht den Regeln, bitte mit dem Mitglied klären. Das Mandat
+                    lässt sich erst nach Korrektur der IBAN wieder speichern.
+                  </span>
+                )}
               </Entry>
-            )}
-          </>
-        )}
-      </Group>
-      <Group title="Daten">
-        <Entry label="Gültig ab">{formatDate(content.validFrom)}</Entry>
-        {!reduced && (
-          <>
-            <Entry label="Mitglied seit">{optionalDate(content.memberSince)}</Entry>
-            <Entry label="Unterlagen ausgehändigt am">
-              {optionalDate(content.documentsHandedOverOn)}
-            </Entry>
-          </>
-        )}
-      </Group>
-      <TerminationSection mandate={mandate} onChanged={changed} />
-      {/* „Optierend“ stays after the retention period: it says how the sums count (018 FR-009). */}
-      <Group title={reduced ? 'Steuer' : 'Bemerkungen und Steuer'}>
-        {!reduced && (
-          <>
-            <Entry label="Bemerkung (öffentlich)">{optional(content.publicNote)}</Entry>
-            <Entry label="Bemerkung (intern)">{optional(content.internalNote)}</Entry>
-          </>
-        )}
-        <Entry label="Optierend">{vat}</Entry>
-      </Group>
-      <Group title="Versicherungssummen in Euro">
-        {SUM_FIELDS.map((field) => (
-          <Fragment key={field}>
-            {field === DEAD_STOCK_FIELDS[0] && (
-              <Entry label={`${DEAD_STOCK_GROUP} (Zwischensumme 2a bis 2c)`}>
-                {formatAmount(deadStockSubtotal((part) => content.insuredSums[part]) ?? '0')}
+              {mandate.bank !== undefined && mandate.bank !== null && (
+                <Entry label="Bank">
+                  <BankInfo lookup={{ kind: 'bank', bank: mandate.bank }} />
+                </Entry>
+              )}
+            </>
+          )}
+        </Group>
+        <Group title="Daten">
+          <Entry label="Gültig ab">{formatDate(content.validFrom)}</Entry>
+          {!reduced && (
+            <>
+              <Entry label="Mitglied seit">{optionalDate(content.memberSince)}</Entry>
+              <Entry label="Unterlagen ausgehändigt am">
+                {optionalDate(content.documentsHandedOverOn)}
               </Entry>
-            )}
-            <Entry label={sumLabel(field)}>
-              {formatAmount(content.insuredSums[field])}
-              {isPositionSum(field) && <span className="hint"> (aus Positionen)</span>}
-              {todayValue(field) !== undefined && (
-                // The values on today follow from the depreciation plans (019 FR-013).
-                <span className="hint depreciation-today">
-                  {' '}
-                  heute: {formatAmount(todayValue(field) ?? '0')} €
-                </span>
+            </>
+          )}
+        </Group>
+        <TerminationSection mandate={mandate} onChanged={changed} />
+        {/* „Optierend“ stays after the retention period: it says how the sums count (018 FR-009). */}
+        <Group title={reduced ? 'Steuer' : 'Bemerkungen und Steuer'}>
+          {!reduced && (
+            <>
+              <Entry label="Bemerkung (öffentlich)">{optional(content.publicNote)}</Entry>
+              <Entry label="Bemerkung (intern)">{optional(content.internalNote)}</Entry>
+            </>
+          )}
+          <Entry label="Optierend">{vat}</Entry>
+        </Group>
+        <Group title="Versicherungssummen in Euro">
+          {SUM_FIELDS.map((field) => (
+            <Fragment key={field}>
+              {field === DEAD_STOCK_FIELDS[0] && (
+                <Entry label={`${DEAD_STOCK_GROUP} (Zwischensumme 2a bis 2c)`}>
+                  {formatAmount(deadStockSubtotal((part) => content.insuredSums[part]) ?? '0')}
+                </Entry>
               )}
-              {basisOf(field) !== undefined && (
-                <span className="hint value-basis"> {basisOf(field)}</span>
-              )}
-              {limitHints[field] !== undefined && (
-                <span className="hint limit-hint" role="note">
-                  {' '}
-                  {limitHints[field]}
-                </span>
-              )}
-            </Entry>
-          </Fragment>
-        ))}
-        <Entry label="Gesamte Versicherungssumme neu">{formatAmount(mandate.totalSumNew)}</Entry>
-        <Entry label="Gesamte Versicherungssumme alt">
-          {formatAmount(mandate.totalSumPrevious)}
-        </Entry>
-      </Group>
+              <Entry label={sumLabel(field)}>
+                {formatAmount(content.insuredSums[field])}
+                {isPositionSum(field) && <span className="hint"> (aus Positionen)</span>}
+                {todayValue(field) !== undefined && (
+                  // The values on today follow from the depreciation plans (019 FR-013).
+                  <span className="hint depreciation-today">
+                    {' '}
+                    heute: {formatAmount(todayValue(field) ?? '0')} €
+                  </span>
+                )}
+                {basisOf(field) !== undefined && (
+                  <span className="hint value-basis"> {basisOf(field)}</span>
+                )}
+                {limitHints[field] !== undefined && (
+                  <span className="hint limit-hint" role="note">
+                    {' '}
+                    {limitHints[field]}
+                  </span>
+                )}
+              </Entry>
+            </Fragment>
+          ))}
+          <Entry label="Gesamte Versicherungssumme neu">{formatAmount(mandate.totalSumNew)}</Entry>
+          <Entry label="Gesamte Versicherungssumme alt">
+            {formatAmount(mandate.totalSumPrevious)}
+          </Entry>
+        </Group>
+      </LockedArea>
       <PositionsSection
         mandate={mandate}
         // Positions, groups, rooms and buildings change only in an open version (020 FR-003).
@@ -566,9 +572,11 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         targetPositionId={target.id}
         targetKey={target.key}
       />
-      <DepreciationPlans mandate={mandate} />
-      <VersionHistory mandate={mandate} />
-      <Link to="/mandate">Zur Mandatsliste</Link>
+      <LockedArea>
+        <DepreciationPlans mandate={mandate} />
+        <VersionHistory mandate={mandate} />
+        <LockableLink to="/mandate">Zur Mandatsliste</LockableLink>
+      </LockedArea>
     </section>
   );
 }

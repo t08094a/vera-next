@@ -5,6 +5,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { stubServer } from '../../test/session';
 import type { Mandate } from './mandateFormValues';
@@ -147,6 +148,21 @@ describe('Gebäude', () => {
       version: 2,
       building: { name: 'Altenteil' },
     });
+  });
+
+  it('steht neben dem Mandat und gibt den Fokus danach zurück (031 FR-020)', async () => {
+    stubServer({});
+    render(<PositionsSection mandate={ONE} editable reduced={false} onChanged={vi.fn()} />);
+    const opener = screen.getByRole('button', { name: 'Gebäude hinzufügen' });
+    await userEvent.click(opener);
+
+    const form = screen.getByRole('dialog', { name: 'Gebäude hinzufügen' });
+    expect(form).not.toHaveAttribute('aria-modal');
+    expect(within(form).getByRole('heading')).toHaveFocus();
+    expect(within(form).getByRole('button', { name: 'Speichern' })).toHaveClass('primary');
+
+    await userEvent.click(within(form).getByRole('button', { name: 'Abbrechen' }));
+    expect(opener).toHaveFocus();
   });
 
   it('zeigt mehrere Gebäude als Abschnitte mit Zwischensumme, Räumen und Standardgruppen', () => {
@@ -310,6 +326,36 @@ describe('Gebäude', () => {
         await within(dialog).findByRole('button', { name: 'Entwurf fortsetzen' }),
       ).toBeVisible();
       expect(handled).toHaveBeenCalled();
+    });
+
+    it('öffnet ihn nicht unter einer Rückfrage, die sonst gesperrt wäre (031 FR-024)', async () => {
+      stubServer({ [`GET /api/drafts/${DRAFT.id}`]: DETAIL });
+      const handled = vi.fn();
+      render(
+        <>
+          <PositionsSection
+            mandate={ONE}
+            editable
+            reduced={false}
+            onChanged={vi.fn()}
+            requestedDraft={{ id: DRAFT.id, handled }}
+          />
+          <ConfirmDialog
+            title="Kündigen"
+            mandateNumber="10042"
+            policyholder="Erika Mustermann"
+            consequences={[]}
+            confirmLabel="Kündigen"
+            onConfirm={vi.fn()}
+            onCancel={vi.fn()}
+          />
+        </>,
+      );
+
+      await waitFor(() => {
+        expect(handled).toHaveBeenCalled();
+      });
+      expect(screen.queryByRole('dialog', { name: 'Gebäude hinzufügen' })).toBeNull();
     });
   });
 });

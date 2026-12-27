@@ -46,6 +46,33 @@ describe('DraftOffer', () => {
     expect(onDiscard).toHaveBeenCalledOnce();
   });
 
+  it('gibt den Fokus danach an die Überschrift des Formulars (031 FR-020)', () => {
+    /**
+     * A form with or without the offer.
+     *
+     * @param offer whether it is there
+     * @returns the form
+     */
+    const form = (offer: boolean): React.JSX.Element => (
+      <div role="dialog">
+        <h2>Position ändern</h2>
+        {offer && (
+          <DraftOffer
+            savedAt="2026-12-23T13:05:00Z"
+            mandateChanged={false}
+            onContinue={vi.fn()}
+            onDiscard={() => Promise.resolve()}
+          />
+        )}
+      </div>
+    );
+    const { rerender } = render(form(true));
+
+    rerender(form(false));
+
+    expect(screen.getByRole('heading', { name: 'Position ändern' })).toHaveFocus();
+  });
+
   it('nennt eine Änderung des Mandats nach dem Entwurf', () => {
     render(
       <DraftOffer

@@ -4,7 +4,6 @@
  * version, and the history of every position, group, room and building.
  */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate, formatDateTime } from '../../shared/format/date';
 import type { Mandate } from './mandateFormValues';
@@ -18,6 +17,7 @@ import {
   type VersionListEntry,
 } from './versionsApi';
 import { TableScroll } from '../../shared/ui/TableScroll';
+import { LockableLink, LockableSummary } from '../../shared/ui/PageLock';
 
 /** Properties of the section. */
 export interface VersionHistoryProps {
@@ -105,17 +105,17 @@ export function VersionHistory(props: VersionHistoryProps): React.JSX.Element {
           {shown.versions.map((version) => (
             <li key={version.number}>
               <details>
-                <summary>
+                <LockableSummary>
                   Version {version.number}: {KIND_NAMES[version.kind]}, gültig ab{' '}
                   {formatDate(version.validFrom)}, abgeschlossen am{' '}
                   {formatDateTime(version.closedAt)}, Gesamtsumme{' '}
                   {formatAmount(version.totalSumNew)} €
-                </summary>
+                </LockableSummary>
                 <VersionSummaryView summary={version.summary} />
               </details>
-              <Link to={`/mandate/${mandate.id}/version/${String(version.number)}`}>
+              <LockableLink to={`/mandate/${mandate.id}/version/${String(version.number)}`}>
                 Version {version.number} ansehen
-              </Link>{' '}
+              </LockableLink>{' '}
               <DocumentDownload
                 mandateId={mandate.id}
                 mandateNumber={mandate.mandateNumber}

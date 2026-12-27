@@ -21,6 +21,7 @@ import {
   OWN_PASSWORD,
   START_PASSWORD,
 } from './support/session';
+import { walk } from './support/keyboard';
 
 /** Largest size of the logo in the header (contracts/ui.md „Kopfzeile“), in pixels. */
 const LOGO = { width: 160, height: 40 };
@@ -212,9 +213,10 @@ test('US1-1, US1-3, US1-4: Erstanmeldung, Kopfzeile mit und ohne Logo, zweiter F
   await expect(title).toHaveText('VERA next – Musterverein');
   await expect(header.getByRole('img')).toHaveCount(0);
   const gap = await title.evaluate((element) => {
-    const parent = element.parentElement ?? element;
-    const start = parent.getBoundingClientRect().left;
-    const padding = Number.parseFloat(getComputedStyle(parent).paddingLeft);
+    // Not the parent: the locked area around the title has no box (FR-020).
+    const header = element.closest('header') ?? element;
+    const start = header.getBoundingClientRect().left;
+    const padding = Number.parseFloat(getComputedStyle(header).paddingLeft);
     return element.getBoundingClientRect().left - start - padding;
   });
   expect(gap).toBeCloseTo(0, 0);
@@ -239,12 +241,14 @@ test('US1-1, US1-3, US1-4: Erstanmeldung, Kopfzeile mit und ohne Logo, zweiter F
     const box = await image.boundingBox();
     expect(box?.width).toBeLessThanOrEqual(LOGO.width);
     expect(box?.height).toBeLessThanOrEqual(LOGO.height);
-    const edges = await header.evaluate((element) =>
-      [...element.children].map((child) => {
-        const { left, right } = child.getBoundingClientRect();
-        return { left, right };
-      }),
-    );
+    const edges = await header
+      .locator(':scope > .locked-area > *, :scope > :not(.locked-area)')
+      .evaluateAll((parts) =>
+        parts.map((part) => {
+          const { left, right } = part.getBoundingClientRect();
+          return { left, right };
+        }),
+      );
     expect(edges).toHaveLength(4);
     for (const [index, { left }] of edges.entries()) {
       expect(left - (edges[index - 1]?.right ?? 0)).toBeGreaterThanOrEqual(8);
@@ -513,56 +517,6 @@ test('US4-2: Mandatsliste mit dem Finger, Wischen öffnet kein Mandat', async ({
   await expect(page).toHaveURL(new RegExp(`/mandate/${String(listLine(6).id)}$`));
   await context.close();
 });
-
-/**
- * Goes through the page with the keyboard and checks each stop: a visible outline, and not hidden
- * behind something that stays while the page scrolls (WCAG 2.4.7, 2.4.11).
- *
- * @param page the page
- * @param key `Tab` or `Shift+Tab`
- * @param stops the number of stops
- * @returns the problems, and the names of the stops
- */
-async function walk(
-  page: Page,
-  key: string,
-  stops: number,
-): Promise<{ readonly problems: string[]; readonly names: string[] }> {
-  const problems: string[] = [];
-  const names: string[] = [];
-  for (let stop = 0; stop < stops; stop += 1) {
-    await page.keyboard.press(key);
-    const { name, outline, shown } = await page.evaluate(async () => {
-      // The warning before the end of the session makes room in the next frame.
-      await new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      });
-      const element = document.activeElement ?? document.body;
-      const { left, top, width, height } = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      const shown = [0.1, 0.5, 0.9].some((x) =>
-        [0.1, 0.5, 0.9].some((y) => {
-          const hit = document.elementFromPoint(left + width * x, top + height * y);
-          return hit !== null && (element.contains(hit) || hit.contains(element));
-        }),
-      );
-      const label = (element as HTMLInputElement).labels?.[0]?.textContent;
-      return {
-        name: element.getAttribute('aria-label') ?? label ?? element.textContent,
-        outline: `${style.outlineStyle} ${style.outlineWidth}`,
-        shown,
-      };
-    });
-    names.push(name);
-    if (outline !== 'solid 3px') {
-      problems.push(`${name}: Fokus nicht sichtbar (${outline})`);
-    }
-    if (!shown) {
-      problems.push(`${name}: Fokus verdeckt`);
-    }
-  }
-  return { problems, names };
-}
 
 test('US4-3: nur mit der Tastatur, Fokus sichtbar und nie verdeckt', async ({ page }) => {
   test.slow();

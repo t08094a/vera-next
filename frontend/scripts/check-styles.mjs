@@ -39,6 +39,8 @@ const PAIRS = [
 const KNOWN_RULES = new Map([
   // Amounts of the mandate list (028); in print since before the appearance.
   ['.mandate-list .amount', 'text-align:right;white-space:nowrap'],
+  // Parts of a page beside a form (031): without a box they look as before, in print too.
+  ['.locked-area', 'display:contents'],
 ]);
 
 /** The colour names of CSS; system colours such as `Canvas` and `currentcolor` are allowed. */

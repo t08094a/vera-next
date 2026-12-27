@@ -15,6 +15,8 @@ import type { RequestedDraft } from '../drafts/useFormDraft';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { isWindowOpen } from '../../shared/ui/Modal';
+import { LockableLink, LockedArea } from '../../shared/ui/PageLock';
 import { SUM_FIELDS, type Mandate, type SumField } from './mandateFormValues';
 import {
   DEAD_STOCK_FIELDS,
@@ -172,7 +174,8 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
           return;
         }
         const opened = draft.mandateId === mandate.id ? dialogOf(draft, mandate) : undefined;
-        if (opened === undefined) {
+        // Below a question the form would lock its buttons; the draft stays in „Meine Entwürfe“.
+        if (opened === undefined || isWindowOpen()) {
           requested.handled();
           return;
         }
@@ -681,97 +684,99 @@ export function PositionsSection(props: PositionsSectionProps): React.JSX.Elemen
 
   return (
     <section aria-label="Positionen" className="positions-section">
-      <h2>Positionen</h2>
-      <p className="hint">
-        Hat eine Versicherungssumme Positionen, ergibt sie sich aus Betrag × Anzahl aller ihrer
-        Positionen.
-      </p>
-      {problem !== undefined && <p role="alert">{problem}</p>}
-      {editable && (
-        <div className="actions">
-          <button
-            type="button"
-            onClick={() => {
-              setDialog({ kind: 'form' });
-            }}
-          >
-            Position hinzufügen
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setDialog({ kind: 'group' });
-            }}
-          >
-            Raum oder Gruppe hinzufügen
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setDialog({ kind: 'building' });
-            }}
-          >
-            Gebäude hinzufügen
-          </button>
-        </div>
-      )}
-      {positions.length === 0 ? (
-        <p>Keine Positionen erfasst.</p>
-      ) : (
-        <PositionFilterField filter={filter} sumsNote notice={hiddenNotice()} />
-      )}
-      {filter.active && editable && movable && (
-        <p id={orderNoteId} role="note" className="hint filter-only">
-          Räume und Gebäude lassen sich nur ohne Filter verschieben.
+      <LockedArea>
+        <h2>Positionen</h2>
+        <p className="hint">
+          Hat eine Versicherungssumme Positionen, ergibt sie sich aus Betrag × Anzahl aller ihrer
+          Positionen.
         </p>
-      )}
-      {SUM_FIELDS.map((field) => {
-        if (!listed(field)) {
-          return null;
-        }
-        const group = positions.filter((position) => position.insuredSum === field);
-        const parts = partsOf(mandate, field);
-        const sections = field === HOUSEHOLD_SUM ? householdSections(mandate) : [];
-        const firstOfDeadStock =
-          isDeadStock(field) && DEAD_STOCK_FIELDS.find((part) => listed(part)) === field;
-        return (
-          <Fragment key={field}>
-            {firstOfDeadStock && (
-              <p
-                className={filtered(
-                  'group-subtotal',
-                  positions.filter((position) => isDeadStock(position.insuredSum)),
-                )}
-              >
-                {DEAD_STOCK_GROUP}: Zwischensumme 2a bis 2c{' '}
-                {formatAmount(
-                  deadStockSubtotal((part) => mandate.content.insuredSums[part]) ?? '0',
-                )}{' '}
-                €
-              </p>
-            )}
-            <section aria-label={sumLabel(field)} className={filtered('position-group', group)}>
-              <h3>
-                {sumLabel(field)}: {formatAmount(mandate.content.insuredSums[field])} €
-                {basisOf(field) !== undefined && (
-                  <span className="hint value-basis"> {basisOf(field)}</span>
-                )}
-              </h3>
-              {field === 'harvestValue' &&
-                harvestPartLines(group).map((line) => (
-                  <p key={line} className="group-subtotal">
-                    {line}
-                  </p>
-                ))}
-              {parts.length === 0
-                ? positionList(group)
-                : field === HOUSEHOLD_SUM && sections.length > 1
-                  ? sections.map((section) => buildingSection(section))
-                  : parts.map((part) => partSection(field, part, 'h4'))}
-            </section>
-          </Fragment>
-        );
-      })}
+        {problem !== undefined && <p role="alert">{problem}</p>}
+        {editable && (
+          <div className="actions">
+            <button
+              type="button"
+              onClick={() => {
+                setDialog({ kind: 'form' });
+              }}
+            >
+              Position hinzufügen
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDialog({ kind: 'group' });
+              }}
+            >
+              Raum oder Gruppe hinzufügen
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDialog({ kind: 'building' });
+              }}
+            >
+              Gebäude hinzufügen
+            </button>
+          </div>
+        )}
+        {positions.length === 0 ? (
+          <p>Keine Positionen erfasst.</p>
+        ) : (
+          <PositionFilterField filter={filter} sumsNote notice={hiddenNotice()} />
+        )}
+        {filter.active && editable && movable && (
+          <p id={orderNoteId} role="note" className="hint filter-only">
+            Räume und Gebäude lassen sich nur ohne Filter verschieben.
+          </p>
+        )}
+        {SUM_FIELDS.map((field) => {
+          if (!listed(field)) {
+            return null;
+          }
+          const group = positions.filter((position) => position.insuredSum === field);
+          const parts = partsOf(mandate, field);
+          const sections = field === HOUSEHOLD_SUM ? householdSections(mandate) : [];
+          const firstOfDeadStock =
+            isDeadStock(field) && DEAD_STOCK_FIELDS.find((part) => listed(part)) === field;
+          return (
+            <Fragment key={field}>
+              {firstOfDeadStock && (
+                <p
+                  className={filtered(
+                    'group-subtotal',
+                    positions.filter((position) => isDeadStock(position.insuredSum)),
+                  )}
+                >
+                  {DEAD_STOCK_GROUP}: Zwischensumme 2a bis 2c{' '}
+                  {formatAmount(
+                    deadStockSubtotal((part) => mandate.content.insuredSums[part]) ?? '0',
+                  )}{' '}
+                  €
+                </p>
+              )}
+              <section aria-label={sumLabel(field)} className={filtered('position-group', group)}>
+                <h3>
+                  {sumLabel(field)}: {formatAmount(mandate.content.insuredSums[field])} €
+                  {basisOf(field) !== undefined && (
+                    <span className="hint value-basis"> {basisOf(field)}</span>
+                  )}
+                </h3>
+                {field === 'harvestValue' &&
+                  harvestPartLines(group).map((line) => (
+                    <p key={line} className="group-subtotal">
+                      {line}
+                    </p>
+                  ))}
+                {parts.length === 0
+                  ? positionList(group)
+                  : field === HOUSEHOLD_SUM && sections.length > 1
+                    ? sections.map((section) => buildingSection(section))
+                    : parts.map((part) => partSection(field, part, 'h4'))}
+              </section>
+            </Fragment>
+          );
+        })}
+      </LockedArea>
       {dialog?.kind === 'form' && (
         <PositionForm
           mandate={mandate}
@@ -1022,14 +1027,18 @@ function PositionView(props: {
         <p className="review">Aus dem Altsystem übernommen – bitte prüfen</p>
       )}
       {position.hasPhoto && (
-        <a href={photoUrl(mandate, position.id, false)} target="_blank" rel="noopener noreferrer">
+        <LockableLink
+          href={photoUrl(mandate, position.id, false)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           <img
             src={photoUrl(mandate, position.id, true)}
             alt={`Foto: ${position.title}`}
             className="position-photo"
             loading="lazy"
           />
-        </a>
+        </LockableLink>
       )}
       <dl>
         <div className="entry">

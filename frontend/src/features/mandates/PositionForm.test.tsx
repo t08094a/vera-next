@@ -47,6 +47,15 @@ const MANDATE: Mandate = {
 };
 
 describe('PositionForm', () => {
+  it('steht neben dem Mandat und beginnt mit der Überschrift (031 FR-020)', () => {
+    render(<PositionForm mandate={MANDATE} onDone={vi.fn()} onCancel={vi.fn()} />);
+
+    const form = screen.getByRole('dialog', { name: 'Position hinzufügen' });
+    expect(form).not.toHaveAttribute('aria-modal');
+    expect(within(form).getByRole('heading', { name: 'Position hinzufügen' })).toHaveFocus();
+    expect(within(form).getByRole('button', { name: 'Speichern' })).toHaveClass('primary');
+  });
+
   it('bietet unter 4 Räume und Standardgruppen an, ohne „ohne Raum“, vorbelegt (016)', async () => {
     render(<PositionForm mandate={MANDATE} onDone={vi.fn()} onCancel={vi.fn()} />);
 

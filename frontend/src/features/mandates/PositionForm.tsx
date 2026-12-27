@@ -16,6 +16,7 @@
 import { useEffect, useId, useState } from 'react';
 import { ApiProblem } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
+import { SidePanel } from '../../shared/ui/SidePanel';
 import {
   CROP_TYPES,
   harvestAmount,
@@ -519,7 +520,7 @@ const BASIS_NOTICES: Readonly<Record<ValueBasis, string>> = {
  */
 export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const { mandate, position, onDone, onCancel, singleItemRules } = props;
-  const titleId = useId();
+  const fieldId = useId();
   const basisId = useId();
   const [saved] = useState<PositionFormValues>(() =>
     initialValues(position, versionStart(mandate)),
@@ -914,7 +915,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
           <label key={choice}>
             <input
               type="radio"
-              name={`${titleId}-${key}`}
+              name={`${fieldId}-${key}`}
               checked={values[key] === choice}
               onChange={() => {
                 set(key, choice);
@@ -925,7 +926,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
         ))}
         {draft.hints[key] !== undefined && (
           <DraftDifference
-            id={`${titleId}-${key}-saved`}
+            id={`${fieldId}-${key}-saved`}
             saved={draft.hints[key] === 'yes' ? 'Ja' : 'Nein'}
           />
         )}
@@ -1127,273 +1128,270 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   }
 
   return (
-    <div className="dialog-backdrop">
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="dialog">
-        <h2 id={titleId}>{position === undefined ? 'Position hinzufügen' : 'Position ändern'}</h2>
-        <p>
-          Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
-          <strong>{policyholderName(mandate.content.policyholder)}</strong>
-        </p>
-        {draft.offer !== undefined ? (
-          <DraftOffer
-            savedAt={draft.offer.savedAt}
-            mandateChanged={draft.offer.mandateChanged}
-            onContinue={draft.continueDraft}
-            onDiscard={draft.discardOffer}
+    <SidePanel title={position === undefined ? 'Position hinzufügen' : 'Position ändern'}>
+      <p>
+        Mandat <strong>{mandate.mandateNumber}</strong>, Versicherungsnehmer{' '}
+        <strong>{policyholderName(mandate.content.policyholder)}</strong>
+      </p>
+      {draft.offer !== undefined ? (
+        <DraftOffer
+          savedAt={draft.offer.savedAt}
+          mandateChanged={draft.offer.mandateChanged}
+          onContinue={draft.continueDraft}
+          onDiscard={draft.discardOffer}
+        />
+      ) : (
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <DraftStatus
+            status={draft.control.status}
+            loadFailed={draft.phase === 'failed'}
+            onRetry={draft.retry}
           />
-        ) : (
-          <form
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
-          >
-            <DraftStatus
-              status={draft.control.status}
-              loadFailed={draft.phase === 'failed'}
-              onRetry={draft.retry}
-            />
-            {isHarvest ? (
-              <p>
-                Art: <strong>{KIND_LABELS.HARVEST}</strong>
-              </p>
-            ) : (
-              <Field
-                label="Art"
-                required
-                error={errors.kind}
-                saved={savedChoice('kind', (kind) => KIND_LABELS[kind as PositionKind])}
-              >
-                {(id, describedBy) => (
-                  <select
-                    id={id}
-                    aria-describedby={describedBy === '' ? undefined : describedBy}
-                    value={values.kind}
-                    onChange={(event) => {
-                      const chosen = CHOOSABLE_KINDS.find((kind) => kind === event.target.value);
-                      set('kind', chosen ?? 'GENERAL');
-                    }}
-                  >
-                    {CHOOSABLE_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {KIND_LABELS[kind]}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-            )}
-            {removesDetails !== undefined && (
-              <label className="warning">
-                <input
-                  type="checkbox"
-                  checked={confirmRemoval}
-                  onChange={(event) => {
-                    setConfirmRemoval(event.target.checked);
-                  }}
-                />
-                {removesDetails} beim Speichern entfernen
-              </label>
-            )}
+          {isHarvest ? (
+            <p>
+              Art: <strong>{KIND_LABELS.HARVEST}</strong>
+            </p>
+          ) : (
             <Field
-              label="Versicherungssumme"
-              saved={savedChoice('insuredSum', (field) =>
-                SUM_FIELDS.includes(field as SumField) ? sumLabel(field as SumField) : undefined,
-              )}
+              label="Art"
               required
-              hint="Die Summe ergibt sich aus Betrag × Anzahl aller ihrer Positionen."
-              error={errors.insuredSum}
+              error={errors.kind}
+              saved={savedChoice('kind', (kind) => KIND_LABELS[kind as PositionKind])}
             >
               {(id, describedBy) => (
                 <select
                   id={id}
                   aria-describedby={describedBy === '' ? undefined : describedBy}
-                  value={values.insuredSum}
+                  value={values.kind}
                   onChange={(event) => {
-                    const chosen = SUM_FIELDS.find((field) => field === event.target.value);
-                    if (chosen !== undefined) {
-                      setSum(chosen);
-                    }
+                    const chosen = CHOOSABLE_KINDS.find((kind) => kind === event.target.value);
+                    set('kind', chosen ?? 'GENERAL');
                   }}
                 >
-                  {sumOptions()}
+                  {CHOOSABLE_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {KIND_LABELS[kind]}
+                    </option>
+                  ))}
                 </select>
               )}
             </Field>
-            {basis !== undefined && (
-              // A plain notice, never a confirmation (018 clarification 2026-12-21).
-              <p id={basisId} className="notice">
-                {BASIS_NOTICES[basis]}
-              </p>
+          )}
+          {removesDetails !== undefined && (
+            <label className="warning">
+              <input
+                type="checkbox"
+                checked={confirmRemoval}
+                onChange={(event) => {
+                  setConfirmRemoval(event.target.checked);
+                }}
+              />
+              {removesDetails} beim Speichern entfernen
+            </label>
+          )}
+          <Field
+            label="Versicherungssumme"
+            saved={savedChoice('insuredSum', (field) =>
+              SUM_FIELDS.includes(field as SumField) ? sumLabel(field as SumField) : undefined,
             )}
-            {groupField()}
-            {isHarvest && harvestFields()}
-            {!isHarvest && textField('title', 'Titel', { required: true })}
-            {!isHarvest &&
-              textField('amount', 'Betrag je Stück in Euro', {
-                required: true,
-                inputMode: 'decimal',
-                hint: 'Beispiel: 1.234,50',
-                describedBy: basisNote,
-              })}
-            {!isHarvest &&
-              textField('quantity', 'Anzahl', {
-                inputMode: 'numeric',
-                hint: singleItem && inSingleItems ? 'Einzelstück: immer 1' : 'leer = 1',
-              })}
-            {errors.singleItem !== undefined && (
-              <p role="alert" className="field-error">
-                {errors.singleItem}
-              </p>
+            required
+            hint="Die Summe ergibt sich aus Betrag × Anzahl aller ihrer Positionen."
+            error={errors.insuredSum}
+          >
+            {(id, describedBy) => (
+              <select
+                id={id}
+                aria-describedby={describedBy === '' ? undefined : describedBy}
+                value={values.insuredSum}
+                onChange={(event) => {
+                  const chosen = SUM_FIELDS.find((field) => field === event.target.value);
+                  if (chosen !== undefined) {
+                    setSum(chosen);
+                  }
+                }}
+              >
+                {sumOptions()}
+              </select>
             )}
-            {singleItem && singleItemFields(singleItemRules)}
-            {textField('sortOrder', 'Sortierreihenfolge', {
-              inputMode: 'numeric',
-              hint: 'optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben',
+          </Field>
+          {basis !== undefined && (
+            // A plain notice, never a confirmation (018 clarification 2026-12-21).
+            <p id={basisId} className="notice">
+              {BASIS_NOTICES[basis]}
+            </p>
+          )}
+          {groupField()}
+          {isHarvest && harvestFields()}
+          {!isHarvest && textField('title', 'Titel', { required: true })}
+          {!isHarvest &&
+            textField('amount', 'Betrag je Stück in Euro', {
+              required: true,
+              inputMode: 'decimal',
+              hint: 'Beispiel: 1.234,50',
+              describedBy: basisNote,
             })}
-            {longField('description', 'Beschreibung')}
-            {longField('publicNote', 'Bemerkung extern', 'für den Versicherungsnehmer bestimmt')}
-            {longField('internalNote', 'Bemerkung intern', 'nur für die Vertrauensperson')}
-            {values.kind === 'VEHICLE' && (
-              <fieldset>
-                <legend>Fahrzeug</legend>
-                {textField('registrationPlate', 'Amtliches Kennzeichen', {
-                  errorKey: 'vehicle.registrationPlate',
-                  hint: 'Kennzeichen oder Fahrzeug-Identnummer ist Pflicht',
-                })}
-                {textField('vin', 'Fahrzeug-Identnummer (FIN)', { errorKey: 'vehicle.vin' })}
-                {textField('manufacturer', 'Hersteller', { errorKey: 'vehicle.manufacturer' })}
-                {textField('model', 'Typ / Modell', { errorKey: 'vehicle.model' })}
-                <Field
-                  label="Fahrzeugart"
-                  error={errors['vehicle.vehicleType']}
-                  saved={savedChoice('vehicleType', (value) =>
-                    value === ''
-                      ? 'keine Angabe'
-                      : VEHICLE_TYPES.find((type) => type.value === value)?.label,
-                  )}
-                >
-                  {(id, describedBy) => (
-                    <select
-                      id={id}
-                      aria-describedby={describedBy === '' ? undefined : describedBy}
-                      value={values.vehicleType}
-                      onChange={(event) => {
-                        set('vehicleType', event.target.value);
-                      }}
-                    >
-                      <option value="">keine Angabe</option>
-                      {VEHICLE_TYPES.map((type) => (
-                        <option key={type.value} value={type.value}>
-                          {type.label}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-                {textField('firstRegistration', 'Erstzulassung', {
-                  type: 'date',
-                  errorKey: 'vehicle.firstRegistration',
-                })}
-              </fieldset>
-            )}
-            {values.kind === 'MACHINE' && (
-              <fieldset>
-                <legend>Maschine</legend>
-                {textField('machineManufacturer', 'Fabrikat', {
-                  required: true,
-                  errorKey: 'machine.manufacturer',
-                })}
-                {textField('machineModel', 'Typ', { errorKey: 'machine.model' })}
-                {textField('serialNumber', 'Fahrgestell- oder Seriennummer', {
-                  errorKey: 'machine.serialNumber',
-                })}
-                {textField('yearOfManufacture', 'Baujahr', {
-                  inputMode: 'numeric',
-                  errorKey: 'machine.yearOfManufacture',
-                  hint: 'vierstellig, z. B. 2015',
-                })}
-                {textField('variant', 'Ausführung', { errorKey: 'machine.variant' })}
-                <Field
-                  label="Maschinenart"
-                  error={errors['machine.machineType']}
-                  saved={savedChoice('machineType', (value) =>
-                    value === ''
-                      ? 'keine Angabe'
-                      : MACHINE_TYPES.find((type) => type.value === value)?.label,
-                  )}
-                >
-                  {(id, describedBy) => (
-                    <select
-                      id={id}
-                      aria-describedby={describedBy === '' ? undefined : describedBy}
-                      value={values.machineType}
-                      onChange={(event) => {
-                        set('machineType', event.target.value);
-                      }}
-                    >
-                      <option value="">keine Angabe</option>
-                      {MACHINE_TYPES.map((type) => (
-                        <option key={type.value} value={type.value}>
-                          {type.label}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-              </fieldset>
-            )}
-            {values.kind !== 'VEHICLE' && !isHarvest && (
-              <fieldset>
-                <legend>Menge</legend>
-                {textField('measureValue', 'Menge', {
-                  inputMode: 'decimal',
-                  errorKey: 'measure.value',
-                  hint: 'optional, mit Einheit; Beispiel: 3.000 oder 18,5',
-                })}
-                <Field
-                  label="Einheit"
-                  error={errors['measure.unit']}
-                  saved={savedChoice('measureUnit', (value) =>
-                    value === ''
-                      ? 'keine Angabe'
-                      : MEASURE_UNITS.find((unit) => unit.value === value)?.label,
-                  )}
-                >
-                  {(id, describedBy) => (
-                    <select
-                      id={id}
-                      aria-describedby={describedBy === '' ? undefined : describedBy}
-                      value={values.measureUnit}
-                      onChange={(event) => {
-                        set('measureUnit', event.target.value);
-                      }}
-                    >
-                      <option value="">keine Angabe</option>
-                      {MEASURE_UNITS.map((unit) => (
-                        <option key={unit.value} value={unit.value}>
-                          {unit.label}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-              </fieldset>
-            )}
-            {failure !== undefined && <p role="alert">{failure}</p>}
-            <div className="dialog-actions">
-              <button type="button" onClick={onCancel}>
-                Abbrechen
-              </button>
-              <button type="submit" disabled={sending}>
-                Speichern
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          {!isHarvest &&
+            textField('quantity', 'Anzahl', {
+              inputMode: 'numeric',
+              hint: singleItem && inSingleItems ? 'Einzelstück: immer 1' : 'leer = 1',
+            })}
+          {errors.singleItem !== undefined && (
+            <p role="alert" className="field-error">
+              {errors.singleItem}
+            </p>
+          )}
+          {singleItem && singleItemFields(singleItemRules)}
+          {textField('sortOrder', 'Sortierreihenfolge', {
+            inputMode: 'numeric',
+            hint: 'optional, ganze Zahl 0 bis 9999; kleinere Zahlen stehen weiter oben',
+          })}
+          {longField('description', 'Beschreibung')}
+          {longField('publicNote', 'Bemerkung extern', 'für den Versicherungsnehmer bestimmt')}
+          {longField('internalNote', 'Bemerkung intern', 'nur für die Vertrauensperson')}
+          {values.kind === 'VEHICLE' && (
+            <fieldset>
+              <legend>Fahrzeug</legend>
+              {textField('registrationPlate', 'Amtliches Kennzeichen', {
+                errorKey: 'vehicle.registrationPlate',
+                hint: 'Kennzeichen oder Fahrzeug-Identnummer ist Pflicht',
+              })}
+              {textField('vin', 'Fahrzeug-Identnummer (FIN)', { errorKey: 'vehicle.vin' })}
+              {textField('manufacturer', 'Hersteller', { errorKey: 'vehicle.manufacturer' })}
+              {textField('model', 'Typ / Modell', { errorKey: 'vehicle.model' })}
+              <Field
+                label="Fahrzeugart"
+                error={errors['vehicle.vehicleType']}
+                saved={savedChoice('vehicleType', (value) =>
+                  value === ''
+                    ? 'keine Angabe'
+                    : VEHICLE_TYPES.find((type) => type.value === value)?.label,
+                )}
+              >
+                {(id, describedBy) => (
+                  <select
+                    id={id}
+                    aria-describedby={describedBy === '' ? undefined : describedBy}
+                    value={values.vehicleType}
+                    onChange={(event) => {
+                      set('vehicleType', event.target.value);
+                    }}
+                  >
+                    <option value="">keine Angabe</option>
+                    {VEHICLE_TYPES.map((type) => (
+                      <option key={type.value} value={type.value}>
+                        {type.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              {textField('firstRegistration', 'Erstzulassung', {
+                type: 'date',
+                errorKey: 'vehicle.firstRegistration',
+              })}
+            </fieldset>
+          )}
+          {values.kind === 'MACHINE' && (
+            <fieldset>
+              <legend>Maschine</legend>
+              {textField('machineManufacturer', 'Fabrikat', {
+                required: true,
+                errorKey: 'machine.manufacturer',
+              })}
+              {textField('machineModel', 'Typ', { errorKey: 'machine.model' })}
+              {textField('serialNumber', 'Fahrgestell- oder Seriennummer', {
+                errorKey: 'machine.serialNumber',
+              })}
+              {textField('yearOfManufacture', 'Baujahr', {
+                inputMode: 'numeric',
+                errorKey: 'machine.yearOfManufacture',
+                hint: 'vierstellig, z. B. 2015',
+              })}
+              {textField('variant', 'Ausführung', { errorKey: 'machine.variant' })}
+              <Field
+                label="Maschinenart"
+                error={errors['machine.machineType']}
+                saved={savedChoice('machineType', (value) =>
+                  value === ''
+                    ? 'keine Angabe'
+                    : MACHINE_TYPES.find((type) => type.value === value)?.label,
+                )}
+              >
+                {(id, describedBy) => (
+                  <select
+                    id={id}
+                    aria-describedby={describedBy === '' ? undefined : describedBy}
+                    value={values.machineType}
+                    onChange={(event) => {
+                      set('machineType', event.target.value);
+                    }}
+                  >
+                    <option value="">keine Angabe</option>
+                    {MACHINE_TYPES.map((type) => (
+                      <option key={type.value} value={type.value}>
+                        {type.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            </fieldset>
+          )}
+          {values.kind !== 'VEHICLE' && !isHarvest && (
+            <fieldset>
+              <legend>Menge</legend>
+              {textField('measureValue', 'Menge', {
+                inputMode: 'decimal',
+                errorKey: 'measure.value',
+                hint: 'optional, mit Einheit; Beispiel: 3.000 oder 18,5',
+              })}
+              <Field
+                label="Einheit"
+                error={errors['measure.unit']}
+                saved={savedChoice('measureUnit', (value) =>
+                  value === ''
+                    ? 'keine Angabe'
+                    : MEASURE_UNITS.find((unit) => unit.value === value)?.label,
+                )}
+              >
+                {(id, describedBy) => (
+                  <select
+                    id={id}
+                    aria-describedby={describedBy === '' ? undefined : describedBy}
+                    value={values.measureUnit}
+                    onChange={(event) => {
+                      set('measureUnit', event.target.value);
+                    }}
+                  >
+                    <option value="">keine Angabe</option>
+                    {MEASURE_UNITS.map((unit) => (
+                      <option key={unit.value} value={unit.value}>
+                        {unit.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            </fieldset>
+          )}
+          {failure !== undefined && <p role="alert">{failure}</p>}
+          <div className="dialog-actions">
+            <button type="button" onClick={onCancel}>
+              Abbrechen
+            </button>
+            <button type="submit" className="primary" disabled={sending}>
+              Speichern
+            </button>
+          </div>
+        </form>
+      )}
+    </SidePanel>
   );
 }
 

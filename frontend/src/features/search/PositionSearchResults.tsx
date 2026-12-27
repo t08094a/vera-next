@@ -2,8 +2,9 @@
  * The found positions beside the page (026 FR-008 to FR-013, contracts/ui.md: Trefferliste). The
  * list stays while the user opens one hit after the other.
  */
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { formatAmount } from '../../shared/format/amount';
+import { LockableLink, LockedArea, usePageLock } from '../../shared/ui/PageLock';
 import { SUM_FIELDS, type SumField } from '../mandates/mandateFormValues';
 import { sumLabel } from '../mandates/sumGroups';
 import { hitPath, mandateText, matchText, stateText } from './hitState';
@@ -112,9 +113,9 @@ function Hit({
   );
   return (
     <li>
-      <Link to={path} {...(open ? { 'aria-current': true } : {})}>
+      <LockableLink to={path} {...(open ? { 'aria-current': true } : {})}>
         {hit.title}
-      </Link>
+      </LockableLink>
       {open && <span className="badge"> geöffnet</span>}
       {marks.length > 0 && (
         <div>
@@ -162,6 +163,7 @@ function focusPage(): void {
  */
 export function PositionSearchResults(): React.JSX.Element | null {
   const search = usePositionSearch();
+  const lock = usePageLock();
   const current = search?.current;
   if (search === undefined || current === undefined) {
     return null;
@@ -176,38 +178,42 @@ export function PositionSearchResults(): React.JSX.Element | null {
       aria-label="Gefundene Positionen"
       aria-busy={result === undefined && failure === undefined}
       className="search-results"
+      // Without a usable link only the list itself can take the focus, to scroll with the arrow keys.
+      {...(lock.open ? { tabIndex: lock.covered ? -1 : 0 } : {})}
     >
-      <h2>
-        Suche nach „{input.query}“ {areaText(input)}
-      </h2>
-      {options.length > 0 && <p className="hint">{options.join(', ')}</p>}
-      <button
-        type="button"
-        onClick={() => {
-          focusPage();
-          search.close();
-        }}
-      >
-        Trefferliste schließen
-      </button>
-      <p role="status">{failure === undefined ? outcomeText(current) : ''}</p>
-      {failure !== undefined && <p role="alert">{failure}</p>}
-      {result?.complete === false && (
-        <p role="alert">
-          Nicht alle Mandate konnten durchsucht werden. Das Ergebnis ist unvollständig.
-        </p>
-      )}
-      {result !== undefined && result.hits.length > 0 && (
-        <ul>
-          {result.hits.map((hit) => (
-            <Hit
-              key={`${hit.mandateId}:${hit.positionId}`}
-              hit={hit}
-              withMandate={input.area.kind === 'all'}
-            />
-          ))}
-        </ul>
-      )}
+      <LockedArea>
+        <h2>
+          Suche nach „{input.query}“ {areaText(input)}
+        </h2>
+        {options.length > 0 && <p className="hint">{options.join(', ')}</p>}
+        <button
+          type="button"
+          onClick={() => {
+            focusPage();
+            search.close();
+          }}
+        >
+          Trefferliste schließen
+        </button>
+        <p role="status">{failure === undefined ? outcomeText(current) : ''}</p>
+        {failure !== undefined && <p role="alert">{failure}</p>}
+        {result?.complete === false && (
+          <p role="alert">
+            Nicht alle Mandate konnten durchsucht werden. Das Ergebnis ist unvollständig.
+          </p>
+        )}
+        {result !== undefined && result.hits.length > 0 && (
+          <ul>
+            {result.hits.map((hit) => (
+              <Hit
+                key={`${hit.mandateId}:${hit.positionId}`}
+                hit={hit}
+                withMandate={input.area.kind === 'all'}
+              />
+            ))}
+          </ul>
+        )}
+      </LockedArea>
     </section>
   );
 }

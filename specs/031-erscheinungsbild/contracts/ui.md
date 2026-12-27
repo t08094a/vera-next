@@ -94,7 +94,9 @@ Betroffen: Position, Gruppe/Raum, Gebäude.
 - Erster Fokus: das Angebot, einen Entwurf fortzusetzen, falls vorhanden, sonst die Überschrift (neu).
 - „Abmelden“ bleibt ab 64 rem bedienbar; seine Rückfrage steht über dem Formular.
 - Kopfzeile, Suche und Mandat sind gesperrt, das Mandat bleibt lesbar. Sein Bereich ist mit der Tastatur erreichbar
-  und nach der Überschrift der Seite benannt.
+  und nach der Überschrift der Seite benannt. Tabellen und Trefferliste mit eigenem Bildlauf bleiben ab 64 rem ebenfalls
+  mit der Tastatur erreichbar, damit sie sich lesen lassen; ihre Bedienelemente sind gesperrt.
+- Gesperrt sind auch aufklappbare Angaben (`summary`): Sie bleiben, wie sie beim Öffnen waren.
 
 ## Geräte und Hilfsmittel (FR-015, FR-016)
 
@@ -112,7 +114,8 @@ ganz verdecken, wechselt sie an den unteren Rand und bei Bedarf wieder zurück (
 
 ## Drucken (FR-017)
 
-Unverändert, auch bei offenem Dialog, Formular oder offener Sitzungswarnung.
+Unverändert, auch bei offenem Dialog, Formular oder offener Sitzungswarnung. Neben einem offenen Formular erscheinen
+gesperrte Schaltflächen blass und gesperrte Links ohne Linkfarbe; Inhalt, Reihenfolge und Aufteilung bleiben gleich.
 
 Der zusätzliche Link am Namen erscheint im Ausdruck der Mandatsliste als gewöhnlicher Text.
 

@@ -297,6 +297,14 @@ tbody tr:hover > * {
   cursor: default;
 }
 
+:disabled::file-selector-button {
+  border-style: dashed;
+  border-color: var(--color-control);
+  color: inherit;
+  background: inherit;
+  cursor: default;
+}
+
 button:disabled,
 input:disabled,
 select:disabled,

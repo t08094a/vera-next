@@ -2,12 +2,14 @@
  * Tests of the page frame: the one-time notice after an unlock (003 tasks.md T055, FR-009,
  * contracts/ui.md: Anmeldung) and the title with the short name (006 tasks.md T025).
  */
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FLUSH_EVENT } from '../features/drafts/useDraft';
 import { navigation } from '../shared/api/client';
+import { SidePanel } from '../shared/ui/SidePanel';
+import { setScreenWidth } from '../test/screenWidth';
 import { stubServer, type StubAnswer } from '../test/session';
 import { Layout } from './Layout';
 import { LogoutConfirmation, type LogoutConfirmationProps } from './LogoutConfirmation';
@@ -312,7 +314,8 @@ describe('Layout', () => {
 
       await screen.findByRole('navigation', { name: 'Hauptmenü' });
       const header = screen.getByRole('banner');
-      expect(header.firstElementChild).toHaveTextContent(/^VERA next$/);
+      const area = header.querySelector('.locked-area');
+      expect(area?.firstElementChild).toHaveTextContent(/^VERA next$/);
       expect(within(header).queryByRole('img')).toBeNull();
     });
   });
@@ -364,6 +367,79 @@ describe('Layout', () => {
         exact: true,
       });
       expect(screen.getByRole('button', { name: 'Abbrechen' })).not.toHaveAttribute('class');
+    });
+  });
+
+  describe('Formular neben dem Mandat (031 FR-020)', () => {
+    /**
+     * Renders the frame around a page with an open form, for a trusted person with one draft.
+     *
+     * @returns the field of the form
+     */
+    async function renderWithForm(): Promise<HTMLElement> {
+      stubServer({
+        'GET /api/auth/session': session(NOTICE),
+        'GET /api/drafts/count': { status: 200, body: { count: 1, open: 1 } },
+      });
+      const page = (
+        <SidePanel title="Position hinzufügen">
+          <input aria-label="Titel" />
+        </SidePanel>
+      );
+      const router = createMemoryRouter(
+        [{ element: <Layout />, children: [{ path: '*', element: page }] }],
+        { initialEntries: ['/mandate/x'] },
+      );
+      render(
+        <SessionProvider>
+          <RouterProvider router={router} />
+        </SessionProvider>,
+      );
+      await screen.findByRole('button', { name: 'Verstanden' });
+      return screen.getByLabelText('Titel');
+    }
+
+    it('sperrt Menü und Hinweise, nur „Abmelden“ bleibt bedienbar', async () => {
+      const field = await renderWithForm();
+
+      const links = within(screen.getByRole('navigation')).getAllByRole('link');
+      expect(links.length).toBeGreaterThan(3);
+      for (const link of links) {
+        expect(link).toHaveAttribute('aria-disabled', 'true');
+        expect(link).not.toHaveAttribute('href');
+      }
+      expect(screen.getByRole('button', { name: 'Verstanden' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Abmelden' })).toBeEnabled();
+      expect(field).toBeEnabled();
+    });
+
+    it('sperrt „Abmelden“ nur, solange das Formular die Kopfzeile verdeckt', async () => {
+      await renderWithForm();
+      const logout = screen.getByRole('button', { name: 'Abmelden' });
+
+      act(() => {
+        setScreenWidth(48);
+      });
+      expect(logout).toBeDisabled();
+
+      act(() => {
+        setScreenWidth(64);
+      });
+      expect(logout).toBeEnabled();
+    });
+
+    it('fragt beim Abmelden über dem Formular; „Abbrechen“ erhält die Eingaben', async () => {
+      const field = await renderWithForm();
+      await userEvent.type(field, 'Traktor');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Abmelden' }));
+      const question = await screen.findByRole('alertdialog');
+      expect(field.closest('[inert]')).not.toBeNull();
+
+      await userEvent.click(within(question).getByRole('button', { name: 'Abbrechen' }));
+      expect(field.closest('[inert]')).toBeNull();
+      expect(field).toHaveValue('Traktor');
+      expect(screen.getByRole('button', { name: 'Abmelden' })).toHaveFocus();
     });
   });
 

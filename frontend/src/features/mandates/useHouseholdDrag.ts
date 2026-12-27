@@ -21,6 +21,7 @@ import {
 import { attachClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge';
 import { extractClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge';
 import { useCallback, useEffect, useRef } from 'react';
+import { usePageLock } from '../../shared/ui/PageLock';
 import {
   afterDrop,
   type DragItem,
@@ -119,15 +120,18 @@ function showEdge(element: HTMLElement, edge: Edge | 'end' | null): void {
  * Connects drag and drop of the household contents.
  *
  * @param layout the current order
- * @param enabled whether dragging is possible (editable and not saving)
+ * @param editable whether dragging is possible (editable and not saving); beside an open form it
+ *     never is (031 FR-020)
  * @param onMove called once with the new order after a drop that changes it
  * @returns the refs for rooms, buildings and the places after the last room
  */
 export function useHouseholdDrag(
   layout: HouseholdLayout,
-  enabled: boolean,
+  editable: boolean,
   onMove: (next: HouseholdLayout) => void,
 ): HouseholdDrag {
+  const { open } = usePageLock();
+  const enabled = editable && !open;
   const current = useRef({ layout, enabled, onMove });
   useEffect(() => {
     current.current = { layout, enabled, onMove };

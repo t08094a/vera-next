@@ -4,6 +4,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { formatDateTime } from '../../shared/format/date';
+import { useReturnFocus } from '../../shared/ui/useReturnFocus';
 
 /** Properties of {@link DraftOffer}. */
 export interface DraftOfferProps {
@@ -18,22 +19,25 @@ export interface DraftOfferProps {
 }
 
 /**
- * Asks whether to continue the draft; takes the focus.
+ * Asks whether to continue the draft; takes the focus and returns it to the form.
  *
  * @param props the properties
  * @returns the offer
  */
 export function DraftOffer(props: DraftOfferProps): React.JSX.Element {
   const headingId = useId();
+  const offer = useRef<HTMLElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
+
+  useReturnFocus(offer);
 
   useEffect(() => {
     first.current?.focus();
   }, []);
 
   return (
-    <section role="region" aria-labelledby={headingId} className="draft-offer">
+    <section ref={offer} role="region" aria-labelledby={headingId} className="draft-offer">
       <p id={headingId}>
         <strong>Es gibt einen Entwurf vom {formatDateTime(props.savedAt)} Uhr.</strong>
       </p>

@@ -4,7 +4,7 @@
  * to her settings (023 FR-012).
  */
 import { useEffect, useState } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
 import { acknowledgeNotice } from '../features/auth/accountApi';
 import { DraftKeptNotice } from '../features/drafts/DraftKeptNotice';
 import { DraftsMenuLink } from '../features/drafts/DraftsMenuLink';
@@ -21,6 +21,7 @@ import {
 import { PositionSearchResults } from '../features/search/PositionSearchResults';
 import { DETAILS_UNREADABLE, useTrustedPerson } from '../features/settings/TrustedPersonContext';
 import { formatDateTime } from '../shared/format/date';
+import { LockableLink, LockedArea, PageLockProvider, usePageLock } from '../shared/ui/PageLock';
 import { applicationTitle, programLogoUrl, useOrganisation } from './OrganisationContext';
 import { hasRole } from './Router';
 import { useSession } from './SessionContext';
@@ -79,46 +80,44 @@ export function Layout(): React.JSX.Element {
   }
 
   return (
-    <>
+    <PageLockProvider>
       <header className="app-header">
-        {logo !== undefined && organisation !== null && organisation !== undefined && (
-          <img className="app-logo" src={logo} alt={organisation.name} height={32} />
-        )}{' '}
-        <span className="app-title">{title}</span>
-        {state !== undefined &&
-          (state.step === 'AUTHENTICATED' || state.step === 'AWAITING_APPROVAL') && (
-            <nav aria-label="Hauptmenü">
-              {state.step === 'AUTHENTICATED' && hasRole(state, 'TRUSTED_PERSON') && (
-                <>
-                  <MenuLink to="/mandate">Meine Mandate</MenuLink> <DraftsMenuLink />{' '}
-                  <MenuLink to="/einstellungen">Einstellungen</MenuLink>{' '}
-                </>
-              )}
-              {state.step === 'AUTHENTICATED' && hasRole(state, 'ADMINISTRATOR') && (
-                <>
-                  <MenuLink to="/verwaltung/freigaben" area="/verwaltung">
-                    Verwaltung
-                  </MenuLink>{' '}
-                </>
-              )}
-              {state.step === 'AUTHENTICATED' && hasRole(state, 'EXPORT') && (
-                <>
-                  <MenuLink to="/export">Export</MenuLink>{' '}
-                </>
-              )}
-              {state.step === 'AUTHENTICATED' && hasRole(state, 'DIRECT_DEBIT') && (
-                <>
-                  <MenuLink to="/beitragseinzug">Beitragseinzug</MenuLink>{' '}
-                </>
-              )}
-              <MenuLink to="/konto">Zugang verwalten</MenuLink>
-            </nav>
-          )}
-        {loggedIn && (
-          <button type="button" onClick={() => void handleLogout()}>
-            Abmelden
-          </button>
-        )}
+        <LockedArea>
+          {logo !== undefined && organisation !== null && organisation !== undefined && (
+            <img className="app-logo" src={logo} alt={organisation.name} height={32} />
+          )}{' '}
+          <span className="app-title">{title}</span>
+          {state !== undefined &&
+            (state.step === 'AUTHENTICATED' || state.step === 'AWAITING_APPROVAL') && (
+              <nav aria-label="Hauptmenü">
+                {state.step === 'AUTHENTICATED' && hasRole(state, 'TRUSTED_PERSON') && (
+                  <>
+                    <MenuLink to="/mandate">Meine Mandate</MenuLink> <DraftsMenuLink />{' '}
+                    <MenuLink to="/einstellungen">Einstellungen</MenuLink>{' '}
+                  </>
+                )}
+                {state.step === 'AUTHENTICATED' && hasRole(state, 'ADMINISTRATOR') && (
+                  <>
+                    <MenuLink to="/verwaltung/freigaben" area="/verwaltung">
+                      Verwaltung
+                    </MenuLink>{' '}
+                  </>
+                )}
+                {state.step === 'AUTHENTICATED' && hasRole(state, 'EXPORT') && (
+                  <>
+                    <MenuLink to="/export">Export</MenuLink>{' '}
+                  </>
+                )}
+                {state.step === 'AUTHENTICATED' && hasRole(state, 'DIRECT_DEBIT') && (
+                  <>
+                    <MenuLink to="/beitragseinzug">Beitragseinzug</MenuLink>{' '}
+                  </>
+                )}
+                <MenuLink to="/konto">Zugang verwalten</MenuLink>
+              </nav>
+            )}
+        </LockedArea>
+        {loggedIn && <LogoutButton onLogout={() => void handleLogout()} />}
       </header>
       {leaving !== undefined && (
         <LogoutConfirmation
@@ -136,37 +135,55 @@ export function Layout(): React.JSX.Element {
         />
       )}
       <main>
-        <DraftKeptNotice />
-        {trustedPerson && unreadable && (
-          <p role="status" className="notice">
-            {DETAILS_UNREADABLE}
-          </p>
-        )}
-        {trustedPerson && complete === false && !unreadable && (
-          <p role="status" className="notice">
-            Bitte tragen Sie Ihren Namen und Ihre Telefonnummer in den{' '}
-            <Link to="/einstellungen">Einstellungen</Link> ein. Bis dahin können Sie keine Mandate
-            anlegen und keine Versionen abschließen.
-          </p>
-        )}
-        {notice !== undefined && notice !== null && (
-          <section aria-label="Hinweis zu Ihrem Konto" className="notice">
-            <p>
-              Ihr Konto war vom {formatDateTime(notice.lockedAt)} bis{' '}
-              {formatDateTime(notice.unlockedAt)} gesperrt.
+        <LockedArea>
+          <DraftKeptNotice />
+          {trustedPerson && unreadable && (
+            <p role="status" className="notice">
+              {DETAILS_UNREADABLE}
             </p>
-            <button type="button" disabled={acknowledging} onClick={() => void acknowledge()}>
-              Verstanden
-            </button>
-          </section>
-        )}
+          )}
+          {trustedPerson && complete === false && !unreadable && (
+            <p role="status" className="notice">
+              Bitte tragen Sie Ihren Namen und Ihre Telefonnummer in den{' '}
+              <LockableLink to="/einstellungen">Einstellungen</LockableLink> ein. Bis dahin können
+              Sie keine Mandate anlegen und keine Versionen abschließen.
+            </p>
+          )}
+          {notice !== undefined && notice !== null && (
+            <section aria-label="Hinweis zu Ihrem Konto" className="notice">
+              <p>
+                Ihr Konto war vom {formatDateTime(notice.lockedAt)} bis{' '}
+                {formatDateTime(notice.unlockedAt)} gesperrt.
+              </p>
+              <button type="button" disabled={acknowledging} onClick={() => void acknowledge()}>
+                Verstanden
+              </button>
+            </section>
+          )}
+        </LockedArea>
         <MandateListProvider account={trustedPerson ? state.username : undefined}>
           <PositionSearchProvider enabled={trustedPerson}>
             <SearchFrame />
           </PositionSearchProvider>
         </MandateListProvider>
       </main>
-    </>
+    </PageLockProvider>
+  );
+}
+
+/**
+ * „Abmelden“. It stays usable beside an open form, except where the form hides it (031 FR-020).
+ *
+ * @param props the properties
+ * @param props.onLogout called on a click
+ * @returns the button
+ */
+function LogoutButton({ onLogout }: { readonly onLogout: () => void }): React.JSX.Element {
+  const { covered } = usePageLock();
+  return (
+    <button type="button" disabled={covered} onClick={onLogout}>
+      Abmelden
+    </button>
   );
 }
 
