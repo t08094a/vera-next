@@ -31,7 +31,7 @@ export function AwaitingApprovalPage(): React.JSX.Element {
   }, [refresh]);
 
   return (
-    <section>
+    <section className="access-page">
       <h1>Freigabe ausstehend</h1>
       <p>
         Ihr Konto wartet auf die Freigabe durch den Administrator. Bis dahin können Sie keine

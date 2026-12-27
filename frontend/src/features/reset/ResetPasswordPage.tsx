@@ -9,12 +9,9 @@ import { useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, navigation } from '../../shared/api/client';
 import { passwordRejection } from '../auth/messages';
+import { NewPasswordField } from '../auth/NewPasswordField';
 import { ResetDeadline } from './ResetDeadline';
 import { setResetPassword } from './resetApi';
-
-/** Minimum and maximum length (001 FR-006). */
-const MIN_LENGTH = 15;
-const MAX_LENGTH = 128;
 
 /**
  * The page of the new password.
@@ -24,7 +21,6 @@ const MAX_LENGTH = 128;
 export function ResetPasswordPage(): React.JSX.Element {
   const { state, refresh } = useSession();
   const [password, setPassword] = useState('');
-  const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
   const username = state?.username ?? '';
@@ -52,7 +48,7 @@ export function ResetPasswordPage(): React.JSX.Element {
   }
 
   return (
-    <section>
+    <section className="access-page">
       <h1>Neues Passwort festlegen</h1>
       <p>
         Ihre Benutzerkennung lautet <output className="username-display">{username}</output>. Bitte
@@ -61,41 +57,13 @@ export function ResetPasswordPage(): React.JSX.Element {
       </p>
       <ResetDeadline deadline={state?.resetExpiresAt} />
       <form method="post" onSubmit={(event) => void submit(event)}>
-        {message !== undefined && <p role="alert">{message}</p>}
-        <input
-          type="text"
-          name="username"
-          autoComplete="username"
-          value={username}
-          readOnly
-          hidden
+        <NewPasswordField
+          username={username}
+          password={password}
+          onChange={setPassword}
+          rejection={message}
         />
-        <label>
-          Neues Passwort
-          <input
-            name="new-password"
-            type={visible ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            minLength={MIN_LENGTH}
-            maxLength={MAX_LENGTH}
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-            }}
-          />
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={visible}
-            onChange={(event) => {
-              setVisible(event.target.checked);
-            }}
-          />
-          Passwort anzeigen
-        </label>
-        <button type="submit" disabled={sending}>
+        <button type="submit" className="primary" disabled={sending}>
           Passwort speichern
         </button>
       </form>

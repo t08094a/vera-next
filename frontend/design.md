@@ -102,6 +102,8 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 | `badge`           | kurzer Zustand mit Text, zum Beispiel an einem Mandat                                                                               |
 | `table-scroll`    | Bereich um eine breite oder lange Tabelle; braucht `tabindex="0"`, `role="region"` und einen Namen, damit die Tastatur ihn erreicht |
 | `visually-hidden` | Text nur für Screenreader. Fehlt Sehenden dadurch etwas, muss es anders erkennbar sein                                              |
+| `access-page`     | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                 |
+| `MenuLink`        | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt                                                            |
 | `ActionMark`      | „!“ an einem Menüpunkt, der auf eine Aktion wartet; steht im Link nach dessen Text                                                  |
 
 ## Dialoge

@@ -87,7 +87,7 @@ export function RegistrationCodePage(): React.JSX.Element {
   }
 
   return (
-    <section>
+    <section className="access-page">
       <h1>Konto mit Einladungscode anlegen</h1>
       <OrganisationIntro />
       <PrivacyNotice />
@@ -107,7 +107,7 @@ export function RegistrationCodePage(): React.JSX.Element {
             setCode(event.target.value);
           }}
         />
-        <button type="submit" disabled={sending}>
+        <button type="submit" className="primary" disabled={sending}>
           Code prüfen
         </button>
       </form>
