@@ -2,8 +2,9 @@
  * Requests and messages of the positions and their photos (spec 010, contracts/openapi.yaml tag
  * positions). Every change answers with the whole mandate and its new version.
  */
-import { ApiProblem, apiRequest, apiUpload } from '../../shared/api/client';
+import { ApiProblem, apiDownload, apiRequest, apiUpload } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
+import type { PreviewFile } from '../../shared/preview/previewRequest';
 import type { Mandate } from './mandateFormValues';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 
@@ -201,15 +202,51 @@ export function deletePhoto(mandate: Mandate, positionId: string): Promise<Manda
 }
 
 /**
+ * Address of the thumbnail of a photo.
+ *
+ * @param mandate the mandate
+ * @param positionId the position
+ * @returns the path
+ */
+export function thumbnailUrl(mandate: Mandate, positionId: string): string {
+  return photoUrl(mandate, positionId, 'THUMBNAIL');
+}
+
+/**
+ * Fetches the large photo of a position. It belongs to the opening of the mandate, which is already in
+ * the log, so it is no further reading access (032 FR-025).
+ *
+ * @param mandate the mandate
+ * @param positionId the position
+ * @returns the photo; its name for saving leaves out the title of the position, which may contain the
+ *   name of a person (032 FR-010)
+ */
+export async function loadPhoto(mandate: Mandate, positionId: string): Promise<PreviewFile> {
+  const { blob } = await apiDownload(photoUrl(mandate, positionId, 'FULL'));
+  return { blob, fileName: `Foto-${String(mandate.mandateNumber)}.jpg` };
+}
+
+/**
+ * Describes why a photo could not be fetched (032 FR-031).
+ *
+ * @param error the error
+ * @returns the German message
+ */
+export function photoProblemText(error: unknown): string {
+  return error instanceof ApiProblem && error.code === 'NOT_FOUND'
+    ? 'Dieses Foto gibt es nicht mehr. Bitte die Seite neu laden.'
+    : 'Das Foto konnte nicht geladen werden. Bitte später erneut versuchen.';
+}
+
+/**
  * Address of the photo of a position; the version makes a replaced photo load again.
  *
  * @param mandate the mandate
  * @param positionId the position
- * @param thumbnail whether the thumbnail is wanted
+ * @param size the stored photo or its thumbnail
  * @returns the path
  */
-export function photoUrl(mandate: Mandate, positionId: string, thumbnail: boolean): string {
-  const size = thumbnail ? 'THUMBNAIL' : 'FULL';
+function photoUrl(mandate: Mandate, positionId: string, size: 'FULL' | 'THUMBNAIL'): string {
   return `${base(mandate.id)}/${encodeURIComponent(positionId)}/photo?size=${size}&v=${String(mandate.version)}`;
 }
 

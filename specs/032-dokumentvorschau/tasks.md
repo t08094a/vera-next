@@ -134,9 +134,9 @@ wiederholen sie nicht.
 
 **Independent Test**: Auf Handy und Rechner ein Foto öffnen, vergrößern, verschieben, herunterladen, drucken und schließen.
 
-- [ ] T041 [US4] Test `E/us53-vorschau-schreiben-foto.spec.ts` (Konto `e2e.120`), Teil Foto: Szenarien 1 bis 3 aus US4; Leseposition und Fokus wie vorher; ein Abruf für Ansehen, Drucken und Herunterladen (spec FR-013); kein neuer Eintrag im Zugriffsprotokoll (spec FR-025); fremdes Foto abgewiesen (spec SC-008).
-- [ ] T042 [P] [US4] Tests in FM/PositionsSection.test.tsx (contracts/ui.md „Wo die Vorschau angeboten wird“): Schaltfläche statt Link, Name, Titel der Position in der Vorschau, Dateiname ohne Titel der Position (spec FR-010), kein Abruf des großen Fotos vor dem Klick (spec FR-005).
-- [ ] T043 [US4] FM/PositionsSection.tsx und FM/positionsApi.ts, bis T041 und T042 grün sind; specs/010-*/spec.md um die Vorschau statt des neuen Tabs ergänzen (spec FR-040).
+- [X] T041 [US4] Test `E/us53-vorschau-schreiben-foto.spec.ts` (Konto `e2e.120`), Teil Foto: Szenarien 1 bis 3 aus US4; Leseposition und Fokus wie vorher; ein Abruf für Ansehen, Drucken und Herunterladen (spec FR-013); kein neuer Eintrag im Zugriffsprotokoll (spec FR-025, geprüft in `MandatePositionsIT`, weil die Oberfläche das Protokoll nicht zeigt); fremdes Foto abgewiesen (spec SC-008).
+- [X] T042 [P] [US4] Tests in FM/PositionsSection.test.tsx (contracts/ui.md „Wo die Vorschau angeboten wird“): Schaltfläche statt Link, Name, Titel der Position in der Vorschau, Dateiname ohne Titel der Position (spec FR-010), kein Abruf des großen Fotos vor dem Klick (spec FR-005).
+- [X] T043 [US4] FM/PositionsSection.tsx und FM/positionsApi.ts, bis T041 und T042 grün sind; specs/010-*/spec.md um die Vorschau statt des neuen Tabs ergänzen (spec FR-040).
 
 **Checkpoint**: Schreiben und Fotos nutzen dieselbe Vorschau.
 

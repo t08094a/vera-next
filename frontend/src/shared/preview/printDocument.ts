@@ -51,7 +51,7 @@ export class PrintError extends Error {
 
 /** How a document is printed. */
 export interface PrintOptions {
-  /** Whether VERA made the document; decides about the format of the images. */
+  /** Whether VERA made the document; with its kind it decides about the format of the images. */
   readonly origin: PreviewOrigin;
   /** Receives the number of the page that is prepared next. */
   readonly onProgress: (page: number) => void;
@@ -127,7 +127,7 @@ async function printPage(
     // Attributes, since the content security policy of VERA forbids styles on an element.
     image.setAttribute('width', pixels(width));
     image.setAttribute('height', pixels((width * size.height) / size.width));
-    image.src = await dataUrlOf(drawn.canvas, origin);
+    image.src = await dataUrlOf(drawn.canvas, imageType(file, origin));
     await image.decode();
     const sheet = document.createElement('div');
     sheet.className = landscape ? 'print-page landscape' : 'print-page portrait';
@@ -168,15 +168,27 @@ function pixels(inches: number): string {
 }
 
 /**
+ * Chooses the format of the images: PNG keeps the text of a document sharp, but needs many times the
+ * space for scans and photos (research R7).
+ *
+ * @param file the open document
+ * @param origin whether VERA made it
+ * @returns the format
+ */
+function imageType(file: PreviewDocument, origin: PreviewOrigin): string {
+  return file.kind === 'PDF' && origin === 'VERA' ? 'image/png' : 'image/jpeg';
+}
+
+/**
  * Converts a page into an address that contains its image.
  *
  * @param canvas the drawn page
- * @param origin whether VERA made the document
+ * @param type the format of the image
  * @returns the address
  */
-async function dataUrlOf(canvas: HTMLCanvasElement, origin: PreviewOrigin): Promise<string> {
+async function dataUrlOf(canvas: HTMLCanvasElement, type: string): Promise<string> {
   const blob = await new Promise<Blob | null>((resolve) => {
-    canvas.toBlob(resolve, origin === 'VERA' ? 'image/png' : 'image/jpeg', JPEG_QUALITY);
+    canvas.toBlob(resolve, type, JPEG_QUALITY);
   });
   if (blob === null) {
     throw new Error('The browser cannot convert the page.');
