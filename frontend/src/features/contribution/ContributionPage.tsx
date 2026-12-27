@@ -52,7 +52,7 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   DUE_DATE_NOT_ALLOWED:
     'Der Fälligkeitstag muss frühestens der zweite Bankgeschäftstag ab heute und höchstens 30 Tage entfernt sein.',
   REPEAT_NOT_CONFIRMED:
-    'Für dieses Wirtschaftsjahr gibt es schon eine Datei. Bitte bestätigen Sie, dass Sie eine weitere erzeugen wollen.',
+    'Für dieses oder ein überschneidendes Wirtschaftsjahr gibt es schon eine Datei. Bitte die Vorschau erneut anzeigen und dort bestätigen, dass Sie eine weitere erzeugen wollen.',
   NO_DEBITS: 'Kein Mandat hat eine Einzugsermächtigung. Es gibt nichts einzuziehen.',
   STALE_VERSION:
     'Die Gläubigerdaten wurden inzwischen erneut geändert. Die Seite wurde neu geladen.',
@@ -543,8 +543,9 @@ function PreviewBox({
       {preview.previousRuns.length > 0 && (
         <div className="warning">
           <p>
-            Achtung: Für das Wirtschaftsjahr {preview.fiscalYear.label} wurde bereits eine Datei
-            erzeugt. Wird auch die neue Datei eingereicht, wird der Beitrag doppelt eingezogen.
+            Achtung: Für das Wirtschaftsjahr {preview.fiscalYear.label} oder ein Wirtschaftsjahr,
+            das sich damit überschneidet, wurde bereits eine Datei erzeugt. Wird auch die neue Datei
+            eingereicht, können Beiträge doppelt eingezogen werden.
           </p>
           <ul>
             {preview.previousRuns.map((run) => (

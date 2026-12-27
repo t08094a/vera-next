@@ -286,8 +286,9 @@ unter den Stand am Stichtag sinkt. So kann sie es dem Mitglied gleich erklären.
   vor einer zweiten Datei (009 FR-018) richten sich danach. Seite und Vorschau MÜSSEN Bezugstag und
   Wirtschaftsjahr zeigen: Bezeichnung, erster und letzter Tag des Jahres stehen direkt unter der Wahl des
   Tages, Bezeichnung und Bezugstag in der Überschrift der Vorschau, die Bezeichnung auch auf der
-  Schaltfläche zum Erzeugen. Die Warnung nennt auch den Bezugstag früherer Dateien. Fälligkeitstag und
-  Formatversion prüft VERA weiter gegen den Tag der Erzeugung (009 FR-012, FR-019).
+  Schaltfläche zum Erzeugen. Die Warnung nennt auch den Bezugstag früherer Dateien und gilt
+  seit 034 auch für überschneidende Wirtschaftsjahre (034 FR-001). Fälligkeitstag und Formatversion prüft
+  VERA weiter gegen den Tag der Erzeugung (009 FR-012, FR-019).
 - <a id="fr-020"></a>**FR-020**: Enthalten sein MUSS jedes Mandat, das am Bezugstag lief: Eine
   abgeschlossene Version gilt an diesem Tag, und der Vertrag endet nicht davor. Das gilt auch, wenn das
   Mandat seitdem archiviert wurde. Nach 004 eingeschränkte, reduzierte und gelöschte sowie

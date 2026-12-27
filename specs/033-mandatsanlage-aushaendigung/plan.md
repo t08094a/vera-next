@@ -107,7 +107,7 @@ backend/src/main/java/de/vera/next/mandate/internal/
 frontend/src/features/mandates/            # Formular, Dialog, Mandatsseite, versionsApi
 frontend/src/features/admin/HandoverRulesPage.tsx, organisationApi.ts, OrganisationPage.tsx
 frontend/src/features/drafts/draftFields.ts
-frontend/e2e/                              # us54 neu, Helfer und betroffene Abläufe
+frontend/e2e/                              # us55 neu, Helfer und betroffene Abläufe
 specs/001-mandatsverwaltung/contracts/openapi.yaml, frontend/src/shared/api/schema.d.ts (erzeugt)
 ```
 

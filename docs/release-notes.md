@@ -3,6 +3,14 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 034 – Warnung vor weiterer Einzugsdatei nach Umstellung des Wirtschaftsjahres
+
+**Grundlage**: specs/034-warnung-wirtschaftsjahr, Issue #132
+
+- „Beitragseinzug“ warnt jetzt auch vor früheren Dateien, deren Wirtschaftsjahr sich mit dem gewählten überschneidet, zum
+  Beispiel nach einer Umstellung von 01.01. auf 01.07. Ohne Bestätigung entsteht keine Datei.
+- Vor dem Einspielen ist nichts zu tun. Die Beträge ändern sich nicht.
+
 ## Feature 033 – Mandatsanlage mit Entwurf und Aushändigung
 
 **Grundlage**: specs/033-mandatsanlage-aushaendigung, Issue #163
@@ -17,7 +25,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Die Überschrift der Mandatsseite nennt Mandatsnummer und Name oder Firma.
 - OpenAPI 1.36.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
 
-## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 bis 5)
+## Feature 032 – Vorschau für Dokumente und Bilder
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
 
@@ -42,6 +50,9 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   vollständig darstellen, steht an ihr ein Hinweis, und VERA druckt das Schreiben nicht.
 - Ein Klick auf das kleine Foto einer Position öffnet das große in VERA statt in einem neuen Tab. Zoomen, Drehen, Drucken
   und Herunterladen sind dort möglich; die Datei heißt `Foto-<Mandatsnummer>.jpg`.
+- Administratoren sehen sich das Probedokument zum Briefkopf und zum ausgewählten Logo in VERA an, bevor sie speichern:
+  „Probedokument ansehen“ und „Probedokument mit diesem Logo ansehen“. Bei ungültigen Angaben stehen die Fehler am Feld, und
+  nichts öffnet sich. Das Herunterladen steht daneben.
 - Lässt sich ein Schreiben wegen einer Störung nicht laden, nennt VERA das jetzt so, statt um Prüfung der Eingabe zu bitten.
 - Jedes Öffnen eines Versicherungsscheins oder Schreibens steht wie ein Download als Lesezugriff im Protokoll und zählt zur
   Grenze der Lesezugriffe. Fotos gehören wie bisher zum Öffnen des Mandats.

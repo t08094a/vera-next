@@ -444,7 +444,9 @@ describe('ContributionPage', () => {
 
     await renderPage(<ContributionPage />, 'Beitragseinzug');
     await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
-    expect(await screen.findByText(/wurde bereits eine Datei erzeugt/)).toBeVisible();
+    expect(await screen.findByText(/wurde bereits eine Datei erzeugt/)).toHaveTextContent(
+      'Achtung: Für das Wirtschaftsjahr 2026 oder ein Wirtschaftsjahr, das sich damit überschneidet, wurde bereits eine Datei erzeugt. Wird auch die neue Datei eingereicht, können Beiträge doppelt eingezogen werden.',
+    );
     const create = screen.getByRole('button', {
       name: 'Datei für 2026 erzeugen und herunterladen',
     });
@@ -469,6 +471,30 @@ describe('ContributionPage', () => {
     expect(await screen.findByText(/Die Datei wurde erzeugt und heruntergeladen/)).toHaveClass(
       'success',
     );
+  });
+
+  it('nennt auch ein überschneidendes Wirtschaftsjahr, wenn der Server die Bestätigung verlangt', async () => {
+    stubServer(
+      server({
+        'POST /api/contribution/preview': { status: 200, body: preview() },
+        'POST /api/contribution/file': {
+          status: 409,
+          body: { code: 'REPEAT_NOT_CONFIRMED' },
+        },
+      }),
+    );
+
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Datei für 2026 erzeugen und herunterladen' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'Für dieses oder ein überschneidendes Wirtschaftsjahr gibt es schon eine Datei. Bitte die Vorschau erneut anzeigen und dort bestätigen, dass Sie eine weitere erzeugen wollen.',
+      ),
+    ).toBeVisible();
   });
 
   it('sperrt die Datei bei geänderten Gläubigerdaten, bis die Prüfung bestätigt ist', async () => {

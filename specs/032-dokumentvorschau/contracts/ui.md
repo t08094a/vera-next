@@ -76,7 +76,7 @@ Keine Meldung enthält Angaben aus der Datei oder Texte von pdf.js (FR-027).
 
 | Baustein | Aufgabe |
 |---|---|
-| `useDocumentPreview()` | öffnet im Klick, sorgt für einen Abruf je Öffnen, liefert den Dialog |
+| `useDocumentPreview()` | öffnet im Klick (`open`) oder erst mit der geladenen Datei (`openLoaded`, Probedokument), sorgt für einen Abruf je Öffnen, liefert den Dialog |
 | `DocumentPreview` | Dialog, Leiste, Zustände |
 | `PreviewPages`, `PreviewPage` | Seitenfläche, sichtbare Seiten, Zoom, Geste |
 | `openPreviewDocument(blob, origin)` | einzige Stelle, die pdf.js kennt; liefert `PreviewDocument` |

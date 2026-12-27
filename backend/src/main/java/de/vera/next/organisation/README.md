@@ -98,10 +98,11 @@ Logos der Organisation (specs/022-organisation-logo, ADR 0022): Dokumente `logo_
 Sicherheitsereignis und Nutzungsgrenze `LOGO_UPLOAD`; er setzt den veröffentlichten Port
 `OrganisationLogo` um. `OrganisationService` prüft die Passung des Kopfes mit Logo
 (`requireLogoFits`, Briefkopf und Name mit gespeichertem Logo) und zeigt im Probedokument das
-ausgewählte Logo. Endpunkte: `GET /api/organisation/logo` (ohne Anmeldung, nur Bild),
-`programLogo` in `GET /api/organisation`, `LogoController` unter `/api/admin/organisation/logos`
-und `/logo-settings`; `ReauthenticationAdvice` beantwortet fehlende erneute Anmeldung für beide
-Verwaltungs-Controller.
+ausgewählte Logo. Die Oberfläche zeigt das Probedokument in der Vorschau oder lädt es herunter (032
+FR-002), beides mit demselben Endpunkt und nur für Administratoren. Endpunkte:
+`GET /api/organisation/logo` (ohne Anmeldung, nur Bild), `programLogo` in `GET /api/organisation`,
+`LogoController` unter `/api/admin/organisation/logos` und `/logo-settings`;
+`ReauthenticationAdvice` beantwortet fehlende erneute Anmeldung für beide Verwaltungs-Controller.
 
 **Veröffentlicht zusätzlich**: `OrganisationLogo`, `LogoImage`, `LogoNotDrawableException`;
 `CertificateLayout.sample` mit Logo.

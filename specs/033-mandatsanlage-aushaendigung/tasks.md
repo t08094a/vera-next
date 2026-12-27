@@ -88,7 +88,7 @@ frontend/src/features.
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [X] T021 E2E: neuer Ablauf us54 (US1 bis US4) und Anpassung der betroffenen Abläufe und Helfer (Überschrift, Abschluss von Version 1, Anlage ohne Summen, Verwaltungsseiten) in frontend/e2e/
+- [X] T021 E2E: neuer Ablauf us55 (US1 bis US4) und Anpassung der betroffenen Abläufe und Helfer (Überschrift, Abschluss von Version 1, Anlage ohne Summen, Verwaltungsseiten) in frontend/e2e/
 - [X] T022 [P] „Geändert durch 033“ in specs/001-mandatsverwaltung/spec.md (FR-016, FR-017, FR-071), data-model.md, contracts/ui.md, specs/017-summen-aus-positionen/spec.md (FR-005) und contracts/ui.md, specs/020-versionierung-versicherungsschein/spec.md (FR-004, FR-005, FR-011), contracts/api.md und ui.md
 - [X] T023 [P] README der Module BE/mandate/README.md und BE/organisation/README.md, kurzer Eintrag in docs/release-notes.md
 - [X] T024 security-review.md mit Nachweis je Bedrohung (plan.md T-H1 bis T-H8) in specs/033-mandatsanlage-aushaendigung/

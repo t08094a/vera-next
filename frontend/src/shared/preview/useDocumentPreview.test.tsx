@@ -6,7 +6,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubLayout, testDocument, type TestDocument } from '../../test/preview';
 import { PreviewError, openPreviewDocument } from './previewDocument';
 import type { PreviewFile, PreviewRequest } from './previewRequest';
@@ -273,4 +273,117 @@ it('legt nichts in Adresse, Verlauf oder Speicher des Browsers ab (FR-026, FR-02
   expect(window.history.length).toBe(entries);
   expect(localStorage).toHaveLength(0);
   expect(sessionStorage).toHaveLength(0);
+});
+
+describe('erst abrufen, dann öffnen (032 US5)', () => {
+  /** Receives a failed fetch. */
+  const onFailure = vi.fn<(error: unknown) => void>();
+
+  /**
+   * A page whose preview opens only with a loaded file.
+   *
+   * @returns the page
+   */
+  function LoadedPage(): React.JSX.Element {
+    const preview = useDocumentPreview();
+    return (
+      <main>
+        <button
+          type="button"
+          onClick={() => {
+            preview.openLoaded(REQUEST).catch(onFailure);
+          }}
+        >
+          Ansehen
+        </button>
+        {preview.dialog}
+      </main>
+    );
+  }
+
+  /**
+   * A fetch that ends when the test wants it.
+   *
+   * @returns the fetch and the functions that end it
+   */
+  function pendingFile(): {
+    promise: Promise<PreviewFile>;
+    resolve: (file: PreviewFile) => void;
+    reject: (reason: Error) => void;
+  } {
+    let resolve!: (file: PreviewFile) => void;
+    let reject!: (reason: Error) => void;
+    const promise = new Promise<PreviewFile>((onResolve, onReject) => {
+      resolve = onResolve;
+      reject = onReject;
+    });
+    return { promise, resolve, reject };
+  }
+
+  beforeEach(() => {
+    onFailure.mockReset();
+  });
+
+  it('zeigt den Dialog erst mit der Datei und ruft sie nur einmal ab', async () => {
+    const answer = pendingFile();
+    load.mockReturnValue(answer.promise);
+    render(<LoadedPage />);
+
+    fireEvent.click(trigger());
+    fireEvent.click(trigger());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => {
+      answer.resolve(FILE);
+      await answer.promise;
+    });
+
+    expect(await screen.findByRole('region', { name: 'Seiten' })).toBeVisible();
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(openPreviewDocument).toHaveBeenCalledWith(FILE.blob, 'FOREIGN', expect.any(AbortSignal));
+  });
+
+  it('gibt einen Fehler weiter, ohne Dialog, und lässt einen neuen Versuch zu', async () => {
+    const problem = new Error('422');
+    load.mockRejectedValueOnce(problem);
+    render(<LoadedPage />);
+
+    await userEvent.click(trigger());
+    await waitFor(() => {
+      expect(onFailure).toHaveBeenCalledExactlyOnceWith(problem);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await open();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('öffnet nichts mehr, wenn die Seite vorher wechselt (FR-026)', async () => {
+    const answer = pendingFile();
+    load.mockReturnValue(answer.promise);
+    const { unmount } = render(<LoadedPage />);
+    fireEvent.click(trigger());
+
+    unmount();
+    await act(async () => {
+      answer.resolve(FILE);
+      await answer.promise;
+    });
+
+    expect(openPreviewDocument).not.toHaveBeenCalled();
+  });
+
+  it('meldet keinen Fehler mehr, wenn die Seite vorher wechselt (FR-026)', async () => {
+    const answer = pendingFile();
+    load.mockReturnValue(answer.promise);
+    const { unmount } = render(<LoadedPage />);
+    fireEvent.click(trigger());
+
+    unmount();
+    await act(async () => {
+      answer.reject(new Error('Abbruch'));
+      await answer.promise.catch(() => undefined);
+    });
+
+    expect(onFailure).not.toHaveBeenCalled();
+  });
 });
