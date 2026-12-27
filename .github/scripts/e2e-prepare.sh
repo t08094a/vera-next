@@ -15,11 +15,12 @@ secrets_and_seed() {
   .github/scripts/gradle-seed.sh generateLocalSecrets
 }
 
-# npm packages of the tests and Chromium with its system libraries.
+# npm packages of the tests, Chromium, and Firefox for the test files of the preview (032), with their
+# system libraries.
 browser() {
   cd frontend
   npm ci --ignore-scripts
-  npx --no-install playwright install --with-deps chromium
+  npx --no-install playwright install --with-deps chromium firefox
 }
 
 # compose.yaml requires the passwords even for a pull; .env does not exist yet.

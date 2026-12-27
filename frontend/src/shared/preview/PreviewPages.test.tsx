@@ -173,6 +173,23 @@ describe('auf breiten Bildschirmen', () => {
     });
   });
 
+  it('zeichnet nach einem Sprung zuerst, was zu sehen ist, dann die Nachbarn (SC-002)', async () => {
+    const file = testDocument(10);
+    await show(file);
+    await waitFor(() => {
+      expect(drawnPages()).toHaveLength(3);
+    });
+    file.draw.mockClear();
+
+    change({ page: 6 });
+    // The browser reports the scrolling caused by the jump.
+    fireEvent.scroll(area());
+
+    await waitFor(() => {
+      expect(file.draw.mock.calls.map(([page]) => page)).toEqual([6, 7, 5, 8]);
+    });
+  });
+
   it('gibt den Speicher der Bilder frei, die niemand mehr sieht', async () => {
     await show(testDocument(10));
     const canvas = await waitFor(() => {

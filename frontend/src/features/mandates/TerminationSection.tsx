@@ -217,6 +217,7 @@ function CurrentTermination(
               mandate={mandate}
               place={{ number: termination.number, kind: 'termination' }}
               letter={termination.letter}
+              receivedOn={termination.receivedOn}
               onChanged={onChanged}
             />
           </Entry>
@@ -250,6 +251,7 @@ function EarlierTermination(props: ShownProps<PastTermination>): React.JSX.Eleme
             mandate={mandate}
             place={{ number: termination.number, kind: 'termination' }}
             letter={termination.letter}
+            receivedOn={termination.receivedOn}
             onChanged={onChanged}
           />
         </Entry>
@@ -261,6 +263,7 @@ function EarlierTermination(props: ShownProps<PastTermination>): React.JSX.Eleme
                 mandate={mandate}
                 place={{ number: termination.number, kind: 'revocation' }}
                 letter={termination.revocationLetter}
+                receivedOn={revokedOn}
                 onChanged={onChanged}
               />
             </Entry>

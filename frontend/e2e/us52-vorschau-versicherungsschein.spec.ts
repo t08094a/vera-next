@@ -5,9 +5,20 @@
  * storage, foreign documents and the end of the session; `e2eadmin.25` locks an account. The tests build on each other, because each
  * account can be set up only once. All data is invented.
  */
-import { readFile } from 'node:fs/promises';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
+import {
+  drawn,
+  duration,
+  goToPage,
+  pageCount,
+  pageSizes,
+  press,
+  preview,
+  printedFile,
+  savedFile,
+  sheet,
+} from './support/preview';
 import { mixedPdf, partlyDefectivePdf } from './support/previewFiles';
 import {
   closeVersion,
@@ -126,29 +137,6 @@ async function addPositions(page: Page, id: string, count: number): Promise<void
 }
 
 /**
- * The open preview.
- *
- * @param page the page
- * @returns the dialog
- */
-function preview(page: Page): Locator {
-  return page.getByRole('dialog', { name: 'Versicherungsschein' });
-}
-
-/**
- * A page of the document with its drawn image.
- *
- * @param page the page
- * @param number the number of the page
- * @returns the image
- */
-function sheet(page: Page, number: number): Locator {
-  return preview(page)
-    .getByRole('group', { name: new RegExp(`^Seite ${String(number)} von `) })
-    .locator('canvas');
-}
-
-/**
  * The version bar of the mandate page.
  *
  * @param page the page
@@ -156,16 +144,6 @@ function sheet(page: Page, number: number): Locator {
  */
 function versionBar(page: Page): Locator {
   return page.getByRole('region', { name: 'Version des Versicherungsscheins' });
-}
-
-/**
- * Presses a button of the preview.
- *
- * @param page the page
- * @param name its name
- */
-async function press(page: Page, name: string): Promise<void> {
-  await preview(page).getByRole('button', { name, exact: true }).click();
 }
 
 /**
@@ -178,18 +156,7 @@ async function openFromBar(person: Person): Promise<void> {
   await page.goto(`/mandate/${mandate}`);
   await versionBar(page).getByRole('button', { name: VIEW }).click();
   await expect(sheet(page, 1)).toBeVisible();
-}
-
-/**
- * Measures how long something takes.
- *
- * @param step what is done
- * @returns the milliseconds
- */
-async function duration(step: () => Promise<void>): Promise<number> {
-  const start = performance.now();
-  await step();
-  return performance.now() - start;
+  await expect(preview(page)).toHaveAccessibleName('Versicherungsschein');
 }
 
 /**
@@ -216,71 +183,6 @@ async function kept(page: Page, path: string): Promise<{ entries: number; cached
 }
 
 /**
- * The number of pages that the preview names.
- *
- * @param page the page
- * @returns the number
- */
-async function pageCount(page: Page): Promise<number> {
-  const text =
-    (await preview(page)
-      .getByText(/^von \d+$/)
-      .textContent()) ?? '';
-  return Number(text.replace('von ', ''));
-}
-
-/**
- * Goes to a page of the document.
- *
- * @param page the page
- * @param number the number of the page
- */
-async function goToPage(page: Page, number: number): Promise<void> {
-  const field = preview(page).getByRole('textbox', { name: 'Seite' });
-  await field.fill(String(number));
-  await field.press('Enter');
-  await expect(sheet(page, number)).toBeInViewport();
-}
-
-/**
- * Saves a file as the person would.
- *
- * @param page the page
- * @param step what starts it
- * @returns its name and content
- */
-async function savedFile(
-  page: Page,
-  step: () => Promise<void>,
-): Promise<{ name: string; content: Buffer }> {
-  const [download] = await Promise.all([page.waitForEvent('download'), step()]);
-  return { name: download.suggestedFilename(), content: await readFile(await download.path()) };
-}
-
-/**
- * Presses „Drucken“ and returns what the browser would print at that moment. There is no print dialog
- * in the test, so the call is only noted; making the PDF then ends the printing for the page.
- *
- * @param page the page with the open preview
- * @returns the PDF
- */
-async function printedFile(page: Page): Promise<Buffer> {
-  await page.evaluate(() => {
-    /** Notes the call in place of the print dialog. */
-    window.print = () => {
-      document.documentElement.dataset.printed = 'true';
-    };
-  });
-  await press(page, 'Drucken');
-  await expect(page.locator('html[data-printed]')).toHaveCount(1, { timeout: 60_000 });
-  const printed = await page.pdf({ preferCSSPageSize: true });
-  await page.evaluate(() => {
-    delete document.documentElement.dataset.printed;
-  });
-  return printed;
-}
-
-/**
  * Opens the preview with another file in place of the certificate.
  *
  * @param person the person
@@ -291,18 +193,6 @@ async function openInstead(person: Person, file: Buffer): Promise<void> {
     route.fulfill({ contentType: 'application/pdf', body: file }),
   );
   await openFromBar(person);
-}
-
-/**
- * Reads the sizes of the pages from a PDF of the browser, whose structure is not compressed.
- *
- * @param file the PDF
- * @returns width and height of each page in points
- */
-function pageSizes(file: Buffer): [number, number][] {
-  return [...file.toString('latin1').matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map(
-    ([, width, height]) => [Number(width), Number(height)],
-  );
 }
 
 /**
@@ -428,7 +318,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     );
     await trigger.click();
     await transferred;
-    const first = await duration(() => expect(sheet(page, 1)).toBeVisible());
+    const first = await duration(() => drawn(page, 1));
     expect(first).toBeLessThan(FIRST_PAGE_MS);
     await expect(preview(page)).toContainText(`${heading ?? ''}, Version 1`);
     expect(library.filter((path) => path.endsWith('.js'))).toHaveLength(2);
@@ -446,16 +336,14 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await expect(back).toHaveAttribute('aria-disabled', 'true');
     await next.click();
     await expect(field).toHaveValue('2');
-    expect(await duration(() => expect(sheet(page, 2)).toBeInViewport())).toBeLessThan(
-      PAGE_CHANGE_MS,
-    );
+    expect(await duration(() => drawn(page, 2))).toBeLessThan(PAGE_CHANGE_MS);
     await back.click();
     await expect(field).toHaveValue('1');
 
     await field.fill(String(count));
     const jump = await duration(async () => {
       await field.press('Enter');
-      await expect(sheet(page, count)).toBeInViewport();
+      await drawn(page, count);
     });
     expect(jump).toBeLessThan(PAGE_CHANGE_MS);
     await expect(next).toHaveAttribute('aria-disabled', 'true');

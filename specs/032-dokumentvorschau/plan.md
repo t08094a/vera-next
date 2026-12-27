@@ -117,12 +117,13 @@ frontend/
     │   ├── viewState.ts                # Seite, Zoom, Drehung (reine Funktionen)
     │   ├── previewDocument.ts          # einzige Stelle mit pdf.js, dazu Bilder
     │   ├── pdf.worker.ts               # Worker-Einstieg mit Meldung der Warnungen
+    │   ├── decoderWarmUp.ts            # kleine eigene Bilder, die den JPEG-Dekoder vorbereiten (R4)
     │   ├── PrintControl.tsx            # „Drucken“ mit Fortschritt und Abbrechen
     │   └── printDocument.ts
     ├── features/mandates/              # DocumentDownload, VersionBar, VersionHistory, MandateVersionPage,
     │                                   # LetterActions, PositionsSection
     └── features/admin/                 # LetterheadSection, LogoSection
-frontend/e2e/us52-…, us53-…, us54-….spec.ts, support/previewFiles.ts
+frontend/e2e/us52-…, us53-…, us54-….spec.ts, support/previewFiles.ts, support/preview.ts
 frontend/e2e/us40-…, us48-….spec.ts     # geänderte Bezeichnungen und getrennter Download
 backend/src/test/…/WebHardeningIT.java
 .github/workflows/ci.yml                # E2E-Konten ab e2e.116, e2eadmin.24 und .25
@@ -143,8 +144,9 @@ Voraussetzung: 031 ist mindestens bis zum Schritt mit `Modal` auf `main`. Jeder 
    Sicherheitsinventar. Für Nutzer noch nicht sichtbar.
 2. **Versicherungsschein (US1):** Einbau an drei Stellen. Danach ist das MVP nutzbar.
 3. **Drucken (US2):** Druckbereich, Vergleich mit dem PDF, Probedruck durch Jochen.
-4. **Schreiben und Fotos (US3, US4):** Hinweise, Bilder, Prüfung in Firefox; Ergänzung von ADR 0029 und 030, Risikoakzeptanz.
-5. **Probedokument (US5)** und Abschluss: Unterlagen, Release-Hinweise, Abnahme von Hand auf den Geräten.
+4. **Schreiben (US3):** Hinweise, Bilder, Prüfung in Firefox; Ergänzung von ADR 0029 und 030, Risikoakzeptanz.
+5. **Fotos (US4):** eigener Schritt seit 2026-12-27, weil 031 `PositionsSection` noch umbaut (#159); erst danach.
+6. **Probedokument (US5)** und Abschluss: Unterlagen, Release-Hinweise, Abnahme von Hand auf den Geräten.
 
 Risiken:
 
@@ -163,3 +165,4 @@ Risiken:
 |---|---|---|
 | Eigener Worker-Einstieg statt des mitgelieferten | FR-030: pdf.js verschweigt fehlende Bilder | Die Schnittstelle von pdf.js erkannte nur zwei von fünf defekten Dateien (R4) |
 | Eigenes Vite-Plugin für Schriften und Dekoder | Versicherungsschein ohne eingebettete Schrift; CSP ohne WebAssembly | Schriften des Geräts wären je Gerät anders; ein fertiges Plugin wäre eine weitere Abhängigkeit (R3) |
+| Vorbereitung des JPEG-Dekoders mit eigenen Bildern | SC-002: Sprung ans Ende dauerte in Chromium bis 1,9 s | Der schnellere Dekoder des Browsers zeigt beschädigte Bilder ohne Hinweis (R4, FR-030) |

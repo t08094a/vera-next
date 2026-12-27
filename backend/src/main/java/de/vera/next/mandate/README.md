@@ -281,7 +281,8 @@ und Protokoll in einer Transaktion.
 (`MandateLetterStore`) und setzt den Verweis `LetterReference` am Mandat, alles in einer Transaktion.
 `PdfLetterCheck` und `BoundedPdfParser` prüfen PDFs, `PhotoProcessing.letter` schreibt Bilder neu.
 `LetterRules` entscheidet, was an archivierten Mandaten möglich ist. Fehlanlage, Widerspruch und
-Löschlauf entfernen alle Schreiben, der Schlüsselwechsel verschlüsselt sie neu.
+Löschlauf entfernen alle Schreiben, der Schlüsselwechsel verschlüsselt sie neu. Ausgeliefert wird ein
+Schreiben nur als Download; die Oberfläche zeigt es zusätzlich als Bild der Seiten an (032, ADR 0031).
 
 **HTTP zusätzlich**: `GET`, `PUT` und `DELETE` auf
 `/api/mandates/{id}/terminations/{number}/letters/{kind}` sowie `POST …/termination/error` und

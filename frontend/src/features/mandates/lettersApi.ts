@@ -90,6 +90,9 @@ export function letterProblemText(error: unknown): string {
   return problemText(error, MESSAGES);
 }
 
+/** Message if the server gives no reason, for example because it could not log the access. */
+const NOT_LOADED = 'Das Schreiben konnte nicht geladen werden. Bitte später erneut versuchen.';
+
 /** Downloading counts against the reads of ten minutes, not against the stored letters of a day. */
 const DOWNLOAD_MESSAGES: Readonly<Record<string, string>> = {
   ...MESSAGES,
@@ -98,13 +101,14 @@ const DOWNLOAD_MESSAGES: Readonly<Record<string, string>> = {
 };
 
 /**
- * Describes why a letter could not be downloaded.
+ * Describes why a letter could not be fetched, for the preview and the download (032 FR-031).
  *
  * @param error the error
  * @returns the German message
  */
 export function downloadProblemText(error: unknown): string {
-  return problemText(error, DOWNLOAD_MESSAGES);
+  const message = error instanceof ApiProblem ? DOWNLOAD_MESSAGES[error.code] : undefined;
+  return message ?? NOT_LOADED;
 }
 
 /** A chosen file, ready to send or refused. */

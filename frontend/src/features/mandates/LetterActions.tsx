@@ -1,9 +1,12 @@
 /**
- * One letter of a termination: download, adding, replacing and removing (030 FR-010 to FR-015,
- * contracts/ui.md: Schreiben). An archived mandate accepts only a missing letter, which can be
+ * One letter of a termination: preview, download, adding, replacing and removing (030 FR-010 to FR-015,
+ * contracts/ui.md: Schreiben; 032 FR-002). An archived mandate accepts only a missing letter, which can be
  * removed for 24 hours (FR-014).
  */
 import { useState } from 'react';
+import { formatDate } from '../../shared/format/date';
+import type { PreviewFile } from '../../shared/preview/previewRequest';
+import { useDocumentPreview } from '../../shared/preview/useDocumentPreview';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { saveFile } from '../../shared/ui/saveFile';
 import { formatDeadline } from './DeletionDialog';
@@ -34,6 +37,8 @@ export interface LetterActionsProps {
   readonly place: LetterPlace;
   /** The stored letter, if any. */
   readonly letter: Letter | null | undefined;
+  /** When it was received, as an ISO date, for the heading of the preview (032 FR-004). */
+  readonly receivedOn: string | null | undefined;
   /**
    * Called with the mandate after a change.
    *
@@ -49,7 +54,8 @@ export interface LetterActionsProps {
  * @returns the letter, or that none is stored
  */
 export function LetterActions(props: LetterActionsProps): React.JSX.Element {
-  const { mandate, place, letter, onChanged } = props;
+  const { mandate, place, letter, receivedOn, onChanged } = props;
+  const preview = useDocumentPreview();
   const [dialog, setDialog] = useState<'store' | 'remove' | undefined>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -79,10 +85,37 @@ export function LetterActions(props: LetterActionsProps): React.JSX.Element {
     }
   }
 
-  /** Downloads the letter. */
-  async function download(): Promise<void> {
+  /**
+   * Fetches the letter; every call stands in the log as a reading access (032 FR-025).
+   *
+   * @returns the letter with the name for saving
+   */
+  async function load(): Promise<PreviewFile> {
     const file = await downloadLetter(mandate, place);
-    saveFile(file.blob, file.fileName ?? `${name}-${String(mandate.mandateNumber)}`);
+    const fallback = `${name}-${String(mandate.mandateNumber)}`;
+    return { blob: file.blob, fileName: file.fileName ?? fallback };
+  }
+
+  /** Shows the letter above the page; it comes from someone else (032 FR-021). */
+  function view(): void {
+    const received =
+      receivedOn === null || receivedOn === undefined
+        ? []
+        : [`eingegangen am ${formatDate(receivedOn)}`];
+    setProblem(undefined);
+    preview.open({
+      title: name,
+      details: [`Mandat ${String(mandate.mandateNumber)}`, ...received],
+      origin: 'FOREIGN',
+      load,
+      describeProblem: downloadProblemText,
+    });
+  }
+
+  /** Downloads the letter without a preview. */
+  async function download(): Promise<void> {
+    const file = await load();
+    saveFile(file.blob, file.fileName);
   }
 
   /** Removes the letter after the confirmation. */
@@ -98,12 +131,22 @@ export function LetterActions(props: LetterActionsProps): React.JSX.Element {
           type="button"
           className="link"
           disabled={busy}
-          onClick={() => void run(download, downloadProblemText)}
+          onClick={view}
         >{`${name} (${letterDetails(letter)})`}</button>
       ) : (
         'Schreiben nicht hinterlegt'
       )}
       <span className="actions print-hidden">
+        {stored && (
+          <button
+            type="button"
+            aria-label={`${name} herunterladen`}
+            disabled={busy}
+            onClick={() => void run(download, downloadProblemText)}
+          >
+            Herunterladen
+          </button>
+        )}
         {(stored ? !archived : mandate.lettersAddable) && (
           <button
             type="button"
@@ -133,6 +176,7 @@ export function LetterActions(props: LetterActionsProps): React.JSX.Element {
         )}
       </span>
       {problem !== undefined && <span role="alert">{problem}</span>}
+      {preview.dialog}
       {dialog === 'remove' && (
         <ConfirmDialog
           title={`${name} entfernen`}

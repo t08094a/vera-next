@@ -22,9 +22,11 @@ const fake = vi.hoisted(() => ({
   render: vi.fn(),
   cancel: vi.fn(),
   getTextContent: vi.fn(),
+  getOperatorList: vi.fn(),
   cleanupPage: vi.fn(),
   cleanup: vi.fn(),
   destroy: vi.fn(),
+  destroyWarmUp: vi.fn(),
 }));
 
 vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => ({
@@ -122,6 +124,7 @@ function fakePage(number: number): object {
       };
     },
     getTextContent: fake.getTextContent,
+    getOperatorList: fake.getOperatorList,
     cleanup: fake.cleanupPage,
   };
 }
@@ -235,16 +238,19 @@ beforeEach(() => {
   fake.getDocument.mockReset().mockImplementation(() => ({
     docId: 'd1',
     promise: (fake.open?.() ?? Promise.resolve()).then(() => fakeDocument),
-    destroy: fake.destroy,
+    // A letter comes first, then the PDF that prepares the decoder.
+    destroy: fake.getDocument.mock.calls.length > 1 ? fake.destroyWarmUp : fake.destroy,
   }));
   fonts.clear();
   Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
   fake.destroy.mockReset().mockResolvedValue(undefined);
+  fake.destroyWarmUp.mockReset().mockResolvedValue(undefined);
   fake.cleanup.mockReset().mockResolvedValue(undefined);
   fake.render.mockReset();
   fake.cancel.mockReset();
   fake.cleanupPage.mockReset();
   fake.getTextContent.mockReset().mockResolvedValue({ items: [] });
+  fake.getOperatorList.mockReset().mockResolvedValue({});
   pages(fine);
 });
 
@@ -299,6 +305,32 @@ describe('openPreviewDocument', () => {
 
     expect(fake.createWorker).toHaveBeenCalledWith({ port: worker(), verbosity: 1 });
     expect(fake.getDocument.mock.calls[0]?.[0]).toMatchObject({ verbosity: 0 });
+  });
+
+  it('bereitet den Dekoder vor, bevor eine Seite eines Schreibens erscheint (SC-002)', async () => {
+    await openPreviewDocument(PDF, 'FOREIGN', signal);
+
+    expect(fake.getDocument).toHaveBeenCalledTimes(2);
+    const [file, warmUp] = fake.getDocument.mock.calls.map(([options]) => options as object);
+    expect({ ...warmUp, data: undefined }).toEqual({ ...file, data: undefined });
+    expect(fake.getOperatorList).toHaveBeenCalledTimes(1);
+    expect(fake.destroyWarmUp).toHaveBeenCalledTimes(1);
+    expect(fake.destroy).not.toHaveBeenCalled();
+  });
+
+  it('zeigt das Schreiben auch, wenn die Vorbereitung misslingt', async () => {
+    fake.getOperatorList.mockRejectedValue(new Error('kaputt'));
+
+    const preview = await openPreviewDocument(PDF, 'FOREIGN', signal);
+
+    expect(preview.pageCount).toBe(1);
+    expect(fake.destroyWarmUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('bereitet für Dokumente von VERA nichts vor, sie enthalten keine Scans', async () => {
+    await openPreviewDocument(PDF, 'VERA', signal);
+
+    expect(fake.getDocument).toHaveBeenCalledTimes(1);
   });
 
   it.each(['image/tiff', 'text/html', ''])('lehnt das Format „%s“ ab', async (type) => {
@@ -670,4 +702,176 @@ describe('PreviewDocument.draw', () => {
     expect(await problem).toBe('FILE');
     expect(worker().terminate).toHaveBeenCalled();
   });
+});
+
+describe('Bilder (research R8)', () => {
+  /** The last bytes of a complete file of each format; the rest does not matter to the fake. */
+  const ENDS: Readonly<Record<string, readonly number[]>> = {
+    'image/jpeg': [0xff, 0xd9],
+    'image/png': [0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82],
+  };
+
+  /**
+   * A picture as the server delivers it.
+   *
+   * @param type its format
+   * @param end its last bytes, by default those of a complete file
+   * @returns the file
+   */
+  function picture(type: string, end: readonly number[] = ENDS[type] ?? []): Blob {
+    return new Blob([new Uint8Array([1, 2, 3, ...end])], { type });
+  }
+
+  /** A complete picture. */
+  const PICTURE = picture('image/jpeg');
+
+  /** The fake picture, twice as wide as high. */
+  const bitmap = { width: 400, height: 200, close: vi.fn() };
+
+  /** What is drawn on the canvas. */
+  const context = {
+    fillStyle: '',
+    fillRect: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
+    drawImage: vi.fn(),
+  };
+
+  /** Decodes the picture in place of the browser. */
+  const decode = vi.fn<() => Promise<typeof bitmap>>();
+
+  beforeEach(() => {
+    [bitmap.close, ...Object.values(context).filter((part) => typeof part !== 'string')].forEach(
+      (mock) => mock.mockReset(),
+    );
+    decode.mockReset().mockResolvedValue(bitmap);
+    vi.stubGlobal('createImageBitmap', decode);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      (() => context) as unknown as HTMLCanvasElement['getContext'],
+    );
+  });
+
+  it.each(['image/jpeg', 'image/png'])('öffnet %s als eine Seite, ohne pdf.js', async (type) => {
+    const blob = picture(type);
+
+    const preview = await openPreviewDocument(blob, 'FOREIGN', signal);
+
+    expect(decode).toHaveBeenCalledExactlyOnceWith(blob);
+    expect(preview.kind).toBe('IMAGE');
+    expect(preview.pageCount).toBe(1);
+    expect(preview.pages).toEqual([{ size: { width: 400, height: 200 } }]);
+    expect(FakeWorker.all).toEqual([]);
+    expect(fake.getDocument).not.toHaveBeenCalled();
+  });
+
+  it('zeichnet das Bild in der verlangten Breite auf weißem Grund', async () => {
+    const preview = await openPreviewDocument(PICTURE, 'FOREIGN', signal);
+
+    const drawn = await preview.draw(1, 800, 0, signal);
+
+    expect([drawn?.canvas.width, drawn?.canvas.height]).toEqual([800, 400]);
+    expect(drawn?.incomplete).toBe(false);
+    // A transparent PNG would otherwise be black in the JPEG for printing.
+    expect(context.fillStyle).toBe('white');
+    expect(context.fillRect).toHaveBeenCalledWith(0, 0, 800, 400);
+    expect(context.drawImage).toHaveBeenCalledWith(bitmap, -400, -200, 800, 400);
+  });
+
+  it('dreht das Bild und passt es in die Breite ein (FR-014)', async () => {
+    const preview = await openPreviewDocument(PICTURE, 'FOREIGN', signal);
+
+    const drawn = await preview.draw(1, 100, 90, signal);
+
+    expect([drawn?.canvas.width, drawn?.canvas.height]).toEqual([100, 200]);
+    expect(context.translate).toHaveBeenCalledWith(50, 100);
+    expect(context.rotate).toHaveBeenCalledWith(Math.PI / 2);
+    expect(context.drawImage).toHaveBeenCalledWith(bitmap, -100, -50, 200, 100);
+  });
+
+  it('zeichnet höchstens 16 Megapixel (FR-023)', async () => {
+    const preview = await openPreviewDocument(PICTURE, 'FOREIGN', signal);
+
+    const drawn = await preview.draw(1, 50_000, 0, signal);
+
+    const { width = 0, height = 0 } = drawn?.canvas ?? {};
+    expect(width * height).toBeLessThanOrEqual(16_000_000);
+    expect(width / height).toBeCloseTo(2, 2);
+  });
+
+  it('liest keinen Text und zeichnet nichts, was nicht mehr gebraucht wird', async () => {
+    const preview = await openPreviewDocument(PICTURE, 'VERA', signal);
+
+    expect(await preview.readText(1, signal)).toBeUndefined();
+    expect(await preview.draw(1, 100, 0, AbortSignal.abort())).toBeUndefined();
+    expect(context.drawImage).not.toHaveBeenCalled();
+  });
+
+  it('gibt das Bild beim Schließen genau einmal frei (FR-026)', async () => {
+    const preview = await openPreviewDocument(PICTURE, 'FOREIGN', signal);
+
+    preview.close();
+    preview.close();
+
+    expect(bitmap.close).toHaveBeenCalledOnce();
+    expect(await preview.draw(1, 100, 0, signal)).toBeUndefined();
+  });
+
+  it.each(['image/jpeg', 'image/png'])(
+    'lehnt %s ab, wenn das Ende fehlt, auch wenn der Browser es zeichnet (FR-030)',
+    async (type) => {
+      const cut = picture(type, (ENDS[type] ?? []).slice(0, -1));
+
+      expect(await problemOf(openPreviewDocument(cut, 'FOREIGN', signal))).toBe('FILE');
+      expect(decode).not.toHaveBeenCalled();
+    },
+  );
+
+  it('meldet ein defektes Bild ohne den Text des Browsers (FR-027, FR-030)', async () => {
+    decode.mockRejectedValue(new Error('The source image could not be decoded.'));
+
+    expect(await problemOf(openPreviewDocument(PICTURE, 'FOREIGN', signal))).toBe('FILE');
+  });
+
+  it('meldet einen Browser, der keine Bilder vorbereiten kann (FR-034)', async () => {
+    vi.stubGlobal('createImageBitmap', undefined);
+
+    expect(await problemOf(openPreviewDocument(PICTURE, 'FOREIGN', signal))).toBe('LIBRARY');
+  });
+
+  it('meldet ein Bild, das der Browser nicht zeichnet, und gibt es frei', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const preview = await openPreviewDocument(PICTURE, 'FOREIGN', signal);
+
+    expect(await problemOf(preview.draw(1, 100, 0, signal))).toBe('FILE');
+    expect(bitmap.close).toHaveBeenCalledOnce();
+  });
+
+  it.each(['Zeitüberschreitung', 'Schließen'])(
+    'wartet nach %s nicht weiter und gibt ein spätes Bild frei (FR-023, FR-026)',
+    async (reason) => {
+      vi.useFakeTimers();
+      let finish: ((picture: typeof bitmap) => void) | undefined;
+      decode.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const controller = new AbortController();
+      const problem = problemOf(openPreviewDocument(PICTURE, 'FOREIGN', controller.signal));
+      await vi.waitFor(() => {
+        expect(decode).toHaveBeenCalled();
+      });
+
+      if (reason === 'Schließen') {
+        controller.abort();
+      } else {
+        await vi.advanceTimersByTimeAsync(15_000);
+      }
+      expect(await problem).toBe('FILE');
+      finish?.(bitmap);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(bitmap.close).toHaveBeenCalledOnce();
+    },
+  );
 });

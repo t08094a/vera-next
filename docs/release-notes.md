@@ -3,7 +3,7 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
-## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 bis 3)
+## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 bis 4)
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
 
@@ -23,6 +23,10 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - „Drucken“ in der Vorschau druckt immer alle Seiten ungedreht in Originalgröße auf DIN A4, mit 300 dpi. Im Druckdialog
   „Tatsächliche Größe“ oder 100 % lassen. Safari vor 18.2 kann zusätzliche Ränder drucken; dann die Datei herunterladen und
   dort drucken.
+- Ein Klick auf ein Kündigungs- oder Rücknahmeschreiben öffnet es in VERA, statt es herunterzuladen. „Herunterladen“ steht
+  daneben. Links, Formulare und Skripte im Schreiben sind in der Anzeige wirkungslos. Kann VERA eine Seite nicht sicher
+  vollständig darstellen, steht an ihr ein Hinweis, und VERA druckt das Schreiben nicht.
+- Lässt sich ein Schreiben wegen einer Störung nicht laden, nennt VERA das jetzt so, statt um Prüfung der Eingabe zu bitten.
 - Jedes Öffnen steht wie ein Download als Lesezugriff im Protokoll und zählt zur Grenze der Lesezugriffe.
 - Das Herunterladen bleibt daneben. In der Versionsliste heißt es „Herunterladen (PDF)“ statt „Dokument (PDF)“. Das steht
   auch so auf dem Ausdruck der Mandatsseite, sonst sind Ausdrucke unverändert.
@@ -34,6 +38,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Neues Paket: `pdfjs-dist` 6.5.438. Kürzere Fristen für Sicherheitslücken: docs/operations/dependency-updates.md.
 - `npm run check` enthält zusätzlich `check:pdfjs`.
 - E2E-Konten bis `e2e.120` und `e2eadmin.25`.
+- Die Prüfdateien der Vorschau laufen in der CI zusätzlich in Firefox (`us53-vorschau-pruefdateien`).
 
 ## Feature 031 – Einheitliches Erscheinungsbild (Schritt 1, Grundlage)
 

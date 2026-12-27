@@ -142,12 +142,11 @@ test('Kündigung und Rücknahme mit Schreiben, Berichtigungen, schmales Fenster'
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(section(page)).toContainText(german(TODAY));
 
-  // The file is unchanged, its name comes from VERA.
+  // The download works without the preview (032). The file is unchanged, its name comes from VERA.
   const downloading = page.waitForEvent('download');
-  await section(page)
-    .getByRole('button', { name: /^Kündigungsschreiben \(PDF/ })
-    .click();
+  await section(page).getByRole('button', { name: 'Kündigungsschreiben herunterladen' }).click();
   const download = await downloading;
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(download.suggestedFilename()).toMatch(new RegExp(`^Kuendigung-\\d+-${TODAY}\\.pdf$`));
   expect((await readFile(await download.path())).equals(letter)).toBe(true);
 

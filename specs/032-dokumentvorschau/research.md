@@ -76,7 +76,17 @@ Skriptausführung bzw. `eval` voraus; beides ist hier nicht vorhanden und durch 
   sondern liefert die Antworten der Schnittstelle selbst. Seite, Bibliothek und Content-Security-Policy kommen vom Server.
 - **Folge**: Auch eine harmlose Warnung, etwa zu einer Schrift, löst den Hinweis aus. Das ist die sichere Richtung. Für
   Dokumente von VERA prüft ein Test, dass keine Warnung entsteht. Jede neue Version von pdf.js muss die Prüfdateien bestehen.
-- **Alternatives considered**: nur die Objekte der Bilder abfragen (erkennt nur zwei der fünf defekten Dateien).
+- **Alternatives considered**: nur die Objekte der Bilder abfragen (erkennt nur zwei der fünf defekten Dateien); den Dekoder des
+  Browsers für JPEG (2026-12-27 geprüft: drei- bis fünfmal schneller, aber bei sieben beschädigten JPEGs fehlte der Hinweis in
+  Chromium viermal und in Firefox sechsmal).
+- **Vorbereitung des Dekoders** (bei der Umsetzung gefunden, 2026-12-27): Chromium verwirft den schnellen Code des JPEG-Dekoders beim
+  zweiten bis vierten großen Bild einmal und braucht für diese Seite 1,6 bis 1,9 s statt 0,3 s. Ein Sprung ans Ende gleich
+  nach dem Öffnen verletzte damit SC-002. Vor der ersten Seite eines fremden PDFs dekodiert VERA deshalb 200 winzige eigene Bilder
+  (`decoderWarmUp.ts`, rund 0,1 s). Die Wirkung hängt an der Engine; der Test mit dem Scan in `us53` zeigt, wenn sie
+  nach einem Update ausbleibt. Schlägt die Vorbereitung fehl, erscheint das Schreiben trotzdem.
+- **Bilder als Schreiben** (2026-12-27): Bilder zeichnet der Browser. Firefox zeigt eine abgeschnittene Datei, als wäre sie vollständig;
+  VERA prüft deshalb, ob das Ende der Datei vorhanden ist. Schäden mitten im Bild kommen nicht vor, weil der Server jedes Bild neu
+  schreibt (030).
 
 ## R5: Grenzen gegen Überlastung (FR-023)
 
@@ -94,7 +104,7 @@ Skriptausführung bzw. `eval` voraus; beides ist hier nicht vorhanden und durch 
 ## R6: Zoom, Scrollen, Drehen
 
 - **Decision**: Stufen 100, 125, 150, 200, 300 und 400 % der Breite. Je sichtbarer Seite ein Canvas, das nach dem Zoomen neu
-  gezeichnet wird;
+  gezeichnet wird; sichtbare Seiten kommen vor ihren Nachbarn an die Reihe (SC-002);
   Seiten außerhalb des Sichtbereichs geben ihren Canvas frei. Während der Zwei-Finger-Geste wird das vorhandene Bild
   gestreckt, danach neu gezeichnet. Drehung über den Blickwinkel von pdf.js. Breit ist ab `64rem` (wie `SidePanel`, 031 R6).
 - **Rationale**: 16 Megapixel entsprechen bei DIN A4 rund 400 dpi, Text ist also auch bei 400 % scharf (FR-007).
@@ -155,3 +165,14 @@ Skriptausführung bzw. `eval` voraus; beides ist hier nicht vorhanden und durch 
 | Scan, 20 Seiten, 13 MB, erste Seite | 0,36 s | 0,58 s | 1,74 s | 3 s |
 
 Gemessen am Entwicklungsrechner, ohne Laden der Bibliothek. Auf einem Handy ist das von Hand abzunehmen.
+
+Seitenwechsel im Scan mit 20 Seiten und knapp 10 MB, Chromium, 2026-12-27, Ziel 1 s:
+
+| Fall | ohne Vorbereitung | mit Vorbereitung (R4) |
+|---|---|---|
+| erster Sprung ans Ende | 1,7 bis 1,9 s | 0,3 bis 0,5 s |
+| weitere Sprünge | 0,3 bis 1,1 s | 0,3 bis 1,03 s |
+| Blättern zur nächsten Seite | – | unter 0,03 s |
+
+Bei weiteren Sprüngen braucht Chromium für etwa jede dritte Seite rund 0,5 s länger. Das liegt an der Engine und ließ sich nicht
+abstellen; auf dem Entwicklungsrechner überschritten zwei von 40 Sprüngen das Ziel um höchstens 0,03 s.

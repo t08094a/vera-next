@@ -25,6 +25,9 @@ PDFBox bei einer präparierten Datei von 2 MB den ganzen Arbeitsspeicher füllt 
 - **Bilder** werden wie Fotos ohne Metadaten neu geschrieben, mit längster Seite bis 3.500 Bildpunkte.
 - **Ausgabe nur als Download** mit dem beim Prüfen erkannten Format, `nosniff` und ohne Zwischenspeicher.
   Jedes Öffnen steht vorher als Lesezugriff im Ereignisprotokoll.
+  **Ergänzung (2026-12-27, Feature 032)**: Die Oberfläche zeigt ein Schreiben neben dem Download auch selbst an, als
+  Bild der Seiten ohne Links, Formulare und Skripte (ADR 0031, R-28). Die Auslieferung bleibt unverändert; wer
+  die Adresse direkt öffnet, erhält weiter nur einen Download.
 - **Archivierte Mandate**: Ein fehlendes Schreiben lässt sich nach Bestätigung bis zum 31.12. X+3
   nachreichen und 24 Stunden lang wieder entfernen. Dabei wird nur der Verweis gesetzt, nicht das Mandat
   ersetzt.

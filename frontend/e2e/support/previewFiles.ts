@@ -314,12 +314,14 @@ export function curvesPdf(): Buffer {
 }
 
 /**
- * A scan with 20 pages of 300 dpi and about 10 MB. The browser makes the image, since Node cannot.
+ * A scan with pages of 300 dpi; 20 pages have just under 10 MB. The browser makes the image, since Node
+ * cannot.
  *
  * @param page any page of the browser
+ * @param pageCount number of pages
  * @returns the PDF
  */
-export async function scanPdf(page: Page): Promise<Buffer> {
+export async function scanPdf(page: Page, pageCount = 20): Promise<Buffer> {
   const [width, height] = [2480, 3508];
   const encoded = await page.evaluate(
     ([imageWidth, imageHeight]) => {
@@ -342,7 +344,7 @@ export async function scanPdf(page: Page): Promise<Buffer> {
       for (let line = 1; line <= 60; line += 1) {
         context.fillText(`Musterdorf, Zeile ${String(line)} des Schreibens`, 200, 150 + line * 52);
       }
-      return canvas.toDataURL('image/jpeg', 0.55).split(',')[1] ?? '';
+      return canvas.toDataURL('image/jpeg', 0.53).split(',')[1] ?? '';
     },
     [width, height] as const,
   );
@@ -353,7 +355,7 @@ export async function scanPdf(page: Page): Promise<Buffer> {
     height,
   };
   // A copy for each page, so that every page has its own image as in a real scan.
-  return pdf(Array.from({ length: 20 }, () => ({ image: { ...image } })));
+  return pdf(Array.from({ length: pageCount }, () => ({ image: { ...image } })));
 }
 
 /**

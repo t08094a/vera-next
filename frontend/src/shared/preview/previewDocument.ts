@@ -1,6 +1,7 @@
 /**
- * Opens a file for the preview and draws its pages as images (032 research R1, R4, R5; data-model.md
- * „PreviewDocument“). Beside the worker entry this is the only place that knows pdf.js.
+ * Opens a file for the preview and draws its pages as images (032 research R1, R4, R5, R8; data-model.md
+ * „PreviewDocument“). Pictures are drawn by the browser itself, PDFs by pdf.js. Beside the worker entry
+ * this is the only place that knows pdf.js.
  *
  * A letter comes from someone else and is processed on the page of VERA. Therefore nothing in it runs or
  * can be clicked: no scripts, no forms, no links, only the image of the pages (FR-020, FR-021). Fixed
@@ -13,6 +14,7 @@ import type {
   PDFPageProxy,
   RenderTask,
 } from 'pdfjs-dist';
+import { warmUpPdf } from './decoderWarmUp';
 import { WORKER_READY, WORKER_WARNING } from './pdfWorkerMessages';
 
 /** pdf.js itself, loaded with the first preview. */
@@ -45,6 +47,18 @@ const VERBOSITY_SILENT = 0;
 /** Format of the files that pdf.js reads. */
 const PDF_TYPE = 'application/pdf';
 
+/**
+ * Formats of the pictures that VERA stores, with the last bytes of a complete file. The browser draws
+ * them itself, and Firefox shows a cut one as if it were complete (FR-030).
+ */
+const IMAGE_ENDS: Readonly<Record<string, readonly number[]>> = {
+  'image/jpeg': [0xff, 0xd9],
+  'image/png': [0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82],
+};
+
+/** Ground of a picture, so that a transparent one looks the same on the screen and on paper. */
+const PAPER = 'white';
+
 /** Whether VERA made the file, or someone else. */
 export type PreviewOrigin = 'VERA' | 'FOREIGN';
 
@@ -67,7 +81,10 @@ export class PreviewError extends Error {
   }
 }
 
-/** Width and height of a page in points, a 72nd of an inch; printing keeps this size (FR-011). */
+/**
+ * Width and height of a page in points, a 72nd of an inch; printing keeps this size (FR-011). A picture
+ * has no size of its own, so each of its pixels counts as a point.
+ */
 export interface PageSize {
   /** Width without zoom and rotation. */
   readonly width: number;
@@ -140,7 +157,12 @@ export async function openPreviewDocument(
   origin: PreviewOrigin,
   signal: AbortSignal,
 ): Promise<PreviewDocument> {
-  if (blob.type.split(';')[0] !== PDF_TYPE) {
+  const type = blob.type.split(';')[0] ?? '';
+  const end = IMAGE_ENDS[type];
+  if (end !== undefined) {
+    return new ImagePreview(await openImage(blob, end, signal));
+  }
+  if (type !== PDF_TYPE) {
     throw new PreviewError('FILE');
   }
   const pdfjs = await loadLibrary();
@@ -178,6 +200,150 @@ async function loadLibrary(): Promise<PdfJs> {
     return await import('pdfjs-dist/legacy/build/pdf.mjs');
   } catch {
     throw new PreviewError('LIBRARY');
+  }
+}
+
+/**
+ * Lets the browser decode a picture, but not longer than allowed. Decoding cannot be cancelled, so a
+ * picture that comes too late is dropped.
+ *
+ * @param blob the picture
+ * @param lastBytes the end of a complete file
+ * @param signal ends the waiting
+ * @returns the picture
+ * @throws {PreviewError} if the browser or the file does not allow it
+ */
+async function openImage(
+  blob: Blob,
+  lastBytes: readonly number[],
+  signal: AbortSignal,
+): Promise<ImageBitmap> {
+  if (typeof (window as Partial<typeof globalThis>).createImageBitmap !== 'function') {
+    throw new PreviewError('LIBRARY');
+  }
+  const decoding = decodeImage(blob, lastBytes);
+  let stop: (() => void) | undefined;
+  const end = new Promise<never>((_, reject) => {
+    /** Ends the waiting. */
+    function fail(): void {
+      reject(new PreviewError('FILE'));
+    }
+    stop = startLimit(fail, false);
+    signal.addEventListener('abort', fail);
+  });
+  try {
+    return await Promise.race([decoding, end]);
+  } catch {
+    decoding.then(
+      (late) => {
+        late.close();
+      },
+      () => undefined,
+    );
+    throw new PreviewError('FILE');
+  } finally {
+    stop?.();
+  }
+}
+
+/**
+ * Decodes a picture if its file is complete.
+ *
+ * @param blob the picture
+ * @param lastBytes the end of a complete file
+ * @returns the picture
+ * @throws {PreviewError} if the end is missing
+ */
+async function decodeImage(blob: Blob, lastBytes: readonly number[]): Promise<ImageBitmap> {
+  const end = new Uint8Array(await blob.slice(-lastBytes.length).arrayBuffer());
+  if (!lastBytes.every((byte, index) => byte === end[index])) {
+    throw new PreviewError('FILE');
+  }
+  return createImageBitmap(blob);
+}
+
+/** A picture as a document with one page. */
+class ImagePreview implements PreviewDocument {
+  readonly kind = 'IMAGE';
+
+  readonly pageCount = 1;
+
+  readonly pages: readonly [PreviewPageInfo];
+
+  /** The decoded picture until closing. */
+  #image: ImageBitmap | undefined;
+
+  /**
+   * Creates the document.
+   *
+   * @param image the picture; belongs to the document from now on
+   */
+  constructor(image: ImageBitmap) {
+    this.#image = image;
+    this.pages = [{ size: { width: image.width, height: image.height } }];
+  }
+
+  /** @inheritdoc */
+  draw(
+    _page: number,
+    width: number,
+    rotation: Rotation,
+    signal: AbortSignal,
+  ): Promise<DrawnPage | undefined> {
+    const image = this.#image;
+    if (image === undefined || signal.aborted) {
+      return Promise.resolve(undefined);
+    }
+    const [{ size }] = this.pages;
+    const across = rotation % 180 !== 0;
+    const turned = across ? { width: size.height, height: size.width } : size;
+    const scale = scaleFor(turned, width);
+    const canvas = document.createElement('canvas');
+    canvas.width = wholePixels(turned.width * scale);
+    canvas.height = wholePixels(turned.height * scale);
+    const context = canvas.getContext('2d');
+    if (context === null) {
+      this.close();
+      return Promise.reject(new PreviewError('FILE'));
+    }
+    context.fillStyle = PAPER;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.imageSmoothingQuality = 'high';
+    context.translate(canvas.width / 2, canvas.height / 2);
+    context.rotate((rotation * Math.PI) / 180);
+    const [drawnWidth, drawnHeight] = across
+      ? [canvas.height, canvas.width]
+      : [canvas.width, canvas.height];
+    context.drawImage(image, -drawnWidth / 2, -drawnHeight / 2, drawnWidth, drawnHeight);
+    return Promise.resolve({ canvas, incomplete: false });
+  }
+
+  /** @inheritdoc */
+  readText(): Promise<undefined> {
+    return Promise.resolve(undefined);
+  }
+
+  /** @inheritdoc */
+  close(): void {
+    this.#image?.close();
+    this.#image = undefined;
+  }
+}
+
+/**
+ * Lets pdf.js decode the pictures of a document and drops it again. That only saves time later, so a
+ * failure does not matter.
+ *
+ * @param task the document
+ */
+async function warmUp(task: PDFDocumentLoadingTask): Promise<void> {
+  try {
+    const pdf = await task.promise;
+    await (await pdf.getPage(1)).getOperatorList();
+  } catch {
+    // The letter itself may still be shown.
+  } finally {
+    await task.destroy().catch(() => undefined);
   }
 }
 
@@ -421,8 +587,7 @@ class PdfPreview implements PreviewDocument {
     data: Uint8Array<ArrayBuffer>,
   ): Promise<PreviewPageInfo[]> {
     const folder = `/assets/pdfjs-${pdfjs.version}/`;
-    this.#task = pdfjs.getDocument({
-      data,
+    const options = {
       // The worker warns, and its entry turns that into a sign. The page itself stays silent; what is
       // missing there was reported by the worker before.
       worker: pdfjs.PDFWorker.create({ port, verbosity: VERBOSITY_WARNINGS }),
@@ -437,13 +602,18 @@ class PdfPreview implements PreviewDocument {
       isImageDecoderSupported: false,
       standardFontDataUrl: folder,
       wasmUrl: folder,
-    });
+    };
+    this.#task = pdfjs.getDocument({ ...options, data });
     const pdf = await this.#task.promise;
     this.#pdf = pdf;
     const pages: PreviewPageInfo[] = [];
     for (let number = 1; number <= pdf.numPages; number += 1) {
       const { width, height } = (await pdf.getPage(number)).getViewport({ scale: 1 });
       pages.push({ size: { width, height } });
+    }
+    if (this.#origin === 'FOREIGN') {
+      // Only letters are scans.
+      await warmUp(pdfjs.getDocument({ ...options, data: warmUpPdf() }));
     }
     return pages;
   }

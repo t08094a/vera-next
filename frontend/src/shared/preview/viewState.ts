@@ -166,6 +166,14 @@ export function currentPage(
   return best;
 }
 
+/** The pages worth drawing, by their numbers. */
+export interface PagesToDraw {
+  /** Those in sight. */
+  readonly visible: readonly number[];
+  /** The one before and the one after them. */
+  readonly neighbours: readonly number[];
+}
+
 /**
  * Lists the pages worth drawing: the visible ones and their neighbours. All others hold no image, so
  * the memory stays small (research R6).
@@ -173,13 +181,16 @@ export function currentPage(
  * @param boxes places of the pages in their order
  * @param top upper edge of the visible part
  * @param bottom lower edge of the visible part
- * @returns the numbers of the pages
+ * @returns the pages
  */
-export function pagesToDraw(boxes: readonly PageBox[], top: number, bottom: number): number[] {
+export function pagesToDraw(boxes: readonly PageBox[], top: number, bottom: number): PagesToDraw {
   const first = boxes.findIndex((box) => box.bottom > top && box.top < bottom);
   if (first === -1) {
-    return [];
+    return { visible: [], neighbours: [] };
   }
   const last = boxes.findLastIndex((box) => box.bottom > top && box.top < bottom);
-  return boxes.slice(Math.max(0, first - 1), last + 2).map(({ page }) => page);
+  return {
+    visible: boxes.slice(first, last + 1).map(({ page }) => page),
+    neighbours: [boxes[first - 1], boxes[last + 1]].flatMap((box) => box?.page ?? []),
+  };
 }
