@@ -310,7 +310,8 @@ und verlangt eine ausdrückliche Bestätigung, dass keine doppelte Abbuchung ent
   frühere Erzeugung mit Zeitpunkt, Person, Formatversion, Fälligkeitstag, Zahl und Summe der
   Lastschriften zeigen und eine eigene, nicht voreingestellte Bestätigung verlangen; die
   Bestätigung wird im Sicherheitsereignis vermerkt. Seit 027 nennt die Vorschau je früherer Erzeugung
-  auch den Bezugstag; die Warnung gilt je Wirtschaftsjahr, nicht je Bezugstag (027 FR-019).
+  auch den Bezugstag; die Warnung gilt je Wirtschaftsjahr, nicht je Bezugstag (027 FR-019). Seit 034 gilt sie auch
+  für Dateien, deren Wirtschaftsjahr sich mit dem gewählten überschneidet (034 FR-001).
 - **FR-019**: Der Fälligkeitstag MUSS ein TARGET2-Geschäftstag sein, frühestens der zweite
   TARGET2-Geschäftstag nach dem Erzeugungstag und höchstens 30 Tage nach ihm. Voreingestellt
   ist der früheste zulässige Tag.
