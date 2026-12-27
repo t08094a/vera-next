@@ -51,6 +51,9 @@ export function draftStatusText(status: Status): string {
   }
 }
 
+/** States in which the inputs are not saved; they look like a warning, not like a hint. */
+const NOT_SAVED: readonly Status['state'][] = ['failed', 'limited', 'tooLarge'];
+
 /**
  * Shows whether the inputs are saved as draft; screen readers hear changes politely (a live
  * region without the role status, so it does not compete with the status messages of the forms).
@@ -71,7 +74,12 @@ export function DraftStatus(props: DraftStatusProps): React.JSX.Element {
     );
   }
   return (
-    <p aria-live="polite" className="draft-status">
+    <p
+      aria-live="polite"
+      className={
+        NOT_SAVED.includes(props.status.state) ? 'draft-status warning' : 'draft-status hint'
+      }
+    >
       {draftStatusText(props.status)}
     </p>
   );

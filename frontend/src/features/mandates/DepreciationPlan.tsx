@@ -9,6 +9,7 @@ import type { Mandate } from './mandateFormValues';
 import { germanPercent } from './singleItem';
 import { valueBasis } from './sumGroups';
 import { TableScroll } from '../../shared/ui/TableScroll';
+import './mandatePages.css';
 
 /** The plans of a mandate as the API carries them. */
 type Depreciation = NonNullable<Mandate['depreciation']>;
@@ -54,7 +55,7 @@ export function DepreciationPlans(props: DepreciationPlansProps): React.JSX.Elem
   const basis = valueBasis(mandate.content.vatDeductible, 'deadStockSingleItems');
   const positions = mandate.positions ?? [];
   return (
-    <section aria-label="Abschreibung der Einzelstücke" className="depreciation">
+    <section aria-label="Abschreibung der Einzelstücke" className="depreciation box">
       <h2>Abschreibung der Einzelstücke</h2>
       <p className="hint">
         Die Abschreibung ändert den Versicherungsschein nicht; die frei werdenden Beträge gehen in
@@ -78,20 +79,26 @@ export function DepreciationPlans(props: DepreciationPlansProps): React.JSX.Elem
                 <thead>
                   <tr>
                     <th scope="col">ab</th>
-                    <th scope="col">Abschreibung</th>
-                    <th scope="col">Versicherungssumme</th>
-                    <th scope="col">in die Vorsorge (kumuliert)</th>
+                    <th scope="col" className="amount">
+                      Abschreibung
+                    </th>
+                    <th scope="col" className="amount">
+                      Versicherungssumme
+                    </th>
+                    <th scope="col" className="amount">
+                      in die Vorsorge (kumuliert)
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {plan.rows.map((row, index) => (
                     <tr key={row.from} aria-current={index === current ? 'date' : undefined}>
                       <td>{formatDate(row.from)}</td>
-                      <td>
+                      <td className="amount">
                         {formatAmount(row.amount)} €{row.capped && ' (gekappt)'}
                       </td>
-                      <td>{formatAmount(row.insuredSum)} €</td>
-                      <td>{formatAmount(row.precautionaryTotal)} €</td>
+                      <td className="amount">{formatAmount(row.insuredSum)} €</td>
+                      <td className="amount">{formatAmount(row.precautionaryTotal)} €</td>
                     </tr>
                   ))}
                 </tbody>

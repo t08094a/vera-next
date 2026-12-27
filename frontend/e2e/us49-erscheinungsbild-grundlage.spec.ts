@@ -93,9 +93,9 @@ async function misplacedLabels(page: Page): Promise<string[]> {
  */
 async function checkPage(page: Page, name: string, mainActions: readonly string[]): Promise<void> {
   expect.soft(await misplacedLabels(page), `${name}: Beschriftungen`).toEqual([]);
-  expect
-    .soft(await page.locator('button.primary:visible').allTextContents(), `${name}: Hauptaktion`)
-    .toEqual(mainActions);
+  // One for each form or dialog (FR-008): the page behind a dialog has its own, but it is locked.
+  const primary = page.locator('button.primary:visible:not([inert] *)');
+  expect.soft(await primary.allTextContents(), `${name}: Hauptaktion`).toEqual(mainActions);
   expect.soft(await appearanceProblems(page, name), `${name}: Aussehen`).toEqual([]);
 }
 

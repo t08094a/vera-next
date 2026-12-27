@@ -22,6 +22,7 @@ import {
   type LegacyPreviewEntry,
 } from './legacyImportApi';
 import { TableScroll } from '../../shared/ui/TableScroll';
+import './mandatePages.css';
 
 /** Shown while the import is switched off. */
 export const NOT_AVAILABLE = 'Die Übernahme aus dem Altsystem ist derzeit nicht verfügbar.';
@@ -362,7 +363,9 @@ export function LegacyImportPage(): React.JSX.Element {
     return (
       <section>
         <h1>Übernahme aus dem Altsystem</h1>
-        <p role="status">{NOT_AVAILABLE}</p>
+        <p role="status" className="notice">
+          {NOT_AVAILABLE}
+        </p>
         <p>
           <Link to="/mandate">Zurück zu „Meine Mandate“</Link>
         </p>
@@ -376,7 +379,7 @@ export function LegacyImportPage(): React.JSX.Element {
     return (
       <section>
         <h1>Übernahme aus dem Altsystem</h1>
-        <p role="status">
+        <p role="status" className={done.length > 0 ? 'success' : 'notice'}>
           {done.length === 1
             ? '1 Mandat wurde übernommen.'
             : `${String(done.length)} Mandate wurden übernommen.`}{' '}
@@ -440,20 +443,29 @@ export function LegacyImportPage(): React.JSX.Element {
           }
         }}
       >
-        <label htmlFor="legacy-file">Datei (.zip oder .vera)</label>
-        <input
-          id="legacy-file"
-          type="file"
-          accept=".zip,.vera"
-          onChange={(event) => {
-            setFile(event.target.files?.[0]);
-            setPreview(undefined);
-            setResults(undefined);
-          }}
-        />
-        <button type="submit" disabled={file === undefined || busy}>
-          Vorschau anzeigen
-        </button>
+        <div className="field">
+          <label htmlFor="legacy-file">Datei (.zip oder .vera)</label>
+          <input
+            id="legacy-file"
+            type="file"
+            accept=".zip,.vera"
+            onChange={(event) => {
+              setFile(event.target.files?.[0]);
+              setPreview(undefined);
+              setResults(undefined);
+            }}
+          />
+        </div>
+        <div className="actions">
+          <button
+            type="submit"
+            // After the preview the next step is to take over the files.
+            {...(preview === undefined ? { className: 'primary' } : {})}
+            disabled={file === undefined || busy}
+          >
+            Vorschau anzeigen
+          </button>
+        </div>
       </form>
       {failure !== undefined && <p role="alert">{failure}</p>}
       {busy && <p aria-busy="true">Bitte warten …</p>}
@@ -466,7 +478,7 @@ export function LegacyImportPage(): React.JSX.Element {
             {preview.skipped.length > 0 &&
               ` Übersprungen, da keine Datei des Altsystems: ${preview.skipped.join(', ')}.`}
           </p>
-          <TableScroll label="Tabelle der Vorschau">
+          <TableScroll label="Tabelle der Vorschau" className="import-preview">
             <table>
               <caption>Vorschau je Datei</caption>
               <thead>
@@ -474,9 +486,15 @@ export function LegacyImportPage(): React.JSX.Element {
                   <th scope="col">Datei</th>
                   <th scope="col">Mandatsnummer</th>
                   <th scope="col">Name</th>
-                  <th scope="col">Gesamtsumme</th>
-                  <th scope="col">Letzter Ausdruck</th>
-                  <th scope="col">Positionen</th>
+                  <th scope="col" className="amount">
+                    Gesamtsumme
+                  </th>
+                  <th scope="col" className="amount">
+                    Letzter Ausdruck
+                  </th>
+                  <th scope="col" className="amount">
+                    Positionen
+                  </th>
                   <th scope="col">Hinweise</th>
                   <th scope="col">Auswahl</th>
                 </tr>
@@ -496,7 +514,7 @@ export function LegacyImportPage(): React.JSX.Element {
               </tbody>
             </table>
           </TableScroll>
-          <p>
+          <div className="actions">
             {preview.entries.some((entry) => entry.needsMandateNumber) && (
               <button
                 type="button"
@@ -509,9 +527,10 @@ export function LegacyImportPage(): React.JSX.Element {
               >
                 Vorschau aktualisieren
               </button>
-            )}{' '}
+            )}
             <button
               type="button"
+              className="primary"
               disabled={busy}
               onClick={() => {
                 void takeOver();
@@ -519,7 +538,7 @@ export function LegacyImportPage(): React.JSX.Element {
             >
               Ausgewählte übernehmen
             </button>
-          </p>
+          </div>
         </>
       )}
     </section>
@@ -559,12 +578,12 @@ function PreviewRow({ entry, choice, problem, onChoose }: PreviewRowProps): Reac
       <th scope="row">{entry.entryName}</th>
       <td>{entry.mandateNumber ?? (entry.needsMandateNumber ? 'ohne gültige Nummer' : '–')}</td>
       <td>{entry.policyholderName ?? '–'}</td>
-      <td className={differs ? 'difference' : undefined}>
+      <td className={differs ? 'amount difference' : 'amount'}>
         {entry.totalSumNew === null || entry.totalSumNew === undefined
           ? '–'
           : `${formatAmount(entry.totalSumNew)} €`}
       </td>
-      <td className={differs ? 'difference' : undefined}>
+      <td className={differs ? 'amount difference' : 'amount'}>
         {entry.lastPrintTotal === null || entry.lastPrintTotal === undefined
           ? 'kein Ausdruck'
           : `${formatAmount(entry.lastPrintTotal)} €`}
@@ -572,7 +591,7 @@ function PreviewRow({ entry, choice, problem, onChoose }: PreviewRowProps): Reac
           <> (gültig ab {formatDate(entry.validFrom)})</>
         )}
       </td>
-      <td>{entry.positionCount}</td>
+      <td className="amount">{entry.positionCount}</td>
       <td id={`${id}-hints`}>
         <span>{STATUS[entry.status]}</span>
         {messages.length > 0 && (

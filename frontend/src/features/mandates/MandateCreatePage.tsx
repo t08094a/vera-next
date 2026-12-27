@@ -126,9 +126,11 @@ export function MandateCreatePage(): React.JSX.Element {
       )}
       {complete === false ? (
         unreadable ? (
-          <p role="note">{DETAILS_UNREADABLE}</p>
+          <p role="note" className="notice">
+            {DETAILS_UNREADABLE}
+          </p>
         ) : (
-          <p role="note">
+          <p role="note" className="notice">
             Bitte tragen Sie zuerst Ihren Namen und Ihre Telefonnummer in den{' '}
             <Link to="/einstellungen">Einstellungen</Link> ein. Sie stehen auf jedem
             Versicherungsschein; bis dahin können Sie keine Mandate anlegen.

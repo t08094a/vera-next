@@ -88,6 +88,29 @@ function lastCreation(requests: readonly { call: string; body: unknown }[]): {
 }
 
 describe('MandateCreatePage', () => {
+  it('kennzeichnet auch ein Textfeld mit Fehler als fehlerhaft (031 FR-009)', async () => {
+    stubServer({
+      'POST /api/mandates': {
+        status: 422,
+        body: {
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'internalNote', code: 'INVALID' }],
+        },
+      },
+    });
+    renderPage();
+    fillRequired();
+    expect(field('Bemerkung \\(intern\\)')).toBeValid();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mandat anlegen' }));
+
+    await waitFor(() => {
+      expect(field('Bemerkung \\(intern\\)')).toBeInvalid();
+    });
+    expect(field('Bemerkung \\(öffentlich\\)')).toBeValid();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     resetBankDirectory();

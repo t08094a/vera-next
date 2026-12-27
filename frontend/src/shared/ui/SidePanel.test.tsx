@@ -185,7 +185,10 @@ describe('SidePanel', () => {
     vi.spyOn(text, 'getBoundingClientRect').mockImplementation(
       () => new DOMRect(0, screen.queryByRole('dialog') === null ? 250 : 400, 500, 24),
     );
-    vi.spyOn(document, 'elementFromPoint').mockReturnValue(text);
+    // The text stands in a section with an edge and room around it, 21 pixels in all.
+    const section = screen.getByRole('main');
+    vi.spyOn(section, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -500, 500, 2000));
+    vi.spyOn(document, 'elementFromPoint').mockImplementation((x) => (x < 21 ? section : text));
 
     await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
 

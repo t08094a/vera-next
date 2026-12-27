@@ -13,6 +13,7 @@ import { SUM_FIELDS, type SumField } from './mandateFormValues';
 import { sumLabel } from './sumGroups';
 import type { VersionState } from './versionsApi';
 import { TableScroll } from '../../shared/ui/TableScroll';
+import './mandatePages.css';
 
 /** Properties of {@link VersionPositions}. */
 export interface VersionPositionsProps {
@@ -69,13 +70,23 @@ export function VersionPositions(props: VersionPositionsProps): React.JSX.Elemen
     <>
       <PositionFilterField filter={filter} />
       <TableScroll label="Tabelle der Positionen">
-        <table className={filter.active && filter.count === 0 ? 'filtered-out' : undefined}>
+        <table
+          className={
+            filter.active && filter.count === 0
+              ? 'version-positions filtered-out'
+              : 'version-positions'
+          }
+        >
           <thead>
             <tr>
               <th scope="col">Summe</th>
               <th scope="col">Titel</th>
-              <th scope="col">Anzahl</th>
-              <th scope="col">Betrag in €</th>
+              <th scope="col" className="amount">
+                Anzahl
+              </th>
+              <th scope="col" className="amount">
+                Betrag in €
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -98,8 +109,8 @@ export function VersionPositions(props: VersionPositionsProps): React.JSX.Elemen
                     {position.id === target.id && <TargetMark />}
                     {match !== undefined && <Places match={match} />}
                   </td>
-                  <td>{position.quantity}</td>
-                  <td>{formatAmount(position.amount)}</td>
+                  <td className="amount">{position.quantity}</td>
+                  <td className="amount">{formatAmount(position.amount)}</td>
                 </tr>
               );
             })}

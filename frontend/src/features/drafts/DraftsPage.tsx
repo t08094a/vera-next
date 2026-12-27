@@ -84,7 +84,9 @@ export function DraftsPage(): React.JSX.Element {
   const [drafts, setDrafts] = useState<readonly DraftSummary[] | undefined>(undefined);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [removing, setRemoving] = useState<DraftSummary | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<
+    { readonly text: string; readonly done: boolean } | undefined
+  >(undefined);
 
   useEffect(() => {
     let active = true;
@@ -115,10 +117,13 @@ export function DraftsPage(): React.JSX.Element {
     try {
       await deleteDraft(draft.id);
       setDrafts((current) => current?.filter((d) => d.id !== draft.id));
-      setMessage('Der Entwurf wurde gelöscht.');
+      setMessage({ text: 'Der Entwurf wurde gelöscht.', done: true });
     } catch (error: unknown) {
       if (!(error instanceof SessionEndedError)) {
-        setMessage('Der Entwurf konnte nicht gelöscht werden. Bitte erneut versuchen.');
+        setMessage({
+          text: 'Der Entwurf konnte nicht gelöscht werden. Bitte erneut versuchen.',
+          done: false,
+        });
       }
     }
   }
@@ -130,7 +135,11 @@ export function DraftsPage(): React.JSX.Element {
         Entwürfe sind Eingaben in Mandatsformularen, die noch nicht gespeichert sind. VERA löscht
         sie nicht von selbst; Sie entscheiden, ob Sie fortsetzen oder löschen.
       </p>
-      {message !== undefined && <p role="status">{message}</p>}
+      {message !== undefined && (
+        <p role="status" className={message.done ? 'success' : 'field-error'}>
+          {message.text}
+        </p>
+      )}
       {failure !== undefined && <p role="alert">{failure}</p>}
       {drafts === undefined && failure === undefined && (
         <p aria-busy="true">Entwürfe werden geladen …</p>

@@ -69,7 +69,7 @@ export function TerminationSection(props: TerminationSectionProps): React.JSX.El
 
   const undoable = mandate.revocationUndo !== null && mandate.revocationUndo !== undefined;
   return (
-    <section aria-label="Kündigung" className="termination-section">
+    <section aria-label="Kündigung" className="termination-section box">
       <h2>Kündigung</h2>
       {problem !== undefined && <p role="alert">{problem}</p>}
       {termination !== null && termination !== undefined && (
@@ -206,7 +206,7 @@ function CurrentTermination(
   return (
     <>
       <h3>{KIND_NAMES[termination.kind]}</h3>
-      <dl>
+      <dl className="entries">
         {termination.receivedOn !== null && termination.receivedOn !== undefined && (
           <Entry label="Eingegangen am">{formatDate(termination.receivedOn)}</Entry>
         )}
@@ -243,7 +243,7 @@ function EarlierTermination(props: ShownProps<PastTermination>): React.JSX.Eleme
         {KIND_NAMES[termination.kind]},{' '}
         {termination.end === 'REVOKED' ? 'zurückgenommen' : 'durch Ausschluss ersetzt'}
       </h3>
-      <dl>
+      <dl className="entries">
         <Entry label="Eingegangen am">{formatDate(termination.receivedOn)}</Entry>
         <Entry label="Damaliges Vertragsende">{formatDate(termination.endsOn)}</Entry>
         <Entry label="Schreiben">

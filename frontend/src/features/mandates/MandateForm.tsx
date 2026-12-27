@@ -58,6 +58,7 @@ import {
   type SumField,
   type VatChoice,
 } from './mandateFormValues';
+import './mandatePages.css';
 
 /** Properties of the form. */
 export interface MandateFormProps {
@@ -614,7 +615,13 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   }
 
   return (
-    <form method="post" autoComplete="off" noValidate onSubmit={(event) => void submit(event)}>
+    <form
+      method="post"
+      className="mandate-form"
+      autoComplete="off"
+      noValidate
+      onSubmit={(event) => void submit(event)}
+    >
       <p className="hint">Mit * gekennzeichnete Felder sind Pflichtangaben.</p>
       {certificateLocked && (
         <p className="notice" role="note">
@@ -697,6 +704,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
               name="publicNote"
               autoComplete="off"
               maxLength={2000}
+              aria-invalid={describedBy.includes('error')}
               aria-describedby={describedBy}
               readOnly={certificateLocked}
               value={values.publicNote}
@@ -717,6 +725,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
               name="internalNote"
               autoComplete="off"
               maxLength={2000}
+              aria-invalid={describedBy.includes('error')}
               aria-describedby={describedBy}
               value={values.internalNote}
               onChange={(event) => {
@@ -826,7 +835,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           </button>
         </p>
       )}
-      <fieldset>
+      <fieldset className="sum-fields">
         <legend>Versicherungssummen in Euro</legend>
         {optierend && (
           // Follows the value in the form, so it shows as soon as „Ja“ is chosen (018 FR-004).
@@ -907,9 +916,11 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       {errors.length > 0 && (
         <p role="alert">Bitte die markierten Felder prüfen. Es wurde nichts gespeichert.</p>
       )}
-      <button type="submit" disabled={sending}>
-        {props.submitLabel}
-      </button>
+      <div className="actions">
+        <button type="submit" className="primary" disabled={sending}>
+          {props.submitLabel}
+        </button>
+      </div>
     </form>
   );
 }

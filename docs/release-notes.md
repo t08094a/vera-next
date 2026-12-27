@@ -40,7 +40,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - E2E-Konten bis `e2e.120` und `e2eadmin.25`.
 - Die Prüfdateien der Vorschau laufen in der CI zusätzlich in Firefox (`us53-vorschau-pruefdateien`).
 
-## Feature 031 – Einheitliches Erscheinungsbild (Schritt 1, Rückfragen und Formulare am Mandat)
+## Feature 031 – Einheitliches Erscheinungsbild (Schritte 1 und 2)
 
 **Grundlage**: specs/031-erscheinungsbild, ADR 0030, Issue #146
 
@@ -53,7 +53,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 ### Sichtbare Änderungen
 
 - Alle Seiten haben einheitliche Farben, Schriftgrößen und Abstände. Abläufe, Texte und Rechte sind gleich
-  geblieben. Die Seiten des Mandats und die Verwaltung werden in den nächsten Schritten gestaltet.
+  geblieben. Verwaltung, Einstellungen, Export und Beitragseinzug werden im letzten Schritt gestaltet.
 - Die Kopfzeile zeigt Logo, Titel, Menü und „Abmelden“ voneinander abgesetzt; der Menüpunkt der aktuellen Seite ist
   hervorgehoben.
 - Anmeldung, Kontoanlage und Zurücksetzen des Zugangs stehen in einer schmalen Spalte. Wird ein neues Passwort
@@ -63,6 +63,12 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   daneben schließt sie nicht. Eingabe- und Escape-Taste wirken wie bisher.
 - Endgültige Aktionen haben ein eigenes Zeichen, einen stärkeren Rand und Abstand zu „Abbrechen“. „Kündigung erfassen“
   gehört nur dazu, wenn das Mandat sofort archiviert wird, „Abmelden“ nur, wenn Eingaben verloren gehen.
+- Mandat, frühere Versionen und Mandatsformular sind in Abschnitte gegliedert. Angaben stehen auf breiten Bildschirmen
+  nebeneinander, Beträge untereinander und rechtsbündig. Der Status steht als Marke unter der Mandatsnummer.
+- Die Positionsliste ist enger: Titel und Betrag stehen in einer Zeile, die Überschrift der Versicherungssumme bleibt auf
+  breiten Bildschirmen beim Scrollen stehen. Bemerkungen behalten ihre Zeilenumbrüche.
+- „Foto hinzufügen“ und „Foto ersetzen“ sind Schaltflächen ohne die Angabe des Browsers „Keine ausgewählt“. „Foto
+  ersetzen“ und „Entwurf verwerfen“ sind als endgültige Aktionen gekennzeichnet; eine Rückfrage kommt nicht dazu.
 - Die Formulare für Position, Gruppe oder Raum und Gebäude stehen auf breiten Bildschirmen rechts neben dem Mandat, das
   lesbar bleibt; auf schmalen füllen sie den Bildschirm. Solange ein Formular offen ist, sind die Bedienelemente der
   Seite gesperrt. Nur „Abmelden“ bleibt auf breiten Bildschirmen bedienbar.
@@ -83,7 +89,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - Neue Pakete, nur zur Entwicklung: `tailwindcss` und `@tailwindcss/vite` 4.3.5, `@axe-core/playwright` 4.14.1.
 - `npm run check` enthält zusätzlich `check:styles`. Regeln und Bausteine: frontend/design.md.
-- E2E-Konten bis `e2e.121`, `e2eadmin.23` und `e2eexport.07`.
+- E2E-Konten bis `e2e.125`, `e2eadmin.23` und `e2eexport.07`.
 
 ## Fehlerbehebung – Kündigung beim Jahreswechsel (#139)
 

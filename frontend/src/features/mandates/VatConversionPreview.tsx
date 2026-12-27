@@ -74,7 +74,7 @@ const DISCLAIMER =
  */
 export function VatConversionPreview(props: VatConversionPreviewProps): React.JSX.Element {
   return (
-    <section aria-labelledby="vat-preview-title" className="vat-preview">
+    <section aria-labelledby="vat-preview-title" className="vat-preview box">
       <h2 id="vat-preview-title">Vorschau: Summen ohne Umsatzsteuer</h2>
       <p>
         „Optierend“ wird auf „Ja“ gestellt. Die Summen gelten dann ohne Umsatzsteuer. Noch ist
@@ -171,9 +171,13 @@ function ConversionTable(props: { readonly rows: readonly ConvertedSum[] }): Rea
       <thead>
         <tr>
           <th scope="col">Summe</th>
-          <th scope="col">bisher</th>
+          <th scope="col" className="amount">
+            bisher
+          </th>
           <th scope="col">Umsatzsteuer</th>
-          <th scope="col">ohne Umsatzsteuer</th>
+          <th scope="col" className="amount">
+            ohne Umsatzsteuer
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -182,16 +186,18 @@ function ConversionTable(props: { readonly rows: readonly ConvertedSum[] }): Rea
             {row.field === DEAD_STOCK_FIELDS[0] && (
               <tr className="subtotal">
                 <th scope="row">{DEAD_STOCK_GROUP} (Zwischensumme)</th>
-                <td>{amountText(sumOf(deadStock.map((part) => part.before)))}</td>
+                <td className="amount">
+                  {amountText(sumOf(deadStock.map((part) => part.before)))}
+                </td>
                 <td />
-                <td>{amountText(sumOf(deadStock.map((part) => part.after)))}</td>
+                <td className="amount">{amountText(sumOf(deadStock.map((part) => part.after)))}</td>
               </tr>
             )}
             <tr>
               <th scope="row">{sumLabel(row.field)}</th>
-              <td>{amountText(row.before)}</td>
+              <td className="amount">{amountText(row.before)}</td>
               <td>{row.rate === null ? 'unverändert (privat)' : formatRate(row.rate)}</td>
-              <td>{amountText(row.after)}</td>
+              <td className="amount">{amountText(row.after)}</td>
             </tr>
           </Fragment>
         ))}
@@ -199,9 +205,9 @@ function ConversionTable(props: { readonly rows: readonly ConvertedSum[] }): Rea
       <tfoot>
         <tr>
           <th scope="row">Gesamte Versicherungssumme</th>
-          <td>{amountText(sumOf(props.rows.map((row) => row.before)))}</td>
+          <td className="amount">{amountText(sumOf(props.rows.map((row) => row.before)))}</td>
           <td />
-          <td>{amountText(sumOf(props.rows.map((row) => row.after)))}</td>
+          <td className="amount">{amountText(sumOf(props.rows.map((row) => row.after)))}</td>
         </tr>
       </tfoot>
     </table>
@@ -270,18 +276,24 @@ function HarvestTable(props: {
         <thead>
           <tr>
             <th scope="col">Position</th>
-            <th scope="col">Preis bisher</th>
-            <th scope="col">Preis ohne Umsatzsteuer</th>
-            <th scope="col">Betrag neu</th>
+            <th scope="col" className="amount">
+              Preis bisher
+            </th>
+            <th scope="col" className="amount">
+              Preis ohne Umsatzsteuer
+            </th>
+            <th scope="col" className="amount">
+              Betrag neu
+            </th>
           </tr>
         </thead>
         <tbody>
           {props.harvests.map((row, index) => (
             <tr key={`${row.title}-${index.toString()}`}>
               <th scope="row">{row.title}</th>
-              <td>{formatAmount(row.priceBefore)} €</td>
-              <td>{formatAmount(row.priceAfter)} €</td>
-              <td>
+              <td className="amount">{formatAmount(row.priceBefore)} €</td>
+              <td className="amount">{formatAmount(row.priceAfter)} €</td>
+              <td className="amount">
                 {amountText(row.amount)}
                 <br />
                 <span className="hint">{vatHint(row.unrounded)}</span>

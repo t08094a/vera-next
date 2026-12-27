@@ -24,6 +24,22 @@ main {
   margin-inline: auto;
 }
 
+/*
+ * Long German words break, with a hyphen where the browser knows how, also with a large font. Tables
+ * keep names and dates whole and scroll by themselves.
+ */
+@media (width < 30rem) {
+  main {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  table {
+    hyphens: manual;
+    overflow-wrap: normal;
+  }
+}
+
 /* Text */
 
 h1,
@@ -125,7 +141,7 @@ nav a {
 button,
 ::file-selector-button {
   min-height: 2.5rem;
-  padding: 0.375rem 1rem;
+  padding: 0.375rem min(1rem, 5vw);
   border: 1px solid var(--color-control);
   border-radius: var(--radius-control);
   color: var(--color-ink);
@@ -223,7 +239,7 @@ label:has(> :is([type='checkbox'], [type='radio'])) + label {
 fieldset {
   min-width: 0;
   margin-block: 1.25rem;
-  padding: 0.5rem 1.25rem 1.25rem;
+  padding: 0.5rem min(1.25rem, 5vw) 1.25rem;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-box);
   background: var(--color-surface);

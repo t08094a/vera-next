@@ -2,16 +2,16 @@
  * End-to-end tests of the second step of 031 (tasks.md T038, T046): confirmations and short dialogs
  * of a mandate stand in a window above the locked page (US2 scenarios 3 to 5, FR-011, FR-012,
  * FR-025), the forms for positions, groups and buildings beside the mandate (US2 scenarios 6 and 7,
- * FR-020, FR-024).
+ * FR-020, FR-024), and the pages of a mandate themselves (T054, US2 scenarios 1 and 2, SC-002).
  *
- * Uses the seeded accounts `e2e.112` to `e2e.115`. What the actions do is covered by us5 and us7;
+ * Uses the seeded accounts `e2e.112` to `e2e.115` and `e2e.122` to `e2e.125`. What the actions do is covered by us5 and us7;
  * here nothing final is confirmed.
  */
 import { chromium, expect, test, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
-import { walk } from './support/keyboard';
+import { OUTSIDE, walk } from './support/keyboard';
 import { addWholeSumPositions, createFarmMandate } from './support/mandates';
-import { createMandate, goBackAfterLogout, loggedInAs } from './support/session';
+import { closeVersion, createMandate, goBackAfterLogout, loggedInAs } from './support/session';
 
 /** Smallest distance between a final action and „Abbrechen“ (FR-012), in pixels. */
 const DISTANCE = 24;
@@ -502,4 +502,496 @@ test('US2-6: Trefferliste, fremde Änderung und fehlende Gestaltung', async ({ p
   await expect(plain.getByRole('link', { name: 'Meine Mandate' })).not.toHaveAttribute('href');
   const name = await plain.getByRole('heading', { level: 1 }).textContent();
   expect(await focusableOutside(plain)).toEqual(['Abmelden', name]);
+});
+
+/**
+ * The pages of the second step (tasks.md T054).
+ *
+ * @param id a mandate that has a closed version 1
+ * @returns the paths
+ */
+function pagesOf(id: string): readonly string[] {
+  return [
+    '/mandate/neu',
+    '/mandate/uebernahme',
+    `/mandate/${id}`,
+    `/mandate/${id}/bearbeiten`,
+    `/mandate/${id}/version/1`,
+    '/entwuerfe',
+  ];
+}
+
+/** A PNG of one pixel. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** Two files of the old system: one without number and date, one that is refused. */
+const PREVIEW = {
+  entries: [
+    {
+      entryId: 'a'.repeat(64),
+      entryName: 'Hof Altbestand.vera',
+      status: 'IMPORTABLE',
+      needsMandateNumber: true,
+      needsValidFrom: true,
+      mandateNumber: null,
+      policyholderName: 'Hof Altbestand',
+      totalSumNew: '188040.00',
+      lastPrintTotal: '1040.00',
+      validFrom: null,
+      positionCount: 3,
+      notes: [{ code: 'NOTES_TOO_LONG' }],
+      errors: [],
+    },
+    {
+      entryId: 'b'.repeat(64),
+      entryName: 'Unlesbar.vera',
+      status: 'REJECTED',
+      needsMandateNumber: false,
+      needsValidFrom: false,
+      positionCount: 0,
+      notes: [],
+      errors: [{ code: 'FILE_UNREADABLE' }],
+    },
+  ],
+  skipped: [],
+};
+
+/**
+ * Switches the import from the old system on for this page only, with an invented preview. The real
+ * switch counts for every other test.
+ *
+ * @param page the page
+ */
+async function offerImport(page: Page): Promise<void> {
+  await page.route('**/api/legacy-import/status', (route) =>
+    route.fulfill({ json: { enabled: true } }),
+  );
+  await page.route('**/api/legacy-import/preview', (route) => route.fulfill({ json: PREVIEW }));
+}
+
+/**
+ * Creates a mandate whose version 1 is closed and whose version 2 is open, with a room, a second
+ * building and a photo, and opens its page.
+ *
+ * @param page the logged in page
+ * @param name the name of the policyholder
+ * @returns the public ID
+ */
+async function openVersionedMandate(page: Page, name: string): Promise<string> {
+  const id = await createFarmMandate(page, name);
+  await addWholeSumPositions(page, id, {
+    deadStock: { amount: '29750.00', quantity: '4' },
+    householdContents: '50000.00',
+  });
+  for (const amount of ['23800.00', '900.00', '4711.50']) {
+    await addWholeSumPositions(page, id, { livestock: amount });
+  }
+  await closeVersion(page, id);
+  await page.goto(`/mandate/${id}`);
+  await page.getByRole('button', { name: 'Versicherungsschein aktualisieren' }).click();
+  await page.getByRole('button', { name: 'Raum oder Gruppe hinzufügen' }).click();
+  const room = page.getByRole('dialog', { name: 'Raum hinzufügen' });
+  await room.getByLabel(/^Art/).selectOption('KITCHEN');
+  await room.getByRole('button', { name: 'Speichern' }).click();
+  await expect(room).toHaveCount(0);
+  await page.getByRole('button', { name: 'Gebäude hinzufügen' }).click();
+  const building = page.getByRole('dialog', { name: 'Gebäude hinzufügen' });
+  await building.getByLabel(/^Bezeichnung/).fill('Altenteil');
+  await building.getByRole('button', { name: 'Speichern' }).click();
+  await expect(building).toHaveCount(0);
+  await page
+    .getByLabel('Foto hinzufügen')
+    .first()
+    .setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.getByLabel('Foto ersetzen')).toHaveCount(1);
+  return id;
+}
+
+/**
+ * Looks for fields that break the rules for forms (FR-008): the label stands above its field, and
+ * the field in a section with an edge.
+ *
+ * @param page the page
+ * @returns the problems
+ */
+async function formProblems(page: Page): Promise<string[]> {
+  return page.locator('main form').evaluate((form) => {
+    const problems: string[] = [];
+    for (const field of form.querySelectorAll('.field')) {
+      const label = field.querySelector('label');
+      const control = field.querySelector('input, select, textarea, output');
+      if (label === null || control === null) {
+        continue;
+      }
+      const name = label.textContent;
+      const [above, below] = [label.getBoundingClientRect(), control.getBoundingClientRect()];
+      if (above.bottom > below.top || Math.abs(above.left - below.left) > 1) {
+        problems.push(`${name}: Beschriftung nicht über dem Feld`);
+      }
+      const section = field.closest('fieldset');
+      if (section === null || getComputedStyle(section).borderTopWidth !== '1px') {
+        problems.push(`${name}: nicht in einem Abschnitt`);
+      }
+    }
+    return problems;
+  });
+}
+
+/**
+ * Looks for field errors that do not stand directly at their field, or whose field does not differ
+ * without colour (FR-009).
+ *
+ * @param page the page
+ * @returns the number of errors, and the problems
+ */
+async function errorProblems(
+  page: Page,
+): Promise<{ readonly count: number; readonly problems: string[] }> {
+  return page.locator('main form').evaluate((form) => {
+    const problems: string[] = [];
+    const errors = form.querySelectorAll('.field-error');
+    for (const error of errors) {
+      const control = error.parentElement?.querySelector('input, select, textarea');
+      const name = error.parentElement?.querySelector('label')?.textContent ?? error.textContent;
+      if (control?.getAttribute('aria-invalid') !== 'true') {
+        problems.push(`${name}: nicht als fehlerhaft gekennzeichnet`);
+      } else if (getComputedStyle(control).borderTopWidth !== '2px') {
+        problems.push(`${name}: Feld nur an der Farbe erkennbar`);
+      }
+      if (control?.getAttribute('aria-describedby')?.includes(error.id) !== true) {
+        problems.push(`${name}: Meldung nicht mit dem Feld verbunden`);
+      }
+      const distance =
+        error.getBoundingClientRect().top - (control?.getBoundingClientRect().bottom ?? 0);
+      if (distance < 0 || distance > 64) {
+        problems.push(`${name}: Meldung nicht am Feld (${String(distance)})`);
+      }
+      if (getComputedStyle(error, '::before').content === 'none') {
+        problems.push(`${name}: Meldung ohne Zeichen`);
+      }
+    }
+    return { count: errors.length, problems };
+  });
+}
+
+/**
+ * Measures where the first text of each element ends, for example of amounts below each other.
+ *
+ * @param elements the elements
+ * @returns the different right edges, rounded to pixels
+ */
+async function rightEdges(elements: Locator): Promise<number[]> {
+  const edges = await elements.evaluateAll((found) =>
+    found.map((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element.firstChild ?? element);
+      return Math.round(range.getBoundingClientRect().right);
+    }),
+  );
+  return [...new Set(edges)];
+}
+
+/**
+ * The value of an entry by its label.
+ *
+ * @param area the area
+ * @param label the label
+ * @returns the values
+ */
+function values(area: Locator, label: string | RegExp): Locator {
+  const term = area.page().getByRole('term').filter({ hasText: label });
+  return area.locator('.entry').filter({ has: term }).locator('dd');
+}
+
+test('US2-1, US2-2: Formular in Abschnitten, Fehler direkt am Feld, nur mit der Tastatur', async ({
+  page,
+}) => {
+  test.slow();
+  const breaches = await watchProtection(page);
+  await loggedInAs(page, 'e2e.122');
+  await page.goto('/mandate/neu');
+  await expect(page.getByRole('heading', { name: 'Neues Mandat' })).toBeVisible();
+  expect(await formProblems(page)).toEqual([]);
+  const save = page.getByRole('button', { name: 'Mandat anlegen' });
+  await expect(page.locator('main .primary')).toHaveCount(1);
+  await expect(save).toHaveClass('primary');
+  const sums = page.getByRole('group', { name: 'Versicherungssummen in Euro' });
+  expect(await rightEdges(sums.locator('output'))).toHaveLength(1);
+  await expect(sums.locator('input').first()).toHaveCSS('text-align', 'end');
+
+  // The form itself finds the empty amounts, the server everything else.
+  await save.click();
+  await expect(page.getByText('Bitte die markierten Felder prüfen.')).toBeVisible();
+  expect(await errorProblems(page)).toEqual({ count: 3, problems: [] });
+  for (const sum of await sums.locator('input').all()) {
+    await sum.fill('0');
+  }
+  await save.click();
+  const street = page.locator('.field', { has: page.getByLabel(/^Straße/) });
+  await expect(street.locator('.field-error')).toBeVisible();
+  const { count, problems } = await errorProblems(page);
+  expect(count).toBeGreaterThan(5);
+  expect(problems).toEqual([]);
+  expect.soft(await appearanceProblems(page, 'Neues Mandat mit Fehlern')).toEqual([]);
+
+  /**
+   * Goes on with the Tab key to a field and types.
+   *
+   * @param label the beginning of the label
+   * @param text the keys
+   */
+  const type = async (label: string, text: string): Promise<void> => {
+    /**
+     * Whether the field has the focus.
+     *
+     * @returns true if it does
+     */
+    const reached = (): Promise<boolean> =>
+      page.evaluate((beginning) => {
+        const field = document.activeElement as HTMLInputElement | null;
+        return field?.labels?.[0]?.textContent.trim().startsWith(beginning) === true;
+      }, label);
+    // A date field alone takes four steps: day, month, year and calendar.
+    for (let step = 0; step < 30 && !(await reached()); step += 1) {
+      await page.keyboard.press('Tab');
+    }
+    expect(await reached(), label).toBe(true);
+    await page.keyboard.type(text);
+  };
+  await page.locator('h1').click();
+  await type('Firma', 'Hof Tastatur');
+  await type('Straße', 'Hofweg');
+  await type('Hausnummer', '3');
+  await type('Postleitzahl', '84028');
+  await type('Ort', 'Landshut');
+  await type('Ja', '');
+  await page.keyboard.press('ArrowDown');
+  await type('Gültig ab', '01012026');
+  await type('5. ', '100');
+  await type('6. ', '100');
+  await type('7. ', '0');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: /^Mandat \d{5}$/ })).toBeVisible();
+  await expect(page.getByText('Hof Tastatur').first()).toBeVisible();
+  expect(breaches).toEqual([]);
+});
+
+test('US2-1, FR-010, FR-023: Seiten zum Mandat, Entwürfe und Übernahme', async ({ page }) => {
+  test.setTimeout(240_000);
+  const breaches = await watchProtection(page);
+  await loggedInAs(page, 'e2e.123');
+  const id = await openVersionedMandate(page, 'Hof Übersichtlich');
+
+  // Sections with an edge, the status as a mark, one main action.
+  await expect(page.locator('.status .badge')).toHaveText('aktiv');
+  await expect(page.locator('main .primary')).toHaveText('Version abschließen …');
+  for (const name of ['Versicherungsnehmer', 'Adresse', 'Daten', 'Versionen']) {
+    const section = page.getByRole('region', { name, exact: true });
+    await expect(section, name).toHaveCSS('border-top-width', '1px');
+  }
+
+  // Amounts stand under each other, their digits equally wide.
+  const sums = page.getByRole('region', { name: 'Versicherungssummen in Euro' });
+  expect(await rightEdges(values(sums, /^([1-7]|Gesamte)/))).toHaveLength(1);
+  const livestock = page.getByRole('region', { name: '3. Lebendes Inventar' });
+  const amounts = values(livestock, 'Betrag');
+  await expect(amounts).toHaveCount(3);
+  expect(await rightEdges(amounts)).toHaveLength(1);
+  for (const amount of [amounts.first(), values(sums, /^3\./)]) {
+    await expect(amount).toHaveCSS('font-variant-numeric', 'tabular-nums');
+  }
+
+  // Narrow rows, also with their buttons; the heading of the sum stays while they scroll.
+  const row = await livestock.getByRole('listitem').first().boundingBox();
+  expect(row?.height).toBeLessThan(110);
+  await page.setViewportSize({ width: 1280, height: 260 });
+  await livestock
+    .getByRole('listitem')
+    .nth(2)
+    .evaluate((item) => {
+      item.scrollIntoView({ block: 'end' });
+    });
+  expect(await top(livestock.getByRole('heading', { level: 3 }))).toBe(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // „Foto ersetzen“ deletes the old photo at once, so it looks final (FR-012).
+  const replace = page.locator('label', { hasText: 'Foto ersetzen' });
+  await expect(replace).toHaveCSS('border-top-width', '2px');
+  expect(await replace.evaluate((label) => getComputedStyle(label, '::before').content)).not.toBe(
+    'none',
+  );
+
+  // The keyboard reaches everything, never behind a heading that stays.
+  await page.locator('h1').click();
+  for (const key of ['Tab', 'Shift+Tab']) {
+    const { problems, names } = await walk(page, key, 60);
+    expect.soft(problems, key).toEqual([]);
+    // Once around the whole page; a focus lost on the way would count as well.
+    expect
+      .soft(
+        names.filter((name) => name === OUTSIDE),
+        key,
+      )
+      .toHaveLength(1);
+  }
+
+  // A draft: hint at the field, offer and list.
+  await page.goto(`/mandate/${id}/bearbeiten`);
+  expect(await formProblems(page)).toEqual([]);
+  await expect(page.locator('main .primary')).toHaveText('Änderungen speichern');
+  await page.getByLabel('Telefon', { exact: true }).fill('0123 456');
+  await expect(page.getByText(/^Entwurf gesichert um/)).toBeVisible();
+  await page.reload();
+  const discard = page.getByRole('button', { name: 'Entwurf verwerfen' });
+  const proceed = page.getByRole('button', { name: 'Entwurf fortsetzen' });
+  await expect(proceed).toBeFocused();
+  await expect(proceed).toHaveClass('primary');
+  await expect(discard).toHaveClass('danger');
+  expect(await gap(proceed, discard)).toBeGreaterThanOrEqual(DISTANCE);
+  expect.soft(await appearanceProblems(page, 'Angebot eines Entwurfs')).toEqual([]);
+
+  await offerImport(page);
+  for (const path of pagesOf(id)) {
+    await page.goto(path);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    if (path.endsWith('/version/1')) {
+      const cells = page
+        .getByRole('table')
+        .getByRole('row')
+        .locator('td:last-child')
+        .filter({ hasText: ',' });
+      await expect(cells.first()).toHaveCSS('text-align', 'end');
+    }
+    const name = path.replace(id, 'id');
+    expect.soft(await appearanceProblems(page, name)).toEqual([]);
+  }
+
+  await page.getByRole('button', { name: 'Löschen' }).click();
+  await expect(page.getByRole('alertdialog', { name: 'Entwurf löschen' })).toBeVisible();
+  expect.soft(await appearanceProblems(page, 'Entwurf löschen')).toEqual([]);
+
+  await page.goto('/mandate/uebernahme');
+  await page
+    .getByLabel('Datei (.zip oder .vera)')
+    .setInputFiles({ name: 'alt.zip', mimeType: 'application/zip', buffer: Buffer.from('x') });
+  await expect(page.locator('main .primary')).toHaveText('Vorschau anzeigen');
+  await page.getByRole('button', { name: 'Vorschau anzeigen' }).click();
+  await expect(page.locator('main .primary')).toHaveText('Ausgewählte übernehmen');
+  await page.getByRole('button', { name: 'Ausgewählte übernehmen' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect.soft(await appearanceProblems(page, 'Vorschau der Übernahme')).toEqual([]);
+  expect(breaches).toEqual([]);
+});
+
+test('US2-3, SC-002: jeder übrige Dialog zum Mandat', async ({ page }) => {
+  test.setTimeout(300_000);
+  const breaches = await watchProtection(page);
+  await loggedInAs(page, 'e2e.124');
+  const id = await openVersionedMandate(page, 'Hof Dialoge');
+
+  /**
+   * Opens a dialog, checks it and cancels it.
+   *
+   * @param button the button that opens it
+   * @param name the title
+   */
+  const check = async (button: Locator, name: string | RegExp): Promise<void> => {
+    await button.click();
+    const dialog = page.getByRole('dialog', { name }).or(page.getByRole('alertdialog', { name }));
+    await expect(dialog).toBeVisible();
+    expect(await dialog.locator('.primary, .danger').count(), String(name)).toBe(1);
+    expect.soft(await appearanceProblems(page, String(name))).toEqual([]);
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  /**
+   * A button of the page.
+   *
+   * @param name its name
+   * @returns the first one
+   */
+  const button = (name: string): Locator => page.getByRole('button', { name, exact: true }).first();
+  await check(button('Löschen'), 'Position löschen');
+  await check(button('Foto entfernen'), 'Foto entfernen');
+  await check(button('Raum „Küche“ löschen'), 'Raum löschen');
+  await check(button('Gebäude „Altenteil“ löschen'), 'Gebäude löschen');
+  await check(button('Version verwerfen …'), 'Version 2 verwerfen');
+  await check(button('Version abschließen …'), 'Version 2 abschließen');
+
+  await page.getByRole('button', { name: 'Kündigen' }).click();
+  await page.getByLabel('Eingang der Kündigung').fill('2026-06-30');
+  await page
+    .getByRole('dialog', { name: 'Kündigung erfassen' })
+    .getByRole('button', { name: 'Kündigung erfassen' })
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.status .badge')).toHaveCSS('border-top-style', 'dashed');
+  await check(button('Kündigung zurücknehmen'), 'Kündigung zurücknehmen');
+  await check(button('Kündigung irrtümlich erfasst'), 'Kündigung irrtümlich erfasst');
+  await check(button('Kündigungsschreiben hinzufügen'), 'Kündigungsschreiben hinzufügen');
+
+  // The states after the end of a contract, shown without waiting for them.
+  await page.route(`**/api/mandates/${id}`, async (route) => {
+    const response = await route.fetch();
+    const mandate = (await response.json()) as object;
+    await route.fulfill({
+      response,
+      json: { ...mandate, status: 'ARCHIVED', objectionPossibleUntil: null },
+    });
+  });
+  await page.goto(`/mandate/${id}`);
+  await expect(page.locator('.status .badge')).toHaveCSS('border-top-style', 'double');
+  await check(button('Einzugsermächtigung widerrufen'), 'Einzugsermächtigung widerrufen');
+  expect(breaches).toEqual([]);
+});
+
+test('US4-1, US4-5: Mandatsseiten mit doppelt so großer Schrift und im Kontrastmodus', async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  await loggedInAs(page, 'e2e.125');
+  const id = await openVersionedMandate(page, 'Hof Großschrift');
+  const large = await chromium.launch({ args: ['--blink-settings=defaultFontSize=32'] });
+  const zoomed = await large.newPage({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    storageState: await page.context().storageState(),
+    viewport: { width: 320, height: 800 },
+  });
+  await page.emulateMedia({ forcedColors: 'active' });
+  for (const [view, name] of [
+    [zoomed, 'Schrift 200 %'],
+    [page, 'Kontrastmodus'],
+  ] as const) {
+    await offerImport(view);
+    for (const path of pagesOf(id)) {
+      await view.goto(path);
+      await expect(view.locator('h1')).toBeVisible();
+      await expect(view.locator('main [aria-busy="true"]')).toHaveCount(0);
+      const label = `${path.replace(id, 'id')}, ${name}`;
+      const wide = await view.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect.soft(wide, `${label}: scrollt seitlich`).toBe(0);
+      await test.info().attach(label, {
+        body: await view.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    }
+  }
+  await large.close();
+
+  // What only a surface shows elsewhere has an edge here.
+  await page.goto(`/mandate/${id}`);
+  const group = page.getByRole('region', { name: '3. Lebendes Inventar' });
+  await expect(group).toHaveCSS('border-top-width', '1px');
+  await page.getByLabel('Foto ersetzen').focus();
+  await expect(page.locator('label', { hasText: 'Foto ersetzen' })).toHaveCSS(
+    'outline-style',
+    'solid',
+  );
 });

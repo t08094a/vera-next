@@ -149,13 +149,13 @@ in den Phasen 6 und 7.
 
 ### Mandatsseiten
 
-- [ ] T054 [US2] `E/us50-erscheinungsbild-mandat.spec.ts` ergänzen: Szenarien 1 und 2 aus US2, alle Seiten, jeder Dialog und jedes Formular aus Schritt 2 mit `E/support/appearance.ts` (spec SC-002), nur mit Tastatur, 200 % Schrift, Kontrastmodus.
-- [ ] T055 [P] [US2] Mandat anlegen und bearbeiten: FM/MandateForm.tsx, FM/MandateCreatePage.tsx, FM/MandateEditPage.tsx, F/shared/banking/BankInfo.tsx und FM/VatExplanation.tsx (spec FR-008, FR-009): Abschnitte, Fehler am Feld mit `aria-invalid`, eine Hauptaktion.
-- [ ] T056 [P] [US2] Mandat ansehen: FM/MandateDetailPage.tsx, FM/DetailEntry.tsx, FM/VersionBar.tsx, FM/VersionHistory.tsx, FM/TerminationSection.tsx, FM/LetterActions.tsx, FM/LetterField.tsx, FM/DocumentDownload.tsx und FM/VatConversionPreview.tsx, Status mit `StatusBadge`.
-- [ ] T057 [P] [US2] Positionen: FM/PositionsSection.tsx, FM/DepreciationPlan.tsx, F/features/search/PositionFilterField.tsx und F/features/search/MissingPosition.tsx (spec FR-010, FR-023): enge Zeilen, Beträge rechtsbündig mit gleich breiten Ziffern, haftende Überschriften; „Foto ersetzen“ ist `danger` (spec FR-012).
-- [ ] T058 [P] [US2] Frühere Versionen und Übernahme: FM/MandateVersionPage.tsx, FM/VersionPositions.tsx, FM/VersionSummaryView.tsx und FM/LegacyImportPage.tsx.
-- [ ] T059 [P] [US2] Entwürfe: F/features/drafts/DraftsPage.tsx, DraftOffer.tsx, DraftNotice.tsx, DraftKeptNotice.tsx, DraftStatus.tsx und DraftDifference.tsx im selben Ordner; „Entwurf verwerfen“ ist `danger`, ohne neue Rückfrage (spec FR-012).
-- [ ] T060 [US2] Alle E2E-Dateien und Vergleich der Ausdrucke wie T036; Release-Hinweise in docs/release-notes.md ergänzen.
+- [x] T054 [US2] `E/us50-erscheinungsbild-mandat.spec.ts` ergänzen: Szenarien 1 und 2 aus US2, alle Seiten, jeder Dialog und jedes Formular aus Schritt 2 mit `E/support/appearance.ts` (spec SC-002), nur mit Tastatur, 200 % Schrift, Kontrastmodus.
+- [x] T055 [P] [US2] Mandat anlegen und bearbeiten: FM/MandateForm.tsx, FM/MandateCreatePage.tsx, FM/MandateEditPage.tsx, F/shared/banking/BankInfo.tsx und FM/VatExplanation.tsx (spec FR-008, FR-009): Abschnitte, Fehler am Feld mit `aria-invalid`, eine Hauptaktion.
+- [x] T056 [P] [US2] Mandat ansehen: FM/MandateDetailPage.tsx, FM/DetailEntry.tsx, FM/VersionBar.tsx, FM/VersionHistory.tsx, FM/TerminationSection.tsx, FM/LetterActions.tsx, FM/LetterField.tsx, FM/DocumentDownload.tsx und FM/VatConversionPreview.tsx, Status mit `StatusBadge`.
+- [x] T057 [P] [US2] Positionen: FM/PositionsSection.tsx, FM/DepreciationPlan.tsx, F/features/search/PositionFilterField.tsx und F/features/search/MissingPosition.tsx (spec FR-010, FR-023): enge Zeilen, Beträge rechtsbündig mit gleich breiten Ziffern, haftende Überschriften; „Foto ersetzen“ ist `danger` (spec FR-012).
+- [x] T058 [P] [US2] Frühere Versionen und Übernahme: FM/MandateVersionPage.tsx, FM/VersionPositions.tsx, FM/VersionSummaryView.tsx und FM/LegacyImportPage.tsx.
+- [x] T059 [P] [US2] Entwürfe: F/features/drafts/DraftsPage.tsx, DraftOffer.tsx, DraftNotice.tsx, DraftKeptNotice.tsx, DraftStatus.tsx und DraftDifference.tsx im selben Ordner; „Entwurf verwerfen“ ist `danger`, ohne neue Rückfrage (spec FR-012).
+- [x] T060 [US2] Alle E2E-Dateien und Vergleich der Ausdrucke wie T036; Release-Hinweise in docs/release-notes.md ergänzen.
 - [ ] T061 [US2] Freigabe von Schritt 2 durch Jochen (spec SC-007), nach quickstart.md „Von Hand“, Punkte 3, 4, 5, 7 und 8.
 
 **Pull Request 6**: „Mandatsseiten“. Ohne Freigabe beginnt Phase 7 nicht.
