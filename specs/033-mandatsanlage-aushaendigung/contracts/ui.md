@@ -18,6 +18,7 @@
   heute gültiger Wert). Ist er nicht geladen: „Nicht in der Zukunft. Nach dem Speichern nicht mehr änderbar.“
 - Fehler am Feld: „Bitte das Datum der Aushändigung eintragen.“, „Bitte ein gültiges Datum eintragen.“, „Das
   Datum darf nicht in der Zukunft und höchstens 20 Tage zurück liegen.“
+- Bei einem Mandat aus dem Altsystem fehlt das Feld ohne weiteren Hinweis (FR-013).
 - Ab Version 2 unverändert mit „Gültig ab“.
 
 ## Verwaltung „Aushändigung der Unterlagen“ (`/verwaltung/aushaendigung`)

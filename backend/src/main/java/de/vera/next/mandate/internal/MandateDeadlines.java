@@ -10,8 +10,8 @@ import org.jspecify.annotations.Nullable;
  * Deadlines of a mandate (FR-066, FR-068, data-model.md: Zustände).
  *
  * <p>Within 480 hours after the creation an active mandate without termination can be deleted as
- * mistaken creation. An objection to an active mandate without termination can be recorded until the
- * end of the 20th day after the handover.
+ * mistaken creation. An objection to an active mandate without termination can be recorded until
+ * the end of the 20th day after the handover.
  */
 final class MandateDeadlines {
 

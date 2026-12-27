@@ -143,7 +143,7 @@ public class MandateVersions {
    * @param validFrom the valid-from date from version 2 as ISO text; ignored for version 1, which
    *     takes the valid-from date of the mandate
    * @param documentsHandedOverOn the handover of policy and statutes as ISO text; required for
-   *     version 1, not allowed for later versions
+   *     version 1, not allowed for later versions and for a mandate taken over from the old system
    * @return the mandate after the step
    * @throws StateConflictException {@code VERSION_NOT_OPEN}, {@code ARCHIVED} or {@code
    *     STALE_VERSION}
@@ -153,10 +153,7 @@ public class MandateVersions {
    *     NO_CHANGES}
    */
   public MandateView close(
-      String id,
-      long version,
-      @Nullable String validFrom,
-      @Nullable String documentsHandedOverOn) {
+      String id, long version, @Nullable String validFrom, @Nullable String documentsHandedOverOn) {
     return mandates.versionStep(
         id,
         version,
@@ -641,17 +638,18 @@ public class MandateVersions {
   /**
    * The handover of policy and statutes after the closing (033 FR-006 to FR-008). For version 1 it
    * lies between the closing day minus the days of the setting valid on that day and the closing
-   * day itself, both included, in Europe/Berlin. Later versions keep the stored date.
+   * day itself, both included, in Europe/Berlin. Later versions keep the stored date; version 1 of
+   * a mandate taken over from the old system closes without one (FR-013).
    *
    * @param open the version to close
    * @param text the entered date
    * @param current the mandate
-   * @return the date, or {@code null} if a later version of a mandate without handover is closed
+   * @return the date, or {@code null} for a mandate without handover
    * @throws ValidationFailedException field {@code documentsHandedOverOn}
    */
   private @Nullable LocalDate handover(
       OpenVersion open, @Nullable String text, MandateDocument current) {
-    if (open.number() > 1) {
+    if (open.number() > 1 || open.takenOver()) {
       if (text != null) {
         throw new ValidationFailedException(List.of(new FieldError(HANDOVER, "NOT_ALLOWED")));
       }

@@ -38,8 +38,8 @@ import org.jspecify.annotations.Nullable;
  * @param lettersAddable whether missing letters can be added (030 FR-013, FR-014)
  * @param deletableUntil end of the deletion as mistaken creation, while possible
  * @param objectionPossibleUntil last day of an objection, while possible
- * @param documentsHandedOverOn handover of policy and statutes, stored with the closing of version 1
- *     (033 FR-006)
+ * @param documentsHandedOverOn handover of policy and statutes, stored with the closing of version
+ *     1 (033 FR-006)
  * @param retentionReduced whether the values without retention duty are deleted (spec 004 FR-003);
  *     they are missing then
  * @param version the version for the optimistic lock
@@ -131,6 +131,7 @@ public record MandateResponse(
             : new OpenVersionResponse(
                 open.number(),
                 open.startedAt(),
+                open.takenOver() ? Boolean.TRUE : null,
                 versions.preview(view).map(VersionSummaryResponse::of).orElse(null)),
         versions.latest(view.document().id()).map(LastVersionResponse::of).orElse(null),
         (open != null && letterheadIncomplete) ? Boolean.TRUE : null);
@@ -141,10 +142,15 @@ public record MandateResponse(
    *
    * @param number the number
    * @param startedAt when it was opened
+   * @param takenOver true for version 1 of a mandate taken over from the old system, which closes
+   *     without handover (033 FR-013); otherwise missing
    * @param preview the net changes so far
    */
   public record OpenVersionResponse(
-      int number, Instant startedAt, @Nullable VersionSummaryResponse preview) {}
+      int number,
+      Instant startedAt,
+      @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Boolean takenOver,
+      @Nullable VersionSummaryResponse preview) {}
 
   /**
    * The last closed version (020 FR-012).

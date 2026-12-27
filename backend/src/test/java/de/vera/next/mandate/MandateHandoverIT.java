@@ -73,6 +73,26 @@ class MandateHandoverIT extends MandateIntegrationTest {
     assertThat(handover(person, id)).isNull();
   }
 
+  /** Nobody can declare a mandate as taken over to avoid the handover (FR-013, T-H8). */
+  @Test
+  @DisplayName("Kennzeichen „übernommen“ in Anlage oder Abschluss → 400")
+  void takenOverNotAccepted() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    ObjectNode content = JSON.valueToTree(MandateTestData.valid());
+    content.put("takenOver", true);
+
+    assertThat(create(person, content).getResponse().getStatus()).isEqualTo(400);
+    assertThat(
+            postJson(
+                    person,
+                    "/api/mandates/" + id + "/versions/open/close",
+                    "{\"version\":0,\"takenOver\":true}")
+                .getResponse()
+                .getStatus())
+        .isEqualTo(400);
+  }
+
   /** The handover is stored and logged with the closing, both limits included (FR-006, FR-007). */
   @ParameterizedTest
   @ValueSource(strings = {"2026-11-09", "2026-11-29"})

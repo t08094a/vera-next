@@ -58,6 +58,7 @@ Versicherungssummen, Name des Versicherungsnehmers, Einstellung der Höchstzahl 
 | T-H5 | Unsinnige Einstellung verhindert jeden Abschluss oder hebt die Grenze auf | 1 bis 365 Tage, erster Eintrag ab 1900, keine doppelten Tage | `HandoverRulesValidationTest` |
 | T-H6 | Fehlende Summen beim Ändern löschen Beträge | beim Ändern bleibt `insuredSums` Pflicht | `UpdateMandateIT` |
 | T-H7 | Name in Adresse, Fenstertitel, Browserverlauf oder Logs | Name nur in der Überschrift; Fehler nennen Feld und Code | `MandateDetailPage.test.tsx`, `MarkerValueLeakIT` |
+| T-H8 | Pflicht umgangen, indem ein Mandat als übernommen ausgegeben wird | Kennzeichen setzt nur die Übernahme (024), kein Feld einer Anfrage (400); mit Datum `NOT_ALLOWED` | `LegacyImportIT`, `MandateHandoverIT` |
 
 Restrisiko: keines über den Stand vor 033 hinaus.
 

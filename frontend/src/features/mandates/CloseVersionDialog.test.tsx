@@ -30,16 +30,20 @@ const HANDOVER = 'Unterlagen ausgehändigt am';
  * Renders the dialog of version 1 with session and details context.
  *
  * @param handoverDays the most days between handover and closing, if loaded
+ * @param mandate the mandate, created here if missing
  * @returns the callback after closing
  */
-function renderDialog(handoverDays?: number): (mandate: Mandate) => void {
+function renderDialog(
+  handoverDays?: number,
+  mandate: Mandate = testMandate(),
+): (mandate: Mandate) => void {
   const onDone = vi.fn<(mandate: Mandate) => void>();
   renderAbovePage(
     <MemoryRouter>
       <SessionProvider>
         <TrustedPersonProvider>
           <CloseVersionDialog
-            mandate={testMandate()}
+            mandate={mandate}
             {...(handoverDays === undefined ? {} : { handoverDays })}
             onDone={onDone}
             onCancel={vi.fn()}
@@ -201,6 +205,30 @@ describe('CloseVersionDialog: Aushändigung der Unterlagen (033 US2)', () => {
     expect(field).toHaveValue('2026-01-01');
     expect(screen.getByRole('button', { name: 'Abschließen' })).toBeEnabled();
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('fragt bei einem Mandat aus dem Altsystem nicht nach der Aushändigung (FR-013)', async () => {
+    const requests = stubServer({
+      'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/details': { status: 200, body: { complete: true, version: 1 } },
+      [CLOSE]: { status: 200, body: testMandate() },
+    });
+    const onDone = renderDialog(
+      20,
+      testMandate({
+        openVersion: { number: 1, startedAt: '2026-11-29T09:00:00Z', takenOver: true },
+      }),
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Abschließen' }));
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledOnce();
+    });
+    expect(screen.queryByLabelText(HANDOVER)).not.toBeInTheDocument();
+    expect(requests.find(({ call }) => call === CLOSE)?.body).toEqual({
+      version: testMandate().version,
+    });
   });
 
   it('nennt ohne geladene Einstellung keine Zahl von Tagen', async () => {

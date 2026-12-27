@@ -23,7 +23,7 @@
 - [ ] CHK006 Ist geregelt, ob und wie sich ein falsch erfasstes Datum berichtigen lässt (Art. 16 DSGVO), oder ist der Verzicht begründet? [Gap, Spec §Assumptions]
   - Regelung: [Assumptions](../spec.md#assumptions), [FR-009](../spec.md) (ergänzt)
 - [ ] CHK007 Ist festgelegt, ob übernommene Mandate aus dem Altsystem dieselbe Pflicht haben, auch wegen des danach möglichen Widerspruchs? [Ambiguity, Spec Edge Cases, §FR-011]
-  - Regelung: [Edge Cases](../spec.md#edge-cases); Rückfrage an Jochen gestellt
+  - Regelung: [FR-013](../spec.md#functional-requirements), [Edge Cases](../spec.md#edge-cases); Entscheidung von Jochen vom 2026-12-27
 
 ## Versicherungssummen
 

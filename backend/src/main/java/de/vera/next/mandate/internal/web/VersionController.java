@@ -97,8 +97,8 @@ class VersionController {
    */
   @PostMapping(path = "/versions/open/close", consumes = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse close(@PathVariable String mandateId, @Valid @RequestBody CloseRequest body) {
-    return responses.of(versions.close(
-            mandateId, body.version(), body.validFrom(), body.documentsHandedOverOn()));
+    return responses.of(
+        versions.close(mandateId, body.version(), body.validFrom(), body.documentsHandedOverOn()));
   }
 
   /**

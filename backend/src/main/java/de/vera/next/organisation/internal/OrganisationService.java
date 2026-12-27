@@ -340,10 +340,10 @@ public class OrganisationService {
   }
 
   /**
-   * Replaces the rule for the handover of the documents (033 FR-010). Like a change of the rules for
-   * single items: renewed login, the version read before, document, history entry with old and new
-   * state and security event in one transaction; without a difference nothing is written. Closed
-   * versions keep their stored date.
+   * Replaces the rule for the handover of the documents (033 FR-010). Like a change of the rules
+   * for single items: renewed login, the version read before, document, history entry with old and
+   * new state and security event in one transaction; without a difference nothing is written.
+   * Closed versions keep their stored date.
    *
    * @param periods the checked entries by first day
    * @param version the version the change is based on; 0 while the default applies

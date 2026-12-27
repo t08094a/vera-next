@@ -276,19 +276,14 @@ class UpdateMandateIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     String id =
         create(
-            a,
-            with(
-                true,
-                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
+            a, with(true, MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
 
     MvcResult result =
         update(
             a,
             id,
             0,
-            with(
-                true,
-                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "5000", "0")));
+            with(true, MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "5000", "0")));
 
     assertThat((String) JsonPath.read(body(result), "$.totalSumNew")).isEqualTo("105000.00");
     assertThat((String) JsonPath.read(body(result), "$.totalSumPrevious")).isEqualTo("100000.00");
@@ -331,19 +326,14 @@ class UpdateMandateIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     String id =
         create(
-            a,
-            with(
-                true,
-                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
+            a, with(true, MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
 
     MvcResult result =
         update(
             a,
             id,
             0,
-            with(
-                true,
-                MandateTestData.sums("0", "0", "0", "0", "0", "0", "95000", "5000", "0")));
+            with(true, MandateTestData.sums("0", "0", "0", "0", "0", "0", "95000", "5000", "0")));
 
     assertThat((String) JsonPath.read(body(result), "$.totalSumNew")).isEqualTo("100000.00");
     assertThat((String) JsonPath.read(body(result), "$.totalSumPrevious")).isEqualTo("0.00");

@@ -26,8 +26,8 @@ frontend/src/features.
 
 **Purpose**: Die Höchstzahl der Tage, die der Abschluss (US2) und die Verwaltung (US4) brauchen.
 
-- [ ] T002 [P] Test `HandoverRulesPeriodTest` und `HandoverRulesValidationTest` in BT/organisation/internal/: Voreinstellung 20, Eintrag gilt bis zum nächsten, Grenztage; Negativfälle aus contracts/api.md
-- [ ] T003 `HandoverRules` (veröffentlicht), `HandoverRulesPeriod`, `HandoverRulesInput`, `HandoverRulesValidation`, `HandoverRulesService`, `OrganisationStore.handoverRules()` und ID `handover_rules` in BE/organisation/ (data-model.md: `handover_rules.periods`, `handover_rules.periods[].validFrom`, `handover_rules.periods[].days`, `handover_rules.version`); Prüfung eines Kalendertags als `CalendarDays` aus `SingleItemRulesValidation` ausgelagert und gemeinsam genutzt (research R5)
+- [X] T002 [P] Test `HandoverRulesPeriodTest` und `HandoverRulesValidationTest` in BT/organisation/internal/: Voreinstellung 20, Eintrag gilt bis zum nächsten, Grenztage; Negativfälle aus contracts/api.md
+- [X] T003 `HandoverRules` (veröffentlicht), `HandoverRulesPeriod`, `HandoverRulesInput`, `HandoverRulesValidation`, `HandoverRulesService`, `OrganisationStore.handoverRules()` und ID `handover_rules` in BE/organisation/ (data-model.md: `handover_rules.periods`, `handover_rules.periods[].validFrom`, `handover_rules.periods[].days`, `handover_rules.version`); Prüfung eines Kalendertags als `CalendarDays` aus `SingleItemRulesValidation` ausgelagert und gemeinsam genutzt (research R5)
 
 **Checkpoint**: Voreinstellung lesbar, Prüfung grün.
 
@@ -37,10 +37,10 @@ frontend/src/features.
 
 **Independent Test**: Mandat ohne `insuredSums` anlegen → neun Summen 0,00 €; danach 5 bis 7 bearbeiten.
 
-- [ ] T004 [P] [US1] Test Anlage ohne `insuredSums` → alle Summen `0.00` in BT/mandate/CreateMandateIT.java; Änderung ohne `insuredSums` → 422 `REQUIRED` in BT/mandate/UpdateMandateIT.java; `MandateInputValidationTest` für beide Fälle
-- [ ] T005 [US1] `MandateInputValidator`: Anlage und Änderung getrennt, fehlende Summen bei der Anlage neunmal `0.00` (data-model.md: `mandates.insuredSums`) in BE/mandate/internal/validation/MandateInputValidator.java und MandateService.java
-- [ ] T006 [P] [US1] Test: Anlageformular ohne Summen, ohne Laden der Prüfgrenzen, ohne `insuredSums` in der Anfrage auch bei altem Entwurf; Bearbeiten ohne Hinweis „nur ein Betrag, keine Positionen“ in FE/mandates/MandateForm.test.tsx, MandateCreatePage.test.tsx
-- [ ] T007 [US1] `MandateForm`, `MandateCreatePage`, `mandateFormValues` in FE/mandates/ nach contracts/ui.md
+- [X] T004 [P] [US1] Test Anlage ohne `insuredSums` → alle Summen `0.00` in BT/mandate/CreateMandateIT.java; Änderung ohne `insuredSums` → 422 `REQUIRED` in BT/mandate/UpdateMandateIT.java; `MandateInputValidationTest` für beide Fälle
+- [X] T005 [US1] `MandateInputValidator`: Anlage und Änderung getrennt, fehlende Summen bei der Anlage neunmal `0.00` (data-model.md: `mandates.insuredSums`) in BE/mandate/internal/validation/MandateInputValidator.java und MandateService.java
+- [X] T006 [P] [US1] Test: Anlageformular ohne Summen, ohne Laden der Prüfgrenzen, ohne `insuredSums` in der Anfrage auch bei altem Entwurf; Bearbeiten ohne Hinweis „nur ein Betrag, keine Positionen“ in FE/mandates/MandateForm.test.tsx, MandateCreatePage.test.tsx
+- [X] T007 [US1] `MandateForm`, `MandateCreatePage`, `mandateFormValues` in FE/mandates/ nach contracts/ui.md
 
 **Checkpoint**: Anlage ohne Beträge über Oberfläche und Schnittstelle.
 
@@ -50,13 +50,16 @@ frontend/src/features.
 
 **Independent Test**: Version 1 ohne, mit künftigem, zu altem und gültigem Datum abschließen; danach Widerspruch.
 
-- [ ] T008 [P] [US2] Test in BT/mandate/MandateVersionsIT.java: `REQUIRED`, `FORMAT`, `DATE_RANGE` (morgen, 21 Tage), gültig heute und 20 Tage zurück; abgewiesen → nichts gespeichert; Anlage vor mehr als 20 Tagen → gültig; Summen 5 bis 7 auf 0,00 €; ab Version 2 ohne Datum in Ordnung, mit Datum `NOT_ALLOWED`; Änderungsprotokoll; geänderte Höchstzahl ab ihrem Tag; ObjectionIT mit Datum aus dem Abschluss
-- [ ] T009 [P] [US2] Test: `documentsHandedOverOn` in Anlage und Änderung → 400 in BT/mandate/CreateMandateIT.java und UpdateMandateIT.java; Antwort mit `documentsHandedOverOn` in ReadMandatesIT.java
-- [ ] T010 [US2] `MandateVersions.close` mit Datum, `VersionStepResult` und `storeStep` mit Datum, `CloseRequest` in BE/mandate/internal/ (data-model.md: `mandates.documentsHandedOverOn`)
-- [ ] T011 [US2] Datum aus `MandateInput`, `ValidatedMandate`, `MandateDeadlines`, `MandateView`, `MandateService.update` entfernen; `MandateResponse.documentsHandedOverOn`; Seeder in backend/src/localDev und Test-Helfer in BT/ umstellen
-- [ ] T012 [US2] `documentsHandoverDays` in `GET /api/organisation/sum-limits` mit Test in BE/organisation/internal/web/ und BT/organisation/HandoverRulesIT.java
-- [ ] T013 [P] [US2] Test des Dialogs (Pflichtfeld nur bei Version 1, Hinweis mit Tagen, Fehlertexte, Anfrage) in FE/mandates/CloseVersionDialog.test.tsx; Formular und Entwurf ohne Datum in MandateForm.test.tsx und FE/drafts/
-- [ ] T014 [US2] `CloseVersionDialog`, `VersionBar`, `versionsApi`, `MandateForm`, `MandateDetailPage`, `fieldMessages` in FE/mandates/, FE/drafts/draftFields.ts, backend/src/main/resources/mandate/draft-fields.json
+- [X] T008 [P] [US2] Test in BT/mandate/MandateVersionsIT.java: `REQUIRED`, `FORMAT`, `DATE_RANGE` (morgen, 21 Tage), gültig heute und 20 Tage zurück; abgewiesen → nichts gespeichert; Anlage vor mehr als 20 Tagen → gültig; Summen 5 bis 7 auf 0,00 €; ab Version 2 ohne Datum in Ordnung, mit Datum `NOT_ALLOWED`; Änderungsprotokoll; geänderte Höchstzahl ab ihrem Tag; ObjectionIT mit Datum aus dem Abschluss
+- [X] T009 [P] [US2] Test: `documentsHandedOverOn` in Anlage und Änderung → 400 in BT/mandate/CreateMandateIT.java und UpdateMandateIT.java; Antwort mit `documentsHandedOverOn` in ReadMandatesIT.java
+- [X] T010 [US2] `MandateVersions.close` mit Datum, `VersionStepResult` und `storeStep` mit Datum, `CloseRequest` in BE/mandate/internal/ (data-model.md: `mandates.documentsHandedOverOn`)
+- [X] T011 [US2] Datum aus `MandateInput`, `ValidatedMandate`, `MandateDeadlines`, `MandateView`, `MandateService.update` entfernen; `MandateResponse.documentsHandedOverOn`; Seeder in backend/src/localDev und Test-Helfer in BT/ umstellen
+- [X] T012 [US2] `documentsHandoverDays` in `GET /api/organisation/sum-limits` mit Test in BE/organisation/internal/web/ und BT/organisation/HandoverRulesIT.java
+- [X] T013 [P] [US2] Test des Dialogs (Pflichtfeld nur bei Version 1, Hinweis mit Tagen, Fehlertexte, Anfrage) in FE/mandates/CloseVersionDialog.test.tsx; Formular und Entwurf ohne Datum in MandateForm.test.tsx und FE/drafts/
+- [X] T014 [US2] `CloseVersionDialog`, `VersionBar`, `versionsApi`, `MandateForm`, `MandateDetailPage`, `fieldMessages` in FE/mandates/, FE/drafts/draftFields.ts, backend/src/main/resources/mandate/draft-fields.json
+
+- [ ] T026 [US2] Tests zuerst: übernommenes und ersetztes Mandat ohne Datum abschließbar, mit Datum `NOT_ALLOWED`, kein Widerspruch in BT/mandate/LegacyImportIT.java; Dialog ohne Feld in FE/mandates/CloseVersionDialog.test.tsx; Abschluss in frontend/e2e/us43-altsystem-uebernahme.spec.ts
+- [ ] T027 [US2] `OpenVersion.takenOver` (data-model.md: `mandates.openVersion.takenOver`) in BE/mandate/internal/OpenVersion.java, MandateImports.java, MandateVersions.java und web/MandateResponse.java; OpenAPI und Typen; `CloseVersionDialog` in FE/mandates/
 
 **Checkpoint**: Das Datum entsteht nur beim Abschluss von Version 1; Widerspruch unverändert.
 
@@ -66,8 +69,8 @@ frontend/src/features.
 
 **Independent Test**: Mandatsseite einer Person und einer Firma; Adresse und Fenstertitel ohne Namen.
 
-- [ ] T015 [P] [US3] Test Überschrift für Person und Firma, Fenstertitel ohne Namen in FE/mandates/MandateDetailPage.test.tsx
-- [ ] T016 [US3] Überschrift in FE/mandates/MandateDetailPage.tsx
+- [X] T015 [P] [US3] Test Überschrift für Person und Firma, Fenstertitel ohne Namen in FE/mandates/MandateDetailPage.test.tsx
+- [X] T016 [US3] Überschrift in FE/mandates/MandateDetailPage.tsx
 
 **Checkpoint**: Überschrift auch direkt nach der Anlage.
 
@@ -77,16 +80,16 @@ frontend/src/features.
 
 **Independent Test**: Ab einem Tag eine andere Zahl speichern; vorher gilt die alte, ab dann die neue.
 
-- [ ] T017 [P] [US4] Test `HandoverRulesIT` in BT/organisation/: Voreinstellung, Änderung mit Verlauf und Sicherheitsereignis, ohne Unterschied, ohne erneute Anmeldung, veraltet, ungültig; Endpunkte in BT/security/AuthorizationMatrixIT.java
-- [ ] T018 [US4] `OrganisationService.changeHandoverRules` mit gemeinsamem `replaceSetting` (research R5), Endpunkte und Ansichten in BE/organisation/internal/
-- [ ] T019 [P] [US4] Test der Verwaltungsseite in FE/admin/HandoverRulesPage.test.tsx
-- [ ] T020 [US4] `HandoverRulesPage`, `organisationApi`, Verlaufstext in `OrganisationPage`, Menü und Route in FE/admin/, frontend/src/app/ und BE/web/internal/FrontendRoutes.java
+- [X] T017 [P] [US4] Test `HandoverRulesIT` in BT/organisation/: Voreinstellung, Änderung mit Verlauf und Sicherheitsereignis, ohne Unterschied, ohne erneute Anmeldung, veraltet, ungültig; Endpunkte in BT/security/AuthorizationMatrixIT.java
+- [X] T018 [US4] `OrganisationService.changeHandoverRules` mit gemeinsamem `replaceSetting` (research R5), Endpunkte und Ansichten in BE/organisation/internal/
+- [X] T019 [P] [US4] Test der Verwaltungsseite in FE/admin/HandoverRulesPage.test.tsx
+- [X] T020 [US4] `HandoverRulesPage`, `organisationApi`, Verlaufstext in `OrganisationPage`, Menü und Route in FE/admin/, frontend/src/app/ und BE/web/internal/FrontendRoutes.java
 
 **Checkpoint**: Einstellung wirkt auf den Abschluss.
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T021 E2E: neuer Ablauf us54 (US1 bis US4) und Anpassung der betroffenen Abläufe und Helfer (Überschrift, Abschluss von Version 1, Anlage ohne Summen, Verwaltungsseiten) in frontend/e2e/
+- [X] T021 E2E: neuer Ablauf us54 (US1 bis US4) und Anpassung der betroffenen Abläufe und Helfer (Überschrift, Abschluss von Version 1, Anlage ohne Summen, Verwaltungsseiten) in frontend/e2e/
 - [ ] T022 [P] „Geändert durch 033“ in specs/001-mandatsverwaltung/spec.md (FR-016, FR-017, FR-071), data-model.md, contracts/ui.md, specs/017-summen-aus-positionen/spec.md (FR-005) und contracts/ui.md, specs/020-versionierung-versicherungsschein/spec.md (FR-004, FR-005, FR-011), contracts/api.md und ui.md
 - [ ] T023 [P] README der Module BE/mandate/README.md und BE/organisation/README.md, kurzer Eintrag in docs/release-notes.md
 - [ ] T024 security-review.md mit Nachweis je Bedrohung (plan.md T-H1 bis T-H7) in specs/033-mandatsanlage-aushaendigung/

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.vera.next.mandate.MandateIntegrationSupport;
-import de.vera.next.mandate.MandateTestData;
 import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.ProtectionContext;
 import de.vera.next.protection.WrappedDataKey;

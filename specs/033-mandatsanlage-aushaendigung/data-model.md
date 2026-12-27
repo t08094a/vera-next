@@ -7,6 +7,7 @@ Keine neue Sammlung, keine Migration, keine neuen Rechte der Datenbankrolle.
 | Feld | Änderung |
 |------|----------|
 | `documentsHandedOverOn` | Format unverändert (ISO-Datum, unverschlüsselt). Gesetzt nur beim Abschluss von Version 1, danach unveränderlich; entfällt wie bisher bei der Reduzierung (004). |
+| `openVersion.takenOver` | neu, unverschlüsselt, nur `true` oder fehlend: Version 1 stammt aus einer Übernahme aus dem Altsystem (FR-013). Gesetzt nur beim Übernehmen und Ersetzen (024), entfällt mit dem Abschluss von Version 1. |
 | `insuredSums` (im verschlüsselten Inhalt) | Format unverändert. Bei der Anlage ohne Angabe neunmal `0.00`. |
 
 Regel für `documentsHandedOverOn` beim Abschluss am Tag T (Europe/Berlin), N = Höchstzahl der Tage an T:
@@ -18,6 +19,9 @@ Regel für `documentsHandedOverOn` beim Abschluss am Tag T (Europe/Berlin), N = 
 | Form richtig, kein Kalendertag | `FORMAT` | `NOT_ALLOWED` |
 | vor T − N oder nach T | `DATE_RANGE` | `NOT_ALLOWED` |
 | T − N bis T | gespeichert | `NOT_ALLOWED` |
+
+Version 1 mit `openVersion.takenOver` wird wie „ab Version 2“ behandelt: ohne Datum in Ordnung, mit Datum
+`NOT_ALLOWED` (FR-013).
 
 Änderungsprotokoll: Der Eintrag `VERSION_CLOSED` enthält zusätzlich `documentsHandedOverOn` (vorher leer oder
 alter Testwert, nachher Datum).

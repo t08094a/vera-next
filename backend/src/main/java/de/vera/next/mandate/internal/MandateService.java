@@ -35,7 +35,6 @@ import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -215,8 +214,7 @@ public class MandateService {
     if (existing.isPresent()) {
       return repeated(owner, existing.get(), checked);
     }
-    StoredContent stored =
-        new StoredContent(checked, TotalSums.forCreation(checked.insuredSums()));
+    StoredContent stored = new StoredContent(checked, TotalSums.forCreation(checked.insuredSums()));
     MandateDocument created = null;
     Integer number = null;
     for (int attempt = 1; created == null; attempt++) {
@@ -227,8 +225,7 @@ public class MandateService {
       int taken = number;
       try {
         created =
-            transactions.execute(
-                status -> insert(owner, creationRequestId, taken, stored, now));
+            transactions.execute(status -> insert(owner, creationRequestId, taken, stored, now));
       } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
         // After a transient conflict the number is used again: usually nothing was stored. If a
         // commit with unknown result did store the mandate, the lookup below finds it; if not,
@@ -283,10 +280,10 @@ public class MandateService {
    * closing of version 1 stores it (033 FR-005, FR-006).
    *
    * <p>Order of the checks: own mandate (otherwise as not existing), not archived, current version,
-   * valid input. Without effective change nothing is counted,
-   * stored or logged. Otherwise the content, the new version and the change log entry with the
-   * changed fields only are stored in one transaction, whose update filters on ID, owner, status
-   * and version, so a concurrent change is never overwritten (research R8).
+   * valid input. Without effective change nothing is counted, stored or logged. Otherwise the
+   * content, the new version and the change log entry with the changed fields only are stored in
+   * one transaction, whose update filters on ID, owner, status and version, so a concurrent change
+   * is never overwritten (research R8).
    *
    * @param id the public ID
    * @param version the version the change is based on
@@ -588,13 +585,7 @@ public class MandateService {
     }
     StoredContent before = protection.decrypt(current);
     MandateContent after = change.apply(before.content(), current, now);
-    return storeContent(
-        owner,
-        current,
-        before,
-        after,
-        UsageKind.POSITION_CHANGE,
-        now);
+    return storeContent(owner, current, before, after, UsageKind.POSITION_CHANGE, now);
   }
 
   /**
@@ -719,8 +710,7 @@ public class MandateService {
     for (int attempt = 1; updated == null; attempt++) {
       try {
         updated =
-            transactions.execute(
-                status -> storeChange(owner, current, after, changes, usage, now));
+            transactions.execute(status -> storeChange(owner, current, after, changes, usage, now));
       } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
         if (attempt == MAX_ATTEMPTS) {
           throw conflict;
@@ -1285,11 +1275,7 @@ public class MandateService {
    * @return the stored mandate
    */
   private MandateDocument insert(
-      UserId owner,
-      UUID creationRequestId,
-      int number,
-      StoredContent stored,
-      Instant now) {
+      UserId owner, UUID creationRequestId, int number, StoredContent stored, Instant now) {
     limiter.consume(owner, UsageKind.MANDATE_CREATE);
     String id = newId();
     WrappedDataKey key = protection.newDataKey();

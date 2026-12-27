@@ -72,7 +72,8 @@ class OrganisationController {
     LocalDate today = LocalDate.now(clock.withZone(BERLIN));
     Map<String, Object> view = OrganisationViews.sumLimits(store.sumLimits());
     view.put(
-        "documentsHandoverDays", HandoverRulesPeriod.daysOn(store.handoverRules().periods(), today));
+        "documentsHandoverDays",
+        HandoverRulesPeriod.daysOn(store.handoverRules().periods(), today));
     return view;
   }
 

@@ -15,8 +15,7 @@ class HandoverRulesPeriodTest {
 
   private static final List<HandoverRulesPeriod> TWO =
       List.of(
-          new HandoverRulesPeriod(FIRST, 20),
-          new HandoverRulesPeriod(LocalDate.of(2027, 7, 1), 1));
+          new HandoverRulesPeriod(FIRST, 20), new HandoverRulesPeriod(LocalDate.of(2027, 7, 1), 1));
 
   /** Without stored rule 20 days apply. */
   @Test

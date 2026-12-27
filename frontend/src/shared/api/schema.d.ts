@@ -3570,6 +3570,8 @@ export interface components {
             number: number;
             /** Format: date-time */
             startedAt: string;
+            /** @description Nur true oder fehlend: Version 1 eines aus dem Altsystem übernommenen Mandats (024). Der Abschluss verlangt keine Aushändigung und nimmt keine an (033 FR-013). */
+            takenOver?: boolean;
             /** @description Netto-Änderungen gegen den Stand zu Beginn der Version, Vorschau der Zusammenfassung (020 FR-007, FR-011) */
             preview?: components["schemas"]["VersionSummary"];
         };
@@ -6625,7 +6627,7 @@ export interface operations {
                     validFrom?: string;
                     /**
                      * Format: date
-                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 unzulässig
+                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)
                      */
                     documentsHandedOverOn?: string;
                 };
@@ -6646,7 +6648,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1, NOT_ALLOWED ab Version 2 (033 FR-006 bis FR-008); version mit NO_CHANGES (Version ohne Änderung) */
+            /** @description validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1, NOT_ALLOWED ab Version 2 und bei übernommenen Mandaten (033 FR-006 bis FR-008, FR-013); version mit NO_CHANGES (Version ohne Änderung) */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -291,11 +291,7 @@ class CreateMandateIT extends MandateIntegrationTest {
     assertThat(text(result, "$.code")).isEqualTo("VALIDATION_FAILED");
     List<String> fields = texts(result, "$.errors[*].field");
     assertThat(fields)
-        .contains(
-            "policyholder.lastName",
-            "address.postalCode",
-            "bankAccount.iban",
-            "validFrom")
+        .contains("policyholder.lastName", "address.postalCode", "bankAccount.iban", "validFrom")
         // Sums are entered in the draft (033 FR-002).
         .noneMatch(field -> field.startsWith("insuredSums"));
     assertThat(count("mandates", new Document())).isZero();

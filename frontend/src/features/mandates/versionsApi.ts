@@ -109,11 +109,12 @@ export async function getContributionFloors(
 }
 
 /**
- * The date a version is closed with: the handover of the documents for version 1 (033 FR-006), from
- * when the version applies for every later one.
+ * The date a version is closed with: the handover of the documents for version 1 (033 FR-006),
+ * nothing for version 1 of a mandate of the old system (033 FR-013), from when the version applies for
+ * every later one.
  */
 export type ClosingDate =
-  { readonly documentsHandedOverOn: string } | { readonly validFrom: string };
+  { readonly documentsHandedOverOn?: string } | { readonly validFrom: string };
 
 /**
  * Closes the open version (FR-005).

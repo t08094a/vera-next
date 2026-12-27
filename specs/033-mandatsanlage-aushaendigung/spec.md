@@ -34,6 +34,8 @@ Version. Außerdem ist auf der Mandatsseite sofort erkennbar, um wen es geht."
 - Q: Was gilt, wenn die Höchstzahl der Tage nicht gelesen werden kann? → A: Der Abschluss scheitert ganz;
   die Voreinstellung springt nicht still ein (Edge Cases).
 - Q: Wirkt eine geänderte Höchstzahl auf bereits erfasste Daten? → A: Nein (FR-010).
+- Q: Wird das Datum auch bei Mandaten aus dem Altsystem verlangt, wenn Version 1 abgeschlossen wird? → A
+  (Jochen, Rückfrage vom 2026-12-27): Gar nicht abfragen; ein Widerspruch ist dort nie erfassbar (FR-013).
 
 ## Ausgangslage
 
@@ -100,6 +102,8 @@ gültigen Datum abschließen; nur das gültige gelingt, danach lässt sich ein W
    verlangt, und das gespeicherte bleibt unverändert.
 7. **Given** Version 1 mit 0,00 € in den Summen 5 bis 7, **When** sie mit gültigem Datum abgeschlossen
    wird, **Then** gelingt es.
+8. **Given** Version 1 eines aus dem Altsystem übernommenen Mandats, **When** die Vertrauensperson
+   abschließt, **Then** fragt der Dialog nicht nach der Aushändigung, und der Abschluss gelingt ohne Datum.
 
 ---
 
@@ -145,14 +149,16 @@ neue Grenze.
 
 - Grenztage: Ein Datum genau am Tag des Abschlusses und eines genau 20 Tage davor sind gültig (Kalendertage
   in Europe/Berlin), 21 Tage davor und morgen nicht.
-- Ein Mandat aus dem Altsystem beginnt mit Version 1 in Bearbeitung; beim Abschließen gilt dieselbe Pflicht.
+- Ein Mandat aus dem Altsystem beginnt mit Version 1 in Bearbeitung; beim Abschließen wird die Aushändigung
+  nicht abgefragt (FR-013). Dasselbe gilt für ein in VERA angelegtes Mandat, das eine Datei aus dem Altsystem
+  ersetzt (024 FR-010).
 - Vor dem Abschluss von Version 1 gibt es keine erfasste Aushändigung und damit keinen Widerspruch; ein
   falsch angelegtes Mandat wird als Fehlanlage gelöscht (001 FR-066).
 - Ein vor der Umstellung gesicherter Entwurf des Formulars kann noch Summen oder ein Datum enthalten. Beim
   Fortsetzen der Anlage werden sie weder gezeigt noch übermittelt.
 - Wird bei der Anlage über die Schnittstelle ein Datum der Aushändigung mitgeschickt, weist der Server die
   Anfrage ab; Versicherungssummen dürfen fehlen, werden sonst aber wie bisher geprüft.
-- Wird bei Version 2 oder später ein Datum mitgeschickt, weist der Server den Abschluss ab, statt es still
+- Wird bei Version 2 oder später oder bei einem übernommenen Mandat ein Datum mitgeschickt, weist der Server den Abschluss ab, statt es still
   zu übergehen.
 - Zwei Fenster schließen dieselbe Version ab: Nur eines gelingt (020 FR-001); das Datum des anderen wird
   nicht gespeichert.
@@ -174,7 +180,7 @@ neue Grenze.
 - **FR-004**: Der Hinweis „nur ein Betrag, keine Positionen“ MUSS überall entfallen.
 - **FR-005**: „Unterlagen ausgehändigt am“ DARF weder beim Anlegen noch beim Bearbeiten eines Mandats
   erfassbar sein, auch nicht über die Schnittstelle. Ändert 001 FR-017 und 020 FR-004.
-- **FR-006**: Der Abschluss von Version 1 MUSS das Datum der Aushändigung verlangen und es zusammen mit dem
+- **FR-006**: Der Abschluss von Version 1 MUSS, außer bei übernommenen Mandaten (FR-013), das Datum der Aushändigung verlangen und es zusammen mit dem
   Abschluss speichern und protokollieren, ganz oder gar nicht. Wer abschließen darf, bleibt wie in 020.
   Ändert 020 FR-005.
 - **FR-007**: Das Datum DARF nicht in der Zukunft und höchstens so viele Tage vor dem Tag des Abschlusses
@@ -191,6 +197,9 @@ neue Grenze.
 - **FR-011**: Der Widerspruch (001 FR-068) MUSS unverändert mit dem erfassten Datum arbeiten.
 - **FR-012**: Die Überschrift der Mandatsseite MUSS Mandatsnummer und Name bzw. Firma des
   Versicherungsnehmers zeigen. Der Name DARF weder in der Adresse noch im Titel des Browserfensters stehen.
+- **FR-013**: Beim Abschluss von Version 1 eines aus dem Altsystem übernommenen Mandats (024) DARF kein Datum
+  der Aushändigung verlangt oder angenommen werden; der Dialog zeigt das Feld nicht. Damit ist dort kein
+  Widerspruch erfassbar. Ob ein Mandat übernommen ist, DARF nur die Übernahme selbst festlegen.
 
 ### Key Entities
 
@@ -204,7 +213,8 @@ neue Grenze.
 ### Measurable Outcomes
 
 - **SC-001**: Ein Mandat lässt sich in 100 % der Fälle ohne Angabe eines Betrags anlegen.
-- **SC-002**: Jede ab der Einführung abgeschlossene Version 1 hat ein gültiges Datum der Aushändigung.
+- **SC-002**: Jede ab der Einführung abgeschlossene Version 1 eines in VERA angelegten Mandats hat ein gültiges
+  Datum der Aushändigung, keine eines übernommenen Mandats.
 - **SC-003**: Kein Weg außer dem Abschluss von Version 1 setzt oder ändert das Datum.
 - **SC-004**: Auf jeder Mandatsseite stehen Nummer und Name in der Überschrift, in keiner Adresse und
   keinem Fenstertitel der Name.
@@ -213,6 +223,8 @@ neue Grenze.
 ## Assumptions
 
 - Es gibt nur Testversionen; bereits abgeschlossene Versionen ohne Datum bleiben, wie sie sind.
+- Vor der Umstellung übernommene Testmandate mit offener Version 1 sind nicht als übernommen gekennzeichnet;
+  für sie gilt FR-006.
 - Hat ein Testmandat mit offener Version 1 schon ein Datum aus der Zeit vor der Umstellung, ersetzt es das
   Datum des Abschlusses.
 - Ein falsch erfasstes Datum lässt sich wie bisher nicht über die Anwendung berichtigen (001 FR-071); deshalb

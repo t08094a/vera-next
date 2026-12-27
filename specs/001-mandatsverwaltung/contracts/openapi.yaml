@@ -1480,7 +1480,7 @@ paths:
                 documentsHandedOverOn:
                   type: string
                   format: date
-                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 unzulässig"
+                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)"
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -1492,7 +1492,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422":
-          description: "validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1, NOT_ALLOWED ab Version 2 (033 FR-006 bis FR-008); version mit NO_CHANGES (Version ohne Änderung)"
+          description: "validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1, NOT_ALLOWED ab Version 2 und bei übernommenen Mandaten (033 FR-006 bis FR-008, FR-013); version mit NO_CHANGES (Version ohne Änderung)"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
@@ -4832,6 +4832,9 @@ components:
       properties:
         number: { type: integer, minimum: 1 }
         startedAt: { type: string, format: date-time }
+        takenOver:
+          type: boolean
+          description: "Nur true oder fehlend: Version 1 eines aus dem Altsystem übernommenen Mandats (024). Der Abschluss verlangt keine Aushändigung und nimmt keine an (033 FR-013)."
         preview:
           description: "Netto-Änderungen gegen den Stand zu Beginn der Version, Vorschau der Zusammenfassung (020 FR-007, FR-011)"
           $ref: "#/components/schemas/VersionSummary"

@@ -22,7 +22,10 @@ HandoverRulesChange: { required: [periods, version] }
   `PUT /api/mandates/{id}` ohne `insuredSums`: 422 `insuredSums`/`REQUIRED`.
 - `Mandate`: neu `documentsHandedOverOn` (nur lesbar), `documentsHandoverEditable` entfällt.
 - `POST /api/mandates/{id}/versions/open/close`: neu `documentsHandedOverOn`; 422
-  `documentsHandedOverOn` mit `REQUIRED`, `FORMAT`, `DATE_RANGE` (Version 1) oder `NOT_ALLOWED` (ab Version 2).
+  `documentsHandedOverOn` mit `REQUIRED`, `FORMAT`, `DATE_RANGE` (Version 1) oder `NOT_ALLOWED` (ab Version 2 und bei
+  übernommenen Mandaten).
+- `OpenVersion`: neu `takenOver` (nur lesbar, nur `true` oder fehlend): Version 1 eines Mandats aus dem Altsystem;
+  der Abschluss verlangt kein Datum (FR-013).
 - `SumLimits`: neu `documentsHandoverDays`, der heute gültige Wert (nur in der Antwort für
   Vertrauenspersonen, nicht in `AdminSumLimits`).
 - Nur Text, gehört zu #132: `POST /api/contribution/file` beschreibt die Wiederholung für ein

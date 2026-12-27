@@ -30,9 +30,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Tests of every rule of data-model.md: MandateContent (tasks.md T058; FR-016, FR-017,
- * FR-022, FR-070, SC-018; Constitution II). The handover of the documents belongs to the closing of
- * version 1, see MandateHandoverIT (033).
+ * Tests of every rule of data-model.md: MandateContent (tasks.md T058; FR-016, FR-017, FR-022,
+ * FR-070, SC-018; Constitution II). The handover of the documents belongs to the closing of version
+ * 1, see MandateHandoverIT (033).
  *
  * <p>Includes boundary values, malformed and malicious inputs. Today is 2026-11-29 in Berlin.
  */
@@ -139,8 +139,8 @@ class MandateInputValidationTest {
         .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
         .isEqualTo(
             validate(
-                    with(
-                        b -> b.sums(MandateTestData.sums("0", "0", "0", "0", "0", "0", "0", "0", "0"))))
+                    with(b ->
+                        b.sums(MandateTestData.sums("0", "0", "0", "0", "0", "0", "0", "0", "0"))))
                 .insuredSums());
   }
 
@@ -149,11 +149,10 @@ class MandateInputValidationTest {
   @DisplayName("Änderung ohne Versicherungssummen: REQUIRED")
   void changeWithoutSums() {
     assertThat(errors(withoutSums()))
-        .anySatisfy(
-            error -> {
-              assertThat(error.field()).startsWith("insuredSums");
-              assertThat(error.code()).isEqualTo("REQUIRED");
-            });
+        .anySatisfy(error -> {
+          assertThat(error.field()).startsWith("insuredSums");
+          assertThat(error.code()).isEqualTo("REQUIRED");
+        });
   }
 
   /**
@@ -207,10 +206,7 @@ class MandateInputValidationTest {
           assertThat(holder.firstName()).isNull();
           assertThat(holder.lastName()).isNull();
         });
-    assertThat(
-            validate(withNames("Huber GbR", " Hans", "Huber\t"))
-                .policyholder()
-                .displayName())
+    assertThat(validate(withNames("Huber GbR", " Hans", "Huber\t")).policyholder().displayName())
         .isEqualTo("Huber GbR, Hans Huber");
   }
 
@@ -230,9 +226,7 @@ class MandateInputValidationTest {
   void displayLimit() {
     // "ä" * 100 + ", " + "V" + " " + "n" * 96 are 200 characters.
     assertThat(
-            validate(withNames("ä".repeat(100), "V", "n".repeat(96)))
-                .policyholder()
-                .displayName())
+            validate(withNames("ä".repeat(100), "V", "n".repeat(96))).policyholder().displayName())
         .hasSize(200);
     assertThat(errors(withNames("ä".repeat(100), "V", "n".repeat(97))))
         .containsExactly(new FieldError("policyholder.company", "TOO_LONG"));
@@ -291,8 +285,7 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("Längengrenzen: 200 Zeichen ja, 201 nein")
   void lengthLimits() {
-    assertThat(validate(withName("ä".repeat(200))).policyholder().displayName())
-        .hasSize(200);
+    assertThat(validate(withName("ä".repeat(200))).policyholder().displayName()).hasSize(200);
     assertThat(errors(withName("ä".repeat(201))))
         .containsExactly(new FieldError("policyholder.lastName", "LENGTH"));
   }
@@ -520,10 +513,8 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("Bemerkungen: Zeilenumbrüche erlaubt, höchstens 2.000 Zeichen")
   void notes() {
-    assertThat(validate(with(b -> b.publicNote("a\r\nb"))).publicNote())
-        .isEqualTo("a\r\nb");
-    assertThat(validate(with(b -> b.publicNote("x".repeat(2000)))).publicNote())
-        .hasSize(2000);
+    assertThat(validate(with(b -> b.publicNote("a\r\nb"))).publicNote()).isEqualTo("a\r\nb");
+    assertThat(validate(with(b -> b.publicNote("x".repeat(2000)))).publicNote()).hasSize(2000);
     assertThat(errors(with(b -> b.internalNote("x".repeat(2001)))))
         .containsExactly(new FieldError("internalNote", "LENGTH"));
   }

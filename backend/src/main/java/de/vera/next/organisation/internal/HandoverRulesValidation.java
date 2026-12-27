@@ -102,9 +102,7 @@ public final class HandoverRulesValidation {
    * @return the entry
    */
   private static HandoverRulesPeriod earliest(List<HandoverRulesPeriod> periods) {
-    return periods.stream()
-        .min(Comparator.comparing(HandoverRulesPeriod::validFrom))
-        .orElseThrow();
+    return periods.stream().min(Comparator.comparing(HandoverRulesPeriod::validFrom)).orElseThrow();
   }
 
   /**
