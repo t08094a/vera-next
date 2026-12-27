@@ -51,12 +51,12 @@ Versicherungssummen, Name des Versicherungsnehmers, Einstellung der Höchstzahl 
 
 | # | Bedrohung | Maßnahme | Nachweis |
 |---|-----------|----------|----------|
-| T-H1 | Datum an der Prüfung vorbei gesetzt oder nachträglich geändert (verschobene Widerspruchsfrist) | Feld nicht mehr in `MandateInput` (400); nur der Abschluss von Version 1 setzt es; ab Version 2 `NOT_ALLOWED` | `CreateMandateIT`, `UpdateMandateIT`, `MandateVersionsIT` |
-| T-H2 | Künftiges oder zu altes Datum über die Schnittstelle | Prüfung am Server gegen den Tag des Abschlusses in Europe/Berlin und die an diesem Tag gültige Höchstzahl | `MandateVersionsIT` (Grenztage) |
-| T-H3 | Abschluss ohne Datum oder Datum ohne Abschluss (Teilfehler, zwei Fenster) | eine Transaktion, Version des Mandats | `MandateVersionsIT`, `VersionDocumentFailureIT` |
+| T-H1 | Datum an der Prüfung vorbei gesetzt oder nachträglich geändert (verschobene Widerspruchsfrist) | Feld nicht mehr in `MandateInput` (400); nur der Abschluss von Version 1 setzt es; ab Version 2 `NOT_ALLOWED` | `MandateHandoverIT` |
+| T-H2 | Künftiges oder zu altes Datum über die Schnittstelle | Prüfung am Server gegen den Tag des Abschlusses in Europe/Berlin und die an diesem Tag gültige Höchstzahl | `MandateHandoverIT` (Grenztage) |
+| T-H3 | Abschluss ohne Datum oder Datum ohne Abschluss (Teilfehler, zwei Fenster) | eine Transaktion, Version des Mandats | `MandateHandoverIT`, `VersionDocumentFailureIT` |
 | T-H4 | Unbefugte ändern die Höchstzahl | `/api/admin/**` nur für Administratoren, erneute Anmeldung, Verlauf, Sicherheitsereignis | `AuthorizationMatrixIT`, `HandoverRulesIT` |
 | T-H5 | Unsinnige Einstellung verhindert jeden Abschluss oder hebt die Grenze auf | 1 bis 365 Tage, erster Eintrag ab 1900, keine doppelten Tage | `HandoverRulesValidationTest` |
-| T-H6 | Fehlende Summen beim Ändern löschen Beträge | beim Ändern bleibt `insuredSums` Pflicht | `UpdateMandateIT` |
+| T-H6 | Fehlende Summen beim Ändern löschen Beträge | beim Ändern bleibt `insuredSums` Pflicht | `MandateHandoverIT` |
 | T-H7 | Name in Adresse, Fenstertitel, Browserverlauf oder Logs | Name nur in der Überschrift; Fehler nennen Feld und Code | `MandateDetailPage.test.tsx`, `MarkerValueLeakIT` |
 | T-H8 | Pflicht umgangen, indem ein Mandat als übernommen ausgegeben wird | Kennzeichen setzt nur die Übernahme (024), kein Feld einer Anfrage (400); mit Datum `NOT_ALLOWED` | `LegacyImportIT`, `MandateHandoverIT` |
 
