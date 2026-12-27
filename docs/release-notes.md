@@ -3,20 +3,34 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
-## Feature 032 – Vorschau für Dokumente und Bilder (Schritt 1, Grundlage)
+## Feature 032 – Vorschau für Dokumente und Bilder (Schritte 1 und 2)
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
 
-- Die Warnung vor dem Sitzungsende steht oben über allem, auch über einem offenen Dialog. Die Seite bleibt bedienbar.
-- Der Baustein für die Vorschau ist enthalten, aber noch an keiner Stelle eingebaut.
-- Keine Änderung an OpenAPI, Datenbank, Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+### Vor dem Einspielen
+
+- **Die Vorschau arbeitet ab Chrome und Edge 125, Safari 18 und dem aktuellen Firefox ESR.** In älteren Browsern verweist
+  VERA auf das Herunterladen.
+- OpenAPI 1.35.0: `GET /api/mandates/{mandateId}/versions/{number}` liefert zusätzlich `mandateNumber`.
+- Keine Änderung an Datenbank, Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
 - VERA liefert zusätzlich Schriften und Bilddekoder unter `/assets/pdfjs-<Version>/` aus.
+
+### Sichtbare Änderungen
+
+- „Versicherungsschein ansehen“ öffnet das Dokument einer abgeschlossenen Version in VERA, ohne dass eine Datei auf dem Gerät
+  entsteht: in der Versionsleiste, in der Versionsliste und auf der Seite der Version. Blättern, Zoomen, Drehen und
+  Herunterladen sind dort möglich, Drucken folgt.
+- Jedes Öffnen steht wie ein Download als Lesezugriff im Protokoll und zählt zur Grenze der Lesezugriffe.
+- Das Herunterladen bleibt daneben. In der Versionsliste heißt es „Herunterladen (PDF)“ statt „Dokument (PDF)“. Das steht
+  auch so auf dem Ausdruck der Mandatsseite, sonst sind Ausdrucke unverändert.
+- Ist die Grenze der Lesezugriffe erreicht, nennt VERA jetzt auch beim Herunterladen diesen Grund.
+- Die Warnung vor dem Sitzungsende steht oben über allem, auch über einem offenen Dialog. Die Seite bleibt bedienbar.
 
 ### Für Entwickler
 
 - Neues Paket: `pdfjs-dist` 6.5.438. Kürzere Fristen für Sicherheitslücken: docs/operations/dependency-updates.md.
 - `npm run check` enthält zusätzlich `check:pdfjs`.
-- E2E-Konten bis `e2e.120` und `e2eadmin.24`.
+- E2E-Konten bis `e2e.120` und `e2eadmin.25`.
 
 ## Feature 031 – Einheitliches Erscheinungsbild (Schritt 1, Grundlage)
 

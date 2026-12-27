@@ -136,6 +136,9 @@ class MandateVersionsIT extends MandateIntegrationTest {
     assertThat(count("mandate_versions", new Document("mandateId", id))).isEqualTo(1);
     String first = body(get(person, "/api/mandates/" + id + "/versions/1"));
     assertThat((String) JsonPath.read(first, "$.content.address.street")).isEqualTo("Musterweg");
+    // 032 FR-004: the preview on the page of a version names the mandate.
+    int number = JsonPath.read(body(get(person, "/api/mandates/" + id)), "$.mandateNumber");
+    assertThat((int) JsonPath.read(first, "$.mandateNumber")).isEqualTo(number);
 
     MvcResult renamed =
         put(person, id, versionOf(person, id), withAddressAndName("Neuer Weg", "Hof Neu"));

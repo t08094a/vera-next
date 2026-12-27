@@ -3,8 +3,9 @@
 - **Versionsleiste**: bei abgeschlossener Version „Dokument herunterladen (PDF)“ für die letzte
   Version; nach „Abschließen“ sofort sichtbar mit Hinweis „Bitte ausdrucken und unterschreiben
   lassen“.
-- **Abschnitt „Versionen“**: je Version „Dokument (PDF)“.
+- **Abschnitt „Versionen“**: je Version „Herunterladen (PDF)“ (bis 032 „Dokument (PDF)“).
 - **Seite einer Version**: „Dokument herunterladen (PDF)“.
+- An allen drei Stellen steht seit 032 davor „Versicherungsschein ansehen“ (specs/032-dokumentvorschau/contracts/ui.md).
 - **Administration „Organisation“**: neuer Abschnitt „Briefkopf und Texte des Versicherungsscheins“
   mit den Feldern aus data-model.md; Speichern mit erneuter Anmeldung; Hinweis, dass Änderungen
   für danach abgeschlossene Versionen gelten.

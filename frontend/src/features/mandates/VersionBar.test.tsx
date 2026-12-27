@@ -214,7 +214,7 @@ describe('VersionBar', () => {
     expect(derivedKind(2, '100.00', '100.00')).toBe('DATA_CHANGE');
   });
 
-  it('bietet das Dokument der letzten Version zum Herunterladen an (021 FR-013)', () => {
+  it('bietet das Dokument der letzten Version zum Ansehen und Herunterladen an (021 FR-013, 032 FR-002)', () => {
     renderBar(
       testMandate({
         lastVersion: {
@@ -225,7 +225,9 @@ describe('VersionBar', () => {
         },
       }),
     );
-    expect(screen.getByRole('button', { name: 'Dokument herunterladen (PDF)' })).toBeVisible();
+    const [view, download] = screen.getAllByRole('button');
+    expect(view).toHaveTextContent('Versicherungsschein ansehen');
+    expect(download).toHaveTextContent('Dokument herunterladen (PDF)');
     expect(screen.getByText('Bitte ausdrucken und unterschreiben lassen.')).toBeVisible();
   });
 

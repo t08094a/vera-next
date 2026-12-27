@@ -1,54 +1,172 @@
 /**
- * Tests of the download of the document of a version (spec 021 FR-013, FR-015).
+ * Tests of the preview and the download of the document of a version (021 FR-013, FR-015; 032
+ * FR-002 to FR-005, FR-010, FR-025, FR-031).
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stubServer } from '../../test/session';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubLayout, testDocument } from '../../test/preview';
+import { stubServer, type StubAnswer } from '../../test/session';
+import { openPreviewDocument } from '../../shared/preview/previewDocument';
+import { saveFile } from '../../shared/ui/saveFile';
 import { DocumentDownload } from './DocumentDownload';
 
-/** Path of the document of version 2. */
-const PATH = '/api/mandates/m-1/versions/2/document';
+vi.mock('../../shared/preview/previewDocument', async (original) => ({
+  ...(await original<typeof import('../../shared/preview/previewDocument')>()),
+  openPreviewDocument: vi.fn(),
+}));
+vi.mock('../../shared/ui/saveFile', () => ({ saveFile: vi.fn() }));
+
+/** The request for the document of version 2. */
+const CALL = 'GET /api/mandates/m-1/versions/2/document';
+
+/** Names of the two buttons. */
+const [VIEW, DOWNLOAD] = ['Versicherungsschein ansehen', 'Dokument herunterladen (PDF)'];
+
+/** Refusals of the server and what VERA says, the same for the preview and the download (FR-031). */
+const REFUSALS: readonly (readonly [string, StubAnswer, string])[] = [
+  [
+    'beschädigt',
+    { status: 409, body: { status: 409, code: 'DOCUMENT_DAMAGED' } },
+    'Dokument beschädigt, bitte Administrator informieren.',
+  ],
+  [
+    'nicht vorhanden',
+    { status: 404, body: { status: 404, code: 'NOT_FOUND' } },
+    'Zu dieser Version ist kein Dokument vorhanden.',
+  ],
+  [
+    'Grenze der Lesezugriffe erreicht',
+    { status: 429, body: { status: 429, code: 'USAGE_LIMIT_EXCEEDED' } },
+    'Zu viele Abrufe in kurzer Zeit. Bitte in einigen Minuten erneut versuchen.',
+  ],
+  [
+    'Störung',
+    { status: 503, body: { status: 503, code: 'UNAVAILABLE' } },
+    'Das Dokument konnte nicht geladen werden. Bitte später erneut versuchen.',
+  ],
+];
+
+/** Renders the buttons for version 2 beside a field with an unsaved input. */
+function renderButtons(): void {
+  render(
+    <main>
+      <h1>Mandat</h1>
+      <input aria-label="Ort" defaultValue="Musterstadt" />
+      <DocumentDownload mandateId="m-1" mandateNumber={10042} number={2} label={DOWNLOAD} />
+    </main>,
+  );
+}
+
+/**
+ * Presses a button.
+ *
+ * @param name its name
+ */
+async function press(name: string): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name }));
+}
+
+/**
+ * Answers the request for the document.
+ *
+ * @param answer the answer, by default the document
+ * @returns the calls of the document so far
+ */
+function serve(answer: StubAnswer = { status: 200, body: {} }): () => number {
+  const requests = stubServer({ [CALL]: answer });
+  return () => requests.filter(({ call }) => call === CALL).length;
+}
 
 describe('DocumentDownload', () => {
+  beforeEach(() => {
+    stubLayout({ width: 500, wide: true });
+    vi.mocked(saveFile).mockReset();
+    vi.mocked(openPreviewDocument).mockReset().mockResolvedValue(testDocument(3));
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('lädt das gespeicherte Dokument und speichert es als Datei', async () => {
-    const created = vi.fn(() => 'blob:dokument');
-    Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });
-    const requests = stubServer({ [`GET ${PATH}`]: { status: 200, body: {} } });
-    render(<DocumentDownload mandateId="m-1" mandateNumber={10042} number={2} label="Dokument" />);
+  it('zeigt den Versicherungsschein mit Mandatsnummer und Version, ohne ihn zu speichern', async () => {
+    const calls = serve();
+    renderButtons();
+    expect(calls()).toBe(0);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Dokument' }));
+    await press(VIEW);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Versicherungsschein' });
+    expect(dialog).toHaveTextContent('Mandat 10042, Version 2');
+    expect(await within(dialog).findByRole('region', { name: 'Seiten' })).toBeVisible();
+    // A document of VERA: its text may be read out (FR-033).
+    expect(vi.mocked(openPreviewDocument).mock.calls[0]?.[1]).toBe('VERA');
+    expect(calls()).toBe(1);
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it('lässt Eingaben stehen und gibt den Fokus zurück (US1 Szenario 4)', async () => {
+    serve();
+    renderButtons();
+    await userEvent.type(screen.getByLabelText('Ort'), ' am See');
+    await press(VIEW);
+    await screen.findByRole('region', { name: 'Seiten' });
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Ort')).toHaveValue('Musterstadt am See');
+    expect(screen.getByRole('button', { name: VIEW })).toHaveFocus();
+  });
+
+  it('lädt ohne Vorschau herunter (FR-002)', async () => {
+    const calls = serve();
+    renderButtons();
+
+    await press(DOWNLOAD);
 
     await vi.waitFor(() => {
-      expect(created).toHaveBeenCalled();
+      expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'Versicherungsschein-10042-V2.pdf');
     });
-    expect(requests.some((r) => r.call === `GET ${PATH}`)).toBe(true);
+    expect(calls()).toBe(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('meldet ein beschädigtes Dokument (FR-015)', async () => {
-    stubServer({
-      [`GET ${PATH}`]: { status: 409, body: { status: 409, code: 'DOCUMENT_DAMAGED' } },
-    });
-    render(<DocumentDownload mandateId="m-1" number={2} label="Dokument" />);
+  it('speichert aus der Vorschau unter demselben Namen, ohne neuen Abruf (FR-010, FR-013)', async () => {
+    const calls = serve();
+    renderButtons();
+    await press(VIEW);
+    await screen.findByRole('region', { name: 'Seiten' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Dokument' }));
+    await press('Herunterladen');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dokument beschädigt, bitte Administrator informieren.',
-    );
+    expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'Versicherungsschein-10042-V2.pdf');
+    expect(calls()).toBe(1);
   });
 
-  it('meldet ein fehlendes Dokument', async () => {
-    stubServer({});
-    render(<DocumentDownload mandateId="m-1" number={2} label="Dokument" />);
+  it.each(REFUSALS)('nennt beim Herunterladen den Grund: %s', async (_case, answer, text) => {
+    serve(answer);
+    renderButtons();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Dokument' }));
+    await press(DOWNLOAD);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('kein Dokument vorhanden');
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
+
+  it.each(REFUSALS)('nennt in der Vorschau denselben Grund: %s', async (_case, answer, text) => {
+    const calls = serve(answer);
+    renderButtons();
+
+    await press(VIEW);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Versicherungsschein' });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(text);
+    expect(openPreviewDocument).not.toHaveBeenCalled();
+
+    // Every new attempt is a reading access of its own (FR-025).
+    await press('Erneut versuchen');
+    await within(dialog).findByRole('alert');
+    expect(calls()).toBe(2);
   });
 });

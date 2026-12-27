@@ -35,7 +35,7 @@ test('021: Abschluss erzeugt das Dokument, Download aus Versionsleiste und Versi
   const versions = page.getByRole('region', { name: 'Versionen' });
   const [again] = await Promise.all([
     page.waitForEvent('download'),
-    versions.getByRole('button', { name: 'Dokument (PDF)' }).click(),
+    versions.getByRole('button', { name: 'Herunterladen (PDF), Version 1' }).click(),
   ]);
   const second = await readFile(await again.path());
   expect(second.equals(pdf)).toBe(true);

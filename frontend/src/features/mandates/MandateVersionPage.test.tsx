@@ -74,6 +74,7 @@ function version(number: number, positions: readonly Position[]): StubAnswer {
   return {
     status: 200,
     body: {
+      mandateNumber: 12345,
       version: {
         number,
         validFrom: '2026-01-01',

@@ -2,7 +2,8 @@
  * Printing of the conversion preview (008 FR-009, research R7).
  *
  * Printing of the detail page (016 FR-010): under „4. Häusliches Inventar“ empty rooms, standard
- * groups and buildings are not printed, and the buttons of the positions section never.
+ * groups and buildings are not printed, and the buttons of the positions section never. The button
+ * that shows an insurance certificate is not printed either (032 FR-012).
  *
  * On screen the print sheet is hidden. When a sheet is present, printing shows only the sheet and
  * hides the application. Bundled as a file, so the CSP "style-src 'self'" allows it.
@@ -95,6 +96,7 @@
 @media print {
   .positions-section .print-hidden,
   .termination-section .print-hidden,
+  button.print-hidden,
   .positions-section .actions,
   .positions-section .name-conflict {
     display: none;

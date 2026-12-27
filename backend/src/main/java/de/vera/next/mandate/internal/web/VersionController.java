@@ -163,6 +163,7 @@ class VersionController {
     MandateContent content = snapshot.content();
     boolean net = Boolean.TRUE.equals(content.vatDeductible());
     return new VersionState(
+        closed.mandateNumber(),
         VersionEntry.of(closed),
         MandateResponse.input(content, null),
         PositionResponse.of(content.positions(), net),
@@ -345,6 +346,7 @@ class VersionController {
   /**
    * The state of a closed version (contracts/api.md: MandateVersion).
    *
+   * @param mandateNumber the mandate number, for the heading of the preview (032 FR-004)
    * @param version the version with summary
    * @param content certificate and master data at closing
    * @param positions the positions
@@ -353,6 +355,7 @@ class VersionController {
    * @param depreciation the depreciation plans of single items, if any
    */
   record VersionState(
+      int mandateNumber,
       VersionEntry version,
       MandateInput content,
       List<PositionResponse> positions,

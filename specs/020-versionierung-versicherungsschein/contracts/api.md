@@ -13,7 +13,7 @@ des Mandats (`409 STALE_VERSION`), archivierte Mandate `409 ARCHIVED`, Änderung
 | `POST /api/mandates/{id}/versions/open/discard` | Body `{version}`: verwerfen (FR-017) | 200 `Mandate`; 409 `VERSION_NOT_OPEN`, `FIRST_VERSION` |
 | `POST /api/mandates/{id}/versions/open/reset` | Body `{version, kind: POSITION\|GROUP\|BUILDING, itemId}`: zurücksetzen (US4) | 200 `Mandate`; 409 `VERSION_NOT_OPEN`; 422 `itemId` `NOT_CHANGED` |
 | `GET /api/mandates/{id}/versions` | Liste der abgeschlossenen Versionen mit Zusammenfassung (US3, US5) | 200 `VersionList` |
-| `GET /api/mandates/{id}/versions/{number}` | Stand einer abgeschlossenen Version (Versicherungsschein, Stammdaten, Summen) | 200 `MandateVersion`; 404 |
+| `GET /api/mandates/{id}/versions/{number}` | Stand einer abgeschlossenen Version (Versicherungsschein, Stammdaten, Summen), seit 032 mit `mandateNumber` | 200 `MandateVersion`; 404 |
 | `GET /api/mandates/{id}/history` | Historie je Position, Gruppe, Raum, Gebäude (US3) | 200 `History` |
 
 ## Geändert

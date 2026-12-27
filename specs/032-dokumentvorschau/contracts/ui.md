@@ -1,6 +1,6 @@
 # Contract: Oberfläche
 
-Die HTTP-Schnittstelle ändert sich nicht. Farben, Bausteine und Dialogregeln stehen in `frontend/design.md` und 031.
+An der HTTP-Schnittstelle kommt nur `mandateNumber` im Stand einer Version dazu (research R11). Farben, Bausteine und Dialogregeln stehen in `frontend/design.md` und 031.
 
 ## Wo die Vorschau angeboten wird (FR-002)
 
