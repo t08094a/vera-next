@@ -20,7 +20,7 @@
   - Regelung: [FR-006](../spec.md), [Edge Cases](../spec.md#edge-cases), T-H3 in [plan.md](../plan.md#threat-model)
 - [x] CHK005 Ist festgelegt, wie der Server mit einem Datum an unzulässiger Stelle umgeht (Anlage, Änderung, ab Version 2)? [Coverage, Spec §FR-005, §FR-008, Edge Cases]
   - Regelung: [FR-005](../spec.md), [FR-008](../spec.md), [Edge Cases](../spec.md#edge-cases)
-- [ ] CHK006 Ist geregelt, ob und wie sich ein falsch erfasstes Datum berichtigen lässt (Art. 16 DSGVO), oder ist der Verzicht begründet? [Gap, Spec §Assumptions]
+- [x] CHK006 Ist geregelt, ob und wie sich ein falsch erfasstes Datum berichtigen lässt (Art. 16 DSGVO), oder ist der Verzicht begründet? [Gap, Spec §Assumptions]
   - Regelung: [Assumptions](../spec.md#assumptions), [FR-009](../spec.md) (ergänzt)
 - [x] CHK007 Ist festgelegt, ob übernommene Mandate aus dem Altsystem dieselbe Pflicht haben, auch wegen des danach möglichen Widerspruchs? [Ambiguity, Spec Edge Cases, §FR-011]
   - Regelung: [FR-013](../spec.md#functional-requirements), [Edge Cases](../spec.md#edge-cases); Entscheidung von Jochen vom 2026-12-27
@@ -60,6 +60,6 @@
 
 - Die Prüfpunkte bewerten die Qualität der Anforderungen, nicht die Umsetzung.
 - Beim Erstellen fehlten Regelungen zu CHK002, CHK006, CHK012 bis CHK014, CHK016 und CHK017; die Spec ist an den genannten Stellen ergänzt.
-- Bewertet am 2026-12-27 im Auftrag von Jochen: 17 von 18 Punkten erfüllt. Für CHK005, CHK007, CHK009, CHK014 und CHK017 wurde die Spec dabei präzisiert, für CHK017 auch docs/data-retention.md; das Verhalten ändert sich nicht.
-- Offen ist CHK006: Festgelegt ist, dass sich ein falsches Datum nicht über die Anwendung berichtigen lässt. Es fehlt, warum darauf verzichtet wird und wie einem Antrag auf Berichtigung (Art. 16 DSGVO) entsprochen wird. Das entscheidet Jochen.
+- Bewertet am 2026-12-27 im Auftrag von Jochen: alle 18 Punkte erfüllt. Für CHK005, CHK006, CHK007, CHK009, CHK014 und CHK017 wurde die Spec dabei präzisiert, für CHK017 auch docs/data-retention.md; das Verhalten ändert sich nicht.
+- CHK006: Jochen hat am 2026-12-27 entschieden, dass die Berichtigung eine eigene Funktion wird ([#176](https://github.com/t08094a/vera-next/issues/176)); bis dahin ist sie nicht möglich.
 - Die Marker setzt der Prüfer; `/speckit-implement` liest sie und ändert sie nicht.

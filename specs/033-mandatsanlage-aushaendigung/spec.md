@@ -234,7 +234,8 @@ neue Grenze.
 - Hat ein Testmandat mit offener Version 1 schon ein Datum aus der Zeit vor der Umstellung, ersetzt es das
   Datum des Abschlusses.
 - Ein falsch erfasstes Datum lässt sich wie bisher nicht über die Anwendung berichtigen (001 FR-071); deshalb
-  weist der Dialog vor dem Speichern darauf hin.
+  weist der Dialog vor dem Speichern darauf hin. Eine eigene Funktion zum Berichtigen (Art. 16 DSGVO) folgt mit
+  [#176](https://github.com/t08094a/vera-next/issues/176) (Entscheidung von Jochen, 2026-12-27).
 - Neu gespeichert wird nur das technische Kennzeichen „übernommen“ an der offenen Version, ohne Personenbezug und
   nur bis zum Abschluss von Version 1 (docs/data-retention.md).
 - Zweck, Empfänger und Speicherdauer des Datums ändern sich nicht (docs/data-retention.md); das Verzeichnis der
@@ -244,5 +245,6 @@ neue Grenze.
 ## Out of Scope
 
 - Wechsel des Versicherungsnehmers mit eigener Aushändigung (#83).
+- Berichtigung eines falsch erfassten Datums der Aushändigung (#176).
 - Anlagen zum Antrag (#72).
 - Fristen des Widerspruchs (14 und 20 Tage, 001 FR-068).
