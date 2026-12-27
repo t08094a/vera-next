@@ -4,13 +4,15 @@
  *
  * A selected file is first checked by the server and only then shown as preview, as image from a
  * `data:` address (an SVG in an image never runs scripts). The sample certificate shows the
- * selected file without storing it; only „Logo speichern“ takes it over, with renewed login.
+ * selected file without storing it, in the preview or as download (032 US5); only „Logo speichern“
+ * takes it over, with renewed login.
  */
 import { useEffect, useId, useState, type ChangeEvent, type SyntheticEvent } from 'react';
 import { useOrganisation } from '../../app/OrganisationContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
-import { saveFile } from '../../shared/ui/saveFile';
+import type { PreviewFile } from '../../shared/preview/previewRequest';
+import { useDocumentPreview } from '../../shared/preview/useDocumentPreview';
 import {
   adminLogoUrl,
   changeLogoSettings,
@@ -28,6 +30,7 @@ import {
   type LogoUsage,
 } from './organisationApi';
 import { adminProblemText, needsRenewal } from './problems';
+import { downloadSample, sampleFile, samplePreview } from './sampleDocument';
 import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 
 /** Bytes of one MB (decimal, 022 FR-008). */
@@ -270,6 +273,7 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
   const [message, setMessage] = useState<Result | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [inputKey, setInputKey] = useState(0);
+  const preview = useDocumentPreview();
   const current = adminLogoUrl(props.usage, props.logo);
 
   /**
@@ -368,23 +372,42 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
     }
   }
 
-  /** Downloads the sample certificate with the selected file (FR-004); nothing is stored. */
-  async function sample(): Promise<void> {
-    if (selected === undefined) {
+  /**
+   * Fetches the sample certificate with the selected file (FR-004) and shows or saves it (032 US5);
+   * nothing is stored. A refused file is reported at the field, and nothing opens.
+   *
+   * @param deliver what to do with the sample; receives the function that fetches it
+   */
+  async function sample(
+    deliver: (load: () => Promise<PreviewFile>) => Promise<void>,
+  ): Promise<void> {
+    if (busy || selected === undefined) {
       return;
     }
+    const { type } = selected.check;
+    const content = selected.preview.slice(selected.preview.indexOf(',') + 1);
     setBusy(true);
     setMessage(undefined);
     try {
-      const letterhead = letterheadOf(await getAdminLetterhead());
-      const content = selected.preview.slice(selected.preview.indexOf(',') + 1);
-      const file = await sampleWithLogo(letterhead, { type: selected.check.type, content });
-      saveFile(file.blob, file.fileName ?? 'Probedokument-Versicherungsschein.pdf');
+      await deliver(async () => {
+        const letterhead = letterheadOf(await getAdminLetterhead());
+        return sampleFile(await sampleWithLogo(letterhead, { type, content }));
+      });
     } catch (failure: unknown) {
       show(failure);
     } finally {
       setBusy(false);
     }
+  }
+
+  /**
+   * Opens the preview of the sample.
+   *
+   * @param load fetches the sample
+   * @returns when the preview is open
+   */
+  function view(load: () => Promise<PreviewFile>): Promise<void> {
+    return preview.openLoaded(samplePreview(load));
   }
 
   const fileId = `${id}-file`;
@@ -433,10 +456,19 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
       <div className="actions">
         {props.usage === 'certificate' && (
           <>
+            {/* Not `disabled` while busy: it would lose the focus that returns after the preview. */}
+            <button
+              type="button"
+              disabled={selected === undefined}
+              aria-disabled={busy}
+              onClick={() => void sample(view)}
+            >
+              Probedokument mit diesem Logo ansehen
+            </button>{' '}
             <button
               type="button"
               disabled={busy || selected === undefined}
-              onClick={() => void sample()}
+              onClick={() => void sample(downloadSample)}
             >
               Probedokument mit diesem Logo herunterladen (PDF)
             </button>{' '}
@@ -461,6 +493,7 @@ function LogoPanel(props: LogoPanelProps): React.JSX.Element {
           </button>
         )}
       </div>
+      {preview.dialog}
     </fieldset>
   );
 }

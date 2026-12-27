@@ -43,8 +43,8 @@ Mitgeliefert werden daraus, jeweils unverändert und mit Lizenztext:
 | JBIG2-Dekoder aus PDFium | Bilder im Format JBIG2 und Fax | BSD (3 Klauseln), Anbindung von Mozilla Apache-2.0 |
 
 Die Ausnahme für Schriften gilt für Dokumente, die Liberation Sans benutzen. Wer die Schriftdateien selbst weitergibt, muss
-nach der GPL 2 auch auf die Quellen hinweisen. **Vor dem ersten Release mit Vorschau zu entscheiden**: Hinweis auf die Quellen
-aufnehmen oder Liberation Sans ab Version 2 verwenden, die unter der SIL Open Font License steht.
+nach der GPL 2 auch auf die Quellen hinweisen. **Entschieden am 2026-12-27 (Jochen)**: VERA nimmt keinen Hinweis auf die Quellen
+auf, weil die Schriftdateien nicht weitergegeben werden. Der Lizenztext wird weiter mitgeliefert.
 
 `pdfjs-dist` nennt `@napi-rs/canvas` (MIT) als optionale Abhängigkeit. Sie dient nur Node und gelangt nicht in den Browser;
 Installationsskripte sind abgeschaltet.

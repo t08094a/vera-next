@@ -413,3 +413,15 @@ ergänzt es um die Schreiben: Zweck (Nachweis von Kündigung und Rücknahme), Ka
 Unterschrift, Mandatsnummer und was das Mitglied sonst schreibt), Empfänger (nur die zuständige
 Vertrauensperson), Löschung (mit dem Mandat) und Schutz (Verschlüsselung mit dem Datenschlüssel des
 Mandats, protokolliertes Öffnen).
+
+## Ergänzung Feature 032 (Vorschau für Dokumente und Bilder)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Geöffneter Versicherungsschein, Schreiben, Foto oder Probedokument | wird nicht zusätzlich gespeichert; im Browser nur im Speicher der Seite bis zum Schließen, Verlassen der Seite, Abmelden oder Sitzungsende | 032 FR-026 |
+| Lesezugriff beim Öffnen eines Versicherungsscheins oder Schreibens | wie beim Download: 731 Tage wie alle Sicherheitsereignisse | 032 FR-025 |
+
+Zweck, Empfänger, Rechtsgrundlage und Speicherdauer ändern sich nicht: Dieselbe Person sieht dieselbe Datei
+wie beim Download. Datenschutzhinweise und Verzeichnis der Verarbeitungstätigkeiten brauchen deshalb keine
+Änderung (032 FR-041). Wer nur ansieht, legt keine unverschlüsselte Kopie mehr auf dem Gerät ab; eine
+heruntergeladene Datei löscht weiterhin die Person selbst.
