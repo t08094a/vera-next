@@ -159,7 +159,7 @@ wiederholen sie nicht.
 - [x] T047 [P] docs/data-retention.md: Zweck, Empfänger, Rechtsgrundlage und Speicherdauer unverändert (spec FR-041).
 - [x] T048 [P] specs/021-*/spec.md (Ansehen neben Herunterladen), frontend/design.md (große Ausführung des Dialogs, Vorschau als Baustein) und docs/release-notes.md: sichtbare Änderungen, älteste Browser der Vorschau, Druckränder in älterem Safari, neue Abhängigkeit, E2E-Konten (spec FR-034, FR-040; research R2, R7).
 - [x] T049 Alle Prüfungen: `./gradlew -p backend check`, `npm run check` in frontend, alle Dateien in frontend/e2e, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, OSV-Scan. Alle Dateiarten aus spec FR-001 haben eine Vorschau.
-- [ ] T050 Abnahme durch Jochen nach quickstart.md „Von Hand“, alle Punkte: iPhone, Android, Safari am Mac, Firefox, ein älterer Browser, Screenreader, mehrere Scanner und Handy-Apps mit erfundenen Schreiben (spec FR-034, SC-002; plan „Risiken“). Ergebnisse und Abweichungen in docs/release-notes.md.
+- [x] T050 Abnahme durch Jochen nach quickstart.md „Von Hand“, alle Punkte: iPhone, Android, Safari am Mac, Firefox, ein älterer Browser, Screenreader, mehrere Scanner und Handy-Apps mit erfundenen Schreiben (spec FR-034, SC-002; plan „Risiken“). Ergebnisse und Abweichungen in docs/release-notes.md.
 
 **Pull Request 6**: Phasen 7 und 8.
 
