@@ -72,12 +72,9 @@ export function useDocumentPreview(): DocumentPreviewControl {
    * Shows the dialog, then fetches and opens the file.
    *
    * @param request what to show
-   * @param own the opening, new if nothing is fetched yet
+   * @param own the opening
    */
-  function start(
-    request: PreviewRequest,
-    own: Opening = { controller: new AbortController() },
-  ): void {
+  function start(request: PreviewRequest, own: Opening): void {
     opening.current = own;
     setShown({ request, state: { status: 'LOADING' } });
     void load(request, own).then((state) => {
@@ -94,7 +91,7 @@ export function useDocumentPreview(): DocumentPreviewControl {
    * @throws {unknown} the reason of a failed fetch, unless the page was left meanwhile
    */
   async function startLoaded(request: PreviewRequest): Promise<void> {
-    const own: Opening = { controller: new AbortController() };
+    const own = newOpening();
     const { signal } = own.controller;
     opening.current = own;
     let file: PreviewFile;
@@ -122,7 +119,7 @@ export function useDocumentPreview(): DocumentPreviewControl {
     /** @inheritdoc */
     open: (request) => {
       if (opening.current === undefined) {
-        start(request);
+        start(request, newOpening());
       }
     },
     /** @inheritdoc */
@@ -137,7 +134,7 @@ export function useDocumentPreview(): DocumentPreviewControl {
         state={shown.state}
         onClose={close}
         onRetry={() => {
-          start(shown.request);
+          start(shown.request, newOpening());
         }}
         onProblem={() => {
           if (shown.state.status === 'READY') {
@@ -151,6 +148,15 @@ export function useDocumentPreview(): DocumentPreviewControl {
       />
     ),
   };
+}
+
+/**
+ * Begins an opening; nothing is fetched yet.
+ *
+ * @returns the opening
+ */
+function newOpening(): Opening {
+  return { controller: new AbortController() };
 }
 
 /**

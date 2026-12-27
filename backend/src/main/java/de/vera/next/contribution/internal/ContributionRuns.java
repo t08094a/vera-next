@@ -14,13 +14,14 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 
 /**
  * Records of the created files, without contents (009 FR-018, FR-021; research R6; 027 FR-012).
- * They serve the warning before a second file for the same fiscal year and are removed after {@link
- * #LIFETIME}.
+ * They serve the warning before a further file for the same or an overlapping fiscal year (034) and
+ * are removed after {@link #LIFETIME}.
  */
 @ConditionalOnWebApplication
 @Component
@@ -80,17 +81,41 @@ public class ContributionRuns {
       @Nullable Integer archivedCount) {}
 
   /**
-   * Lists the runs of a fiscal year, newest first.
+   * Lists the runs of exactly this fiscal year, newest first.
    *
    * @param year the fiscal year
-   * @return the runs
+   * @return the runs whose fiscal year has the same first day
    */
   public List<Run> of(FiscalYear year) {
+    return find(where("fiscalYearStart").is(year.start().toString()));
+  }
+
+  /**
+   * Lists the runs whose fiscal year shares at least one day with the given one, newest first (034
+   * FR-001). They differ from {@link #of} after a change of the first day of the fiscal year.
+   *
+   * <p>Every fiscal year has twelve months, so the first days suffice: an overlapping year starts
+   * after the first day of the year before and not after the last day of the given year.
+   *
+   * @param year the fiscal year
+   * @return the runs, including those of exactly this year
+   */
+  public List<Run> overlapping(FiscalYear year) {
+    return find(
+        where("fiscalYearStart").gt(year.previous().start().toString()).lte(year.end().toString()));
+  }
+
+  /**
+   * Reads runs, newest first.
+   *
+   * @param criteria which runs
+   * @return the runs
+   */
+  private List<Run> find(Criteria criteria) {
     List<Run> runs = new ArrayList<>();
     for (Document document :
         mongo.find(
-            Query.query(where("fiscalYearStart").is(year.start().toString()))
-                .with(Sort.by(Sort.Direction.DESC, "createdAt")),
+            Query.query(criteria).with(Sort.by(Sort.Direction.DESC, "createdAt")),
             Document.class,
             ContributionCollections.RUNS)) {
       runs.add(

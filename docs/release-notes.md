@@ -3,6 +3,14 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 034 – Warnung vor weiterer Einzugsdatei nach Umstellung des Wirtschaftsjahres
+
+**Grundlage**: specs/034-warnung-wirtschaftsjahr, Issue #132
+
+- „Beitragseinzug“ warnt jetzt auch vor früheren Dateien, deren Wirtschaftsjahr sich mit dem gewählten überschneidet, zum
+  Beispiel nach einer Umstellung von 01.01. auf 01.07. Ohne Bestätigung entsteht keine Datei.
+- Vor dem Einspielen ist nichts zu tun. Die Beträge ändern sich nicht.
+
 ## Feature 032 – Vorschau für Dokumente und Bilder
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61
