@@ -13,7 +13,7 @@ const PASSWORD = 'ABCD2345EFGH6789JKLMNPQR';
 
 /** A finished export. */
 const READY = {
-  id: '6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11',
+  id: 'export-a',
   kind: 'TAX_AUDIT',
   scope: { type: 'ALL' },
   status: 'READY',
@@ -26,7 +26,7 @@ const READY = {
 
 /** A running export of one trusted person. */
 const RUNNING = {
-  id: '7f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d12',
+  id: 'export-b',
   kind: 'TAX_AUDIT',
   scope: { type: 'TRUSTED_PERSON', username: 'vp.b' },
   status: 'RUNNING',
@@ -55,8 +55,8 @@ function server(
     'GET /api/exports/trusted-persons': {
       status: 200,
       body: [
-        { accountId: '11111111-1111-4111-8111-111111111111', username: 'vp.a' },
-        { accountId: '22222222-2222-4222-8222-222222222222', username: 'vp.b' },
+        { accountId: 'konto-a', username: 'vp.a' },
+        { accountId: 'konto-b', username: 'vp.b' },
       ],
     },
     'GET /api/exports': { status: 200, body: exports },
@@ -71,6 +71,15 @@ describe('ExportPage', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('meldet, wenn die Exporte nicht geladen werden konnten', async () => {
+    stubServer({ ...server(null), 'GET /api/exports': { status: 500 } });
+    await renderPage(<ExportPage />, 'Export');
+
+    expect(
+      await screen.findByText('Die Aktion war nicht möglich. Bitte erneut versuchen.'),
+    ).toHaveClass('failure');
   });
 
   it('bietet Art und Umfang an, den Vollexport nur nach Freigabe', async () => {
@@ -114,9 +123,11 @@ describe('ExportPage', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('ABCD 2345 EFGH 6789 JKLM NPQR');
     expect(alert).toHaveTextContent('Es wird nur jetzt angezeigt.');
+    expect(alert).toHaveClass('warning');
+    expect(screen.getByRole('button', { name: 'Export erzeugen' })).toHaveClass('primary');
     expect(requests.find((request) => request.call === 'POST /api/exports')?.body).toEqual({
       kind: 'TAX_AUDIT',
-      scope: { type: 'TRUSTED_PERSON', accountId: '22222222-2222-4222-8222-222222222222' },
+      scope: { type: 'TRUSTED_PERSON', accountId: 'konto-b' },
     });
     await user.click(screen.getByRole('button', { name: 'Kopieren' }));
     expect(await navigator.clipboard.readText()).toBe(PASSWORD);
@@ -160,11 +171,16 @@ describe('ExportPage', () => {
     ).toBeVisible();
     expect(requests.filter((request) => request.call === 'POST /api/exports')).toHaveLength(1);
 
-    await user.click(
-      screen.getByRole('checkbox', {
-        name: 'Ich verwende den Vollexport nur für den Systemwechsel.',
-      }),
+    // The error stands at its field and goes with the confirmation (031 FR-009).
+    const confirmation = screen.getByRole('checkbox', {
+      name: 'Ich verwende den Vollexport nur für den Systemwechsel.',
+    });
+    expect(confirmation).toBeInvalid();
+    expect(confirmation).toHaveAccessibleDescription(
+      'Bitte bestätigen Sie den Zweck des Vollexports.',
     );
+    await user.click(confirmation);
+    expect(screen.queryByText('Bitte bestätigen Sie den Zweck des Vollexports.')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Export erzeugen' }));
     await waitFor(() => {
       expect(requests.filter((request) => request.call === 'POST /api/exports')).toHaveLength(2);
@@ -191,7 +207,7 @@ describe('ExportPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Export erzeugen' }));
 
-    expect(await screen.findByText(new RegExp(text))).toBeVisible();
+    expect(await screen.findByText(new RegExp(text))).toHaveClass('failure');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

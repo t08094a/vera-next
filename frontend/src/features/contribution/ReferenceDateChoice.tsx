@@ -89,7 +89,7 @@ function DayField({
   const outside = refused || (day !== '' && !allowedDay(day, overview));
   return (
     <>
-      <p>
+      <p className="field">
         <label htmlFor={`${id}-day`}>Stand vom</label>{' '}
         <input
           id={`${id}-day`}
@@ -139,14 +139,14 @@ function YearDetails({
         Eingezogen wird für das <strong>Wirtschaftsjahr {year.label}</strong> (
         {formatDate(year.start)} bis {formatDate(year.end)}).
       </p>
-      <p>
+      <p className={year.premiumRate === null ? 'warning' : undefined}>
         {year.premiumRate === null
           ? 'Für dieses Wirtschaftsjahr ist kein Prämiensatz hinterlegt.'
           : `Prämiensatz ${formatPerMille(year.premiumRate.perMille)} der aufgerundeten Summe${
               year.premiumRate.note === null ? '' : ` (${year.premiumRate.note})`
             }.`}
       </p>
-      <p>
+      <p className={cutoff === null ? 'warning' : undefined}>
         {cutoff === null
           ? 'Für dieses Wirtschaftsjahr ist kein Stichtag für Reduzierungen hinterlegt.'
           : `Stichtag für Reduzierungen: ${formatDate(cutoff)}`}

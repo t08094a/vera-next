@@ -15,6 +15,7 @@ import { Link } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { formatRate } from '../mandates/vatConversion';
 import { AdminPage } from './AdminPage';
@@ -184,7 +185,7 @@ export function VatRatesPage(): React.JSX.Element {
   const [kinds, setKinds] = useState<readonly KindDraft[]>([]);
   const nextKey = useRef(1000);
   const [errors, setErrors] = useState<Errors>(NO_ERRORS);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
@@ -202,7 +203,7 @@ export function VatRatesPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -285,7 +286,7 @@ export function VatRatesPage(): React.JSX.Element {
         setReloads((count) => count + 1);
       }
     }
-    setMessage(adminProblemText(error, OVERRIDES));
+    setMessage(refused(adminProblemText(error, OVERRIDES)));
   }
 
   /**
@@ -318,7 +319,9 @@ export function VatRatesPage(): React.JSX.Element {
       setLoaded(saved);
       setKinds(draftsOf(saved));
       setMessage(
-        'Die Umsatzsteuersätze wurden gespeichert. Die Vorschau bei optierenden Mandaten bietet ab sofort die heute gültigen Sätze an.',
+        succeeded(
+          'Die Umsatzsteuersätze wurden gespeichert. Die Vorschau bei optierenden Mandaten bietet ab sofort die heute gültigen Sätze an.',
+        ),
       );
     } catch (error: unknown) {
       failed(error);
@@ -356,7 +359,7 @@ export function VatRatesPage(): React.JSX.Element {
           geändert.
         </p>
       )}
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       <Renewal
         renewal={renewal}
         until={until}
@@ -398,14 +401,20 @@ export function VatRatesPage(): React.JSX.Element {
               {errors.list}
             </p>
           )}
-          <p>
+          <div className="actions">
             <button type="button" onClick={addKind} disabled={kinds.length >= MAX_KINDS}>
               Satzart hinzufügen
             </button>
-          </p>
-          <button type="submit" disabled={!renewed || saving || kinds.length === 0}>
-            Umsatzsteuersätze speichern
-          </button>
+          </div>
+          <div className="actions">
+            <button
+              type="submit"
+              className="primary"
+              disabled={!renewed || saving || kinds.length === 0}
+            >
+              Umsatzsteuersätze speichern
+            </button>
+          </div>
         </form>
       )}
     </AdminPage>
@@ -559,17 +568,15 @@ function KindGroup(props: KindGroupProps): React.JSX.Element {
           props.onEdit((current) => ({ ...current, note: value }));
         }}
       />
-      <p>
-        <label>
-          <input
-            type="radio"
-            name={props.radioName}
-            checked={kind.preselected}
-            onChange={props.onPreselect}
-          />{' '}
-          In der Vorschau vorausgewählt
-        </label>
-      </p>
+      <label>
+        <input
+          type="radio"
+          name={props.radioName}
+          checked={kind.preselected}
+          onChange={props.onPreselect}
+        />{' '}
+        In der Vorschau vorausgewählt
+      </label>
       {kind.periods.map((period, index) => (
         <PeriodGroup
           key={period.key}
@@ -592,16 +599,16 @@ function KindGroup(props: KindGroupProps): React.JSX.Element {
           {errors.periods}
         </p>
       )}
-      <p>
+      <div className="actions">
         <button type="button" onClick={addPeriod} disabled={kind.periods.length >= MAX_PERIODS}>
           Zeitraum zu Satzart {props.position} hinzufügen
-        </button>{' '}
+        </button>
         {props.removable && (
           <button type="button" onClick={props.onRemove}>
             Satzart {props.position} entfernen
           </button>
         )}
-      </p>
+      </div>
     </fieldset>
   );
 }
@@ -642,7 +649,7 @@ function PeriodGroup(props: PeriodGroupProps): React.JSX.Element {
     period.validFrom <= props.today &&
     (period.validUntil === '' || props.today <= period.validUntil);
   return (
-    <fieldset className="vat-period">
+    <fieldset>
       <legend>
         Zeitraum {props.position}
         {shown === '' ? '' : `: ${shown}`}
@@ -720,7 +727,7 @@ interface TextInputProps {
 function TextInput(props: TextInputProps): React.JSX.Element {
   const errorId = `${props.id}-error`;
   return (
-    <p>
+    <div className="field">
       <label htmlFor={props.id}>{props.label}</label>
       <input
         id={props.id}
@@ -736,10 +743,10 @@ function TextInput(props: TextInputProps): React.JSX.Element {
         }}
       />
       {props.error !== undefined && (
-        <span id={errorId} className="field-error">
+        <p id={errorId} className="field-error">
           {props.error}
-        </span>
+        </p>
       )}
-    </p>
+    </div>
   );
 }

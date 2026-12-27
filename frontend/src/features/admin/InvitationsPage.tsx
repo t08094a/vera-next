@@ -23,7 +23,7 @@ import {
   type InvitationSummary,
 } from './adminApi';
 import { adminProblemText, needsRenewal } from './problems';
-import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Longest note (data-model.md: Validierungsregeln note). */

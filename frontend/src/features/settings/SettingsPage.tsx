@@ -8,6 +8,7 @@ import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import {
   getTrustedPersonDetails,
@@ -219,7 +220,7 @@ export function SettingsPage(): React.JSX.Element {
   const [loaded, setLoaded] = useState<TrustedPersonDetails | undefined>(undefined);
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [unreadable, setUnreadable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [renewalNeeded, setRenewalNeeded] = useState(false);
@@ -244,7 +245,7 @@ export function SettingsPage(): React.JSX.Element {
         if (error instanceof ApiProblem && error.code === 'DETAILS_UNREADABLE') {
           setUnreadable(true);
         } else {
-          setMessage('Die Angaben konnten nicht geladen werden.');
+          setMessage(refused('Die Angaben konnten nicht geladen werden.'));
         }
       },
     );
@@ -284,7 +285,7 @@ export function SettingsPage(): React.JSX.Element {
       return;
     }
     if (!(error instanceof ApiProblem)) {
-      setMessage('Die Angaben konnten nicht gespeichert werden. Bitte erneut versuchen.');
+      setMessage(refused('Die Angaben konnten nicht gespeichert werden. Bitte erneut versuchen.'));
       return;
     }
     if (error.code === 'REAUTHENTICATION_REQUIRED') {
@@ -300,10 +301,12 @@ export function SettingsPage(): React.JSX.Element {
     }
     setErrors(found);
     setMessage(
-      PROBLEMS[error.code] ??
-        (error.fieldErrors.length > 0
-          ? 'Bitte die markierten Angaben prüfen.'
-          : 'Die Angaben konnten nicht gespeichert werden. Bitte erneut versuchen.'),
+      refused(
+        PROBLEMS[error.code] ??
+          (error.fieldErrors.length > 0
+            ? 'Bitte die markierten Angaben prüfen.'
+            : 'Die Angaben konnten nicht gespeichert werden. Bitte erneut versuchen.'),
+      ),
     );
   }
 
@@ -320,7 +323,7 @@ export function SettingsPage(): React.JSX.Element {
       setLoaded(saved);
       setValues(valuesOf(saved));
       setRenewalNeeded(false);
-      setMessage('Ihre Angaben sind gespeichert.');
+      setMessage(succeeded('Ihre Angaben sind gespeichert.'));
       await refresh();
       const page = await getTrustedPersonDetailsHistory();
       setHistory(page.entries);
@@ -411,9 +414,13 @@ export function SettingsPage(): React.JSX.Element {
       <h1>Einstellungen</h1>
       <section aria-labelledby={`${id}-details`}>
         <h2 id={`${id}-details`}>Meine Angaben</h2>
-        {loaded !== undefined && !loaded.complete && <p role="note">{DETAILS_MISSING}</p>}
+        {loaded !== undefined && !loaded.complete && (
+          <p role="note" className="warning">
+            {DETAILS_MISSING}
+          </p>
+        )}
         {unreadable && <p role="alert">{PROBLEMS.DETAILS_UNREADABLE}</p>}
-        {message !== undefined && <p role="status">{message}</p>}
+        <ResultMessage result={message} />
         {renewalNeeded && (
           <Renewal
             renewal={renewal}
@@ -430,7 +437,7 @@ export function SettingsPage(): React.JSX.Element {
           />
         )}
         {loaded !== undefined && (
-          <form method="post" onSubmit={submit}>
+          <form method="post" className="box" onSubmit={submit}>
             <p className="hint">* Pflichtangabe</p>
             {CONTACT.map(input)}
             <fieldset>
@@ -445,7 +452,7 @@ export function SettingsPage(): React.JSX.Element {
             {loaded.updatedAt !== null && (
               <p className="hint">Zuletzt geändert am {formatDateTime(loaded.updatedAt)}.</p>
             )}
-            <button type="submit" disabled={saving}>
+            <button type="submit" className="primary" disabled={saving}>
               Speichern
             </button>
           </form>

@@ -13,6 +13,7 @@ import {
   type AdminReferenceValues,
   type ReferenceSourceStatus,
 } from './referenceApi';
+import { refused, ResultMessage, type Result } from '../../shared/ui/ResultMessage';
 import { TableScroll } from '../../shared/ui/TableScroll';
 
 /** Results of an attempt in words. */
@@ -90,7 +91,7 @@ function attempt(status: ReferenceSourceStatus | undefined, what: string): React
  */
 export function ReferenceValuesSection(): React.JSX.Element {
   const [values, setValues] = useState<AdminReferenceValues | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
@@ -102,7 +103,7 @@ export function ReferenceValuesSection(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(adminProblemText(error));
+          setMessage(refused(adminProblemText(error)));
         }
       },
     );
@@ -116,13 +117,13 @@ export function ReferenceValuesSection(): React.JSX.Element {
   const years = values?.current.yields.map((item) => item.harvestYear) ?? [];
   const newest = values?.current.prices ?? undefined;
   return (
-    <section aria-labelledby="reference-values">
+    <section aria-labelledby="reference-values" className="box">
       <h2 id="reference-values">Referenzwerte</h2>
       <p className="hint">
         VERA holt einmal im Monat die amtlichen Hektarerträge (Destatis) und die Preise des
         LfL-Preistelegramms. Sie erscheinen im Formular der Erntewerte nur als Orientierung.
       </p>
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       {values !== undefined && (
         <>
           <h3>Referenzerträge</h3>
@@ -143,7 +144,9 @@ export function ReferenceValuesSection(): React.JSX.Element {
                 `übernommen am ${day(newest.adoptedAt)}.`}
           </p>
           {prices?.stale === true && (
-            <p role="alert">Seit mehr als zwei Monaten keine neue Ausgabe übernommen.</p>
+            <p role="alert" className="warning">
+              Seit mehr als zwei Monaten keine neue Ausgabe übernommen.
+            </p>
           )}
           {attempt(prices, 'Ausgabe')}
           {values.priceHistory.length > 0 && (
@@ -153,9 +156,11 @@ export function ReferenceValuesSection(): React.JSX.Element {
                 <thead>
                   <tr>
                     <th scope="col">Ausgabe</th>
-                    <th scope="col">KW</th>
+                    <th scope="col" className="amount">
+                      KW
+                    </th>
                     {PRICE_ROWS.map((row) => (
-                      <th key={row.code} scope="col">
+                      <th key={row.code} scope="col" className="amount">
                         {row.label}
                       </th>
                     ))}
@@ -166,11 +171,11 @@ export function ReferenceValuesSection(): React.JSX.Element {
                   {values.priceHistory.map((issue) => (
                     <tr key={issue.issueMonth}>
                       <th scope="row">{issueLabel(issue.issueMonth)}</th>
-                      <td>{issue.calendarWeek}</td>
+                      <td className="amount">{issue.calendarWeek}</td>
                       {PRICE_ROWS.map((row) => {
                         const price = issue.prices[row.code];
                         return (
-                          <td key={row.code}>
+                          <td key={row.code} className="amount">
                             {price === undefined ? '–' : germanDecimal(price, 2)}
                           </td>
                         );

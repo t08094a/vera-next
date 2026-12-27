@@ -1,15 +1,17 @@
 /**
- * End-to-end tests of the third step of 031 (tasks.md T062, US3): the navigation of the
- * administration beside or above the content, its open actions, and the pages „Organisation“,
- * „Freigaben“, „Einladungscodes“, „Konten und Rollen“ and „Aufbewahrung“ with their dialogs.
+ * End-to-end tests of the third step of 031 (tasks.md T062 and T066, US3): the navigation of the
+ * administration beside or above the content, its open actions, and all pages of the administration,
+ * „Einstellungen“, „Zugang verwalten“, „Export“ and „Beitragseinzug“ with their dialogs and messages.
  *
- * Uses the seeded administrator `e2eadmin.22`. The states come from invented answers of the server
- * ({@link showStates}), so nothing is changed; what the actions do is covered by us8 to us19 and us41.
+ * Uses the seeded administrator `e2eadmin.22`; outside of the administration the browser is told
+ * that this account has every role. The states come from invented answers of the server
+ * ({@link showStates}), so nothing is changed; what the actions do is covered by us8 to us32 and us41.
  */
 import { chromium, expect, test, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection, wholePage } from './support/appearance';
 import { walk } from './support/keyboard';
 import { loggedInAs } from './support/session';
+import { CHECKED_CONTRIBUTION, CONTRIBUTION_PREVIEW, VALUE_STATES } from './support/valueStates';
 
 /** The administrator. */
 const ADMINISTRATOR = 'e2eadmin.22';
@@ -27,14 +29,36 @@ const PAGES = [
   'Beitragseinzug',
 ] as const;
 
-/** Addresses of the pages of this step. */
-const PATHS = [
-  '/verwaltung/organisation',
-  '/verwaltung/freigaben',
-  '/verwaltung/einladungen',
-  '/verwaltung/konten',
-  '/verwaltung/aufbewahrung',
-] as const;
+/**
+ * The pages of this step in parts of similar size: the address, and a text that is there once the
+ * content has loaded.
+ */
+const PARTS = {
+  'Organisation und Zugänge': {
+    '/verwaltung/organisation': 'Logo für den Versicherungsschein',
+    '/verwaltung/freigaben': 'vp-abcdefgh',
+    '/verwaltung/einladungen': 'Widerrufen',
+    '/verwaltung/konten': 'vp-gesperrt',
+    '/verwaltung/aufbewahrung': 'Löschung freigeben',
+  },
+  'Werte der Verwaltung': {
+    '/verwaltung/steuersaetze': 'Umsatzsteuersätze speichern',
+    '/verwaltung/pruefgrenzen': 'Verlauf der Referenzpreise',
+    '/verwaltung/einzelstuecke': 'Regeln speichern',
+    '/verwaltung/beitragseinzug': 'Einstellungen speichern',
+  },
+  'Eigene Angaben, Export und Beitragseinzug': {
+    '/einstellungen': 'Ältere Einträge anzeigen',
+    '/konto': 'Alle anderen Sitzungen beenden',
+    '/export': 'Herunterladen',
+    '/beitragseinzug': 'Vorschau anzeigen',
+  },
+} as const;
+
+/** The text of each page that tells that its content has loaded. */
+const LOADED: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.values(PARTS).flatMap((pages) => Object.entries(pages)),
+);
 
 /** Smallest distance between a final action and „Abbrechen“ (FR-012), in pixels. */
 const DISTANCE = 24;
@@ -45,6 +69,9 @@ const LOGO =
 
 /** A long note of an invented person, so tables get wide and long words break. */
 const NOTE = 'Vertretung Gemeinschaftspraxis Musterstadt-Obermusterhausen';
+
+/** The sign in front of each kind of message. */
+const SIGNS = { success: '✓', failure: '✕', warning: '⚠' } as const;
 
 /** Answers to the addresses below `/api/admin`, with every kind of open action. */
 const STATES: Readonly<Record<string, unknown>> = {
@@ -172,22 +199,30 @@ const STATES: Readonly<Record<string, unknown>> = {
 };
 
 /**
- * Shows the pages in the states of {@link STATES} and with a valid renewed login, which only
- * unlocks the buttons; the server still asks for a real one.
+ * Shows the pages in the states of {@link STATES} and {@link VALUE_STATES}. The browser sees a valid
+ * renewed login and outside of the administration every role, which only unlocks pages and buttons;
+ * the server still asks for real ones.
  *
  * @param page the page
+ * @param reauthenticatedUntil end of the renewed login, or null for none
  */
-async function showStates(page: Page): Promise<void> {
+async function showStates(
+  page: Page,
+  reauthenticatedUntil: string | null = '2099-01-01T10:00:00Z',
+): Promise<void> {
   await page.route('**/api/auth/session', async (route) => {
     const response = await route.fetch();
-    const session = (await response.json()) as object;
-    await route.fulfill({
-      response,
-      json: { ...session, reauthenticatedUntil: '2099-01-01T10:00:00Z' },
-    });
+    const session = (await response.json()) as { roles: string[] };
+    const roles = new URL(page.url()).pathname.startsWith('/verwaltung')
+      ? session.roles
+      : ['ADMINISTRATOR', 'TRUSTED_PERSON', 'EXPORT', 'DIRECT_DEBIT'];
+    await route.fulfill({ response, json: { ...session, roles, reauthenticatedUntil } });
   });
   for (const [path, json] of Object.entries(STATES)) {
     await page.route(`**/api/admin/${path}`, (route) => route.fulfill({ json }));
+  }
+  for (const [path, json] of Object.entries(VALUE_STATES)) {
+    await page.route(`**/api/${path}`, (route) => route.fulfill({ json }));
   }
   await page.route('**/api/admin/organisation/logos/certificate?v=muster', (route) =>
     route.fulfill({ contentType: 'image/svg+xml', body: LOGO }),
@@ -200,7 +235,27 @@ async function showStates(page: Page): Promise<void> {
 }
 
 /**
- * Opens a page of the administration and waits for its content.
+ * Answers requests that change something; reading still shows the states.
+ *
+ * @param page the page
+ * @param path the address below `/api`
+ * @param status the status
+ * @param json the body, if any
+ */
+async function answer(page: Page, path: string, status: number, json?: object): Promise<void> {
+  await page.route(`**/api/${path}`, (route) =>
+    route.request().method() === 'GET'
+      ? route.fallback()
+      : route.fulfill({
+          status,
+          contentType: status < 400 ? 'application/json' : 'application/problem+json',
+          ...(json === undefined ? {} : { json }),
+        }),
+  );
+}
+
+/**
+ * Opens a page and waits for its content.
  *
  * @param page the page
  * @param path the address
@@ -208,8 +263,108 @@ async function showStates(page: Page): Promise<void> {
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await expect(page.locator('h1')).toBeVisible();
-  await expect(page.getByRole('note').first()).toBeVisible();
+  await expect(
+    page
+      .locator('main')
+      .getByText(LOADED[path] ?? '')
+      .first(),
+  ).toBeVisible();
+  if (path.startsWith('/verwaltung')) {
+    await expect(page.getByRole('note').first()).toBeVisible();
+  }
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+}
+
+/**
+ * What of the rules for forms, messages and tables the page breaks (FR-008 to FR-010).
+ *
+ * @param page the page
+ * @returns the breaches
+ */
+async function ruleBreaches(page: Page): Promise<string[]> {
+  return page.locator('main').evaluate((main) => {
+    const found: string[] = [];
+    // The recovery code of the renewed login stands beside the main action, not below its own.
+    for (const form of main.querySelectorAll('form:not(section:has(> .primary) > form)')) {
+      const count = form.querySelectorAll('.primary').length;
+      if (count !== 1) {
+        found.push(`Formular mit ${String(count)} Hauptaktionen`);
+      }
+    }
+    const buttons = [...main.querySelectorAll('button')].map((button) => ({
+      name: button.textContent,
+      box: button.getBoundingClientRect(),
+    }));
+    for (const [index, { name, box }] of buttons.entries()) {
+      const next = buttons[index + 1];
+      if (next !== undefined && box.height > 0 && next.box.height > 0) {
+        const [beside, below] = [next.box.left - box.right, next.box.top - box.bottom];
+        if (beside < 8 && below < 8) {
+          found.push(`Kein Abstand zwischen „${name}“ und „${next.name}“`);
+        }
+      }
+    }
+    for (const message of main.querySelectorAll('[role="note"], [role="alert"], [role="status"]')) {
+      if (message.textContent !== '' && getComputedStyle(message, '::before').content === 'none') {
+        found.push(`Meldung ohne Zeichen: ${message.textContent}`);
+      }
+    }
+    const fields = main.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+      'input:not([type="checkbox"], [type="radio"], [hidden]), select',
+    );
+    for (const field of fields) {
+      const label = field.labels?.[0];
+      if (
+        label !== undefined &&
+        !label.contains(field) &&
+        label.getBoundingClientRect().bottom > field.getBoundingClientRect().top
+      ) {
+        found.push(`Beschriftung nicht über dem Feld: ${label.textContent}`);
+      }
+    }
+    for (const cell of main.querySelectorAll('td')) {
+      if (/^(\d{1,4}|\d{1,3}(\.\d{3})+)(,\d\d)?( €)?$/.test(cell.textContent)) {
+        const table = cell.closest('table');
+        const head = table?.querySelectorAll('thead th')[cell.cellIndex];
+        for (const part of [cell, head]) {
+          if (part !== undefined && getComputedStyle(part).textAlign !== 'end') {
+            found.push(`Betrag nicht rechtsbündig: ${part.textContent}`);
+          }
+        }
+      }
+    }
+    return found;
+  });
+}
+
+/**
+ * Checks that each marked field has its reason below it (FR-009).
+ *
+ * @param page the page
+ * @param count the number of marked fields
+ */
+async function expectReasons(page: Page, count: number): Promise<void> {
+  const fields = page.locator('main [aria-invalid="true"]');
+  await expect(fields).toHaveCount(count);
+  for (const field of await fields.all()) {
+    const id = (await field.getAttribute('aria-describedby'))?.split(' ').at(-1) ?? '';
+    const reason = page.locator(`[id="${id}"]`);
+    await expect(reason).toHaveClass('field-error');
+    const [input, text] = [await edges(field), await edges(reason)];
+    expect(text.top).toBeGreaterThanOrEqual(input.bottom);
+    expect(text.top - input.bottom).toBeLessThanOrEqual(80);
+  }
+}
+
+/**
+ * Checks that a message shows its kind without colour.
+ *
+ * @param message the message
+ * @param kind the kind
+ */
+async function expectSign(message: Locator, kind: keyof typeof SIGNS): Promise<void> {
+  const sign = await message.evaluate((shown) => getComputedStyle(shown, '::before').content);
+  expect(sign).toContain(SIGNS[kind]);
 }
 
 /**
@@ -322,25 +477,25 @@ test.describe.serial('Verwaltung', () => {
     }
   });
 
-  test('SC-002, SC-003, SC-006, FR-008, FR-009: Seiten mit jedem Zustand', async ({ page }) => {
-    test.setTimeout(180_000);
-    const breaches = await watchProtection(page);
-    for (const path of PATHS) {
-      await open(page, path);
-      expect.soft(await appearanceProblems(page, path)).toEqual([]);
-      // At most one main action in each form, and notices differ from the text without colour.
-      const primary = await page
-        .locator('main form')
-        .evaluateAll((forms) => forms.map((form) => form.querySelectorAll('.primary').length));
-      expect.soft(Math.max(0, ...primary), `${path}: Hauptaktionen`).toBeLessThanOrEqual(1);
-      const notices = await page
-        .getByRole('note')
-        .evaluateAll((notes) =>
-          notes.filter((note) => getComputedStyle(note, '::before').content === 'none'),
-        );
-      expect.soft(notices, `${path}: Hinweis ohne Zeichen`).toHaveLength(0);
-    }
+  for (const [part, pages] of Object.entries(PARTS)) {
+    test(`SC-002, SC-003, SC-006, FR-008 bis FR-010: ${part} mit jedem Zustand`, async ({
+      page,
+    }) => {
+      test.slow();
+      const breaches = await watchProtection(page);
+      for (const path of Object.keys(pages)) {
+        await open(page, path);
+        expect.soft(await appearanceProblems(page, path)).toEqual([]);
+        expect.soft(await ruleBreaches(page), path).toEqual([]);
+      }
+      expect(breaches).toEqual([]);
+    });
+  }
 
+  test('US3-2, FR-009: Hinweise über dem Inhalt, Erfolg und Misserfolg ohne Farbe', async ({
+    page,
+  }) => {
+    const breaches = await watchProtection(page);
     // The notices stand above the content, not in the narrow navigation.
     await page.setViewportSize({ width: 1280, height: 900 });
     await open(page, '/verwaltung/freigaben');
@@ -359,16 +514,9 @@ test.describe.serial('Verwaltung', () => {
       await page.getByRole('button', { name: 'Code widerrufen' }).click();
     };
     const message = page.getByRole('status');
-    /**
-     * The sign in front of the message.
-     *
-     * @returns the sign
-     */
-    const sign = async (): Promise<string> =>
-      message.evaluate((element) => getComputedStyle(element, '::before').content);
     await revoke();
     await expect(message).toContainText('wurde widerrufen');
-    expect(await sign()).toContain('✓');
+    await expectSign(message, 'success');
     await page.route('**/api/admin/invitations/*/revocation', (route) =>
       route.fulfill({
         status: 409,
@@ -378,7 +526,7 @@ test.describe.serial('Verwaltung', () => {
     );
     await revoke();
     await expect(message).toContainText('nicht mehr offen');
-    expect(await sign()).toContain('✕');
+    await expectSign(message, 'failure');
     expect(breaches).toEqual([]);
   });
 
@@ -484,59 +632,253 @@ test.describe.serial('Verwaltung', () => {
     expect(breaches).toEqual([]);
   });
 
-  test('FR-013, US4-1, US4-5: Tastatur, doppelt so große Schrift und Kontrastmodus', async ({
-    page,
-    baseURL,
-  }) => {
-    test.setTimeout(180_000);
-    for (const path of PATHS) {
-      await open(page, path);
-      const stops = await page
-        .locator('main')
-        .evaluate(
-          (main) =>
-            [
-              ...main.querySelectorAll<HTMLElement>(
-                'a[href], button:enabled, input:enabled, select, textarea, [tabindex="0"]',
-              ),
-            ].filter((element) => element.checkVisibility()).length,
-        );
-      await page.locator('main').getByRole('link').first().focus();
-      const { problems, names } = await walk(page, 'Tab', stops - 1);
-      expect.soft(problems, path).toEqual([]);
-      expect(names.length).toBe(stops - 1);
-    }
-
-    const large = await chromium.launch({ args: ['--blink-settings=defaultFontSize=32'] });
-    const zoomed = await large.newPage({
-      ...(baseURL === undefined ? {} : { baseURL }),
-      storageState: login,
-      viewport: { width: 320, height: 800 },
-    });
-    await showStates(zoomed);
-    await page.emulateMedia({ forcedColors: 'active' });
-    for (const [view, name] of [
-      [zoomed, 'Schrift 200 %'],
-      [page, 'Kontrastmodus'],
+  test('FR-009: Werte der Verwaltung mit abgewiesenen Angaben und Warnung', async ({ page }) => {
+    test.slow();
+    const breaches = await watchProtection(page);
+    for (const [path, address, button, fields] of [
+      [
+        '/verwaltung/steuersaetze',
+        'admin/organisation/vat-rates',
+        'Umsatzsteuersätze speichern',
+        [
+          ['kinds[0].periods[1].validFrom', 'OVERLAP'],
+          ['kinds[1].label', 'DUPLICATE'],
+        ],
+      ],
+      [
+        '/verwaltung/pruefgrenzen',
+        'admin/organisation/sum-limits',
+        'Prüfgrenzen speichern',
+        [['clearanceMaxPercent', 'OUT_OF_RANGE']],
+      ],
+      [
+        '/verwaltung/einzelstuecke',
+        'admin/organisation/single-item-rules',
+        'Regeln speichern',
+        [['periods[0].floor', 'FLOOR_ABOVE_LIMIT']],
+      ],
+      [
+        '/verwaltung/beitragseinzug',
+        'admin/contribution/settings',
+        'Einstellungen speichern',
+        [
+          ['creditor.id', 'INVALID'],
+          ['reductionCutoffs[1].day', 'INVALID'],
+        ],
+      ],
     ] as const) {
-      for (const path of PATHS) {
-        await open(view, path);
-        if (view === page) {
-          const forced = await view.evaluate(() => matchMedia('(forced-colors: active)').matches);
-          expect.soft(forced, `${path}: Kontrastmodus an`).toBe(true);
-        }
-        const wide = await view.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        );
-        expect.soft(wide, `${path}, ${name}: scrollt seitlich`).toBe(0);
-        await test.info().attach(`${path}, ${name}`, {
-          body: await wholePage(view),
-          contentType: 'image/png',
-        });
-      }
+      await open(page, path);
+      await answer(page, address, 422, {
+        code: 'VALIDATION_FAILED',
+        errors: fields.map(([field, code]) => ({ field, code })),
+      });
+      const save = page.getByRole('button', { name: button });
+      await expect(save).toHaveClass('primary');
+      await save.click();
+      await expect(page.getByRole('status')).toHaveText(/^Bitte die .* prüfen\.$/);
+      await expectSign(page.getByRole('status'), 'failure');
+      await expectReasons(page, fields.length);
+      expect.soft(await appearanceProblems(page, `${path} abgewiesen`)).toEqual([]);
+      expect.soft(await ruleBreaches(page), path).toEqual([]);
     }
-    await large.close();
 
+    // A file exists for the year whose cutoff changes: warning, and saving only after a confirmation.
+    await answer(page, 'admin/contribution/settings', 409, { code: 'CUTOFF_CHANGE_NOT_CONFIRMED' });
+    const save = page.getByRole('button', { name: 'Einstellungen speichern' });
+    await save.click();
+    const warning = page.getByRole('alert').filter({ hasText: 'gibt es schon eine Datei' });
+    await expectSign(warning, 'warning');
+    await expect(save).toBeDisabled();
+    expect.soft(await appearanceProblems(page, 'Warnung zum Stichtag')).toEqual([]);
+    await warning.getByRole('checkbox').check();
+    await expect(save).toBeEnabled();
+    expect(breaches).toEqual([]);
+  });
+
+  test('FR-009, FR-012: Einstellungen, Zugang verwalten und erneute Anmeldung', async ({
+    page,
+  }) => {
+    test.slow();
+    const breaches = await watchProtection(page);
+    const status = page.locator('main').locator('.success, .failure');
+    await open(page, '/einstellungen');
+    await expectSign(page.locator('main .warning'), 'warning');
+    await answer(page, 'trusted-person/details', 422, {
+      code: 'VALIDATION_FAILED',
+      errors: [
+        { field: 'name', code: 'REQUIRED' },
+        { field: 'bankAccount.iban', code: 'INVALID_CHECKSUM' },
+      ],
+    });
+    await page.getByRole('button', { name: 'Speichern' }).click();
+    await expectReasons(page, 2);
+    await expectSign(status, 'failure');
+    expect.soft(await appearanceProblems(page, 'Einstellungen abgewiesen')).toEqual([]);
+
+    await open(page, '/konto');
+    const main = page.getByRole('button', { name: 'Passwort ändern' });
+    const [removal, renewal] = [
+      page.getByRole('button', { name: 'Entfernen' }).first(),
+      page.getByRole('button', { name: 'Neue Ersatzcodes erzeugen' }),
+    ];
+    expect(await shape(removal)).toBe(await shape(renewal));
+    expect(await shape(removal)).not.toBe(await shape(main));
+    /** Fills in both passwords and sends them. */
+    const change = async (): Promise<void> => {
+      await page.getByLabel('Aktuelles Passwort').fill('ein altes Passwort');
+      await page.getByLabel('Neues Passwort').fill('ein neues langes Passwort');
+      await main.click();
+    };
+    await answer(page, 'account/password', 422, {
+      code: 'VALIDATION_FAILED',
+      errors: [{ field: 'currentPassword', code: 'WRONG_PASSWORD' }],
+    });
+    await change();
+    await expectReasons(page, 1);
+    expect.soft(await appearanceProblems(page, 'Passwort abgewiesen')).toEqual([]);
+    await answer(page, 'account/password', 204);
+    await change();
+    await expect(status).toHaveText('Das Passwort wurde geändert.');
+    await expectSign(status, 'success');
+    expect.soft(await appearanceProblems(page, 'Passwort geändert')).toEqual([]);
+    await answer(page, 'account/recovery-codes', 200, {
+      recoveryCodes: Array.from({ length: 10 }, (_, i) => `ABCDEFGHIJKLMNOPQRSTUVWXY${String(i)}`),
+    });
+    await renewal.click();
+    await expect(page.locator('.recovery-codes > li')).toHaveCount(10);
+    expect.soft(await appearanceProblems(page, 'Neue Ersatzcodes')).toEqual([]);
+
+    // Without a renewed login each step has one main action on a surface of its own.
+    await page.unrouteAll();
+    await showStates(page, null);
+    await answer(page, 'account/reauthentication', 200, { step: 'AUTHENTICATED' });
+    await open(page, '/konto');
+    const section = page.getByRole('region', { name: 'Erneut anmelden' });
+    await expect(section).toHaveCSS('border-top-width', '1px');
+    await expect(section.getByRole('button', { name: 'Weiter' })).toHaveClass('primary');
+    await expect(main).toBeDisabled();
+    expect.soft(await appearanceProblems(page, 'Erneut anmelden: Passwort')).toEqual([]);
+    await section.getByLabel('Passwort').fill('ein eigenes Passwort');
+    await section.getByRole('button', { name: 'Weiter' }).click();
+    await expect(section.locator('.primary')).toHaveText('Mit Passkey bestätigen');
+    expect.soft(await appearanceProblems(page, 'Erneut anmelden: Passkey')).toEqual([]);
+    expect(breaches).toEqual([]);
+  });
+
+  test('FR-009, FR-010: Export mit Passwort, Beitragseinzug mit Vorschau', async ({ page }) => {
+    test.slow();
+    const breaches = await watchProtection(page);
+    await open(page, '/export');
+    await page.getByRole('radio', { name: 'Mandate einer Vertrauensperson' }).check();
+    await expect(page.getByLabel('Vertrauensperson', { exact: true })).toBeVisible();
+    expect.soft(await ruleBreaches(page), 'Export: Vertrauensperson').toEqual([]);
+    await page.getByRole('radio', { name: 'Zeitraum' }).check();
+    expect.soft(await appearanceProblems(page, 'Export: Zeitraum')).toEqual([]);
+    expect.soft(await ruleBreaches(page), 'Export: Zeitraum').toEqual([]);
+    await page.getByRole('radio', { name: 'Vollexport für einen Systemwechsel' }).check();
+    const create = page.getByRole('button', { name: 'Export erzeugen' });
+    await create.click();
+    await expectReasons(page, 1);
+    expect.soft(await appearanceProblems(page, 'Export: Zweck fehlt')).toEqual([]);
+    await page.getByRole('checkbox').check();
+    await expect(page.locator('main [aria-invalid="true"]')).toHaveCount(0);
+    await answer(page, 'exports', 202, {
+      export: { id: 'neu', kind: 'FULL', scope: { type: 'ALL' }, status: 'RUNNING' },
+      password: 'ABCD2345EFGH6789JKLMNPQR',
+    });
+    await create.click();
+    const password = page.getByRole('alert').filter({ hasText: 'ABCD 2345' });
+    await expectSign(password, 'warning');
+    expect.soft(await appearanceProblems(page, 'Export: Passwort')).toEqual([]);
+
+    await page.route('**/api/contribution', (route) =>
+      route.fulfill({ json: CHECKED_CONTRIBUTION }),
+    );
+    await answer(page, 'contribution/preview', 200, CONTRIBUTION_PREVIEW);
+    await open(page, '/beitragseinzug');
+    await page.getByRole('radio', { name: 'Bestimmter Tag' }).check();
+    for (const missing of ['keine Version', 'kein Prämiensatz', 'kein Stichtag']) {
+      await expectSign(page.locator('main .warning', { hasText: missing }), 'warning');
+    }
+    expect.soft(await appearanceProblems(page, 'Beitragseinzug: Angaben fehlen')).toEqual([]);
+    await page.getByRole('radio', { name: /^Heute/ }).check();
+    await page.getByRole('button', { name: 'Vorschau anzeigen' }).click();
+    const preview = page.getByRole('region', { name: 'Vorschau' });
+    await expectSign(preview.locator('.warning'), 'warning');
+    const file = page.getByRole('button', { name: /^Datei für 2041/ });
+    await expect(file).toHaveClass('primary');
+    await expect(file).toBeDisabled();
+    expect.soft(await appearanceProblems(page, 'Beitragseinzug: Vorschau')).toEqual([]);
+    expect.soft(await ruleBreaches(page), 'Beitragseinzug: Vorschau').toEqual([]);
+    await preview.getByRole('checkbox').check();
+    await expect(file).toBeEnabled();
+    expect(breaches).toEqual([]);
+  });
+
+  for (const [part, pages] of Object.entries(PARTS)) {
+    const paths = Object.keys(pages);
+    test(`FR-013, US4-1, US4-5: ${part} mit Tastatur, großer Schrift und Kontrastmodus`, async ({
+      page,
+      baseURL,
+    }) => {
+      test.slow();
+      for (const path of paths) {
+        await open(page, path);
+        const stops = await page
+          .locator('main')
+          .evaluate(
+            (main) =>
+              [
+                ...main.querySelectorAll<HTMLElement>(
+                  'a[href], button:enabled, input:enabled, select, textarea, [tabindex="0"]',
+                ),
+              ].filter((element) => element.checkVisibility()).length,
+          );
+        await page
+          .locator('main')
+          .locator('a[href], button:enabled, input:enabled')
+          .first()
+          .focus();
+        const { problems, names } = await walk(page, 'Tab', stops - 1);
+        expect.soft(problems, path).toEqual([]);
+        expect(names.length).toBe(stops - 1);
+      }
+
+      const large = await chromium.launch({ args: ['--blink-settings=defaultFontSize=32'] });
+      const zoomed = await large.newPage({
+        ...(baseURL === undefined ? {} : { baseURL }),
+        storageState: login,
+        viewport: { width: 320, height: 800 },
+      });
+      await showStates(zoomed);
+      await page.emulateMedia({ forcedColors: 'active' });
+      for (const [view, name] of [
+        [zoomed, 'Schrift 200 %'],
+        [page, 'Kontrastmodus'],
+      ] as const) {
+        for (const path of paths) {
+          await open(view, path);
+          if (view === page) {
+            const forced = await view.evaluate(() => matchMedia('(forced-colors: active)').matches);
+            expect.soft(forced, `${path}: Kontrastmodus an`).toBe(true);
+          }
+          const wide = await view.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          );
+          expect.soft(wide, `${path}, ${name}: scrollt seitlich`).toBe(0);
+          await test.info().attach(`${path}, ${name}`, {
+            body: await wholePage(view),
+            contentType: 'image/png',
+          });
+        }
+      }
+      await large.close();
+    });
+  }
+
+  test('US4-5: Navigation im Kontrastmodus', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await open(page, '/verwaltung/freigaben');
     // What only a surface shows elsewhere has an edge here.
     const navigation = page.getByRole('navigation', { name: 'Verwaltung' });
     await expect(navigation.locator('[aria-current]')).toHaveCSS(

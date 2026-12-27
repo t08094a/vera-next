@@ -55,6 +55,15 @@ describe('ContributionSettingsPage', () => {
     vi.restoreAllMocks();
   });
 
+  it('meldet, wenn die Einstellungen nicht geladen werden konnten', async () => {
+    stubServer(server({ 'GET /api/admin/contribution/settings': { status: 500 } }));
+    await renderPage(<ContributionSettingsPage />, 'Beitragseinzug');
+
+    expect(
+      await screen.findByText('Die Aktion war nicht möglich. Bitte erneut versuchen.'),
+    ).toHaveClass('failure');
+  });
+
   it('speichert Gläubiger, Wirtschaftsjahr, Prämiensatz und Versionen', async () => {
     const requests = stubServer(
       server({
@@ -138,6 +147,7 @@ describe('ContributionSettingsPage', () => {
       'Das Ende darf nicht vor dem Beginn liegen.',
     );
     expect(screen.getByRole('status')).toHaveTextContent('Bitte die markierten Angaben prüfen.');
+    expect(screen.getByRole('status')).toHaveClass('failure');
   });
 
   it('zeigt den Hinweis auf geänderte Gläubigerdaten und den Verlauf', async () => {
@@ -247,6 +257,8 @@ describe('ContributionSettingsPage', () => {
       ),
     ).toBeVisible();
     expect(within(row).getByLabelText('Monat')).toHaveDisplayValue('März');
+    expect(screen.getByRole('alert')).toHaveClass('warning');
+    expect(save).toHaveClass('primary');
     expect(save).toBeDisabled();
 
     // A further change of the cutoff may no longer need the confirmation: the server decides again.
@@ -266,6 +278,7 @@ describe('ContributionSettingsPage', () => {
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('gespeichert');
     });
+    expect(screen.getByRole('status')).toHaveClass('success');
     expect(screen.queryByRole('checkbox', { name: /trotzdem ändern/ })).toBeNull();
     const sent = requests.filter((r) => r.call === 'PUT /api/admin/contribution/settings');
     expect(

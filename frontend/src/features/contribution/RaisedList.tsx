@@ -96,9 +96,15 @@ function RaisedTable({ preview }: RaisedProps): React.JSX.Element {
         <tr>
           <th scope="col">Mandat</th>
           <th scope="col">Versicherungsnehmer</th>
-          <th scope="col">Gesamtsumme am {formatDate(preview.referenceDate)}</th>
-          <th scope="col">Beitragsrelevante Summe</th>
-          <th scope="col">Beitrag</th>
+          <th scope="col" className="amount">
+            Gesamtsumme am {formatDate(preview.referenceDate)}
+          </th>
+          <th scope="col" className="amount">
+            Beitragsrelevante Summe
+          </th>
+          <th scope="col" className="amount">
+            Beitrag
+          </th>
           <th scope="col">Zahlung</th>
         </tr>
       </thead>
@@ -107,9 +113,9 @@ function RaisedTable({ preview }: RaisedProps): React.JSX.Element {
           <tr key={entry.mandateNumber}>
             <td>{entry.mandateNumber}</td>
             <td>{entry.policyholder}</td>
-            <td>{formatAmount(entry.totalInsuredSum)} €</td>
-            <td>{formatAmount(entry.contributionBasis)} €</td>
-            <td>{formatAmount(entry.contribution)} €</td>
+            <td className="amount">{formatAmount(entry.totalInsuredSum)} €</td>
+            <td className="amount">{formatAmount(entry.contributionBasis)} €</td>
+            <td className="amount">{formatAmount(entry.contribution)} €</td>
             <td>{PAYMENTS[entry.payment]}</td>
           </tr>
         ))}

@@ -6,6 +6,7 @@ import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
 import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDate, formatDateTime } from '../../shared/format/date';
+import { refused, ResultMessage, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import {
   downloadExport,
@@ -148,8 +149,9 @@ export function ExportPage(): React.JSX.Element {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [purpose, setPurpose] = useState(false);
+  const [purposeMissing, setPurposeMissing] = useState(false);
   const [password, setPassword] = useState<string | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [reloads, setReloads] = useState(0);
   const until = validRenewal(state?.reauthenticatedUntil);
@@ -189,7 +191,7 @@ export function ExportPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(exportProblemText(error));
+          setMessage(refused(exportProblemText(error)));
         }
       },
     );
@@ -223,7 +225,7 @@ export function ExportPage(): React.JSX.Element {
       setRenewal('none');
       void refresh();
     }
-    setMessage(exportProblemText(error));
+    setMessage(refused(exportProblemText(error)));
   }
 
   /**
@@ -252,7 +254,8 @@ export function ExportPage(): React.JSX.Element {
   async function create(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (kind === 'FULL' && !purpose) {
-      setMessage(PROBLEMS.PURPOSE_NOT_CONFIRMED);
+      setMessage(undefined);
+      setPurposeMissing(true);
       return;
     }
     setBusy(true);
@@ -287,7 +290,7 @@ export function ExportPage(): React.JSX.Element {
   return (
     <section>
       <h1>Export</h1>
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       {password !== undefined && (
         <PasswordNotice
           password={password}
@@ -362,7 +365,7 @@ export function ExportPage(): React.JSX.Element {
               Mandate einer Vertrauensperson
             </label>
             {scopeType === 'TRUSTED_PERSON' && (
-              <p>
+              <p className="field">
                 <label htmlFor={ids.person}>Vertrauensperson</label>{' '}
                 <select
                   id={ids.person}
@@ -394,7 +397,7 @@ export function ExportPage(): React.JSX.Element {
             </label>
             {scopeType === 'PERIOD' && (
               <>
-                <p>
+                <p className="field">
                   <label htmlFor={ids.from}>von</label>{' '}
                   <input
                     id={ids.from}
@@ -416,7 +419,7 @@ export function ExportPage(): React.JSX.Element {
                     }}
                   />
                 </p>
-                <p>{PERIOD_HINT}</p>
+                <p className="hint">{PERIOD_HINT}</p>
               </>
             )}
           </fieldset>
@@ -427,20 +430,27 @@ export function ExportPage(): React.JSX.Element {
               Der Vollexport enthält alle Angaben aller Mandate einschließlich Kontaktdaten und
               Bemerkungen. Er darf nur für den Wechsel in ein anderes System verwendet werden.
             </p>
-            <input
-              id={ids.purpose}
-              type="checkbox"
-              checked={purpose}
-              onChange={(event) => {
-                setPurpose(event.target.checked);
-              }}
-            />{' '}
-            <label htmlFor={ids.purpose}>
+            <label>
+              <input
+                type="checkbox"
+                checked={purpose}
+                aria-invalid={purposeMissing ? true : undefined}
+                aria-describedby={purposeMissing ? ids.purpose : undefined}
+                onChange={(event) => {
+                  setPurpose(event.target.checked);
+                  setPurposeMissing(false);
+                }}
+              />{' '}
               Ich verwende den Vollexport nur für den Systemwechsel.
             </label>
+            {purposeMissing && (
+              <p id={ids.purpose} className="field-error" role="alert">
+                {PROBLEMS.PURPOSE_NOT_CONFIRMED}
+              </p>
+            )}
           </fieldset>
         )}
-        <button type="submit" disabled={!renewed || busy}>
+        <button type="submit" className="primary" disabled={!renewed || busy}>
           Export erzeugen
         </button>
       </form>
@@ -459,7 +469,9 @@ export function ExportPage(): React.JSX.Element {
                 <th scope="col">Umfang</th>
                 <th scope="col">erzeugt am</th>
                 <th scope="col">Status</th>
-                <th scope="col">Mandate</th>
+                <th scope="col" className="amount">
+                  Mandate
+                </th>
                 <th scope="col">Prüfwert</th>
                 <th scope="col">Aktion</th>
               </tr>
@@ -474,7 +486,7 @@ export function ExportPage(): React.JSX.Element {
                     {statusText(item)}
                     {item.status === 'FAILED' && <> – {FAILED}</>}
                   </td>
-                  <td>{item.counts?.mandates ?? ''}</td>
+                  <td className="amount">{item.counts?.mandates ?? ''}</td>
                   <td>
                     {item.sha256 !== undefined && (
                       <span title={item.sha256}>{item.sha256.slice(0, 12)} …</span>

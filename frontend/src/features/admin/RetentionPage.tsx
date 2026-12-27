@@ -14,7 +14,7 @@ import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import { adminProblemText, needsRenewal } from './problems';
-import { refused, ResultMessage, succeeded, type Result } from './ResultMessage';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import {
   approveRetentionRun,
   confirmRestoreHolds,

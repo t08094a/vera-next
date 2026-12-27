@@ -13,6 +13,7 @@ import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount } from '../../shared/format/amount';
 import { formatDate, formatDateTime } from '../../shared/format/date';
 import { formatPerMille } from '../../shared/format/perMille';
+import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
 import {
   createContributionFile,
@@ -117,7 +118,7 @@ function creditorText(creditor: MaskedCreditor): string {
  */
 export function ContributionPage(): React.JSX.Element {
   const { state, refresh } = useSession();
-  const ids = { due: useId(), repeat: useId() };
+  const dueId = useId();
   const [renewal, setRenewal] = useState<RenewalProgress>('none');
   const [overview, setOverview] = useState<ContributionOverview | undefined>(undefined);
   const [reference, setReference] = useState<ReferenceChoice>({ kind: 'today' });
@@ -126,7 +127,7 @@ export function ContributionPage(): React.JSX.Element {
   const [dueDate, setDueDate] = useState('');
   const [preview, setPreview] = useState<ContributionPreview | undefined>(undefined);
   const [confirmRepeat, setConfirmRepeat] = useState(false);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<Result | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [reloads, setReloads] = useState(0);
   /** Counts the choices; the answer to an earlier choice must not appear (027 FR-019). */
@@ -152,7 +153,7 @@ export function ContributionPage(): React.JSX.Element {
       },
       (error: unknown) => {
         if (active && !(error instanceof SessionEndedError)) {
-          setMessage(contributionProblemText(error));
+          setMessage(refused(contributionProblemText(error)));
         }
       },
     );
@@ -189,7 +190,7 @@ export function ContributionPage(): React.JSX.Element {
       // The limits moved, for example with a new fiscal year while the page was open.
       setReloads((count) => count + 1);
     }
-    setMessage(contributionProblemText(error));
+    setMessage(refused(contributionProblemText(error)));
   }
 
   /** Discards the preview, also one still on its way, and the confirmation that belongs to it. */
@@ -258,7 +259,9 @@ export function ContributionPage(): React.JSX.Element {
       const file = await createContributionFile(shown, confirmRepeat);
       save(file.blob, file.fileName ?? 'beitragseinzug.xml');
       setMessage(
-        'Die Datei wurde erzeugt und heruntergeladen. Bitte reichen Sie sie über das Online-Banking ein. VERA speichert die Datei nicht.',
+        succeeded(
+          'Die Datei wurde erzeugt und heruntergeladen. Bitte reichen Sie sie über das Online-Banking ein. VERA speichert die Datei nicht.',
+        ),
       );
       setPreview(undefined);
       setConfirmRepeat(false);
@@ -279,7 +282,7 @@ export function ContributionPage(): React.JSX.Element {
     setMessage(undefined);
     try {
       await reviewCreditor(notice.creditorVersion);
-      setMessage('Danke. Die Prüfung der Gläubigerdaten ist bestätigt.');
+      setMessage(succeeded('Danke. Die Prüfung der Gläubigerdaten ist bestätigt.'));
       setReloads((count) => count + 1);
     } catch (error: unknown) {
       failed(error);
@@ -296,7 +299,7 @@ export function ContributionPage(): React.JSX.Element {
         1.000 € aufgerundet und mit dem Prämiensatz des Wirtschaftsjahres multipliziert. Mandate
         ohne Einzugsermächtigung stehen mit ihrem Beitrag auf einer Liste für die Rechnung.
       </p>
-      {message !== undefined && <p role="status">{message}</p>}
+      <ResultMessage result={message} />
       {notice !== null && (
         <CreditorNoticeBox notice={notice} onConfirm={(shown) => void confirm(shown)} />
       )}
@@ -326,7 +329,7 @@ export function ContributionPage(): React.JSX.Element {
           <fieldset>
             <legend>Version der Datei</legend>
             {year?.formatVersions.length === 0 && (
-              <p>Für dieses Wirtschaftsjahr ist heute keine Version gültig.</p>
+              <p className="warning">Für dieses Wirtschaftsjahr ist heute keine Version gültig.</p>
             )}
             {year?.formatVersions.map((code, index) => (
               <label key={code}>
@@ -348,10 +351,10 @@ export function ContributionPage(): React.JSX.Element {
               Ihre Bank nennt die Versionen, die sie annimmt. Im Zweifel die neueste wählen.
             </p>
           </fieldset>
-          <p>
-            <label htmlFor={ids.due}>Fälligkeitstag</label>{' '}
+          <p className="field">
+            <label htmlFor={dueId}>Fälligkeitstag</label>{' '}
             <input
-              id={ids.due}
+              id={dueId}
               type="date"
               required
               min={overview.earliestDueDate}
@@ -367,7 +370,11 @@ export function ContributionPage(): React.JSX.Element {
             Frühestens {formatDate(overview.earliestDueDate)} (zweiter Bankgeschäftstag ab heute),
             spätestens {formatDate(overview.latestDueDate)}. Die Bank zieht am Fälligkeitstag ein.
           </p>
-          <button type="submit" disabled={blocked || busy || version === '' || dueDate === ''}>
+          <button
+            type="submit"
+            className="primary"
+            disabled={blocked || busy || version === '' || dueDate === ''}
+          >
             Vorschau anzeigen
           </button>
         </form>
@@ -375,7 +382,6 @@ export function ContributionPage(): React.JSX.Element {
       {preview !== undefined && (
         <PreviewBox
           preview={preview}
-          ids={ids}
           confirmRepeat={confirmRepeat}
           onConfirmRepeat={setConfirmRepeat}
         />
@@ -396,6 +402,7 @@ export function ContributionPage(): React.JSX.Element {
           />
           <button
             type="button"
+            className="primary"
             disabled={!renewed || busy || (preview.previousRuns.length > 0 && !confirmRepeat)}
             onClick={() => void create(preview)}
           >
@@ -432,11 +439,15 @@ export function CreditorNoticeBox({
         mit einer zweiten Quelle, zum Beispiel dem Kontoauszug oder dem Schreiben der Bundesbank.
         Bis eine andere Person als die ändernde bestätigt, ist keine Datei möglich.
       </p>
-      <dl>
-        <dt>bisher</dt>
-        <dd>{notice.before === null ? 'keine' : creditorText(notice.before)}</dd>
-        <dt>neu</dt>
-        <dd>{notice.after === null ? 'keine' : creditorText(notice.after)}</dd>
+      <dl className="entries">
+        <div className="entry">
+          <dt>bisher</dt>
+          <dd>{notice.before === null ? 'keine' : creditorText(notice.before)}</dd>
+        </div>
+        <div className="entry">
+          <dt>neu</dt>
+          <dd>{notice.after === null ? 'keine' : creditorText(notice.after)}</dd>
+        </div>
       </dl>
       <button
         type="button"
@@ -455,20 +466,16 @@ export function CreditorNoticeBox({
  *
  * @param props the properties
  * @param props.preview the preview
- * @param props.ids the IDs of the form
- * @param props.ids.repeat ID of the confirmation of a repeat
  * @param props.confirmRepeat whether a repeat is confirmed
  * @param props.onConfirmRepeat called when the confirmation changes
  * @returns the preview
  */
 function PreviewBox({
   preview,
-  ids,
   confirmRepeat,
   onConfirmRepeat,
 }: {
   readonly preview: ContributionPreview;
-  readonly ids: { readonly repeat: string };
   readonly confirmRepeat: boolean;
   readonly onConfirmRepeat: (confirmed: boolean) => void;
 }): React.JSX.Element {
@@ -488,34 +495,44 @@ function PreviewBox({
   }
 
   return (
-    <section aria-label="Vorschau">
+    <section aria-label="Vorschau" className="box">
       <h2>
         Vorschau Wirtschaftsjahr {preview.fiscalYear.label}, Stand{' '}
         {formatDate(preview.referenceDate)}
       </h2>
-      <dl>
-        <dt>Lastschriften</dt>
-        <dd>
-          {preview.debitCount} Mandate, zusammen {formatAmount(preview.debitSum)} €
-        </dd>
-        <dt>Liste für die Rechnung</dt>
-        <dd>
-          {preview.listCount} Mandate, zusammen {formatAmount(preview.listSum)} €
-        </dd>
+      <dl className="entries">
+        <div className="entry">
+          <dt>Lastschriften</dt>
+          <dd>
+            {preview.debitCount} Mandate, zusammen {formatAmount(preview.debitSum)} €
+          </dd>
+        </div>
+        <div className="entry">
+          <dt>Liste für die Rechnung</dt>
+          <dd>
+            {preview.listCount} Mandate, zusammen {formatAmount(preview.listSum)} €
+          </dd>
+        </div>
         {preview.archivedCount > 0 && (
-          <>
+          <div className="entry">
             <dt>davon inzwischen archiviert</dt>
             <dd>{preview.archivedCount} Mandate</dd>
-          </>
+          </div>
         )}
-        <dt>Prämiensatz</dt>
-        <dd>{formatPerMille(preview.premiumRate.perMille)}</dd>
-        <dt>Stichtag für Reduzierungen</dt>
-        <dd>{formatDate(preview.reductionCutoff)}</dd>
-        <dt>Version und Fälligkeit</dt>
-        <dd>
-          {preview.formatVersion}, fällig am {formatDate(preview.dueDate)}
-        </dd>
+        <div className="entry">
+          <dt>Prämiensatz</dt>
+          <dd>{formatPerMille(preview.premiumRate.perMille)}</dd>
+        </div>
+        <div className="entry">
+          <dt>Stichtag für Reduzierungen</dt>
+          <dd>{formatDate(preview.reductionCutoff)}</dd>
+        </div>
+        <div className="entry">
+          <dt>Version und Fälligkeit</dt>
+          <dd>
+            {preview.formatVersion}, fällig am {formatDate(preview.dueDate)}
+          </dd>
+        </div>
       </dl>
       {preview.changedNames > 0 && (
         <p className="hint">
@@ -524,7 +541,7 @@ function PreviewBox({
         </p>
       )}
       {preview.previousRuns.length > 0 && (
-        <div className="notice">
+        <div className="warning">
           <p>
             Achtung: Für das Wirtschaftsjahr {preview.fiscalYear.label} wurde bereits eine Datei
             erzeugt. Wird auch die neue Datei eingereicht, wird der Beitrag doppelt eingezogen.
@@ -540,15 +557,14 @@ function PreviewBox({
               </li>
             ))}
           </ul>
-          <input
-            id={ids.repeat}
-            type="checkbox"
-            checked={confirmRepeat}
-            onChange={(event) => {
-              onConfirmRepeat(event.target.checked);
-            }}
-          />{' '}
-          <label htmlFor={ids.repeat}>
+          <label>
+            <input
+              type="checkbox"
+              checked={confirmRepeat}
+              onChange={(event) => {
+                onConfirmRepeat(event.target.checked);
+              }}
+            />{' '}
             Ich will trotzdem eine weitere Datei erzeugen, zum Beispiel weil die erste nicht
             eingereicht wurde.
           </label>
@@ -611,8 +627,12 @@ function ListTable({
           <th scope="col">Mandat</th>
           <th scope="col">Versicherungsnehmer</th>
           <th scope="col">Anschrift</th>
-          <th scope="col">Gesamtsumme</th>
-          <th scope="col">Beitrag</th>
+          <th scope="col" className="amount">
+            Gesamtsumme
+          </th>
+          <th scope="col" className="amount">
+            Beitrag
+          </th>
           <th scope="col">Grund</th>
         </tr>
       </thead>
@@ -624,13 +644,13 @@ function ListTable({
             <td>
               {entry.street} {entry.houseNumber}, {entry.postalCode} {entry.city}
             </td>
-            <td>
+            <td className="amount">
               {formatAmount(entry.totalInsuredSum)} €
               {entry.contributionBasis !== entry.totalInsuredSum && (
                 <div>beitragsrelevant: {formatAmount(entry.contributionBasis)} €</div>
               )}
             </td>
-            <td>{formatAmount(entry.contribution)} €</td>
+            <td className="amount">{formatAmount(entry.contribution)} €</td>
             <td>{REASONS[entry.reason]}</td>
           </tr>
         ))}
@@ -683,8 +703,12 @@ function Runs({ year }: { readonly year: ContributionYear }): React.JSX.Element 
               <th scope="col">von</th>
               <th scope="col">Version</th>
               <th scope="col">fällig am</th>
-              <th scope="col">Lastschriften</th>
-              <th scope="col">Summe</th>
+              <th scope="col" className="amount">
+                Lastschriften
+              </th>
+              <th scope="col" className="amount">
+                Summe
+              </th>
               <th scope="col">Prüfwert</th>
             </tr>
           </thead>
@@ -698,8 +722,8 @@ function Runs({ year }: { readonly year: ContributionYear }): React.JSX.Element 
                 <td>{run.createdBy}</td>
                 <td>{run.formatVersion}</td>
                 <td>{formatDate(run.dueDate)}</td>
-                <td>{run.debitCount}</td>
-                <td>{formatAmount(run.debitSum)} €</td>
+                <td className="amount">{run.debitCount}</td>
+                <td className="amount">{formatAmount(run.debitSum)} €</td>
                 <td>
                   <span title={run.sha256}>{run.sha256.slice(0, 12)} …</span>
                 </td>

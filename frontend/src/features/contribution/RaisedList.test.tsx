@@ -58,6 +58,8 @@ describe('RaisedList', () => {
       'Beitrag',
       'Zahlung',
     ]);
+    expect(document.querySelectorAll('th.amount')).toHaveLength(3);
+    expect(document.querySelectorAll('td.amount')).toHaveLength(9);
     const rows = screen.getAllByRole('row').slice(1);
     expect(
       rows.map((row) =>

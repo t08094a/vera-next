@@ -68,6 +68,15 @@ describe('VatRatesPage', () => {
     vi.restoreAllMocks();
   });
 
+  it('meldet, wenn die Sätze nicht geladen werden konnten', async () => {
+    stubServer({ ...server(), 'GET /api/admin/organisation/vat-rates': { status: 500 } });
+    await renderPage(<VatRatesPage />, 'Umsatzsteuersätze');
+
+    expect(
+      await screen.findByText('Die Aktion war nicht möglich. Bitte erneut versuchen.'),
+    ).toHaveClass('failure');
+  });
+
   it('zeigt Satzarten mit Zeiträumen; offenes Ende ist leer, heute gültiger markiert', async () => {
     stubServer(server());
 
@@ -143,6 +152,10 @@ describe('VatRatesPage', () => {
       { rate: '7', validFrom: '2021-01-01', validUntil: '2030-12-31' },
       { rate: '5.5', validFrom: '2031-01-01', validUntil: null },
     ]);
+    expect(screen.getByRole('status')).toHaveClass('success');
+    expect(screen.getByRole('button', { name: 'Umsatzsteuersätze speichern' })).toHaveClass(
+      'primary',
+    );
     const changed = screen.getByText(/Zuletzt geändert am 02.01.2030, 11:00 von admin.a/);
     expect(within(changed).getByRole('link', { name: 'Organisation' })).toHaveAttribute(
       'href',
@@ -230,6 +243,7 @@ describe('VatRatesPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Die Umsatzsteuersätze wurden inzwischen geändert.',
     );
+    expect(screen.getByRole('status')).toHaveClass('failure');
     await vi.waitFor(() => {
       expect(
         requests.filter((r) => r.call === 'GET /api/admin/organisation/vat-rates'),

@@ -85,13 +85,13 @@ export function Renewal(props: RenewalProps): React.JSX.Element {
 
   if (props.until !== undefined && props.renewal !== 'password') {
     return (
-      <p className="renewal">
+      <p className="hint">
         Erneut angemeldet bis {formatDateTime(props.until)}. Änderungen sind bis dahin möglich.
       </p>
     );
   }
   return (
-    <section aria-labelledby="renewal-title">
+    <section aria-labelledby="renewal-title" className="box">
       <h2 id="renewal-title">Erneut anmelden</h2>
       <p>
         {props.purpose ??
@@ -113,15 +113,18 @@ export function Renewal(props: RenewalProps): React.JSX.Element {
               setPassword(event.target.value);
             }}
           />
-          <button type="submit">Weiter</button>
+          <button type="submit" className="primary">
+            Weiter
+          </button>
         </form>
       ) : (
         <>
-          <button type="button" onClick={() => void complete(loginWithPasskey)}>
+          <button type="button" className="primary" onClick={() => void complete(loginWithPasskey)}>
             Mit Passkey bestätigen
           </button>
           <form
             method="post"
+            className="mt-6"
             onSubmit={(event) => {
               event.preventDefault();
               void complete(() => reauthenticateWithRecoveryCode(normalizeRecoveryCode(code)));

@@ -41,10 +41,11 @@ export function PasswordNotice(props: PasswordNoticeProps): React.JSX.Element {
 
   return (
     <section aria-label="Passwort">
-      <div role="alert">
+      <div role="alert" className="warning">
         <p>
-          Passwort für die Exportdatei: <code>{groupsOfFour(props.password)}</code>. Es wird nur
-          jetzt angezeigt. Notieren Sie es und übergeben Sie es getrennt von der Datei.
+          Passwort für die Exportdatei:{' '}
+          <code className="font-semibold">{groupsOfFour(props.password)}</code>. Es wird nur jetzt
+          angezeigt. Notieren Sie es und übergeben Sie es getrennt von der Datei.
         </p>
       </div>
       <button type="button" onClick={() => void copy()}>

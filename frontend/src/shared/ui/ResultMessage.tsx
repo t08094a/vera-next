@@ -1,5 +1,5 @@
 /**
- * Message after an action of the administration (031 FR-009): success and failure differ by sign and
+ * Message after an action (031 FR-009): success and failure differ by sign and
  * edge, not only by colour.
  */
 

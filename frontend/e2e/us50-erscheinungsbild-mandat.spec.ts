@@ -918,6 +918,8 @@ test('US2-3, SC-002: jeder übrige Dialog zum Mandat', async ({ page }) => {
   await check(button('Löschen'), 'Position löschen');
   await check(button('Foto entfernen'), 'Foto entfernen');
   await check(button('Raum „Küche“ löschen'), 'Raum löschen');
+  await check(button('Raum „Küche“ bearbeiten'), 'Raum ändern');
+  await check(button('Gebäude „Altenteil“ bearbeiten'), 'Gebäude bearbeiten');
   await check(button('Gebäude „Altenteil“ löschen'), 'Gebäude löschen');
   await check(button('Version verwerfen …'), 'Version 2 verwerfen');
   await check(button('Version abschließen …'), 'Version 2 abschließen');
@@ -946,6 +948,52 @@ test('US2-3, SC-002: jeder übrige Dialog zum Mandat', async ({ page }) => {
   await page.goto(`/mandate/${id}`);
   await expect(page.locator('.status .badge')).toHaveCSS('border-top-style', 'double');
   await check(button('Einzugsermächtigung widerrufen'), 'Einzugsermächtigung widerrufen');
+
+  // A termination taken back, with its letter, while an objection is still possible.
+  await page.unroute(`**/api/mandates/${id}`);
+  await page.route(`**/api/mandates/${id}`, async (route) => {
+    const response = await route.fetch();
+    const mandate = (await response.json()) as object;
+    const letter = { mediaType: 'application/pdf', bytes: 4711, storedAt: '2026-07-01T10:00:00Z' };
+    await route.fulfill({
+      response,
+      json: {
+        ...mandate,
+        termination: null,
+        pastTerminations: [
+          {
+            number: 1,
+            kind: 'ORDINARY',
+            receivedOn: '2026-06-30',
+            endsOn: '2026-12-31',
+            letter,
+            end: 'REVOKED',
+            revokedOn: '2026-07-15',
+            revocationLetter: null,
+          },
+        ],
+        revocationUndo: { archivesImmediately: false },
+        lettersAddable: true,
+        objectionPossibleUntil: '2099-12-31',
+      },
+    });
+  });
+  await page.goto(`/mandate/${id}`);
+  await check(button('Rücknahme irrtümlich erfasst'), 'Rücknahme irrtümlich erfasst');
+  await check(button('Kündigungsschreiben ersetzen'), 'Kündigungsschreiben ersetzen');
+  await check(button('Kündigungsschreiben entfernen'), 'Kündigungsschreiben entfernen');
+  await check(button('Widerspruch erfassen'), 'Widerspruch erfassen');
+  await button('Widerspruch erfassen').click();
+  await page.getByLabel('Eingang des Widerspruchs').fill('2026-06-30');
+  await check(button('Weiter'), /^Widerspruch mit Eingang am/);
+
+  // Leaving a form with changes.
+  await page.goto('/einstellungen');
+  await page.getByLabel(/^Name/).fill('Vera Beispiel');
+  await page.getByRole('link', { name: 'Entwürfe' }).click();
+  const leaving = page.getByRole('alertdialog', { name: 'Änderungen verwerfen?' });
+  await expect(leaving.locator('.primary, .danger')).toHaveClass('danger');
+  expect.soft(await appearanceProblems(page, 'Änderungen verwerfen')).toEqual([]);
   expect(breaches).toEqual([]);
 });
 

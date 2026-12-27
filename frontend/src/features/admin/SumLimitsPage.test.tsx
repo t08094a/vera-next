@@ -1,7 +1,7 @@
 /**
  * Tests of the page of the check limits (013 US3, FR-010, FR-011; contracts/ui.md).
  */
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, stubServer, type StubAnswer } from '../../test/session';
@@ -81,6 +81,24 @@ describe('SumLimitsPage', () => {
     vi.unstubAllGlobals();
   });
 
+  it('meldet, wenn die Referenzwerte nicht geladen werden konnten', async () => {
+    stubServer({ ...server(), 'GET /api/admin/reference-values': { status: 500 } });
+    await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
+
+    expect(
+      await screen.findByText('Die Aktion war nicht möglich. Bitte erneut versuchen.'),
+    ).toHaveClass('failure');
+  });
+
+  it('meldet, wenn die Prüfgrenzen nicht geladen werden konnten', async () => {
+    stubServer({ ...server(), 'GET /api/admin/organisation/sum-limits': { status: 500 } });
+    await renderPage(<SumLimitsPage />, 'Prüfgrenzen');
+
+    expect(
+      await screen.findByText('Die Aktion war nicht möglich. Bitte erneut versuchen.'),
+    ).toHaveClass('failure');
+  });
+
   it('zeigt die festen Grenzen und die Vorgabe 15 %', async () => {
     stubServer(server());
 
@@ -145,6 +163,8 @@ describe('SumLimitsPage', () => {
       firstMandateNumber: 30000,
     });
     expect(share()).toHaveValue('12,5');
+    expect(screen.getByRole('status')).toHaveClass('success');
+    expect(screen.getByRole('button', { name: 'Prüfgrenzen speichern' })).toHaveClass('primary');
     expect(screen.getByText(/Zuletzt geändert am .* von admin.a/)).toBeVisible();
   });
 
@@ -228,6 +248,7 @@ describe('SumLimitsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Prüfgrenzen speichern' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/inzwischen geändert/);
+    expect(screen.getByRole('status')).toHaveClass('failure');
     expect(
       requests.filter((r) => r.call === 'GET /api/admin/organisation/sum-limits'),
     ).toHaveLength(2);
@@ -291,12 +312,15 @@ describe('SumLimitsPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Seit mehr als zwei Monaten keine neue Ausgabe übernommen.',
     );
+    expect(screen.getByRole('alert')).toHaveClass('warning');
     expect(screen.getByRole('note')).toHaveTextContent(
       'Ausgabe abgelehnt am 03.12.2026: eine erwartete Zeile fehlt.',
     );
     const table = screen.getByRole('table', { name: /Verlauf der Referenzpreise/ });
     expect(table).toHaveTextContent('09/2026');
     expect(table).toHaveTextContent('18,40');
+    expect(within(table).getByRole('columnheader', { name: 'B-Weizen' })).toHaveClass('amount');
+    expect(within(table).getByRole('cell', { name: '18,40' })).toHaveClass('amount');
   });
 
   it('zeigt ausgeschaltete Abrufe', async () => {
