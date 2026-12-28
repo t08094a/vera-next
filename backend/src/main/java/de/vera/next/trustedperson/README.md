@@ -27,5 +27,14 @@ Eingabeformat. Jede Änderung der Bankverbindung verlangt eine erneute Anmeldung
 `TRUSTED_PERSON_DETAILS_UNREADABLE` und zählen als unvollständig. `LocalTrustedPersonSeeder`
 (nur Profil `local`) gibt den Testkonten Name und Telefon, außer `e2e.95`.
 
-**Tests**: `TrustedPersonDetailsValidationTest`, `TrustedPersonDetailsIT`, `DetailsKeyMaintenanceIT`,
+**Druck- und PDF-Profile** (Feature 036, ADR 0033): `OutputProfiles.require(Art, Kennung)` liefert `mandate`
+ein Profil der angemeldeten Person (`OutputProfile` mit `OutputPart`, `OutputDocument`, `OutputKind`).
+Vorgegebene Profile stehen in `PredefinedProfiles`; gespeichert werden nur eigene Profile, Favoriten und
+die vorgegebenen mit Leerseiten, unverschlüsselt in `trusted_person_output_profiles` (ein Dokument je
+Konto mit `version`, ohne Löschen). `GET` und `PUT /api/trusted-person/output-profiles` nehmen keine
+Konto-ID an; höchstens 60 Speichervorgänge je Stunde (`OUTPUT_PROFILES_SAVE`, fest). Profile haben keinen
+Verlauf und lösen kein Ereignis aus. Neue Dokumentarten (Anlagen, #72) kommen als Wert von
+`OutputDocument` dazu.
+
+**Tests**: `OutputProfilesIT`, `OutputProfilesValidationTest`, `PredefinedProfilesTest`, `TrustedPersonDetailsValidationTest`, `TrustedPersonDetailsIT`, `DetailsKeyMaintenanceIT`,
 `TrustedPersonModuleTest`, `StoredDataEncryptionIT`, `AuthorizationMatrixIT`, `AccountOverviewIT`.

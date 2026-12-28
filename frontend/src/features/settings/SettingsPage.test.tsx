@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionProvider } from '../../app/SessionContext';
+import { GIVEN_PROFILES } from '../../test/outputProfiles';
 import { stubServer, type StubAnswer } from '../../test/session';
 import { groupedIban, SettingsPage } from './SettingsPage';
 import { TrustedPersonProvider } from './TrustedPersonContext';
@@ -18,6 +19,9 @@ const SESSION: StubAnswer = {
   status: 200,
   body: { step: 'AUTHENTICATED', username: 'vertrauensperson.a', roles: ['TRUSTED_PERSON'] },
 };
+
+/** The profiles for printing and PDF; their section has its own tests (036). */
+const PROFILES: StubAnswer = { status: 200, body: GIVEN_PROFILES };
 
 /** Details without anything stored. */
 const EMPTY = {
@@ -67,9 +71,25 @@ describe('SettingsPage', () => {
     vi.unstubAllGlobals();
   });
 
+  it('zeigt die Profile zwischen Angaben und Verlauf (036 FR-001)', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
+      [`GET ${DETAILS}`]: { status: 200, body: EMPTY },
+      [`GET ${DETAILS}/history`]: NO_HISTORY,
+    });
+    await renderSettings();
+    await screen.findByRole('heading', { name: 'Druckprofile' });
+
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Meine Angaben', 'Druck- und PDF-Profile', 'Verlauf']);
+  });
+
   it('meldet, wenn die Angaben nicht geladen werden konnten', async () => {
     stubServer({
       'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
       [`GET ${DETAILS}`]: { status: 500 },
       [`GET ${DETAILS}/history`]: NO_HISTORY,
     });
@@ -83,6 +103,7 @@ describe('SettingsPage', () => {
   it('markiert Name und Telefon als Pflicht und weist auf die Sperre hin (FR-002)', async () => {
     stubServer({
       'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
       [`GET ${DETAILS}`]: { status: 200, body: EMPTY },
       [`GET ${DETAILS}/history`]: NO_HISTORY,
     });
@@ -100,6 +121,7 @@ describe('SettingsPage', () => {
   it('speichert die Angaben mit Version und bestätigt (FR-001)', async () => {
     const requests = stubServer({
       'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
       [`GET ${DETAILS}`]: { status: 200, body: EMPTY },
       [`GET ${DETAILS}/history`]: NO_HISTORY,
       [`PUT ${DETAILS}`]: {
@@ -122,6 +144,7 @@ describe('SettingsPage', () => {
   it('zeigt Feldfehler am Feld und behält die Eingaben (FR-004)', async () => {
     stubServer({
       'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
       [`GET ${DETAILS}`]: { status: 200, body: EMPTY },
       [`GET ${DETAILS}/history`]: NO_HISTORY,
       [`PUT ${DETAILS}`]: {
@@ -149,6 +172,7 @@ describe('SettingsPage', () => {
   it('behält die Eingaben bei veraltetem Stand und bei Serverfehler (FR-010)', async () => {
     const answers: Record<string, StubAnswer> = {
       'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
       [`GET ${DETAILS}`]: { status: 200, body: STORED },
       [`GET ${DETAILS}/history`]: NO_HISTORY,
       [`PUT ${DETAILS}`]: { status: 409, body: { status: 409, code: 'STALE_VERSION' } },
@@ -175,6 +199,7 @@ describe('SettingsPage', () => {
   it('verlangt die erneute Anmeldung nur bei der Bankverbindung (FR-006)', async () => {
     stubServer({
       'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
       [`GET ${DETAILS}`]: { status: 200, body: STORED },
       [`GET ${DETAILS}/history`]: NO_HISTORY,
       [`PUT ${DETAILS}`]: {
@@ -197,6 +222,7 @@ describe('SettingsPage', () => {
   it('zeigt den Verlauf mit gekürzter IBAN und lädt ältere Einträge (FR-009, FR-011)', async () => {
     const requests = stubServer({
       'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
       [`GET ${DETAILS}`]: { status: 200, body: STORED },
       [`GET ${DETAILS}/history`]: {
         status: 200,
@@ -241,6 +267,7 @@ describe('SettingsPage', () => {
   it('zeigt nicht lesbare Angaben ohne Formular (FR-011)', async () => {
     stubServer({
       'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/output-profiles': PROFILES,
       [`GET ${DETAILS}`]: { status: 409, body: { status: 409, code: 'DETAILS_UNREADABLE' } },
       [`GET ${DETAILS}/history`]: {
         status: 409,

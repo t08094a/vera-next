@@ -12,6 +12,14 @@ export interface PreviewFile {
   readonly fileName: string;
 }
 
+/** What „Drucken …“ and „Herunterladen …“ of the preview do. */
+export interface PreviewActions {
+  /** Asks how to print. */
+  readonly onPrint: () => void;
+  /** Asks how to save. */
+  readonly onDownload: () => void;
+}
+
 /** What a person wants to see. */
 export interface PreviewRequest {
   /** Kind of the document, from VERA and never from the file; the heading (FR-004). */
@@ -26,6 +34,11 @@ export interface PreviewRequest {
   readonly origin: PreviewOrigin;
   /** Fetches the file; called once for each opening and each new attempt (FR-025). */
   readonly load: () => Promise<PreviewFile>;
+  /**
+   * Own ways to print and save, for a document that is put together by profile first (036 FR-020).
+   * Without them the preview prints and saves the loaded file.
+   */
+  readonly own?: PreviewActions;
   /** Describes a failed fetch as the download does (FR-031). */
   readonly describeProblem: (error: unknown) => string;
 }

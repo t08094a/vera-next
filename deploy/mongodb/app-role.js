@@ -84,6 +84,8 @@ const collections = {
   // Feature 023 (research R2): the details of a trusted person are created and changed by herself,
   // never removed by the application; removing them belongs to the deletion of accounts.
   trusted_person_details: noRemove,
+  // Feature 036 (research R5): the profiles for printing and PDF, likewise.
+  trusted_person_output_profiles: noRemove,
   // Feature 030 (research R6): letters of terminations are stored, replaced and removed with their
   // reference; the key maintenance encrypts them anew.
   mandate_letters: full,

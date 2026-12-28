@@ -4,6 +4,7 @@
  */
 import { ApiProblem, apiRequest } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
+import type { OutputKind } from '../settings/outputProfilesApi';
 import type { Mandate } from './mandateFormValues';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 
@@ -208,4 +209,23 @@ export function getHistory(mandate: Pick<Mandate, 'id'>): Promise<VersionHistory
  */
 export function documentPath(mandateId: string, number: number): string {
   return `${base({ id: mandateId })}/versions/${String(number)}/document`;
+}
+
+/**
+ * The path of the stored PDF put together by an own profile (036 contracts/api.md).
+ *
+ * @param mandateId the mandate
+ * @param number the version number
+ * @param kind for printing or as PDF
+ * @param profileId the profile
+ * @returns the path
+ */
+export function outputPath(
+  mandateId: string,
+  number: number,
+  kind: OutputKind,
+  profileId: string,
+): string {
+  const query = new URLSearchParams({ kind, profile: profileId });
+  return `${base({ id: mandateId })}/versions/${String(number)}/output?${query.toString()}`;
 }

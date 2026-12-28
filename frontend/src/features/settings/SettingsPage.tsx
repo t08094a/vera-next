@@ -2,7 +2,7 @@
  * Page „Einstellungen“ of a trusted person (023 FR-001 to FR-012, contracts/ui.md): her own
  * details and their history. Name and phone are required and appear on the insurance certificate
  * with mobile and e-mail; address and bank account do not. A change of the bank account needs a
- * renewed login (FR-006).
+ * renewed login (FR-006). Between them stand the profiles for printing and PDF (036).
  */
 import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { useSession } from '../../app/SessionContext';
@@ -10,6 +10,7 @@ import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
+import { OutputProfilesSection } from './OutputProfilesSection';
 import {
   getTrustedPersonDetails,
   getTrustedPersonDetailsHistory,
@@ -458,6 +459,7 @@ export function SettingsPage(): React.JSX.Element {
           </form>
         )}
       </section>
+      <OutputProfilesSection />
       <section aria-labelledby={`${id}-history`}>
         <h2 id={`${id}-history`}>Verlauf</h2>
         {history.length === 0 ? (

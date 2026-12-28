@@ -3,6 +3,30 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 036 – Druck- und PDF-Profile
+
+**Grundlage**: specs/036-druck-pdf-profile, ADR 0033, Issue #71
+
+### Vor dem Einspielen
+
+- **Datenbankrollen neu einspielen** (`deploy/mongodb/app-role.js`, docs/operations/atlas-rolle-veraapp.md): neue Sammlung
+  `trusted_person_output_profiles` (Lesen, Einfügen, Ändern; kein Löschen). Ohne das Recht lassen sich Versicherungsscheine
+  weder drucken noch herunterladen.
+- OpenAPI 1.37.0. Keine neue Abhängigkeit und keine neue Umgebungsvariable.
+
+### Sichtbare Änderungen
+
+- Neben „Versicherungsschein ansehen“ steht „Drucken …“. Es fragt nach dem Druckprofil und druckt ohne Umweg über eine Datei.
+  Vorausgewählt ist „Gesamtausdruck“: 3× Versicherungsschein, 2× Inhalt.
+- „Dokument herunterladen (PDF)“ fragt nach dem PDF-Profil. Der Standard liefert dieselbe Datei wie bisher.
+- „Einstellungen“ hat den Abschnitt „Druck- und PDF-Profile“: Favorit und Standard wählen, eigene Profile anlegen, Leerseiten
+  für beidseitigen Druck einschalten. Den beidseitigen Druck selbst stellt man im Druckdialog ein.
+- Drucken und Herunterladen des Versicherungsscheins zählen auch aus der Vorschau je als eigener Lesezugriff.
+
+### Für Entwickler
+
+- E2E-Konten bis `e2e.128`, neu `us56-druck-pdf-profile`.
+
 ## Feature 034 – Warnung vor weiterer Einzugsdatei nach Umstellung des Wirtschaftsjahres
 
 **Grundlage**: specs/034-warnung-wirtschaftsjahr, Issue #132

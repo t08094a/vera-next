@@ -55,6 +55,12 @@ import org.openpdf.text.pdf.PdfWriter;
 @org.springframework.stereotype.Component
 public class InsuranceDocument {
 
+  /**
+   * Pages of the certificate at the beginning of the document; the contents follow (021 FR-003).
+   * {@link OutputComposer} separates the two documents by it.
+   */
+  static final int CERTIFICATE_PAGES = 1;
+
   /** Left and right margin in points. */
   private static final float SIDE = 42f;
 

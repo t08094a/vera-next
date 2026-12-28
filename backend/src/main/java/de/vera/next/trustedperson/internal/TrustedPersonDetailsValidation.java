@@ -225,7 +225,7 @@ final class TrustedPersonDetailsValidation {
    * @param codePoint the character
    * @return whether it is allowed
    */
-  private static boolean allowed(int codePoint) {
+  static boolean allowed(int codePoint) {
     return switch (Character.getType(codePoint)) {
       case Character.UPPERCASE_LETTER,
           Character.LOWERCASE_LETTER,
