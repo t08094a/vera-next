@@ -48,20 +48,22 @@ public class OutputComposer {
   private static byte[] copy(PdfReader reader, List<Integer> pages) throws IOException {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     Document document = new Document(PageSize.A4);
-    PdfCopy copy = new PdfCopy(document, out);
-    String title = reader.getInfo().get("Title");
-    if (title != null) {
-      document.addTitle(title);
-    }
-    document.open();
-    for (int page : pages) {
-      if (page == OutputSequence.BLANK) {
-        copy.addPage(PageSize.A4, 0);
-      } else {
-        copy.addPage(copy.getImportedPage(reader, page));
+    // Closing the document closes the copy too; the block closes it if a page cannot be read.
+    try (PdfCopy copy = new PdfCopy(document, out)) {
+      String title = reader.getInfo().get("Title");
+      if (title != null) {
+        document.addTitle(title);
       }
+      document.open();
+      for (int page : pages) {
+        if (page == OutputSequence.BLANK) {
+          copy.addPage(PageSize.A4, 0);
+        } else {
+          copy.addPage(copy.getImportedPage(reader, page));
+        }
+      }
+      document.close();
     }
-    document.close();
     return out.toByteArray();
   }
 }
