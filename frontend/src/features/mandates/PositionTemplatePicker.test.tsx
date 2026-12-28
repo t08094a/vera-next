@@ -69,17 +69,21 @@ function sent(requests: readonly StubRequest[]): unknown {
 }
 
 /**
- * The answers of the server for an open draft of a new position.
+ * The answers of the server for an open draft of a position.
  *
  * @param values the values of the draft
+ * @param objectId the stored position, if any
  * @returns the answers
  */
-function openDraft(values: Readonly<Record<string, string>>): Record<string, StubAnswer> {
+function openDraft(
+  values: Readonly<Record<string, string>>,
+  objectId: string | null = null,
+): Record<string, StubAnswer> {
   const draft = {
     id: 'D'.repeat(22),
     form: 'POSITION',
     mandateId: MANDATE_ID,
-    objectId: null,
+    objectId,
     state: 'OPEN',
     savedAt: '2026-12-28T08:05:00Z',
   };
@@ -347,5 +351,23 @@ describe('Auswahlliste im Positionsformular', () => {
 
     expect(await screen.findByText('Videogerät', { selector: 'strong' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ohne Vorlage' })).toBeVisible();
+  });
+
+  it('nennt die Herkunft auch im fortgesetzten Entwurf einer vorhandenen Position und schickt sie nicht', async () => {
+    const mandate = { ...testMandate(), positions: [STORED] };
+    const change = `PUT /api/mandates/${MANDATE_ID}/positions/${STORED.id}`;
+    const requests = open(TEMPLATES, mandate, STORED, {
+      ...openDraft({ templateId: GRUBBER_ID, title: 'Grubber neu', amount: '100' }, STORED.id),
+      [change]: { status: 200, body: mandate },
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+
+    expect(await screen.findByText('Aus der Vorlage „Grubber“')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    const input = (requests.find(({ call }) => call === change)?.body as { position: object })
+      .position;
+    expect(input).toMatchObject({ title: 'Grubber neu' });
+    expect(input).not.toHaveProperty('templateId');
   });
 });

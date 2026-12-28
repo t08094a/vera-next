@@ -119,6 +119,8 @@ test('US1–US3: Katalog pflegen und eine Position aus der Liste anlegen', async
     .filter({ hasText: title })
     .getByRole('button', { name: 'Ändern' })
     .click();
+  // The saved draft now belongs to the position and is offered instead of the form (025 FR-007).
+  await person.getByRole('button', { name: 'Entwurf fortsetzen' }).click();
   await expect(
     person.getByText(`Aus der Vorlage „${title}“ (nicht mehr in der Liste)`),
   ).toBeVisible();
