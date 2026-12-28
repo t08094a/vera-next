@@ -17,7 +17,8 @@
 - **Abschluss-Dialog**: Vorschau der Zusammenfassung (neu, entfernt, geändert mit Feldern alt →
   neu; Gruppen, Räume, Gebäude; Einzelwerte und Angaben; Gesamtsumme alt → neu; abgeleitete Art),
   Feld „gültig ab“ (ab V2; vorbelegt heute; Hinweis zur Grenze), „Abschließen“. Ohne Änderungen
-  ist „Abschließen“ gesperrt mit Hinweis.
+  ist „Abschließen“ gesperrt mit Hinweis. Bei V1 seit 033 das Pflichtfeld „Unterlagen ausgehändigt
+  am“ ([033](../../033-mandatsanlage-aushaendigung/contracts/ui.md)).
 - **Verwerfen-Dialog**: Bestätigung „Alle Änderungen dieser Version gehen verloren.“
 - **Abschnitt „Versionen“**: Liste mit Nummer, Art, „gültig ab“, Abschluss, Gesamtsumme;
   aufklappbar die Zusammenfassung; „Version n ansehen“ öffnet `/mandate/:id/version/:number` mit

@@ -1,6 +1,6 @@
 /**
  * Invented answers of the server for the pages „Umsatzsteuersätze“, „Prüfgrenzen“, „Einzelstücke“,
- * „Beitragseinzug“ (administration and collection), „Einstellungen“, „Zugang verwalten“ and
+ * „Aushändigung der Unterlagen“, „Beitragseinzug“ (administration and collection), „Einstellungen“, „Zugang verwalten“ and
  * „Export“ (031 tasks.md T066). They show every state of these pages without changing anything.
  */
 
@@ -226,6 +226,15 @@ export const VALUE_STATES: Readonly<Record<string, unknown>> = {
         depreciationPercent: '10',
         floor: '50000.00',
       },
+    ],
+    version: 1,
+    lastChangedAt: '2041-01-10T08:00:00Z',
+    lastChangedBy: 'admin.muster',
+  },
+  'admin/organisation/handover-rules': {
+    periods: [
+      { validFrom: '1900-01-01', days: 20 },
+      { validFrom: '2041-01-01', days: 30 },
     ],
     version: 1,
     lastChangedAt: '2041-01-10T08:00:00Z',

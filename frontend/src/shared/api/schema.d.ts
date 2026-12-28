@@ -2005,6 +2005,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/organisation/handover-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zeitraum der Aushändigung mit allen Einträgen, Version und letzter Änderung (033 FR-010) */
+        get: operations["getAdminHandoverRules"];
+        /**
+         * Zeitraum der Aushändigung ändern (erneute Anmeldung ≤ 5 min; 033 FR-010)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld HANDOVER_RULES, alter
+         *     und neuer Stand) und Sicherheitsereignis ORGANISATION_CHANGED. Fehlercodes: periods REQUIRED,
+         *     TOO_MANY; an periods[i].validFrom REQUIRED, INVALID_FORMAT, INVALID_DATE, FIRST_FROM (frühester
+         *     Eintrag nicht ab 1900-01-01), OVERLAP (Tag doppelt); an periods[i].days REQUIRED, OUT_OF_RANGE
+         *     (1 bis 365); version REQUIRED, OUT_OF_RANGE.
+         */
+        put: operations["changeHandoverRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/organisation/single-item-rules": {
         parameters: {
             query?: never;
@@ -2222,8 +2247,8 @@ export interface paths {
         /**
          * Lastschriftdatei erzeugen (erneute Anmeldung ≤ 5 min; 009 FR-017 bis FR-022)
          * @description Liefert die Datei direkt; VERA speichert sie nicht, nur Zeitpunkt, Person, Version,
-         *     Fälligkeit, Anzahl, Summe und SHA-256 (3 Jahre). Eine weitere Datei für dasselbe
-         *     Wirtschaftsjahr braucht confirmRepeat true. expected bringt Anzahl und Summen der zuletzt
+         *     Fälligkeit, Anzahl, Summe und SHA-256 (3 Jahre). Eine weitere Datei für ein
+         *     Wirtschaftsjahr, das sich mit dem gewählten überschneidet, braucht confirmRepeat true. expected bringt Anzahl und Summen der zuletzt
          *     gezeigten Vorschau mit; fehlt es: 422 am Feld expected (027 FR-021). Ereignis
          *     CONTRIBUTION_FILE_CREATED.
          */
@@ -2395,6 +2420,8 @@ export interface components {
             tractorValueLimit: components["schemas"]["TotalAmount"];
             maxPositions: components["schemas"]["MaxPositions"];
             firstMandateNumber: components["schemas"]["FirstMandateNumber"];
+            /** @description Höchstens so viele Tage darf die Aushändigung vor dem Abschluss von Version 1 liegen, heute gültiger Wert (033 FR-007, FR-010) */
+            documentsHandoverDays: number;
         };
         /** @description Höchstzahl der Positionen je Mandat (024, Jochen 2026-12-23); 100 bis 10000, Voreinstellung 5000 */
         MaxPositions: number;
@@ -2733,6 +2760,30 @@ export interface components {
         };
         SingleItemRulesChange: {
             periods: components["schemas"]["SingleItemRulesPeriodInput"][];
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Ab validFrom, bis der nächste Eintrag beginnt, darf die Aushändigung höchstens days Tage vor dem Abschluss von Version 1 liegen (033 FR-010) */
+        HandoverRulesPeriod: {
+            /** Format: date */
+            validFrom: string;
+            days: number;
+        };
+        AdminHandoverRules: {
+            /** @description aufsteigend, der erste ab 1900-01-01 */
+            periods: components["schemas"]["HandoverRulesPeriod"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        HandoverRulesPeriodInput: {
+            validFrom?: string | null;
+            days?: number | null;
+        };
+        HandoverRulesChange: {
+            periods: components["schemas"]["HandoverRulesPeriodInput"][];
             /** Format: int64 */
             version: number;
         };
@@ -3133,7 +3184,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -3395,7 +3446,10 @@ export interface components {
         Email: string | null;
         ShortText: string;
         Note: string | null;
-        MandateInput: {
+        /** @description Alle erfassten Angaben; anders als bei der Anlage sind die Versicherungssummen Pflicht (033 FR-002) */
+        MandateInput: WithRequired<components["schemas"]["NewMandateInput"], "insuredSums">;
+        /** @description Angaben bei der Anlage; ohne insuredSums stehen alle Summen auf 0.00 (033 FR-002) */
+        NewMandateInput: {
             /**
              * @description Firma, Person oder beides (028 FR-022). Fehlercodes: REQUIRED an company und lastName ohne
              *     jede Angabe, REQUIRED an lastName bei einem Vornamen ohne Nachnamen, TOO_LONG an company
@@ -3435,11 +3489,6 @@ export interface components {
             validFrom: string;
             /** Format: date */
             memberSince?: string | null;
-            /**
-             * Format: date
-             * @description Aushändigung von Versicherungsschein und Satzung; nur bis 20 Tage nach der Anlage setzbar, danach und einmal gesetzt unveränderlich (FR-071)
-             */
-            documentsHandedOverOn?: string | null;
             publicNote?: components["schemas"]["Note"];
             internalNote?: components["schemas"]["Note"];
             vatDeductible?: boolean | null;
@@ -3448,11 +3497,11 @@ export interface components {
             /**
              * @description harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock und
              *     householdContents ergeben sich immer aus Betrag × Anzahl der Positionen ihrer Summe, ohne
-             *     Positionen 0.00 (017 FR-001). In der Eingabe sind sie Pflicht und müssen genau diesen Wert
-             *     haben, beim Anlegen also 0.00 (017 FR-002). Von Hand erfasst werden nur
+             *     Positionen 0.00 (017 FR-001). In der Eingabe müssen sie genau diesen Wert haben, beim
+             *     Anlegen also 0.00 (017 FR-002). Von Hand erfasst werden nur
              *     precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts.
              */
-            insuredSums: {
+            insuredSums?: {
                 harvestValue: components["schemas"]["Amount"];
                 deadStock: components["schemas"]["Amount"];
                 deadStockCommercial: components["schemas"]["Amount"];
@@ -3488,8 +3537,11 @@ export interface components {
              * @description Letzter Tag für die Erfassung eines Widerspruchs
              */
             objectionPossibleUntil?: string | null;
-            /** @description Aushändigung darf noch erfasst werden */
-            documentsHandoverEditable?: boolean;
+            /**
+             * Format: date
+             * @description Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1, danach unveränderlich (033 FR-006)
+             */
+            documentsHandedOverOn?: string | null;
             /** @description true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann */
             retentionReduced?: boolean;
             version: number;
@@ -3518,6 +3570,8 @@ export interface components {
             number: number;
             /** Format: date-time */
             startedAt: string;
+            /** @description Nur true oder fehlend: Version 1 eines aus dem Altsystem übernommenen Mandats (024). Der Abschluss verlangt keine Aushändigung und nimmt keine an (033 FR-013). */
+            takenOver?: boolean;
             /** @description Netto-Änderungen gegen den Stand zu Beginn der Version, Vorschau der Zusammenfassung (020 FR-007, FR-011) */
             preview?: components["schemas"]["VersionSummary"];
         };
@@ -6219,7 +6273,7 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     creationRequestId: string;
-                    content: components["schemas"]["MandateInput"];
+                    content: components["schemas"]["NewMandateInput"];
                 };
             };
         };
@@ -6256,7 +6310,8 @@ export interface operations {
                 };
             };
             /**
-             * @description Feldfehler; u. a. insuredSums.<Summe 1 bis 4> COMPUTED_FROM_POSITIONS, wenn eine der Summen
+             * @description Feldfehler; ohne insuredSums stehen alle Summen auf 0.00 (033 FR-002). Mitgeschickte Summen
+             *     werden geprüft: insuredSums.<Summe 1 bis 4> COMPUTED_FROM_POSITIONS, wenn eine der Summen
              *     harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock oder
              *     householdContents nicht 0.00 ist (ein neues Mandat hat keine Positionen; 017 FR-002), und
              *     insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT, wenn die Aufräumungs- und
@@ -6570,6 +6625,11 @@ export interface operations {
                      * @description Ab Version 2 Pflicht: frühestens heute, höchstens heute plus versionValidFromMonths Monate, nicht vor der Vorversion (FR-005, FR-019); bei Version 1 ignoriert, es gilt „gültig ab“ des Mandats
                      */
                     validFrom?: string;
+                    /**
+                     * Format: date
+                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)
+                     */
+                    documentsHandedOverOn?: string;
                 };
             };
         };
@@ -6588,7 +6648,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description validFrom mit REQUIRED, FORMAT oder DATE_RANGE; version mit NO_CHANGES (Version ohne Änderung) */
+            /** @description validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1, NOT_ALLOWED ab Version 2 und bei übernommenen Mandaten (033 FR-006 bis FR-008, FR-013); version mit NO_CHANGES (Version ohne Änderung) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -8631,6 +8691,73 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
+    getAdminHandoverRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und ohne lastChangedAt, solange die Voreinstellung von 20 Tagen gilt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminHandoverRules"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeHandoverRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverRulesChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminHandoverRules"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
     getAdminSingleItemRules: {
         parameters: {
             query?: never;
@@ -9027,8 +9154,8 @@ export interface operations {
                 };
             };
             /**
-             * @description wie bei der Vorschau, dazu REPEAT_NOT_CONFIRMED (Datei für das Jahr existiert),
-             *     PREVIEW_OUTDATED (Anzahl oder Summe weicht von expected ab) und NO_DEBITS (kein Mandat
+             * @description wie bei der Vorschau, dazu REPEAT_NOT_CONFIRMED (es gibt eine Datei für ein Wirtschaftsjahr,
+             *     das sich mit dem gewählten überschneidet), PREVIEW_OUTDATED (Anzahl oder Summe weicht von expected ab) und NO_DEBITS (kein Mandat
              *     mit Lastschrift)
              */
             409: {
@@ -9206,3 +9333,6 @@ export interface operations {
         };
     };
 }
+type WithRequired<T, K extends keyof T> = T & {
+    [P in K]-?: T[P];
+};

@@ -4,6 +4,7 @@ import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.SingleItemRuleValues;
+import de.vera.next.organisation.internal.OrganisationStore.StoredHandoverRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
@@ -234,6 +235,33 @@ final class OrganisationViews {
                 entry.put("validUntil", period.validUntil().toString());
               }
               entry.putAll(singleItemRules(period.values()));
+              return entry;
+            })
+            .toList());
+    view.put("version", stored.version());
+    if (stored.lastChangedAt() != null) {
+      view.put("lastChangedAt", stored.lastChangedAt().toInstant().toString());
+      view.put("lastChangedBy", stored.lastChangedByName());
+    }
+    return view;
+  }
+
+  /**
+   * Builds the answer for administrators with all entries of the rule for the handover, version and
+   * last change (AdminHandoverRules, 033).
+   *
+   * @param stored the rule
+   * @return the answer
+   */
+  static Map<String, Object> adminHandoverRules(StoredHandoverRules stored) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put(
+        "periods",
+        stored.periods().stream()
+            .map(period -> {
+              Map<String, Object> entry = new LinkedHashMap<>();
+              entry.put("validFrom", period.validFrom().toString());
+              entry.put("days", period.days());
               return entry;
             })
             .toList());

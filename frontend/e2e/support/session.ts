@@ -140,25 +140,40 @@ export async function createMandate(
 /**
  * Closes the open version of the insurance certificate over the API of the logged in page (spec
  * 020): only closed versions count for contribution and export (FR-018). Version 1 takes the
- * valid-from date of the mandate.
+ * valid-from date of the mandate and needs the day the documents were handed over (033 FR-006).
  *
  * @param page the logged in page of the owner
  * @param id the mandate
+ * @param handedOver the day of the handover for version 1, today if missing
  */
-export async function closeVersion(page: Page, id: string): Promise<void> {
-  await page.evaluate(async (mandateId) => {
-    const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
-    const path = `/api/mandates/${mandateId}`;
-    const version = ((await (await fetch(path)).json()) as { version: number }).version;
-    const response = await fetch(`${path}/versions/open/close`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
-      body: JSON.stringify({ version }),
-    });
-    if (response.status !== 200) {
-      throw new Error(`closing failed: ${String(response.status)}`);
-    }
-  }, id);
+export async function closeVersion(
+  page: Page,
+  id: string,
+  handedOver: string = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(
+    new Date(),
+  ),
+): Promise<void> {
+  await page.evaluate(
+    async ([mandateId, documentsHandedOverOn]) => {
+      const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
+      const path = `/api/mandates/${mandateId}`;
+      const { version, openVersion } = (await (await fetch(path)).json()) as {
+        version: number;
+        openVersion?: { number: number };
+      };
+      const response = await fetch(`${path}/versions/open/close`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
+        body: JSON.stringify(
+          openVersion?.number === 1 ? { version, documentsHandedOverOn } : { version },
+        ),
+      });
+      if (response.status !== 200) {
+        throw new Error(`closing failed: ${String(response.status)}`);
+      }
+    },
+    [id, handedOver] as const,
+  );
 }
 
 /**

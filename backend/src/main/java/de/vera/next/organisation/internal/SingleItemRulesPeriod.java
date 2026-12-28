@@ -23,7 +23,7 @@ public record SingleItemRulesPeriod(
     LocalDate validFrom, @Nullable LocalDate validUntil, SingleItemRuleValues values) {
 
   /** First day of the first period, so that every allowed first depreciation has a version. */
-  public static final LocalDate FIRST_FROM = LocalDate.of(1900, 1, 1);
+  public static final LocalDate FIRST_FROM = CalendarDays.EARLIEST;
 
   /** The rules until an administrator changes them: 50,000 €, 50 %, 10 %, 50,000 €. */
   public static final List<SingleItemRulesPeriod> DEFAULTS =

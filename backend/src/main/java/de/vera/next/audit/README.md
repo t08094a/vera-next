@@ -56,6 +56,13 @@ eigenen Angaben. Neue Ereignistypen `TRUSTED_PERSON_BANK_ACCOUNT_CHANGED` (Detai
 
 **Tests zusätzlich**: `SecurityEventLogIT`, `LegacyImportIT`.
 
+## Ergänzung Feature 033
+
+**Veröffentlicht zusätzlich**: `ChangeLogExport.subjectsWith` (welche der genannten Mandate einen Eintrag einer
+Art haben, ohne Werte und Schlüssel), nur für das Modul `mandate`.
+
+**Tests zusätzlich**: `ChangeLogExportIT.subjectsWith`.
+
 ## Ergänzung Feature 035
 
 `SecurityEventMetrics` zählt jedes gespeicherte Ereignis je Art (`vera.security.events`, in einer Transaktion erst nach dem

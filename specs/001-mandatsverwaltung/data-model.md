@@ -39,7 +39,7 @@ Schlüssel der Organisation verschlüsselt ist (research R20). FR-Nummern verwei
 | `status` | `ACTIVE` \| `ARCHIVED` \| `DELETED` | gespeicherter Stand |
 | `deletedAt` | Instant? | nur bei `DELETED` |
 | `termination` | Objekt? | `kind` (`ORDINARY` \| `DEATH` \| `NON_PAYMENT`), `endsOn` (Datum), `receivedOn` (fehlt bei `NON_PAYMENT`); `endsOn` vom System (FR-063), nur beim Ausschluss erfasst (FR-069); beim Ausschluss zugleich `status = ARCHIVED`; Fristbeginn für die spätere Löschung |
-| `documentsHandedOverOn` | Datum? | nicht in der Zukunft, frühestens 20 Tage vor `createdAt`; setzbar nur bis 480 Stunden nach `createdAt` und nur einmal (FR-071) |
+| `documentsHandedOverOn` | Datum? | nur beim Abschluss von Version 1 gesetzt, danach unveränderlich ([033](../033-mandatsanlage-aushaendigung/data-model.md), ersetzt FR-071) |
 | `dataKey` | Binär? | Schlüssel des Mandats, mit dem Schlüssel der Organisation verschlüsselt (R20); entfernt bei `DELETED` |
 | `version` | long | Start 0, +1 je wirksamer Änderung |
 | `creationRequestId` | UUID | gegen doppeltes Absenden (FR-021) |

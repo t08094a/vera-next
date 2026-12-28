@@ -7,28 +7,20 @@
  * change affects only plans whose first depreciation falls into the changed period. Saving needs
  * a renewed login; the server keeps a version and the history on the page "Organisation".
  */
-import { useEffect, useId, useState, type SyntheticEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router';
-import { useSession } from '../../app/SessionContext';
-import { ApiProblem, SessionEndedError } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
 import { formatDateTime } from '../../shared/format/date';
-import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
-import { Renewal, validRenewal, type RenewalProgress } from '../auth/Renewal';
+import { ResultMessage } from '../../shared/ui/ResultMessage';
+import { Renewal } from '../auth/Renewal';
 import { AdminPage } from './AdminPage';
 import {
   changeSingleItemRules,
   getAdminSingleItemRules,
   type AdminSingleItemRules,
 } from './organisationApi';
-import { adminProblemText, needsRenewal } from './problems';
-
-/** Messages of this page that replace the general ones. */
-const OVERRIDES: Readonly<Record<string, string>> = {
-  VALIDATION_FAILED: 'Bitte die Regeln prüfen.',
-  STALE_VERSION:
-    'Die Regeln wurden inzwischen geändert. Der aktuelle Stand wurde geladen; bitte die Änderung erneut eintragen.',
-};
+import { RuleField } from './RuleField';
+import { useRuleSetting } from './useRuleSetting';
 
 /** The values of a period. */
 type PeriodField =
@@ -47,7 +39,7 @@ const FIELDS: readonly {
   readonly field: PeriodField;
   readonly label: string;
   readonly hint: string;
-  readonly type: 'date' | 'amount' | 'percent';
+  readonly type: 'date' | 'decimal';
 }[] = [
   {
     field: 'validFrom',
@@ -60,21 +52,21 @@ const FIELDS: readonly {
     field: 'valueLimit',
     label: 'Wertgrenze (€)',
     hint: 'Regel gilt über diesem Betrag',
-    type: 'amount',
+    type: 'decimal',
   },
   {
     field: 'outsideSharePercent',
     label: 'Anteil außerhalb des Betriebs (%)',
     hint: '1 bis 99, eine Nachkommastelle',
-    type: 'percent',
+    type: 'decimal',
   },
   {
     field: 'depreciationPercent',
     label: 'Abschreibung je Kalenderjahr (%)',
     hint: '0,1 bis 100, eine Nachkommastelle',
-    type: 'percent',
+    type: 'decimal',
   },
-  { field: 'floor', label: 'Untergrenze (€)', hint: 'nicht über der Wertgrenze', type: 'amount' },
+  { field: 'floor', label: 'Untergrenze (€)', hint: 'nicht über der Wertgrenze', type: 'decimal' },
 ];
 
 /** Messages of the field errors by code. */
@@ -139,66 +131,20 @@ function nextDay(iso: string): string {
  * @returns the page
  */
 export function SingleItemRulesPage(): React.JSX.Element {
-  const { state, refresh } = useSession();
-  const id = useId();
-  const [renewal, setRenewal] = useState<RenewalProgress>('none');
-  const [loaded, setLoaded] = useState<AdminSingleItemRules | undefined>(undefined);
   const [periods, setPeriods] = useState<PeriodValues[]>([]);
-  const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
-  const [message, setMessage] = useState<Result | undefined>(undefined);
-  const [saving, setSaving] = useState(false);
-  const [reloads, setReloads] = useState(0);
-  const until = validRenewal(state?.reauthenticatedUntil);
-  const renewed = until !== undefined || renewal === 'complete';
-
-  useEffect(() => {
-    let active = true;
-    getAdminSingleItemRules().then(
-      (rules) => {
-        if (active) {
-          setLoaded(rules);
-          setPeriods(typed(rules));
-        }
-      },
-      (error: unknown) => {
-        if (active && !(error instanceof SessionEndedError)) {
-          setMessage(refused(adminProblemText(error)));
-        }
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [reloads]);
-
-  /**
-   * Shows the failure of a request; conflicts load the current state.
-   *
-   * @param error the error
-   */
-  function failed(error: unknown): void {
-    if (error instanceof SessionEndedError) {
-      return;
-    }
-    if (needsRenewal(error)) {
-      setRenewal('none');
-      void refresh();
-    }
-    if (error instanceof ApiProblem) {
-      const found: Record<string, string> = {};
-      for (const problem of error.fieldErrors) {
-        const text = CODE_MESSAGES[problem.code];
-        if (text !== undefined) {
-          found[problem.field] = text;
-        }
-      }
-      setFieldErrors(found);
-      if (error.code === 'STALE_VERSION') {
-        setReloads((count) => count + 1);
-      }
-    }
-    setMessage(refused(adminProblemText(error, OVERRIDES)));
-  }
+  const setting = useRuleSetting<AdminSingleItemRules>({
+    load: getAdminSingleItemRules,
+    /**
+     * Puts the periods into the form.
+     *
+     * @param rules the rules
+     */
+    onRules: (rules) => {
+      setPeriods(typed(rules));
+    },
+    codeMessages: CODE_MESSAGES,
+  });
+  const { loaded, fieldErrors } = setting;
 
   /**
    * Changes one value of a period.
@@ -250,35 +196,21 @@ export function SingleItemRulesPage(): React.JSX.Element {
     if (loaded === undefined) {
       return;
     }
-    setMessage(undefined);
-    setFieldErrors({});
-    setSaving(true);
-    try {
-      const saved = await changeSingleItemRules({
-        version: loaded.version,
-        periods: periods.map((period) => ({
-          validFrom: period.validFrom.trim(),
-          validUntil: period.validUntil.trim() === '' ? null : period.validUntil.trim(),
-          valueLimit: apiAmount(period.valueLimit),
-          outsideSharePercent: period.outsideSharePercent.trim().replace(',', '.'),
-          depreciationPercent: period.depreciationPercent.trim().replace(',', '.'),
-          floor: apiAmount(period.floor),
-        })),
-      });
-      setLoaded(saved);
-      if (saved.periods.length > 0) {
-        setPeriods(typed(saved));
-      }
-      setMessage(
-        succeeded(
-          'Die Regeln wurden gespeichert. Laufende Abschreibungspläne behalten die Fassung zum Datum ihrer ersten Abschreibung.',
-        ),
-      );
-    } catch (error: unknown) {
-      failed(error);
-    } finally {
-      setSaving(false);
-    }
+    await setting.save(
+      () =>
+        changeSingleItemRules({
+          version: loaded.version,
+          periods: periods.map((period) => ({
+            validFrom: period.validFrom.trim(),
+            validUntil: period.validUntil.trim() === '' ? null : period.validUntil.trim(),
+            valueLimit: apiAmount(period.valueLimit),
+            outsideSharePercent: period.outsideSharePercent.trim().replace(',', '.'),
+            depreciationPercent: period.depreciationPercent.trim().replace(',', '.'),
+            floor: apiAmount(period.floor),
+          })),
+        }),
+      'Die Regeln wurden gespeichert. Laufende Abschreibungspläne behalten die Fassung zum Datum ihrer ersten Abschreibung.',
+    );
   }
 
   return (
@@ -308,60 +240,29 @@ export function SingleItemRulesPage(): React.JSX.Element {
           Kalenderjahr, Untergrenze 50.000 €. Sie wurde noch nicht geändert.
         </p>
       )}
-      <ResultMessage result={message} />
+      <ResultMessage result={setting.message} />
       <Renewal
-        renewal={renewal}
-        until={until}
+        {...setting.renewal}
         purpose="Vor dem Speichern der Regeln bitte erneut mit Passwort und Passkey anmelden."
-        onPassword={() => {
-          setRenewal('password');
-        }}
-        onComplete={async () => {
-          setRenewal('complete');
-          await refresh();
-        }}
       />
       {loaded !== undefined && (
         <form method="post" autoComplete="off" onSubmit={(event) => void save(event)}>
           {periods.map((period, index) => (
             <fieldset key={index}>
               <legend>Zeitraum {index + 1}</legend>
-              {FIELDS.map(({ field, label, hint, type }) => {
-                const path = `periods[${String(index)}].${field}`;
-                const fieldId = `${id}-${String(index)}-${field}`;
-                const error = fieldErrors[path];
-                const described = [
-                  `${fieldId}-hint`,
-                  error === undefined ? undefined : `${fieldId}-error`,
-                ]
-                  .filter((part) => part !== undefined)
-                  .join(' ');
-                return (
-                  <div className="field" key={field}>
-                    <label htmlFor={fieldId}>{label}</label>
-                    <input
-                      id={fieldId}
-                      type={type === 'date' ? 'date' : 'text'}
-                      inputMode={type === 'date' ? undefined : 'decimal'}
-                      autoComplete="off"
-                      aria-invalid={error === undefined ? undefined : true}
-                      aria-describedby={described}
-                      value={period[field]}
-                      onChange={(event) => {
-                        change(index, field, event.target.value);
-                      }}
-                    />
-                    <p id={`${fieldId}-hint`} className="hint">
-                      {hint}
-                    </p>
-                    {error !== undefined && (
-                      <p id={`${fieldId}-error`} className="field-error">
-                        {error}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+              {FIELDS.map(({ field, label, hint, type }) => (
+                <RuleField
+                  key={field}
+                  label={label}
+                  hint={hint}
+                  type={type}
+                  error={fieldErrors[`periods[${String(index)}].${field}`]}
+                  value={period[field]}
+                  onChange={(value) => {
+                    change(index, field, value);
+                  }}
+                />
+              ))}
               {periods.length > 1 && (
                 <button
                   type="button"
@@ -383,7 +284,7 @@ export function SingleItemRulesPage(): React.JSX.Element {
             </button>
           </div>
           <div className="actions">
-            <button type="submit" className="primary" disabled={!renewed || saving}>
+            <button type="submit" className="primary" disabled={!setting.ready}>
               Regeln speichern
             </button>
           </div>

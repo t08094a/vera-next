@@ -335,7 +335,94 @@ class LegacyImportIT extends MandateIntegrationTest {
     assertThat(
             (List<String>) JsonPath.read(body(saved), "$.positions[?(@.importReview==true)].title"))
         .containsExactly("Oldtimer-Schlepper");
-    closeVersion(person, id);
+    assertThat(closeFirst(person, id, null).getResponse().getStatus()).isEqualTo(200);
+  }
+
+  /**
+   * Version 1 of a mandate of the old system closes without handover and refuses one; so there is
+   * never an objection (033 FR-013, T-H8).
+   */
+  @Test
+  @DisplayName("033: übernommenes Mandat schließt ohne Aushändigung, mit Datum NOT_ALLOWED")
+  void closesWithoutHandover() throws Exception {
+    TrustedPerson person = loggedIn();
+    String body =
+        body(
+            importFile(person, "gueltig-2.vera", "[" + decision("gueltig-2.vera", "IMPORT") + "]"));
+    String id = result(body, "gueltig-2.vera", "mandateId");
+    assertThat(takenOver(person, id)).containsExactly(true);
+
+    MvcResult refused = closeFirst(person, id, "2026-11-29");
+    assertThat(refused.getResponse().getStatus()).isEqualTo(422);
+    assertThat((String) JsonPath.read(body(refused), "$.errors[0].field"))
+        .isEqualTo("documentsHandedOverOn");
+    assertThat((String) JsonPath.read(body(refused), "$.errors[0].code")).isEqualTo("NOT_ALLOWED");
+
+    MvcResult closed = closeFirst(person, id, null);
+    assertThat(closed.getResponse().getStatus()).as(body(closed)).isEqualTo(200);
+    assertThat((String) JsonPath.read(body(closed), "$.documentsHandedOverOn")).isNull();
+    assertThat((String) JsonPath.read(body(closed), "$.objectionPossibleUntil")).isNull();
+    assertThat(
+            postJson(
+                    person,
+                    "/api/mandates/" + id + "/versions",
+                    "{\"version\":" + versionOf(person, id) + "}")
+                .getResponse()
+                .getStatus())
+        .isEqualTo(200);
+    assertThat(takenOver(person, id)).isEmpty();
+  }
+
+  /** A mandate created here and replaced by a file is a mandate of the old system (033 FR-013). */
+  @Test
+  @DisplayName("033: durch Altsystem-Datei ersetztes Mandat schließt ohne Aushändigung")
+  void replacedClosesWithoutHandover() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    assertThat(takenOver(person, id)).isEmpty();
+    int number =
+        JsonPath.read(body(preview(person, "abweichung.vera")), "$.entries[0].mandateNumber");
+    storeDirectly(id, new Document("mandateNumber", number));
+
+    MvcResult replaced =
+        importFile(person, "abweichung.vera", "[" + decision("abweichung.vera", "REPLACE") + "]");
+
+    assertThat(result(body(replaced), "abweichung.vera", "outcome")).isEqualTo("REPLACED");
+    assertThat(takenOver(person, id)).containsExactly(true);
+    // A change by hand keeps the mark until the closing.
+    addGeneralPosition(person, id, versionOf(person, id), "livestock", "100");
+    assertThat(takenOver(person, id)).containsExactly(true);
+    assertThat(closeFirst(person, id, null).getResponse().getStatus()).isEqualTo(200);
+  }
+
+  /**
+   * The mark of version 1 of a mandate of the old system.
+   *
+   * @param person the owner
+   * @param id the mandate
+   * @return {@code true} once, or nothing without the mark
+   * @throws Exception if the request fails
+   */
+  private List<Boolean> takenOver(TrustedPerson person, String id) throws Exception {
+    return JsonPath.read(body(get(person, "/api/mandates/" + id)), "$..takenOver");
+  }
+
+  /**
+   * Closes version 1.
+   *
+   * @param person the owner
+   * @param id the mandate
+   * @param handover the handover, or null to leave it out
+   * @return the answer
+   * @throws Exception if the request fails
+   */
+  private MvcResult closeFirst(TrustedPerson person, String id, @Nullable String handover)
+      throws Exception {
+    String date = handover == null ? "" : ",\"documentsHandedOverOn\":\"" + handover + "\"";
+    return postJson(
+        person,
+        "/api/mandates/" + id + "/versions/open/close",
+        "{\"version\":" + versionOf(person, id) + date + "}");
   }
 
   /** A deviation of the total is named and the file is still taken over (FR-009). */
@@ -511,7 +598,7 @@ class LegacyImportIT extends MandateIntegrationTest {
     String first =
         body(
             importFile(person, "gueltig-2.vera", "[" + decision("gueltig-2.vera", "IMPORT") + "]"));
-    closeVersion(person, result(first, "gueltig-2.vera", "mandateId"));
+    closeFirst(person, result(first, "gueltig-2.vera", "mandateId"), null);
 
     String preview = body(preview(person, "gueltig-2.vera"));
     MvcResult replace =

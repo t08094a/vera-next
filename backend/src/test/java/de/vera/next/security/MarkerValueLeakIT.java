@@ -86,7 +86,6 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
         new BankAccountInput(MARKERS.get(5), iban),
         "2026-01-01",
         "2010-05-01",
-        "2026-11-20",
         MARKERS.get(6),
         MARKERS.get(7),
         true,
@@ -540,7 +539,10 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     outside.add(headers(updated));
     // 020 FR-021: closing, opening, the list, a version and the history leak no values.
     MvcResult closed =
-        postJson(a, "/api/mandates/" + id + "/versions/open/close", "{\"version\":1}");
+        postJson(
+            a,
+            "/api/mandates/" + id + "/versions/open/close",
+            "{\"version\":1,\"documentsHandedOverOn\":\"2026-11-20\"}");
     assertThat(closed.getResponse().getStatus()).isEqualTo(200);
     outside.add(headers(closed));
     MvcResult opened = postJson(a, "/api/mandates/" + id + "/versions", "{\"version\":2}");

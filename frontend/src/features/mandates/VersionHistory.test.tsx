@@ -146,7 +146,7 @@ describe('MandateForm ohne offene Version', () => {
       <MemoryRouter>
         <MandateForm
           initial={fromInput(testMandate().content)}
-          documentsHandoverEditable={false}
+          stored={{ mandateNumber: 10042, policyholderName: 'Erika Mustermann' }}
           submitLabel="Speichern"
           serverErrors={[]}
           onSubmit={() => Promise.resolve()}
@@ -187,7 +187,7 @@ describe('MandateForm ohne offene Version', () => {
       <MemoryRouter>
         <MandateForm
           initial={fromInput(content)}
-          documentsHandoverEditable={false}
+          stored={{ mandateNumber: 10042, policyholderName: 'Erika Mustermann' }}
           submitLabel="Speichern"
           serverErrors={[]}
           onSubmit={() => Promise.resolve()}

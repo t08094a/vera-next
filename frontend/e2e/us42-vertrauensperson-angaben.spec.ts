@@ -61,6 +61,6 @@ test('023: ohne Angaben gesperrt; Angaben speichern, Bankverbindung mit erneuter
   await closeVersion(page, id);
   await page.goto(`/mandate/${id}`);
   // Version 1 is closed and its insurance certificate stored (023 FR-003).
-  await expect(page.getByRole('heading', { name: /^Mandat \d+$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Mandat \d{5} – / })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dokument herunterladen (PDF)' })).toBeVisible();
 });
