@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** The shipped frequently asked questions (038 FR-012 to FR-014, research R3, R8). */
 class FaqDefaultsTest {
@@ -72,5 +74,30 @@ class FaqDefaultsTest {
                 .contains("keine Steuerberatung")
                 .contains("Steuerberater")
                 .contains("„Was bedeutet ‚optierend‘?“"));
+  }
+
+  /**
+   * Die Antworten nennen die Ausnahmen aus den Spezifikationen (SC-004, Research R8).
+   *
+   * @param question the shipped question
+   * @param expected the part that its answer has to contain
+   */
+  @ParameterizedTest(name = "{0}")
+  @DisplayName("die Antworten nennen die Ausnahmen aus den Spezifikationen")
+  @CsvSource(
+      delimiter = '|',
+      textBlock =
+          """
+          Was geschieht, wenn ich „Optierend“ wieder zurücknehme? | außer dem Häuslichen Inventar
+          Was bedeutet der Hinweis zu den Aufräumarbeiten? | Summe aller Erntewerte, sie selbst eingeschlossen
+          Wie entsteht die erste Version eines Versicherungsscheins? | Export an die Finanzbehörde
+          Was kann ich ohne neue Version ändern? | „Gültig ab“ des Mandats ist nur änderbar, solange Version 1 offen ist
+          Wo finde ich meine Entwürfe? | Wird ein Mandat gelöscht, entfallen auch seine Entwürfe
+          """)
+  void exceptions(String question, String expected) {
+    assertThat(entries)
+        .filteredOn(entry -> entry.question().equals(question))
+        .singleElement()
+        .satisfies(entry -> assertThat(entry.answer()).contains(expected));
   }
 }

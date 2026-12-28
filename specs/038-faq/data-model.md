@@ -12,7 +12,8 @@ Keine neue Sammlung, keine Migration, keine neuen Rechte der Datenbankrolle.
 | `entries[].answer` | 3 bis 3000 Zeichen, Zeilenumbrüche (`\n`) erlaubt |
 | `version`, `lastChangedAt`, `lastChangedBy`, `lastChangedByName` | wie die übrigen Einstellungen |
 
-Verbotene Zeichen werden am unveränderten Text geprüft; erst danach entfallen Leerzeichen und Leerzeilen am Anfang und Ende, und
+Verbotene Zeichen (FR-007) sind die Unicode-Klassen `Cc` (außer `\n` in der Antwort), `Cf`, `Zl`, `Zp` und einzelne
+Surrogate (`Cs`). Sie werden am unveränderten Text geprüft; erst danach entfallen Leerzeichen und Leerzeilen am Anfang und Ende, und
 es zählt die übrige Länge. Ohne Dokument gelten die Einträge aus
 `organisation/faq.json` mit Version 0. Die Texte sind nicht verschlüsselt: Sie sind Erklärungen ohne Bezug zu Personen, wie
 Name und feste Texte der Organisation.

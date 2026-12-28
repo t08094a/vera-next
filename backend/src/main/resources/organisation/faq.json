@@ -17,7 +17,7 @@
   {
     "topic": "Umsatzsteuer",
     "question": "Was geschieht, wenn ich „Optierend“ wieder zurücknehme?",
-    "answer": "VERA rechnet nichts zurück, sondern zeigt nur einen Hinweis. Die Beträge stehen danach noch ohne Umsatzsteuer im Mandat. Bitte prüfen Sie jede Summe und jede Position und tragen Sie die Beträge mit Umsatzsteuer ein, sonst ist das Mitglied unterversichert.\n\nVERA gibt keine Steuerberatung. Die Auskunft kommt vom Mitglied oder seinem Steuerberater. Einzelheiten stehen im Mandatsformular am Feld „Optierend“ unter „Was bedeutet ‚optierend‘?“."
+    "answer": "VERA rechnet nichts zurück, sondern zeigt nur einen Hinweis. Alle Beträge außer dem Häuslichen Inventar stehen danach noch ohne Umsatzsteuer im Mandat. Bitte prüfen Sie diese Einzelwerte und Positionen und tragen Sie die Beträge mit Umsatzsteuer ein, sonst ist das Mitglied unterversichert.\n\nVERA gibt keine Steuerberatung. Die Auskunft kommt vom Mitglied oder seinem Steuerberater. Einzelheiten stehen im Mandatsformular am Feld „Optierend“ unter „Was bedeutet ‚optierend‘?“."
   },
   {
     "topic": "Erntewerte und Referenzwerte",
@@ -37,12 +37,12 @@
   {
     "topic": "Erntewerte und Referenzwerte",
     "question": "Was bedeutet der Hinweis zu den Aufräumarbeiten?",
-    "answer": "Die Aufräumarbeiten liegen im Verhältnis zu den übrigen Erntewerten außerhalb der üblichen Spanne. Der Hinweis nennt die Spanne und den aktuellen Anteil. Administratoren legen sie unter „Prüfgrenzen“ fest.\n\nBitte prüfen Sie den Betrag. Ist er richtig, können Sie trotzdem speichern."
+    "answer": "Der Anteil der Aufräumarbeiten an der Summe aller Erntewerte, sie selbst eingeschlossen, liegt außerhalb der üblichen Spanne. Der Hinweis nennt die Spanne und den aktuellen Anteil. Administratoren legen die Spanne unter „Prüfgrenzen“ fest.\n\nBitte prüfen Sie den Betrag. Ist er richtig, können Sie trotzdem speichern."
   },
   {
     "topic": "Versicherungsschein und Versionen",
     "question": "Wie entsteht die erste Version eines Versicherungsscheins?",
-    "answer": "1. Legen Sie das Mandat unter „Meine Mandate“ an. Version 1 ist damit in Bearbeitung.\n2. Tragen Sie Positionen und Einzelwerte ein.\n3. Händigen Sie dem Mitglied Versicherungsschein und Satzung aus.\n4. Wählen Sie auf der Mandatsseite „Version abschließen …“ und tragen Sie bei „Unterlagen ausgehändigt am“ den Tag ein.\n\nBei Mandaten aus dem Altsystem entfällt die Frage nach der Aushändigung.\n\nErst nach dem Abschluss zählt das Mandat für Beitrag und Export."
+    "answer": "1. Legen Sie das Mandat unter „Meine Mandate“ an. Version 1 ist damit in Bearbeitung.\n2. Tragen Sie Positionen und Einzelwerte ein.\n3. Händigen Sie dem Mitglied Versicherungsschein und Satzung aus.\n4. Wählen Sie auf der Mandatsseite „Version abschließen …“ und tragen Sie bei „Unterlagen ausgehändigt am“ den Tag ein.\n\nBei Mandaten aus dem Altsystem entfällt die Frage nach der Aushändigung.\n\nErst nach dem Abschluss zählt das Mandat für den Beitrag und den Export an die Finanzbehörde."
   },
   {
     "topic": "Versicherungsschein und Versionen",
@@ -52,7 +52,7 @@
   {
     "topic": "Versicherungsschein und Versionen",
     "question": "Was kann ich ohne neue Version ändern?",
-    "answer": "Anschrift, Kontaktdaten, Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern.\n\nNur in einer offenen Version ändern Sie Firma, Vorname und Nachname, die öffentliche Bemerkung, Positionen, Gruppen, Räume und Gebäude, die Einzelwerte 5 bis 7 sowie „Optierend“ und „gewerblich“."
+    "answer": "Anschrift, Kontaktdaten, Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern. Eine Ausnahme: „Gültig ab“ des Mandats ist nur änderbar, solange Version 1 offen ist.\n\nNur in einer offenen Version ändern Sie Firma, Vorname und Nachname, die öffentliche Bemerkung, Positionen, Gruppen, Räume und Gebäude, die Einzelwerte 5 bis 7 sowie „Optierend“ und „gewerblich“."
   },
   {
     "topic": "Versicherungsschein und Versionen",
@@ -77,6 +77,6 @@
   {
     "topic": "Sitzung und Entwürfe",
     "question": "Wo finde ich meine Entwürfe?",
-    "answer": "Im Hauptmenü unter „Meine Entwürfe“. Mit „Fortsetzen“ öffnen Sie das Formular mit Ihren Eingaben, mit „Löschen“ entfernen Sie den Entwurf.\n\nVERA löscht Entwürfe nicht von selbst. Bitte löschen Sie, was Sie nicht mehr brauchen."
+    "answer": "Im Hauptmenü unter „Meine Entwürfe“. Mit „Fortsetzen“ öffnen Sie das Formular mit Ihren Eingaben, mit „Löschen“ entfernen Sie den Entwurf.\n\nEntwürfe bleiben auch nach dem Speichern stehen. Bitte löschen Sie, was Sie nicht mehr brauchen. Wird ein Mandat gelöscht, entfallen auch seine Entwürfe."
   }
 ]

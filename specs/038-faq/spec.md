@@ -118,15 +118,19 @@ als Vertrauensperson das Ergebnis ansehen; Verlauf auf „Organisation“ prüfe
 - **FR-006**: Ein Eintrag hat Thema (2 bis 60 Zeichen), Frage (3 bis 200 Zeichen) und Antwort (3 bis 3000 Zeichen,
   Zeilenumbrüche erlaubt). Es gibt 0 bis 50 Einträge mit zusammen höchstens 20.000 Zeichen. Dieselbe Frage DARF je Thema nur
   einmal vorkommen. Das sind technische Grenzen, keine Einstellungen.
-- **FR-007**: Der Server MUSS alle Angaben prüfen. Steuerzeichen außer dem Zeilenumbruch in der Antwort und unsichtbare
-  Formatzeichen sind verboten. Ungültige Angaben werden mit Feld und Grund abgewiesen, nie still geändert; einzige Ausnahme:
+- **FR-007**: Der Server MUSS alle Angaben prüfen. Verboten sind Steuerzeichen (auch Tabulatoren; der Zeilenumbruch
+  ist nur in der Antwort erlaubt), unsichtbare Formatzeichen einschließlich der Zeichen, die die Schreibrichtung ändern,
+  die Unicode-Trennzeichen für Zeilen und Absätze und unvollständige Zeichen. Alle übrigen Zeichen sind erlaubt.
+  Ungültige Angaben werden mit Feld und Grund abgewiesen, nie still geändert; einzige Ausnahme:
   Leerzeichen und Leerzeilen am Anfang und Ende entfallen.
 - **FR-008**: Speichern MUSS eine erneute Anmeldung (höchstens 5 Minuten alt) verlangen und den zuvor gelesenen Stand
-  mitsenden; hat sich dieser geändert, wird abgewiesen und neu geladen.
+  mitsenden. Hat ihn inzwischen jemand geändert, MUSS der Server die ganze Änderung abweisen. Die Seite lädt den neuen Stand
+  und fordert auf, die Änderung erneut einzutragen; die eigenen Eingaben gehen dabei verloren, zusammengeführt wird nichts.
 - **FR-009**: Jede Änderung MUSS im Verlauf der Organisation stehen: Zeitpunkt, Person, betroffene Einträge mit altem und
   neuem Text, bei geänderter Reihenfolge die Reihenfolge. Das Sicherheitsereignis nennt nur, dass die häufigen Fragen
-  geändert wurden, keinen Text. Aufbewahrung wie 006 FR-016. Neuer Stand, Verlauf und Sicherheitsereignis entstehen
-  gemeinsam oder gar nicht.
+  geändert wurden, keinen Text. Verlauf und Sicherheitsereignis bleiben 731 Tage wie bei den
+  übrigen Einstellungen (006 FR-016), auch wenn der Eintrag danach entfernt wird. Neuer Stand, Verlauf und
+  Sicherheitsereignis entstehen gemeinsam oder gar nicht.
 - **FR-010**: Eine Änderung MUSS ab dem nächsten Öffnen der Seite gelten, ohne neue Version des Programms.
 - **FR-011**: Die Verwaltungsseite MUSS darauf hinweisen, dass alle Vertrauenspersonen die Texte sehen und deshalb keine
   Namen oder Angaben aus Mandaten hineingehören.
@@ -152,8 +156,8 @@ als Vertrauensperson das Ergebnis ansehen; Verlauf auf „Organisation“ prüfe
 **Datenschutz**
 
 - **FR-015**: Die Seite DARF keine Mandatsdaten zeigen. Fragen und Antworten DÜRFEN nicht in technischen Logs, Adressen oder
-  im Speicher des Browsers stehen; Fehler nennen Feld und Grund, nie den Text. Gespeichert wird zu einer Änderung wie bei den
-  übrigen Einstellungen nur, wer sie wann vorgenommen hat.
+  im Speicher des Browsers stehen; Fehler nennen Feld und Grund, nie den Text. An personenbezogenen Daten
+  wird zu einer Änderung wie bei den übrigen Einstellungen nur gespeichert, wer sie wann vorgenommen hat.
 
 ### Key Entities
 
