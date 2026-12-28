@@ -49,7 +49,7 @@ Unveränderbarkeit archivierter Mandate.
 | # | Bedrohung | Maßnahme | Nachweis |
 |---|-----------|----------|----------|
 | T-B1 | Datum außerhalb der Regel über die Schnittstelle | Prüfung am Server mit derselben Klasse wie beim Abschluss, bezogen auf Version 1 | `HandoverCorrectionIT` (Grenztage) |
-| T-B2 | Vertrauensperson verschiebt die Frist absichtlich | enger Zeitraum, Begründung, Nachfrage, unveränderlicher Eintrag mit altem und neuem Datum, 20 Änderungen je Tag | `HandoverCorrectionIT`; Restrisiko R-29 |
+| T-B2 | Vertrauensperson verschiebt die Frist absichtlich | enger Zeitraum, Begründung, Nachfrage, unveränderlicher Eintrag mit altem und neuem Datum, 20 Änderungen je Tag | `HandoverCorrectionIT`; Restrisiko R-30 |
 | T-B3 | Berichtigung an fremden Mandaten, Erraten von Kennungen | Suche nur in eigenen Mandaten, sonst 404 mit Sicherheitsereignis | `ForeignMandateAccessIT`, `AuthorizationMatrixIT` |
 | T-B4 | Mandat ohne Datum bekommt eines, vorhandenes wird entfernt | 409 `HANDOVER_NOT_CORRECTABLE`; Datum Pflicht; Bedingung auch in der Datenbankabfrage | `HandoverCorrectionIT` |
 | T-B5 | Ausnahme für archivierte Mandate öffnet weitere Änderungen | die Abfrage setzt nur Datum, Version und Zeitpunkt | `HandoverCorrectionIT` |
@@ -58,7 +58,7 @@ Unveränderbarkeit archivierter Mandate.
 | T-B8 | Begründung als Einfallstor (Skript, Steuerzeichen, Übergröße) | Positivliste, 500 Zeichen, Ausgabe nur als Text | `HandoverCorrectionIT` |
 | T-B9 | Begründung überlebt die Löschung des Datums oder gelangt an die Finanzbehörde | Klasse „nicht aufbewahrungspflichtig“; Feld nur im Vollexport | `RetentionFieldsTest`, `ReduceIT`, `MandateExportIT`, `ExportFormatContractTest` |
 
-Restrisiko: T-B2 innerhalb des Zeitraums, neu als R-29 in `docs/risk-acceptance.md`, zu entscheiden durch Jochen.
+Restrisiko: T-B2 innerhalb des Zeitraums, neu als R-30 in `docs/risk-acceptance.md`, zu entscheiden durch Jochen.
 
 ## Constitution Check
 

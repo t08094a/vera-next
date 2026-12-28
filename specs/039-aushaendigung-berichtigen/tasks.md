@@ -69,7 +69,7 @@ unveränderbar.
 - [X] T018 Test, dann mitgelieferte Antwort in backend/src/main/resources/organisation/faq.json anpassen (FR-012) in BT/organisation/internal/FaqDefaultsTest.java
 - [X] T019 E2E us59 (US1 und US2) in frontend/e2e/us59-aushaendigung-berichtigen.spec.ts, Testkonto e2e.132 in .github/workflows/ci.yml; vorhandene Abläufe auf geänderte Texte prüfen
 - [X] T020 [P] „Geändert durch 039“ in specs/001-mandatsverwaltung/spec.md (FR-017, FR-028, FR-068, FR-071) und data-model.md, specs/033-mandatsanlage-aushaendigung/spec.md (FR-007, FR-009, SC-003, Assumptions, Out of Scope), data-model.md und contracts/ui.md
-- [X] T021 [P] README der Module BE/mandate/README.md, BE/audit/README.md und BE/export/README.md, docs/data-retention.md, docs/risk-acceptance.md (R-11, neu R-29), docs/release-notes.md
+- [X] T021 [P] README der Module BE/mandate/README.md, BE/audit/README.md und BE/export/README.md, docs/data-retention.md, docs/risk-acceptance.md (R-11, neu R-30), docs/release-notes.md
 - [X] T022 security-review.md mit Nachweis je Bedrohung (plan.md T-B1 bis T-B9) in specs/039-aushaendigung-berichtigen/
 - [X] T023 `./gradlew -p backend check`, `cd frontend && npm run check`, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py
 
