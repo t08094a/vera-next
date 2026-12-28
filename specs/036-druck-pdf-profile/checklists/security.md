@@ -28,8 +28,12 @@
 - [ ] CHK007 Ist die Größe einer Zusammenstellung so begrenzt, dass Server und Browser nicht überlastet werden? [Coverage, Spec §FR-004, §SC-004]
   - Regelung: FR-004 (20 Exemplare), SC-004, FR-021 (Abbruch)
   - Offen: Für den Server ist die Grenze beziffert, für den Browser nicht. Beim Drucken zeichnet er jede Seite einzeln, auch
-    Wiederholungen. Nach dem Versuch in 032 R7 (40 Seiten: 6 s, 62 MB) ergeben 20 Exemplare mit je 12 Seiten hochgerechnet
-    rund 36 s und 370 MB, „Gesamtausdruck“ mit 12 Seiten Inhalt rund 4 s und 42 MB. Gemessen ist das nicht.
+    Wiederholungen. Gemessen am 2026-12-28 (Chromium in der Cloud, 200 Positionen, 5 Seiten Inhalt): „Gesamtausdruck“ mit
+    13 Seiten 1,4 s und 9 MB, 20× Inhalt mit 100 Seiten 6,8 s und 64 MB.
+  - Einschätzung: Gleiche Seiten nur einmal zu zeichnen lohnt sich dafür nicht. Restrisiko: Mit 5000 Positionen (Voreinstellung
+    der Höchstzahl, 024) wären es hochgerechnet bei „Gesamtausdruck“ rund 17 s und 160 MB, bei 20× Inhalt rund 3 Minuten und
+    1,6 GB; dann kann der Tab der Vertrauensperson abstürzen. Der Druck zeigt den Fortschritt und lässt sich abbrechen, andere
+    Personen und Daten sind nicht betroffen. Ob das so hingenommen wird, entscheidet der Prüfer.
 - [x] CHK008 Ist die Grenze für das Speichern von Profilen beziffert und als feste Schutzgrenze gekennzeichnet? [Clarity, Spec §FR-033]
   - Regelung: FR-033
 - [x] CHK009 Ist gleichzeitiges Ändern in zwei Fenstern geregelt? [Edge Case, Spec §FR-032, Edge Cases]
