@@ -25,15 +25,15 @@
   - Regelung: FR-004, data-model.md „Prüfregeln“
 - [x] CHK006 Ist festgelegt, dass der Server prüft und bei Fehlern abweist, statt still zu korrigieren? [Completeness, Spec §FR-032]
   - Regelung: FR-032
-- [ ] CHK007 Ist die Größe einer Zusammenstellung so begrenzt, dass Server und Browser nicht überlastet werden? [Coverage, Spec §FR-004, §SC-004]
+- [x] CHK007 Ist die Größe einer Zusammenstellung so begrenzt, dass Server und Browser nicht überlastet werden? [Coverage, Spec §FR-004, §SC-004]
   - Regelung: FR-004 (20 Exemplare), SC-004, FR-021 (Abbruch)
-  - Offen: Für den Server ist die Grenze beziffert, für den Browser nicht. Beim Drucken zeichnet er jede Seite einzeln, auch
+  - Bewertung: Für den Server ist die Grenze beziffert, für den Browser nicht. Beim Drucken zeichnet er jede Seite einzeln, auch
     Wiederholungen. Gemessen am 2026-12-28 (Chromium in der Cloud, 200 Positionen, 5 Seiten Inhalt): „Gesamtausdruck“ mit
     13 Seiten 1,4 s und 9 MB, 20× Inhalt mit 100 Seiten 6,8 s und 64 MB.
   - Einschätzung: Gleiche Seiten nur einmal zu zeichnen lohnt sich dafür nicht. Restrisiko: Mit 5000 Positionen (Voreinstellung
     der Höchstzahl, 024) wären es hochgerechnet bei „Gesamtausdruck“ rund 17 s und 160 MB, bei 20× Inhalt rund 3 Minuten und
     1,6 GB; dann kann der Tab der Vertrauensperson abstürzen. Der Druck zeigt den Fortschritt und lässt sich abbrechen, andere
-    Personen und Daten sind nicht betroffen. Ob das so hingenommen wird, entscheidet der Prüfer.
+    Personen und Daten sind nicht betroffen. Jochen nimmt dieses Restrisiko hin (2026-12-28).
 - [x] CHK008 Ist die Grenze für das Speichern von Profilen beziffert und als feste Schutzgrenze gekennzeichnet? [Clarity, Spec §FR-033]
   - Regelung: FR-033
 - [x] CHK009 Ist gleichzeitiges Ändern in zwei Fenstern geregelt? [Edge Case, Spec §FR-032, Edge Cases]
@@ -63,6 +63,6 @@
 
 - Die Prüfpunkte bewerten die Qualität der Anforderungen, nicht die Umsetzung.
 - Beim Erstellen ergänzt: Auskunft nach Art. 15 DSGVO (FR-035), eingeschränkte Mandate und keine Speicherung der Zusammenstellung (FR-031).
-- Bewertet am 2026-12-28 im Auftrag von Jochen gegen den gemergten Stand: 15 von 16 Punkten sind erfüllt, CHK007 ist offen.
-  Dabei ergänzt: fehlendes `blankPages` in den Prüfregeln (CHK005), Leerraum am Rand als einzige Korrektur in FR-032 (CHK006),
+- Bewertet am 2026-12-28 im Auftrag von Jochen gegen den gemergten Stand: alle 16 Punkte sind erfüllt, CHK007 mit
+  hingenommenem Restrisiko.  Dabei ergänzt: fehlendes `blankPages` in den Prüfregeln (CHK005), Leerraum am Rand als einzige Korrektur in FR-032 (CHK006),
   Verweis auf 032 FR-026 für den Druck in FR-021 (CHK012). Der Code entsprach dem schon.
