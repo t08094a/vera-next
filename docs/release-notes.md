@@ -3,6 +3,18 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 038 – Häufige Fragen
+
+**Grundlage**: specs/038-faq, Issue #67
+
+- Vertrauenspersonen finden im Hauptmenü „Häufige Fragen“: 16 mitgelieferte Fragen zu Umsatzsteuer, Erntewerten,
+  Versicherungsschein und Versionen sowie Sitzung und Entwürfen.
+- Administratoren ändern, ergänzen, ordnen und entfernen die Fragen unter Verwaltung → „Häufige Fragen“, mit erneuter
+  Anmeldung. Der Verlauf steht auf der Seite „Organisation“.
+- **Nach dem Einspielen** sollten Administratoren die mitgelieferten Texte lesen und bei Bedarf an den Verein anpassen.
+  Nach der ersten Änderung bleiben die Texte, wie sie sind; neue Versionen von VERA ändern sie nicht mehr.
+- OpenAPI 1.39.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+
 ## Feature 037 – Auswahllisten für Versicherungspositionen
 
 **Grundlage**: specs/037-auswahllisten-positionen, ADR 0034, Issue #89

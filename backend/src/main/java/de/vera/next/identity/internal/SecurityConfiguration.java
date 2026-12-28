@@ -73,6 +73,7 @@ class SecurityConfiguration {
     "/konto",
     "/einstellungen",
     "/entwuerfe",
+    "/haeufige-fragen",
     "/konto-anlegen",
     "/konto-anlegen/**",
     "/freigabe-ausstehend",

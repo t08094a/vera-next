@@ -1676,6 +1676,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/faq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Häufige Fragen für Vertrauenspersonen (038 FR-001, FR-002) */
+        get: operations["getFaq"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organisation/sum-limits": {
         parameters: {
             query?: never;
@@ -2095,6 +2112,32 @@ export interface paths {
          *     (1 bis 365); version REQUIRED, OUT_OF_RANGE.
          */
         put: operations["changeHandoverRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/faq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Häufige Fragen mit Version und letzter Änderung (038 FR-005) */
+        get: operations["getAdminFaq"];
+        /**
+         * Häufige Fragen ändern (erneute Anmeldung ≤ 5 min; 038 FR-005 bis FR-010)
+         * @description Ersetzt die ganze Liste. Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld
+         *     FAQ, betroffene Einträge alt und neu) und Sicherheitsereignis ORGANISATION_CHANGED ohne Text.
+         *     Fehlercodes: entries REQUIRED, TOO_MANY (über 50), TOTAL_TOO_LONG (zusammen über 20.000
+         *     Zeichen); entries[i] REQUIRED; an entries[i].topic, entries[i].question und entries[i].answer
+         *     REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS; entries[i].question DUPLICATE (im selben
+         *     Thema schon vorhanden); version REQUIRED, OUT_OF_RANGE.
+         */
+        put: operations["changeFaq"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2986,6 +3029,35 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @description Häufige Frage mit Antwort; reiner Text (038 FR-003, FR-006) */
+        FaqEntry: {
+            topic: string;
+            question: string;
+            /** @description Zeilenumbrüche erlaubt */
+            answer: string;
+        };
+        Faq: {
+            /** @description in der Reihenfolge der Verwaltung */
+            entries: components["schemas"]["FaqEntry"][];
+        };
+        AdminFaq: {
+            entries: components["schemas"]["FaqEntry"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        FaqEntryInput: {
+            topic?: string | null;
+            question?: string | null;
+            answer?: string | null;
+        };
+        FaqChange: {
+            entries: components["schemas"]["FaqEntryInput"][];
+            /** Format: int64 */
+            version: number;
+        };
         ReferenceYield: {
             /** @enum {string} */
             culture: "GRAIN" | "POTATOES" | "SUGAR_BEET" | "SILAGE_MAIZE" | "FORAGE";
@@ -3383,7 +3455,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "FAQ" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -8364,6 +8436,28 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getFaq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Einträge in der Reihenfolge der Verwaltung; leer, wenn alle entfernt wurden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Faq"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getSumLimits: {
         parameters: {
             query?: never;
@@ -9264,6 +9358,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminHandoverRules"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminFaq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und ohne lastChangedAt, solange die mitgelieferten Fragen gelten */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFaq"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeFaq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaqChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFaq"];
                 };
             };
             400: components["responses"]["BadRequest"];

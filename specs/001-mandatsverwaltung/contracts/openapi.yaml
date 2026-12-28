@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.38.0
+  version: 1.39.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -2398,6 +2398,18 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/organisation/faq:
+    get:
+      tags: [organisation]
+      operationId: getFaq
+      summary: Häufige Fragen für Vertrauenspersonen (038 FR-001, FR-002)
+      responses:
+        "200":
+          description: Einträge in der Reihenfolge der Verwaltung; leer, wenn alle entfernt wurden
+          content: { application/json: { schema: { $ref: "#/components/schemas/Faq" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/organisation/sum-limits:
     get:
       tags: [organisation]
@@ -2919,6 +2931,45 @@ paths:
         "200":
           description: Gespeichert
           content: { application/json: { schema: { $ref: "#/components/schemas/AdminHandoverRules" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/organisation/faq:
+    get:
+      tags: [organisation]
+      operationId: getAdminFaq
+      summary: Häufige Fragen mit Version und letzter Änderung (038 FR-005)
+      responses:
+        "200":
+          description: Version 0 und ohne lastChangedAt, solange die mitgelieferten Fragen gelten
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminFaq" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeFaq
+      summary: Häufige Fragen ändern (erneute Anmeldung ≤ 5 min; 038 FR-005 bis FR-010)
+      description: |
+        Ersetzt die ganze Liste. Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld
+        FAQ, betroffene Einträge alt und neu) und Sicherheitsereignis ORGANISATION_CHANGED ohne Text.
+        Fehlercodes: entries REQUIRED, TOO_MANY (über 50), TOTAL_TOO_LONG (zusammen über 20.000
+        Zeichen); entries[i] REQUIRED; an entries[i].topic, entries[i].question und entries[i].answer
+        REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS; entries[i].question DUPLICATE (im selben
+        Thema schon vorhanden); version REQUIRED, OUT_OF_RANGE.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FaqChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminFaq" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
@@ -4086,6 +4137,54 @@ components:
           maxItems: 51
           items: { $ref: "#/components/schemas/HandoverRulesPeriodInput" }
         version: { type: integer, format: int64, minimum: 0 }
+    FaqEntry:
+      description: "Häufige Frage mit Antwort; reiner Text (038 FR-003, FR-006)"
+      type: object
+      additionalProperties: false
+      required: [topic, question, answer]
+      properties:
+        topic: { type: string, minLength: 2, maxLength: 60 }
+        question: { type: string, minLength: 3, maxLength: 200 }
+        answer: { type: string, minLength: 3, maxLength: 3000, description: Zeilenumbrüche erlaubt }
+    Faq:
+      type: object
+      additionalProperties: false
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          maxItems: 50
+          description: in der Reihenfolge der Verwaltung
+          items: { $ref: "#/components/schemas/FaqEntry" }
+    AdminFaq:
+      type: object
+      additionalProperties: false
+      required: [entries, version]
+      properties:
+        entries:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/FaqEntry" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    FaqEntryInput:
+      type: object
+      additionalProperties: false
+      properties:
+        topic: { type: [string, "null"], maxLength: 60 }
+        question: { type: [string, "null"], maxLength: 200 }
+        answer: { type: [string, "null"], maxLength: 3000 }
+    FaqChange:
+      type: object
+      additionalProperties: false
+      required: [entries, version]
+      properties:
+        entries:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/FaqEntryInput" }
+        version: { type: integer, format: int64, minimum: 0 }
     ReferenceYield:
       type: object
       additionalProperties: false
@@ -4548,7 +4647,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, FAQ, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:

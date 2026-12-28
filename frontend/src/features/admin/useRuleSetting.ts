@@ -1,6 +1,6 @@
 /**
- * State of an administration page for rules with periods (019 "Einzelstücke", 033 "Aushändigung
- * der Unterlagen"): loading, renewed login, saving with the version read before and the messages.
+ * State of an administration page for a setting with a list of entries (019 "Einzelstücke", 033
+ * "Aushändigung der Unterlagen", 038 "Häufige Fragen"): loading, renewed login, saving with the version read before and the messages.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from '../../app/SessionContext';
@@ -9,7 +9,7 @@ import { refused, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { validRenewal, type RenewalProgress, type RenewalProps } from '../auth/Renewal';
 import { adminProblemText, needsRenewal } from './problems';
 
-/** Messages of both pages that replace the general ones. */
+/** Messages of the pages for rules that replace the general ones. */
 const OVERRIDES: Readonly<Record<string, string>> = {
   VALIDATION_FAILED: 'Bitte die Regeln prüfen.',
   STALE_VERSION:
@@ -28,6 +28,8 @@ export interface RuleSettingOptions<T> {
   readonly onRules: (rules: T) => void;
   /** Messages of the field errors by code. */
   readonly codeMessages: Readonly<Record<string, string>>;
+  /** Messages per problem code of a page that keeps no rules, instead of those for rules. */
+  readonly problemMessages?: Readonly<Record<string, string>>;
 }
 
 /** What a page gets from the hook. */
@@ -124,7 +126,7 @@ export function useRuleSetting<T>(options: RuleSettingOptions<T>): RuleSetting<T
         setReloads((count) => count + 1);
       }
     }
-    setMessage(refused(adminProblemText(error, OVERRIDES)));
+    setMessage(refused(adminProblemText(error, options.problemMessages ?? OVERRIDES)));
   }
 
   /** Keeps that the password was accepted. */
@@ -145,7 +147,7 @@ export function useRuleSetting<T>(options: RuleSettingOptions<T>): RuleSetting<T
    */
   function reject(errors: Readonly<Record<string, string>>): void {
     setFieldErrors(errors);
-    setMessage(refused(OVERRIDES.VALIDATION_FAILED ?? ''));
+    setMessage(refused((options.problemMessages ?? OVERRIDES).VALIDATION_FAILED ?? ''));
   }
 
   /**

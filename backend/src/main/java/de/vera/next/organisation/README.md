@@ -140,3 +140,21 @@ Verlaufsfeld `HANDOVER_RULES`.
 gültigen Wert als `documentsHandoverDays`.
 
 **Tests**: `HandoverRulesPeriodTest`, `HandoverRulesValidationTest`, `HandoverRulesIT`.
+
+## Ergänzung Feature 038
+
+**Eigene Daten zusätzlich**: Dokument `_id: "faq"` in `organisation` mit der geordneten Liste der häufigen Fragen
+(Thema, Frage, Antwort), `version` und letzter Änderung. Vorher gelten die mitgelieferten Fragen aus
+`organisation/faq.json` mit Version 0. Verlaufsfeld `FAQ`; der Verlauf nennt nur hinzugefügte, geänderte und entfernte
+Fragen, bei geänderter Reihenfolge nur diese.
+
+**Klassen**: `FaqEntry`, `FaqInput`, `FaqValidation`, `FaqDefaults`, `FaqService`, `web.FaqController`. Endpunkte
+`GET /api/organisation/faq` (Vertrauenspersonen) und `GET`/`PUT /api/admin/organisation/faq` (Administratoren, Ändern
+mit erneuter Anmeldung). Der `FaqService` liest sein Dokument selbst; gespeichert wird über
+`OrganisationService.replaceSetting`, damit Stand, Verlauf und Sicherheitsereignis zusammen entstehen.
+
+**Texte**: `faq.json` nennt keine Werte, die Administratoren einstellen, und beschreibt den ausgelieferten Stand von VERA.
+Ändert sich ein beschriebener Ablauf, gehört die Antwort dort angepasst. Eine schon geänderte Liste einer Instanz bleibt
+davon unberührt.
+
+**Tests**: `FaqValidationTest`, `FaqDefaultsTest`, `FaqIT`.

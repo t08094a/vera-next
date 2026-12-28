@@ -94,6 +94,7 @@ export function Layout(): React.JSX.Element {
                   <>
                     <MenuLink to="/mandate">Meine Mandate</MenuLink> <DraftsMenuLink />{' '}
                     <MenuLink to="/einstellungen">Einstellungen</MenuLink>{' '}
+                    <MenuLink to="/haeufige-fragen">Häufige Fragen</MenuLink>{' '}
                   </>
                 )}
                 {state.step === 'AUTHENTICATED' && hasRole(state, 'ADMINISTRATOR') && (

@@ -447,3 +447,13 @@ heruntergeladene Datei löscht weiterhin die Person selbst.
 
 Titel von Vorlagen sehen alle Vertrauenspersonen. Sie dürfen keine Namen von Mitgliedern enthalten; die
 Pflegeseite weist darauf hin.
+
+## Ergänzung Feature 038 (Häufige Fragen)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Häufige Fragen `organisation/faq` (Texte für alle Vertrauenspersonen, keine personenbezogenen Daten vorgesehen; dazu Benutzername und Zeitpunkt der letzten Änderung) | solange die Instanz besteht, wie die übrigen Einstellungen | 038 FR-005, FR-009 |
+| Verlauf der häufigen Fragen in `organisation_history` | 731 Tage wie der übrige Verlauf | 038 FR-009 |
+
+Trägt ein Administrator versehentlich Angaben zu einer Person ein, wird der Text in der Verwaltung sofort geändert. Im
+Verlauf steht er noch bis zum Ablauf der 731 Tage, sichtbar nur für Administratoren.
