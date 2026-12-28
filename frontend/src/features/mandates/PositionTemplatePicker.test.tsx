@@ -68,6 +68,30 @@ function sent(requests: readonly StubRequest[]): unknown {
   return (requests.find(({ call }) => call === CREATE)?.body as { position: unknown }).position;
 }
 
+/**
+ * The answers of the server for an open draft of a new position.
+ *
+ * @param values the values of the draft
+ * @returns the answers
+ */
+function openDraft(values: Readonly<Record<string, string>>): Record<string, StubAnswer> {
+  const draft = {
+    id: 'D'.repeat(22),
+    form: 'POSITION',
+    mandateId: MANDATE_ID,
+    objectId: null,
+    state: 'OPEN',
+    savedAt: '2026-12-28T08:05:00Z',
+  };
+  return {
+    'GET /api/drafts': { status: 200, body: { drafts: [draft] } },
+    [`GET /api/drafts/${draft.id}`]: {
+      status: 200,
+      body: { ...draft, baseVersion: testMandate().version, mandateChanged: false, values },
+    },
+  };
+}
+
 /** A stored position from the template „Grubber“. */
 const STORED = {
   id: 'p'.repeat(22),
@@ -273,5 +297,55 @@ describe('Auswahlliste im Positionsformular', () => {
     const requests = open(TEMPLATES, { ...testMandate(), positions: [position] }, position);
 
     expect(requests).toEqual([]);
+  });
+
+  it('behält die Vorlage in einem fortgesetzten Entwurf und lässt geänderte Angaben stehen', async () => {
+    const draft = openDraft({
+      templateId: GRUBBER_ID,
+      title: 'Grubber alt',
+      kind: 'GENERAL',
+      amount: '1000',
+    });
+    const requests = open(TEMPLATES, testMandate(), undefined, draft);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+
+    expect(await screen.findByText('Grubber', { selector: 'strong' })).toBeVisible();
+    expect(screen.getByLabelText(/^Titel/)).toHaveValue('Grubber alt');
+    expect(screen.getByLabelText(/^Art/)).toHaveValue('GENERAL');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(sent(requests)).toMatchObject({ title: 'Grubber alt', templateId: GRUBBER_ID });
+  });
+
+  it('behält die Vorlage eines Entwurfs auch, wenn die Auswahlliste nicht lädt', async () => {
+    const requests = open([], testMandate(), undefined, {
+      ...openDraft({ templateId: GRUBBER_ID, title: 'Grubber', amount: '1000' }),
+      [CATALOG]: { status: 500, body: { status: 500, code: 'INTERNAL_ERROR' } },
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+
+    expect(
+      await screen.findByText(
+        'Aus einer Vorlage der Auswahlliste. Ihr Titel konnte nicht geladen werden.',
+      ),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(sent(requests)).toMatchObject({ templateId: GRUBBER_ID });
+  });
+
+  it('zeigt eine zurückgezogene Vorlage eines Entwurfs, auch wenn es keine andere gibt', async () => {
+    const withdrawn = template('v', 'Videogerät', { active: false });
+    open(
+      [withdrawn],
+      testMandate(),
+      undefined,
+      openDraft({ templateId: withdrawn.id, title: 'Videogerät' }),
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+
+    expect(await screen.findByText('Videogerät', { selector: 'strong' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ohne Vorlage' })).toBeVisible();
   });
 });

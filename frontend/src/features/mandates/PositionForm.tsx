@@ -116,6 +116,8 @@ export interface PositionFormValues {
   kind: PositionKind;
   insuredSum: SumField;
   groupId: string;
+  /** ID of the template a new position is made from; empty without one (037 FR-009). */
+  templateId: string;
   title: string;
   amount: string;
   quantity: string;
@@ -183,6 +185,7 @@ function initialValues(position: Position | undefined, validFrom: string): Posit
     kind: position?.kind ?? 'GENERAL',
     insuredSum: (position?.insuredSum as SumField | undefined) ?? 'deadStock',
     groupId: position?.groupId ?? '',
+    templateId: '',
     title: position?.title ?? '',
     amount: position === undefined ? '' : formatAmount(position.amount),
     quantity: position?.quantity ?? '1',
@@ -577,10 +580,12 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const [sending, setSending] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [references, setReferences] = useState<ReferenceValues | undefined>(undefined);
-  const [template, setTemplate] = useState<PositionTemplate | undefined>(undefined);
   const titleField = useRef<HTMLInputElement>(null);
   const origin = position?.templateId ?? undefined;
   const catalog = usePositionTemplates(position === undefined || origin !== undefined);
+  // Only the ID is a value of the form, so a continued draft keeps the template (037, 025).
+  const template =
+    catalog === 'failed' ? undefined : catalog?.find((entry) => entry.id === values.templateId);
   const removesDetails = removedDetails(position, values.kind);
   const vatDeductible = mandate.content.vatDeductible === true;
   // The stored value counts: positions are entered on the stored mandate (018 research R2).
@@ -701,12 +706,14 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
    */
   function chooseTemplate(chosen: PositionTemplate | undefined): void {
     if (chosen === undefined) {
-      setTemplate(undefined);
+      set('templateId', '');
       return;
     }
     flushSync(() => {
-      setTemplate(chosen);
-      setValues((current) => fillFromTemplate(current, chosen, template, mandate));
+      setValues((current) => ({
+        ...fillFromTemplate(current, chosen, template, mandate),
+        templateId: chosen.id,
+      }));
     });
     titleField.current?.focus();
   }
@@ -759,7 +766,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
       );
       const changed =
         position === undefined
-          ? await createPosition(mandate, { ...input, templateId: template?.id ?? null })
+          ? await createPosition(mandate, { ...input, templateId: optionalText(values.templateId) })
           : await updatePosition(mandate, position.id, input, confirmRemoval);
       const created = addedId(mandate.positions ?? [], changed.positions ?? []);
       await draft.control.markSaved(
@@ -1198,6 +1205,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
             <PositionTemplatePicker
               catalog={catalog}
               chosen={template}
+              templateId={values.templateId}
               hint={template === undefined ? undefined : groupHint(mandate, template, values)}
               error={errors.templateId}
               onChoose={chooseTemplate}

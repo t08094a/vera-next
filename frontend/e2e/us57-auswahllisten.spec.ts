@@ -2,7 +2,7 @@
  * End-to-end tests of 037 „Auswahllisten für Versicherungspositionen“: administrators maintain the
  * catalog and adopt the list of the old system (US2, US3), trusted persons add a position from a
  * template with the keyboard (US1), changes take effect at once and leave positions as they are
- * (SC-003), and free positions stay possible.
+ * (SC-003), a continued draft keeps its template, and free positions stay possible.
  *
  * Uses the fresh accounts `e2eadmin.27`, `e2e.129` and `e2e.130`. All data is invented. The catalog
  * belongs to the whole instance; the own template gets a new title in every run.
@@ -89,10 +89,16 @@ test('US1–US3: Katalog pflegen und eine Position aus der Liste anlegen', async
   await form.getByRole('button', { name: 'Speichern' }).click();
   await expect(form).toHaveCount(0);
 
+  const begun = await openForm(person);
+  await begun.getByLabel('Vorlage suchen').fill(title);
+  await begun.getByRole('button', { name: new RegExp(`^${title}`) }).click();
+  await expect(begun.getByText(/noch keinen Stall „Rinderstall“/)).toBeVisible();
+  await expect(begun.getByText(/Entwurf gesichert um/)).toBeVisible({ timeout: 10_000 });
+  // A continued draft (025) still knows its template.
+  await person.reload();
   const second = await openForm(person);
-  await second.getByLabel('Vorlage suchen').fill(title);
-  await second.getByRole('button', { name: new RegExp(`^${title}`) }).click();
-  await expect(second.getByText(/noch keinen Stall „Rinderstall“/)).toBeVisible();
+  await second.getByRole('button', { name: 'Entwurf fortsetzen' }).click();
+  await expect(second.locator('strong', { hasText: title })).toBeVisible();
   await second.getByLabel(/^Fabrikat/).fill('Musterbau');
   await second.getByLabel(/^Betrag je Stück/).fill('40.000');
   await second.getByRole('button', { name: 'Speichern' }).click();

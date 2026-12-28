@@ -441,7 +441,7 @@ public record Position(
   }
 
   /**
-   * Returns the position with the template it was made from (037 FR-008, FR-009).
+   * Returns the position with the template it was made from (037 FR-009, FR-017).
    *
    * @param newTemplateId the template ID, or null
    * @return the changed position

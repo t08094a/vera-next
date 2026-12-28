@@ -25,7 +25,10 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - Beim Hinzufügen einer Position lässt sich eine Vorlage suchen und auswählen. Sie füllt Titel, Art, Summe, Raum oder Stall
   und Eigenschaften aus; alles bleibt änderbar. Freie Positionen sind weiter möglich.
-- Eine Position merkt sich ihre Vorlage. Spätere Änderungen am Katalog ändern keine bestehende Position.
+- Eine Position merkt sich ihre Vorlage, auch in einem fortgesetzten Entwurf. Spätere Änderungen am Katalog ändern keine
+  bestehende Position.
+- Bei der Übernahme eines Mandats aus dem Altsystem erhält jede Position die Vorlage ihrer Artikelnummer. Dafür muss die
+  Liste vorher übernommen sein; bereits übernommene Mandate werden nicht nachträglich verknüpft.
 
 ## Feature 034 – Warnung vor weiterer Einzugsdatei nach Umstellung des Wirtschaftsjahres
 

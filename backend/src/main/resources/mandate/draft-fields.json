@@ -52,6 +52,7 @@
       "kind": { "type": "text", "max": 40 },
       "insuredSum": { "type": "text", "max": 40 },
       "groupId": { "type": "text", "max": 40 },
+      "templateId": { "type": "text", "max": 40 },
       "title": { "type": "text", "max": 200 },
       "amount": { "type": "text", "max": 40 },
       "quantity": { "type": "text", "max": 40 },

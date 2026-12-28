@@ -312,10 +312,14 @@ für Mandate nach, die vor 033 übernommen wurden (Eintrag `IMPORTED` über `aud
 Anlegen muss es sie geben (`UNKNOWN`), auch zurückgezogen; beim Ändern bleibt die gespeicherte Herkunft
 (`NOT_ALLOWED` bei einer anderen). Sie ist nicht aufbewahrungspflichtig (`RetentionFields`), zählt beim
 Vergleich von Versionen nicht (`VersionChanges`) und steht nur im Vollexport, mit dem heutigen Titel.
+Die Übernahme aus dem Altsystem setzt sie anhand der Artikelnummer (`LegacyMandateMapper`, eine Abfrage je
+Datei); ohne passende Vorlage bleibt sie leer. Ein Entwurf merkt sich die gewählte Vorlage
+(`draft-fields.json`).
 
 **Schnittstellen zusätzlich**, beide für das Modul `catalog`: `TemplateRules` prüft Vorlagen mit denselben
 Regeln wie Positionen und liefert die 378 Vorlagen des Altsystems (`PositionTemplateRules`,
 `LegacyArticleMapping`). Den Port `PositionTemplates` implementiert `catalog`; ohne Implementierung
 (Modultests) gibt es keine Vorlagen.
 
-**Tests zusätzlich**: `PositionTemplateRulesTest`, `PositionTemplateIT`.
+**Tests zusätzlich**: `PositionTemplateRulesTest`, `PositionTemplateIT`,
+`LegacyMandateMapperTest.positionsNameTheirTemplate`, `LegacyImportIT.positionsNameTheirTemplate`.

@@ -69,6 +69,6 @@
 ## R8: Übernahme alter Mandate
 
 - **Entscheidung**: `LegacyMandateMapper` fragt den Port nach IDs zu den Artikelnummern der Datei und setzt `templateId`. Die
-  gekürzten Titel und Gruppen der Übernahme bleiben unverändert. Umsetzung nach dem Merge von PR 175, der dieselbe Datei ändert.
+  gekürzten Titel und Gruppen der Übernahme bleiben unverändert. Eine Abfrage je Datei.
 - **Begründung**: Die Artikelnummer steht nur in der Datei; später ist sie nicht mehr bekannt.
 - **Verworfen**: Artikelnummer an der Position speichern (Fremdschlüssel eines abgeschalteten Systems im Mandat).

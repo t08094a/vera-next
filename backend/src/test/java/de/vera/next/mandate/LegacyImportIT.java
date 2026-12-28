@@ -10,6 +10,7 @@ import de.vera.next.mandate.internal.legacy.LegacyTestFiles;
 import de.vera.next.support.MongoTestSupport;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -247,6 +248,38 @@ class LegacyImportIT extends MandateIntegrationTest {
         .isEqualTo("Hof Konto");
     assertThat((String) JsonPath.read(mandate, "$.content.bankAccount.accountHolder"))
         .isEqualTo("Agrar Konto GmbH");
+  }
+
+  /** 037 FR-017: a position names the template of its article, also a withdrawn one. */
+  @Test
+  @DisplayName("037: übernommene Positionen nennen die Vorlage ihrer Artikelnummer")
+  void positionsNameTheirTemplate() throws Exception {
+    TrustedPerson person = loggedIn();
+    String template = "Pflug_AAAAAAAAAAAAAAAA";
+    mongo.insert(
+        new Document("_id", template)
+            .append("insuredSum", "deadStock")
+            .append("title", "Pflug des Vereins")
+            .append("kind", "MACHINE")
+            .append("active", false)
+            .append("legacyArticleId", "2121002100010")
+            .append("version", 1L)
+            .append("updatedAt", Date.from(clock.instant())),
+        "position_templates");
+
+    String body =
+        body(
+            importFile(person, "gueltig-1.vera", "[" + decision("gueltig-1.vera", "IMPORT") + "]"));
+
+    assertThat(result(body, "gueltig-1.vera", "outcome")).isEqualTo("IMPORTED");
+    String mandate =
+        body(get(person, "/api/mandates/" + result(body, "gueltig-1.vera", "mandateId")));
+    assertThat(
+            (List<String>)
+                JsonPath.read(mandate, "$.positions[?(@.templateId == '" + template + "')].title"))
+        .containsExactly("Anbaupflug");
+    assertThat((List<?>) JsonPath.read(mandate, "$.positions[?(@.templateId == null)]"))
+        .hasSize(13);
   }
 
   /**

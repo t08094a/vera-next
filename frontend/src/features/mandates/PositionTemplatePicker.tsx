@@ -25,6 +25,8 @@ export interface PositionTemplatePickerProps {
   readonly catalog: Catalog;
   /** The chosen template, if any. */
   readonly chosen: PositionTemplate | undefined;
+  /** Its ID, known without the catalog from a continued draft (025); empty without one. */
+  readonly templateId: string;
   /** What to say about the room or stable of the chosen template. */
   readonly hint: string | undefined;
   /** Why the server refused the template. */
@@ -46,7 +48,7 @@ export interface PositionTemplatePickerProps {
 export function PositionTemplatePicker(
   props: PositionTemplatePickerProps,
 ): React.JSX.Element | null {
-  const { catalog, chosen, hint, error, onChoose } = props;
+  const { catalog, chosen, templateId, hint, error, onChoose } = props;
   const searchField = useRef<HTMLInputElement>(null);
   const [searching, setSearching] = useState(false);
   if (catalog === undefined) {
@@ -54,13 +56,16 @@ export function PositionTemplatePicker(
   }
   if (catalog === 'failed') {
     return (
-      <p role="status" className="notice">
-        Die Auswahlliste konnte nicht geladen werden. Sie können die Position frei eintragen.
-      </p>
+      <>
+        <p role="status" className="notice">
+          Die Auswahlliste konnte nicht geladen werden. Sie können die Position frei eintragen.
+        </p>
+        {templateId !== '' && <PositionOrigin catalog={catalog} templateId={templateId} />}
+      </>
     );
   }
   const offered = catalog.filter((template) => template.active);
-  if (offered.length === 0) {
+  if (offered.length === 0 && chosen === undefined) {
     return null;
   }
 

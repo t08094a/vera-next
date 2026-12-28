@@ -50,7 +50,7 @@ US2 kommt vor US1, weil die Auswahl einen Katalog braucht.
 - [X] T018 [US1] Folgen der Herkunft: `BE/mandate/internal/RetentionFields.java`, `VersionChanges.java`, `MandateRetentionService.java`, Vollexport `BE/mandate/internal/MandateExportService.java`, `BE/export/internal/ExportPositions.java`, `specs/005-export-finanzbehoerde/contracts/export-format.md`
 - [X] T019 [P] [US1] Tests `FE/features/mandates/positionTemplates.test.ts` (Suche, Bereich, Ausfüllen, Gruppe; genaue Titel zuerst) und `PositionTemplatePicker.test.tsx` (Bedienung, Ansage, leer, Ladefehler)
 - [X] T020 [US1] `FE/features/mandates/positionTemplates.ts`, `PositionTemplatePicker.tsx`, Einbau in `PositionForm.tsx` und `PositionsSection.tsx` mit Tests nach contracts/ui.md
-- [ ] T021 [US1] Nach dem Merge von PR 175: `templateId` in `FE/features/drafts/draftFields.ts` und `draft-fields.json` mit Test, damit ein fortgesetzter Entwurf die Vorlage behält
+- [X] T021 [US1] Nach dem Merge von PR 175: `templateId` in `FE/features/drafts/draftFields.ts` und `draft-fields.json` mit Test, damit ein fortgesetzter Entwurf die Vorlage behält
 
 ## Phase 5: User Story 3 - Liste des Altsystems übernehmen (P2)
 
@@ -67,8 +67,8 @@ US2 kommt vor US1, weil die Auswahl einen Katalog braucht.
 
 **Unabhängiger Test**: Liste übernehmen, künstliche Datei importieren, `templateId` prüfen.
 
-- [ ] T024 [US4] Tests in `BT/mandate/internal/legacy/LegacyMandateMapperTest.java` und `BT/mandate/LegacyImportIT.java`: mit und ohne passende Vorlage
-- [ ] T025 [US4] `BE/mandate/internal/legacy/LegacyMandateMapper.java` setzt `templateId` über `PositionTemplates.idsByLegacyArticle` (R8)
+- [X] T024 [US4] Tests in `BT/mandate/internal/legacy/LegacyMandateMapperTest.java` und `BT/mandate/LegacyImportIT.java`: mit und ohne passende Vorlage
+- [X] T025 [US4] `BE/mandate/internal/legacy/LegacyMandateMapper.java` setzt `templateId` über `PositionTemplates.idsByLegacyArticle` (R8)
 
 ## Phase 7: Polish
 
@@ -76,7 +76,7 @@ US2 kommt vor US1, weil die Auswahl einen Katalog braucht.
 - [X] T027 [P] READMEs `BE/catalog`, `BE/mandate`, `BE/audit`, `BE/shared`; `docs/data-retention.md`, `docs/operations/security-inventory.md`, `docs/release-notes.md`; Hinweise in Spec 010, 015, 016, 024
 - [X] T028 SC-004 mit 2.000 Vorlagen messen: `FE/features/mandates/positionTemplates.test.ts`
 - [X] T029 Sicherheitsprüfung nach T-V1 bis T-V8 in `specs/037-auswahllisten-positionen/security-review.md`
-- [ ] T030 `./gradlew -p backend check`, `npm run check`, Abdeckung neuer Zeilen mit `.github/scripts/new-coverage.py`, [quickstart.md](quickstart.md)
+- [X] T030 `./gradlew -p backend check`, `npm run check`, Abdeckung neuer Zeilen mit `.github/scripts/new-coverage.py`, [quickstart.md](quickstart.md)
 
 ## Abdeckung der Anforderungen
 
@@ -94,7 +94,7 @@ US2 kommt vor US1, weil die Auswahl einen Katalog braucht.
 ## Dependencies & Execution Order
 
 - Phase 1 und 2 vor allem anderen. US2 (Phase 3) vor US1 und US3; US1 und US3 sind danach unabhängig; US4 braucht US3 und PR 175.
-- T021, T024 und T025 warten auf den Merge von PR 175. Alles andere hängt nicht daran.
+- T021, T024 und T025 hingen am Merge von PR 175 (2026-12-28 erfolgt).
 - Innerhalb einer Phase: Test, Ablage, Dienst, Schnittstelle, Oberfläche.
 
 ## Parallel Example

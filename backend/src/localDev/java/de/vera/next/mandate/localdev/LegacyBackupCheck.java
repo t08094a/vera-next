@@ -1,5 +1,6 @@
 package de.vera.next.mandate.localdev;
 
+import de.vera.next.mandate.PositionTemplates;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.legacy.LegacyFileDecryptor;
 import de.vera.next.mandate.internal.legacy.LegacyFileUnreadableException;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 /**
  * Checks a real backup of the old system in memory and prints numbers only (024 research R4, spec
@@ -127,7 +129,11 @@ public final class LegacyBackupCheck {
     Clock clock = Clock.system(java.time.ZoneId.of("Europe/Berlin"));
     LegacyMandateMapper mapper =
         new LegacyMandateMapper(
-            new MandateInputValidator(clock), new PositionValidator(clock), clock, LIMITS);
+            new MandateInputValidator(clock),
+            new PositionValidator(clock),
+            clock,
+            LIMITS,
+            new StaticListableBeanFactory().getBeanProvider(PositionTemplates.class));
     LegacyMandate mapped;
     try {
       mapped = mapper.map(plain, LocalDate.now(clock));

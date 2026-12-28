@@ -2,6 +2,7 @@ package de.vera.next.mandate.internal.legacy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.vera.next.mandate.PositionTemplates;
 import de.vera.next.mandate.internal.CropType;
 import de.vera.next.mandate.internal.GroupKind;
 import de.vera.next.mandate.internal.MachineType;
@@ -20,10 +21,17 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 /** Mapping a file of the old system to a mandate (024 FR-006 to FR-009, research R4). */
 class LegacyMandateMapperTest {
@@ -34,12 +42,23 @@ class LegacyMandateMapperTest {
   private final LegacyMandateMapper mapper = mapper(5000);
 
   /**
-   * A mapper with a limit of positions.
+   * A mapper with a limit of positions and without a catalog of templates.
    *
    * @param maxPositions the most positions of a mandate
    * @return the mapper
    */
   private static LegacyMandateMapper mapper(int maxPositions) {
+    return mapper(maxPositions, new StaticListableBeanFactory());
+  }
+
+  /**
+   * A mapper with a limit of positions.
+   *
+   * @param maxPositions the most positions of a mandate
+   * @param beans holds the catalog of templates, if any
+   * @return the mapper
+   */
+  private static LegacyMandateMapper mapper(int maxPositions, StaticListableBeanFactory beans) {
     return new LegacyMandateMapper(
         new MandateInputValidator(CLOCK),
         new PositionValidator(CLOCK),
@@ -54,7 +73,36 @@ class LegacyMandateMapperTest {
           public int firstMandateNumber() {
             return 30000;
           }
-        });
+        },
+        beans.getBeanProvider(PositionTemplates.class));
+  }
+
+  /**
+   * A catalog with templates adopted from the old system that counts how often it is asked.
+   *
+   * @param templates template IDs by article ID
+   * @param asked the article IDs of every question
+   */
+  private record Catalog(Map<String, String> templates, List<Set<String>> asked)
+      implements PositionTemplates {
+
+    @Override
+    public boolean exists(String templateId) {
+      return templates.containsValue(templateId);
+    }
+
+    @Override
+    public Map<String, String> idsByLegacyArticle(Set<String> articleIds) {
+      asked.add(articleIds);
+      Map<String, String> found = new HashMap<>(templates);
+      found.keySet().retainAll(articleIds);
+      return found;
+    }
+
+    @Override
+    public Map<String, String> titles(Set<String> templateIds) {
+      return Map.of();
+    }
   }
 
   /** More positions than the check limits allow reject the file (024, Jochen 2026-12-23). */
@@ -140,6 +188,36 @@ class LegacyMandateMapperTest {
     assertThat(sums.total()).isEqualByComparingTo("295400");
     assertThat(mapped.notes()).extracting(Message::code).doesNotContain("TOTAL_DIFFERS");
     assertThat(mapped.legacyPositions()).isEqualTo(14);
+  }
+
+  /** Positions remember the template of their article; the catalog is asked once (037 FR-017). */
+  @Test
+  @DisplayName("037: Positionen erhalten die Vorlage ihrer Artikelnummer, übrige bleiben ohne")
+  void positionsNameTheirTemplate() {
+    Catalog catalog =
+        new Catalog(
+            Map.of("2121002100010", "plough", "2121302130010", "places", "2121102110010", "other"),
+            new ArrayList<>());
+    StaticListableBeanFactory beans = new StaticListableBeanFactory(Map.of("catalog", catalog));
+
+    LegacyMandate mapped = mapper(5000, beans).map(plain("gueltig-1.vera"), null);
+    LegacyMandate without = mapper.map(plain("gueltig-1.vera"), null);
+
+    MandateContent content = mapped.content();
+    assertThat(position(content, "Anbaupflug").templateId()).isEqualTo("plough");
+    assertThat(position(content, "Steinsammler").templateId()).isNull();
+    assertThat(content.positions())
+        .extracting(Position::templateId)
+        .filteredOn(Objects::nonNull)
+        .containsExactlyInAnyOrder("plough", "places", "places");
+    assertThat(catalog.asked()).hasSize(1);
+    // Without a template nothing changes: same positions, same notes, no error.
+    assertThat(mapped.errors()).isEmpty();
+    assertThat(mapped.notes()).isEqualTo(without.notes());
+    assertThat(without.content().positions()).extracting(Position::templateId).containsOnlyNulls();
+    assertThat(without.content().positions())
+        .extracting(Position::title)
+        .containsExactlyElementsOf(content.positions().stream().map(Position::title).toList());
   }
 
   /** Fax, phone and name of the trusted person are not taken over (024 FR-006). */
