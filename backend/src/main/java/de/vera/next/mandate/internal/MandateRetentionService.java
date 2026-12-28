@@ -312,7 +312,11 @@ class MandateRetentionService implements MandateRetention {
             .toList(),
         content.buildings(),
         // „gewerblich“ decides about the depreciation of single items, like the sums (019 FR-016).
-        content.commercialOperation());
+        content.commercialOperation(),
+        content.policyholderChanges().stream()
+            .map(change ->
+                change.withHandover(null).withPrevious(change.previous().withoutContact()))
+            .toList());
   }
 
   /**

@@ -343,7 +343,9 @@ public class MandateService {
         owner,
         current,
         before,
-        checked.withBuildings(before.content().buildings(), before.content().groups(), positions),
+        checked
+            .withHolder(checked.holder(), before.content().policyholderChanges())
+            .withBuildings(before.content().buildings(), before.content().groups(), positions),
         UsageKind.MANDATE_CHANGE,
         now);
   }
@@ -862,6 +864,9 @@ public class MandateService {
    * letter (030 FR-014) and a corrected handover (039 FR-009) it is the only change an archived
    * mandate allows; an active one is changed with {@link #update(String, long, MandateInput)}.
    *
+   * <p>After a termination by the acquirer the previous policyholder keeps paying (042 FR-014), so
+   * their authorisation is revoked, also at an active mandate.
+   *
    * @param id the public ID
    * @param version the version the revocation is based on
    * @return the mandate without direct debit authorisation and bank account
@@ -875,7 +880,8 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    if (EffectiveStatus.of(current, now) == MandateStatus.ACTIVE) {
+    boolean archived = EffectiveStatus.of(current, now) != MandateStatus.ACTIVE;
+    if (!archived && !AcquirerTerminations.terminated(current)) {
       throw new StateConflictException("NOT_ARCHIVED");
     }
     RetentionMarks marks = current.retention();
@@ -887,15 +893,19 @@ public class MandateService {
       throw new StateConflictException("STALE_VERSION");
     }
     StoredContent before = protection.decrypt(current);
-    if (!before.content().directDebit()) {
+    MandateContent content = archived ? before.content().withoutDirectDebit() : before.content();
+    if (AcquirerTerminations.terminated(current)) {
+      content = content.withoutDirectDebitOfPrevious();
+    }
+    if (content.equals(before.content())) {
       throw new StateConflictException("NO_DIRECT_DEBIT");
     }
-    StoredContent after = new StoredContent(before.content().withoutDirectDebit(), before.totals());
+    StoredContent after = new StoredContent(content, before.totals());
     MandateDocument updated =
         current.withContent(protection.encrypt(after, current.dataKey(), id), now);
     storeInTransaction(
         updated,
-        () -> mandates.storeRevokedDirectDebit(updated, version),
+        () -> mandates.storeCorrectedContent(updated, version),
         new ChangeRecord(
             ChangeActor.user(owner),
             SUBJECT_TYPE,
@@ -944,16 +954,56 @@ public class MandateService {
   /**
    * A checked correction of the handover.
    *
+   * @param versionNumber the version whose handover is corrected
+   * @param before the stored date
    * @param correct the correct date
    * @param reason the reason, for the change log only
+   * @param content the content with the correct date for a version whose policyholder changed (042
+   *     FR-010), or null for version 1, whose date is stored at the mandate
    */
-  record HandoverChange(LocalDate correct, String reason) {}
+  record HandoverChange(
+      int versionNumber,
+      LocalDate before,
+      LocalDate correct,
+      String reason,
+      @Nullable StoredContent content) {
+
+    /**
+     * The change log fields: both dates and the reason (039 FR-006), for a change of the
+     * policyholder with its version.
+     *
+     * @return the fields
+     */
+    List<FieldChange> logged() {
+      List<FieldChange> fields = new ArrayList<>();
+      if (content != null) {
+        fields.add(new FieldChange("versionNumber", null, Integer.toString(versionNumber)));
+      }
+      fields.add(
+          new FieldChange(
+              content == null ? HandoverDates.FIELD : "policyholderChange." + HandoverDates.FIELD,
+              before.toString(),
+              correct.toString()));
+      fields.add(new FieldChange("documentsHandoverReason", null, reason));
+      return fields;
+    }
+
+    /**
+     * Hides reason and dates.
+     *
+     * @return the version only
+     */
+    @Override
+    public String toString() {
+      return "HandoverChange[version=" + versionNumber + "]";
+    }
+  }
 
   /**
    * Corrects the stored handover of an own mandate (039 FR-001, FR-006, FR-009), also of a
-   * terminated or archived one. Only the date changes; content, status, termination and marks of
-   * the retention run stay. Date, counted use and change log entry with both dates and the reason
-   * are stored in one transaction or not at all.
+   * terminated or archived one. Only the date changes; everything else, status, termination and
+   * marks of the retention run stay. Date, counted use and change log entry with both dates and the
+   * reason are stored in one transaction or not at all.
    *
    * @param id the public ID
    * @param version the version the correction is based on
@@ -973,22 +1023,23 @@ public class MandateService {
       throw new StateConflictException("STALE_VERSION");
     }
     HandoverChange change = step.apply(current);
-    LocalDate before = current.documentsHandedOverOn();
-    MandateDocument updated = current.withHandover(change.correct(), now);
+    StoredContent content = change.content();
+    MandateDocument updated =
+        content == null
+            ? current.withHandover(change.correct(), now)
+            : current.withContent(protection.encrypt(content, current.dataKey(), id), now);
     storeInTransaction(
         updated,
-        () -> mandates.storeCorrectedHandover(updated, version),
+        () ->
+            content == null
+                ? mandates.storeCorrectedHandover(updated, version)
+                : mandates.storeCorrectedContent(updated, version),
         new ChangeRecord(
             ChangeActor.user(owner),
             SUBJECT_TYPE,
             id,
             ChangeAction.HANDOVER_CORRECTED,
-            List.of(
-                new FieldChange(
-                    HandoverDates.FIELD,
-                    before == null ? null : before.toString(),
-                    change.correct().toString()),
-                new FieldChange("documentsHandoverReason", null, change.reason())),
+            change.logged(),
             current.dataKey(),
             Map.of(),
             now));
@@ -1026,8 +1077,9 @@ public class MandateService {
    * Records an objection and deletes the mandate after confirmation (US7, FR-067, FR-068, FR-072).
    *
    * <p>Possible for an active mandate without termination with recorded handover, until the end of
-   * the 20th day after the handover (Europe/Berlin). The receipt lies between the handover and 14
-   * days after it and not in the future. The entry {@code OBJECTED} keeps handover and receipt.
+   * the 20th day after the handover (Europe/Berlin) and until the first change of the policyholder
+   * is closed (042 FR-009). The receipt lies between the handover and 14 days after it and not in
+   * the future. The entry {@code OBJECTED} keeps handover and receipt.
    *
    * @param id the public ID
    * @param version the version the objection is based on
@@ -1046,7 +1098,10 @@ public class MandateService {
     requireDeletable(owner, current, version, now);
     LocalDate handover = current.documentsHandedOverOn();
     LocalDate today = LocalDate.ofInstant(now, BERLIN);
-    if (handover == null || today.isAfter(handover.plusDays(MandateDeadlines.OBJECTION_DAYS))) {
+    if (handover == null
+        || today.isAfter(handover.plusDays(MandateDeadlines.OBJECTION_DAYS))
+        || PolicyholderChanges.anyClosed(
+            protection.decrypt(current).content(), current.openVersion())) {
       throw deletionRejected(owner, current, now, "OBJECTION_NOT_POSSIBLE");
     }
     List<FieldError> errors = new ArrayList<>();

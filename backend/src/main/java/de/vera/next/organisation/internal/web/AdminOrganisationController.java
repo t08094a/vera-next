@@ -1,5 +1,8 @@
 package de.vera.next.organisation.internal.web;
 
+import de.vera.next.organisation.internal.AcquirerTerminationRulesInput;
+import de.vera.next.organisation.internal.AcquirerTerminationRulesPeriod;
+import de.vera.next.organisation.internal.AcquirerTerminationRulesValidation;
 import de.vera.next.organisation.internal.Administrator;
 import de.vera.next.organisation.internal.ClearanceLimitValidation;
 import de.vera.next.organisation.internal.HandoverRulesInput;
@@ -247,6 +250,34 @@ class AdminOrganisationController {
     long version = Objects.requireNonNull(input.version());
     return OrganisationViews.adminHandoverRules(
         service.changeHandoverRules(periods, version, request));
+  }
+
+  /**
+   * Returns the period for the termination by the acquirer with all entries, version and last
+   * change (042 FR-018).
+   *
+   * @return 200 with the rule; 1 month from 01.01.1900 with version 0 until it is changed
+   */
+  @GetMapping("/acquirer-termination-rules")
+  Map<String, Object> acquirerTerminationRules() {
+    return OrganisationViews.adminAcquirerTerminationRules(store.acquirerTerminationRules());
+  }
+
+  /**
+   * Replaces the period for the termination by the acquirer (042 FR-018).
+   *
+   * @param input the entries with the version read before
+   * @param request the request
+   * @return 200 with the stored rule
+   */
+  @PutMapping(path = "/acquirer-termination-rules", consumes = MediaType.APPLICATION_JSON_VALUE)
+  Map<String, Object> changeAcquirerTerminationRules(
+      @RequestBody AcquirerTerminationRulesInput input, HttpServletRequest request) {
+    List<AcquirerTerminationRulesPeriod> periods =
+        AcquirerTerminationRulesValidation.forChange(input);
+    long version = Objects.requireNonNull(input.version());
+    return OrganisationViews.adminAcquirerTerminationRules(
+        service.changeAcquirerTerminationRules(periods, version, request));
   }
 
   /**

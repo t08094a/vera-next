@@ -40,6 +40,7 @@ class ReduceIT extends RetentionProcessTest {
 
     assertThat(run.execute().reduced()).isZero();
     assertThat(content("m-1").policyholder().contact()).isNotNull();
+    assertThat(RetentionTestMandates.changeReduced(content("m-1"))).isFalse();
 
     at(LocalDateTime.of(2034, 1, 1, 2, 30));
     RunResult result = run.execute();
@@ -66,6 +67,7 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(content.policyholder().displayName()).isEqualTo(RetentionTestMandates.NAME);
     assertThat(content.bankAccount().iban()).isEqualTo(RetentionTestMandates.IBAN);
     assertThat(content.address().city()).isEqualTo("München");
+    assertThat(RetentionTestMandates.changeReduced(content)).as("042: Wechsel gekürzt").isTrue();
     assertThat(content.validFrom()).hasToString("2020-01-01");
     assertThat(content.insuredSums().precautionaryCover()).isEqualByComparingTo("100");
     // The reduction keeps the stored sums and totals; computing them on read stores nothing (017).
@@ -159,6 +161,7 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(snapshot.policyholder().contact()).isNull();
     assertThat(snapshot.publicNote()).isNull();
     assertThat(snapshot.internalNote()).isNull();
+    assertThat(RetentionTestMandates.changeReduced(snapshot)).as("042: Wechsel gekürzt").isTrue();
     assertThat(snapshot.policyholder().displayName()).isEqualTo(RetentionTestMandates.NAME);
     assertThat(RetentionTestMandates.versionSummaryFields(protector, mandate, reduced))
         .doesNotContain("publicNote")

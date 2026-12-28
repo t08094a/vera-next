@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.bson.Document;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,6 +31,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Helpers of the integration tests of the mandates: whole application, real MongoDB, real login
@@ -404,6 +406,73 @@ public abstract class MandateIntegrationSupport {
             "{\"version\":" + versionOf(person, id) + "}");
     assertThat(result.getResponse().getStatus()).as(body(result)).isEqualTo(200);
     return result;
+  }
+
+  /**
+   * Records or replaces a change of policyholder (042).
+   *
+   * @param person the logged in person
+   * @param id the mandate
+   * @param body the body
+   * @return the result, also a refused one
+   * @throws Exception if the request fails
+   */
+  protected MvcResult changePolicyholder(TrustedPerson person, String id, ObjectNode body)
+      throws Exception {
+    return person
+        .browser()
+        .sendJson(
+            MockMvcRequestBuilders.put("/api/mandates/" + id + "/policyholder-change"),
+            MandateTestData.json(body));
+  }
+
+  /**
+   * Closes the open version of a later number with the handover of a change of policyholder (042
+   * FR-008).
+   *
+   * @param person the logged in owner
+   * @param id the mandate
+   * @param validFrom from when the version applies
+   * @param handover the handover as ISO text, or null to leave it out
+   * @return the result, also a refused one
+   * @throws Exception if a request fails
+   */
+  protected MvcResult closeChange(
+      TrustedPerson person, String id, String validFrom, @Nullable String handover)
+      throws Exception {
+    String date = handover == null ? "" : ",\"documentsHandedOverOn\":\"" + handover + "\"";
+    return postJson(
+        person,
+        "/api/mandates/" + id + "/versions/open/close",
+        "{\"version\":"
+            + versionOf(person, id)
+            + ",\"validFrom\":\""
+            + validFrom
+            + "\""
+            + date
+            + "}");
+  }
+
+  /**
+   * Transfers a mandate with closed versions to the invented new policyholder and closes the
+   * version with it today (042).
+   *
+   * @param person the logged in owner
+   * @param id the mandate
+   * @param reason {@code FARM_TRANSFER} or {@code INHERITANCE}
+   * @param effectiveOn the day of the transfer
+   * @throws Exception if a request fails or is not accepted
+   */
+  protected void transfer(TrustedPerson person, String id, String reason, String effectiveOn)
+      throws Exception {
+    MvcResult changed =
+        changePolicyholder(
+            person,
+            id,
+            MandateTestData.policyholderChange(versionOf(person, id), reason, effectiveOn));
+    assertThat(changed.getResponse().getStatus()).as(body(changed)).isEqualTo(200);
+    MvcResult closed = closeChange(person, id, berlinToday(), berlinToday());
+    assertThat(closed.getResponse().getStatus()).as(body(closed)).isEqualTo(200);
   }
 
   /**

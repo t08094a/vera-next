@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
  * <p>Written by US5; read already by the list and the view, because it decides the effective status
  * (FR-065).
  *
- * @param kind ordinary, death or exclusion for non-payment
+ * @param kind ordinary, by the acquirer of the farm or exclusion for non-payment
  * @param endsOn end of the contract, set by the system
  * @param receivedOn receipt of the termination; missing for an exclusion
  * @param letter the stored letter (030 FR-010); never for an exclusion
@@ -22,11 +22,29 @@ public record Termination(
   public enum Kind {
     /** Ordinary termination at the end of the year. */
     ORDINARY,
-    /** Extraordinary termination because of death. */
-    DEATH,
+    /** Extraordinary termination by the acquirer of the farm on the day of receipt (042). */
+    ACQUIRER_IMMEDIATE,
+    /** Extraordinary termination by the acquirer of the farm at the end of the year (042). */
+    ACQUIRER_YEAR_END,
     /** Exclusion for non-payment; archives at once. */
-    NON_PAYMENT
+    NON_PAYMENT;
+
+    /**
+     * Whether the acquirer of the farm terminated; then the previous policyholder pays the
+     * contribution (042 FR-014).
+     *
+     * @return true for both kinds of the acquirer
+     */
+    public boolean byAcquirer() {
+      return this == ACQUIRER_IMMEDIATE || this == ACQUIRER_YEAR_END;
+    }
   }
+
+  /**
+   * Stored kind of a termination because of death, which had no legal basis (042 FR-012); it counts
+   * as an ordinary one with its stored end.
+   */
+  private static final String FORMER_DEATH = "DEATH";
 
   /**
    * Checks that an exclusion has no letter.
@@ -97,8 +115,9 @@ public record Termination(
    */
   static Termination read(Document document) {
     String received = document.getString("receivedOn");
+    String kind = document.getString("kind");
     return new Termination(
-        Kind.valueOf(document.getString("kind")),
+        FORMER_DEATH.equals(kind) ? Kind.ORDINARY : Kind.valueOf(kind),
         LocalDate.parse(document.getString("endsOn")),
         received == null ? null : LocalDate.parse(received),
         LetterReference.fromBson(document.get("letter", Document.class)));

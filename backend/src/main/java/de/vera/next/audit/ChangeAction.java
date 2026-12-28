@@ -58,5 +58,11 @@ public enum ChangeAction {
   VERSION_ITEM_RESET,
 
   /** A wrongly recorded handover was corrected; both dates and the reason (039 FR-006). */
-  HANDOVER_CORRECTED
+  HANDOVER_CORRECTED,
+
+  /** Another policyholder was recorded or replaced in the open version (042 FR-019). */
+  POLICYHOLDER_CHANGED,
+
+  /** The change of the policyholder in the open version was taken back (042 FR-019). */
+  POLICYHOLDER_CHANGE_WITHDRAWN
 }

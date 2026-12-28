@@ -2,16 +2,20 @@ package de.vera.next.mandate.internal;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
+import de.vera.next.mandate.CollectionPeriod;
 import de.vera.next.mandate.ContributionMandates;
 import de.vera.next.mandate.RunningMandate;
 import de.vera.next.mandate.internal.MandateVersions.CollectionStates;
+import de.vera.next.mandate.internal.MandateVersions.PayerState;
+import de.vera.next.mandate.internal.PolicyholderChanges.Payer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.bson.Document;
-import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -20,7 +24,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Reading of the running mandates for the collection of the contribution (009 FR-014; research R6;
- * 027 FR-020; research R2, R3).
+ * 027 FR-020; research R2, R3; 042 FR-013 to FR-017).
  *
  * <p>Leaves out ended, restricted, reduced and deleted mandates in the database, so their content
  * is never decrypted, and hands out only the fields of {@link RunningMandate}. Archived mandates
@@ -35,6 +39,13 @@ class ContributionMandatesService implements ContributionMandates {
 
   /** Last day of the contract, stored as ISO date, so text order is day order. */
   private static final String ENDS_ON = "termination.endsOn";
+
+  /** Kinds of termination by the acquirer of the farm. */
+  private static final List<String> BY_ACQUIRER =
+      Arrays.stream(Termination.Kind.values())
+          .filter(Termination.Kind::byAcquirer)
+          .map(Termination.Kind::name)
+          .toList();
 
   private final MongoTemplate mongo;
   private final ContentProtection protection;
@@ -60,36 +71,50 @@ class ContributionMandatesService implements ContributionMandates {
   /**
    * Hands the mandates that ran on a day to the sink, ordered by mandate number.
    *
-   * @param referenceDate the day whose state counts
-   * @param cutoff the cutoff for reductions, or {@code null}
+   * @param period the reference day, the cutoff and the fiscal year
    * @param sink receives each mandate
    */
   @Override
-  public void forEachRunning(
-      LocalDate referenceDate, @Nullable LocalDate cutoff, Consumer<RunningMandate> sink) {
+  public void forEachRunning(CollectionPeriod period, Consumer<RunningMandate> sink) {
     Instant now = clock.instant();
     try (Stream<Document> documents =
-        mongo.stream(notEndedBefore(referenceDate), Document.class, MandateRepository.COLLECTION)) {
+        mongo.stream(notEndedBefore(period), Document.class, MandateRepository.COLLECTION)) {
       documents.forEach(document -> {
         MandateDocument mandate = MandateDocument.fromBson(document);
+        LocalDate day = countingDay(mandate, period.referenceDate());
         // Only the insurance certificate that applies on the day counts, never an open version
         // (020 FR-018); without one the mandate was no existing contract on that day.
         versions
-            .collectionStates(mandate, referenceDate, cutoff)
-            .filter(
-                states -> !states.onReferenceDate().content().validFrom().isAfter(referenceDate))
-            .ifPresent(states -> sink.accept(running(mandate, states, now)));
+            .collectionStates(mandate, day, period.cutoff())
+            .filter(states -> !states.onReferenceDate().content().validFrom().isAfter(day))
+            .ifPresent(states -> sink.accept(running(mandate, states, period, now)));
       });
     }
   }
 
   /**
-   * Finds the mandates that may have run on a day; whether a version applied is not known here.
+   * The day whose state counts: the reference day, or the last day of a contract that ended before
+   * it; the query lets only terminations by the acquirer through (042 FR-015).
    *
-   * @param referenceDate the day
+   * @param mandate the mandate
+   * @param referenceDate the reference day
+   * @return the day
+   */
+  private static LocalDate countingDay(MandateDocument mandate, LocalDate referenceDate) {
+    Termination termination = mandate.termination();
+    return termination != null && termination.endsOn().isBefore(referenceDate)
+        ? termination.endsOn()
+        : referenceDate;
+  }
+
+  /**
+   * Finds the mandates that may have run on the reference day, and those that ended earlier in the
+   * fiscal year by a termination of the acquirer; whether a version applied is not known here.
+   *
+   * @param period the days of the collection
    * @return the query, ordered by mandate number
    */
-  private static Query notEndedBefore(LocalDate referenceDate) {
+  private static Query notEndedBefore(CollectionPeriod period) {
     return Query.query(
             where("status")
                 .in(MandateStatus.ACTIVE.name(), MandateStatus.ARCHIVED.name())
@@ -97,34 +122,47 @@ class ContributionMandatesService implements ContributionMandates {
                 .isNull()
                 .and(RetentionMarks.REDUCED_AT)
                 .isNull()
-                .orOperator(where(ENDS_ON).isNull(), where(ENDS_ON).gte(referenceDate.toString())))
+                .orOperator(
+                    where(ENDS_ON).isNull(),
+                    where(ENDS_ON).gte(period.referenceDate().toString()),
+                    where("termination.kind")
+                        .in(BY_ACQUIRER)
+                        .and(ENDS_ON)
+                        .gte(period.yearStart().toString())))
         .with(Sort.by("mandateNumber"))
         .cursorBatchSize(BATCH);
   }
 
   /**
-   * Builds the handed out form: name and sums as on the reference day, address and bank account as
-   * they are now (027 FR-020).
+   * Builds the handed out form: sums as on the counting day, name, address and bank account of the
+   * one who pays the fiscal year (027 FR-020, 042 FR-013).
    *
    * @param mandate the mandate
    * @param states its states on the two days
+   * @param period the days of the collection
    * @param now the current time
    * @return the running mandate
    */
-  private RunningMandate running(MandateDocument mandate, CollectionStates states, Instant now) {
-    MandateContent content =
-        protection.decrypt(mandate).content().withCertificateOf(states.onReferenceDate().content());
-    MandateContent.BankAccount account = content.directDebit() ? content.bankAccount() : null;
+  private RunningMandate running(
+      MandateDocument mandate, CollectionStates states, CollectionPeriod period, Instant now) {
+    MandateContent content = protection.decrypt(mandate).content();
+    Payer payer =
+        PolicyholderChanges.payer(
+            content, mandate.openVersion(), period.yearEnd(), mandate.termination());
+    PayerState state = versions.payerState(mandate, content, payer, states);
+    MandateContent.Address address = payer.data().address();
+    MandateContent.BankAccount account = payer.data().bankAccount();
     return new RunningMandate(
         mandate.mandateNumber(),
-        content.policyholder().displayName(),
-        content.address().street(),
-        content.address().houseNumber(),
-        content.address().postalCode(),
-        content.address().city(),
+        payer.mandateReference(mandate.mandateNumber()),
+        state.signedOn(),
+        state.name(),
+        address.street(),
+        address.houseNumber(),
+        address.postalCode(),
+        address.city(),
         states.onReferenceDate().totals().totalSumNew(),
         states.sumAtCutoff(),
-        content.validFrom(),
         account == null ? null : account.accountHolder(),
         account == null ? null : account.iban(),
         EffectiveStatus.of(mandate, now) == MandateStatus.ARCHIVED);

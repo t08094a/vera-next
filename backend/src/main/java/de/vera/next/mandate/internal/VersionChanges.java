@@ -28,6 +28,13 @@ public final class VersionChanges {
   private static final Set<String> IGNORED_POSITION_FIELDS =
       Set.of("photo", "sortOrder", "templateId");
 
+  /** Fields that say that the policyholder changed in a version (042 FR-007). */
+  private static final List<String> POLICYHOLDER_CHANGE_FIELDS =
+      List.of(
+          "policyholderChange.reason",
+          "policyholderChange.effectiveOn",
+          "policyholderChange.knownOn");
+
   /** Utility class. */
   private VersionChanges() {}
 
@@ -49,7 +56,7 @@ public final class VersionChanges {
         positions(basePositions, draft.positions(), baseGroupNames, draftGroupNames),
         named(baseGroups, draft.groups(), PositionGroup::id, PositionGroup::name),
         named(baseBuildings, draft.buildings(), Building::id, Building::name),
-        values(base == null ? Map.of() : base.values(), draft.values()),
+        valuesWithPolicyholderChange(base, draft),
         new Totals(
             base == null ? BigDecimal.ZERO.setScale(2) : base.insuredSums().total(),
             draft.insuredSums().total()));
@@ -157,6 +164,32 @@ public final class VersionChanges {
         changes.add(new NamedChange(key, Change.REMOVED, previous, previous, null));
       }
     });
+    return changes;
+  }
+
+  /**
+   * The changed values of the certificate and, if the policyholder changed in this version, reason
+   * and days of the change (042 FR-007). So the version is not empty even if the new policyholder
+   * has the same name.
+   *
+   * @param base the state at the beginning, or {@code null} for version 1
+   * @param draft the end state
+   * @return the changes
+   */
+  private static List<FieldChange> valuesWithPolicyholderChange(
+      @Nullable MandateContent base, MandateContent draft) {
+    Map<String, String> after = draft.values();
+    List<FieldChange> changes =
+        new ArrayList<>(values(base == null ? Map.of() : base.values(), after));
+    int before = base == null ? 0 : base.policyholderChanges().size();
+    if (draft.policyholderChanges().size() > before) {
+      for (String field : POLICYHOLDER_CHANGE_FIELDS) {
+        String value = after.get(field);
+        if (value != null) {
+          changes.add(new FieldChange(field, null, value));
+        }
+      }
+    }
     return changes;
   }
 

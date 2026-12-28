@@ -11,7 +11,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param number the number among all terminations of the mandate, from 1 (030)
  * @param receivedOn receipt of the termination; missing for an exclusion
- * @param kind {@code ORDINARY}, {@code DEATH} or {@code NON_PAYMENT}
+ * @param kind {@code ORDINARY}, {@code ACQUIRER_IMMEDIATE}, {@code ACQUIRER_YEAR_END} or {@code
+ *     NON_PAYMENT}
  * @param endsOn end of the contract
  * @param letter the letter of the termination, if stored (030)
  */

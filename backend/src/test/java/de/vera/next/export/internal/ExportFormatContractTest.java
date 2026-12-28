@@ -128,6 +128,48 @@ class ExportFormatContractTest {
   }
 
   /**
+   * 042 FR-019: reason and dates of a change of policyholder are fields of the history of both
+   * exports, the handover of the full one only; the reason has fixed German values.
+   */
+  @Test
+  @DisplayName("042: Wechsel des Versicherungsnehmers im Verlauf, Aushändigung nur im Vollexport")
+  void policyholderChangeInHistoryOnly() {
+    for (ExportKind kind : ExportKind.values()) {
+      assertThat(ExportFormat.historyNames(kind))
+          .contains(
+              "versicherungsnehmerwechsel.grund",
+              "versicherungsnehmerwechsel.uebergangAm",
+              "versicherungsnehmerwechsel.kenntnisAm",
+              "versicherungsnehmerwechsel.lastschriftBisheriger");
+      ExportFormat.Field reason = ExportFormat.historyField("policyholderChange.reason", kind);
+      assertThat(reason).isNotNull();
+      assertThat(reason.name()).isEqualTo("versicherungsnehmerwechsel.grund");
+      assertThat(ExportFormat.fields(kind)).doesNotContain(reason);
+    }
+    String handover = "versicherungsnehmerwechsel.unterlagenAusgehaendigtAm";
+    assertThat(ExportFormat.historyNames(ExportKind.FULL)).contains(handover);
+    assertThat(ExportFormat.historyNames(ExportKind.TAX_AUDIT)).doesNotContain(handover);
+    assertThat(ExportFormat.changeReason("FARM_TRANSFER")).isEqualTo("HOFUEBERGABE");
+    assertThat(ExportFormat.changeReason("INHERITANCE")).isEqualTo("ERBFALL");
+    assertThat(ExportFormat.action("POLICYHOLDER_CHANGED"))
+        .isEqualTo("VERSICHERUNGSNEHMER_GEWECHSELT");
+    assertThat(ExportFormat.action("POLICYHOLDER_CHANGE_WITHDRAWN"))
+        .isEqualTo("WECHSEL_ZURUECKGENOMMEN");
+  }
+
+  /** 042 FR-011, FR-012: both kinds of the acquirer; the former kind for death is ordinary. */
+  @Test
+  @DisplayName("042: Kündigungsarten des Erwerbers, frühere Art Todesfall ist die reguläre")
+  void terminationKinds() {
+    assertThat(ExportFormat.termination("ORDINARY")).isEqualTo("KUENDIGUNG");
+    assertThat(ExportFormat.termination("DEATH")).isEqualTo("KUENDIGUNG");
+    assertThat(ExportFormat.termination("ACQUIRER_IMMEDIATE"))
+        .isEqualTo("KUENDIGUNG_ERWERBER_SOFORT");
+    assertThat(ExportFormat.termination("ACQUIRER_YEAR_END"))
+        .isEqualTo("KUENDIGUNG_ERWERBER_JAHRESENDE");
+  }
+
+  /**
    * Example exports of both kinds validate against their schema; formats of FR-010.
    *
    * @throws IOException if writing fails

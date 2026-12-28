@@ -13,6 +13,7 @@ import de.vera.next.organisation.LetterheadTooLongException;
 import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.LogoImage;
 import de.vera.next.organisation.LogoNotDrawableException;
+import de.vera.next.organisation.internal.OrganisationStore.StoredAcquirerTerminationRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredHandoverRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
@@ -110,6 +111,9 @@ public class OrganisationService {
 
   /** History field of the rule for the handover of the documents (033 FR-010). */
   static final String HANDOVER_RULES = "HANDOVER_RULES";
+
+  /** History field of the period for the termination by the acquirer (042 FR-018). */
+  static final String ACQUIRER_TERMINATION_RULES = "ACQUIRER_TERMINATION_RULES";
 
   private final MongoTemplate mongo;
   private final OrganisationStore store;
@@ -378,6 +382,53 @@ public class OrganisationService {
         HANDOVER_RULES,
         changes);
     return store.handoverRules();
+  }
+
+  /**
+   * Replaces the period for the termination by the acquirer (042 FR-018). Like a change of the
+   * rules for single items: renewed login, the version read before, document, history entry with
+   * old and new state and security event in one transaction; without a difference nothing is
+   * written. Recorded terminations stay as they are.
+   *
+   * @param periods the checked entries by first day
+   * @param version the version the change is based on; 0 while the default applies
+   * @param request the request, for the renewed login and the source address
+   * @return the stored rule
+   * @throws ReauthenticationRequiredException without renewed login
+   * @throws StateConflictException {@code STALE_VERSION} if the version is outdated
+   */
+  public StoredAcquirerTerminationRules changeAcquirerTerminationRules(
+      List<AcquirerTerminationRulesPeriod> periods, long version, HttpServletRequest request) {
+    Administrator admin = Administrator.current();
+    requireReauthentication(admin, request);
+    StoredAcquirerTerminationRules current = store.acquirerTerminationRules();
+    if (current.version() != version) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    if (current.periods().equals(periods)) {
+      return current;
+    }
+    List<Document> periodDocuments =
+        periods.stream()
+            .map(period ->
+                new Document("validFrom", period.validFrom().toString())
+                    .append("months", period.months()))
+            .toList();
+    List<Document> changes = new ArrayList<>();
+    addChange(
+        changes,
+        ACQUIRER_TERMINATION_RULES,
+        AcquirerTerminationRulesPeriod.summary(current.periods()),
+        AcquirerTerminationRulesPeriod.summary(periods));
+    replaceSetting(
+        OrganisationCollections.ACQUIRER_TERMINATION_RULES_ID,
+        version,
+        "periods",
+        periodDocuments,
+        admin,
+        ACQUIRER_TERMINATION_RULES,
+        changes);
+    return store.acquirerTerminationRules();
   }
 
   /**

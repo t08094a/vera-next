@@ -36,6 +36,11 @@ class RetentionFieldsTest {
       List.of(
           "documentsHandedOverOn",
           "documentsHandoverReason",
+          "policyholderChange.reason",
+          "policyholderChange.effectiveOn",
+          "policyholderChange.knownOn",
+          "policyholderChange.documentsHandedOverOn",
+          "policyholderChange.previousDirectDebit",
           "totalSumNew",
           "totalSumPrevious",
           "status",
@@ -85,6 +90,8 @@ class RetentionFieldsTest {
             "documentsHandedOverOn",
             // Feature 039: the reason of a correction goes with the date.
             "documentsHandoverReason",
+            // Feature 042: the handover of a change of policyholder like the first one.
+            "policyholderChange.documentsHandedOverOn",
             "positions.*.description",
             "positions.*.internalNote",
             "positions.*.publicNote",

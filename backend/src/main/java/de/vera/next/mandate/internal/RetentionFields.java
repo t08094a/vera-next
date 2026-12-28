@@ -118,7 +118,12 @@ public final class RetentionFields {
           "positions.*.singleItem.model",
           "positions.*.singleItem.yearOfManufacture",
           "positions.*.singleItem.registrationPlate",
-          "positions.*.singleItem.serialNumber");
+          "positions.*.singleItem.serialNumber",
+          // Feature 042 (FR-020): who was insured when and who paid, like name and bank account.
+          "policyholderChange.reason",
+          "policyholderChange.effectiveOn",
+          "policyholderChange.knownOn",
+          "policyholderChange.previousDirectDebit");
 
   /** Field paths of the content, of the document and of the change log without retention duty. */
   private static final Set<String> NOT_MANDATORY =
@@ -132,6 +137,8 @@ public final class RetentionFields {
           "documentsHandedOverOn",
           // Feature 039 (FR-013): the reason of a correction, in the change log only.
           "documentsHandoverReason",
+          // Feature 042 (FR-020): the handover to a new policyholder, like the first one.
+          "policyholderChange.documentsHandedOverOn",
           // Feature 010 (FR-031): descriptions, remarks, order and photo of the positions.
           "positions.*.description",
           "positions.*.internalNote",

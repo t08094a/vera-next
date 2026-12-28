@@ -407,6 +407,60 @@ class HandoverCorrectionIT extends MandateIntegrationTest {
     }
   }
 
+  /**
+   * The handover to a new policyholder is corrected like the first one, at a terminated mandate
+   * too; the first one, all versions and the objection stay (039 FR-014, 042 FR-010).
+   */
+  @Test
+  @DisplayName("Aushändigung eines Wechsels: Zeitraum der eigenen Version, erstes Datum bleibt")
+  void handoverOfPolicyholderChange() throws Exception {
+    TrustedPerson first = loggedIn();
+    String id = createHandedOver(first, "2026-11-20");
+    clock.advance(Duration.ofDays(3));
+    TrustedPerson person = logInAgain(first);
+    transfer(person, id, "INHERITANCE", "2026-11-25");
+    storeDirectly(id, new Document("termination", termination("2026-12-31")));
+
+    MvcResult range = get(person, path(id) + "?versionNumber=2");
+    assertThat(JSON.readTree(body(range)).path("earliest").asString()).isEqualTo("2026-11-12");
+    assertThat(JSON.readTree(body(range)).path("latest").asString()).isEqualTo("2026-12-02");
+    assertThat(errorCode(correctChange(person, id, 2, "2026-11-11"))).isEqualTo("DATE_RANGE");
+    assertThat(errorCode(correctChange(person, id, 2, "2026-12-02"))).isEqualTo("NOT_CHANGED");
+    assertThat(conflict(correctChange(person, id, 3, "2026-12-01")))
+        .isEqualTo("HANDOVER_NOT_CORRECTABLE");
+    MvcResult corrected = correctChange(person, id, 2, "2026-12-01");
+
+    assertThat(corrected.getResponse().getStatus()).as(body(corrected)).isEqualTo(200);
+    assertThat(
+            (String)
+                JsonPath.read(body(corrected), "$.policyholderChanges[0].documentsHandedOverOn"))
+        .isEqualTo("2026-12-01");
+    assertThat((String) JsonPath.read(body(corrected), "$.documentsHandedOverOn"))
+        .isEqualTo("2026-11-20");
+    assertThat(corrections(id).getFirst().changes())
+        .containsExactly(
+            new FieldChange("versionNumber", null, "2"),
+            new FieldChange("policyholderChange.documentsHandedOverOn", "2026-12-02", "2026-12-01"),
+            new FieldChange("documentsHandoverReason", null, REASON));
+    assertThat(get(person, path(id) + "?versionNumber=0").getResponse().getStatus()).isEqualTo(400);
+  }
+
+  /** The handover of an archived mandate with a change is corrected too (042 FR-010). */
+  @Test
+  @DisplayName("Aushändigung eines Wechsels am archivierten Mandat berichtigen")
+  void handoverOfPolicyholderChangeArchived() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createHandedOver(person, "2026-11-20");
+    transfer(person, id, "FARM_TRANSFER", "2026-11-25");
+    storeDirectly(
+        id, new Document("status", "ARCHIVED").append("termination", termination("2025-12-31")));
+
+    MvcResult corrected = correctChange(person, id, 2, "2026-11-27");
+
+    assertThat(corrected.getResponse().getStatus()).as(body(corrected)).isEqualTo(200);
+    assertThat((String) JsonPath.read(body(corrected), "$.status")).isEqualTo("ARCHIVED");
+  }
+
   /** A mandate with restricted processing looks like a missing one (004 FR-010). */
   @Test
   @DisplayName("in der Verarbeitung eingeschränkt → wie nicht vorhanden")
@@ -473,6 +527,30 @@ class HandoverCorrectionIT extends MandateIntegrationTest {
       body.put("reason", reason);
     }
     return postJson(person, path(id), body.toString());
+  }
+
+  /**
+   * Corrects the handover that belongs to a version with the invented reason.
+   *
+   * @param person the owner
+   * @param id the mandate
+   * @param versionNumber the version of the insurance certificate
+   * @param date the date
+   * @return the result
+   * @throws Exception if the request fails
+   */
+  private MvcResult correctChange(TrustedPerson person, String id, int versionNumber, String date)
+      throws Exception {
+    return postJson(
+        person,
+        path(id),
+        JSON.createObjectNode()
+            .put("version", stored(id).get("version", Number.class).longValue())
+            .put("confirmed", true)
+            .put("versionNumber", versionNumber)
+            .put("documentsHandedOverOn", date)
+            .put("reason", REASON)
+            .toString());
   }
 
   /**

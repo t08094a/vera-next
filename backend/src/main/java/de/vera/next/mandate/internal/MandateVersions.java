@@ -127,14 +127,16 @@ public class MandateVersions {
    * Closes the open version (FR-005, FR-006, FR-011): stores the snapshot with all master data as
    * they are now, the summary, the kind and the totals; the version can no longer be changed. The
    * closing of version 1 stores the handover of the documents with it (033 FR-006); it is the only
-   * way to set that date; afterwards only {@link HandoverCorrections} changes it.
+   * way to set that date; afterwards only {@link HandoverCorrections} changes it. A version whose
+   * policyholder changed stores an own handover with that change (042 FR-008).
    *
    * @param id the mandate
    * @param version the version of the mandate the step is based on
    * @param validFrom the valid-from date from version 2 as ISO text; ignored for version 1, which
    *     takes the valid-from date of the mandate
    * @param documentsHandedOverOn the handover of policy and statutes as ISO text; required for
-   *     version 1, not allowed for later versions and for a mandate taken over from the old system
+   *     version 1 and for a version whose policyholder changed, not allowed for other versions and
+   *     for version 1 of a mandate taken over from the old system
    * @return the mandate after the step
    * @throws StateConflictException {@code VERSION_NOT_OPEN}, {@code ARCHIVED} or {@code
    *     STALE_VERSION}
@@ -148,9 +150,10 @@ public class MandateVersions {
     return mandates.versionStep(
         id,
         version,
-        (current, stored, now) -> {
+        (current, draft, now) -> {
           OpenVersion open = requireOpen(current);
-          LocalDate handover = handover(open, documentsHandedOverOn, current);
+          LocalDate handover = handover(open, documentsHandedOverOn, draft.content());
+          StoredContent stored = withHandover(open, handover, draft);
           Optional<MandateVersion> previous = versions.latest(current.id());
           MandateContent base = previous.map(p -> snapshot(current, p).content()).orElse(null);
           VersionSummary summary = VersionChanges.between(base, stored.content());
@@ -189,19 +192,21 @@ public class MandateVersions {
                   new FieldChange("versionValidFrom", null, from.toString())),
               UsageKind.MANDATE_CHANGE,
               document,
-              handover);
+              open.number() == 1 && handover != null ? handover : current.documentsHandedOverOn());
         });
   }
 
   /**
    * Discards the open version from version 2 (FR-017): the insurance certificate goes back to the
-   * last closed version, the master data stay, no version is created.
+   * last closed version, the master data stay, no version is created. A change of the policyholder
+   * in it is discarded too, with the master data of the new one (042 FR-006).
    *
    * @param id the mandate
    * @param version the version of the mandate the step is based on
    * @return the mandate after the step
    * @throws StateConflictException {@code VERSION_NOT_OPEN}, {@code FIRST_VERSION}, {@code
-   *     ARCHIVED} or {@code STALE_VERSION}
+   *     ARCHIVED}, {@code STALE_VERSION} or {@code TERMINATED} if the acquirer terminated because
+   *     of the change in this version (042 FR-016)
    */
   public MandateView discard(String id, long version) {
     PhotoIds removed = new PhotoIds();
@@ -215,9 +220,15 @@ public class MandateVersions {
                   versions
                       .latest(current.id())
                       .orElseThrow(() -> new StateConflictException("FIRST_VERSION"));
+              if (stored.content().policyholderChangedIn(open.number())
+                  && AcquirerTerminations.terminated(current)) {
+                throw new StateConflictException("TERMINATED");
+              }
               MandateContent base = snapshot(current, previous).content();
               MandateContent content =
-                  withExistingPhotos(current, stored.content().withCertificateOf(base));
+                  withExistingPhotos(
+                      current,
+                      stored.content().asOfVersion(previous.number()).withCertificateOf(base));
               removed.between(stored.content(), content);
               return new VersionStepResult(
                   content,
@@ -449,7 +460,8 @@ public class MandateVersions {
 
   /**
    * The state that applies on a day (FR-018; research R6): the insurance certificate of the closed
-   * version with the highest valid-from date on or before the day, with the current master data.
+   * version with the highest valid-from date on or before the day, with the current master data of
+   * its policyholder (042 FR-006).
    *
    * @param document the mandate
    * @param current its current content
@@ -459,10 +471,23 @@ public class MandateVersions {
   public Optional<StoredContent> effective(
       MandateDocument document, StoredContent current, LocalDate day) {
     return ApplyingVersion.on(versions.all(document.id()), day)
-        .map(version -> snapshot(document, version))
-        .map(snapshot ->
-            new StoredContent(
-                current.content().withCertificateOf(snapshot.content()), snapshot.totals()));
+        .map(version -> stateOf(document, current, version));
+  }
+
+  /**
+   * The certificate of a closed version with the current master data of its policyholder.
+   *
+   * @param document the mandate
+   * @param current its current content
+   * @param version the version
+   * @return the state
+   */
+  private StoredContent stateOf(
+      MandateDocument document, StoredContent current, MandateVersion version) {
+    StoredContent snapshot = snapshot(document, version);
+    return new StoredContent(
+        current.content().asOfVersion(version.number()).withCertificateOf(snapshot.content()),
+        snapshot.totals());
   }
 
   /**
@@ -487,7 +512,7 @@ public class MandateVersions {
     MandateVersion onReferenceDate = applying.get();
     StoredContent snapshot = snapshot(document, onReferenceDate);
     if (cutoff == null || cutoff.isAfter(referenceDate)) {
-      return Optional.of(new CollectionStates(snapshot, null));
+      return Optional.of(new CollectionStates(onReferenceDate.number(), snapshot, null));
     }
     BigDecimal sumAtCutoff =
         ApplyingVersion.on(closed, cutoff)
@@ -497,7 +522,7 @@ public class MandateVersions {
                     : snapshot(document, version))
             .map(state -> state.totals().totalSumNew())
             .orElse(null);
-    return Optional.of(new CollectionStates(snapshot, sumAtCutoff));
+    return Optional.of(new CollectionStates(onReferenceDate.number(), snapshot, sumAtCutoff));
   }
 
   /**
@@ -527,11 +552,13 @@ public class MandateVersions {
   /**
    * The states of one mandate that a contribution collection compares (027 FR-002).
    *
+   * @param versionNumber the number of the version on the reference day
    * @param onReferenceDate the snapshot of the version on the reference day
    * @param sumAtCutoff the total at the cutoff, or {@code null} if no version applies there or the
    *     cutoff is after the reference day (FR-003)
    */
-  record CollectionStates(StoredContent onReferenceDate, @Nullable BigDecimal sumAtCutoff) {
+  record CollectionStates(
+      int versionNumber, StoredContent onReferenceDate, @Nullable BigDecimal sumAtCutoff) {
 
     /**
      * Hides all values.
@@ -545,6 +572,82 @@ public class MandateVersions {
   }
 
   /**
+   * Name of a payer and the day of the direct debit mandate (042 FR-013, FR-017).
+   *
+   * @param name the name in the certificate
+   * @param signedOn the start of the insurance for the first policyholder, for later ones the day
+   *     on which the version with the change was closed
+   */
+  record PayerState(String name, LocalDate signedOn) {
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "PayerState[redacted]";
+    }
+  }
+
+  /**
+   * The name of the payer from the certificate that applies, or the nearest one that names them.
+   * Loads the versions again only for a mandate whose policyholder changed.
+   *
+   * @param document the mandate
+   * @param content its current content
+   * @param payer the payer
+   * @param states the states on the days of the collection
+   * @return name and day of the direct debit mandate
+   */
+  PayerState payerState(
+      MandateDocument document,
+      MandateContent content,
+      PolicyholderChanges.Payer payer,
+      CollectionStates states) {
+    if (content.policyholderChanges().isEmpty()) {
+      return new PayerState(name(states.onReferenceDate()), content.validFrom());
+    }
+    List<MandateVersion> closed = versions.all(document.id());
+    int named = payer.versionOfName(states.versionNumber(), closed.getLast().number());
+    String name =
+        named == states.versionNumber()
+            ? name(states.onReferenceDate())
+            : name(snapshot(document, byNumber(closed, named)));
+    LocalDate signedOn =
+        payer.position() == 1
+            ? content.validFrom()
+            : LocalDate.ofInstant(byNumber(closed, payer.firstVersion()).closedAt(), BERLIN);
+    return new PayerState(name, signedOn);
+  }
+
+  /**
+   * The name of the policyholder in a certificate.
+   *
+   * @param state the certificate
+   * @return the name
+   */
+  private static String name(StoredContent state) {
+    return state.content().policyholder().displayName();
+  }
+
+  /**
+   * A closed version by its number.
+   *
+   * @param closed the closed versions
+   * @param number the number
+   * @return the version
+   * @throws IllegalStateException if it is missing, so a collection is never wrong without notice
+   */
+  private static MandateVersion byNumber(List<MandateVersion> closed, int number) {
+    return closed.stream()
+        .filter(version -> version.number() == number)
+        .findFirst()
+        .orElseThrow(() -> new IllegalStateException("Closed version missing"));
+  }
+
+  /**
    * The insurance certificate of the last closed version with the current master data, for the full
    * export of a mandate whose versions do not apply yet (FR-015).
    *
@@ -553,12 +656,7 @@ public class MandateVersions {
    * @return the state, or empty without closed version
    */
   public Optional<StoredContent> latestState(MandateDocument document, StoredContent current) {
-    return versions
-        .latest(document.id())
-        .map(version -> snapshot(document, version))
-        .map(snapshot ->
-            new StoredContent(
-                current.content().withCertificateOf(snapshot.content()), snapshot.totals()));
+    return versions.latest(document.id()).map(version -> stateOf(document, current, version));
   }
 
   /**
@@ -627,25 +725,28 @@ public class MandateVersions {
   }
 
   /**
-   * The handover of policy and statutes after the closing (033 FR-006 to FR-008). For version 1 it
-   * lies between the closing day minus the days of the setting valid on that day and the closing
-   * day itself, both included, in Europe/Berlin. Later versions keep the stored date; version 1 of
-   * a mandate taken over from the old system closes without one (FR-013).
+   * The handover of policy and statutes with the closing (033 FR-006 to FR-008). For version 1 and
+   * for a version whose policyholder changed (042 FR-008) it lies between the closing day minus the
+   * days of the setting valid on that day and the closing day itself, both included, in
+   * Europe/Berlin. Other versions have none; version 1 of a mandate taken over from the old system
+   * closes without one (FR-013).
    *
    * @param open the version to close
    * @param text the entered date
-   * @param current the mandate
-   * @return the date, or {@code null} for a mandate without handover
+   * @param draft the content of the version
+   * @return the date, or {@code null} for a version without handover
    * @throws ValidationFailedException field {@code documentsHandedOverOn}
    */
   private @Nullable LocalDate handover(
-      OpenVersion open, @Nullable String text, MandateDocument current) {
-    if (open.number() > 1 || open.takenOver()) {
+      OpenVersion open, @Nullable String text, MandateContent draft) {
+    boolean required =
+        open.number() == 1 ? !open.takenOver() : draft.policyholderChangedIn(open.number());
+    if (!required) {
       if (text != null) {
         throw new ValidationFailedException(
             List.of(new FieldError(HandoverDates.FIELD, "NOT_ALLOWED")));
       }
-      return current.documentsHandedOverOn();
+      return null;
     }
     List<FieldError> errors = new ArrayList<>();
     LocalDate date = handoverDates.check(text, today(), errors);
@@ -653,6 +754,23 @@ public class MandateVersions {
       throw new ValidationFailedException(errors);
     }
     return date;
+  }
+
+  /**
+   * Stores the handover to a new policyholder with the change; that of version 1 is stored at the
+   * mandate.
+   *
+   * @param open the version to close
+   * @param handover the handover, or {@code null}
+   * @param draft the content of the version
+   * @return the content to close
+   */
+  private static StoredContent withHandover(
+      OpenVersion open, @Nullable LocalDate handover, StoredContent draft) {
+    return open.number() == 1 || handover == null
+        ? draft
+        : new StoredContent(
+            draft.content().withPolicyholderHandover(open.number(), handover), draft.totals());
   }
 
   /**

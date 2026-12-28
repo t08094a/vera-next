@@ -16,11 +16,12 @@ import org.jspecify.annotations.Nullable;
  * mandates.termination; research R18).
  *
  * <p>Only the server computes the end of a termination: receipt until 30 September ends on 31
- * December of the same year, from 1 October on 31 December of the next year; a termination for
- * death is possible from 1 October only and ends on 31 December of the same year. The receipt is
- * the earliest one at the trusted person or the office; it lies neither in the future nor before 1
- * January of the previous year. An exclusion ends on the day of the notice, within the same bounds,
- * and archives at once. Calendar days follow Europe/Berlin.
+ * December of the same year, from 1 October on 31 December of the next year. The acquirer of the
+ * farm can terminate within a period after the transfer, with effect on the day of receipt or on 31
+ * December of that year (042 FR-011). The receipt is the earliest one at the trusted person or the
+ * office; it lies neither in the future nor before 1 January of the previous year. An exclusion
+ * ends on the day of the notice, within the same bounds, and archives at once. Calendar days follow
+ * Europe/Berlin.
  */
 public final class TerminationRules {
 
@@ -43,11 +44,16 @@ public final class TerminationRules {
    * @param receivedOn the receipt; required for terminations, not allowed for exclusions
    * @param endsOn the day of the notice; required for exclusions, not allowed otherwise
    * @param now the current time
+   * @param period the period of a termination by the acquirer, or null if there is none
    * @return the termination and whether it archives at once
    * @throws ValidationFailedException with every field error found
    */
   public static Decision decide(
-      Kind kind, @Nullable LocalDate receivedOn, @Nullable LocalDate endsOn, Instant now) {
+      Kind kind,
+      @Nullable LocalDate receivedOn,
+      @Nullable LocalDate endsOn,
+      Instant now,
+      AcquirerTerminations.@Nullable Period period) {
     LocalDate today = LocalDate.ofInstant(now, BERLIN);
     LocalDate earliest = today.minusYears(1).withDayOfYear(1);
     List<FieldError> errors = new ArrayList<>();
@@ -55,6 +61,9 @@ public final class TerminationRules {
         kind == Kind.NON_PAYMENT
             ? exclusion(receivedOn, endsOn, earliest, today, errors)
             : termination(kind, receivedOn, endsOn, earliest, today, errors);
+    if (kind.byAcquirer()) {
+      termination = withinPeriod(termination, period, errors);
+    }
     if (termination == null) {
       throw new ValidationFailedException(errors);
     }
@@ -110,7 +119,35 @@ public final class TerminationRules {
   }
 
   /**
-   * An ordinary termination or one for death.
+   * Allows a termination by the acquirer only after a transfer of the farm and within its period
+   * (042 FR-011).
+   *
+   * @param termination the termination, or null if already invalid
+   * @param period the period, or null without transfer of the farm
+   * @param errors collected errors
+   * @return the termination, or null if invalid
+   */
+  private static @Nullable Termination withinPeriod(
+      @Nullable Termination termination,
+      AcquirerTerminations.@Nullable Period period,
+      List<FieldError> errors) {
+    if (period == null) {
+      errors.add(new FieldError("kind", "NO_FARM_TRANSFER"));
+      return null;
+    }
+    LocalDate receivedOn = termination == null ? null : termination.receivedOn();
+    if (receivedOn == null || period.contains(receivedOn)) {
+      return termination;
+    }
+    errors.add(
+        new FieldError(
+            "receivedOn",
+            receivedOn.isBefore(period.from()) ? "BEFORE_TRANSFER" : "PERIOD_EXPIRED"));
+    return null;
+  }
+
+  /**
+   * An ordinary termination or one by the acquirer of the farm.
    *
    * @param kind the kind
    * @param receivedOn the receipt
@@ -138,13 +175,13 @@ public final class TerminationRules {
       errors.add(new FieldError("receivedOn", "DATE_RANGE"));
       return null;
     }
-    boolean late = !MonthDay.from(receivedOn).isBefore(LATE_RECEIPT);
-    if (kind == Kind.DEATH && !late) {
-      errors.add(new FieldError("kind", "DEATH_ONLY_FROM_OCTOBER"));
-    }
     if (!errors.isEmpty()) {
       return null;
     }
+    if (kind == Kind.ACQUIRER_IMMEDIATE) {
+      return new Termination(kind, receivedOn, receivedOn);
+    }
+    boolean late = !MonthDay.from(receivedOn).isBefore(LATE_RECEIPT);
     int endYear = late && kind == Kind.ORDINARY ? receivedOn.getYear() + 1 : receivedOn.getYear();
     return new Termination(kind, YEAR_END.atYear(endYear), receivedOn);
   }

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Termination, exclusion and revocation of own mandates and their correction (001 FR-027, FR-063 to
- * FR-065, FR-069, FR-072; 030 FR-001 to FR-009).
+ * FR-065, FR-069, FR-072; 030 FR-001 to FR-009; 042 FR-011).
  *
  * <p>{@link MandateService#changeTerminations} checks caller, ownership, status and version and
  * stores every change with counted use and change log entry in one transaction.
@@ -28,6 +28,8 @@ import org.springframework.stereotype.Service;
 public class MandateTerminations {
 
   private final MandateService mandates;
+  private final AcquirerTerminations acquirers;
+  private final ContentProtection protection;
   private final Clock clock;
 
   /**
@@ -48,10 +50,18 @@ public class MandateTerminations {
    * Creates the service.
    *
    * @param mandates the mandate service
+   * @param acquirers the period of a termination by the acquirer of the farm
+   * @param protection the encryption
    * @param clock time source
    */
-  MandateTerminations(MandateService mandates, Clock clock) {
+  MandateTerminations(
+      MandateService mandates,
+      AcquirerTerminations acquirers,
+      ContentProtection protection,
+      Clock clock) {
     this.mandates = mandates;
+    this.acquirers = acquirers;
+    this.protection = protection;
     this.clock = clock;
   }
 
@@ -77,7 +87,7 @@ public class MandateTerminations {
       throw new StateConflictException("ARCHIVED");
     }
     requireNotTerminated(current, kind);
-    return decide(kind, receivedOn, endsOn, now);
+    return decide(current, new Confirmed(kind, receivedOn, endsOn, false), now);
   }
 
   /**
@@ -106,8 +116,7 @@ public class MandateTerminations {
         TerminationGuard.ACTIVE_ONLY,
         (current, now) -> {
           requireNotTerminated(current, confirmed.kind());
-          TerminationRules.Decision decision =
-              decide(confirmed.kind(), confirmed.receivedOn(), confirmed.endsOn(), now);
+          TerminationRules.Decision decision = decide(current, confirmed, now);
           requireWarned(decision.archivesImmediately(), confirmed.warned());
           MandateStatus status =
               decision.archivesImmediately() ? MandateStatus.ARCHIVED : MandateStatus.ACTIVE;
@@ -190,7 +199,8 @@ public class MandateTerminations {
    * Undoes the last revocation, because it was recorded by mistake; its letter is deleted (030
    * FR-008). The termination counts again; if its end lies in an earlier year, the mandate is
    * archived at once. That is final, so it happens only if the person was warned: the turn of the
-   * year may lie between showing the question and the confirmation.
+   * year may lie between showing the question and the confirmation. A termination by the acquirer
+   * counts again only if it still rests on the last change of the policyholder (042 FR-016).
    *
    * @param id the public ID
    * @param version the version the correction is based on
@@ -210,7 +220,9 @@ public class MandateTerminations {
         (current, now) -> {
           TerminationHistory history = TerminationHistory.of(current);
           PastTermination undone = history.undoableRevocation();
-          if (undone == null) {
+          if (undone == null
+              || !acquirers.stillFounded(
+                  protection.decrypt(current).content(), undone.termination())) {
             throw new StateConflictException("NOT_REVOKED");
           }
           boolean archives = TerminationRules.archives(undone.termination(), now);
@@ -288,22 +300,22 @@ public class MandateTerminations {
   /**
    * Parses the dates and applies the termination rules.
    *
-   * @param kind the kind
-   * @param receivedOn the receipt as ISO text
-   * @param endsOn the day of the notice as ISO text
+   * @param current the stored mandate
+   * @param entered kind and dates as entered
    * @param now the current time
    * @return the decision
    * @throws ValidationFailedException if a date is malformed or a rule is broken
    */
-  private static TerminationRules.Decision decide(
-      Termination.Kind kind, @Nullable String receivedOn, @Nullable String endsOn, Instant now) {
+  private TerminationRules.Decision decide(
+      MandateDocument current, Confirmed entered, Instant now) {
     List<FieldError> errors = new ArrayList<>();
-    LocalDate received = IsoDates.parse("receivedOn", receivedOn, errors);
-    LocalDate ends = IsoDates.parse("endsOn", endsOn, errors);
+    LocalDate received = IsoDates.parse("receivedOn", entered.receivedOn(), errors);
+    LocalDate ends = IsoDates.parse("endsOn", entered.endsOn(), errors);
     if (!errors.isEmpty()) {
       throw new ValidationFailedException(errors);
     }
-    return TerminationRules.decide(kind, received, ends, now);
+    return TerminationRules.decide(
+        entered.kind(), received, ends, now, acquirers.periodFor(current, entered.kind()));
   }
 
   /**

@@ -51,7 +51,9 @@ final class ExportFormat {
     /** Amount as text with two decimals. */
     AMOUNT,
     /** Kind of termination, converted to the German constant. */
-    TERMINATION
+    TERMINATION,
+    /** Reason of a change of the policyholder, converted to the German constant (042). */
+    CHANGE_REASON
   }
 
   /**
@@ -74,6 +76,9 @@ final class ExportFormat {
 
   /** Prefix of the insured sums in the file. */
   private static final String SUMS = "versicherungssummen.";
+
+  /** Prefix of the change of the policyholder in the history (042). */
+  private static final String POLICYHOLDER_CHANGE = "versicherungsnehmerwechsel.";
 
   /** Groups that are left out entirely when none of their fields is present. */
   private static final Set<String> OPTIONAL_GROUPS = Set.of("bankverbindung", "beendigung");
@@ -145,7 +150,8 @@ final class ExportFormat {
               Type.TERMINATION,
               true,
               false,
-              "KUENDIGUNG, KUENDIGUNG_TOD oder AUSSCHLUSS"),
+              "KUENDIGUNG, KUENDIGUNG_ERWERBER_SOFORT, KUENDIGUNG_ERWERBER_JAHRESENDE oder"
+                  + " AUSSCHLUSS"),
           new Field(
               "beendigung.eingangAm",
               "termination.receivedOn",
@@ -215,7 +221,44 @@ final class ExportFormat {
               Type.TEXT,
               false,
               true,
-              "Begründung der Berichtigung des Datums der Aushändigung"));
+              "Begründung der Berichtigung des Datums der Aushändigung"),
+          // Feature 042 (FR-019): the last change of the policyholder; the handover to the new one
+          // is only part of the full export, like the first handover.
+          new Field(
+              POLICYHOLDER_CHANGE + "grund",
+              "policyholderChange.reason",
+              Type.CHANGE_REASON,
+              false,
+              false,
+              "Grund des Wechsels des Versicherungsnehmers: HOFUEBERGABE oder ERBFALL"),
+          new Field(
+              POLICYHOLDER_CHANGE + "uebergangAm",
+              "policyholderChange.effectiveOn",
+              Type.DATE,
+              false,
+              false,
+              "Tag des Übergangs bzw. Todestag"),
+          new Field(
+              POLICYHOLDER_CHANGE + "kenntnisAm",
+              "policyholderChange.knownOn",
+              Type.DATE,
+              false,
+              false,
+              "Tag, an dem der Erwerber von der Versicherung erfuhr"),
+          new Field(
+              POLICYHOLDER_CHANGE + "lastschriftBisheriger",
+              "policyholderChange.previousDirectDebit",
+              Type.BOOLEAN,
+              false,
+              false,
+              "Lastschrift des bisherigen Versicherungsnehmers"),
+          new Field(
+              POLICYHOLDER_CHANGE + "unterlagenAusgehaendigtAm",
+              "policyholderChange.documentsHandedOverOn",
+              Type.DATE,
+              false,
+              true,
+              "Unterlagen an den neuen Versicherungsnehmer ausgehändigt am"));
 
   /** Actions of the change log to the constant of the file. */
   private static final Map<String, String> ACTIONS =
@@ -228,6 +271,9 @@ final class ExportFormat {
           Map.entry("TERMINATION_RECORDED_IN_ERROR", "KUENDIGUNG_IRRTUEMLICH_ERFASST"),
           Map.entry("REVOCATION_RECORDED_IN_ERROR", "RUECKNAHME_IRRTUEMLICH_ERFASST"),
           Map.entry("HANDOVER_CORRECTED", "AUSHAENDIGUNG_BERICHTIGT"),
+          // Feature 042: change of the policyholder.
+          Map.entry("POLICYHOLDER_CHANGED", "VERSICHERUNGSNEHMER_GEWECHSELT"),
+          Map.entry("POLICYHOLDER_CHANGE_WITHDRAWN", "WECHSEL_ZURUECKGENOMMEN"),
           Map.entry("ARCHIVED", "ARCHIVIERT"),
           Map.entry("DELETED", "GELOESCHT"),
           Map.entry("OBJECTED", "WIDERSPROCHEN"),
@@ -265,7 +311,13 @@ final class ExportFormat {
 
   /** Kind of termination to the constant of the file. */
   private static final Map<String, String> TERMINATION =
-      Map.of("ORDINARY", "KUENDIGUNG", "DEATH", "KUENDIGUNG_TOD", "NON_PAYMENT", "AUSSCHLUSS");
+      Map.of(
+          "ORDINARY", "KUENDIGUNG",
+          "ACQUIRER_IMMEDIATE", "KUENDIGUNG_ERWERBER_SOFORT",
+          "ACQUIRER_YEAR_END", "KUENDIGUNG_ERWERBER_JAHRESENDE",
+          // Only in the change log; it had no legal basis and counts as ordinary (042 FR-012).
+          "DEATH", "KUENDIGUNG",
+          "NON_PAYMENT", "AUSSCHLUSS");
 
   /** Not instantiable. */
   private ExportFormat() {}
@@ -374,7 +426,8 @@ final class ExportFormat {
   /**
    * Converts a kind of termination.
    *
-   * @param kind {@code ORDINARY}, {@code DEATH} or {@code NON_PAYMENT}
+   * @param kind {@code ORDINARY}, {@code ACQUIRER_IMMEDIATE}, {@code ACQUIRER_YEAR_END} or {@code
+   *     NON_PAYMENT}
    * @return the constant of the file
    */
   static String termination(String kind) {
@@ -383,6 +436,20 @@ final class ExportFormat {
       throw new IllegalArgumentException("unknown termination");
     }
     return converted;
+  }
+
+  /**
+   * Converts the reason of a change of the policyholder (042 FR-019).
+   *
+   * @param reason {@code FARM_TRANSFER} or {@code INHERITANCE}
+   * @return the constant of the file
+   */
+  static String changeReason(String reason) {
+    return switch (reason) {
+      case "FARM_TRANSFER" -> "HOFUEBERGABE";
+      case "INHERITANCE" -> "ERBFALL";
+      default -> throw new IllegalArgumentException("unknown reason");
+    };
   }
 
   /**
@@ -665,7 +732,8 @@ final class ExportFormat {
             "description",
             "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN,"
                 + " KUENDIGUNG_IRRTUEMLICH_ERFASST, RUECKNAHME_IRRTUEMLICH_ERFASST,"
-                + " AUSHAENDIGUNG_BERICHTIGT, ARCHIVIERT, GELOESCHT oder WIDERSPROCHEN");
+                + " AUSHAENDIGUNG_BERICHTIGT, VERSICHERUNGSNEHMER_GEWECHSELT,"
+                + " WECHSEL_ZURUECKGENOMMEN, ARCHIVIERT, GELOESCHT oder WIDERSPROCHEN");
     ObjectNode name = properties.putObject("feld");
     name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");
     ArrayNode names = name.putArray("enum");
@@ -690,13 +758,18 @@ final class ExportFormat {
         switch (field.type()) {
           case DATE -> DATE_PATTERN;
           case AMOUNT -> AMOUNT_PATTERN;
-          case TEXT, BOOLEAN, TERMINATION -> null;
+          case TEXT, BOOLEAN, TERMINATION, CHANGE_REASON -> null;
         };
     if (pattern != null) {
       value.put("pattern", pattern);
     }
     if (field.type() == Type.TERMINATION) {
-      value.putArray("enum").add("KUENDIGUNG").add("KUENDIGUNG_TOD").add("AUSSCHLUSS");
+      value
+          .putArray("enum")
+          .add("KUENDIGUNG")
+          .add("KUENDIGUNG_ERWERBER_SOFORT")
+          .add("KUENDIGUNG_ERWERBER_JAHRESENDE")
+          .add("AUSSCHLUSS");
     }
     value.put("description", field.description());
   }

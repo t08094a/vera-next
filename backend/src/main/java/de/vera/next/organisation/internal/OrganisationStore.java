@@ -346,6 +346,33 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
+   * Reads the period for the termination by the acquirer with its entries (042 FR-018). Until an
+   * administrator changes it, 1 month applies from 01.01.1900 with version 0.
+   *
+   * @return the rule with version and last change
+   */
+  public StoredAcquirerTerminationRules acquirerTerminationRules() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.ACQUIRER_TERMINATION_RULES_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredAcquirerTerminationRules(
+          AcquirerTerminationRulesPeriod.DEFAULTS, 0L, null, null);
+    }
+    return new StoredAcquirerTerminationRules(
+        document.getList("periods", Document.class).stream()
+            .map(period ->
+                new AcquirerTerminationRulesPeriod(
+                    LocalDate.parse(period.getString("validFrom")), period.getInteger("months")))
+            .toList(),
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
    * Maps the stored document.
    *
    * @param document the document
@@ -506,6 +533,20 @@ public class OrganisationStore implements OrganisationDirectory {
    */
   public record StoredHandoverRules(
       List<HandoverRulesPeriod> periods,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
+
+  /**
+   * The period for the termination by the acquirer with version and last change (042 FR-018).
+   *
+   * @param periods the entries by first day, the first from 01.01.1900
+   * @param version version for changes; 0 while the default applies
+   * @param lastChangedAt time of the last change, or {@code null} for the default
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredAcquirerTerminationRules(
+      List<AcquirerTerminationRulesPeriod> periods,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}
