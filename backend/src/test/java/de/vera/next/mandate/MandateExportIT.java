@@ -287,6 +287,36 @@ class MandateExportIT extends MandateIntegrationTest {
         });
   }
 
+  /** 039 FR-013: a correction is part of the full export, with its reason, never of the other. */
+  @Test
+  @DisplayName("039: Berichtigung der Aushändigung im Vollexport, nicht für die Finanzbehörde")
+  void correctionInFullHistoryOnly() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createHandedOver(person, "2026-11-20");
+    org.springframework.test.web.servlet.MvcResult corrected =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/handover/correction",
+            "{\"version\":1,\"confirmed\":true,\"documentsHandedOverOn\":\"2026-11-21\","
+                + "\"reason\":\"Tippfehler\"}");
+    assertThat(corrected.getResponse().getStatus()).isEqualTo(200);
+
+    List<ExportedChange> full =
+        exported(ExportScope.all(), ExportKind.FULL).getFirst().history().stream()
+            .filter(change -> change.action().equals("HANDOVER_CORRECTED"))
+            .toList();
+
+    assertThat(full)
+        .extracting(ExportedChange::field, ExportedChange::oldValue, ExportedChange::newValue)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple(
+                "documentsHandedOverOn", "2026-11-20", "2026-11-21"),
+            org.assertj.core.groups.Tuple.tuple("documentsHandoverReason", null, "Tippfehler"));
+    assertThat(exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst().history())
+        .extracting(ExportedChange::action)
+        .doesNotContain("HANDOVER_CORRECTED");
+  }
+
   /**
    * The valid input with another phone and precautionary cover; the sums 1 to 4 have no positions
    * and so stay 0.00 (017 FR-002).

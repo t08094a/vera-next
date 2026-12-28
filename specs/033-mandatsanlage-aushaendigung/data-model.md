@@ -7,7 +7,7 @@ Keine neue Sammlung, keine neuen Rechte der Datenbankrolle. Einzige Migration: B
 
 | Feld | Änderung |
 |------|----------|
-| `documentsHandedOverOn` | Format unverändert (ISO-Datum, unverschlüsselt). Gesetzt nur beim Abschluss von Version 1, danach unveränderlich; entfällt wie bisher bei der Reduzierung (004). |
+| `documentsHandedOverOn` | Format unverändert (ISO-Datum, unverschlüsselt). Gesetzt nur beim Abschluss von Version 1, danach nur mit Begründung berichtigt (039); entfällt wie bisher bei der Reduzierung (004). |
 | `openVersion.takenOver` | neu, unverschlüsselt, nur `true` oder fehlend: Version 1 stammt aus einer Übernahme aus dem Altsystem (FR-013). Gesetzt nur beim Übernehmen und Ersetzen (024) und einmalig für den Bestand, entfällt mit dem Abschluss von Version 1. |
 | `insuredSums` (im verschlüsselten Inhalt) | Format unverändert. Bei der Anlage ohne Angabe neunmal `0.00`. |
 

@@ -92,7 +92,7 @@ class FaqDefaultsTest {
           Was bedeutet der Hinweis zu den Aufräumarbeiten? | Summe aller Erntewerte, sie selbst eingeschlossen
           Wie entsteht die erste Version eines Versicherungsscheins? | Export an die Finanzbehörde
           Was kann ich ohne neue Version ändern? | „Gültig ab“ des Mandats ist nur änderbar, solange Version 1 offen ist
-          Was kann ich ohne neue Version ändern? | Tag der Aushändigung steht nach dem Abschluss von Version 1 fest
+          Was kann ich ohne neue Version ändern? | Tag der Aushändigung lässt sich nach dem Abschluss von Version 1 nur noch mit Begründung berichtigen
           Wo finde ich meine Entwürfe? | Wird ein Mandat gelöscht, entfallen auch seine Entwürfe
           """)
   void exceptions(String question, String expected) {

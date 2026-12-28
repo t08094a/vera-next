@@ -49,7 +49,7 @@ Eigene Einschätzung, zu bestätigen.
 | optierend | 10 Jahre, wie die Versicherungssummen | bestimmt, ob die gespeicherten Summen netto oder brutto gelten; ohne die Angabe sind die Summen nicht richtig zu lesen (018 FR-008) |
 | Versicherungsbetrieb gewerblich, Angaben zu Einzelstücken über der Wertgrenze | 10 Jahre, wie die Versicherungssummen | bestimmen die Abschreibung der Summe 2c und den Betrag in der Vorsorge (019 FR-016) |
 | Bankverbindung (nur bei Einzugsermächtigung erfasst) | 10 Jahre, soweit Teil von Buchungsbelegen | das Stammdatenfeld allein ist kein Beleg |
-| Kontaktdaten des Versicherungsnehmers, Bemerkungen, Mitglied seit, Aushändigung der Unterlagen | keine Pflicht erkennbar | löschen, sobald nicht mehr erforderlich; als Anhalt spätestens nach Ablauf der regelmäßigen Verjährung (Jahr X+4), falls nichts anderes begründet ist |
+| Kontaktdaten des Versicherungsnehmers, Bemerkungen, Mitglied seit, Aushändigung der Unterlagen (seit 039 samt Begründung einer Berichtigung) | keine Pflicht erkennbar | löschen, sobald nicht mehr erforderlich; als Anhalt spätestens nach Ablauf der regelmäßigen Verjährung (Jahr X+4), falls nichts anderes begründet ist |
 
 Daten, die nur noch wegen Aufbewahrungspflichten vorliegen, sind in der Verarbeitung
 einzuschränken. So verlangen es auch die Verhaltensregeln der Versicherungswirtschaft
@@ -189,7 +189,7 @@ Jedes Feld eines Mandats gehört genau einer Klasse an (`RetentionFields`, gepr�
 | Klasse | Felder |
 |--------|--------|
 | pflichtig (bis X+11) | Name des Versicherungsnehmers (seit 028 Firma, Vorname und Nachname einzeln), Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, optierend (seit 018), gewerblich und Einzelstück-Angaben (seit 019), Mandatsnummer, Angaben zur Beendigung, Status |
-| nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, Aushändigung der Unterlagen |
+| nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, Aushändigung der Unterlagen, Begründung ihrer Berichtigung (seit 039, nur im Änderungsprotokoll) |
 
 Die Zuordnung von „gültig ab“, Lastschrift und Angaben zur Beendigung zur Klasse „pflichtig“
 ist Teil der ausstehenden Vorabprüfung (P-12).

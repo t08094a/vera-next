@@ -35,6 +35,7 @@ class RetentionFieldsTest {
   private static final List<String> CHANGE_LOG_ONLY =
       List.of(
           "documentsHandedOverOn",
+          "documentsHandoverReason",
           "totalSumNew",
           "totalSumPrevious",
           "status",
@@ -82,6 +83,8 @@ class RetentionFieldsTest {
             "internalNote",
             "memberSince",
             "documentsHandedOverOn",
+            // Feature 039: the reason of a correction goes with the date.
+            "documentsHandoverReason",
             "positions.*.description",
             "positions.*.internalNote",
             "positions.*.publicNote",

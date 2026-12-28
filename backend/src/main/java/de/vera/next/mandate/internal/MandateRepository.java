@@ -6,6 +6,7 @@ import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.UserId;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.bson.Document;
@@ -197,10 +198,10 @@ class MandateRepository {
   }
 
   /**
-   * Stores the content of a mandate after the revocation of its direct debit authorisation, the
-   * only change an archived mandate allows (027 FR-024). Sets content, version and time only, so
-   * status, termination and everything else stay as stored. As soon as the retention run marked the
-   * mandate, nothing is changed.
+   * Stores the content of a mandate after the revocation of its direct debit authorisation, also of
+   * an archived one (027 FR-024). Sets content, version and time only, so status, termination and
+   * everything else stay as stored. As soon as the retention run marked the mandate, nothing is
+   * changed.
    *
    * @param updated the new state, with the version increased by one and the data key as read
    * @param expectedVersion the version the change is based on
@@ -209,21 +210,7 @@ class MandateRepository {
   boolean storeRevokedDirectDebit(MandateDocument updated, long expectedVersion) {
     return mongo
             .updateFirst(
-                Query.query(
-                    where("_id")
-                        .is(updated.id())
-                        .and("ownerId")
-                        .is(updated.ownerId().value())
-                        .and("status")
-                        .in(MandateStatus.ACTIVE.name(), MandateStatus.ARCHIVED.name())
-                        .and("version")
-                        .is(expectedVersion)
-                        .and("dataKey")
-                        .is(new org.bson.types.Binary(updated.dataKey().bytes()))
-                        .and(RetentionMarks.REDUCED_AT)
-                        .isNull()
-                        .and(RetentionMarks.RESTRICTED_AT)
-                        .isNull()),
+                Query.query(unmarked(updated, expectedVersion)),
                 new org.springframework.data.mongodb.core.query.Update()
                     .set("content", new org.bson.types.Binary(updated.content()))
                     .set("version", updated.version())
@@ -231,6 +218,54 @@ class MandateRepository {
                 COLLECTION)
             .getModifiedCount()
         == 1;
+  }
+
+  /**
+   * Stores the corrected handover of a mandate, also of a terminated or archived one (039 FR-009).
+   * Sets date, version and time only, and only where a date is stored. As soon as the retention run
+   * marked the mandate, nothing is changed.
+   *
+   * @param updated the new state, with the version increased by one and the data key as read
+   * @param expectedVersion the version the correction is based on
+   * @return true if stored, false if changed or marked concurrently
+   */
+  boolean storeCorrectedHandover(MandateDocument updated, long expectedVersion) {
+    LocalDate handover = Objects.requireNonNull(updated.documentsHandedOverOn());
+    return mongo
+            .updateFirst(
+                Query.query(
+                    unmarked(updated, expectedVersion).and(HandoverDates.FIELD).exists(true)),
+                new org.springframework.data.mongodb.core.query.Update()
+                    .set(HandoverDates.FIELD, handover.toString())
+                    .set("version", updated.version())
+                    .set("updatedAt", java.util.Date.from(updated.updatedAt())),
+                COLLECTION)
+            .getModifiedCount()
+        == 1;
+  }
+
+  /**
+   * An own mandate as it was read, active or archived, that the retention run has not marked.
+   *
+   * @param read the mandate with ID, owner and data key as read
+   * @param expectedVersion the version as read
+   * @return the filter
+   */
+  private static Criteria unmarked(MandateDocument read, long expectedVersion) {
+    return where("_id")
+        .is(read.id())
+        .and("ownerId")
+        .is(read.ownerId().value())
+        .and("status")
+        .in(MandateStatus.ACTIVE.name(), MandateStatus.ARCHIVED.name())
+        .and("version")
+        .is(expectedVersion)
+        .and("dataKey")
+        .is(new org.bson.types.Binary(read.dataKey().bytes()))
+        .and(RetentionMarks.REDUCED_AT)
+        .isNull()
+        .and(RetentionMarks.RESTRICTED_AT)
+        .isNull();
   }
 
   /**

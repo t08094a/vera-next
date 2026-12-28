@@ -130,6 +130,8 @@ public final class RetentionFields {
           "publicNote",
           "internalNote",
           "documentsHandedOverOn",
+          // Feature 039 (FR-013): the reason of a correction, in the change log only.
+          "documentsHandoverReason",
           // Feature 010 (FR-031): descriptions, remarks, order and photo of the positions.
           "positions.*.description",
           "positions.*.internalNote",

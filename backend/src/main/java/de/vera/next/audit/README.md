@@ -75,3 +75,10 @@ Korrelations-ID und Zahl der Mandate, nicht mehr das Konto (035 FR-017).
 
 Neuer Ereignistyp `POSITION_TEMPLATES_CHANGED` für Änderungen am Katalog der Positionsvorlagen, nur mit
 Aktion und Anzahl, nie mit Titeln (`TemplateAdministrationIT`).
+
+## Ergänzung Feature 039
+
+**Veröffentlicht zusätzlich**: `ChangeAction.HANDOVER_CORRECTED` (Berichtigung der Aushändigung mit altem und neuem Datum
+und Begründung; im Export `AUSHAENDIGUNG_BERICHTIGT`). Kein neuer Ereignistyp.
+
+**Tests zusätzlich**: `HandoverCorrectionIT`.

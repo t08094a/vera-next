@@ -21,8 +21,8 @@ final class MandateDeadlines {
   /** Period after the creation: 20 × 24 hours = 480 hours. */
   static final Duration AFTER_CREATION = Duration.ofDays(20);
 
-  /** Days after the handover in which an objection is possible. */
-  private static final int OBJECTION_DAYS = 20;
+  /** Days after the handover until which an objection can be recorded (FR-068). */
+  static final int OBJECTION_DAYS = 20;
 
   /** Utility class. */
   private MandateDeadlines() {}

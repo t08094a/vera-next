@@ -161,7 +161,7 @@ describe('CloseVersionDialog: Aushändigung der Unterlagen (033 US2)', () => {
     expect(field).toHaveValue('');
     expect(field).toBeRequired();
     expect(field).toHaveAccessibleDescription(
-      'Nicht in der Zukunft und höchstens 20 Tage zurück. Nach dem Speichern nicht mehr änderbar.',
+      'Nicht in der Zukunft und höchstens 20 Tage zurück. Nach dem Speichern lässt sich das Datum nur noch mit Begründung berichtigen.',
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
@@ -240,7 +240,7 @@ describe('CloseVersionDialog: Aushändigung der Unterlagen (033 US2)', () => {
     renderDialog();
     const field = await screen.findByLabelText(HANDOVER);
     expect(field).toHaveAccessibleDescription(
-      'Nicht in der Zukunft. Nach dem Speichern nicht mehr änderbar.',
+      'Nicht in der Zukunft. Nach dem Speichern lässt sich das Datum nur noch mit Begründung berichtigen.',
     );
 
     fireEvent.change(field, { target: { value: '2026-01-01' } });

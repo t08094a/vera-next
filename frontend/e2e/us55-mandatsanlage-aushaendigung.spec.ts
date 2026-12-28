@@ -74,7 +74,7 @@ test('US1 bis US3: Anlage ohne Summen, Name im Titel, Aushändigung beim Abschlu
     await bar.getByRole('button', { name: 'Version abschließen …' }).click();
     await expect(handover).toHaveValue('');
     await expect(handover).toHaveAccessibleDescription(
-      'Nicht in der Zukunft und höchstens 20 Tage zurück. Nach dem Speichern nicht mehr änderbar.',
+      'Nicht in der Zukunft und höchstens 20 Tage zurück. Nach dem Speichern lässt sich das Datum nur noch mit Begründung berichtigen.',
     );
     await confirm.click();
     await expect(dialog.getByRole('alert')).toHaveText(

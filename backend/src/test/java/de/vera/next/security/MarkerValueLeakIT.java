@@ -299,6 +299,60 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 039 FR-007, SC-005: date and reason of a correction leave only in the body of the mandate and
+   * encrypted in the change log, also not after refused corrections.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("039: Datum und Begründung in keinem Log, Ereignis, Fehler oder Header")
+  void correctionMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson b = loggedIn();
+    String id = createHandedOver(a, "2026-11-20");
+    String path = "/api/mandates/" + id + "/handover/correction";
+    String reason = "MarkerGrund7q";
+    List<String> outside = new ArrayList<>();
+    String common = "\"version\":1,\"confirmed\":true,\"documentsHandedOverOn\":";
+
+    for (String refused :
+        List.of(
+            "{" + common + "\"2026-11-07\",\"reason\":\"" + reason + "\"}",
+            "{" + common + "\"2026-11-7\",\"reason\":\"" + reason + "\"}",
+            "{" + common + "\"2026-11-13\",\"reason\":\"" + reason.repeat(50) + "\"}",
+            "{" + common + "\"2026-11-13\",\"reason\":\"" + reason + "\\u0000\"}",
+            "{" + common + "\"2026-11-13\",\"" + reason + "\":\"" + reason + "\"}")) {
+      MvcResult result = postJson(a, path, refused);
+      assertThat(result.getResponse().getStatus()).isBetween(400, 422);
+      outside.add(body(result) + headers(result));
+    }
+    String valid = "{" + common + "\"2026-11-13\",\"reason\":\"" + reason + "\"}";
+    MvcResult foreign = postJson(b, path, valid);
+    assertThat(foreign.getResponse().getStatus()).isEqualTo(404);
+    outside.add(body(foreign) + headers(foreign));
+    MvcResult corrected = postJson(a, path, valid);
+    assertThat(corrected.getResponse().getStatus()).isEqualTo(200);
+    outside.add(headers(corrected));
+    assertThat(body(corrected)).contains("2026-11-13").doesNotContain(reason);
+    MvcResult stale = postJson(a, path, valid);
+    assertThat(stale.getResponse().getStatus()).isEqualTo(409);
+    outside.add(body(stale) + headers(stale));
+    for (String collection : List.of("security_events", "change_log", "usage_limits")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+      }
+    }
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside))
+        .doesNotContain(reason)
+        .doesNotContain("2026-11-13")
+        .doesNotContain("2026-11-7")
+        .doesNotContain("2026-11-07");
+  }
+
+  /**
    * 026 FR-016, FR-018, SC-005: neither the term nor the hits of a search appear outside the
    * answer, also not after refused searches, foreign mandates, the limit and an unreadable mandate;
    * the search changes no mandate and stores only counter and event.

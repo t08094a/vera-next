@@ -16,7 +16,7 @@ import {
   DETAILS_UNREADABLE,
   useTrustedPerson,
 } from '../settings/TrustedPersonContext';
-import { HANDOVER_MISSING, HandoverField, handoverProblem } from './HandoverField';
+import { closingHint, HANDOVER_MISSING, HandoverField, handoverProblem } from './HandoverField';
 import type { Mandate } from './mandateFormValues';
 import { VersionSummaryView } from './VersionSummaryView';
 import {
@@ -209,7 +209,7 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
           {asksHandover && (
             <HandoverField
               value={handedOver}
-              days={handoverDays}
+              hint={closingHint(handoverDays)}
               error={handoverError}
               onChange={setHandedOver}
             />

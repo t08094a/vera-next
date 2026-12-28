@@ -156,7 +156,7 @@ test('2 und 3: gekündigt, archiviert und fremd lässt sich nicht löschen', asy
   await expect(other.getByText('Fremd Testhof').first()).toBeVisible();
 });
 
-test('5, 6 und 7: Widerspruch bis 14 Tage nach der Aushändigung; Aushändigung unveränderlich', async ({
+test('5, 6 und 7: Widerspruch bis 14 Tage nach der Aushändigung; Aushändigung nicht im Mandatsformular', async ({
   browser,
 }) => {
   const page = await personPage(browser, 'e2e.46');
