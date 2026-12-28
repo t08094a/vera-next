@@ -81,7 +81,7 @@ mit den Seiten selbst.
 | 8 | Hinweis zu den Aufräumarbeiten | 014 FR-007 (Anteil an Summe 1 einschließlich der Aufräumarbeiten), FR-012 |
 | 9 | erste Version | 020 FR-002, FR-018; 033 FR-006, FR-013; 001 FR-017 (Versicherungsschein und Satzung); Export 020 FR-015 |
 | 10 | abgeschlossenen Schein ändern | 020 FR-002, FR-006, FR-011, FR-012 |
-| 11 | ohne neue Version ändern | 020 FR-003, FR-004 (Ausnahme „gültig ab“) |
+| 11 | ohne neue Version ändern | 020 FR-003, FR-004 (Ausnahme „gültig ab“); 033 FR-005, FR-009 (Aushändigung) |
 | 12 | Beginn einer Version | 020 FR-005, FR-019 |
 | 13 | Änderungen zurücknehmen | 020 FR-004, FR-010, FR-017 |
 | 14 | Ende der Sitzung | 001 FR-004; 025 FR-013 |
