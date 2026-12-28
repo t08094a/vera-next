@@ -52,6 +52,10 @@ mitzupflegen (Constitution V).
 | Entwürfe der Mandatsformulare (025): rohe Eingaben (Stammdaten, Bankverbindung, Positionen, Gebäude, Gruppen) | `mandate_drafts.values` und `.label` (eigener Datenschlüssel je Entwurf, Kontext Sammlung und ID) | sehr hoch (wie Mandate, auch halbe IBAN) | Tink AES-256-GCM wie Mandate; nur das anlegende Konto, fremd = nicht vorhanden (`DraftAccessIT`); Positivliste, keine Werte in Logs, Ereignissen, Fehlern oder Adressen (`MarkerValueLeakIT`); nichts auf dem Endgerät | kein Löschen nach Frist; gelöscht mit dem Mandat (Reduzieren, Einschränken, Löschen, Fehlanlage, Widerspruch) oder durch das Konto (025 FR-009, FR-011) |
 | Kündigungs- und Rücknahmeschreiben (030): eingescannte PDFs und Bilder | `mandate_letters.content` (Datenschlüssel des Mandats, Kontext Sammlung und ID); Verweis in `mandates` mit Format, Größe, Zeitpunkt | sehr hoch (Name, Anschrift, Unterschrift, freier Text) | Tink AES-256-GCM wie Mandate; nur die zuständige Vertrauensperson, fremd = nicht vorhanden (`ForeignMandateAccessIT`); Prüfung am Inhalt (`PdfLetterCheckTest`), Ausgabe nur als Download mit `nosniff` und `no-store`; Dateiname nie gespeichert, keine Inhalte in Logs, Ereignissen oder Fehlern (`MarkerValueLeakIT`); kein Virenscanner (R-25) | mit dem Mandat: X+11, Fehlanlage, Widerspruch (`LetterRetentionIT`); vorher durch die Vertrauensperson nach 030 FR-013, FR-014 |
 | Änderungsverlauf der Organisation (006) | `organisation_history` (alte und neue Werte, Administrator, Zeitpunkt) | niedrig bis mittel | nur für Administratoren; `veraApp` nur anhängen; Werte nie in Sicherheitsereignissen oder Logs (`OrganisationIT`) | 731 Tage (TTL `expiresAt`, 006 FR-016) |
+| Messwerte (035) | Arbeitsspeicher von VERA, Prometheus | niedrig | nur Zahlen und feste Bezeichnungen nach Positivliste, nie Benutzer, Adressen, Mandate oder Eingaben (`MetricsEndpointIT`); eigener Anschluss mit Token, ohne Einstellung aus | Prometheus 90 Tage |
+| Technisches Log in Loki (035, nur lokaler Aufbau) | Volume `loki-data` | niedrig | Inhalt wie „Technisches Log“ unten; kein Anschluss nach außen, Lesen nur über Grafana mit Kennwort | 90 Tage |
+| Token der Messwerte (035) | Secret-Dienst (`VERA_MONITORING_TOKEN`) | mittel (öffnet nur Messwerte) | mindestens 32 Zeichen, nie in Log oder Fehlertext; ohne Token kein Start mit eingeschaltetem Anschluss | bis zum Wechsel (docs/operations/monitoring.md) |
+| Token für Splunk (035) | Umgebung der Plattform (`SPLUNK_HEC_TOKEN`), nicht in VERA | mittel (schreibt nur in den Index `vera`) | Übertragung nur mit TLS und geprüftem Zertifikat | bis zum Wechsel |
 | Sicherungen der Datenbank (004) | Sicherungsdienst | sehr hoch | wie Datenbank; Mandatsinhalte anwendungsseitig verschlüsselt | mindestens und höchstens 35 Tage (FR-015, backup-restore.md) |
 
 ## 2. Schlüsselverwaltung und Kryptoinventar
@@ -83,6 +87,7 @@ mitzupflegen (Constitution V).
 | Bezeichnung der Dateien einer Übernahme (024) | SHA-256 der verschlüsselten Datei | – | `mandate.internal.legacy` |
 | Entwürfe der Mandatsformulare (025) | Tink AES-256-GCM, eigener Datenschlüssel je Entwurf, mit dem Schlüssel der Organisation verschlüsselt; Kontext `mandate_drafts` und Entwurfs-ID | Schlüssel der Organisation; `reencrypt` verschlüsselt auch Entwürfe neu | `mandate.internal.draft` (025 research R2) |
 | Kündigungs- und Rücknahmeschreiben (030) | Tink AES-256-GCM mit dem Datenschlüssel des Mandats; Kontext `mandate_letters` und Kennung der Datei | Schlüssel des Mandats; `reencrypt` verschlüsselt auch Schreiben neu (`LetterKeyMaintenanceIT`) | `mandate.internal` (030 research R1) |
+| Token der Messwerte (035) | Vergleich der SHA-256-Werte in gleicher Zeit | `VERA_MONITORING_TOKEN`, mindestens 32 Zeichen | `monitoring` (035 research R3) |
 | Zufall | `SecureRandom` | – | alle Module |
 
 ## 3. Protokollinventar
@@ -92,10 +97,12 @@ mitzupflegen (Constitution V).
 | Änderungsprotokoll `change_log` | Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Archivierung, Löschung, Widerspruch mit Benutzer (oder „System“), Zeitpunkt, Feldnamen, verschlüsselte alte und neue Werte | Klartextwerte | Datenbank (geschützter Fachdatenbestand, FR-036) |
 | Sicherheitsereignisse `security_events` | Typen aus data-model.md (Anmeldung, Faktoren, Wartezeiten, Änderungen am Zugang, Sitzungen, verweigerte Zugriffe, abgewiesene Eingaben, Mengengrenzen, Lesezugriffe, Wartung) mit Zeitpunkt in UTC, Benutzer, Quelladresse, Korrelations-ID, Mandats-IDs | Passwörter, Codes, Feldinhalte, eingegebene Kennungen | Datenbank; im Produktivbetrieb zusätzlich getrenntes System (FR-061) |
 | Änderungsverlauf der Organisation `organisation_history` (006) | Anlage und Änderung mit Feld, altem und neuem Wert, Administrator, Zeitpunkt | Passwörter, Codes | Datenbank, 731 Tage |
-| Technisches Log | Ereignisnamen, Ausnahmeklasse, Korrelations-ID, Zähler | Anfrage- und Antwortinhalte, Mandatsdaten (`MarkerValueLeakIT`) | Standardausgabe; im Produktivbetrieb getrenntes System (FR-061) |
+| Technisches Log | Ereignisnamen, Ausnahmeklasse, Korrelations-ID, Zähler; Mandats-ID nur bei einem technischen Fehler an diesem Mandat | Anfrage- und Antwortinhalte, Mandatsdaten (`MarkerValueLeakIT`); Konto-ID, Quelladresse, Sitzungs-ID (035 FR-017, `StructuredLogIT`) | Standardausgabe; im Produktivbetrieb getrenntes System (FR-061), Vorlage für Splunk mit 90 Tagen (docs/operations/monitoring.md) |
 
 ## 4. Berechtigungsregeln
 
+- Messwerte (035): `/actuator/prometheus` nur am eigenen Anschluss und nur mit `VERA_MONITORING_TOKEN`; keine Sitzung und keine Rolle
+  öffnet sie, der Anschluss der Anwendung kennt sie nicht (`MetricsEndpointIT`, `MonitoringDisabledIT`, `HttpSurfaceIT`).
 - Jede `/api/**`-Anfrage außer Anmeldung verlangt beide Faktoren und die Rolle
   `TRUSTED_PERSON`; Seiten und Endpunkte je Anmeldeschritt nach contracts/modules.md; alles
   nicht ausdrücklich Erlaubte wird verweigert (`AuthorizationMatrixIT`).

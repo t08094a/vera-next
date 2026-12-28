@@ -27,6 +27,17 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - E2E-Konten bis `e2e.128`, neu `us56-druck-pdf-profile`.
 
+## Feature 035 – Monitoring
+
+**Grundlage**: specs/035-monitoring, ADR 0032, Issue #65
+
+- Ohne neue Einstellung ändert sich nichts. Messwerte einschalten: `VERA_MONITORING_PORT` und `VERA_MONITORING_TOKEN`; den Anschluss nie
+  veröffentlichen.
+- Logzeilen nennen keine Konto-ID mehr (`userId`, `user.id`, `account`). Auswertungen darauf umstellen: Die Korrelations-ID führt zum
+  Ereignis in `security_events`.
+- Dashboard mit Log (Loki), Alarme und die Vorlage für Splunk: docs/operations/monitoring.md. Alarme benachrichtigen noch niemanden (P-22).
+- Keine Änderung an Datenbank, Datenbankrollen und OpenAPI.
+
 ## Feature 034 – Warnung vor weiterer Einzugsdatei nach Umstellung des Wirtschaftsjahres
 
 **Grundlage**: specs/034-warnung-wirtschaftsjahr, Issue #132

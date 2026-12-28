@@ -1,0 +1,21 @@
+# Collects the metrics of VERA and evaluates the alerts (035, docs/operations/monitoring.md).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yaml
+
+# Without a receiver the alerts are only visible in the dashboard and in Prometheus. How to connect
+# an Alertmanager: docs/operations/monitoring.md, "Empfänger der Alarme".
+
+scrape_configs:
+  # The alerts and the dashboard expect exactly this job name.
+  - job_name: vera-next
+    metrics_path: /actuator/prometheus
+    follow_redirects: false
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/vera-monitoring-token
+    static_configs:
+      - targets: ["app:9091"]

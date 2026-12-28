@@ -16,7 +16,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Records that stored details could not be decrypted (023 FR-011): a security event with the
- * account and a log line without contents.
+ * account and a log line without account or contents (035 FR-017).
  */
 final class UnreadableDetails {
 
@@ -33,7 +33,7 @@ final class UnreadableDetails {
    * @param account the account whose details cannot be read
    */
   static void record(SecurityEventLog events, Clock clock, UserId account) {
-    LOG.warn("trusted_person_details_unreadable account={}", account.value());
+    LOG.warn("trusted_person_details_unreadable correlationId={}", CorrelationIds.current());
     events.record(
         new SecurityEvent(
             clock.instant(),

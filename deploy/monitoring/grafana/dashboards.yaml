@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: VERA next
+    type: file
+    # Changes belong into deploy/monitoring/grafana/vera-next.json.
+    allowUiUpdates: false
+    disableDeletion: true
+    options:
+      path: /etc/grafana/dashboards

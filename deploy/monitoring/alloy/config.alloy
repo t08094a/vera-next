@@ -1,0 +1,35 @@
+// Receives the log lines of VERA from Docker and passes them on to Loki (035 FR-019,
+// docs/operations/monitoring.md). Docker sends them itself, so Alloy needs no access to Docker.
+loki.source.syslog "vera" {
+	listener {
+		address  = "0.0.0.0:5514"
+		protocol = "udp"
+		labels   = {service_name = "vera-next"}
+		// Docker splits lines at 16 KiB; the rest is room for the syslog header.
+		max_message_length = 32768
+		udp_queue_size     = 1000
+	}
+	forward_to = [loki.process.vera.receiver]
+}
+
+loki.process "vera" {
+	stage.json {
+		expressions = {time = "\"@timestamp\"", level = "log.level"}
+	}
+
+	stage.timestamp {
+		source = "time"
+		format = "RFC3339Nano"
+	}
+	// Only the level becomes a label: labels have to stay few (never the correlation ID).
+	stage.labels {
+		values = {level = ""}
+	}
+	forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}

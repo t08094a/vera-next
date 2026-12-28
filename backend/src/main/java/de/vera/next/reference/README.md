@@ -14,5 +14,5 @@ Die Werte werden nie in ein Mandat übernommen (FR-014, FR-020).
   Ausgabe), `reference_status` (letzter Versuch, Ergebnis, letzte Ablehnung je Quelle).
 - Endpunkte: `GET /api/reference-values` (Vertrauenspersonen), `GET /api/admin/reference-values`
   (Administratoren, mit Status und Verlauf).
-- Abhängigkeiten: `shared`, `audit` (Sicherheitsereignisse `REFERENCE_VALUES_ADOPTED`,
+- Abhängigkeiten: `shared` (u. a. `DownloadMonitor`: Ergebnis jedes Abrufs, 035), `audit` (Sicherheitsereignisse `REFERENCE_VALUES_ADOPTED`,
   `REFERENCE_VALUES_REJECTED`). Kein anderes Modul hängt von `reference` ab.

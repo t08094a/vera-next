@@ -16,6 +16,7 @@ import de.vera.next.reference.internal.lfl.LfLOverviewPage;
 import de.vera.next.reference.internal.lfl.LfLOverviewPage.Issue;
 import de.vera.next.reference.internal.lfl.PriceTelegram;
 import de.vera.next.reference.internal.lfl.PriceTelegram.Prices;
+import de.vera.next.shared.DownloadMonitor;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -72,6 +73,7 @@ public class ReferenceUpdate {
   private final URI genesisOrigin;
   private final ReferenceStore store;
   private final SecurityEventLog events;
+  private final DownloadMonitor downloads;
   private final Clock clock;
 
   /**
@@ -80,13 +82,18 @@ public class ReferenceUpdate {
    * @param properties the settings
    * @param store the stored values
    * @param events the security events
+   * @param downloads receives the result of every attempt
    * @param clock the clock
    * @throws IllegalStateException if an address is not on its source (stops the start)
    */
   @Autowired
   ReferenceUpdate(
-      ReferenceProperties properties, ReferenceStore store, SecurityEventLog events, Clock clock) {
-    this(LFL, GENESIS, properties, store, events, clock);
+      ReferenceProperties properties,
+      ReferenceStore store,
+      SecurityEventLog events,
+      DownloadMonitor downloads,
+      Clock clock) {
+    this(LFL, GENESIS, properties, store, events, downloads, clock);
   }
 
   /**
@@ -97,6 +104,7 @@ public class ReferenceUpdate {
    * @param properties the settings
    * @param store the stored values
    * @param events the security events
+   * @param downloads receives the result of every attempt
    * @param clock the clock
    * @throws IllegalStateException if an address is not on its origin
    */
@@ -106,6 +114,7 @@ public class ReferenceUpdate {
       ReferenceProperties properties,
       ReferenceStore store,
       SecurityEventLog events,
+      DownloadMonitor downloads,
       Clock clock) {
     URI page = properties.pageUrl();
     if (!BoundedHttp.sameOrigin(page, lflOrigin)
@@ -121,6 +130,7 @@ public class ReferenceUpdate {
     this.genesisOrigin = genesisOrigin;
     this.store = store;
     this.events = events;
+    this.downloads = downloads;
     this.clock = clock;
   }
 
@@ -160,7 +170,7 @@ public class ReferenceUpdate {
       return refused(Source.YIELDS, e);
     } catch (RuntimeException e) {
       LOG.warn("Reference yields not fetched: {}", e.getClass().getSimpleName());
-      return finish(Source.YIELDS, Outcome.UNREACHABLE, null);
+      return brokenOff(Source.YIELDS);
     }
   }
 
@@ -206,7 +216,7 @@ public class ReferenceUpdate {
       return refused(Source.PRICES, e);
     } catch (RuntimeException e) {
       LOG.warn("Price telegram not fetched: {}", e.getClass().getSimpleName());
-      return finish(Source.PRICES, Outcome.UNREACHABLE, null);
+      return brokenOff(Source.PRICES);
     }
   }
 
@@ -285,7 +295,7 @@ public class ReferenceUpdate {
   }
 
   /**
-   * Records the attempt in the state of the source.
+   * Records the attempt in the state of the source and reports it to the monitoring (035 FR-002).
    *
    * @param source the source
    * @param outcome the result
@@ -293,12 +303,66 @@ public class ReferenceUpdate {
    * @return the result
    */
   private Outcome finish(Source source, Outcome outcome, @Nullable Rejection rejection) {
+    downloads.finished(monitored(source), monitored(outcome));
+    return remember(source, outcome, rejection);
+  }
+
+  /**
+   * Handles an attempt that broke off for another reason, for example the database. The state shows
+   * it like an unreachable source, so the next run tries again; the monitoring tells them apart.
+   *
+   * @param source the source
+   * @return the result
+   */
+  private Outcome brokenOff(Source source) {
+    downloads.finished(monitored(source), DownloadMonitor.Outcome.FAILED);
+    return remember(source, Outcome.UNREACHABLE, null);
+  }
+
+  /**
+   * Stores the attempt in the state of the source.
+   *
+   * @param source the source
+   * @param outcome the result
+   * @param rejection the refusal, or {@code null}
+   * @return the result
+   */
+  private Outcome remember(Source source, Outcome outcome, @Nullable Rejection rejection) {
     try {
       store.record(source, outcome, rejection, clock.instant());
     } catch (RuntimeException e) {
       LOG.error("State of the reference values not stored");
     }
     return outcome;
+  }
+
+  /**
+   * The name of a source in the monitoring.
+   *
+   * @param source the source
+   * @return its name there
+   */
+  private static DownloadMonitor.Source monitored(Source source) {
+    return switch (source) {
+      case YIELDS -> DownloadMonitor.Source.REFERENCE_YIELDS;
+      case PRICES -> DownloadMonitor.Source.REFERENCE_PRICES;
+    };
+  }
+
+  /**
+   * The name of a result in the monitoring.
+   *
+   * @param outcome the result
+   * @return its name there
+   */
+  private static DownloadMonitor.Outcome monitored(Outcome outcome) {
+    return switch (outcome) {
+      case ADOPTED -> DownloadMonitor.Outcome.ADOPTED;
+      case UNCHANGED -> DownloadMonitor.Outcome.UNCHANGED;
+      case REJECTED -> DownloadMonitor.Outcome.REJECTED;
+      case UNREACHABLE -> DownloadMonitor.Outcome.UNREACHABLE;
+      case NOT_CONFIGURED -> DownloadMonitor.Outcome.NOT_CONFIGURED;
+    };
   }
 
   /**

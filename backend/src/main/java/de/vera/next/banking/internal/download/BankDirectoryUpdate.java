@@ -14,6 +14,8 @@ import de.vera.next.banking.internal.InvalidDirectoryException;
 import de.vera.next.banking.internal.download.BundesbankPage.FileLink;
 import de.vera.next.banking.internal.notice.BankDirectoryNotices;
 import de.vera.next.banking.internal.notice.DirectoryChanges;
+import de.vera.next.shared.DownloadMonitor;
+import de.vera.next.shared.DownloadMonitor.Outcome;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -77,6 +79,7 @@ public class BankDirectoryUpdate {
   private final ActiveBankDirectory directory;
   private final SecurityEventLog events;
   private final BankDirectoryNotices notices;
+  private final DownloadMonitor downloads;
   private final Clock clock;
 
   /**
@@ -87,6 +90,7 @@ public class BankDirectoryUpdate {
    * @param directory the version in use
    * @param events the security events
    * @param notices the notices to the administrators
+   * @param downloads receives the result of every run
    * @param clock the clock
    * @throws IllegalStateException if the page address is not on {@code https://www.bundesbank.de/}
    *     (stops the start)
@@ -98,8 +102,9 @@ public class BankDirectoryUpdate {
       ActiveBankDirectory directory,
       SecurityEventLog events,
       BankDirectoryNotices notices,
+      DownloadMonitor downloads,
       Clock clock) {
-    this(BUNDESBANK, properties.pageUrl(), versions, directory, events, notices, clock);
+    this(BUNDESBANK, properties.pageUrl(), versions, directory, events, notices, downloads, clock);
   }
 
   /**
@@ -111,6 +116,7 @@ public class BankDirectoryUpdate {
    * @param directory the version in use
    * @param events the security events
    * @param notices the notices to the administrators
+   * @param downloads receives the result of every run
    * @param clock the clock
    * @throws IllegalStateException if the page address is not on the origin
    */
@@ -121,6 +127,7 @@ public class BankDirectoryUpdate {
       ActiveBankDirectory directory,
       SecurityEventLog events,
       BankDirectoryNotices notices,
+      DownloadMonitor downloads,
       Clock clock) {
     if (!Origins.sameOrigin(pageUrl, origin)
         || pageUrl.getRawPath() == null
@@ -134,6 +141,7 @@ public class BankDirectoryUpdate {
     this.directory = directory;
     this.events = events;
     this.notices = notices;
+    this.downloads = downloads;
     this.clock = clock;
   }
 
@@ -147,28 +155,38 @@ public class BankDirectoryUpdate {
   }
 
   /**
-   * Looks for new versions and stores them.
+   * Looks for new versions and stores them. Reports exactly one result to the monitoring (035
+   * FR-002); a problem counts more than a version stored before it.
    *
    * @return the number of versions stored by this instance
    */
   @Scheduled(cron = "0 30 5 * * *", zone = "Europe/Berlin")
   public int run() {
     int stored = 0;
+    Outcome problem = null;
     try {
       byte[] page = download.fetch(pageUrl, PAGE_LIMIT, PAGE_TIMEOUT);
       List<FileLink> links =
           BundesbankPage.links(
               new String(page, StandardCharsets.UTF_8), pageUrl, originOf(pageUrl));
       for (FileLink link : links) {
-        if (take(link)) {
-          stored++;
+        switch (take(link)) {
+          case ADOPTED -> stored++;
+          case REJECTED -> problem = Outcome.REJECTED;
+          default -> {
+            // Nothing new behind this link.
+          }
         }
       }
     } catch (DownloadRejectedException e) {
       reject(e.reason());
+      problem = e.reason() == RejectionReason.UNREACHABLE ? Outcome.UNREACHABLE : Outcome.REJECTED;
     } catch (RuntimeException e) {
       LOG.warn("Bank directory download failed: {}", e.getClass().getSimpleName());
+      problem = Outcome.FAILED;
     }
+    Outcome success = stored > 0 ? Outcome.ADOPTED : Outcome.UNCHANGED;
+    downloads.finished(DownloadMonitor.Source.BANK_DIRECTORY, problem == null ? success : problem);
     if (stored > 0) {
       versions.removeOld();
       directory.refresh();
@@ -190,16 +208,18 @@ public class BankDirectoryUpdate {
    * Fetches, checks and stores one version if it is newer than the newest known one.
    *
    * @param link the link from the page
-   * @return true if this instance stored it
+   * @return {@link Outcome#ADOPTED} if this instance stored it, {@link Outcome#REJECTED} if it is
+   *     older than the version in use, otherwise {@link Outcome#UNCHANGED}
    */
-  private boolean take(FileLink link) {
+  private Outcome take(FileLink link) {
     DirectoryVersion newest = directory.newestKnown();
     if (!link.validFrom().isAfter(newest.validFrom())) {
       if (link.validFrom().isBefore(newest.validFrom())
           && !link.validUntil().isBefore(LocalDate.now(clock.withZone(BERLIN)))) {
         reject(RejectionReason.OLDER_THAN_IN_USE);
+        return Outcome.REJECTED;
       }
-      return false;
+      return Outcome.UNCHANGED;
     }
     byte[] file = download.fetch(link.file(), FILE_LIMIT, FILE_TIMEOUT);
     ParsedDirectory parsed;
@@ -220,7 +240,7 @@ public class BankDirectoryUpdate {
       throw new DownloadRejectedException(implausible.get());
     }
     if (!versions.insert(candidate, link.file().toString(), clock.instant())) {
-      return false;
+      return Outcome.UNCHANGED;
     }
     events.record(
         event(
@@ -237,7 +257,7 @@ public class BankDirectoryUpdate {
         candidate.validUntil(),
         candidate.banks().size());
     notifyChanges(candidate, newest);
-    return true;
+    return Outcome.ADOPTED;
   }
 
   /**
