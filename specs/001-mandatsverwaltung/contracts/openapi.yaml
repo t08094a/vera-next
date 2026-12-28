@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.35.0
+  version: 1.36.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1240,7 +1240,7 @@ paths:
               required: [creationRequestId, content]
               properties:
                 creationRequestId: { type: string, format: uuid }
-                content: { $ref: "#/components/schemas/MandateInput" }
+                content: { $ref: "#/components/schemas/NewMandateInput" }
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "201":
@@ -1258,7 +1258,8 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422":
           description: |
-            Feldfehler; u. a. insuredSums.<Summe 1 bis 4> COMPUTED_FROM_POSITIONS, wenn eine der Summen
+            Feldfehler; ohne insuredSums stehen alle Summen auf 0.00 (033 FR-002). Mitgeschickte Summen
+            werden geprüft: insuredSums.<Summe 1 bis 4> COMPUTED_FROM_POSITIONS, wenn eine der Summen
             harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock oder
             householdContents nicht 0.00 ist (ein neues Mandat hat keine Positionen; 017 FR-002), und
             insuredSums.clearanceAndSalvageCosts ABOVE_LIMIT, wenn die Aufräumungs- und
@@ -1476,6 +1477,10 @@ paths:
               properties:
                 version: { type: integer, minimum: 0 }
                 validFrom: { type: string, format: date, description: "Ab Version 2 Pflicht: frühestens heute, höchstens heute plus versionValidFromMonths Monate, nicht vor der Vorversion (FR-005, FR-019); bei Version 1 ignoriert, es gilt „gültig ab“ des Mandats" }
+                documentsHandedOverOn:
+                  type: string
+                  format: date
+                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)"
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -1487,7 +1492,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422":
-          description: "validFrom mit REQUIRED, FORMAT oder DATE_RANGE; version mit NO_CHANGES (Version ohne Änderung)"
+          description: "validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1, NOT_ALLOWED ab Version 2 und bei übernommenen Mandaten (033 FR-006 bis FR-008, FR-013); version mit NO_CHANGES (Version ohne Änderung)"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
@@ -2804,6 +2809,44 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/admin/organisation/handover-rules:
+    get:
+      tags: [organisation]
+      operationId: getAdminHandoverRules
+      summary: Zeitraum der Aushändigung mit allen Einträgen, Version und letzter Änderung (033 FR-010)
+      responses:
+        "200":
+          description: Version 0 und ohne lastChangedAt, solange die Voreinstellung von 20 Tagen gilt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminHandoverRules" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeHandoverRules
+      summary: Zeitraum der Aushändigung ändern (erneute Anmeldung ≤ 5 min; 033 FR-010)
+      description: |
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld HANDOVER_RULES, alter
+        und neuer Stand) und Sicherheitsereignis ORGANISATION_CHANGED. Fehlercodes: periods REQUIRED,
+        TOO_MANY; an periods[i].validFrom REQUIRED, INVALID_FORMAT, INVALID_DATE, FIRST_FROM (frühester
+        Eintrag nicht ab 1900-01-01), OVERLAP (Tag doppelt); an periods[i].days REQUIRED, OUT_OF_RANGE
+        (1 bis 365); version REQUIRED, OUT_OF_RANGE.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/HandoverRulesChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminHandoverRules" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
   /api/admin/organisation/single-item-rules:
     get:
       tags: [organisation]
@@ -3030,8 +3073,8 @@ paths:
       summary: Lastschriftdatei erzeugen (erneute Anmeldung ≤ 5 min; 009 FR-017 bis FR-022)
       description: |
         Liefert die Datei direkt; VERA speichert sie nicht, nur Zeitpunkt, Person, Version,
-        Fälligkeit, Anzahl, Summe und SHA-256 (3 Jahre). Eine weitere Datei für dasselbe
-        Wirtschaftsjahr braucht confirmRepeat true. expected bringt Anzahl und Summen der zuletzt
+        Fälligkeit, Anzahl, Summe und SHA-256 (3 Jahre). Eine weitere Datei für ein
+        Wirtschaftsjahr, das sich mit dem gewählten überschneidet, braucht confirmRepeat true. expected bringt Anzahl und Summen der zuletzt
         gezeigten Vorschau mit; fehlt es: 422 am Feld expected (027 FR-021). Ereignis
         CONTRIBUTION_FILE_CREATED.
       requestBody:
@@ -3052,8 +3095,8 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "409":
           description: |
-            wie bei der Vorschau, dazu REPEAT_NOT_CONFIRMED (Datei für das Jahr existiert),
-            PREVIEW_OUTDATED (Anzahl oder Summe weicht von expected ab) und NO_DEBITS (kein Mandat
+            wie bei der Vorschau, dazu REPEAT_NOT_CONFIRMED (es gibt eine Datei für ein Wirtschaftsjahr,
+            das sich mit dem gewählten überschneidet), PREVIEW_OUTDATED (Anzahl oder Summe weicht von expected ab) und NO_DEBITS (kein Mandat
             mit Lastschrift)
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
@@ -3344,7 +3387,7 @@ components:
     SumLimits:
       type: object
       additionalProperties: false
-      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, tractorValueLimit, maxPositions, firstMandateNumber]
+      required: [clearanceMaxPercent, harvestClearanceMinPercent, harvestClearanceMaxPercent, versionValidFromMonths, tractorValueLimit, maxPositions, firstMandateNumber, documentsHandoverDays]
       properties:
         clearanceMaxPercent: { $ref: "#/components/schemas/LimitPercent" }
         harvestClearanceMinPercent: { $ref: "#/components/schemas/HarvestPercent" }
@@ -3353,6 +3396,11 @@ components:
         tractorValueLimit: { $ref: "#/components/schemas/TotalAmount" }
         maxPositions: { $ref: "#/components/schemas/MaxPositions" }
         firstMandateNumber: { $ref: "#/components/schemas/FirstMandateNumber" }
+        documentsHandoverDays:
+          description: "Höchstens so viele Tage darf die Aushändigung vor dem Abschluss von Version 1 liegen, heute gültiger Wert (033 FR-007, FR-010)"
+          type: integer
+          minimum: 1
+          maximum: 365
     MaxPositions:
       description: "Höchstzahl der Positionen je Mandat (024, Jochen 2026-12-23); 100 bis 10000, Voreinstellung 5000"
       type: integer
@@ -3756,6 +3804,44 @@ components:
           type: array
           maxItems: 51
           items: { $ref: "#/components/schemas/SingleItemRulesPeriodInput" }
+        version: { type: integer, format: int64, minimum: 0 }
+    HandoverRulesPeriod:
+      description: "Ab validFrom, bis der nächste Eintrag beginnt, darf die Aushändigung höchstens days Tage vor dem Abschluss von Version 1 liegen (033 FR-010)"
+      type: object
+      additionalProperties: false
+      required: [validFrom, days]
+      properties:
+        validFrom: { type: string, format: date }
+        days: { type: integer, minimum: 1, maximum: 365 }
+    AdminHandoverRules:
+      type: object
+      additionalProperties: false
+      required: [periods, version]
+      properties:
+        periods:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: aufsteigend, der erste ab 1900-01-01
+          items: { $ref: "#/components/schemas/HandoverRulesPeriod" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    HandoverRulesPeriodInput:
+      type: object
+      additionalProperties: false
+      properties:
+        validFrom: { type: [string, "null"], maxLength: 10 }
+        days: { type: [integer, "null"] }
+    HandoverRulesChange:
+      type: object
+      additionalProperties: false
+      required: [periods, version]
+      properties:
+        periods:
+          type: array
+          maxItems: 51
+          items: { $ref: "#/components/schemas/HandoverRulesPeriodInput" }
         version: { type: integer, format: int64, minimum: 0 }
     ReferenceYield:
       type: object
@@ -4219,7 +4305,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -4582,9 +4668,16 @@ components:
       maxLength: 2000
 
     MandateInput:
+      description: Alle erfassten Angaben; anders als bei der Anlage sind die Versicherungssummen Pflicht (033 FR-002)
+      allOf:
+        - { $ref: "#/components/schemas/NewMandateInput" }
+      required: [insuredSums]
+
+    NewMandateInput:
+      description: Angaben bei der Anlage; ohne insuredSums stehen alle Summen auf 0.00 (033 FR-002)
       type: object
       additionalProperties: false
-      required: [policyholder, address, directDebit, validFrom, insuredSums]
+      required: [policyholder, address, directDebit, validFrom]
       properties:
         policyholder:
           type: object
@@ -4630,10 +4723,6 @@ components:
                 INVALID_CHECKSUM. Antworten enthalten den Wert nie.
         validFrom: { type: string, format: date }
         memberSince: { type: [string, "null"], format: date }
-        documentsHandedOverOn:
-          type: [string, "null"]
-          format: date
-          description: Aushändigung von Versicherungsschein und Satzung; nur bis 20 Tage nach der Anlage setzbar, danach und einmal gesetzt unveränderlich (FR-071)
         publicNote: { $ref: "#/components/schemas/Note" }
         internalNote: { $ref: "#/components/schemas/Note" }
         vatDeductible: { type: [boolean, "null"] }
@@ -4644,8 +4733,8 @@ components:
           description: |
             harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock und
             householdContents ergeben sich immer aus Betrag × Anzahl der Positionen ihrer Summe, ohne
-            Positionen 0.00 (017 FR-001). In der Eingabe sind sie Pflicht und müssen genau diesen Wert
-            haben, beim Anlegen also 0.00 (017 FR-002). Von Hand erfasst werden nur
+            Positionen 0.00 (017 FR-001). In der Eingabe müssen sie genau diesen Wert haben, beim
+            Anlegen also 0.00 (017 FR-002). Von Hand erfasst werden nur
             precautionaryCover, fireBrigadeCosts und clearanceAndSalvageCosts.
           required:
             - harvestValue
@@ -4693,7 +4782,7 @@ components:
         lettersAddable: { type: boolean, description: "Ob sich fehlende Schreiben ergänzen lassen: bis zur Archivierung, danach bis 31.12. X+3 (030 FR-013, FR-014)" }
         deletableUntil: { type: [string, "null"], format: date-time, description: Gesetzt, solange die Löschung als Fehlanlage möglich ist }
         objectionPossibleUntil: { type: [string, "null"], format: date, description: Letzter Tag für die Erfassung eines Widerspruchs }
-        documentsHandoverEditable: { type: boolean, description: Aushändigung darf noch erfasst werden }
+        documentsHandedOverOn: { type: [string, "null"], format: date, description: "Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1, danach unveränderlich (033 FR-006)" }
         retentionReduced: { type: boolean, description: "true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann" }
         version: { type: integer, minimum: 0 }
         content:
@@ -4743,6 +4832,9 @@ components:
       properties:
         number: { type: integer, minimum: 1 }
         startedAt: { type: string, format: date-time }
+        takenOver:
+          type: boolean
+          description: "Nur true oder fehlend: Version 1 eines aus dem Altsystem übernommenen Mandats (024). Der Abschluss verlangt keine Aushändigung und nimmt keine an (033 FR-013)."
         preview:
           description: "Netto-Änderungen gegen den Stand zu Beginn der Version, Vorschau der Zusammenfassung (020 FR-007, FR-011)"
           $ref: "#/components/schemas/VersionSummary"

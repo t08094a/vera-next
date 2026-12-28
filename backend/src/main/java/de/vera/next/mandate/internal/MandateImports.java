@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -236,7 +237,8 @@ public class MandateImports {
 
   /**
    * Replaces master data and positions of an own mandate whose version 1 is still open (024
-   * FR-010); logged as a change.
+   * FR-010); logged as a change. From then on it is a mandate of the old system, so version 1
+   * closes without handover (033 FR-013).
    *
    * @param owner the trusted person
    * @param mandateId the public ID
@@ -253,6 +255,7 @@ public class MandateImports {
             .findOwn(owner, mandateId)
             .filter(found -> use(owner, found) == NumberUse.OWN_OPEN)
             .orElseThrow(() -> new StateConflictException("NOT_REPLACEABLE"));
+    OpenVersion open = Objects.requireNonNull(current.openVersion());
     StoredContent before = protection.decrypt(current);
     StoredContent after =
         new StoredContent(content, new TotalSums(content.insuredSums().total(), totalSumPrevious));
@@ -280,7 +283,7 @@ public class MandateImports {
               current.createdAt(),
               now,
               protection.encrypt(after, current.dataKey(), current.id()),
-              current.openVersion());
+              OpenVersion.takenOver(open.startedAt()));
       if (!mandates.replaceIfCurrent(updated, current.version())) {
         throw new StateConflictException("NOT_REPLACEABLE");
       }
@@ -324,7 +327,7 @@ public class MandateImports {
             now,
             now,
             protection.encrypt(stored, key, id),
-            new OpenVersion(1, now));
+            OpenVersion.takenOver(now));
     mandates.insert(document);
     List<FieldChange> values = new ArrayList<>();
     values.add(new FieldChange("mandateNumber", null, Integer.toString(number)));

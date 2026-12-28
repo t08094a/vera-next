@@ -41,6 +41,7 @@ class FrontendRoutes {
     "/verwaltung/steuersaetze",
     "/verwaltung/pruefgrenzen",
     "/verwaltung/einzelstuecke",
+    "/verwaltung/aushaendigung",
     "/verwaltung/beitragseinzug",
     "/export",
     "/beitragseinzug",

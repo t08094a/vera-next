@@ -284,7 +284,8 @@ werden abgelehnt.
   (Jochen 2026-12-23); „gültig ab“ ist das „gültig ab“ des letzten Ausdrucks (nach Druckdatum),
   ohne Ausdruck das in der Vorschau eingegebene Datum (Jochen 2026-12-23); die Gesamtsumme alt ist
   die Gesamtsumme des letzten Ausdrucks (0 ohne Ausdruck). Die Vertrauensperson prüft und schließt Version 1
-  selbst ab; erst dann entsteht der Versicherungsschein (020, 021).
+  selbst ab; erst dann entsteht der Versicherungsschein (020, 021). Die Aushändigung der Unterlagen
+  wird dabei nicht abgefragt ([033 FR-013](../033-mandatsanlage-aushaendigung/spec.md); Jochen 2026-12-27).
 - <a id="fr-008"></a>**FR-008**: Die Positionen MÜSSEN nach ihrer Artikel-ID auf Summen, Gruppen,
   Räume und Ställe und Positionsarten von VERA next abgebildet werden (010 bis 012, 015, 016),
   Erntewerte mit Fläche, Ertrag und Preis (014). Alte Artikelnummern werden über die Umschlüsselung

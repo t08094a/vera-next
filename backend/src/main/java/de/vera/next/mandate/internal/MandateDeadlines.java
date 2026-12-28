@@ -7,12 +7,11 @@ import java.time.ZoneId;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Deadlines of a mandate (FR-066, FR-068, FR-071, data-model.md: Zustände).
+ * Deadlines of a mandate (FR-066, FR-068, data-model.md: Zustände).
  *
  * <p>Within 480 hours after the creation an active mandate without termination can be deleted as
- * mistaken creation, and the handover date of an active mandate can be recorded once. An objection
- * to an active mandate without termination can be recorded until the end of the 20th day after the
- * handover.
+ * mistaken creation. An objection to an active mandate without termination can be recorded until
+ * the end of the 20th day after the handover.
  */
 final class MandateDeadlines {
 
@@ -38,8 +37,7 @@ final class MandateDeadlines {
    */
   static MandateView view(MandateDocument document, StoredContent stored, Instant now) {
     MandateStatus status = EffectiveStatus.of(document, now);
-    boolean active = status == MandateStatus.ACTIVE;
-    boolean deletable = active && document.termination() == null;
+    boolean deletable = status == MandateStatus.ACTIVE && document.termination() == null;
     Instant creationPeriodEnd = document.createdAt().plus(AFTER_CREATION);
     boolean inCreationPeriod = now.isBefore(creationPeriodEnd);
     return new MandateView(
@@ -48,7 +46,6 @@ final class MandateDeadlines {
         status,
         deletable && inCreationPeriod ? creationPeriodEnd : null,
         objectionUntil(document, now, deletable),
-        active && inCreationPeriod && document.documentsHandedOverOn() == null,
         now);
   }
 

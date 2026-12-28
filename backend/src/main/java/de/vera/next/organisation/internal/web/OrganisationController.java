@@ -3,6 +3,7 @@ package de.vera.next.organisation.internal.web;
 import de.vera.next.organisation.LogoImage;
 import de.vera.next.organisation.OrganisationDirectory;
 import de.vera.next.organisation.SingleItemRuleValues;
+import de.vera.next.organisation.internal.HandoverRulesPeriod;
 import de.vera.next.organisation.internal.LogoUsage;
 import de.vera.next.organisation.internal.OrganisationStore;
 import de.vera.next.organisation.internal.SingleItemRulesPeriod;
@@ -61,13 +62,19 @@ class OrganisationController {
   }
 
   /**
-   * Returns the highest share of the clearance costs for the mandate form (013 FR-005).
+   * Returns the check limits for the mandate form and the closing of a version (013 FR-005), with
+   * the days of today for the handover of the documents (033 FR-010).
    *
-   * @return 200 with the share
+   * @return 200 with the limits
    */
   @GetMapping("/api/organisation/sum-limits")
   Map<String, Object> sumLimits() {
-    return OrganisationViews.sumLimits(store.sumLimits());
+    LocalDate today = LocalDate.now(clock.withZone(BERLIN));
+    Map<String, Object> view = OrganisationViews.sumLimits(store.sumLimits());
+    view.put(
+        "documentsHandoverDays",
+        HandoverRulesPeriod.daysOn(store.handoverRules().periods(), today));
+    return view;
   }
 
   /**

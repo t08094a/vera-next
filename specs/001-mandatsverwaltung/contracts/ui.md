@@ -63,8 +63,8 @@ Passwörter werden unverändert gesendet. „Passwort anzeigen“ ist möglich.
 - „Einzugsermächtigung“: Ja/Nein, Voreinstellung Ja. Bankverbindungsfelder erscheinen nur
   bei Ja; beim Wechsel auf Nein weist das Formular darauf hin, dass die gespeicherte
   Bankverbindung beim Speichern entfernt wird.
-- „Unterlagen ausgehändigt am“: bearbeitbar, solange `documentsHandoverEditable` gilt; der
-  Hinweis am Feld sagt, dass das Datum nach dem Speichern nicht mehr änderbar ist.
+- „Unterlagen ausgehändigt am“ steht seit 033 nicht mehr im Formular, sondern im Dialog „Version
+  abschließen“ von Version 1 ([033 contracts/ui.md](../../033-mandatsanlage-aushaendigung/contracts/ui.md)).
 - IBAN: Gruppierungsleerzeichen werden vor dem Senden entfernt, Buchstaben großgeschrieben.
 - Mandatsnummer, Summe neu und Summe alt werden nur angezeigt.
 - „Optierend“: drei Auswahlmöglichkeiten (keine Angabe, Ja, Nein).

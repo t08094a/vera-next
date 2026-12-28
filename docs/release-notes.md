@@ -12,6 +12,21 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Die Warnung nennt je früherer Datei auch die Formatversion und den Fälligkeitstag.
 - Vor dem Einspielen ist nichts zu tun. Die Beträge ändern sich nicht.
 
+## Feature 033 – Mandatsanlage mit Entwurf und Aushändigung
+
+**Grundlage**: specs/033-mandatsanlage-aushaendigung, Issue #163
+
+- „Neues Mandat“ fragt keine Versicherungssummen mehr ab. Nach der Anlage stehen alle auf 0,00 €; 5 bis 7 werden in der
+  Version in Bearbeitung eingetragen.
+- „Unterlagen ausgehändigt am“ steht nicht mehr im Mandatsformular. Der Dialog „Version abschließen“ verlangt es bei
+  Version 1; danach ist es nicht mehr änderbar. Bei Mandaten aus dem Altsystem wird es nicht abgefragt, dort gibt es
+  keinen Widerspruch. Das gilt auch für schon früher übernommene Mandate mit offener Version 1; sie werden beim
+  ersten Start erkannt. Nur in VERA angelegte und vorher durch eine Datei ersetzte Mandate werden noch gefragt.
+- Neu unter Verwaltung: „Aushändigung der Unterlagen“ legt fest, wie viele Tage das Datum höchstens vor dem Abschluss
+  liegen darf, mit Gültigkeitsdatum. Voreinstellung: 20 Tage.
+- Die Überschrift der Mandatsseite nennt Mandatsnummer und Name oder Firma.
+- OpenAPI 1.36.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+
 ## Feature 032 – Vorschau für Dokumente und Bilder
 
 **Grundlage**: specs/032-dokumentvorschau, ADR 0031, Issue #61

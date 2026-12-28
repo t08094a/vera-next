@@ -5,12 +5,12 @@
  * Uses the fresh test accounts `e2e.43` to `e2e.46`. The server uses the real clock, so the dates
  * of scenarios 5 and 6 are taken relative to today: handover 14 or 15 days ago, receipt today. A
  * mandate older than 20 days (scenarios 2 and 7) cannot be created here; these cases are checked
- * by `ErroneousDeletionIT.periodExpired` and `UpdateMandateIT.handoverPeriodOver`; here scenario 2
+ * by `ErroneousDeletionIT.periodExpired` and `MandateHandoverIT`; here scenario 2
  * covers terminated and archived mandates and scenario 7 a stored handover. That the values in the
  * change log become unreadable is checked by `ErroneousDeletionIT` and `ObjectionIT`.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { createMandate, personPage } from './support/session';
+import { closeVersion, createMandate, personPage } from './support/session';
 
 /** Today in Berlin as ISO date. */
 const TODAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
@@ -57,13 +57,12 @@ async function call(
 }
 
 /**
- * The creation body of a mandate with a handover date.
+ * The creation body of a mandate.
  *
  * @param creationRequestId the ID of the form
- * @param handover the handover date, or null
  * @returns the body
  */
-function creation(creationRequestId: string, handover: string | null): unknown {
+function creation(creationRequestId: string): unknown {
   // The sums 1 to 4 of a new mandate are 0.00 (017 FR-002); only the single values carry amounts.
   const sums = {
     harvestValue: '0',
@@ -83,7 +82,6 @@ function creation(creationRequestId: string, handover: string | null): unknown {
       address: { street: 'Musterweg', houseNumber: '1', postalCode: '80331', city: 'München' },
       directDebit: false,
       validFrom: '2026-01-01',
-      documentsHandedOverOn: handover,
       insuredSums: sums,
     },
   };
@@ -94,7 +92,7 @@ test('1, 4 und 8: Fehlanlage mit Nachfrage löschen; nirgends sichtbar; Anlage n
 }) => {
   const page = await personPage(browser, 'e2e.43');
   const form = '6f1d2c3b-0000-4000-8000-000000000043';
-  const created = await call(page, 'POST', '/api/mandates', creation(form, null));
+  const created = await call(page, 'POST', '/api/mandates', creation(form));
   const id = (JSON.parse(created.text) as { id: string }).id;
   await page.goto(`/mandate/${id}`);
 
@@ -106,7 +104,7 @@ test('1, 4 und 8: Fehlanlage mit Nachfrage löschen; nirgends sichtbar; Anlage n
   );
   await expect(dialog).toContainText(/Mandatsnummer wird nicht neu vergeben/);
   await dialog.getByRole('button', { name: 'Abbrechen' }).click();
-  await expect(page.getByRole('heading', { name: /^Mandat \d{5}$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Mandat \d{5} – / })).toBeVisible();
 
   await page.getByRole('button', { name: 'Als Fehlanlage löschen' }).click();
   await page.getByRole('button', { name: 'Endgültig löschen' }).click();
@@ -117,7 +115,7 @@ test('1, 4 und 8: Fehlanlage mit Nachfrage löschen; nirgends sichtbar; Anlage n
   await page.goto(`/mandate/${id}`);
   await expect(page.getByRole('alert')).toContainText(/gibt es nicht/);
 
-  const repeated = await call(page, 'POST', '/api/mandates', creation(form, null));
+  const repeated = await call(page, 'POST', '/api/mandates', creation(form));
   expect(repeated.status).toBe(409);
 });
 
@@ -163,13 +161,16 @@ test('5, 6 und 7: Widerspruch bis 14 Tage nach der Aushändigung; Aushändigung 
 }) => {
   const page = await personPage(browser, 'e2e.46');
   const inTime = JSON.parse(
-    (await call(page, 'POST', '/api/mandates', creation(crypto.randomUUID(), day(-14)))).text,
+    (await call(page, 'POST', '/api/mandates', creation(crypto.randomUUID()))).text,
   ) as { id: string };
+  // The handover is recorded with the closing of version 1 only (033 FR-006).
+  await closeVersion(page, inTime.id, day(-14));
   const late = JSON.parse(
-    (await call(page, 'POST', '/api/mandates', creation(crypto.randomUUID(), day(-15)))).text,
+    (await call(page, 'POST', '/api/mandates', creation(crypto.randomUUID()))).text,
   ) as { id: string };
+  await closeVersion(page, late.id, day(-15));
   const withoutHandover = JSON.parse(
-    (await call(page, 'POST', '/api/mandates', creation(crypto.randomUUID(), null))).text,
+    (await call(page, 'POST', '/api/mandates', creation(crypto.randomUUID()))).text,
   ) as { id: string };
 
   await page.goto(`/mandate/${withoutHandover.id}`);

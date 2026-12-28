@@ -55,3 +55,10 @@ eigenen Angaben. Neue Ereignistypen `TRUSTED_PERSON_BANK_ACCOUNT_CHANGED` (Detai
 `replaced`, `skipped`, `rejected`.
 
 **Tests zusätzlich**: `SecurityEventLogIT`, `LegacyImportIT`.
+
+## Ergänzung Feature 033
+
+**Veröffentlicht zusätzlich**: `ChangeLogExport.subjectsWith` (welche der genannten Mandate einen Eintrag einer
+Art haben, ohne Werte und Schlüssel), nur für das Modul `mandate`.
+
+**Tests zusätzlich**: `ChangeLogExportIT.subjectsWith`.

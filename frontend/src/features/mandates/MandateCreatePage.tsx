@@ -20,7 +20,7 @@ import {
   EMPTY_VALUES,
   type Mandate,
   type MandateFormValues,
-  type MandateInput,
+  type NewMandateInput,
 } from './mandateFormValues';
 import {
   DETAILS_MISSING,
@@ -81,7 +81,7 @@ export function MandateCreatePage(): React.JSX.Element {
    *
    * @param content the content
    */
-  async function create(content: MandateInput): Promise<void> {
+  async function create(content: NewMandateInput): Promise<void> {
     setMessage(undefined);
     try {
       const mandate = await apiRequest<Mandate>('POST', '/api/mandates', {
@@ -156,7 +156,6 @@ export function MandateCreatePage(): React.JSX.Element {
               ? {}
               : { initial: fromDraftValues(EMPTY_VALUES, draft.startValues) })}
             onValuesChange={reportValues}
-            documentsHandoverEditable
             submitLabel="Mandat anlegen"
             serverErrors={fieldErrors}
             onSubmit={create}

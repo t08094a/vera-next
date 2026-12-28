@@ -3,6 +3,7 @@ package de.vera.next.mandate.internal;
 import de.vera.next.audit.ChangeAction;
 import de.vera.next.audit.FieldChange;
 import de.vera.next.mandate.internal.MandateService.VersionStepResult;
+import de.vera.next.organisation.HandoverRules;
 import de.vera.next.organisation.VersionRules;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UsageKind;
@@ -40,6 +41,9 @@ public class MandateVersions {
   /** ISO calendar date with four digit year. */
   private static final Pattern ISO_DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
 
+  /** Field of the handover of policy and statutes (033 FR-006). */
+  private static final String HANDOVER = "documentsHandedOverOn";
+
   /** Longest ID of an element to reset. */
   private static final int MAX_ITEM_ID = 64;
 
@@ -51,6 +55,7 @@ public class MandateVersions {
   private final ContentProtection protection;
   private final MandatePhotoStore photos;
   private final VersionRules rules;
+  private final HandoverRules handoverRules;
   private final VersionDocuments documents;
   private final MandateVersionDocumentStore documentStore;
   private final Clock clock;
@@ -64,6 +69,7 @@ public class MandateVersions {
    * @param protection the encryption
    * @param photos the photos, to keep only existing ones on restored positions
    * @param rules the valid-from limit set by administrators (FR-019)
+   * @param handoverRules the limit for the handover set by administrators (033 FR-010)
    * @param documents the creation of the PDF of a version (021)
    * @param documentStore the stored PDFs (021)
    * @param clock time source
@@ -74,6 +80,7 @@ public class MandateVersions {
       ContentProtection protection,
       MandatePhotoStore photos,
       VersionRules rules,
+      HandoverRules handoverRules,
       VersionDocuments documents,
       MandateVersionDocumentStore documentStore,
       Clock clock) {
@@ -84,6 +91,7 @@ public class MandateVersions {
     this.protection = protection;
     this.photos = photos;
     this.rules = rules;
+    this.handoverRules = handoverRules;
     this.clock = clock;
   }
 
@@ -119,30 +127,39 @@ public class MandateVersions {
               ChangeAction.VERSION_OPENED,
               List.of(new FieldChange("versionNumber", null, Integer.toString(number))),
               UsageKind.MANDATE_CHANGE,
-              null);
+              null,
+              current.documentsHandedOverOn());
         });
   }
 
   /**
    * Closes the open version (FR-005, FR-006, FR-011): stores the snapshot with all master data as
-   * they are now, the summary, the kind and the totals; the version can no longer be changed.
+   * they are now, the summary, the kind and the totals; the version can no longer be changed. The
+   * closing of version 1 stores the handover of the documents with it (033 FR-006); it is the only
+   * way to set that date.
    *
    * @param id the mandate
    * @param version the version of the mandate the step is based on
    * @param validFrom the valid-from date from version 2 as ISO text; ignored for version 1, which
    *     takes the valid-from date of the mandate
+   * @param documentsHandedOverOn the handover of policy and statutes as ISO text; required for
+   *     version 1, not allowed for later versions and for a mandate taken over from the old system
    * @return the mandate after the step
    * @throws StateConflictException {@code VERSION_NOT_OPEN}, {@code ARCHIVED} or {@code
    *     STALE_VERSION}
    * @throws ValidationFailedException field {@code validFrom} with {@code REQUIRED}, {@code FORMAT}
-   *     or {@code DATE_RANGE}; field {@code version} with {@code NO_CHANGES}
+   *     or {@code DATE_RANGE}; field {@code documentsHandedOverOn} with {@code REQUIRED}, {@code
+   *     FORMAT}, {@code DATE_RANGE} or {@code NOT_ALLOWED}; field {@code version} with {@code
+   *     NO_CHANGES}
    */
-  public MandateView close(String id, long version, @Nullable String validFrom) {
+  public MandateView close(
+      String id, long version, @Nullable String validFrom, @Nullable String documentsHandedOverOn) {
     return mandates.versionStep(
         id,
         version,
         (current, stored, now) -> {
           OpenVersion open = requireOpen(current);
+          LocalDate handover = handover(open, documentsHandedOverOn, current);
           Optional<MandateVersion> previous = versions.latest(current.id());
           MandateContent base = previous.map(p -> snapshot(current, p).content()).orElse(null);
           VersionSummary summary = VersionChanges.between(base, stored.content());
@@ -180,7 +197,8 @@ public class MandateVersions {
                   new FieldChange("versionNumber", null, Integer.toString(open.number())),
                   new FieldChange("versionValidFrom", null, from.toString())),
               UsageKind.MANDATE_CHANGE,
-              document);
+              document,
+              handover);
         });
   }
 
@@ -217,7 +235,8 @@ public class MandateVersions {
                   ChangeAction.VERSION_DISCARDED,
                   List.of(new FieldChange("versionNumber", Integer.toString(open.number()), null)),
                   UsageKind.MANDATE_CHANGE,
-                  null);
+                  null,
+                  current.documentsHandedOverOn());
             });
     photos.remove(removed.ids);
     return view;
@@ -269,7 +288,8 @@ public class MandateVersions {
                   ChangeAction.VERSION_ITEM_RESET,
                   List.of(new FieldChange("versionResetItem", null, kind + ":" + itemId)),
                   UsageKind.POSITION_CHANGE,
-                  null);
+                  null,
+                  current.documentsHandedOverOn());
             });
     photos.remove(removed.ids);
     return view;
@@ -604,18 +624,7 @@ public class MandateVersions {
    * @throws ValidationFailedException field {@code validFrom}
    */
   private LocalDate validFrom(@Nullable String text, @Nullable LocalDate previous) {
-    if (text == null || text.isBlank()) {
-      throw new ValidationFailedException(List.of(new FieldError("validFrom", "REQUIRED")));
-    }
-    LocalDate date;
-    try {
-      if (!ISO_DATE.matcher(text).matches()) {
-        throw new DateTimeParseException("format", text, 0);
-      }
-      date = LocalDate.parse(text);
-    } catch (DateTimeParseException invalid) {
-      throw new ValidationFailedException(List.of(new FieldError("validFrom", "FORMAT")));
-    }
+    LocalDate date = requiredDate("validFrom", text);
     LocalDate today = today();
     LocalDate last = today.plusMonths(rules.validFromMaxMonths());
     if (date.isBefore(today)
@@ -624,6 +633,57 @@ public class MandateVersions {
       throw new ValidationFailedException(List.of(new FieldError("validFrom", "DATE_RANGE")));
     }
     return date;
+  }
+
+  /**
+   * The handover of policy and statutes after the closing (033 FR-006 to FR-008). For version 1 it
+   * lies between the closing day minus the days of the setting valid on that day and the closing
+   * day itself, both included, in Europe/Berlin. Later versions keep the stored date; version 1 of
+   * a mandate taken over from the old system closes without one (FR-013).
+   *
+   * @param open the version to close
+   * @param text the entered date
+   * @param current the mandate
+   * @return the date, or {@code null} for a mandate without handover
+   * @throws ValidationFailedException field {@code documentsHandedOverOn}
+   */
+  private @Nullable LocalDate handover(
+      OpenVersion open, @Nullable String text, MandateDocument current) {
+    if (open.number() > 1 || open.takenOver()) {
+      if (text != null) {
+        throw new ValidationFailedException(List.of(new FieldError(HANDOVER, "NOT_ALLOWED")));
+      }
+      return current.documentsHandedOverOn();
+    }
+    LocalDate date = requiredDate(HANDOVER, text);
+    LocalDate closingDay = today();
+    LocalDate earliest = closingDay.minusDays(handoverRules.maxDaysBeforeClosing(closingDay));
+    if (date.isBefore(earliest) || date.isAfter(closingDay)) {
+      throw new ValidationFailedException(List.of(new FieldError(HANDOVER, "DATE_RANGE")));
+    }
+    return date;
+  }
+
+  /**
+   * Reads a required calendar day.
+   *
+   * @param field the field of the error
+   * @param text the entered date
+   * @return the day
+   * @throws ValidationFailedException with {@code REQUIRED} or {@code FORMAT}
+   */
+  private static LocalDate requiredDate(String field, @Nullable String text) {
+    if (text == null || text.isBlank()) {
+      throw new ValidationFailedException(List.of(new FieldError(field, "REQUIRED")));
+    }
+    try {
+      if (ISO_DATE.matcher(text).matches()) {
+        return LocalDate.parse(text);
+      }
+    } catch (DateTimeParseException invalid) {
+      // No calendar day, for example 31 November; refused below.
+    }
+    throw new ValidationFailedException(List.of(new FieldError(field, "FORMAT")));
   }
 
   /**

@@ -79,6 +79,7 @@ const HISTORY_FIELDS: Readonly<
   LETTERHEAD: 'Briefkopf des Versicherungsscheins',
   DOCUMENT_TEXTS: 'Feste Texte des Versicherungsscheins',
   SINGLE_ITEM_RULES: 'Regeln für Einzelstücke',
+  HANDOVER_RULES: 'Aushändigung der Unterlagen',
   PROGRAM_LOGO: 'Logo für die Programmoberfläche',
   CERTIFICATE_LOGO: 'Logo für den Versicherungsschein',
   LOGO_MAX_BYTES: 'Höchstgröße für Logos (Byte)',

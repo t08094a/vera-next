@@ -218,7 +218,6 @@ export function MandateEditPage(): React.JSX.Element {
             }
             onValuesChange={reportValues}
             savedHints={draft.hints}
-            documentsHandoverEditable={mandate.documentsHandoverEditable === true}
             submitLabel="Änderungen speichern"
             serverErrors={fieldErrors}
             onSubmit={(content, positionsVatRate) => save(mandate, content, positionsVatRate)}
