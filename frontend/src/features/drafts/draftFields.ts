@@ -45,6 +45,7 @@ const POSITION_FIELDS = [
   'kind',
   'insuredSum',
   'groupId',
+  'templateId',
   'title',
   'amount',
   'quantity',

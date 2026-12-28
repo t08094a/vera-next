@@ -125,6 +125,13 @@ final class ExportPositions {
               true,
               "Bemerkung für den Versicherungsnehmer"),
           new Field(
+              "vorlage",
+              "template",
+              Kind.TEXT,
+              false,
+              true,
+              "Heutiger Titel der Positionsvorlage, aus der die Position entstand (seit 037)"),
+          new Field(
               "fahrzeug.kennzeichen",
               "vehicle.registrationPlate",
               Kind.TEXT,

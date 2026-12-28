@@ -10,7 +10,8 @@
 Vorschau und Erzeugung suchen frühere Dateien künftig nach Überschneidung der Wirtschaftsjahre statt nach
 gleichem ersten Tag (research R1). Die Tabelle „Erzeugte Dateien“ und die Rückfrage an den Administrator
 bleiben beim genauen Jahr (R2). Der Text der Warnung deckt beide Fälle ab, die Schnittstelle ändert sich
-nicht (R3).
+nicht (R3). Die Liste der früheren Dateien nennt zusätzlich Formatversion und Fälligkeitstag; der Server liefert
+beides schon (`ContributionRun`).
 
 ## Technical Context
 
@@ -29,7 +30,8 @@ Ausgaben bleiben gleich.
 
 - **JUnit:** `ContributionReferenceDateIT` mit Umstellung von 01.01. auf 01.07., Grenzen der Überschneidung,
   Abweisung ohne Bestätigung und Sicherheitsereignis
-- **Vitest:** `ContributionPage.test.tsx` mit dem Text der Warnung und der Meldung bei 409
+- **Vitest:** `ContributionPage.test.tsx` mit dem Text der Warnung, den Angaben je früherer Datei und der
+  Meldung bei 409
 
 **Target Platform**: wie 001
 

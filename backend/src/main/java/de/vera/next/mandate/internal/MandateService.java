@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -75,9 +76,6 @@ public class MandateService {
 
   /** Time zone of calendar days. */
   private static final java.time.ZoneId BERLIN = java.time.ZoneId.of("Europe/Berlin");
-
-  /** Days after the handover until which an objection can be recorded (FR-068). */
-  private static final int OBJECTION_PERIOD_DAYS = 20;
 
   /** Days after the handover within which the objection must have been received (FR-068). */
   private static final int OBJECTION_RECEIPT_DAYS = 14;
@@ -875,8 +873,8 @@ public class MandateService {
   /**
    * Revokes the direct debit authorisation of an own archived mandate after confirmation (027
    * FR-024), so a collection for an earlier day leaves it out (027 FR-020). Besides a missing
-   * letter (030 FR-014) it is the only change an archived mandate allows; an active one is changed
-   * with {@link #update(String, long, MandateInput)}.
+   * letter (030 FR-014) and a corrected handover (039 FR-009) it is the only change an archived
+   * mandate allows; an active one is changed with {@link #update(String, long, MandateInput)}.
    *
    * @param id the public ID
    * @param version the version the revocation is based on
@@ -909,9 +907,9 @@ public class MandateService {
     StoredContent after = new StoredContent(before.content().withoutDirectDebit(), before.totals());
     MandateDocument updated =
         current.withContent(protection.encrypt(after, current.dataKey(), id), now);
-    storeRevokedDirectDebit(
+    storeInTransaction(
         updated,
-        version,
+        () -> mandates.storeRevokedDirectDebit(updated, version),
         new ChangeRecord(
             ChangeActor.user(owner),
             SUBJECT_TYPE,
@@ -925,19 +923,20 @@ public class MandateService {
   }
 
   /**
-   * Counts and stores the revocation with its change log entry, in one transaction.
+   * Counts and stores a change of a mandate with its change log entry, in one transaction.
    *
-   * @param updated the mandate after the revocation
-   * @param version the version the revocation is based on
+   * @param updated the mandate after the change
+   * @param store stores the mandate; false if it was changed concurrently
    * @param entry the change log entry
    * @throws StateConflictException {@code STALE_VERSION} if changed concurrently
    */
-  private void storeRevokedDirectDebit(MandateDocument updated, long version, ChangeRecord entry) {
+  private void storeInTransaction(
+      MandateDocument updated, BooleanSupplier store, ChangeRecord entry) {
     for (int attempt = 1; ; attempt++) {
       try {
         transactions.executeWithoutResult(tx -> {
           limiter.consume(updated.ownerId(), UsageKind.MANDATE_CHANGE);
-          if (!mandates.storeRevokedDirectDebit(updated, version)) {
+          if (!store.getAsBoolean()) {
             throw new StateConflictException("STALE_VERSION");
           }
           changeLog.record(entry);
@@ -950,6 +949,73 @@ public class MandateService {
         TransactionRetries.pauseAfter(attempt);
       }
     }
+  }
+
+  /** Computes the correction of the handover from the stored mandate (039). */
+  @FunctionalInterface
+  interface HandoverStep {
+
+    /**
+     * Computes the correction.
+     *
+     * @param current the stored own mandate of the expected version
+     * @return what to store
+     */
+    HandoverChange apply(MandateDocument current);
+  }
+
+  /**
+   * A checked correction of the handover.
+   *
+   * @param correct the correct date
+   * @param reason the reason, for the change log only
+   */
+  record HandoverChange(LocalDate correct, String reason) {}
+
+  /**
+   * Corrects the stored handover of an own mandate (039 FR-001, FR-006, FR-009), also of a
+   * terminated or archived one. Only the date changes; content, status, termination and marks of
+   * the retention run stay. Date, counted use and change log entry with both dates and the reason
+   * are stored in one transaction or not at all.
+   *
+   * @param id the public ID
+   * @param version the version the correction is based on
+   * @param step computes the correction; may throw {@link ValidationFailedException} or {@link
+   *     StateConflictException}
+   * @return the mandate with the correct date
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code STALE_VERSION}
+   * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
+   */
+  MandateView correctHandover(String id, long version, HandoverStep step) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    if (current.version() != version) {
+      throw new StateConflictException("STALE_VERSION");
+    }
+    HandoverChange change = step.apply(current);
+    LocalDate before = current.documentsHandedOverOn();
+    MandateDocument updated = current.withHandover(change.correct(), now);
+    storeInTransaction(
+        updated,
+        () -> mandates.storeCorrectedHandover(updated, version),
+        new ChangeRecord(
+            ChangeActor.user(owner),
+            SUBJECT_TYPE,
+            id,
+            ChangeAction.HANDOVER_CORRECTED,
+            List.of(
+                new FieldChange(
+                    HandoverDates.FIELD,
+                    before == null ? null : before.toString(),
+                    change.correct().toString()),
+                new FieldChange("documentsHandoverReason", null, change.reason())),
+            current.dataKey(),
+            Map.of(),
+            now));
+    return readBack(owner, updated, now);
   }
 
   /**
@@ -1003,7 +1069,7 @@ public class MandateService {
     requireDeletable(owner, current, version, now);
     LocalDate handover = current.documentsHandedOverOn();
     LocalDate today = LocalDate.ofInstant(now, BERLIN);
-    if (handover == null || today.isAfter(handover.plusDays(OBJECTION_PERIOD_DAYS))) {
+    if (handover == null || today.isAfter(handover.plusDays(MandateDeadlines.OBJECTION_DAYS))) {
       throw deletionRejected(owner, current, now, "OBJECTION_NOT_POSSIBLE");
     }
     List<FieldError> errors = new ArrayList<>();

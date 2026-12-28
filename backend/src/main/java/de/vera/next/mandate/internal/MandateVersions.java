@@ -3,7 +3,6 @@ package de.vera.next.mandate.internal;
 import de.vera.next.audit.ChangeAction;
 import de.vera.next.audit.FieldChange;
 import de.vera.next.mandate.internal.MandateService.VersionStepResult;
-import de.vera.next.organisation.HandoverRules;
 import de.vera.next.organisation.VersionRules;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UsageKind;
@@ -14,7 +13,6 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -22,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -38,12 +35,6 @@ public class MandateVersions {
   /** Time zone of calendar days. */
   private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
-  /** ISO calendar date with four digit year. */
-  private static final Pattern ISO_DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
-
-  /** Field of the handover of policy and statutes (033 FR-006). */
-  private static final String HANDOVER = "documentsHandedOverOn";
-
   /** Longest ID of an element to reset. */
   private static final int MAX_ITEM_ID = 64;
 
@@ -55,7 +46,7 @@ public class MandateVersions {
   private final ContentProtection protection;
   private final MandatePhotoStore photos;
   private final VersionRules rules;
-  private final HandoverRules handoverRules;
+  private final HandoverDates handoverDates;
   private final VersionDocuments documents;
   private final MandateVersionDocumentStore documentStore;
   private final Clock clock;
@@ -69,7 +60,7 @@ public class MandateVersions {
    * @param protection the encryption
    * @param photos the photos, to keep only existing ones on restored positions
    * @param rules the valid-from limit set by administrators (FR-019)
-   * @param handoverRules the limit for the handover set by administrators (033 FR-010)
+   * @param handoverDates the rule for the handover (033 FR-007)
    * @param documents the creation of the PDF of a version (021)
    * @param documentStore the stored PDFs (021)
    * @param clock time source
@@ -80,7 +71,7 @@ public class MandateVersions {
       ContentProtection protection,
       MandatePhotoStore photos,
       VersionRules rules,
-      HandoverRules handoverRules,
+      HandoverDates handoverDates,
       VersionDocuments documents,
       MandateVersionDocumentStore documentStore,
       Clock clock) {
@@ -91,7 +82,7 @@ public class MandateVersions {
     this.protection = protection;
     this.photos = photos;
     this.rules = rules;
-    this.handoverRules = handoverRules;
+    this.handoverDates = handoverDates;
     this.clock = clock;
   }
 
@@ -136,7 +127,7 @@ public class MandateVersions {
    * Closes the open version (FR-005, FR-006, FR-011): stores the snapshot with all master data as
    * they are now, the summary, the kind and the totals; the version can no longer be changed. The
    * closing of version 1 stores the handover of the documents with it (033 FR-006); it is the only
-   * way to set that date.
+   * way to set that date; afterwards only {@link HandoverCorrections} changes it.
    *
    * @param id the mandate
    * @param version the version of the mandate the step is based on
@@ -651,15 +642,15 @@ public class MandateVersions {
       OpenVersion open, @Nullable String text, MandateDocument current) {
     if (open.number() > 1 || open.takenOver()) {
       if (text != null) {
-        throw new ValidationFailedException(List.of(new FieldError(HANDOVER, "NOT_ALLOWED")));
+        throw new ValidationFailedException(
+            List.of(new FieldError(HandoverDates.FIELD, "NOT_ALLOWED")));
       }
       return current.documentsHandedOverOn();
     }
-    LocalDate date = requiredDate(HANDOVER, text);
-    LocalDate closingDay = today();
-    LocalDate earliest = closingDay.minusDays(handoverRules.maxDaysBeforeClosing(closingDay));
-    if (date.isBefore(earliest) || date.isAfter(closingDay)) {
-      throw new ValidationFailedException(List.of(new FieldError(HANDOVER, "DATE_RANGE")));
+    List<FieldError> errors = new ArrayList<>();
+    LocalDate date = handoverDates.check(text, today(), errors);
+    if (date == null) {
+      throw new ValidationFailedException(errors);
     }
     return date;
   }
@@ -673,17 +664,12 @@ public class MandateVersions {
    * @throws ValidationFailedException with {@code REQUIRED} or {@code FORMAT}
    */
   private static LocalDate requiredDate(String field, @Nullable String text) {
-    if (text == null || text.isBlank()) {
-      throw new ValidationFailedException(List.of(new FieldError(field, "REQUIRED")));
+    List<FieldError> errors = new ArrayList<>();
+    LocalDate date = IsoDates.parseRequired(field, text, errors);
+    if (date == null) {
+      throw new ValidationFailedException(errors);
     }
-    try {
-      if (ISO_DATE.matcher(text).matches()) {
-        return LocalDate.parse(text);
-      }
-    } catch (DateTimeParseException invalid) {
-      // No calendar day, for example 31 November; refused below.
-    }
-    throw new ValidationFailedException(List.of(new FieldError(field, "FORMAT")));
+    return date;
   }
 
   /**

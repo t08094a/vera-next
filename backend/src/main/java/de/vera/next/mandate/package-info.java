@@ -3,7 +3,8 @@
  *
  * <p>Access over HTTP filters every data access by the responsible trusted person. Other modules
  * use only the interfaces of this package, each published for one module. The port {@link
- * de.vera.next.mandate.ContributionCutoffs} is implemented by {@code contribution}.
+ * de.vera.next.mandate.ContributionCutoffs} is implemented by {@code contribution}, the port {@link
+ * de.vera.next.mandate.PositionTemplates} by {@code catalog}.
  */
 @ApplicationModule(
     displayName = "Mandate",

@@ -99,7 +99,8 @@ export async function wholePage(page: Page): Promise<Buffer> {
 
 /**
  * Waits until the page is drawn and no colour changes any more; a colour on its way would make the
- * contrast a matter of chance.
+ * contrast a matter of chance. In a folded part (`details`) the browser halts every change until it is
+ * unfolded, so those are not waited for.
  *
  * @param page the page
  */
@@ -110,7 +111,11 @@ async function settled(page: Page): Promise<void> {
         requestAnimationFrame(resolve);
       });
     }
-    await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
+    const visible = document.getAnimations().filter(({ effect }) => {
+      const target = effect instanceof KeyframeEffect ? effect.target : null;
+      return target === null || target.checkVisibility();
+    });
+    await Promise.allSettled(visible.map((animation) => animation.finished));
   });
 }
 

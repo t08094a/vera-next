@@ -25,18 +25,22 @@ export interface StubRequest {
 }
 
 /**
- * Tells whether a request concerns the drafts (025) and is not stubbed: then the stub answers
- * like a server without drafts and does not record it, so tests of other features keep their
- * exact request lists. Tests of drafts stub these requests and see them.
+ * Tells whether a request concerns the drafts (025) or the catalog of templates (037) and is not
+ * stubbed: then the stub answers like a server without drafts and templates and does not record it,
+ * so tests of other features keep their exact request lists. Tests of drafts and templates stub these
+ * requests and see them.
  *
  * @param call method and path
  * @param answers the stubbed answers
  * @returns the silent answer, or undefined
  */
-function silentDraftAnswer(
+function silentAnswer(
   call: string,
   answers: Readonly<Record<string, StubAnswer>>,
 ): StubAnswer | undefined {
+  if (call === 'GET /api/position-templates' && !(call in answers)) {
+    return { status: 200, body: { templates: [] } };
+  }
   const path = call.slice(call.indexOf(' ') + 1);
   if (!path.startsWith('/api/drafts') || call in answers) {
     return undefined;
@@ -57,7 +61,7 @@ function silentDraftAnswer(
  * Replaces fetch with a server that answers per `METHOD path`.
  *
  * @param answers answers per `METHOD path`; unknown requests get 404, unstubbed requests of the
- *     drafts are answered silently like a server without drafts
+ *     drafts and templates are answered silently like a server without them
  * @returns the recorded requests
  */
 export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubRequest[] {
@@ -66,7 +70,7 @@ export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubR
     'fetch',
     vi.fn((url: string, init: RequestInit) => {
       const call = `${init.method ?? 'GET'} ${url}`;
-      const silent = silentDraftAnswer(call, answers);
+      const silent = silentAnswer(call, answers);
       if (silent !== undefined) {
         return Promise.resolve(
           silent.status === 204

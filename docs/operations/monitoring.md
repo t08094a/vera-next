@@ -48,7 +48,8 @@ Der Aufbau sammelt das Log von VERA in Loki. Im Dashboard ganz unten steht der B
 
 - **Weg**: Docker sendet jede Zeile an Alloy auf dem eigenen Rechner, Alloy schreibt sie nach Loki. Beide haben keinen Zugriff auf Docker.
   Läuft Alloy nicht, arbeitet VERA weiter; die Zeilen dieser Zeit fehlen in Loki. `docker compose logs app` zeigt sie weiter.
-- **Zugang**: Loki hat keine Anmeldung und deshalb keinen Anschluss nach außen. Gelesen wird nur über Grafana.
+- **Zugang**: Loki hat keine Anmeldung und deshalb keinen Anschluss nach außen. Gelesen wird nur über Grafana; Konten dort nur für
+  Personen, die VERA betreiben.
 - **Aufbewahrung**: 90 Tage wie in Splunk (`retention_period` in `deploy/monitoring/loki/loki.yaml`).
 - Mit diesem Aufbau schreibt VERA auch lokal JSON statt lesbarem Text.
 - **Loki oder Splunk**: Docker kennt je Container nur ein Ziel. Kommt `splunk/compose.yaml` dazu, geht das Log an Splunk und nicht mehr an
@@ -200,7 +201,9 @@ Anschluss, sobald die Zielumgebung steht:
 3. Mit einem echten Ausfall prüfen: VERA in der Testumgebung stoppen, nach 5 Minuten muss die Meldung ankommen.
 4. Prometheus selbst von außen überwachen. Fällt es mit VERA zusammen aus, meldet sich sonst niemand.
 
-Die Texte der Alarme enthalten nur feste Bezeichnungen und dürfen das interne Netz verlassen.
+Die Texte der Alarme enthalten nur feste Bezeichnungen, `VeraSpeicherKnapp` auch den Namen der Instanz. Das ist ohne eigene Angabe ihre
+interne Adresse. Soll sie das interne Netz nicht verlassen, in `prometheus.yaml` am Ziel das Label `instance` mit einem neutralen Namen
+setzen.
 
 ## Log an Splunk weiterleiten
 
@@ -250,8 +253,9 @@ Die Korrelations-ID steht in jeder Antwort (`X-Correlation-Id`) und in jeder Feh
 
 ### Was nie im Log steht
 
-Konto-ID, Benutzerkennung, Quelladresse, IBAN, Mandatsinhalte, Sitzungs-ID, Kennwörter, Codes und Tokens (035 FR-017;
-`StructuredLogIT`, `MarkerValueLeakIT`). Die zufällige Mandats-ID steht nur in Zeilen über einen technischen Fehler an diesem Mandat.
+Konto-ID, Benutzerkennung, Quelladresse, IBAN, Mandatsinhalte, Angaben der Vertrauenspersonen, Sitzungs-ID, Kennwörter, Codes und Tokens
+(035 FR-017; `StructuredLogIT`, `MarkerValueLeakIT`, `TrustedPersonDetailsIT`). Die zufällige Mandats-ID steht nur in Zeilen über einen
+technischen Fehler an diesem Mandat.
 
 Wer hinter einem Ereignis steht, zeigt die Datenbank über die Korrelations-ID:
 

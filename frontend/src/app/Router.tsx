@@ -13,6 +13,8 @@ import { AccountsPage } from '../features/admin/AccountsPage';
 import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { VatRatesPage } from '../features/admin/VatRatesPage';
+import { PositionTemplatesPage } from '../features/admin/PositionTemplatesPage';
+import { FaqAdminPage } from '../features/admin/FaqAdminPage';
 import { HandoverRulesPage } from '../features/admin/HandoverRulesPage';
 import { SingleItemRulesPage } from '../features/admin/SingleItemRulesPage';
 import { SumLimitsPage } from '../features/admin/SumLimitsPage';
@@ -25,6 +27,7 @@ import { AccountPage } from '../features/auth/AccountPage';
 import { InitialPasswordPage } from '../features/auth/InitialPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { DraftsPage } from '../features/drafts/DraftsPage';
+import { FaqPage } from '../features/faq/FaqPage';
 import { PasskeyEnrollmentPage } from '../features/auth/PasskeyEnrollmentPage';
 import { SecondFactorPage } from '../features/auth/SecondFactorPage';
 import { AwaitingApprovalPage } from '../features/registration/AwaitingApprovalPage';
@@ -215,6 +218,7 @@ const PAGES: readonly PageRoute[] = [
   },
   { path: '/einstellungen', ...TRUSTED, title: 'Einstellungen', page: SettingsPage, guarded: true },
   { path: '/entwuerfe', ...TRUSTED, title: 'Meine Entwürfe', page: DraftsPage },
+  { path: '/haeufige-fragen', ...TRUSTED, title: 'Häufige Fragen', page: FaqPage },
   {
     path: '/konto',
     steps: ['AUTHENTICATED', 'AWAITING_APPROVAL'],
@@ -259,10 +263,23 @@ const PAGES: readonly PageRoute[] = [
     guarded: true,
   },
   {
+    path: '/verwaltung/positionsvorlagen',
+    ...ADMIN,
+    title: 'Positionsvorlagen',
+    page: PositionTemplatesPage,
+  },
+  {
     path: '/verwaltung/aushaendigung',
     ...ADMIN,
     title: 'Aushändigung der Unterlagen',
     page: HandoverRulesPage,
+    guarded: true,
+  },
+  {
+    path: '/verwaltung/haeufige-fragen',
+    ...ADMIN,
+    title: 'Häufige Fragen',
+    page: FaqAdminPage,
     guarded: true,
   },
   {

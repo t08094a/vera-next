@@ -2,7 +2,8 @@
  * Page `/mandate/:id`: all fields of an own mandate (US3, FR-024, contracts/ui.md).
  *
  * Foreign, deleted and unknown mandates show the same message (FR-013). Archived mandates are
- * marked clearly and offer no editing (FR-028). Active mandates offer termination, exclusion and,
+ * marked clearly and offer no editing (FR-028), only the correction of the handover (039 FR-009) and
+ * the revocation of the direct debit authorisation (027 FR-024). Active mandates offer termination, exclusion and,
  * once terminated, the revocation of the termination (US5, FR-027, FR-064, FR-069).
  */
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
@@ -31,6 +32,7 @@ import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { LockableLink, LockedArea, usePageLock } from '../../shared/ui/PageLock';
 import { DeletionDialog } from './DeletionDialog';
 import { ExclusionDialog } from './ExclusionDialog';
+import { HandoverCorrectionDialog } from './HandoverCorrectionDialog';
 import { ObjectionDialog } from './ObjectionDialog';
 import { revokeDirectDebit, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
@@ -53,7 +55,14 @@ import './mandatePages.css';
 
 /** Open dialog of the page. */
 type Dialog =
-  'termination' | 'exclusion' | 'revocation' | 'directDebit' | 'deletion' | 'objection' | undefined;
+  | 'termination'
+  | 'exclusion'
+  | 'revocation'
+  | 'directDebit'
+  | 'handover'
+  | 'deletion'
+  | 'objection'
+  | undefined;
 
 /** Result of loading a mandate, remembered with its ID. */
 interface Loaded {
@@ -69,6 +78,23 @@ const LOAD_PROBLEMS: Readonly<Record<string, string>> = {
   USAGE_LIMIT_EXCEEDED:
     'Zu viele Abrufe in kurzer Zeit. Bitte in einigen Minuten erneut versuchen.',
 };
+
+/**
+ * Tells what can still be changed at an archived mandate (027 FR-024, 039 FR-009).
+ *
+ * @param directDebit whether the direct debit authorisation can be revoked
+ * @param handover whether the handover can be corrected
+ * @returns the sentence with a leading space, or an empty text if nothing can be changed
+ */
+function archivedExceptions(directDebit: boolean, handover: boolean): string {
+  if (directDebit && handover) {
+    return ' Nur die Einzugsermächtigung lässt sich noch widerrufen und das Datum der Aushändigung berichtigen.';
+  }
+  if (directDebit) {
+    return ' Nur die Einzugsermächtigung lässt sich noch widerrufen.';
+  }
+  return handover ? ' Nur das Datum der Aushändigung lässt sich noch berichtigen.' : '';
+}
 
 /**
  * Shows an optional value.
@@ -245,8 +271,24 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
   }
 
   const archived = mandate.status === 'ARCHIVED';
-  // The only change of an archived mandate (027 FR-024), until data were deleted (004 FR-003).
+  // Possible at an archived mandate (027 FR-024) until data were deleted (004 FR-003).
   const directDebitRevocable = archived && !reduced && content.directDebit;
+  // A stored date can be corrected once version 1 is closed, also at an archived mandate (039).
+  const handoverCorrectable =
+    !reduced &&
+    mandate.lastVersion !== undefined &&
+    mandate.documentsHandedOverOn !== null &&
+    mandate.documentsHandedOverOn !== undefined;
+  const correctHandoverButton = handoverCorrectable && (
+    <button
+      type="button"
+      onClick={() => {
+        setDialog('handover');
+      }}
+    >
+      Aushändigung berichtigen
+    </button>
+  );
   /**
    * How the amounts of a sum count, shown for an optierendes mandate only (spec 018 FR-005).
    *
@@ -300,7 +342,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         {archived && (
           <p role="note" className="archived-note notice">
             Dieses Mandat ist archiviert und kann nicht mehr geändert werden.
-            {directDebitRevocable && ' Nur die Einzugsermächtigung lässt sich noch widerrufen.'}
+            {archivedExceptions(directDebitRevocable, handoverCorrectable)}
           </p>
         )}
         {actionProblem !== undefined && <p role="alert">{actionProblem}</p>}
@@ -366,18 +408,22 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
                   Widerspruch erfassen
                 </button>
               )}
+            {correctHandoverButton}
           </div>
         )}
-        {directDebitRevocable && (
+        {archived && (directDebitRevocable || handoverCorrectable) && (
           <div className="actions">
-            <button
-              type="button"
-              onClick={() => {
-                setDialog('directDebit');
-              }}
-            >
-              Einzugsermächtigung widerrufen
-            </button>
+            {directDebitRevocable && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('directDebit');
+                }}
+              >
+                Einzugsermächtigung widerrufen
+              </button>
+            )}
+            {correctHandoverButton}
           </div>
         )}
         {dialog === 'directDebit' && (
@@ -418,6 +464,17 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
               void navigate('/mandate', {
                 state: { notice: 'Der Widerspruch wurde erfasst und das Mandat gelöscht.' },
               });
+            }}
+            onCancel={() => {
+              setDialog(undefined);
+            }}
+          />
+        )}
+        {dialog === 'handover' && (
+          <HandoverCorrectionDialog
+            mandate={mandate}
+            onDone={(corrected) => {
+              changed(corrected, 'handover');
             }}
             onCancel={() => {
               setDialog(undefined);

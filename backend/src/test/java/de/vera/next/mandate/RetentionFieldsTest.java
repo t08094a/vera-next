@@ -35,6 +35,7 @@ class RetentionFieldsTest {
   private static final List<String> CHANGE_LOG_ONLY =
       List.of(
           "documentsHandedOverOn",
+          "documentsHandoverReason",
           "totalSumNew",
           "totalSumPrevious",
           "status",
@@ -82,11 +83,14 @@ class RetentionFieldsTest {
             "internalNote",
             "memberSince",
             "documentsHandedOverOn",
+            // Feature 039: the reason of a correction goes with the date.
+            "documentsHandoverReason",
             "positions.*.description",
             "positions.*.internalNote",
             "positions.*.publicNote",
             "positions.*.sortOrder",
             "positions.*.photo",
+            "positions.*.templateId",
             "groups.*.sortOrder");
   }
 
@@ -178,28 +182,29 @@ class RetentionFieldsTest {
         new InsuredSums(one, one, one, one, one, one, one, one, one),
         List.of(
             new Position(
-                "AAAAAAAAAAAAAAAAAAAAAA",
-                PositionKind.VEHICLE,
-                "deadStock",
-                "Traktor",
-                one,
-                1,
-                1,
-                "Beschreibung",
-                "intern",
-                "extern",
-                "BBBBBBBBBBBBBBBBBBBBBB",
-                new VehicleDetails(
-                    "A-B 1",
-                    "Fendt",
-                    "Vario",
-                    VehicleType.TRACTOR,
-                    LocalDate.of(2019, 1, 1),
-                    "WDB1234561A123456"),
-                null,
-                null,
-                null,
-                Instant.EPOCH),
+                    "AAAAAAAAAAAAAAAAAAAAAA",
+                    PositionKind.VEHICLE,
+                    "deadStock",
+                    "Traktor",
+                    one,
+                    1,
+                    1,
+                    "Beschreibung",
+                    "intern",
+                    "extern",
+                    "BBBBBBBBBBBBBBBBBBBBBB",
+                    new VehicleDetails(
+                        "A-B 1",
+                        "Fendt",
+                        "Vario",
+                        VehicleType.TRACTOR,
+                        LocalDate.of(2019, 1, 1),
+                        "WDB1234561A123456"),
+                    null,
+                    null,
+                    null,
+                    Instant.EPOCH)
+                .withTemplate("DDDDDDDDDDDDDDDDDDDDDD"),
             // Feature 019: a single item above the value limit with every detail.
             new Position(
                 "CCCCCCCCCCCCCCCCCCCCCC",

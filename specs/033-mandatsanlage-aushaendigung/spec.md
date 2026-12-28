@@ -90,8 +90,8 @@ gültigen Datum abschließen; nur das gültige gelingt, danach lässt sich ein W
 1. **Given** das Mandatsformular beim Anlegen oder Bearbeiten, **Then** enthält es „Unterlagen
    ausgehändigt am“ nicht.
 2. **Given** Version 1 in Bearbeitung, **When** die Vertrauensperson „Version abschließen“ wählt, **Then**
-   verlangt der Dialog „Unterlagen ausgehändigt am“ als Pflichtfeld und weist darauf hin, dass das Datum
-   danach nicht mehr änderbar ist.
+   verlangt der Dialog „Unterlagen ausgehändigt am“ als Pflichtfeld und weist darauf hin, dass sich das Datum
+   danach nur noch mit Begründung berichtigen lässt.
 3. **Given** ein gültiges Datum, **When** sie abschließt, **Then** sind Abschluss und Datum gemeinsam
    gespeichert und protokolliert; scheitert der Abschluss, ist auch das Datum nicht gespeichert.
 4. **Given** kein Datum, ein künftiges oder eines vor dem erlaubten Zeitraum, **When** der Abschluss von
@@ -189,10 +189,11 @@ neue Grenze.
   liegen, wie die Einstellung für diesen Tag festlegt; beide Grenztage sind eingeschlossen (Europe/Berlin).
   Es zählt der Tag, an dem der Server den Abschluss speichert. Der Server MUSS den Abschluss sonst abweisen und
   das wie jede abgewiesene Eingabe als Sicherheitsereignis ohne den eingegebenen Wert festhalten. Die Frist ab der Anlage entfällt. Ersetzt 001 FR-071.
+  Dieselbe Regel gilt für eine spätere Berichtigung ([039 FR-002](../039-aushaendigung-berichtigen/spec.md)).
 - **FR-008**: Beim Abschluss späterer Versionen DARF kein Datum verlangt oder angenommen werden; ein
   gespeichertes bleibt unverändert. Ausnahme ist der Wechsel des Versicherungsnehmers (#83).
-- **FR-009**: Der Dialog MUSS darauf hinweisen, dass das Datum nach dem Speichern nicht mehr änderbar ist,
-  und den erlaubten Zeitraum nennen.
+- **FR-009**: Der Dialog MUSS darauf hinweisen, dass sich das Datum nach dem Speichern nur noch mit Begründung
+  berichtigen lässt, und den erlaubten Zeitraum nennen. *(geändert durch [039 FR-012](../039-aushaendigung-berichtigen/spec.md))*
 - **FR-010**: Administratoren MÜSSEN die Höchstzahl der Tage mit Gültigkeitsdatum pflegen können, mit
   Änderungsverlauf, erneuter Anmeldung und Sicherheitsereignis wie die übrigen Einstellungen (013, 019).
   Voreinstellung: 20 Tage. Eine Änderung wirkt nur auf Abschlüsse danach, nie auf ein erfasstes Datum.
@@ -207,7 +208,7 @@ neue Grenze.
 ### Key Entities
 
 - **Aushändigung der Unterlagen**: Datum am Mandat, einmal beim Abschluss von Version 1 gesetzt, danach
-  unveränderlich; Bezug für den Widerspruch.
+  nur mit Begründung berichtigt (039); Bezug für den Widerspruch.
 - **Zeitraum der Aushändigung**: Einstellung aus Einträgen „ab Tag X höchstens N Tage“; ein Eintrag gilt,
   bis der nächste beginnt.
 
@@ -218,7 +219,8 @@ neue Grenze.
 - **SC-001**: Ein Mandat lässt sich in 100 % der Fälle ohne Angabe eines Betrags anlegen.
 - **SC-002**: Jede ab der Einführung abgeschlossene Version 1 eines in VERA angelegten Mandats hat ein gültiges
   Datum der Aushändigung, keine eines übernommenen Mandats.
-- **SC-003**: Kein Weg außer dem Abschluss von Version 1 setzt oder ändert das Datum.
+- **SC-003**: Kein Weg außer dem Abschluss von Version 1 setzt das Datum, und kein Weg außer der Berichtigung mit
+  Begründung ([039 FR-001](../039-aushaendigung-berichtigen/spec.md)) ändert ein gespeichertes.
 - **SC-004**: Auf jeder Mandatsseite stehen Nummer und Name in der Überschrift, in keiner Adresse und
   keinem Fenstertitel der Name.
 - **SC-005**: Eine geänderte Höchstzahl der Tage wirkt ab ihrem Gültigkeitsdatum ohne neue Programmversion.
@@ -233,9 +235,9 @@ neue Grenze.
   Das Änderungsprotokoll zeigt nur eine Änderung. Für sie gilt FR-006.
 - Hat ein Testmandat mit offener Version 1 schon ein Datum aus der Zeit vor der Umstellung, ersetzt es das
   Datum des Abschlusses.
-- Ein falsch erfasstes Datum lässt sich wie bisher nicht über die Anwendung berichtigen (001 FR-071); deshalb
-  weist der Dialog vor dem Speichern darauf hin. Eine eigene Funktion zum Berichtigen (Art. 16 DSGVO) folgt mit
-  [#176](https://github.com/t08094a/vera-next/issues/176) (Entscheidung von Jochen, 2026-12-27).
+- Ein falsch erfasstes Datum berichtigt eine eigene Funktion (Art. 16 DSGVO,
+  [#176](https://github.com/t08094a/vera-next/issues/176), Entscheidung von Jochen, 2026-12-27); sie folgte mit
+  [039](../039-aushaendigung-berichtigen/spec.md).
 - Neu gespeichert wird nur das technische Kennzeichen „übernommen“ an der offenen Version, ohne Personenbezug und
   nur bis zum Abschluss von Version 1 (docs/data-retention.md).
 - Zweck, Empfänger und Speicherdauer des Datums ändern sich nicht (docs/data-retention.md); das Verzeichnis der
@@ -245,6 +247,6 @@ neue Grenze.
 ## Out of Scope
 
 - Wechsel des Versicherungsnehmers mit eigener Aushändigung (#83).
-- Berichtigung eines falsch erfassten Datums der Aushändigung (#176).
+- Berichtigung eines falsch erfassten Datums der Aushändigung (#176, umgesetzt mit 039).
 - Anlagen zum Antrag (#72).
 - Fristen des Widerspruchs (14 und 20 Tage, 001 FR-068).

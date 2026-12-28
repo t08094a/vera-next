@@ -194,6 +194,33 @@ public record MandateDocument(
   }
 
   /**
+   * Returns this mandate with a corrected handover and the next version; everything else stays (039
+   * FR-009).
+   *
+   * @param handedOverOn the correct date
+   * @param now the time of the correction
+   * @return the changed mandate
+   */
+  MandateDocument withHandover(LocalDate handedOverOn, Instant now) {
+    return new MandateDocument(
+        id,
+        mandateNumber,
+        ownerId,
+        status,
+        handedOverOn,
+        termination,
+        pastTerminations,
+        dataKey,
+        version + 1,
+        creationRequestId,
+        createdAt,
+        now,
+        content,
+        retention,
+        openVersion);
+  }
+
+  /**
    * Returns a copy of the ciphertext.
    *
    * @return the encrypted content

@@ -318,3 +318,38 @@ Nichts davon wird gespeichert. `InsuranceDocument.CERTIFICATE_PAGES` trennt Vers
 
 **Tests**: `OutputSequenceTest`, `OutputComposerTest`, `VersionOutputIT`, `ForeignMandateAccessIT`,
 `AuthorizationMatrixIT`.
+
+## Ergänzung Feature 037
+
+**Vorlagen für Positionen**: `Position.templateId` nennt die Vorlage, aus der eine Position stammt. Beim
+Anlegen muss es sie geben (`UNKNOWN`), auch zurückgezogen; beim Ändern bleibt die gespeicherte Herkunft
+(`NOT_ALLOWED` bei einer anderen). Sie ist nicht aufbewahrungspflichtig (`RetentionFields`), zählt beim
+Vergleich von Versionen nicht (`VersionChanges`) und steht nur im Vollexport, mit dem heutigen Titel.
+Die Übernahme aus dem Altsystem setzt sie anhand der Artikelnummer (`LegacyMandateMapper`, eine Abfrage je
+Datei); ohne passende Vorlage bleibt sie leer. Ein Entwurf merkt sich die gewählte Vorlage
+(`draft-fields.json`).
+
+**Schnittstellen zusätzlich**, beide für das Modul `catalog`: `TemplateRules` prüft Vorlagen mit denselben
+Regeln wie Positionen und liefert die 378 Vorlagen des Altsystems (`PositionTemplateRules`,
+`LegacyArticleMapping`). Den Port `PositionTemplates` implementiert `catalog`; ohne Implementierung
+(Modultests) gibt es keine Vorlagen.
+
+**Tests zusätzlich**: `PositionTemplateRulesTest`, `PositionTemplateIT`,
+`LegacyMandateMapperTest.positionsNameTheirTemplate`, `LegacyImportIT.positionsNameTheirTemplate`.
+
+## Ergänzung Feature 039
+
+**Berichtigung der Aushändigung** (specs/039-aushaendigung-berichtigen): `HandoverController`
+(`GET` und `POST /api/mandates/{id}/handover/correction`) und `HandoverCorrections` ändern ein gespeichertes
+`documentsHandedOverOn` mit Begründung. Die Regel für das Datum steht nur in `HandoverDates` und gilt für Abschluss und
+Berichtigung; bei der Berichtigung zählt der Tag, an dem Version 1 abgeschlossen wurde. Ohne gespeichertes Datum oder
+ohne abgeschlossene Version 1 antwortet der Server mit `HANDOVER_NOT_CORRECTABLE`.
+
+`MandateService.correctHandover` erlaubt das auch bei gekündigten und archivierten Mandaten, zählt es als Änderung des
+Tages und speichert Datum und Eintrag `HANDOVER_CORRECTED` in einer Transaktion.
+`MandateRepository.storeCorrectedHandover` setzt nur Datum, Version und Zeitpunkt und nichts mehr, sobald der Löschlauf das
+Mandat gekennzeichnet hat. Die Begründung (`documentsHandoverReason`) steht nur im Änderungsprotokoll und ist wie das Datum
+nicht aufbewahrungspflichtig (`RetentionFields`). Die Dauer der Widerspruchsfrist steht nur in `MandateDeadlines`.
+
+**Tests zusätzlich**: `HandoverDatesTest`, `HandoverCorrectionIT`, `ReduceIT.reducesCorrection`,
+`MandateExportIT.correctionInFullHistoryOnly`, `MarkerValueLeakIT.correctionMarkersNowhere`.

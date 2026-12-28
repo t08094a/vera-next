@@ -1,0 +1,82 @@
+[
+  {
+    "topic": "Umsatzsteuer",
+    "question": "Was heißt „optierend“, was „pauschalierend“?",
+    "answer": "Optierend heißt: Das Mitglied darf die Vorsteuer abziehen. Umsatzsteuer, die es nach einem Schaden zahlt, bekommt es vom Finanzamt zurück. Die Versicherung ersetzt sie deshalb nicht.\n\nPauschalierend heißt: Der Landwirt versteuert nach Durchschnittssätzen und bekommt gezahlte Umsatzsteuer nicht zurück. In VERA steht dann „Optierend“ auf „Nein“.\n\nVERA gibt keine Steuerberatung. Die Auskunft kommt vom Mitglied oder seinem Steuerberater. Einzelheiten stehen im Mandatsformular am Feld „Optierend“ unter „Was bedeutet ‚optierend‘?“."
+  },
+  {
+    "topic": "Umsatzsteuer",
+    "question": "Welche Beträge trage ich netto ein, welche brutto?",
+    "answer": "Bei einem optierenden Mandat gelten alle Summen und Positionen netto, also ohne Umsatzsteuer. Ausnahme ist das Häusliche Inventar: Es ist privat und bleibt immer brutto.\n\nBei einem nicht optierenden Mandat gelten alle Beträge brutto, also mit Umsatzsteuer.\n\nStehen Beträge netto, obwohl das Mitglied pauschaliert, ist es unterversichert. Stehen sie brutto, obwohl es optiert, zahlt es zu viel Beitrag.\n\nVERA gibt keine Steuerberatung. Die Auskunft kommt vom Mitglied oder seinem Steuerberater. Einzelheiten stehen im Mandatsformular am Feld „Optierend“ unter „Was bedeutet ‚optierend‘?“."
+  },
+  {
+    "topic": "Umsatzsteuer",
+    "question": "Was geschieht, wenn ich ein Mandat auf „optierend“ umstelle?",
+    "answer": "VERA zeigt eine Vorschau mit den bisherigen und den umgerechneten Beträgen. Sie können die Vorschau drucken und mit dem Mitglied besprechen.\n\nErst mit „Umgerechnete Beträge übernehmen“ stehen die neuen Beträge im Formular, und erst mit dem Speichern gelten sie. Positionen rechnet VERA je Stück um und rundet auf volle 50 € auf. Das Häusliche Inventar bleibt unverändert.\n\nVERA gibt keine Steuerberatung. Die Auskunft kommt vom Mitglied oder seinem Steuerberater. Einzelheiten stehen im Mandatsformular am Feld „Optierend“ unter „Was bedeutet ‚optierend‘?“."
+  },
+  {
+    "topic": "Umsatzsteuer",
+    "question": "Was geschieht, wenn ich „Optierend“ wieder zurücknehme?",
+    "answer": "VERA rechnet nichts zurück, sondern zeigt nur einen Hinweis. Alle Beträge außer dem Häuslichen Inventar stehen danach noch ohne Umsatzsteuer im Mandat. Bitte prüfen Sie diese Einzelwerte und Positionen und tragen Sie die Beträge mit Umsatzsteuer ein, sonst ist das Mitglied unterversichert.\n\nVERA gibt keine Steuerberatung. Die Auskunft kommt vom Mitglied oder seinem Steuerberater. Einzelheiten stehen im Mandatsformular am Feld „Optierend“ unter „Was bedeutet ‚optierend‘?“."
+  },
+  {
+    "topic": "Erntewerte und Referenzwerte",
+    "question": "Wie entsteht der Betrag eines Erntewerts?",
+    "answer": "VERA rechnet ihn aus Ihren Angaben aus:\n– Getreide, Stroh, Futter, Hackfrüchte und Sonderkulturen: Fläche × Ertrag × Preis\n– Futterzukauf und Silomais: Menge × Preis\n– Vorräte aus alter Ernte und Aufräumarbeiten: Sie geben den Betrag selbst ein.\n\nDer berechnete Betrag lässt sich nicht überschreiben. Stimmt er nicht, ändern Sie Fläche, Ertrag, Menge oder Preis."
+  },
+  {
+    "topic": "Erntewerte und Referenzwerte",
+    "question": "Woher kommen die Referenzwerte, und übernimmt VERA sie?",
+    "answer": "Die Erträge sind Durchschnittswerte des Statistischen Bundesamts (Destatis). Die Preise stammen aus dem Preistelegramm der Bayerischen Landesanstalt für Landwirtschaft (LfL) und sind Nettopreise.\n\nBeide stehen nur zur Orientierung am Eingabefeld. VERA setzt sie nie ein und speichert sie nicht im Mandat. Maßgeblich ist, was Sie mit dem Mitglied vereinbaren. Steht an einem Feld kein Referenzwert, gibt es dafür zurzeit keinen."
+  },
+  {
+    "topic": "Erntewerte und Referenzwerte",
+    "question": "Warum ist ein Betrag auf volle 50 € aufgerundet?",
+    "answer": "Das betrifft nur optierende Mandate. Dort tragen Sie den Preis eines Erntewerts ohne Umsatzsteuer ein, und VERA rundet den Betrag auf volle 50 € auf. Darunter steht der ungerundete Wert.\n\nDieselbe Aufrundung gilt, wenn VERA bei der Umstellung auf „optierend“ die Beträge von Positionen umrechnet."
+  },
+  {
+    "topic": "Erntewerte und Referenzwerte",
+    "question": "Was bedeutet der Hinweis zu den Aufräumarbeiten?",
+    "answer": "Der Anteil der Aufräumarbeiten an der Summe aller Erntewerte, sie selbst eingeschlossen, liegt außerhalb der üblichen Spanne. Der Hinweis nennt die Spanne und den aktuellen Anteil. Administratoren legen die Spanne unter „Prüfgrenzen“ fest.\n\nBitte prüfen Sie den Betrag. Ist er richtig, können Sie trotzdem speichern."
+  },
+  {
+    "topic": "Versicherungsschein und Versionen",
+    "question": "Wie entsteht die erste Version eines Versicherungsscheins?",
+    "answer": "1. Legen Sie das Mandat unter „Meine Mandate“ an. Version 1 ist damit in Bearbeitung.\n2. Tragen Sie Positionen und Einzelwerte ein.\n3. Händigen Sie dem Mitglied Versicherungsschein und Satzung aus.\n4. Wählen Sie auf der Mandatsseite „Version abschließen …“ und tragen Sie bei „Unterlagen ausgehändigt am“ den Tag ein.\n\nBei Mandaten aus dem Altsystem entfällt die Frage nach der Aushändigung.\n\nErst nach dem Abschluss zählt das Mandat für den Beitrag und den Export an die Finanzbehörde."
+  },
+  {
+    "topic": "Versicherungsschein und Versionen",
+    "question": "Wie ändere ich einen abgeschlossenen Versicherungsschein?",
+    "answer": "Eine abgeschlossene Version bleibt, wie sie ist. Wählen Sie auf der Mandatsseite „Versicherungsschein aktualisieren“. VERA legt eine neue Version an, die mit dem Stand der letzten beginnt.\n\nÄndern Sie dort, was nötig ist, und wählen Sie dann „Version abschließen …“. VERA zeigt vorher, was sich geändert hat. Frühere Versionen finden Sie auf der Mandatsseite unter „Versionen“."
+  },
+  {
+    "topic": "Versicherungsschein und Versionen",
+    "question": "Was kann ich ohne neue Version ändern?",
+    "answer": "Anschrift, Kontaktdaten, Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern. Zwei Ausnahmen: „Gültig ab“ des Mandats ist nur änderbar, solange Version 1 offen ist. Der Tag der Aushändigung lässt sich nach dem Abschluss von Version 1 nur noch mit Begründung berichtigen.\n\nNur in einer offenen Version ändern Sie Firma, Vorname und Nachname, die öffentliche Bemerkung, Positionen, Gruppen, Räume und Gebäude, die Einzelwerte 5 bis 7 sowie „Optierend“ und „gewerblich“."
+  },
+  {
+    "topic": "Versicherungsschein und Versionen",
+    "question": "Ab wann gilt eine Version?",
+    "answer": "Version 1 gilt ab dem Tag, der im Mandat bei „gültig ab“ steht.\n\nAb Version 2 legen Sie den Tag beim Abschließen fest. Er liegt frühestens heute und nicht vor dem Beginn der vorigen Version. Wie weit er in der Zukunft liegen darf, legen Administratoren fest; der Dialog nennt die Grenze."
+  },
+  {
+    "topic": "Versicherungsschein und Versionen",
+    "question": "Wie nehme ich Änderungen einer offenen Version zurück?",
+    "answer": "Eine einzelne Änderung: Klappen Sie auf der Mandatsseite „Änderungen dieser Version“ auf und wählen Sie beim Eintrag „Zurücksetzen“. Entferntes kommt so auch zurück.\n\nAlle Änderungen: Wählen Sie „Version verwerfen …“. Der Versicherungsschein steht danach wieder auf dem Stand der letzten abgeschlossenen Version. Geänderte Stammdaten bleiben. Version 1 lässt sich nicht verwerfen."
+  },
+  {
+    "topic": "Sitzung und Entwürfe",
+    "question": "Wann endet meine Sitzung?",
+    "answer": "Nach 15 Minuten ohne Aktivität, spätestens aber 8 Stunden nach der Anmeldung. Zwei Minuten vorher erscheint ein Hinweis.\n\nEndet die Sitzung wegen einer Pause, können Sie sie dort mit „Sitzung verlängern“ fortsetzen. Nach 8 Stunden müssen Sie sich neu anmelden."
+  },
+  {
+    "topic": "Sitzung und Entwürfe",
+    "question": "Was geschieht beim Sitzungsende mit nicht gespeicherten Eingaben?",
+    "answer": "In den Formularen eines Mandats sichert VERA Ihre Eingaben laufend als Entwurf. Ob das geklappt hat, steht unter der Überschrift des Formulars. Nach der nächsten Anmeldung bietet VERA „Entwurf fortsetzen“ an.\n\nEin Entwurf ist noch nicht gespeichert: Im Mandat steht er erst, wenn Sie das Formular speichern.\n\nFür Einstellungen gibt es keine Entwürfe. Speichern Sie sie, bevor Sie eine Pause machen."
+  },
+  {
+    "topic": "Sitzung und Entwürfe",
+    "question": "Wo finde ich meine Entwürfe?",
+    "answer": "Im Hauptmenü unter „Meine Entwürfe“. Mit „Fortsetzen“ öffnen Sie das Formular mit Ihren Eingaben, mit „Löschen“ entfernen Sie den Entwurf.\n\nEntwürfe bleiben auch nach dem Speichern stehen. Bitte löschen Sie, was Sie nicht mehr brauchen. Wird ein Mandat gelöscht, entfallen auch seine Entwürfe."
+  }
+]

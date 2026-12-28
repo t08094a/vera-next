@@ -99,6 +99,7 @@ Positionen werden nie exportiert (010 FR-032).
 | `gebaeude` | Text? | | seit 016: Bezeichnung des Gebäudes der Gruppe wie in `gebaeude`; nur bei `hausrat` |
 | `sortierung` | Ganzzahl? | | nur im Vollexport |
 | `beschreibung`, `bemerkungExtern` | Text? | | nur im Vollexport |
+| `vorlage` | Text? | | seit 037, nur im Vollexport: heutiger Titel der Positionsvorlage, aus der die Position entstand |
 
 Änderungen an Positionen erscheinen nicht im `verlauf`; sie stehen im Änderungsprotokoll von
 VERA.
@@ -149,13 +150,14 @@ ohne geltende Version; der Vollexport enthält sie mit `entwurf: true`.
 |------|-----|-----------|
 | `mandatsnummer` | Ganzzahl | |
 | `zeitpunkt` | Zeitpunkt | ISO 8601, UTC |
-| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, seit 030 `KUENDIGUNG_IRRTUEMLICH_ERFASST`, `RUECKNAHME_IRRTUEMLICH_ERFASST`, … wie im Änderungsprotokoll |
+| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, seit 030 `KUENDIGUNG_IRRTUEMLICH_ERFASST`, `RUECKNAHME_IRRTUEMLICH_ERFASST`, seit 039 `AUSHAENDIGUNG_BERICHTIGT`, … wie im Änderungsprotokoll |
 | `feld` | Text | Feldname wie in `mandate` (Punktschreibweise) |
 | `alterWert`, `neuerWert` | Text? | Werte als Text; Beträge mit zwei Nachkommastellen |
 
 Bei `FINANZBEHOERDE` nur Einträge zu Feldern der Tabelle „Mandat (beide Arten)“ und zu Feldern, die nur im
 Verlauf vorkommen, darunter seit 030 `beendigung.ruecknahmeEingegangenAm` (Datum, Eingang der Rücknahme einer
-Kündigung). Eingescannte Schreiben sowie ihr Ablegen, Ersetzen und Entfernen stehen in keinem Export (030 FR-032).
+Kündigung). Die Berichtigung der Aushändigung steht nur im Verlauf des Vollexports, mit `unterlagenAusgehaendigtAm`
+und seit 039 `unterlagenAusgehaendigtBegruendung` (Text, nur im Verlauf). Eingescannte Schreiben sowie ihr Ablegen, Ersetzen und Entfernen stehen in keinem Export (030 FR-032).
 
 ## Regeln
 

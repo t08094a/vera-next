@@ -3,6 +3,62 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 039 – Datum der Aushändigung berichtigen
+
+**Grundlage**: specs/039-aushaendigung-berichtigen, Issue #176
+
+- Auf der Mandatsseite gibt es „Aushändigung berichtigen“, sobald Version 1 mit einem Datum abgeschlossen ist. Die
+  Vertrauensperson gibt das richtige Datum und eine Begründung an; die Nachfrage nennt altes und neues Datum und was sich
+  für einen Widerspruch ändert. Danach zählt das neue Datum.
+- Erlaubt sind dieselben Tage wie beim Abschluss von Version 1. Das geht auch, wenn die Widerspruchsfrist abgelaufen oder
+  das Mandat gekündigt oder archiviert ist. Mandate ohne Datum, etwa aus dem Altsystem, bekommen auch so keines.
+- Altes und neues Datum und die Begründung stehen im Änderungsprotokoll und im Vollexport (neuer Vorgang
+  `AUSHAENDIGUNG_BERICHTIGT`, neues Feld `unterlagenAusgehaendigtBegruendung`). Der Export an die Finanzbehörde bleibt
+  gleich.
+- Der Dialog „Version abschließen“ und die mitgelieferte Antwort zu „Was kann ich ohne neue Version ändern?“ nennen die
+  Berichtigung. **Wurden die häufigen Fragen schon geändert**, bleibt dort der alte Satz stehen; ein Administrator passt ihn
+  dann unter Verwaltung → „Häufige Fragen“ an.
+- OpenAPI 1.40.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+
+## Feature 038 – Häufige Fragen
+
+**Grundlage**: specs/038-faq, Issue #67
+
+- Vertrauenspersonen finden im Hauptmenü „Häufige Fragen“: 16 mitgelieferte Fragen zu Umsatzsteuer, Erntewerten,
+  Versicherungsschein und Versionen sowie Sitzung und Entwürfen.
+- Administratoren ändern, ergänzen, ordnen und entfernen die Fragen unter Verwaltung → „Häufige Fragen“, mit erneuter
+  Anmeldung. Der Verlauf steht auf der Seite „Organisation“.
+- **Nach dem Einspielen** sollten Administratoren die mitgelieferten Texte lesen und bei Bedarf an den Verein anpassen.
+  Nach der ersten Änderung bleiben die Texte, wie sie sind; neue Versionen von VERA ändern sie nicht mehr.
+- OpenAPI 1.39.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+
+## Feature 037 – Auswahllisten für Versicherungspositionen
+
+**Grundlage**: specs/037-auswahllisten-positionen, ADR 0034, Issue #89
+
+### Vor dem Einspielen
+
+- **Datenbankrolle `veraApp` ergänzen**, sonst startet VERA nicht: neue Sammlungen `position_templates` (find, insert, update)
+  und `position_template_history` (find, insert). Anleitung: docs/operations/atlas-rolle-veraapp.md.
+- OpenAPI 1.38.0: neue Aufrufe unter `/api/position-templates` und `/api/admin/position-templates`; Positionen haben
+  zusätzlich `templateId`.
+- Der Vollexport enthält zu jeder Position mit Vorlage zusätzlich das Feld `vorlage`. Der Export an die Finanzbehörde bleibt
+  gleich.
+
+### Nach dem Einspielen
+
+- Der Katalog ist zuerst leer. Ein Administrator übernimmt unter „Verwaltung“ → „Positionsvorlagen“ mit „Liste des Altsystems
+  übernehmen“ 378 Vorlagen oder legt eigene an. Ohne Vorlagen ändert sich beim Erfassen nichts.
+
+### Sichtbare Änderungen
+
+- Beim Hinzufügen einer Position lässt sich eine Vorlage suchen und auswählen. Sie füllt Titel, Art, Summe, Raum oder Stall
+  und Eigenschaften aus; alles bleibt änderbar. Freie Positionen sind weiter möglich.
+- Eine Position merkt sich ihre Vorlage, auch in einem fortgesetzten Entwurf. Spätere Änderungen am Katalog ändern keine
+  bestehende Position.
+- Bei der Übernahme eines Mandats aus dem Altsystem erhält jede Position die Vorlage ihrer Artikelnummer. Dafür muss die
+  Liste vorher übernommen sein; bereits übernommene Mandate werden nicht nachträglich verknüpft.
+
 ## Feature 036 – Druck- und PDF-Profile
 
 **Grundlage**: specs/036-druck-pdf-profile, ADR 0033, Issue #71
@@ -44,6 +100,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - „Beitragseinzug“ warnt jetzt auch vor früheren Dateien, deren Wirtschaftsjahr sich mit dem gewählten überschneidet, zum
   Beispiel nach einer Umstellung von 01.01. auf 01.07. Ohne Bestätigung entsteht keine Datei.
+- Die Warnung nennt je früherer Datei auch die Formatversion und den Fälligkeitstag.
 - Vor dem Einspielen ist nichts zu tun. Die Beträge ändern sich nicht.
 
 ## Feature 033 – Mandatsanlage mit Entwurf und Aushändigung
@@ -53,7 +110,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - „Neues Mandat“ fragt keine Versicherungssummen mehr ab. Nach der Anlage stehen alle auf 0,00 €; 5 bis 7 werden in der
   Version in Bearbeitung eingetragen.
 - „Unterlagen ausgehändigt am“ steht nicht mehr im Mandatsformular. Der Dialog „Version abschließen“ verlangt es bei
-  Version 1; danach ist es nicht mehr änderbar. Bei Mandaten aus dem Altsystem wird es nicht abgefragt, dort gibt es
+  Version 1; danach ist es nicht mehr änderbar (seit Feature 039 mit Begründung). Bei Mandaten aus dem Altsystem wird es nicht abgefragt, dort gibt es
   keinen Widerspruch. Das gilt auch für schon früher übernommene Mandate mit offener Version 1; sie werden beim
   ersten Start erkannt. Nur in VERA angelegte und vorher durch eine Datei ersetzte Mandate werden noch gefragt.
 - Neu unter Verwaltung: „Aushändigung der Unterlagen“ legt fest, wie viele Tage das Datum höchstens vor dem Abschluss

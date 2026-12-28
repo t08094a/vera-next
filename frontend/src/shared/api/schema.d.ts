@@ -1406,8 +1406,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
+        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
         post: operations["revokeDirectDebit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/handover/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** @description Angaben für den Dialog „Aushändigung berichtigen“ (039 FR-004); ändert nichts. 409 HANDOVER_NOT_CORRECTABLE, wenn kein Datum gespeichert oder Version 1 nicht abgeschlossen ist (039 FR-010) */
+        get: operations["getHandoverCorrection"];
+        put?: never;
+        /** @description Berichtigt das Datum der Aushändigung (039, Art. 16 DSGVO), auch bei gekündigten und archivierten Mandaten; altes und neues Datum und die Begründung stehen im Änderungsprotokoll. 409 HANDOVER_NOT_CORRECTABLE, STALE_VERSION; 422 documentsHandedOverOn mit REQUIRED, FORMAT, DATE_RANGE oder NOT_CHANGED, reason mit REQUIRED, LENGTH oder INVALID_CHARACTERS */
+        post: operations["correctHandover"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1676,6 +1696,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/faq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Häufige Fragen für Vertrauenspersonen (038 FR-001, FR-002) */
+        get: operations["getFaq"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organisation/sum-limits": {
         parameters: {
             query?: never;
@@ -1728,6 +1765,28 @@ export interface paths {
          * @description Nur Rolle VERTRAUENSPERSON mit beiden Faktoren. Werte werden nie in Mandate übernommen.
          */
         get: operations["getReferenceValues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/position-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alle Vorlagen für Positionen (037 FR-005, FR-010)
+         * @description Nur Rolle TRUSTED_PERSON mit beiden Faktoren. Enthält auch zurückgezogene Vorlagen (active
+         *     false), damit das Formular die Herkunft einer alten Position nennen kann; zur Auswahl stehen
+         *     nur gültige. Reihenfolge: Summe, Gruppe, Titel.
+         */
+        get: operations["getPositionTemplates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2080,6 +2139,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/organisation/faq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Häufige Fragen mit Version und letzter Änderung (038 FR-005) */
+        get: operations["getAdminFaq"];
+        /**
+         * Häufige Fragen ändern (erneute Anmeldung ≤ 5 min; 038 FR-005 bis FR-010)
+         * @description Ersetzt die ganze Liste. Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld
+         *     FAQ, betroffene Einträge alt und neu) und Sicherheitsereignis ORGANISATION_CHANGED ohne Text.
+         *     Fehlercodes: entries REQUIRED, TOO_MANY (über 50), TOTAL_TOO_LONG (zusammen über 20.000
+         *     Zeichen); entries[i] REQUIRED; an entries[i].topic, entries[i].question und entries[i].answer
+         *     REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS; entries[i].question DUPLICATE (im selben
+         *     Thema schon vorhanden); version REQUIRED, OUT_OF_RANGE.
+         */
+        put: operations["changeFaq"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/organisation/single-item-rules": {
         parameters: {
             query?: never;
@@ -2392,6 +2477,133 @@ export interface paths {
         put?: never;
         /** Geänderte Gläubigerdaten als Administrator geprüft (vier Augen; 009 FR-007) */
         post: operations["reviewCreditorAsAdministrator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle Vorlagen mit Version und letzter Änderung (037 FR-001) */
+        get: operations["getAdminPositionTemplates"];
+        put?: never;
+        /**
+         * Vorlage anlegen (037 FR-001 bis FR-003)
+         * @description Ohne erneute Anmeldung. Verlaufseintrag und Sicherheitsereignis POSITION_TEMPLATES_CHANGED
+         *     (Art der Änderung, ohne Titel) in derselben Transaktion. Höchstens 2.000 Vorlagen,
+         *     zurückgezogene eingeschlossen: 422 TOO_MANY am Feld templates. Fehlercodes je Feld:
+         *     insuredSum REQUIRED, FORMAT, SINGLE_VALUE, KIND_NOT_ALLOWED; kind REQUIRED, FORMAT,
+         *     KIND_NOT_ALLOWED; title REQUIRED, LENGTH, INVALID_CHARACTERS, DUPLICATE (gültige Vorlage mit
+         *     gleichem Titel in derselben Summe und Gruppe); group FORMAT, KIND_NOT_ALLOWED; machineType,
+         *     vehicleType und measureUnit FORMAT, NOT_ALLOWED; cropType REQUIRED, FORMAT, NOT_ALLOWED.
+         */
+        post: operations["createPositionTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Gültige Vorlage ändern (037 FR-001, FR-013)
+         * @description Ersetzt alle Merkmale; ein fehlendes Merkmal entfällt. Ohne Unterschied bleibt alles
+         *     unverändert. Fehlercodes wie beim Anlegen, dazu version REQUIRED.
+         */
+        put: operations["changePositionTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/{templateId}/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vorlage zurückziehen (037 FR-004)
+         * @description Sie steht nicht mehr zur Auswahl; Positionen behalten sie als Herkunft. Schon zurückgezogen: 200 ohne Wirkung.
+         */
+        post: operations["withdrawPositionTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/{templateId}/restoration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zurückgezogene Vorlage wieder aufnehmen (037 FR-004)
+         * @description Gibt es inzwischen eine gültige Vorlage mit gleichem Titel in derselben Summe und Gruppe: 422 DUPLICATE am Feld title. Schon gültig: 200 ohne Wirkung.
+         */
+        post: operations["restorePositionTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/legacy-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vorlagen des Altsystems übernehmen (037 FR-016)
+         * @description Legt die fehlenden Vorlagen an, ohne Rumpf. Geänderte und zurückgezogene bleiben, wie sie
+         *     sind; gleichnamige gültige Vorlagen werden nicht verdoppelt. Würden es mehr als 2.000: 422
+         *     TOO_MANY am Feld templates, dann wird keine übernommen. Fehlt keine, entsteht kein Verlauf.
+         */
+        post: operations["adoptLegacyPositionTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Änderungsverlauf des Katalogs, neueste zuerst (037 FR-014) */
+        get: operations["getPositionTemplateHistory"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2837,6 +3049,35 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @description Häufige Frage mit Antwort; reiner Text (038 FR-003, FR-006) */
+        FaqEntry: {
+            topic: string;
+            question: string;
+            /** @description Zeilenumbrüche erlaubt */
+            answer: string;
+        };
+        Faq: {
+            /** @description in der Reihenfolge der Verwaltung */
+            entries: components["schemas"]["FaqEntry"][];
+        };
+        AdminFaq: {
+            entries: components["schemas"]["FaqEntry"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        FaqEntryInput: {
+            topic?: string | null;
+            question?: string | null;
+            answer?: string | null;
+        };
+        FaqChange: {
+            entries: components["schemas"]["FaqEntryInput"][];
+            /** Format: int64 */
+            version: number;
+        };
         ReferenceYield: {
             /** @enum {string} */
             culture: "GRAIN" | "POTATOES" | "SUGAR_BEET" | "SILAGE_MAIZE" | "FORAGE";
@@ -3234,7 +3475,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "FAQ" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -3539,6 +3780,25 @@ export interface components {
          * @enum {string}
          */
         TerminationKind: "ORDINARY" | "DEATH" | "NON_PAYMENT";
+        HandoverCorrectionRange: {
+            /**
+             * Format: date
+             * @description Frühester erlaubter Tag, eingeschlossen
+             */
+            earliest: string;
+            /**
+             * Format: date
+             * @description Spätester erlaubter Tag, eingeschlossen: der Tag des Abschlusses von Version 1
+             */
+            latest: string;
+            /**
+             * Format: date
+             * @description Heutiger Tag in Europe/Berlin
+             */
+            today: string;
+            /** @description Tage nach der Aushändigung, in denen sich ein Widerspruch erfassen lässt (001 FR-068) */
+            objectionPeriodDays: number;
+        };
         TerminationPreview: {
             /** Format: date */
             endsOn: string;
@@ -3644,7 +3904,7 @@ export interface components {
             objectionPossibleUntil?: string | null;
             /**
              * Format: date
-             * @description Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1, danach unveränderlich (033 FR-006)
+             * @description Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1 (033 FR-006), danach nur mit correctHandover änderbar (039)
              */
             documentsHandedOverOn?: string | null;
             /** @description true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann */
@@ -3893,6 +4153,155 @@ export interface components {
             singleItem?: components["schemas"]["SingleItemInput"] | null;
             /** @description Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM. Unter householdContents ohne Angabe: Sonstiges häusliches Inventar des ersten Gebäudes (016 FR-004) */
             groupId?: string | null;
+            /** @description Vorlage, aus der die Position entsteht (037 FR-008, FR-009). Anlegen: falsche Form 422 FORMAT, unbekannt 422 UNKNOWN; zurückgezogene werden angenommen. Ändern: fehlt sie, bleibt die gespeicherte; eine andere 422 NOT_ALLOWED */
+            templateId?: string | null;
+        };
+        /** @description Vorlage für eine Position (037 data-model.md); fehlende Merkmale entfallen */
+        PositionTemplate: {
+            id: components["schemas"]["RandomId"];
+            /** @enum {string} */
+            insuredSum: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents";
+            /** @enum {string} */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
+            title: string;
+            /** @enum {string} */
+            kind: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST";
+            /** @enum {string} */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER";
+            /** @enum {string} */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER";
+            cropType?: components["schemas"]["HarvestCropType"];
+            /** @enum {string} */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT";
+            /** @description false: zurückgezogen, steht nicht zur Auswahl */
+            active: boolean;
+        };
+        PositionTemplates: {
+            templates: components["schemas"]["PositionTemplate"][];
+        };
+        /** @description Vorlage in der Verwaltung (037) */
+        AdminPositionTemplate: {
+            id: components["schemas"]["RandomId"];
+            /** @enum {string} */
+            insuredSum: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents";
+            /** @enum {string} */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
+            title: string;
+            /** @enum {string} */
+            kind: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST";
+            /** @enum {string} */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER";
+            /** @enum {string} */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER";
+            cropType?: components["schemas"]["HarvestCropType"];
+            /** @enum {string} */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT";
+            /** @description false: zurückgezogen, steht nicht zur Auswahl */
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminPositionTemplates: {
+            templates: components["schemas"]["AdminPositionTemplate"][];
+            /** @description Keine Vorlage des Altsystems fehlt */
+            legacyListComplete: boolean;
+        };
+        PositionTemplateInput: {
+            /** @enum {string|null} */
+            insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | null;
+            /**
+             * @description Raum, Stall oder Standardgruppe; muss zur Summe passen; leer = ganze Summe
+             * @enum {string|null}
+             */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER" | null;
+            title?: string | null;
+            /**
+             * @description HARVEST genau unter harvestValue
+             * @enum {string|null}
+             */
+            kind?: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST" | null;
+            /**
+             * @description Nur bei MACHINE
+             * @enum {string|null}
+             */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER" | null;
+            /**
+             * @description Nur bei VEHICLE
+             * @enum {string|null}
+             */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER" | null;
+            /**
+             * @description Pflicht bei HARVEST
+             * @enum {string|null}
+             */
+            cropType?: "GRAIN" | "STRAW" | "FORAGE" | "ROOT_CROPS" | "SPECIAL_CROP" | "PURCHASED_FEED" | "SILAGE_MAIZE" | "OLD_HARVEST_STOCKS" | "CLEARANCE_WORK" | null;
+            /**
+             * @description Nur bei GENERAL und MACHINE
+             * @enum {string|null}
+             */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT" | null;
+        };
+        PositionTemplateChange: {
+            /** @enum {string|null} */
+            insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | null;
+            /**
+             * @description Raum, Stall oder Standardgruppe; muss zur Summe passen; leer = ganze Summe
+             * @enum {string|null}
+             */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER" | null;
+            title?: string | null;
+            /**
+             * @description HARVEST genau unter harvestValue
+             * @enum {string|null}
+             */
+            kind?: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST" | null;
+            /**
+             * @description Nur bei MACHINE
+             * @enum {string|null}
+             */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER" | null;
+            /**
+             * @description Nur bei VEHICLE
+             * @enum {string|null}
+             */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER" | null;
+            /**
+             * @description Pflicht bei HARVEST
+             * @enum {string|null}
+             */
+            cropType?: "GRAIN" | "STRAW" | "FORAGE" | "ROOT_CROPS" | "SPECIAL_CROP" | "PURCHASED_FEED" | "SILAGE_MAIZE" | "OLD_HARVEST_STOCKS" | "CLEARANCE_WORK" | null;
+            /**
+             * @description Nur bei GENERAL und MACHINE
+             * @enum {string|null}
+             */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT" | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PositionTemplateVersion: {
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Eintrag des Änderungsverlaufs (037 data-model.md) */
+        PositionTemplateHistoryEntry: {
+            /** Format: date-time */
+            occurredAt: string;
+            /** @description Benutzerkennung */
+            userName: string;
+            /** @enum {string} */
+            action: "CREATED" | "CHANGED" | "WITHDRAWN" | "RESTORED" | "LEGACY_LIST_ADOPTED";
+            /** @description Titel nach der Änderung; fehlt bei LEGACY_LIST_ADOPTED */
+            title?: string;
+            /** @description Zahl der neuen Vorlagen bei LEGACY_LIST_ADOPTED */
+            count?: number;
+            changes: {
+                /** @enum {string} */
+                field: "insuredSum" | "group" | "title" | "kind" | "machineType" | "vehicleType" | "cropType" | "measureUnit";
+                before?: string | null;
+                after?: string | null;
+            }[];
         };
         /**
          * @description Fruchtart (014 FR-002)
@@ -4037,6 +4446,8 @@ export interface components {
             groupId?: string | null;
             /** @description Aus dem Altsystem übernommen und seitdem nicht gespeichert (024 FR-008); hindert den Abschluss nicht */
             importReview?: boolean;
+            /** @description Vorlage, aus der die Position entstand (037 FR-009); ändert sich nie */
+            templateId?: string | null;
         };
         Bank: {
             name: string;
@@ -4468,6 +4879,8 @@ export interface components {
         HoldId: string;
         MandateId: components["schemas"]["RandomId"];
         PositionId: components["schemas"]["RandomId"];
+        /** @description ID einer Positionsvorlage (037) */
+        TemplateId: components["schemas"]["RandomId"];
         /** @description Version des Mandats, auf der die Änderung beruht */
         Version: number;
         /** @description Verwendung des Logos (022) */
@@ -6792,7 +7205,7 @@ export interface operations {
                     validFrom?: string;
                     /**
                      * Format: date
-                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)
+                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach nur mit correctHandover änderbar (039); ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)
                      */
                     documentsHandedOverOn?: string;
                 };
@@ -7414,6 +7827,81 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getHandoverCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Erlaubter Zeitraum und Dauer der Widerspruchsfrist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverCorrectionRange"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    correctHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * @description Ausdrückliche Bestätigung nach Nachfrage mit Folgen
+                     * @constant
+                     */
+                    confirmed: true;
+                    /**
+                     * Format: date
+                     * @description Richtiges Datum: vom Tag des Abschlusses von Version 1 minus Höchstzahl der Tage bis zu diesem Tag (Europe/Berlin)
+                     */
+                    documentsHandedOverOn: string;
+                    /** @description Begründung, ohne Leerraum am Rand; mehrzeilig */
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Datum berichtigt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };
@@ -8062,6 +8550,28 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getFaq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Einträge in der Reihenfolge der Verwaltung; leer, wenn alle entfernt wurden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Faq"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getSumLimits: {
         parameters: {
             query?: never;
@@ -8122,6 +8632,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferenceValues"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getPositionTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Der ganze Katalog; leer, solange nichts angelegt ist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionTemplates"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -8965,6 +9497,73 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
+    getAdminFaq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und ohne lastChangedAt, solange die mitgelieferten Fragen gelten */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFaq"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeFaq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaqChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFaq"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
     getAdminSingleItemRules: {
         parameters: {
             query?: never;
@@ -9537,6 +10136,231 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminPositionTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Der ganze Katalog, zurückgezogene Vorlagen eingeschlossen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createPositionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateInput"];
+            };
+        };
+        responses: {
+            /** @description Angelegt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    changePositionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Positionsvorlage (037) */
+                templateId: components["parameters"]["TemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STALE_VERSION oder NOT_ACTIVE (zurückgezogen, zuerst wieder aufnehmen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    withdrawPositionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Positionsvorlage (037) */
+                templateId: components["parameters"]["TemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateVersion"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    restorePositionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Positionsvorlage (037) */
+                templateId: components["parameters"]["TemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateVersion"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    adoptLegacyPositionTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Zahl der neuen Vorlagen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        added: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    getPositionTemplateHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Höchstens 100 Einträge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionTemplateHistoryEntry"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
 }

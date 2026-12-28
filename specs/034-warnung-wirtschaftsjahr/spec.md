@@ -29,6 +29,9 @@ nur bei gleichem ersten Tag."
 - Ein Administrator kann den Beginn des Wirtschaftsjahres ändern (009 FR-003). VERA warnt ihn dabei, wenn es
   für das laufende oder das vorige Jahr schon eine Datei gibt (027 FR-023). Wer später den Einzug erzeugt,
   erfährt davon nichts.
+- Die Warnung zeigt Formatversion und Fälligkeitstag der früheren Datei bisher nicht, obwohl 009 FR-018 beides
+  verlangt. Beides steht nur in der Tabelle „Erzeugte Dateien“, und dort fehlen Dateien überschneidender Jahre
+  (FR-005).
 - Je Wirtschaftsjahr wird ein voller Jahresbeitrag eingezogen, kein Teilbetrag (009 FR-015).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -47,7 +50,8 @@ anzeigen und jeweils versuchen, ohne Bestätigung eine Datei zu erzeugen.
 **Acceptance Scenarios**:
 
 1. **Given** eine Datei für 2026 und danach die Umstellung von 01.01. auf 01.07., **When** die Vorschau für
-   2026/27 angezeigt wird, **Then** erscheint die Warnung mit den Angaben der Datei für 2026.
+   2026/27 angezeigt wird, **Then** erscheint die Warnung mit den Angaben der Datei für 2026, auch mit
+   Formatversion und Fälligkeitstag.
 2. **Given** dieselbe Lage, **When** ohne Bestätigung eine Datei angefordert wird, **Then** entsteht keine.
 3. **Given** die Bestätigung, **Then** entsteht die Datei, und die Bestätigung steht im Sicherheitsereignis.
 4. **Given** dieselbe Lage, **When** die Vorschau für 2025/26 angezeigt wird, **Then** erscheint die Warnung
@@ -69,7 +73,8 @@ anzeigen und jeweils versuchen, ohne Bestätigung eine Datei zu erzeugen.
 
 - **FR-001**: Die Vorschau MUSS vor jeder früheren Datei warnen, deren Wirtschaftsjahr mindestens einen Tag
   mit dem gewählten gemeinsam hat, unabhängig vom heute eingestellten Beginn. Das gilt auch für Dateien, die
-  vor diesem Feature erzeugt wurden. Die Angaben je Datei bleiben wie in 009 FR-018.
+  vor diesem Feature erzeugt wurden. Je Datei MUSS sie alle Angaben nach 009 FR-018 zeigen: Zeitpunkt, Person,
+  Bezugstag, Formatversion, Fälligkeitstag, Zahl und Summe der Lastschriften.
 - **FR-002**: Gibt es eine solche Datei, DARF der Server ohne Bestätigung keine weitere erzeugen. Er
   prüft das bei jeder Erzeugung neu, nicht nur in der Vorschau. Bestätigung und abgewiesener Versuch stehen
   wie bisher im Sicherheitsereignis (009 FR-021).

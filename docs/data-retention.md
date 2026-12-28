@@ -49,7 +49,7 @@ Eigene Einschätzung, zu bestätigen.
 | optierend | 10 Jahre, wie die Versicherungssummen | bestimmt, ob die gespeicherten Summen netto oder brutto gelten; ohne die Angabe sind die Summen nicht richtig zu lesen (018 FR-008) |
 | Versicherungsbetrieb gewerblich, Angaben zu Einzelstücken über der Wertgrenze | 10 Jahre, wie die Versicherungssummen | bestimmen die Abschreibung der Summe 2c und den Betrag in der Vorsorge (019 FR-016) |
 | Bankverbindung (nur bei Einzugsermächtigung erfasst) | 10 Jahre, soweit Teil von Buchungsbelegen | das Stammdatenfeld allein ist kein Beleg |
-| Kontaktdaten des Versicherungsnehmers, Bemerkungen, Mitglied seit, Aushändigung der Unterlagen | keine Pflicht erkennbar | löschen, sobald nicht mehr erforderlich; als Anhalt spätestens nach Ablauf der regelmäßigen Verjährung (Jahr X+4), falls nichts anderes begründet ist |
+| Kontaktdaten des Versicherungsnehmers, Bemerkungen, Mitglied seit, Aushändigung der Unterlagen (seit 039 samt Begründung einer Berichtigung) | keine Pflicht erkennbar | löschen, sobald nicht mehr erforderlich; als Anhalt spätestens nach Ablauf der regelmäßigen Verjährung (Jahr X+4), falls nichts anderes begründet ist |
 
 Daten, die nur noch wegen Aufbewahrungspflichten vorliegen, sind in der Verarbeitung
 einzuschränken. So verlangen es auch die Verhaltensregeln der Versicherungswirtschaft
@@ -189,7 +189,7 @@ Jedes Feld eines Mandats gehört genau einer Klasse an (`RetentionFields`, gepr�
 | Klasse | Felder |
 |--------|--------|
 | pflichtig (bis X+11) | Name des Versicherungsnehmers (seit 028 Firma, Vorname und Nachname einzeln), Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, optierend (seit 018), gewerblich und Einzelstück-Angaben (seit 019), Mandatsnummer, Angaben zur Beendigung, Status |
-| nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, Aushändigung der Unterlagen |
+| nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, Aushändigung der Unterlagen, Begründung ihrer Berichtigung (seit 039, nur im Änderungsprotokoll) |
 
 Die Zuordnung von „gültig ab“, Lastschrift und Angaben zur Beendigung zur Klasse „pflichtig“
 ist Teil der ausstehenden Vorabprüfung (P-12).
@@ -435,3 +435,26 @@ Zweck, Empfänger, Rechtsgrundlage und Speicherdauer ändern sich nicht: Dieselb
 wie beim Download. Datenschutzhinweise und Verzeichnis der Verarbeitungstätigkeiten brauchen deshalb keine
 Änderung (032 FR-041). Wer nur ansieht, legt keine unverschlüsselte Kopie mehr auf dem Gerät ab; eine
 heruntergeladene Datei löscht weiterhin die Person selbst.
+
+## Ergänzung Feature 037 (Vorlagen für Versicherungspositionen)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Vorlagen `position_templates` (Summe, Raum oder Stall, Titel, Art, Eigenschaften; keine Mandatsdaten) | solange die Instanz besteht; Vorlagen werden zurückgezogen, nicht gelöscht | 037 FR-004 |
+| Verlauf `position_template_history` mit alten und neuen Werten und Administrator | 731 Tage (TTL `expiresAt`), wie der Verlauf der Organisation | 037 FR-014 |
+| Sicherheitsereignis `POSITION_TEMPLATES_CHANGED` (Aktion und Anzahl, keine Titel) | 731 Tage wie alle Sicherheitsereignisse | 037 FR-014 |
+| Herkunft einer Position (`templateId` im verschlüsselten Mandat) | nicht aufbewahrungspflichtig: entfällt bei der Kürzung (X+4) | 037 FR-011 |
+
+Titel von Vorlagen sehen alle Vertrauenspersonen. Sie dürfen keine Namen von Mitgliedern enthalten; die
+Pflegeseite weist darauf hin. Steht doch ein Name in einem Titel, ändert ein Administrator den Titel;
+Zurückziehen genügt nicht. Der alte Titel bleibt bis zum Ablauf im Verlauf, den nur Administratoren lesen.
+
+## Ergänzung Feature 038 (Häufige Fragen)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Häufige Fragen `organisation/faq` (Texte für alle Vertrauenspersonen, keine personenbezogenen Daten vorgesehen; dazu Benutzername und Zeitpunkt der letzten Änderung) | solange die Instanz besteht, wie die übrigen Einstellungen | 038 FR-005, FR-009 |
+| Verlauf der häufigen Fragen in `organisation_history` | 731 Tage wie der übrige Verlauf | 038 FR-009 |
+
+Trägt ein Administrator versehentlich Angaben zu einer Person ein, wird der Text in der Verwaltung sofort geändert. Im
+Verlauf steht er noch bis zum Ablauf der 731 Tage, sichtbar nur für Administratoren.

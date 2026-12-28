@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Date;
 import org.bson.Document;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,15 @@ class MandateRetentionFindDueIT extends MandateIntegrationTest {
       mandates.insertOne(deleted("residueYoung", 10008, "2038-06-01T10:00:00Z"));
       mandates.insertOne(deleted("erased", 10009, "2030-06-01T10:00:00Z").append("erased", true));
     }
+  }
+
+  /**
+   * Removes the mandates: the active one is incomplete, and the archiving job of the next
+   * application start would fail on it.
+   */
+  @AfterEach
+  void removeMandates() {
+    MongoTestSupport.resetDatabase();
   }
 
   /** Am 1.1.2041: Ende 2030 vollständig, Ende 2031 bis 2037 reduzieren, Ende 2038 nichts. */

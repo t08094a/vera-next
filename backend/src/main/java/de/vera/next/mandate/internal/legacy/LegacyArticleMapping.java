@@ -3,6 +3,7 @@ package de.vera.next.mandate.internal.legacy;
 import de.vera.next.mandate.internal.CropType;
 import de.vera.next.mandate.internal.GroupKind;
 import de.vera.next.mandate.internal.MachineType;
+import de.vera.next.mandate.internal.MeasureUnit;
 import de.vera.next.mandate.internal.PositionKind;
 import de.vera.next.mandate.internal.VehicleType;
 import java.io.IOException;
@@ -15,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -43,6 +46,28 @@ public final class LegacyArticleMapping {
   private static final int COLUMN_TITLE = 7;
   private static final int COLUMN_ATTRIBUTES = 8;
   private static final int COLUMNS = 9;
+
+  /** Attribute code of the free name of an article „Sonstiges“. */
+  private static final String FREE_NAME = "998";
+
+  /** Title of a heading of the old catalog. */
+  private static final String HEADING = "0";
+
+  /** End of the title of a second row for the same harvest value, such as „Futter 2“. */
+  private static final String DOUBLE = " 2";
+
+  /** Units of measure by attribute code of the old system. */
+  static final Map<String, MeasureUnit> UNITS =
+      Map.of(
+          "20", MeasureUnit.METRE,
+          "100", MeasureUnit.TONNE,
+          "105", MeasureUnit.CUBIC_METRE,
+          "110", MeasureUnit.KILOGRAM,
+          "115", MeasureUnit.LITRE,
+          "120", MeasureUnit.METRE,
+          "125", MeasureUnit.KILOWATT,
+          "130", MeasureUnit.QUINTAL,
+          "140", MeasureUnit.SQUARE_METRE);
 
   private static final LegacyArticleMapping STANDARD = load();
 
@@ -86,6 +111,25 @@ public final class LegacyArticleMapping {
       }
     }
     return Optional.empty();
+  }
+
+  /**
+   * The articles that serve as templates of positions (037 FR-016, research R7): without
+   * „Sonstiges“, headings and second rows for the same harvest value.
+   *
+   * @return the articles by their 13 digits, in ascending order
+   */
+  public SortedMap<String, Article> templates() {
+    SortedMap<String, Article> templates = new TreeMap<>();
+    byPrefix.forEach((id, article) -> {
+      if (article.known()
+          && !article.attributes().contains(FREE_NAME)
+          && !HEADING.equals(article.title())
+          && !article.title().endsWith(DOUBLE)) {
+        templates.put(id, article);
+      }
+    });
+    return templates;
   }
 
   /**
@@ -170,6 +214,22 @@ public final class LegacyArticleMapping {
       String title,
       List<String> attributes,
       boolean known) {
+
+    /**
+     * The unit of the measure of the article: that of its first attribute with a unit.
+     *
+     * @return the unit, or {@code null} for vehicles, harvest values and articles without a measure
+     */
+    public @Nullable MeasureUnit measureUnit() {
+      if (kind == PositionKind.VEHICLE || kind == PositionKind.HARVEST) {
+        return null;
+      }
+      return attributes.stream()
+          .filter(UNITS::containsKey)
+          .map(UNITS::get)
+          .findFirst()
+          .orElse(null);
+    }
 
     /**
      * The mapping of an article that is not in the catalog: the group or sum, without attributes.

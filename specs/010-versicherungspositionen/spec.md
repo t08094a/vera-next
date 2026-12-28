@@ -157,7 +157,8 @@ Standortdaten nicht gespeichert sind.
   Nachkommastellen), Anzahl (ganze Zahl 1 bis 9.999, vorbelegt 1). Optional: Sortierreihenfolge
   (ganze Zahl 0 bis 9.999), Beschreibung (bis 2.000 Zeichen, mit Zeilenumbrüchen), Bemerkung
   intern und Bemerkung extern (je bis 2.000 Zeichen), ein Foto (FR-020). Für Texte gelten die
-  Regeln der Mandatsfelder (001 data-model).
+  Regeln der Mandatsfelder (001 data-model). (Ergänzt durch 037: Eine neue Position kann aus einer
+  Vorlage der Auswahlliste stammen und merkt sich diese.)
 - **FR-003**: Bemerkung extern ist für den Versicherungsnehmer bestimmt und darf in Ausgaben an
   ihn erscheinen; Bemerkung intern DARF nie in solchen Ausgaben erscheinen.
 - **FR-004**: Jede Position MUSS genau einer der neun Versicherungssummen zugeordnet sein.

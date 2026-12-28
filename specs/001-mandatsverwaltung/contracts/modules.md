@@ -207,3 +207,18 @@ Keine neue Abhängigkeit zwischen Modulen. `audit` kennt zusätzlich die Vorgang
 `TERMINATION_RECORDED_IN_ERROR`, `REVOCATION_RECORDED_IN_ERROR`, `LETTER_STORED`, `LETTER_REPLACED` und
 `LETTER_REMOVED`, `shared` die Nutzungsart `LETTER_CHANGE` (100 je Kalendertag). Die Sammlung
 `mandate_letters` gehört dem Modul `mandate`; `retention` löscht sie nur über dessen Schnittstelle.
+
+## Ergänzung Feature 037
+
+Neues Modul `catalog` (nutzt `shared`, `audit`, `mandate`); `mandate` kennt es nicht. `mandate`
+veröffentlicht dafür:
+
+- `TemplateRules`, `TemplateProperties` und `LegacyTemplate`: Prüfung einer Vorlage nach den Regeln für
+  Positionen, Reihenfolge und mitgelieferte Liste des Altsystems.
+- `PositionTemplates` (Port): vorhandene Vorlagen, IDs zu Artikelnummern des Altsystems und heutige Titel.
+  `catalog` implementiert die Schnittstelle, `mandate` nutzt sie; ohne Implementierung gibt es keine
+  Vorlagen.
+
+Neuer Ereignistyp `POSITION_TEMPLATES_CHANGED` in `audit`, neue Nutzungsart `TEMPLATE_CHANGE` in `shared`.
+`GET /api/position-templates` nur für Vertrauenspersonen, `/api/admin/position-templates/**` nur für
+Administratoren. Einzelheiten: [037 contracts/api.md](../../037-auswahllisten-positionen/contracts/api.md).

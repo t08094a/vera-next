@@ -238,6 +238,9 @@ test('US1-1, US1-3, US1-4: Erstanmeldung, Kopfzeile mit und ohne Logo, zweiter F
     await page.goto('/mandate');
     const image = header.getByRole('img', { name: 'Musterverein Brandschutz' });
     await expect(image).toBeVisible();
+    // Menu and button follow once the session is known; measuring earlier finds only half the parts.
+    await expect(header.getByRole('navigation', { name: 'Hauptmenü' })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Abmelden' })).toBeVisible();
     const box = await image.boundingBox();
     expect(box?.width).toBeLessThanOrEqual(LOGO.width);
     expect(box?.height).toBeLessThanOrEqual(LOGO.height);
@@ -528,8 +531,8 @@ test('US4-3: nur mit der Tastatur, Fokus sichtbar und nie verdeckt', async ({ pa
     await page.setViewportSize({ width, height });
     await page.goto('/mandate');
     await expect(page.locator('.mandate-list tbody tr')).toHaveCount(25);
-    // Menu 4, logout, new mandate, search 4, filter 2, area, headings 7, links 50.
-    const stops = 70;
+    // Menu 5, logout, new mandate, search 4, filter 2, area, headings 7, links 50.
+    const stops = 71;
     const down = await walk(page, 'Tab', stops);
     expect(down.names[0]).toBe('Meine Mandate');
     expect(down.names.at(-1)).toBe('Musterhof 25');
@@ -572,13 +575,13 @@ test('US4-3: die Sitzungswarnung verdeckt den Fokus nie', async ({ page }) => {
 
   // The menu stands at the upper edge, where the page cannot scroll any further.
   await page.getByRole('link', { name: 'Musterhof 25', exact: true }).focus();
-  const up = await walk(page, 'Shift+Tab', 69);
+  const up = await walk(page, 'Shift+Tab', 70);
   expect(up.names.at(-1)).toBe('Meine Mandate');
   await test.info().attach('Sitzungswarnung ausgewichen, 320', {
     body: await page.screenshot(),
     contentType: 'image/png',
   });
-  const down = await walk(page, 'Tab', 69);
+  const down = await walk(page, 'Tab', 70);
   expect(down.names.at(-1)).toBe('Musterhof 25');
   await expect(warning).toBeVisible();
   expect([...up.problems, ...down.problems]).toEqual([]);
@@ -708,7 +711,7 @@ test('031 Grenzfälle: sehr lange Namen und ein Konto mit allen Rollen', async (
   );
   await page.goto('/mandate');
   await expect(page.locator('.mandate-list tbody tr')).toHaveCount(3);
-  await expect(page.locator('header nav a')).toHaveCount(7);
+  await expect(page.locator('header nav a')).toHaveCount(8);
   expect(await appearanceProblems(page, 'Lange Namen, alle Rollen')).toEqual([]);
   await page.setViewportSize({ width: 1024, height: 768 });
   const { scrollWidth, clientWidth } = await page.evaluate(() => {
@@ -764,6 +767,7 @@ test('031 FR-018, FR-019: übrige Seiten einer Vertrauensperson, Druck einer fr�
     [`/mandate/${id}/version/1`, 'Version 1 des Versicherungsscheins'],
     ['/entwuerfe', 'Meine Entwürfe'],
     ['/einstellungen', 'Einstellungen'],
+    ['/haeufige-fragen', 'Häufige Fragen'],
     ['/konto', 'Zugang verwalten'],
   ]);
 
@@ -836,7 +840,9 @@ test('031 FR-018, FR-019: Seiten von Verwaltung, Export und Beitragseinzug', asy
     ['/verwaltung/steuersaetze', 'Umsatzsteuersätze'],
     ['/verwaltung/pruefgrenzen', 'Prüfgrenzen'],
     ['/verwaltung/einzelstuecke', 'Einzelstücke'],
+    ['/verwaltung/positionsvorlagen', 'Positionsvorlagen'],
     ['/verwaltung/aushaendigung', 'Aushändigung der Unterlagen'],
+    ['/verwaltung/haeufige-fragen', 'Häufige Fragen'],
     ['/verwaltung/beitragseinzug', 'Beitragseinzug'],
   ]);
 

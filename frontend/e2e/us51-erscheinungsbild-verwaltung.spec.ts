@@ -26,7 +26,9 @@ const PAGES = [
   'Umsatzsteuersätze',
   'Prüfgrenzen',
   'Einzelstücke',
+  'Positionsvorlagen',
   'Aushändigung der Unterlagen',
+  'Häufige Fragen',
   'Beitragseinzug',
 ] as const;
 
@@ -46,7 +48,9 @@ const PARTS = {
     '/verwaltung/steuersaetze': 'Umsatzsteuersätze speichern',
     '/verwaltung/pruefgrenzen': 'Verlauf der Referenzpreise',
     '/verwaltung/einzelstuecke': 'Regeln speichern',
+    '/verwaltung/positionsvorlagen': 'Melkroboter',
     '/verwaltung/aushaendigung': 'Regeln speichern',
+    '/verwaltung/haeufige-fragen': 'Fragen speichern',
     '/verwaltung/beitragseinzug': 'Einstellungen speichern',
   },
   'Eigene Angaben, Export und Beitragseinzug': {
@@ -182,6 +186,32 @@ const STATES: Readonly<Record<string, unknown>> = {
       },
     ],
   },
+  'position-templates': {
+    templates: [
+      {
+        id: 'vorlage',
+        insuredSum: 'deadStock',
+        group: 'CATTLE_STABLE',
+        title: 'Melkroboter mit Reinigungsautomat und Milchmengenmessung',
+        kind: 'MACHINE',
+        machineType: 'INDOOR_AND_INSTALLATIONS',
+        measureUnit: 'KILOWATT',
+        active: true,
+        version: 1,
+        updatedAt: '2041-01-15T09:00:00Z',
+      },
+    ],
+    legacyListComplete: false,
+  },
+  'position-templates/history': [
+    {
+      occurredAt: '2041-01-15T09:00:00Z',
+      userName: 'admin.muster',
+      action: 'CHANGED',
+      title: 'Melkroboter mit Reinigungsautomat und Milchmengenmessung',
+      changes: [{ field: 'title', before: 'Melkanlage', after: 'Melkroboter' }],
+    },
+  ],
   'organisation/logos': {
     program: { version: 0 },
     certificate: {
@@ -293,10 +323,10 @@ async function ruleBreaches(page: Page): Promise<string[]> {
         found.push(`Formular mit ${String(count)} Hauptaktionen`);
       }
     }
-    const buttons = [...main.querySelectorAll('button')].map((button) => ({
-      name: button.textContent,
-      box: button.getBoundingClientRect(),
-    }));
+    // Buttons in a folded part have a size, but no place on the page.
+    const buttons = [...main.querySelectorAll('button')]
+      .filter((button) => button.checkVisibility())
+      .map((button) => ({ name: button.textContent, box: button.getBoundingClientRect() }));
     for (const [index, { name, box }] of buttons.entries()) {
       const next = buttons[index + 1];
       if (next !== undefined && box.height > 0 && next.box.height > 0) {
@@ -306,8 +336,14 @@ async function ruleBreaches(page: Page): Promise<string[]> {
         }
       }
     }
+    // The size of a list is no message (design.md: status without a class), so it needs no sign.
+    const size = /^(\d+ von \d+ Vorlagen|Der Katalog ist noch leer\.)$/;
     for (const message of main.querySelectorAll('[role="note"], [role="alert"], [role="status"]')) {
-      if (message.textContent !== '' && getComputedStyle(message, '::before').content === 'none') {
+      if (
+        message.textContent !== '' &&
+        !size.test(message.textContent) &&
+        getComputedStyle(message, '::before').content === 'none'
+      ) {
         found.push(`Meldung ohne Zeichen: ${message.textContent}`);
       }
     }
@@ -671,6 +707,15 @@ test.describe.serial('Verwaltung', () => {
         [['periods[0].days', 'OUT_OF_RANGE']],
       ],
       [
+        '/verwaltung/haeufige-fragen',
+        'admin/organisation/faq',
+        'Fragen speichern',
+        [
+          ['entries[0].question', 'TOO_SHORT'],
+          ['entries[2].answer', 'REQUIRED'],
+        ],
+      ],
+      [
         '/verwaltung/beitragseinzug',
         'admin/contribution/settings',
         'Einstellungen speichern',
@@ -843,7 +888,7 @@ test.describe.serial('Verwaltung', () => {
             (main) =>
               [
                 ...main.querySelectorAll<HTMLElement>(
-                  'a[href], button:enabled, input:enabled, select, textarea, [tabindex="0"]',
+                  'a[href], button:enabled, input:enabled, select, textarea, summary, [tabindex="0"]',
                 ),
               ].filter((element) => element.checkVisibility()).length,
           );

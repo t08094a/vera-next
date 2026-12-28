@@ -71,6 +71,8 @@ class RetentionRunIT extends RetentionProcessTest {
 
     assertThat(find("mandates", "m-1")).containsEntry("erased", true);
     assertThat(find("mandates", "m-active")).containsEntry("status", "ACTIVE");
+    // Incomplete active mandate: the archiving job of the next application start would fail on it.
+    asAdministrator(db -> db.getCollection("mandates").deleteOne(new Document("_id", "m-active")));
   }
 
   /**

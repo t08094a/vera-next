@@ -51,3 +51,11 @@ Es gibt nur eine Story; sie ist zugleich das MVP.
 ## Phase 5: Convergence
 
 - [X] T008 Meldung bei `REPEAT_NOT_CONFIRMED` in FC/ContributionPage.tsx nennt den nächsten Schritt „Vorschau erneut anzeigen“, weil das Kästchen zur Bestätigung erst dort erscheint; Test zuerst in FC/ContributionPage.test.tsx, Text in contracts/ui.md per FR-004, Edge Cases (partial)
+
+## Phase 6: Angaben je früherer Datei
+
+Nachtrag aus der Bewertung von checklists/security.md (CHK009).
+
+- [X] T009 [US1] Test in FC/ContributionPage.test.tsx (FR-001, US1/AC1): Die Warnung nennt je früherer Datei Formatversion und Fälligkeitstag nach contracts/ui.md, auch bei Dateien aus der Zeit vor 027.
+- [X] T010 [US1] Angaben in der Liste der früheren Dateien in FC/ContributionPage.tsx, bis T009 grün ist; Release-Hinweis in docs/release-notes.md.
+- [X] T011 `npm run check` in frontend und Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py.

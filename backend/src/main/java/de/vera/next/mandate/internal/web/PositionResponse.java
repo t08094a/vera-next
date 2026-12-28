@@ -43,6 +43,7 @@ import org.jspecify.annotations.Nullable;
  * @param singleItem the details of a single item above the value limit (019)
  * @param importReview whether the position comes from the old system and has not been saved since
  *     (024 FR-008)
+ * @param templateId the ID of the template it was made from, if any (037)
  */
 public record PositionResponse(
     String id,
@@ -63,7 +64,8 @@ public record PositionResponse(
     @Nullable HarvestOutput harvest,
     @Nullable String groupId,
     @Nullable SingleItemOutput singleItem,
-    boolean importReview) {
+    boolean importReview,
+    @Nullable String templateId) {
 
   /** Order of FR-006: with sort order first, ascending; then by title; then by creation. */
   private static final Comparator<Position> ORDER = DisplayOrder.POSITIONS;
@@ -125,7 +127,8 @@ public record PositionResponse(
         HarvestOutput.of(p.harvest(), vatDeductible),
         p.groupId(),
         SingleItemOutput.of(p.singleItem()),
-        Boolean.TRUE.equals(p.importReview()));
+        Boolean.TRUE.equals(p.importReview()),
+        p.templateId());
   }
 
   /**

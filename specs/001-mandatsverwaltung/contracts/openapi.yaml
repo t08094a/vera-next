@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.37.0
+  version: 1.40.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -55,6 +55,11 @@ tags:
     description: Versicherungspositionen und ihre Fotos (010), nur die zuständige Vertrauensperson
   - name: reference
     description: Referenzerträge (Destatis) und Referenzpreise (LfL-Preistelegramm) als Orientierung (014)
+  - name: position-templates
+    description: |
+      Auswahllisten für Positionen (037): Lesen nur Rolle TRUSTED_PERSON, Pflege nur Rolle
+      ADMINISTRATOR, jeweils mit beiden Faktoren. Vorlagen werden zurückgezogen, nie gelöscht; eine
+      Änderung wirkt sofort für alle und ändert keine Position.
   - name: trusted-person
     description: Eigene Angaben der Vertrauensperson (023), nur Rolle TRUSTED_PERSON und nur das angemeldete Konto
   - name: legacy-import
@@ -1517,7 +1522,7 @@ paths:
                 documentsHandedOverOn:
                   type: string
                   format: date
-                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)"
+                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach nur mit correctHandover änderbar (039); ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)"
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -1911,7 +1916,7 @@ paths:
     post:
       tags: [mandates]
       operationId: revokeDirectDebit
-      description: "Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004"
+      description: "Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004"
       requestBody:
         required: true
         content:
@@ -1933,6 +1938,52 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/handover/correction:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    get:
+      tags: [mandates]
+      operationId: getHandoverCorrection
+      description: "Angaben für den Dialog „Aushändigung berichtigen“ (039 FR-004); ändert nichts. 409 HANDOVER_NOT_CORRECTABLE, wenn kein Datum gespeichert oder Version 1 nicht abgeschlossen ist (039 FR-010)"
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Erlaubter Zeitraum und Dauer der Widerspruchsfrist
+          content: { application/json: { schema: { $ref: "#/components/schemas/HandoverCorrectionRange" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    post:
+      tags: [mandates]
+      operationId: correctHandover
+      description: "Berichtigt das Datum der Aushändigung (039, Art. 16 DSGVO), auch bei gekündigten und archivierten Mandaten; altes und neues Datum und die Begründung stehen im Änderungsprotokoll. 409 HANDOVER_NOT_CORRECTABLE, STALE_VERSION; 422 documentsHandedOverOn mit REQUIRED, FORMAT, DATE_RANGE oder NOT_CHANGED, reason mit REQUIRED, LENGTH oder INVALID_CHARACTERS"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, confirmed, documentsHandedOverOn, reason]
+              properties:
+                version: { type: integer, minimum: 0 }
+                confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen }
+                documentsHandedOverOn: { type: string, format: date, description: "Richtiges Datum: vom Tag des Abschlusses von Version 1 minus Höchstzahl der Tage bis zu diesem Tag (Europe/Berlin)" }
+                reason: { type: string, minLength: 1, maxLength: 500, description: "Begründung, ohne Leerraum am Rand; mehrzeilig" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Datum berichtigt
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/mandates/{mandateId}/deletion:
@@ -2393,6 +2444,18 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/organisation/faq:
+    get:
+      tags: [organisation]
+      operationId: getFaq
+      summary: Häufige Fragen für Vertrauenspersonen (038 FR-001, FR-002)
+      responses:
+        "200":
+          description: Einträge in der Reihenfolge der Verwaltung; leer, wenn alle entfernt wurden
+          content: { application/json: { schema: { $ref: "#/components/schemas/Faq" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/organisation/sum-limits:
     get:
       tags: [organisation]
@@ -2429,6 +2492,22 @@ paths:
         "200":
           description: Aktueller Stand; leer, solange nichts übernommen ist
           content: { application/json: { schema: { $ref: "#/components/schemas/ReferenceValues" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/position-templates:
+    get:
+      tags: [position-templates]
+      operationId: getPositionTemplates
+      summary: Alle Vorlagen für Positionen (037 FR-005, FR-010)
+      description: |
+        Nur Rolle TRUSTED_PERSON mit beiden Faktoren. Enthält auch zurückgezogene Vorlagen (active
+        false), damit das Formular die Herkunft einer alten Position nennen kann; zur Auswahl stehen
+        nur gültige. Reihenfolge: Summe, Gruppe, Titel.
+      responses:
+        "200":
+          description: Der ganze Katalog; leer, solange nichts angelegt ist
+          content: { application/json: { schema: { $ref: "#/components/schemas/PositionTemplates" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -2908,6 +2987,45 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/admin/organisation/faq:
+    get:
+      tags: [organisation]
+      operationId: getAdminFaq
+      summary: Häufige Fragen mit Version und letzter Änderung (038 FR-005)
+      responses:
+        "200":
+          description: Version 0 und ohne lastChangedAt, solange die mitgelieferten Fragen gelten
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminFaq" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeFaq
+      summary: Häufige Fragen ändern (erneute Anmeldung ≤ 5 min; 038 FR-005 bis FR-010)
+      description: |
+        Ersetzt die ganze Liste. Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld
+        FAQ, betroffene Einträge alt und neu) und Sicherheitsereignis ORGANISATION_CHANGED ohne Text.
+        Fehlercodes: entries REQUIRED, TOO_MANY (über 50), TOTAL_TOO_LONG (zusammen über 20.000
+        Zeichen); entries[i] REQUIRED; an entries[i].topic, entries[i].question und entries[i].answer
+        REQUIRED, TOO_SHORT, TOO_LONG, INVALID_CHARACTERS; entries[i].question DUPLICATE (im selben
+        Thema schon vorhanden); version REQUIRED, OUT_OF_RANGE.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FaqChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminFaq" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
   /api/admin/organisation/single-item-rules:
     get:
       tags: [organisation]
@@ -3267,6 +3385,161 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/admin/position-templates:
+    get:
+      tags: [position-templates]
+      operationId: getAdminPositionTemplates
+      summary: Alle Vorlagen mit Version und letzter Änderung (037 FR-001)
+      responses:
+        "200":
+          description: Der ganze Katalog, zurückgezogene Vorlagen eingeschlossen
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminPositionTemplates" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [position-templates]
+      operationId: createPositionTemplate
+      summary: Vorlage anlegen (037 FR-001 bis FR-003)
+      description: |
+        Ohne erneute Anmeldung. Verlaufseintrag und Sicherheitsereignis POSITION_TEMPLATES_CHANGED
+        (Art der Änderung, ohne Titel) in derselben Transaktion. Höchstens 2.000 Vorlagen,
+        zurückgezogene eingeschlossen: 422 TOO_MANY am Feld templates. Fehlercodes je Feld:
+        insuredSum REQUIRED, FORMAT, SINGLE_VALUE, KIND_NOT_ALLOWED; kind REQUIRED, FORMAT,
+        KIND_NOT_ALLOWED; title REQUIRED, LENGTH, INVALID_CHARACTERS, DUPLICATE (gültige Vorlage mit
+        gleichem Titel in derselben Summe und Gruppe); group FORMAT, KIND_NOT_ALLOWED; machineType,
+        vehicleType und measureUnit FORMAT, NOT_ALLOWED; cropType REQUIRED, FORMAT, NOT_ALLOWED.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PositionTemplateInput" } } }
+      responses:
+        "201":
+          description: Angelegt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminPositionTemplate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/admin/position-templates/{templateId}:
+    put:
+      tags: [position-templates]
+      operationId: changePositionTemplate
+      summary: Gültige Vorlage ändern (037 FR-001, FR-013)
+      description: |
+        Ersetzt alle Merkmale; ein fehlendes Merkmal entfällt. Ohne Unterschied bleibt alles
+        unverändert. Fehlercodes wie beim Anlegen, dazu version REQUIRED.
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PositionTemplateChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminPositionTemplate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: STALE_VERSION oder NOT_ACTIVE (zurückgezogen, zuerst wieder aufnehmen)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/admin/position-templates/{templateId}/withdrawal:
+    post:
+      tags: [position-templates]
+      operationId: withdrawPositionTemplate
+      summary: Vorlage zurückziehen (037 FR-004)
+      description: "Sie steht nicht mehr zur Auswahl; Positionen behalten sie als Herkunft. Schon zurückgezogen: 200 ohne Wirkung."
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PositionTemplateVersion" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminPositionTemplate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/admin/position-templates/{templateId}/restoration:
+    post:
+      tags: [position-templates]
+      operationId: restorePositionTemplate
+      summary: Zurückgezogene Vorlage wieder aufnehmen (037 FR-004)
+      description: "Gibt es inzwischen eine gültige Vorlage mit gleichem Titel in derselben Summe und Gruppe: 422 DUPLICATE am Feld title. Schon gültig: 200 ohne Wirkung."
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PositionTemplateVersion" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminPositionTemplate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/admin/position-templates/legacy-list:
+    post:
+      tags: [position-templates]
+      operationId: adoptLegacyPositionTemplates
+      summary: Vorlagen des Altsystems übernehmen (037 FR-016)
+      description: |
+        Legt die fehlenden Vorlagen an, ohne Rumpf. Geänderte und zurückgezogene bleiben, wie sie
+        sind; gleichnamige gültige Vorlagen werden nicht verdoppelt. Würden es mehr als 2.000: 422
+        TOO_MANY am Feld templates, dann wird keine übernommen. Fehlt keine, entsteht kein Verlauf.
+      responses:
+        "200":
+          description: Zahl der neuen Vorlagen
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [added]
+                properties:
+                  added: { type: integer, minimum: 0 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/admin/position-templates/history:
+    get:
+      tags: [position-templates]
+      operationId: getPositionTemplateHistory
+      summary: Änderungsverlauf des Katalogs, neueste zuerst (037 FR-014)
+      responses:
+        "200":
+          description: Höchstens 100 Einträge
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 100
+                items: { $ref: "#/components/schemas/PositionTemplateHistoryEntry" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
 components:
   securitySchemes:
     session:
@@ -3300,6 +3573,12 @@ components:
       name: positionId
       in: path
       required: true
+      schema: { $ref: "#/components/schemas/RandomId" }
+    TemplateId:
+      name: templateId
+      in: path
+      required: true
+      description: ID einer Positionsvorlage (037)
       schema: { $ref: "#/components/schemas/RandomId" }
     Version:
       name: version
@@ -3904,6 +4183,54 @@ components:
           maxItems: 51
           items: { $ref: "#/components/schemas/HandoverRulesPeriodInput" }
         version: { type: integer, format: int64, minimum: 0 }
+    FaqEntry:
+      description: "Häufige Frage mit Antwort; reiner Text (038 FR-003, FR-006)"
+      type: object
+      additionalProperties: false
+      required: [topic, question, answer]
+      properties:
+        topic: { type: string, minLength: 2, maxLength: 60 }
+        question: { type: string, minLength: 3, maxLength: 200 }
+        answer: { type: string, minLength: 3, maxLength: 3000, description: Zeilenumbrüche erlaubt }
+    Faq:
+      type: object
+      additionalProperties: false
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          maxItems: 50
+          description: in der Reihenfolge der Verwaltung
+          items: { $ref: "#/components/schemas/FaqEntry" }
+    AdminFaq:
+      type: object
+      additionalProperties: false
+      required: [entries, version]
+      properties:
+        entries:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/FaqEntry" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    FaqEntryInput:
+      type: object
+      additionalProperties: false
+      properties:
+        topic: { type: [string, "null"], maxLength: 60 }
+        question: { type: [string, "null"], maxLength: 200 }
+        answer: { type: [string, "null"], maxLength: 3000 }
+    FaqChange:
+      type: object
+      additionalProperties: false
+      required: [entries, version]
+      properties:
+        entries:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/FaqEntryInput" }
+        version: { type: integer, format: int64, minimum: 0 }
     ReferenceYield:
       type: object
       additionalProperties: false
@@ -4366,7 +4693,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, FAQ, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -4777,6 +5104,16 @@ components:
       enum: [ORDINARY, DEATH, NON_PAYMENT]
       description: DEATH nur bei Eingang ab dem 1.10. (FR-063); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)
 
+    HandoverCorrectionRange:
+      type: object
+      additionalProperties: false
+      required: [earliest, latest, today, objectionPeriodDays]
+      properties:
+        earliest: { type: string, format: date, description: "Frühester erlaubter Tag, eingeschlossen" }
+        latest: { type: string, format: date, description: "Spätester erlaubter Tag, eingeschlossen: der Tag des Abschlusses von Version 1" }
+        today: { type: string, format: date, description: "Heutiger Tag in Europe/Berlin" }
+        objectionPeriodDays: { type: integer, minimum: 1, description: "Tage nach der Aushändigung, in denen sich ein Widerspruch erfassen lässt (001 FR-068)" }
+
     TerminationPreview:
       type: object
       additionalProperties: false
@@ -4927,7 +5264,7 @@ components:
         lettersAddable: { type: boolean, description: "Ob sich fehlende Schreiben ergänzen lassen: bis zur Archivierung, danach bis 31.12. X+3 (030 FR-013, FR-014)" }
         deletableUntil: { type: [string, "null"], format: date-time, description: Gesetzt, solange die Löschung als Fehlanlage möglich ist }
         objectionPossibleUntil: { type: [string, "null"], format: date, description: Letzter Tag für die Erfassung eines Widerspruchs }
-        documentsHandedOverOn: { type: [string, "null"], format: date, description: "Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1, danach unveränderlich (033 FR-006)" }
+        documentsHandedOverOn: { type: [string, "null"], format: date, description: "Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1 (033 FR-006), danach nur mit correctHandover änderbar (039)" }
         retentionReduced: { type: boolean, description: "true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann" }
         version: { type: integer, minimum: 0 }
         content:
@@ -5264,6 +5601,114 @@ components:
             - { $ref: "#/components/schemas/SingleItemInput" }
             - { type: "null" }
         groupId: { type: [string, "null"], description: "Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM. Unter householdContents ohne Angabe: Sonstiges häusliches Inventar des ersten Gebäudes (016 FR-004)" }
+        templateId: { type: [string, "null"], description: "Vorlage, aus der die Position entsteht (037 FR-008, FR-009). Anlegen: falsche Form 422 FORMAT, unbekannt 422 UNKNOWN; zurückgezogene werden angenommen. Ändern: fehlt sie, bleibt die gespeicherte; eine andere 422 NOT_ALLOWED" }
+
+    PositionTemplate:
+      description: Vorlage für eine Position (037 data-model.md); fehlende Merkmale entfallen
+      type: object
+      additionalProperties: false
+      required: [id, insuredSum, title, kind, active]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        insuredSum: { type: string, enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents] }
+        group: { type: string, enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, HOUSEHOLD_MISC, HOUSEHOLD_NON_OWNER] }
+        title: { type: string }
+        kind: { type: string, enum: [GENERAL, VEHICLE, MACHINE, HARVEST] }
+        machineType: { type: string, enum: [SOIL_AND_CROP_CARE, HARVESTER, COMBINE_HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER] }
+        vehicleType: { type: string, enum: [CAR, TRUCK, TRACTOR, TRAILER, SELF_PROPELLED_MACHINE, MOTORCYCLE, OTHER] }
+        cropType: { $ref: "#/components/schemas/HarvestCropType" }
+        measureUnit: { type: string, enum: [TONNE, QUINTAL, KILOGRAM, CUBIC_METRE, LITRE, SQUARE_METRE, METRE, KILOWATT] }
+        active: { type: boolean, description: "false: zurückgezogen, steht nicht zur Auswahl" }
+    PositionTemplates:
+      type: object
+      additionalProperties: false
+      required: [templates]
+      properties:
+        templates:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/PositionTemplate" }
+    AdminPositionTemplate:
+      description: Vorlage in der Verwaltung (037)
+      type: object
+      additionalProperties: false
+      required: [id, insuredSum, title, kind, active, version, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        insuredSum: { type: string, enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents] }
+        group: { type: string, enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, HOUSEHOLD_MISC, HOUSEHOLD_NON_OWNER] }
+        title: { type: string }
+        kind: { type: string, enum: [GENERAL, VEHICLE, MACHINE, HARVEST] }
+        machineType: { type: string, enum: [SOIL_AND_CROP_CARE, HARVESTER, COMBINE_HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER] }
+        vehicleType: { type: string, enum: [CAR, TRUCK, TRACTOR, TRAILER, SELF_PROPELLED_MACHINE, MOTORCYCLE, OTHER] }
+        cropType: { $ref: "#/components/schemas/HarvestCropType" }
+        measureUnit: { type: string, enum: [TONNE, QUINTAL, KILOGRAM, CUBIC_METRE, LITRE, SQUARE_METRE, METRE, KILOWATT] }
+        active: { type: boolean, description: "false: zurückgezogen, steht nicht zur Auswahl" }
+        version: { type: integer, format: int64, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+    AdminPositionTemplates:
+      type: object
+      additionalProperties: false
+      required: [templates, legacyListComplete]
+      properties:
+        templates:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/AdminPositionTemplate" }
+        legacyListComplete: { type: boolean, description: Keine Vorlage des Altsystems fehlt }
+    PositionTemplateInput:
+      type: object
+      additionalProperties: false
+      properties:
+        insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, null] }
+        group: { type: [string, "null"], enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, HOUSEHOLD_MISC, HOUSEHOLD_NON_OWNER, null], description: "Raum, Stall oder Standardgruppe; muss zur Summe passen; leer = ganze Summe" }
+        title: { type: [string, "null"], maxLength: 200 }
+        kind: { type: [string, "null"], enum: [GENERAL, VEHICLE, MACHINE, HARVEST, null], description: HARVEST genau unter harvestValue }
+        machineType: { type: [string, "null"], enum: [SOIL_AND_CROP_CARE, HARVESTER, COMBINE_HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER, null], description: Nur bei MACHINE }
+        vehicleType: { type: [string, "null"], enum: [CAR, TRUCK, TRACTOR, TRAILER, SELF_PROPELLED_MACHINE, MOTORCYCLE, OTHER, null], description: Nur bei VEHICLE }
+        cropType: { type: [string, "null"], enum: [GRAIN, STRAW, FORAGE, ROOT_CROPS, SPECIAL_CROP, PURCHASED_FEED, SILAGE_MAIZE, OLD_HARVEST_STOCKS, CLEARANCE_WORK, null], description: Pflicht bei HARVEST, sonst nicht erlaubt }
+        measureUnit: { type: [string, "null"], enum: [TONNE, QUINTAL, KILOGRAM, CUBIC_METRE, LITRE, SQUARE_METRE, METRE, KILOWATT, null], description: Nur bei GENERAL und MACHINE }
+    PositionTemplateChange:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        insuredSum: { type: [string, "null"], enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, null] }
+        group: { type: [string, "null"], enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, HOUSEHOLD_MISC, HOUSEHOLD_NON_OWNER, null], description: "Raum, Stall oder Standardgruppe; muss zur Summe passen; leer = ganze Summe" }
+        title: { type: [string, "null"], maxLength: 200 }
+        kind: { type: [string, "null"], enum: [GENERAL, VEHICLE, MACHINE, HARVEST, null], description: HARVEST genau unter harvestValue }
+        machineType: { type: [string, "null"], enum: [SOIL_AND_CROP_CARE, HARVESTER, COMBINE_HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER, null], description: Nur bei MACHINE }
+        vehicleType: { type: [string, "null"], enum: [CAR, TRUCK, TRACTOR, TRAILER, SELF_PROPELLED_MACHINE, MOTORCYCLE, OTHER, null], description: Nur bei VEHICLE }
+        cropType: { type: [string, "null"], enum: [GRAIN, STRAW, FORAGE, ROOT_CROPS, SPECIAL_CROP, PURCHASED_FEED, SILAGE_MAIZE, OLD_HARVEST_STOCKS, CLEARANCE_WORK, null], description: Pflicht bei HARVEST, sonst nicht erlaubt }
+        measureUnit: { type: [string, "null"], enum: [TONNE, QUINTAL, KILOGRAM, CUBIC_METRE, LITRE, SQUARE_METRE, METRE, KILOWATT, null], description: Nur bei GENERAL und MACHINE }
+        version: { type: integer, format: int64, minimum: 1 }
+    PositionTemplateVersion:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, format: int64, minimum: 1 }
+    PositionTemplateHistoryEntry:
+      description: Eintrag des Änderungsverlaufs (037 data-model.md)
+      type: object
+      additionalProperties: false
+      required: [occurredAt, userName, action, changes]
+      properties:
+        occurredAt: { type: string, format: date-time }
+        userName: { type: string, description: Benutzerkennung }
+        action: { type: string, enum: [CREATED, CHANGED, WITHDRAWN, RESTORED, LEGACY_LIST_ADOPTED] }
+        title: { type: string, description: Titel nach der Änderung; fehlt bei LEGACY_LIST_ADOPTED }
+        count: { type: integer, minimum: 1, description: Zahl der neuen Vorlagen bei LEGACY_LIST_ADOPTED }
+        changes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field]
+            properties:
+              field: { type: string, enum: [insuredSum, group, title, kind, machineType, vehicleType, cropType, measureUnit] }
+              before: { type: [string, "null"] }
+              after: { type: [string, "null"] }
 
     HarvestCropType:
       type: string
@@ -5421,6 +5866,7 @@ components:
         importReview:
           type: boolean
           description: Aus dem Altsystem übernommen und seitdem nicht gespeichert (024 FR-008); hindert den Abschluss nicht
+        templateId: { type: [string, "null"], description: "Vorlage, aus der die Position entstand (037 FR-009); ändert sich nie" }
 
     Bank:
       type: object

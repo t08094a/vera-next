@@ -204,6 +204,7 @@ Mitlöschen hinweist und danach Raum und Positionen weg sind.
 
 ## Out of Scope
 
-- Vorlagen mit vorgeschlagenen Positionen je Raum oder Stall.
+- Vorlagen mit vorgeschlagenen Positionen je Raum oder Stall. (Ergänzt durch 037: Vorlagen zum Auswählen beim Hinzufügen
+  einer Position; VERA legt weiterhin keine Positionen von selbst an.)
 - Gesonderte Ausweisung von Mähdreschern und Schleppern über 50.000 € beim Drucken.
 - Gruppen unter den Einzelwerten 5 bis 7.

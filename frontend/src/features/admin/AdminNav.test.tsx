@@ -26,6 +26,10 @@ describe('AdminNav', () => {
       '/verwaltung/aufbewahrung',
     );
     expect(screen.getByRole('link', { name: 'Konten und Rollen' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Positionsvorlagen' })).toHaveAttribute(
+      'href',
+      '/verwaltung/positionsvorlagen',
+    );
   });
 
   it('zeigt den Hinweispunkt bei angesetzter Aufhebung einer Löschsperre', async () => {

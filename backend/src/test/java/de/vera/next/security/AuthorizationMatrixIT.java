@@ -327,6 +327,19 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0,\"confirmed\":true}",
               TRUSTED),
           new Operation(
+              "getHandoverCorrection",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/handover/correction",
+              null,
+              TRUSTED),
+          new Operation(
+              "correctHandover",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/handover/correction",
+              "{\"version\":0,\"confirmed\":true,\"documentsHandedOverOn\":\"2026-11-29\","
+                  + "\"reason\":\"Tippfehler\"}",
+              TRUSTED),
+          new Operation(
               "listVersions",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/versions",
@@ -654,6 +667,14 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/admin/organisation/handover-rules",
               "{\"version\":0,\"periods\":[{\"validFrom\":\"1900-01-01\",\"days\":30}]}",
               ADMINS),
+          new Operation("getFaq", HttpMethod.GET, "/api/organisation/faq", null, TRUSTED),
+          new Operation("getAdminFaq", HttpMethod.GET, "/api/admin/organisation/faq", null, ADMINS),
+          new Operation(
+              "changeFaq",
+              HttpMethod.PUT,
+              "/api/admin/organisation/faq",
+              "{\"version\":0,\"entries\":[]}",
+              ADMINS),
           new Operation(
               "getSumLimits", HttpMethod.GET, "/api/organisation/sum-limits", null, TRUSTED),
           new Operation(
@@ -903,6 +924,51 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/api/admin/contribution/creditor-review",
               "{\"creditorVersion\":1}",
+              ADMINS),
+          // 037: templates of positions; read by trusted persons, maintained by administrators.
+          new Operation(
+              "getPositionTemplates", HttpMethod.GET, "/api/position-templates", null, TRUSTED),
+          new Operation(
+              "getAdminPositionTemplates",
+              HttpMethod.GET,
+              "/api/admin/position-templates",
+              null,
+              ADMINS),
+          new Operation(
+              "createPositionTemplate",
+              HttpMethod.POST,
+              "/api/admin/position-templates",
+              "{}",
+              ADMINS),
+          new Operation(
+              "changePositionTemplate",
+              HttpMethod.PUT,
+              "/api/admin/position-templates/AAAAAAAAAAAAAAAAAAAAAA",
+              "{\"version\":1}",
+              ADMINS),
+          new Operation(
+              "withdrawPositionTemplate",
+              HttpMethod.POST,
+              "/api/admin/position-templates/AAAAAAAAAAAAAAAAAAAAAA/withdrawal",
+              "{\"version\":1}",
+              ADMINS),
+          new Operation(
+              "restorePositionTemplate",
+              HttpMethod.POST,
+              "/api/admin/position-templates/AAAAAAAAAAAAAAAAAAAAAA/restoration",
+              "{\"version\":1}",
+              ADMINS),
+          new Operation(
+              "adoptLegacyPositionTemplates",
+              HttpMethod.POST,
+              "/api/admin/position-templates/legacy-list",
+              "{}",
+              ADMINS),
+          new Operation(
+              "getPositionTemplateHistory",
+              HttpMethod.GET,
+              "/api/admin/position-templates/history",
+              null,
               ADMINS));
 
   /**

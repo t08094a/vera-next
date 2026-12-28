@@ -553,8 +553,9 @@ function PreviewBox({
                 am {formatDateTime(run.createdAt)} von {run.createdBy}, Stand{' '}
                 {run.referenceDate === null
                   ? 'am Tag der Erzeugung'
-                  : formatDate(run.referenceDate)}{' '}
-                ({run.debitCount} Lastschriften, {formatAmount(run.debitSum)} €)
+                  : formatDate(run.referenceDate)}
+                , Version {run.formatVersion}, fällig am {formatDate(run.dueDate)} ({run.debitCount}{' '}
+                Lastschriften, {formatAmount(run.debitSum)} €)
               </li>
             ))}
           </ul>

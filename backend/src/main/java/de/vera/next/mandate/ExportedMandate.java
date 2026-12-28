@@ -18,7 +18,8 @@ import org.jspecify.annotations.Nullable;
  *     the field paths of the mandate (e.g. {@code policyholder.company}, {@code
  *     insuredSums.livestock}), plus {@code insuredSums.total} (total insured sum), {@code
  *     termination.kind}, {@code termination.endsOn}, {@code termination.receivedOn} and, only for a
- *     full export, {@code documentsHandedOverOn}
+ *     full export, {@code documentsHandedOverOn} and {@code positions.<id>.template}, the title of
+ *     the template of a position (037)
  * @param owner the responsible trusted person, only for {@link ExportKind#FULL}
  * @param history the changes, oldest first, only fields of the kind
  * @param draft whether the values are the draft of a version 1 that was never closed; only in a

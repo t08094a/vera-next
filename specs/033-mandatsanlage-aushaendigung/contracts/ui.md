@@ -14,8 +14,9 @@
 ## Dialog „Version abschließen“, nur Version 1
 
 - Pflichtfeld „Unterlagen ausgehändigt am“ (Datum, ohne Vorbelegung).
-- Hinweis: „Nicht in der Zukunft und höchstens 20 Tage zurück. Nach dem Speichern nicht mehr änderbar.“ (20 =
-  heute gültiger Wert). Ist er nicht geladen: „Nicht in der Zukunft. Nach dem Speichern nicht mehr änderbar.“
+- Hinweis: „Nicht in der Zukunft und höchstens 20 Tage zurück. Nach dem Speichern lässt sich das Datum nur noch
+  mit Begründung berichtigen.“ (20 = heute gültiger Wert, Text seit 039). Ist er nicht geladen, entfällt „und höchstens 20
+  Tage zurück“.
 - Fehler am Feld: „Bitte das Datum der Aushändigung eintragen.“, „Bitte ein gültiges Datum eintragen.“, „Das
   Datum darf nicht in der Zukunft und höchstens 20 Tage zurück liegen.“
 - Bei einem Mandat aus dem Altsystem fehlt das Feld ohne weiteren Hinweis (FR-013).

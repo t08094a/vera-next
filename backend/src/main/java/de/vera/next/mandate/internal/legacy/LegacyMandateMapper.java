@@ -1,11 +1,13 @@
 package de.vera.next.mandate.internal.legacy;
 
+import de.vera.next.mandate.PositionTemplates;
 import de.vera.next.mandate.internal.Building;
 import de.vera.next.mandate.internal.CropType;
 import de.vera.next.mandate.internal.GroupKind;
 import de.vera.next.mandate.internal.HarvestCalculation;
 import de.vera.next.mandate.internal.HarvestDetails;
 import de.vera.next.mandate.internal.MandateContent;
+import de.vera.next.mandate.internal.MeasureUnit;
 import de.vera.next.mandate.internal.Position;
 import de.vera.next.mandate.internal.PositionDraft;
 import de.vera.next.mandate.internal.PositionGroup;
@@ -52,7 +54,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
@@ -103,19 +107,6 @@ public class LegacyMandateMapper {
 
   private static final String SINGLE_ITEMS = "deadStockSingleItems";
 
-  /** Units of measure by attribute code of the old system. */
-  private static final Map<String, String> UNITS =
-      Map.of(
-          "20", "METRE",
-          "100", "TONNE",
-          "105", "CUBIC_METRE",
-          "110", "KILOGRAM",
-          "115", "LITRE",
-          "120", "METRE",
-          "125", "KILOWATT",
-          "130", "QUINTAL",
-          "140", "SQUARE_METRE");
-
   /** Labels of attributes that become text of the public remark. */
   private static final Map<String, String> LABELS =
       Map.ofEntries(
@@ -139,6 +130,7 @@ public class LegacyMandateMapper {
   private final PositionValidator positions;
   private final Clock clock;
   private final MandateLimits limits;
+  private final ObjectProvider<PositionTemplates> templates;
   private final LegacyArticleMapping mapping = LegacyArticleMapping.standard();
   private final SecureRandom random = new SecureRandom();
 
@@ -149,16 +141,19 @@ public class LegacyMandateMapper {
    * @param positions the check of an entered position
    * @param clock the clock
    * @param limits the most positions of a mandate from the check limits (024)
+   * @param templates the catalog of templates (037); only the web application has one
    */
   public LegacyMandateMapper(
       MandateInputValidator mandates,
       PositionValidator positions,
       Clock clock,
-      MandateLimits limits) {
+      MandateLimits limits,
+      ObjectProvider<PositionTemplates> templates) {
     this.mandates = mandates;
     this.positions = positions;
     this.clock = clock;
     this.limits = limits;
+    this.templates = templates;
   }
 
   /**
@@ -206,6 +201,26 @@ public class LegacyMandateMapper {
       // A file without catalog keeps the names of the table of VERA next.
     }
     return names;
+  }
+
+  /**
+   * The templates adopted from the articles of a file (037 FR-017). Only the file knows the article
+   * IDs, so this is the only moment to remember them.
+   *
+   * @param rows the rows of {@code data}
+   * @return template IDs by article ID; articles without a template are missing
+   */
+  private Map<String, String> templateIds(List<SqliteReader.Row> rows) {
+    PositionTemplates known = templates.getIfAvailable();
+    if (known == null) {
+      return Map.of();
+    }
+    return known.idsByLegacyArticle(
+        rows.stream()
+            .map(row -> ArticleId.parse(row.text("articleID")))
+            .flatMap(Optional::stream)
+            .map(ArticleId::article)
+            .collect(Collectors.toUnmodifiableSet()));
   }
 
   /**
@@ -259,6 +274,7 @@ public class LegacyMandateMapper {
     private final List<SqliteReader.Row> sums;
     private final Map<String, String> catalog;
     private final @Nullable LocalDate enteredValidFrom;
+    private final Map<String, String> templateIds;
     private final List<Message> notes = new ArrayList<>();
     private final List<Message> errors = new ArrayList<>();
     private final Instant now = clock.instant();
@@ -286,6 +302,7 @@ public class LegacyMandateMapper {
       this.sums = sums;
       this.catalog = catalog;
       this.enteredValidFrom = enteredValidFrom;
+      this.templateIds = templateIds(rows);
     }
 
     /**
@@ -555,7 +572,7 @@ public class LegacyMandateMapper {
         Position position =
             position(id, article.get(), value, attributes, groupId, validFrom, vatDeductible);
         if (position != null) {
-          result.add(position);
+          result.add(position.withTemplate(templateIds.get(id.article())));
         }
       }
       if (withoutId > 0) {
@@ -773,10 +790,10 @@ public class LegacyMandateMapper {
             price = amount == null ? null : amount.toPlainString();
           }
           default -> {
-            String unit = UNITS.get(code);
+            MeasureUnit unit = LegacyArticleMapping.UNITS.get(code);
             if (unit != null && measureValue == null && decimal(text) != null) {
               measureValue = decimal(text);
-              measureUnit = unit;
+              measureUnit = unit.name();
             } else if (!code.isEmpty() || article.kind() != PositionKind.HARVEST) {
               extra.add(LABELS.getOrDefault(code, "Angabe") + ": " + text);
             }

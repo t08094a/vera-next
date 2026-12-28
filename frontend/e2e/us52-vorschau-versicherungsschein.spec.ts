@@ -769,6 +769,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
 
 /**
  * Reads the mandate until the limit is reached.
+ * The limit counts fixed windows of ten minutes: when one ends in between, the count starts again.
  *
  * @param page the page
  * @param mandate the mandate
@@ -776,7 +777,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
 async function useUpReads(page: Page, mandate: string): Promise<void> {
   const reached = await page.evaluate(
     async ([path, limit]) => {
-      for (let sent = 0; sent <= limit; sent += 20) {
+      for (let sent = 0; sent <= 2 * limit; sent += 20) {
         const answers = await Promise.all(Array.from({ length: 20 }, () => fetch(path)));
         if (answers.some(({ status }) => status === 429)) {
           return true;

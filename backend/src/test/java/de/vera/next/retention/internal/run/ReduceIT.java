@@ -98,6 +98,39 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(run.execute().reduced()).as("nicht noch einmal").isZero();
   }
 
+  /** 039 FR-013: both dates and the reason of a correction go with the date; the entry stays. */
+  @Test
+  @DisplayName("039: Berichtigung der Aushändigung verliert Daten und Begründung")
+  void reducesCorrection() {
+    firstApprovalDone();
+    archived("m-1", 10001, "2030-12-31");
+    asAdministrator(db ->
+        db.getCollection("change_log")
+            .insertOne(
+                RetentionTestMandates.changeLogEntry(
+                        protector,
+                        find("mandates", "m-1"),
+                        java.util.Map.of(
+                            "documentsHandedOverOn",
+                            List.of("2026-11-20", "2026-11-21"),
+                            "documentsHandoverReason",
+                            List.of("", "Tippfehler")))
+                    .append("action", "HANDOVER_CORRECTED")));
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+
+    assertThat(run.execute().reduced()).isEqualTo(1);
+
+    Document entry =
+        find("change_log", new Document("subjectId", "m-1").append("action", "HANDOVER_CORRECTED"));
+    assertThat(entry.getList("fields", String.class))
+        .containsExactlyInAnyOrder("documentsHandedOverOn", "documentsHandoverReason");
+    if (entry.containsKey("changes")) {
+      assertThat(RetentionTestMandates.changeLogValues(protector, find("mandates", "m-1"), entry))
+          .doesNotContain("2026-11-2")
+          .doesNotContain("Tippfehler");
+    }
+  }
+
   /** Snapshots and summaries of closed versions are reduced with the mandate (020 FR-014). */
   @Test
   @DisplayName("020: Versionen werden mit gekürzt: Schnappschuss und Zusammenfassung")

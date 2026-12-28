@@ -350,5 +350,6 @@ ist. Danach das zweite Gebäude löschen und prüfen, dass die Gebäudeebene wie
 
 - Vorlagen mit vorgeschlagenen Positionen je Raum oder Standardgruppe (das Altsystem legt beim
   Anlegen eines Raums Vorlagepositionen an); wie in 015 eine mögliche Erweiterung.
+  (Ergänzt durch 037: Vorlagen zum Auswählen, ohne Positionen von selbst anzulegen.)
 - Gebäude unter anderen Summen, insbesondere Ställe in Wirtschaftsgebäuden.
 - Übernahme von Mandaten aus dem Altsystem.

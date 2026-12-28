@@ -111,6 +111,22 @@ class ExportFormatContractTest {
     }
   }
 
+  /** 039 FR-013: the reason of a correction is a field of the history of the full export only. */
+  @Test
+  @DisplayName("039: Begründung der Berichtigung nur im Verlauf des Vollexports")
+  void correctionInFullHistoryOnly() {
+    ExportFormat.Field field =
+        ExportFormat.historyField("documentsHandoverReason", ExportKind.FULL);
+
+    assertThat(field).isNotNull();
+    assertThat(field.name()).isEqualTo("unterlagenAusgehaendigtBegruendung");
+    assertThat(ExportFormat.fields(ExportKind.FULL)).doesNotContain(field);
+    assertThat(ExportFormat.historyNames(ExportKind.FULL)).contains(field.name());
+    assertThat(ExportFormat.historyField("documentsHandoverReason", ExportKind.TAX_AUDIT)).isNull();
+    assertThat(ExportFormat.historyNames(ExportKind.TAX_AUDIT)).doesNotContain(field.name());
+    assertThat(ExportFormat.action("HANDOVER_CORRECTED")).isEqualTo("AUSHAENDIGUNG_BERICHTIGT");
+  }
+
   /**
    * Example exports of both kinds validate against their schema; formats of FR-010.
    *
@@ -179,6 +195,9 @@ class ExportFormatContractTest {
       assertThat(position.path("fahrzeug").path("kennzeichen").asString()).isEqualTo("AN-XY 123");
       assertThat(position.path("fahrzeug").path("art").asString()).isEqualTo("ZUGMASCHINE");
       assertThat(position.has("sortierung")).isEqualTo(kind == ExportKind.FULL);
+      assertThat(position.path("vorlage").asString(""))
+          .as("037: only in the full export")
+          .isEqualTo(kind == ExportKind.FULL ? "Schlepper" : "");
       assertThat(data).doesNotContain("geheim").doesNotContain("BBBBBBBBBBBBBBBBBBBBBB");
 
       JsonNode machine = byKind(positions, "MASCHINE");
@@ -460,6 +479,7 @@ class ExportFormatContractTest {
     values.put(position + "amount", "25000.00");
     values.put(position + "quantity", "2");
     values.put(position + "sortOrder", "10");
+    values.put(position + "template", "Schlepper");
     values.put(position + "publicNote", "für den VN");
     values.put(position + "internalNote", "geheim");
     values.put(position + "photo", "BBBBBBBBBBBBBBBBBBBBBB");

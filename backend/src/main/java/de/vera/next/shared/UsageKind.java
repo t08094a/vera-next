@@ -60,6 +60,12 @@ public enum UsageKind {
    */
   LETTER_CHANGE,
 
+  /**
+   * Change of the catalog of position templates by an administrator, also the adoption of the list
+   * of the old system as one, per calendar day, fixed (037 FR-019).
+   */
+  TEMPLATE_CHANGE,
+
   /** Storage of the own profiles for printing and PDF, per hour, fixed (036 FR-033). */
   OUTPUT_PROFILES_SAVE
 }

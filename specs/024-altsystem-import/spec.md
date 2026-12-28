@@ -298,7 +298,8 @@ werden abgelehnt.
   Altsystems, nicht aus dem letzten Ausdruck (Jochen 2026-12-23). Erntewerte werden als
   berechnete Erntewerte mit Fläche, Ertrag und Preis bzw. Menge und Preis übernommen; Einzelstücke
   (Summe 2c) beginnen die Abschreibung am 1.1. des Folgejahres von „gültig ab“ und werden zur
-  Prüfung gekennzeichnet (Jochen 2026-12-23).
+  Prüfung gekennzeichnet (Jochen 2026-12-23). Gibt es zur Artikel-ID eine Vorlage der Auswahlliste,
+  merkt sich die Position diese Vorlage ([037 FR-017](../037-auswahllisten-positionen/spec.md)).
 - <a id="fr-009"></a>**FR-009**: VERA MUSS die Gesamtsumme nach Übernahme mit der Gesamtsumme des
   letzten Ausdrucks vergleichen und jede Abweichung in Vorschau und Mandat mit beiden Beträgen
   nennen; übernommen wird trotzdem.
