@@ -16,7 +16,9 @@
 - **Entscheidung**: Nur in Vorschau und Erzeugung. Die Tabelle „Erzeugte Dateien“ und die Rückfrage beim Ändern
   der Einstellungen suchen weiter nach dem genauen ersten Tag.
 - **Begründung**: Die Tabelle nennt ein Jahr in der Überschrift; eine Datei für 2026 stünde sonst unter 2025/26
-  und 2026/27. 027 FR-023 fragt nach Dateien des bisherigen Jahres, dafür ist der genaue Tag richtig.
+  und 2026/27. 027 FR-023 fragt nach Dateien des bisherigen Jahres, dafür ist der genaue Tag richtig. Der
+  Schutz vor doppeltem Einzug hängt nicht daran: Wer danach eine Datei erzeugt, muss jede Überschneidung
+  bestätigen (FR-001, FR-002).
 - **Verworfen**: eine gemeinsame Abfrage für alle Stellen.
 
 ## R3: Text statt neuer Angabe in der Schnittstelle
