@@ -387,8 +387,8 @@ public class OrganisationService {
   }
 
   /**
-   * Writes a setting with validity dates, its history entry and the security event in one
-   * transaction. The first change creates the document.
+   * Writes a setting that consists of a list of entries, its history entry and the security event
+   * in one transaction. The first change creates the document.
    *
    * @param id the ID of the setting
    * @param version the version the change is based on; 0 while the default applies
@@ -399,7 +399,7 @@ public class OrganisationService {
    * @param changes the changes of the history entry
    * @throws StateConflictException {@code STALE_VERSION} if the setting was changed meanwhile
    */
-  private void replaceSetting(
+  void replaceSetting(
       String id,
       long version,
       String field,

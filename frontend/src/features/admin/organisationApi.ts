@@ -173,6 +173,29 @@ export function changeHandoverRules(
   return apiRequest<AdminHandoverRules>('PUT', '/api/admin/organisation/handover-rules', change);
 }
 
+/** Frequently asked questions with version and last change (AdminFaq, 038). */
+export type AdminFaq = components['schemas']['AdminFaq'];
+
+/**
+ * Loads the frequently asked questions for their administration (038 FR-005).
+ *
+ * @returns the questions; version 0 means the shipped questions were never changed
+ */
+export function getAdminFaq(): Promise<AdminFaq> {
+  return apiRequest<AdminFaq>('GET', '/api/admin/organisation/faq');
+}
+
+/**
+ * Replaces the frequently asked questions (038 FR-005, FR-008); needs a renewed login and fails with
+ * `STALE_VERSION` if someone changed them in the meantime.
+ *
+ * @param change all entries and the version read before
+ * @returns the stored questions
+ */
+export function changeFaq(change: components['schemas']['FaqChange']): Promise<AdminFaq> {
+  return apiRequest<AdminFaq>('PUT', '/api/admin/organisation/faq', change);
+}
+
 /** Letterhead and fixed texts of the insurance certificate with version (AdminLetterhead, 021). */
 export type AdminLetterhead = components['schemas']['AdminLetterhead'];
 

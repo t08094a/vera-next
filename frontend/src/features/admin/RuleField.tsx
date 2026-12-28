@@ -1,14 +1,15 @@
 /**
- * One value of a period on the administration pages for rules (019, 033): label, input, hint and
- * the error of the server.
+ * One value on the administration pages for lists of entries (019, 033, 038): label, input, hint
+ * and the error of the server.
  */
-import { useId } from 'react';
+import { useId, type ChangeEvent } from 'react';
 
 /** Properties of the field. */
 export interface RuleFieldProps {
   readonly label: string;
   readonly hint: string;
-  readonly type: 'date' | 'decimal' | 'numeric';
+  /** Kind of the value; „lines“ is a text with line breaks. */
+  readonly type: 'date' | 'decimal' | 'numeric' | 'text' | 'lines';
   readonly error?: string | undefined;
   /** Whether the value is only shown. */
   readonly readOnly?: boolean;
@@ -30,22 +31,34 @@ export interface RuleFieldProps {
 export function RuleField(props: RuleFieldProps): React.JSX.Element {
   const { label, hint, type, error, readOnly = false, value, onChange } = props;
   const id = useId();
+  const common = {
+    id,
+    autoComplete: 'off',
+    'aria-invalid': error === undefined ? undefined : true,
+    'aria-describedby': error === undefined ? `${id}-hint` : `${id}-hint ${id}-error`,
+    readOnly,
+    value,
+    /**
+     * Passes on the typed text.
+     *
+     * @param event the change event
+     */
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      onChange(event.target.value);
+    },
+  };
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type={type === 'date' ? 'date' : 'text'}
-        inputMode={type === 'date' ? undefined : type}
-        autoComplete="off"
-        aria-invalid={error === undefined ? undefined : true}
-        aria-describedby={error === undefined ? `${id}-hint` : `${id}-hint ${id}-error`}
-        readOnly={readOnly}
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      />
+      {type === 'lines' ? (
+        <textarea {...common} rows={8} />
+      ) : (
+        <input
+          {...common}
+          type={type === 'date' ? 'date' : 'text'}
+          inputMode={type === 'date' ? undefined : type}
+        />
+      )}
       <p id={`${id}-hint`} className="hint">
         {hint}
       </p>

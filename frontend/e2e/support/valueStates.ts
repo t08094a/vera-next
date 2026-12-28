@@ -240,6 +240,20 @@ export const VALUE_STATES: Readonly<Record<string, unknown>> = {
     lastChangedAt: '2041-01-10T08:00:00Z',
     lastChangedBy: 'admin.muster',
   },
+  'admin/organisation/faq': {
+    entries: [
+      {
+        topic: 'Umsatzsteuer',
+        question: 'Was heißt „optierend“ bei einer Betriebsgemeinschaft mit Umsatzsteueroption?',
+        answer: 'Das Mitglied darf die Vorsteuer abziehen.\n\nFragen Sie das Mitglied.',
+      },
+      { topic: 'Umsatzsteuer', question: 'Netto oder brutto?', answer: 'Das hängt davon ab.' },
+      { topic: 'Sitzung', question: 'Wann endet meine Sitzung?', answer: 'Nach einer Weile.' },
+    ],
+    version: 1,
+    lastChangedAt: '2041-01-10T08:00:00Z',
+    lastChangedBy: 'admin.muster',
+  },
   'admin/contribution/settings': {
     creditor: { ...CREDITOR, iban: 'DE02120300000000202051' },
     fiscalYearStart: '01-01',

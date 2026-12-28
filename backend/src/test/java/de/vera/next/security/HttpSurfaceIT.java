@@ -137,6 +137,22 @@ class HttpSurfaceIT extends MandateIntegrationTest {
     }
   }
 
+  /**
+   * The frequently asked questions (038), read and maintained, open the application on a reload or
+   * a bookmark; the page itself contains no data.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("038: beide Seiten „Häufige Fragen“ öffnen die Anwendung auch beim direkten Aufruf")
+  void servesFaqPages() throws Exception {
+    for (String path : List.of("/haeufige-fragen", "/verwaltung/haeufige-fragen")) {
+      MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
+      assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);
+      assertThat(result.getResponse().getForwardedUrl()).as(path).isEqualTo("/index.html");
+    }
+  }
+
   /** TRACE is rejected and echoes nothing, not even the session cookie. */
   @Test
   @DisplayName("TRACE wird abgewiesen")

@@ -26,6 +26,15 @@ export function hasUnsavedChanges(): boolean {
   return unsaved.size > 0;
 }
 
+/**
+ * Reports a change of a form that no input made, such as moving or removing an entry with a button.
+ *
+ * @param button the button in the form
+ */
+export function reportFormChange(button: HTMLButtonElement): void {
+  button.form?.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 /** Properties of {@link UnsavedChanges}. */
 export interface UnsavedChangesProps {
   /** The page with its forms. */

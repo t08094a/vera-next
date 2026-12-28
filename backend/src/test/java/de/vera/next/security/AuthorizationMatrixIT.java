@@ -654,6 +654,14 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/admin/organisation/handover-rules",
               "{\"version\":0,\"periods\":[{\"validFrom\":\"1900-01-01\",\"days\":30}]}",
               ADMINS),
+          new Operation("getFaq", HttpMethod.GET, "/api/organisation/faq", null, TRUSTED),
+          new Operation("getAdminFaq", HttpMethod.GET, "/api/admin/organisation/faq", null, ADMINS),
+          new Operation(
+              "changeFaq",
+              HttpMethod.PUT,
+              "/api/admin/organisation/faq",
+              "{\"version\":0,\"entries\":[]}",
+              ADMINS),
           new Operation(
               "getSumLimits", HttpMethod.GET, "/api/organisation/sum-limits", null, TRUSTED),
           new Operation(

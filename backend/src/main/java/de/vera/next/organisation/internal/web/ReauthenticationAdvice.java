@@ -14,14 +14,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * Answers a missing renewed login of an administrator (006 US3, 022 FR-001) for the controllers of
- * the administration of the organisation and its logos. Ordered first, so that the general handler
- * of {@code ProblemResponses} for any exception never answers with 500 instead (code review 022).
+ * the administration of the organisation, its settings and logos. Ordered first, so that the
+ * general handler of {@code ProblemResponses} for any exception never answers with 500 instead
+ * (code review 022).
  */
 @RestControllerAdvice(
     assignableTypes = {
       AdminOrganisationController.class,
       LogoController.class,
-      LegacyImportSettingController.class
+      LegacyImportSettingController.class,
+      FaqController.class
     })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class ReauthenticationAdvice {
