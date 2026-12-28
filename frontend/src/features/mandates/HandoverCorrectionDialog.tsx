@@ -2,7 +2,8 @@
  * Dialog „Aushändigung berichtigen“ (039 FR-001 to FR-005; contracts/ui.md).
  *
  * First the correct date and the reason are entered, then the confirmation names both dates and
- * what they mean for an objection. Only the explicitly labelled button stores the correction. The
+ * what they mean for an objection. Since 042 the same dialog corrects the handover to a new
+ * policyholder (042 FR-010, 039 FR-014), which starts no objection period. Only the explicitly labelled button stores the correction. The
  * entries stay in this dialog and never get into the storage of the browser (FR-007).
  */
 import { useEffect, useId, useRef, useState } from 'react';
@@ -18,9 +19,11 @@ import {
   refusedHandoverCorrection,
   type HandoverCorrectionErrors,
   type HandoverCorrectionRange,
+  type HandoverTarget,
 } from './handoverApi';
 import { HandoverField } from './HandoverField';
 import type { Mandate } from './mandateFormValues';
+import type { PolicyholderChange } from './policyholderChangeApi';
 import { policyholderName } from './policyholderName';
 
 /** Title of both steps. */
@@ -30,6 +33,8 @@ const TITLE = 'Aushändigung berichtigen';
 export interface HandoverCorrectionDialogProps {
   /** The mandate with a stored handover. */
   readonly mandate: Mandate;
+  /** The change whose handover is corrected; the handover of version 1 if missing. */
+  readonly change?: PolicyholderChange;
   /**
    * Called with the mandate after the correction.
    *
@@ -47,7 +52,7 @@ export interface HandoverCorrectionDialogProps {
  * @returns the dialog
  */
 export function HandoverCorrectionDialog(props: HandoverCorrectionDialogProps): React.JSX.Element {
-  const { mandate, onDone, onCancel } = props;
+  const { mandate, change, onDone, onCancel } = props;
   const reasonId = useId();
   const dateField = useRef<HTMLInputElement>(null);
   const reasonField = useRef<HTMLTextAreaElement>(null);
@@ -59,11 +64,14 @@ export function HandoverCorrectionDialog(props: HandoverCorrectionDialogProps): 
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
-  const stored = mandate.documentsHandedOverOn ?? '';
+  const { versionNumber, storedOn }: HandoverTarget = {
+    versionNumber: change?.versionNumber ?? 1,
+    storedOn: (change ?? mandate).documentsHandedOverOn ?? '',
+  };
 
   useEffect(() => {
     let current = true;
-    getHandoverCorrection(mandate).then(
+    getHandoverCorrection(mandate, versionNumber).then(
       (loaded) => {
         if (current) {
           setRange(loaded);
@@ -78,7 +86,7 @@ export function HandoverCorrectionDialog(props: HandoverCorrectionDialogProps): 
     return () => {
       current = false;
     };
-  }, [mandate]);
+  }, [mandate, versionNumber]);
 
   /**
    * Goes on to the confirmation, or to the first field with a mistake.
@@ -86,7 +94,7 @@ export function HandoverCorrectionDialog(props: HandoverCorrectionDialogProps): 
    * @param allowed the allowed days
    */
   function goOn(allowed: HandoverCorrectionRange): void {
-    const found = checkHandoverCorrection(mandate, { date, reason }, allowed);
+    const found = checkHandoverCorrection(storedOn, { date, reason }, allowed);
     setErrors(found);
     setProblem(undefined);
     if (found.date !== undefined) {
@@ -110,7 +118,7 @@ export function HandoverCorrectionDialog(props: HandoverCorrectionDialogProps): 
     }
     setSending(true);
     try {
-      onDone(await correctHandover(mandate, { date, reason }));
+      onDone(await correctHandover(mandate, versionNumber, { date, reason }));
     } catch (error: unknown) {
       const refused = refusedHandoverCorrection(error, allowed);
       setErrors(refused);
@@ -154,8 +162,8 @@ export function HandoverCorrectionDialog(props: HandoverCorrectionDialogProps): 
         mandateNumber={String(mandate.mandateNumber)}
         policyholder={policyholderName(mandate.content.policyholder)}
         consequences={[
-          `Das Datum der Aushändigung ändert sich von ${formatDate(stored)} auf ${formatDate(date)}.`,
-          objectionConsequence(mandate, date, range),
+          `Das Datum der Aushändigung ändert sich von ${formatDate(storedOn)} auf ${formatDate(date)}.`,
+          ...(change === undefined ? [objectionConsequence(mandate, date, range)] : []),
           'Altes und neues Datum und die Begründung stehen danach im Änderungsprotokoll.',
         ]}
         confirmLabel="Datum berichtigen"
@@ -172,11 +180,11 @@ export function HandoverCorrectionDialog(props: HandoverCorrectionDialogProps): 
     <Modal title={TITLE} {...(Object.keys(errors).length === 0 ? {} : { initialFocus: focused })}>
       {subject}
       <p>
-        Bisher: <strong>{formatDate(stored)}</strong>
+        Bisher: <strong>{formatDate(storedOn)}</strong>
       </p>
       <HandoverField
         value={date}
-        hint={`Erlaubt sind ${formatDate(range.earliest)} bis ${formatDate(range.latest)}, der Tag, an dem Version 1 abgeschlossen wurde.`}
+        hint={`Erlaubt sind ${formatDate(range.earliest)} bis ${formatDate(range.latest)}, der Tag, an dem Version ${String(versionNumber)} abgeschlossen wurde.`}
         error={errors.date}
         inputRef={dateField}
         onChange={setDate}

@@ -30,6 +30,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'validFrom:FORMAT': 'Bitte ein gültiges Datum angeben.',
   'validFrom:DATE_RANGE':
     '„Gültig ab“ darf nicht vor heute, nicht nach der Grenze der Einstellungen und nicht vor „gültig ab“ der vorigen Version liegen.',
+  TERMINATED:
+    'Der Erwerber hat gekündigt. Die Version mit dem Wechsel lässt sich erst verwerfen, wenn die Kündigung zurückgenommen oder entfernt ist.',
   'version:NO_CHANGES':
     'Diese Version enthält keine Änderung. Sie kann nicht abgeschlossen, nur verworfen werden.',
   'itemId:NOT_CHANGED': 'Dieses Element ist in dieser Version unverändert.',
@@ -112,10 +114,12 @@ export async function getContributionFloors(
 /**
  * The date a version is closed with: the handover of the documents for version 1 (033 FR-006),
  * nothing for version 1 of a mandate of the old system (033 FR-013), from when the version applies for
- * every later one.
+ * every later one, with the handover if it changes the policyholder (042 FR-009).
  */
-export type ClosingDate =
-  { readonly documentsHandedOverOn?: string } | { readonly validFrom: string };
+export interface ClosingDate {
+  readonly documentsHandedOverOn?: string;
+  readonly validFrom?: string;
+}
 
 /**
  * Closes the open version (FR-005).

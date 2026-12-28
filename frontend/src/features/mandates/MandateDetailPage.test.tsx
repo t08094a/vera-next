@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PageLockProvider } from '../../shared/ui/PageLock';
 import { usableOutsideForm } from '../../test/besideForm';
 import { setScreenWidth } from '../../test/screenWidth';
+import { testChange } from '../../test/mandates';
 import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
 import { MandateDetailPage } from './MandateDetailPage';
 
@@ -29,6 +30,7 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
       status: 'ACTIVE',
       termination: null,
       pastTerminations: [],
+      policyholderChanges: [],
       revocationUndo: null,
       lettersAddable: true,
       deletableUntil: null,
@@ -492,7 +494,7 @@ describe('MandateDetailPage', () => {
     const closed = { ...change, lastVersion: CLOSED };
     stubServer({
       [`GET /api/mandates/${ID}`]: mandate(closed),
-      [`GET /api/mandates/${ID}/handover/correction`]: {
+      [`GET /api/mandates/${ID}/handover/correction?versionNumber=1`]: {
         status: 200,
         body: {
           earliest: '2026-11-09',
@@ -528,7 +530,7 @@ describe('MandateDetailPage', () => {
   it('ändert beim Abbrechen der Berichtigung nichts (039)', async () => {
     const requests = stubServer({
       [`GET /api/mandates/${ID}`]: mandate({ lastVersion: CLOSED }),
-      [`GET /api/mandates/${ID}/handover/correction`]: { status: 409, body: {} },
+      [`GET /api/mandates/${ID}/handover/correction?versionNumber=1`]: { status: 409, body: {} },
     });
     renderView();
     await userEvent.click(await screen.findByRole('button', { name: 'Aushändigung berichtigen' }));
@@ -552,6 +554,75 @@ describe('MandateDetailPage', () => {
     expect(await screen.findByRole('heading', { name: TITLE })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Aushändigung berichtigen' })).toBeNull();
     expect(screen.queryByText(/Datum der Aushändigung lässt sich/)).toBeNull();
+  });
+
+  it.each([
+    ['mit Version 1', { lastVersion: CLOSED }, 'Versicherungsnehmer wechseln'],
+    [
+      'mit offenem Wechsel',
+      { lastVersion: CLOSED, policyholderChanges: [testChange({ closed: false })] },
+      'Wechsel ändern',
+    ],
+  ])('führt zum Wechsel des Versicherungsnehmers: %s (042)', async (_, change, name) => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate(change) });
+
+    renderView();
+
+    expect(await screen.findByRole('link', { name })).toHaveAttribute(
+      'href',
+      `/mandate/${ID}/wechsel`,
+    );
+  });
+
+  it.each([
+    ['Version 1 offen', {}],
+    ['archiviert', { lastVersion: CLOSED, status: 'ARCHIVED' }],
+    [
+      'durch den Erwerber gekündigt',
+      { lastVersion: CLOSED, termination: { ...TERMINATED, kind: 'ACQUIRER_YEAR_END' } },
+    ],
+  ])('bietet keinen Wechsel an: %s (042)', async (_, change) => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate(change) });
+
+    renderView();
+
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Versicherungsnehmer wechseln' })).toBeNull();
+  });
+
+  it('widerruft nach einer Kündigung des Erwerbers die Einzugsermächtigung des bisherigen (042)', async () => {
+    const before = {
+      lastVersion: CLOSED,
+      termination: { ...TERMINATED, kind: 'ACQUIRER_IMMEDIATE' },
+    };
+    const revoke = `POST /api/mandates/${ID}/direct-debit/revocation`;
+    const requests = stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({
+        ...before,
+        policyholderChanges: [testChange({ previousDirectDebit: true })],
+      }),
+      [revoke]: mandate({ ...before, version: 4, policyholderChanges: [testChange()] }),
+    });
+    renderView();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Einzugsermächtigung widerrufen' }),
+    );
+    const question = screen.getByRole('alertdialog');
+    expect(question).toHaveTextContent('Altbauer Hof GbR');
+    expect(question).toHaveTextContent('Von ihm wird nicht mehr eingezogen.');
+    expect(question).not.toHaveTextContent('Barzahler');
+
+    await userEvent.click(
+      within(question).getByRole('button', { name: 'Einzugsermächtigung widerrufen' }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Einzugsermächtigung widerrufen' })).toBeNull();
+    });
+    expect(requests.find(({ call }) => call === revoke)?.body).toEqual({
+      version: 3,
+      confirmed: true,
+    });
   });
 
   it('nennt nach Ablauf der Frist gelöschte Angaben und zeigt diese Felder nicht', async () => {

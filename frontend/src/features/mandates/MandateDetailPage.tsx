@@ -3,7 +3,8 @@
  *
  * Foreign, deleted and unknown mandates show the same message (FR-013). Archived mandates are
  * marked clearly and offer no editing (FR-028), only the correction of the handover (039 FR-009) and
- * the revocation of the direct debit authorisation (027 FR-024). Active mandates offer termination, exclusion and,
+ * the revocation of the direct debit authorisation (027 FR-024), which is also possible for the
+ * previous policyholder after a termination by the acquirer (042 FR-014). Active mandates offer termination, exclusion and,
  * once terminated, the revocation of the termination (US5, FR-027, FR-064, FR-069).
  */
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
@@ -37,6 +38,8 @@ import { ObjectionDialog } from './ObjectionDialog';
 import { revokeDirectDebit, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
 import { TerminationSection } from './TerminationSection';
+import { PolicyholderChangeSection } from './PolicyholderChangeSection';
+import { openChange, policyholderChangeable, terminatedByAcquirer } from './policyholderChangeApi';
 import { RevocationDialog } from './RevocationDialog';
 import type { Recorded } from './lettersApi';
 import { Entry } from './DetailEntry';
@@ -260,7 +263,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
     setActionProblem(recorded.problem);
   }
 
-  /** Revokes the direct debit authorisation of an archived mandate after the confirmation. */
+  /** Revokes the direct debit authorisation after the confirmation. */
   async function endDirectDebit(): Promise<void> {
     try {
       changed(await revokeDirectDebit(current), 'directDebit');
@@ -272,13 +275,26 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
 
   const archived = mandate.status === 'ARCHIVED';
   // Possible at an archived mandate (027 FR-024) until data were deleted (004 FR-003).
-  const directDebitRevocable = archived && !reduced && content.directDebit;
+  // After a termination by the acquirer the previous policyholder keeps paying (042 FR-014).
+  const lastChange = mandate.policyholderChanges.at(-1);
+  const previousPays = terminatedByAcquirer(mandate) && lastChange?.previousDirectDebit === true;
+  const directDebitRevocable = !reduced && ((archived && content.directDebit) || previousPays);
   // A stored date can be corrected once version 1 is closed, also at an archived mandate (039).
   const handoverCorrectable =
     !reduced &&
     mandate.lastVersion !== undefined &&
     mandate.documentsHandedOverOn !== null &&
     mandate.documentsHandedOverOn !== undefined;
+  const revokeDirectDebitButton = directDebitRevocable && (
+    <button
+      type="button"
+      onClick={() => {
+        setDialog('directDebit');
+      }}
+    >
+      Einzugsermächtigung widerrufen
+    </button>
+  );
   const correctHandoverButton = handoverCorrectable && (
     <button
       type="button"
@@ -360,6 +376,13 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         {!archived && (
           <div className="actions">
             <LockableLink to={`/mandate/${mandate.id}/bearbeiten`}>Bearbeiten</LockableLink>
+            {policyholderChangeable(mandate) && (
+              <LockableLink to={`/mandate/${mandate.id}/wechsel`}>
+                {openChange(mandate) === undefined
+                  ? 'Versicherungsnehmer wechseln'
+                  : 'Wechsel ändern'}
+              </LockableLink>
+            )}
             {mandate.termination === null || mandate.termination === undefined ? (
               <button
                 type="button"
@@ -408,21 +431,13 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
                   Widerspruch erfassen
                 </button>
               )}
+            {revokeDirectDebitButton}
             {correctHandoverButton}
           </div>
         )}
         {archived && (directDebitRevocable || handoverCorrectable) && (
           <div className="actions">
-            {directDebitRevocable && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDialog('directDebit');
-                }}
-              >
-                Einzugsermächtigung widerrufen
-              </button>
-            )}
+            {revokeDirectDebitButton}
             {correctHandoverButton}
           </div>
         )}
@@ -430,9 +445,22 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
           <ConfirmDialog
             title="Einzugsermächtigung widerrufen"
             mandateNumber={String(mandate.mandateNumber)}
-            policyholder={policyholderName(content.policyholder)}
+            policyholder={
+              previousPays
+                ? lastChange.previousPolicyholder
+                : policyholderName(content.policyholder)
+            }
             consequences={[
-              'Das Mandat wird auf Barzahler umgestellt. Es wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.',
+              ...(previousPays
+                ? [
+                    'Nach der Kündigung durch den Erwerber zahlt der bisherige Versicherungsnehmer den Beitrag. Von ihm wird nicht mehr eingezogen.',
+                  ]
+                : []),
+              ...(archived
+                ? [
+                    'Das Mandat wird auf Barzahler umgestellt. Es wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.',
+                  ]
+                : []),
               'Die Bankverbindung wird aus dem Mandat entfernt. Das lässt sich nicht rückgängig machen.',
             ]}
             confirmLabel="Einzugsermächtigung widerrufen"
@@ -582,6 +610,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
             </>
           )}
         </Group>
+        <PolicyholderChangeSection mandate={mandate} onChanged={changed} />
         <TerminationSection mandate={mandate} onChanged={changed} />
         {/* „Optierend“ stays after the retention period: it says how the sums count (018 FR-009). */}
         <Group title={reduced ? 'Steuer' : 'Bemerkungen und Steuer'}>

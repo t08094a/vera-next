@@ -118,7 +118,7 @@ public final class MandateTestData {
   public static final String NEW_NAME = "Jonas Nachfolger-Testhof";
 
   /** The invented bank account of the new policyholder (042). */
-  public static final String NEW_IBAN = "DE02120300000000202051";
+  public static final String NEW_IBAN = "DE70120300000000707070";
 
   /**
    * Body of {@code changePolicyholder} with an invented new policyholder with direct debit (042).

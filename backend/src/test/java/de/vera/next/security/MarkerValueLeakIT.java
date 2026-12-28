@@ -368,7 +368,7 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     List<String> outside = new ArrayList<>();
     ObjectNode future = MandateTestData.policyholderChange(1, "INHERITANCE", "2027-02-13");
     ObjectNode iban = MandateTestData.policyholderChange(1, "INHERITANCE", "2026-11-13");
-    iban.withObject("bankAccount").put("iban", "DE02120300000000202052");
+    iban.withObject("bankAccount").put("iban", "DE70120300000000707071");
     ObjectNode unknown = MandateTestData.policyholderChange(1, "INHERITANCE", "2026-11-13");
     unknown.put(MandateTestData.NEW_NAME, MandateTestData.NEW_NAME);
     for (ObjectNode refused : List.of(future, iban, unknown)) {

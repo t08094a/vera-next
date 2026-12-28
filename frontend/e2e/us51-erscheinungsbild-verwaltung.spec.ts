@@ -50,6 +50,7 @@ const PARTS = {
     '/verwaltung/einzelstuecke': 'Regeln speichern',
     '/verwaltung/positionsvorlagen': 'Melkroboter',
     '/verwaltung/aushaendigung': 'Regeln speichern',
+    '/verwaltung/sonderkuendigung': 'Regeln speichern',
     '/verwaltung/haeufige-fragen': 'Fragen speichern',
     '/verwaltung/beitragseinzug': 'Einstellungen speichern',
   },
@@ -705,6 +706,12 @@ test.describe.serial('Verwaltung', () => {
         'admin/organisation/handover-rules',
         'Regeln speichern',
         [['periods[0].days', 'OUT_OF_RANGE']],
+      ],
+      [
+        '/verwaltung/sonderkuendigung',
+        'admin/organisation/acquirer-termination-rules',
+        'Regeln speichern',
+        [['periods[0].months', 'OUT_OF_RANGE']],
       ],
       [
         '/verwaltung/haeufige-fragen',

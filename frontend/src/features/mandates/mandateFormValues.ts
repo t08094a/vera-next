@@ -16,6 +16,14 @@ export type MandateInput = components['schemas']['MandateInput'];
 /** Content of a new mandate, which has no insured sums yet (033 FR-001). */
 export type NewMandateInput = Omit<components['schemas']['NewMandateInput'], 'insuredSums'>;
 
+/** The person, address and direct debit authorisation of a new policyholder (042 FR-003). */
+export interface HolderInput extends Pick<
+  NewMandateInput,
+  'policyholder' | 'address' | 'directDebit'
+> {
+  readonly bankAccount: NonNullable<NewMandateInput['bankAccount']> | null;
+}
+
 /** A mandate as the API returns it. */
 export type Mandate = components['schemas']['Mandate'];
 
@@ -162,6 +170,24 @@ export function toInput(values: MandateFormValues): Conversion {
  * @returns the input
  */
 export function toNewInput(values: MandateFormValues): NewMandateInput {
+  return {
+    ...toHolderInput(values),
+    validFrom: values.validFrom,
+    memberSince: optional(values.memberSince),
+    publicNote: optional(values.publicNote),
+    internalNote: optional(values.internalNote),
+    vatDeductible: values.vatDeductible === '' ? null : values.vatDeductible === 'true',
+    commercialOperation: values.commercialOperation,
+  };
+}
+
+/**
+ * Converts only what belongs to the policyholder (042 FR-003).
+ *
+ * @param values the form values
+ * @returns person, address and direct debit authorisation
+ */
+export function toHolderInput(values: MandateFormValues): HolderInput {
   const phone = optional(values.phone);
   const mobile = optional(values.mobile);
   const email = optional(values.email);
@@ -183,12 +209,6 @@ export function toNewInput(values: MandateFormValues): NewMandateInput {
     bankAccount: values.directDebit
       ? { accountHolder: values.accountHolder, iban: normalizeIban(values.iban) }
       : null,
-    validFrom: values.validFrom,
-    memberSince: optional(values.memberSince),
-    publicNote: optional(values.publicNote),
-    internalNote: optional(values.internalNote),
-    vatDeductible: values.vatDeductible === '' ? null : values.vatDeductible === 'true',
-    commercialOperation: values.commercialOperation,
   };
 }
 
