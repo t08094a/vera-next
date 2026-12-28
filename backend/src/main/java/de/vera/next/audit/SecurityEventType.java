@@ -329,5 +329,13 @@ public enum SecurityEventType {
    * A draft that does not exist or belongs to another account was requested (025 FR-016): only the
    * ID of the draft as subject, never values of a draft.
    */
-  DRAFT_NOT_ACCESSIBLE
+  DRAFT_NOT_ACCESSIBLE,
+
+  /**
+   * An administrator changed the catalog of position templates (037 FR-014): the entry of the
+   * change history among the subjects, the action ({@code CREATED}, {@code CHANGED}, {@code
+   * WITHDRAWN}, {@code RESTORED} or {@code LEGACY_LIST_ADOPTED}) and, for the list of the old
+   * system, the number of new templates; never titles.
+   */
+  POSITION_TEMPLATES_CHANGED
 }

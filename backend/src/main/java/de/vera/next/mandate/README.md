@@ -291,3 +291,17 @@ Schreiben nur als Download; die Oberfläche zeigt es zusätzlich als Bild der Se
 **Tests zusätzlich**: `MandateLettersIT`, `MandateLetterStoreIT`, `LetterKeyMaintenanceIT`,
 `LetterRetentionIT` (Modul `retention`), `PdfLetterCheckTest`, `TerminationHistoryTest`,
 `LetterPerformanceTest`.
+
+## Ergänzung Feature 037
+
+**Vorlagen für Positionen**: `Position.templateId` nennt die Vorlage, aus der eine Position stammt. Beim
+Anlegen muss es sie geben (`UNKNOWN`), auch zurückgezogen; beim Ändern bleibt die gespeicherte Herkunft
+(`NOT_ALLOWED` bei einer anderen). Sie ist nicht aufbewahrungspflichtig (`RetentionFields`), zählt beim
+Vergleich von Versionen nicht (`VersionChanges`) und steht nur im Vollexport, mit dem heutigen Titel.
+
+**Schnittstellen zusätzlich**, beide für das Modul `catalog`: `TemplateRules` prüft Vorlagen mit denselben
+Regeln wie Positionen und liefert die 378 Vorlagen des Altsystems (`PositionTemplateRules`,
+`LegacyArticleMapping`). Den Port `PositionTemplates` implementiert `catalog`; ohne Implementierung
+(Modultests) gibt es keine Vorlagen.
+
+**Tests zusätzlich**: `PositionTemplateRulesTest`, `PositionTemplateIT`.

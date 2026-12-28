@@ -58,5 +58,11 @@ public enum UsageKind {
    * Storing, replacing or removing the letter of a termination or revocation, also files refused
    * for their content, per calendar day, fixed (030 FR-025).
    */
-  LETTER_CHANGE
+  LETTER_CHANGE,
+
+  /**
+   * Change of the catalog of position templates by an administrator, also the adoption of the list
+   * of the old system as one, per calendar day, fixed (037 FR-019).
+   */
+  TEMPLATE_CHANGE
 }

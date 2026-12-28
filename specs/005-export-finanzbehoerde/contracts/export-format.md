@@ -99,6 +99,7 @@ Positionen werden nie exportiert (010 FR-032).
 | `gebaeude` | Text? | | seit 016: Bezeichnung des Gebäudes der Gruppe wie in `gebaeude`; nur bei `hausrat` |
 | `sortierung` | Ganzzahl? | | nur im Vollexport |
 | `beschreibung`, `bemerkungExtern` | Text? | | nur im Vollexport |
+| `vorlage` | Text? | | seit 037, nur im Vollexport: heutiger Titel der Positionsvorlage, aus der die Position entstand |
 
 Änderungen an Positionen erscheinen nicht im `verlauf`; sie stehen im Änderungsprotokoll von
 VERA.

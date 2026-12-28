@@ -55,3 +55,8 @@ eigenen Angaben. Neue Ereignistypen `TRUSTED_PERSON_BANK_ACCOUNT_CHANGED` (Detai
 `replaced`, `skipped`, `rejected`.
 
 **Tests zusätzlich**: `SecurityEventLogIT`, `LegacyImportIT`.
+
+## Ergänzung Feature 037
+
+Neuer Ereignistyp `POSITION_TEMPLATES_CHANGED` für Änderungen am Katalog der Positionsvorlagen, nur mit
+Aktion und Anzahl, nie mit Titeln (`TemplateAdministrationIT`).

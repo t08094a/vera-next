@@ -872,6 +872,51 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.POST,
               "/api/admin/contribution/creditor-review",
               "{\"creditorVersion\":1}",
+              ADMINS),
+          // 037: templates of positions; read by trusted persons, maintained by administrators.
+          new Operation(
+              "getPositionTemplates", HttpMethod.GET, "/api/position-templates", null, TRUSTED),
+          new Operation(
+              "getAdminPositionTemplates",
+              HttpMethod.GET,
+              "/api/admin/position-templates",
+              null,
+              ADMINS),
+          new Operation(
+              "createPositionTemplate",
+              HttpMethod.POST,
+              "/api/admin/position-templates",
+              "{}",
+              ADMINS),
+          new Operation(
+              "changePositionTemplate",
+              HttpMethod.PUT,
+              "/api/admin/position-templates/AAAAAAAAAAAAAAAAAAAAAA",
+              "{\"version\":1}",
+              ADMINS),
+          new Operation(
+              "withdrawPositionTemplate",
+              HttpMethod.POST,
+              "/api/admin/position-templates/AAAAAAAAAAAAAAAAAAAAAA/withdrawal",
+              "{\"version\":1}",
+              ADMINS),
+          new Operation(
+              "restorePositionTemplate",
+              HttpMethod.POST,
+              "/api/admin/position-templates/AAAAAAAAAAAAAAAAAAAAAA/restoration",
+              "{\"version\":1}",
+              ADMINS),
+          new Operation(
+              "adoptLegacyPositionTemplates",
+              HttpMethod.POST,
+              "/api/admin/position-templates/legacy-list",
+              "{}",
+              ADMINS),
+          new Operation(
+              "getPositionTemplateHistory",
+              HttpMethod.GET,
+              "/api/admin/position-templates/history",
+              null,
               ADMINS));
 
   /**

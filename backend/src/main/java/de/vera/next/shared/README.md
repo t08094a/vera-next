@@ -10,3 +10,8 @@ Ausnahmen `ResourceNotAccessibleException` (→ 404), `StateConflictException` (
 **Regeln**: Ausnahmen tragen nur Codes und Feldnamen, nie Eingabewerte (FR-031).
 
 **Tests**: `SharedTypesTest`. Vertrag: specs/001-mandatsverwaltung/contracts/modules.md.
+
+## Ergänzung Feature 037
+
+`UsageKind.TEMPLATE_CHANGE`: höchstens 500 Änderungen am Katalog der Positionsvorlagen je Administrator und
+Tag (`UsageLimiterIT`).

@@ -119,6 +119,12 @@ button.link {
   margin-block: 1.25rem 0;
 }
 
+/* Beside each other in a row of a table; TableScroll lets a narrow screen scroll. */
+td > .actions {
+  flex-wrap: nowrap;
+  margin-block: 0;
+}
+
 /* Room around the outline of the focus */
 :is(.notice, .warning) > .actions {
   margin-block: 0.75rem 0.375rem;

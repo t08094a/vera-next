@@ -35,6 +35,8 @@ import org.jspecify.annotations.Nullable;
  *     {@code HARVEST}; model, year, plate and number only for kind {@code GENERAL} (019)
  * @param importReview {@code true} for a position taken over from the old system that the trusted
  *     person has not saved since (024 FR-008), otherwise {@code null}; it does not block closing
+ * @param templateId the ID of the template it was made from or matched with at the import,
+ *     otherwise {@code null}; never follows the catalog and never changes (037 FR-009)
  */
 public record Position(
     String id,
@@ -55,7 +57,8 @@ public record Position(
     Instant createdAt,
     @Nullable String groupId,
     @Nullable SingleItemDetails singleItem,
-    @Nullable Boolean importReview) {
+    @Nullable Boolean importReview,
+    @Nullable String templateId) {
 
   /**
    * Checks the kind rule and normalizes the amount.
@@ -92,8 +95,8 @@ public record Position(
   }
 
   /**
-   * A position without the mark of the import from the old system, as every position entered in
-   * VERA next (024 FR-008).
+   * A position without template and without the mark of the import from the old system (024
+   * FR-008).
    *
    * @param id the ID
    * @param kind the kind
@@ -153,6 +156,7 @@ public record Position(
         createdAt,
         groupId,
         singleItem,
+        null,
         null);
   }
 
@@ -310,7 +314,8 @@ public record Position(
         createdAt,
         groupId,
         singleItem,
-        importReview);
+        importReview,
+        templateId);
   }
 
   /**
@@ -339,7 +344,8 @@ public record Position(
         createdAt,
         groupId,
         singleItem,
-        importReview);
+        importReview,
+        templateId);
   }
 
   /**
@@ -370,7 +376,8 @@ public record Position(
         createdAt,
         groupId,
         singleItem,
-        importReview);
+        importReview,
+        templateId);
   }
 
   /**
@@ -399,7 +406,8 @@ public record Position(
         createdAt,
         groupId,
         newSingleItem,
-        importReview);
+        importReview,
+        templateId);
   }
 
   /**
@@ -428,7 +436,38 @@ public record Position(
         createdAt,
         newGroupId,
         singleItem,
-        importReview);
+        importReview,
+        templateId);
+  }
+
+  /**
+   * Returns the position with the template it was made from (037 FR-008, FR-009).
+   *
+   * @param newTemplateId the template ID, or null
+   * @return the changed position
+   */
+  public Position withTemplate(@Nullable String newTemplateId) {
+    return new Position(
+        id,
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        photoId,
+        vehicle,
+        machine,
+        measure,
+        harvest,
+        createdAt,
+        groupId,
+        singleItem,
+        importReview,
+        newTemplateId);
   }
 
   /**
@@ -480,6 +519,9 @@ public record Position(
     if (importReview != null) {
       values.put(prefix + "importReview", "true");
     }
+    if (templateId != null) {
+      values.put(prefix + "templateId", templateId);
+    }
   }
 
   /**
@@ -507,7 +549,8 @@ public record Position(
         createdAt,
         groupId,
         singleItem,
-        Boolean.TRUE);
+        Boolean.TRUE,
+        templateId);
   }
 
   /**

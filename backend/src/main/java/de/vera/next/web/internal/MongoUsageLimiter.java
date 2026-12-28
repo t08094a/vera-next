@@ -117,6 +117,12 @@ class MongoUsageLimiter implements UsageLimiter {
    */
   private static final int LETTER_CHANGES_PER_DAY = 100;
 
+  /**
+   * Changes of the catalog of position templates per day and administrator (037 FR-019): enough to
+   * enter a whole catalog by hand; fixed, a technical protection limit.
+   */
+  private static final int TEMPLATE_CHANGES_PER_DAY = 500;
+
   /** Opened mandates per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -235,6 +241,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case POSITION_SEARCH -> SEARCHES_PER_WINDOW;
       case LETTER_CHANGE -> LETTER_CHANGES_PER_DAY;
       case MANDATE_LIST -> LISTS_PER_WINDOW;
+      case TEMPLATE_CHANGE -> TEMPLATE_CHANGES_PER_DAY;
     };
   }
 

@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal;
 
+import de.vera.next.mandate.PositionTemplates;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.validation.PositionValidator;
 import de.vera.next.mandate.internal.web.PositionInput;
@@ -13,6 +14,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 /**
@@ -33,6 +35,7 @@ public class MandatePositions {
   private final PositionValidator validator;
   private final MandatePhotoStore photos;
   private final MandateLimits limits;
+  private final ObjectProvider<PositionTemplates> templates;
   private final SecureRandom random = new SecureRandom();
 
   /**
@@ -42,16 +45,19 @@ public class MandatePositions {
    * @param validator check of inputs
    * @param photos removal of photos of removed positions
    * @param limits the most positions of a mandate from the check limits (024)
+   * @param templates the catalog of templates (037); only the web application has one
    */
   MandatePositions(
       MandateService mandates,
       PositionValidator validator,
       MandatePhotoStore photos,
-      MandateLimits limits) {
+      MandateLimits limits,
+      ObjectProvider<PositionTemplates> templates) {
     this.mandates = mandates;
     this.validator = validator;
     this.photos = photos;
     this.limits = limits;
+    this.templates = templates;
   }
 
   /**
@@ -66,6 +72,7 @@ public class MandatePositions {
     PositionDraft draft = validator.validate(input);
     requireNoSingleValue(draft.insuredSum());
     requireHarvestRule(draft, null);
+    requireTemplate(draft.templateId());
     return mandates.changeContent(
         mandateId,
         version,
@@ -82,7 +89,8 @@ public class MandatePositions {
 
   /**
    * Changes a position. A change of the kind that removes details needs the confirmation (FR-012).
-   * A position cannot be assigned to a single value (012 FR-005).
+   * A position cannot be assigned to a single value (012 FR-005). It keeps its template (037
+   * FR-009).
    *
    * @param mandateId the public ID of the mandate
    * @param positionId the ID of the position
@@ -109,6 +117,7 @@ public class MandatePositions {
           Position old = positions.get(index);
           requireHarvestRule(draft, old);
           requireGroup(content, draft);
+          requireSameTemplate(draft, old);
           if (removesDetails(old, draft) && !detailsRemovalConfirmed) {
             throw new ValidationFailedException(
                 List.of(new FieldError("kind", "CONFIRMATION_REQUIRED")));
@@ -116,7 +125,10 @@ public class MandatePositions {
           positions.set(
               index,
               withHarvestAmount(
-                  draft.toPosition(old.id(), old.photoId(), old.createdAt()), content));
+                  draft
+                      .toPosition(old.id(), old.photoId(), old.createdAt())
+                      .withTemplate(old.templateId()),
+                  content));
           return withCheckedPositions(content, positions);
         });
   }
@@ -221,6 +233,37 @@ public class MandatePositions {
             .noneMatch(group ->
                 group.id().equals(groupId) && group.insuredSum().equals(draft.insuredSum()))) {
       throw new ValidationFailedException(List.of(new FieldError("groupId", "GROUP_NOT_IN_SUM")));
+    }
+  }
+
+  /**
+   * Requires that a template exists; a withdrawn one is accepted, because it may have been
+   * withdrawn while the form was open (037 FR-009).
+   *
+   * @param templateId the ID, or null for a free position
+   * @throws ValidationFailedException field {@code templateId} with {@code UNKNOWN}
+   */
+  private void requireTemplate(@Nullable String templateId) {
+    if (templateId == null) {
+      return;
+    }
+    PositionTemplates catalog = templates.getIfAvailable();
+    if (catalog == null || !catalog.exists(templateId)) {
+      throw new ValidationFailedException(List.of(new FieldError("templateId", "UNKNOWN")));
+    }
+  }
+
+  /**
+   * Refuses another template than the stored one; without a template in the input the stored one
+   * stays (037 FR-009).
+   *
+   * @param draft the checked input
+   * @param old the stored position
+   * @throws ValidationFailedException field {@code templateId} with {@code NOT_ALLOWED}
+   */
+  private static void requireSameTemplate(PositionDraft draft, Position old) {
+    if (draft.templateId() != null && !draft.templateId().equals(old.templateId())) {
+      throw new ValidationFailedException(List.of(new FieldError("templateId", "NOT_ALLOWED")));
     }
   }
 

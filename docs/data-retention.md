@@ -425,3 +425,15 @@ Zweck, Empfänger, Rechtsgrundlage und Speicherdauer ändern sich nicht: Dieselb
 wie beim Download. Datenschutzhinweise und Verzeichnis der Verarbeitungstätigkeiten brauchen deshalb keine
 Änderung (032 FR-041). Wer nur ansieht, legt keine unverschlüsselte Kopie mehr auf dem Gerät ab; eine
 heruntergeladene Datei löscht weiterhin die Person selbst.
+
+## Ergänzung Feature 037 (Vorlagen für Versicherungspositionen)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Vorlagen `position_templates` (Summe, Raum oder Stall, Titel, Art, Eigenschaften; keine Mandatsdaten) | solange die Instanz besteht; Vorlagen werden zurückgezogen, nicht gelöscht | 037 FR-004 |
+| Verlauf `position_template_history` mit alten und neuen Werten und Administrator | 731 Tage (TTL `expiresAt`), wie der Verlauf der Organisation | 037 FR-014 |
+| Sicherheitsereignis `POSITION_TEMPLATES_CHANGED` (Aktion und Anzahl, keine Titel) | 731 Tage wie alle Sicherheitsereignisse | 037 FR-014 |
+| Herkunft einer Position (`templateId` im verschlüsselten Mandat) | nicht aufbewahrungspflichtig: entfällt bei der Kürzung (X+4) | 037 FR-011 |
+
+Titel von Vorlagen sehen alle Vertrauenspersonen. Sie dürfen keine Namen von Mitgliedern enthalten; die
+Pflegeseite weist darauf hin.

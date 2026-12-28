@@ -25,6 +25,8 @@ import org.jspecify.annotations.Nullable;
  * @param groupId the ID of the group the position is assigned to, optional (015 FR-003); checked
  *     against the groups of the mandate when applied
  * @param singleItem the details of a single item above the value limit, optional (019)
+ * @param templateId the ID of the template the position is made from, optional (037 FR-009);
+ *     checked against the catalog when adding and against the stored position when changing
  */
 public record PositionDraft(
     PositionKind kind,
@@ -41,10 +43,11 @@ public record PositionDraft(
     @Nullable Measure measure,
     @Nullable HarvestDetails harvest,
     @Nullable String groupId,
-    @Nullable SingleItemDetails singleItem) {
+    @Nullable SingleItemDetails singleItem,
+    @Nullable String templateId) {
 
   /**
-   * Builds the stored position.
+   * Builds the stored position with the template of the input.
    *
    * @param id the position ID
    * @param photoId the photo ID, if any
@@ -70,7 +73,9 @@ public record PositionDraft(
         harvest,
         createdAt,
         groupId,
-        singleItem);
+        singleItem,
+        null,
+        templateId);
   }
 
   /**

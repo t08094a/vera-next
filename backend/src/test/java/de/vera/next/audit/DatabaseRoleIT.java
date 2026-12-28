@@ -312,6 +312,27 @@ class DatabaseRoleIT {
     assertThat(letters.countDocuments(new Document("_id", "letter-1"))).isZero();
   }
 
+  /** 037: templates are never removed, their history is append-only (data-model.md 037). */
+  @Test
+  @DisplayName("037: Vorlagen anlegen und ändern ja, entfernen nein; Verlauf nur anhängen")
+  void applicationOnPositionTemplates() {
+    MongoCollection<Document> templates = database.getCollection("position_templates");
+    templates.insertOne(new Document("_id", "t-1").append("active", true));
+    templates.updateOne(
+        new Document("_id", "t-1"), new Document("$set", new Document("active", false)));
+    assertThat(templates.find(new Document("_id", "t-1")).first()).containsEntry("active", false);
+    assertUnauthorized(() -> templates.deleteOne(new Document("_id", "t-1")));
+    assertUnauthorized(templates::drop);
+
+    MongoCollection<Document> history = database.getCollection("position_template_history");
+    history.insertOne(new Document("_id", "h-1").append("action", "CREATED"));
+    assertThat(history.find(new Document("_id", "h-1")).first()).isNotNull();
+    assertUnauthorized(() ->
+        history.updateOne(
+            new Document("_id", "h-1"), new Document("$set", new Document("action", "X"))));
+    assertUnauthorized(() -> history.deleteOne(new Document("_id", "h-1")));
+  }
+
   /** 014: reference values are inserted and replaced, never removed (research R10). */
   @Test
   @DisplayName("014: Referenzwerte anlegen und ersetzen ja, entfernen nein")

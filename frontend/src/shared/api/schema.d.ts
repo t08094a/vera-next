@@ -1686,6 +1686,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/position-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alle Vorlagen für Positionen (037 FR-005, FR-010)
+         * @description Nur Rolle TRUSTED_PERSON mit beiden Faktoren. Enthält auch zurückgezogene Vorlagen (active
+         *     false), damit das Formular die Herkunft einer alten Position nennen kann; zur Auswahl stehen
+         *     nur gültige. Reihenfolge: Summe, Gruppe, Titel.
+         */
+        get: operations["getPositionTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank-directory": {
         parameters: {
             query?: never;
@@ -2317,6 +2339,133 @@ export interface paths {
         put?: never;
         /** Geänderte Gläubigerdaten als Administrator geprüft (vier Augen; 009 FR-007) */
         post: operations["reviewCreditorAsAdministrator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alle Vorlagen mit Version und letzter Änderung (037 FR-001) */
+        get: operations["getAdminPositionTemplates"];
+        put?: never;
+        /**
+         * Vorlage anlegen (037 FR-001 bis FR-003)
+         * @description Ohne erneute Anmeldung. Verlaufseintrag und Sicherheitsereignis POSITION_TEMPLATES_CHANGED
+         *     (Art der Änderung, ohne Titel) in derselben Transaktion. Höchstens 2.000 Vorlagen,
+         *     zurückgezogene eingeschlossen: 422 TOO_MANY am Feld templates. Fehlercodes je Feld:
+         *     insuredSum REQUIRED, FORMAT, SINGLE_VALUE, KIND_NOT_ALLOWED; kind REQUIRED, FORMAT,
+         *     KIND_NOT_ALLOWED; title REQUIRED, LENGTH, INVALID_CHARACTERS, DUPLICATE (gültige Vorlage mit
+         *     gleichem Titel in derselben Summe und Gruppe); group FORMAT, KIND_NOT_ALLOWED; machineType,
+         *     vehicleType und measureUnit FORMAT, NOT_ALLOWED; cropType REQUIRED, FORMAT, NOT_ALLOWED.
+         */
+        post: operations["createPositionTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Gültige Vorlage ändern (037 FR-001, FR-013)
+         * @description Ersetzt alle Merkmale; ein fehlendes Merkmal entfällt. Ohne Unterschied bleibt alles
+         *     unverändert. Fehlercodes wie beim Anlegen, dazu version REQUIRED.
+         */
+        put: operations["changePositionTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/{templateId}/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vorlage zurückziehen (037 FR-004)
+         * @description Sie steht nicht mehr zur Auswahl; Positionen behalten sie als Herkunft. Schon zurückgezogen: 200 ohne Wirkung.
+         */
+        post: operations["withdrawPositionTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/{templateId}/restoration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zurückgezogene Vorlage wieder aufnehmen (037 FR-004)
+         * @description Gibt es inzwischen eine gültige Vorlage mit gleichem Titel in derselben Summe und Gruppe: 422 DUPLICATE am Feld title. Schon gültig: 200 ohne Wirkung.
+         */
+        post: operations["restorePositionTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/legacy-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vorlagen des Altsystems übernehmen (037 FR-016)
+         * @description Legt die fehlenden Vorlagen an, ohne Rumpf. Geänderte und zurückgezogene bleiben, wie sie
+         *     sind; gleichnamige gültige Vorlagen werden nicht verdoppelt. Würden es mehr als 2.000: 422
+         *     TOO_MANY am Feld templates, dann wird keine übernommen. Fehlt keine, entsteht kein Verlauf.
+         */
+        post: operations["adoptLegacyPositionTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/position-templates/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Änderungsverlauf des Katalogs, neueste zuerst (037 FR-014) */
+        get: operations["getPositionTemplateHistory"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3734,6 +3883,155 @@ export interface components {
             singleItem?: components["schemas"]["SingleItemInput"] | null;
             /** @description Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM. Unter householdContents ohne Angabe: Sonstiges häusliches Inventar des ersten Gebäudes (016 FR-004) */
             groupId?: string | null;
+            /** @description Vorlage, aus der die Position entsteht (037 FR-008, FR-009). Anlegen: falsche Form 422 FORMAT, unbekannt 422 UNKNOWN; zurückgezogene werden angenommen. Ändern: fehlt sie, bleibt die gespeicherte; eine andere 422 NOT_ALLOWED */
+            templateId?: string | null;
+        };
+        /** @description Vorlage für eine Position (037 data-model.md); fehlende Merkmale entfallen */
+        PositionTemplate: {
+            id: components["schemas"]["RandomId"];
+            /** @enum {string} */
+            insuredSum: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents";
+            /** @enum {string} */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
+            title: string;
+            /** @enum {string} */
+            kind: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST";
+            /** @enum {string} */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER";
+            /** @enum {string} */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER";
+            cropType?: components["schemas"]["HarvestCropType"];
+            /** @enum {string} */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT";
+            /** @description false: zurückgezogen, steht nicht zur Auswahl */
+            active: boolean;
+        };
+        PositionTemplates: {
+            templates: components["schemas"]["PositionTemplate"][];
+        };
+        /** @description Vorlage in der Verwaltung (037) */
+        AdminPositionTemplate: {
+            id: components["schemas"]["RandomId"];
+            /** @enum {string} */
+            insuredSum: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents";
+            /** @enum {string} */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
+            title: string;
+            /** @enum {string} */
+            kind: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST";
+            /** @enum {string} */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER";
+            /** @enum {string} */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER";
+            cropType?: components["schemas"]["HarvestCropType"];
+            /** @enum {string} */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT";
+            /** @description false: zurückgezogen, steht nicht zur Auswahl */
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminPositionTemplates: {
+            templates: components["schemas"]["AdminPositionTemplate"][];
+            /** @description Keine Vorlage des Altsystems fehlt */
+            legacyListComplete: boolean;
+        };
+        PositionTemplateInput: {
+            /** @enum {string|null} */
+            insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | null;
+            /**
+             * @description Raum, Stall oder Standardgruppe; muss zur Summe passen; leer = ganze Summe
+             * @enum {string|null}
+             */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER" | null;
+            title?: string | null;
+            /**
+             * @description HARVEST genau unter harvestValue
+             * @enum {string|null}
+             */
+            kind?: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST" | null;
+            /**
+             * @description Nur bei MACHINE
+             * @enum {string|null}
+             */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER" | null;
+            /**
+             * @description Nur bei VEHICLE
+             * @enum {string|null}
+             */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER" | null;
+            /**
+             * @description Pflicht bei HARVEST
+             * @enum {string|null}
+             */
+            cropType?: "GRAIN" | "STRAW" | "FORAGE" | "ROOT_CROPS" | "SPECIAL_CROP" | "PURCHASED_FEED" | "SILAGE_MAIZE" | "OLD_HARVEST_STOCKS" | "CLEARANCE_WORK" | null;
+            /**
+             * @description Nur bei GENERAL und MACHINE
+             * @enum {string|null}
+             */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT" | null;
+        };
+        PositionTemplateChange: {
+            /** @enum {string|null} */
+            insuredSum?: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | null;
+            /**
+             * @description Raum, Stall oder Standardgruppe; muss zur Summe passen; leer = ganze Summe
+             * @enum {string|null}
+             */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER" | null;
+            title?: string | null;
+            /**
+             * @description HARVEST genau unter harvestValue
+             * @enum {string|null}
+             */
+            kind?: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST" | null;
+            /**
+             * @description Nur bei MACHINE
+             * @enum {string|null}
+             */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER" | null;
+            /**
+             * @description Nur bei VEHICLE
+             * @enum {string|null}
+             */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER" | null;
+            /**
+             * @description Pflicht bei HARVEST
+             * @enum {string|null}
+             */
+            cropType?: "GRAIN" | "STRAW" | "FORAGE" | "ROOT_CROPS" | "SPECIAL_CROP" | "PURCHASED_FEED" | "SILAGE_MAIZE" | "OLD_HARVEST_STOCKS" | "CLEARANCE_WORK" | null;
+            /**
+             * @description Nur bei GENERAL und MACHINE
+             * @enum {string|null}
+             */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT" | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PositionTemplateVersion: {
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Eintrag des Änderungsverlaufs (037 data-model.md) */
+        PositionTemplateHistoryEntry: {
+            /** Format: date-time */
+            occurredAt: string;
+            /** @description Benutzerkennung */
+            userName: string;
+            /** @enum {string} */
+            action: "CREATED" | "CHANGED" | "WITHDRAWN" | "RESTORED" | "LEGACY_LIST_ADOPTED";
+            /** @description Titel nach der Änderung; fehlt bei LEGACY_LIST_ADOPTED */
+            title?: string;
+            /** @description Zahl der neuen Vorlagen bei LEGACY_LIST_ADOPTED */
+            count?: number;
+            changes: {
+                /** @enum {string} */
+                field: "insuredSum" | "group" | "title" | "kind" | "machineType" | "vehicleType" | "cropType" | "measureUnit";
+                before?: string | null;
+                after?: string | null;
+            }[];
         };
         /**
          * @description Fruchtart (014 FR-002)
@@ -3878,6 +4176,8 @@ export interface components {
             groupId?: string | null;
             /** @description Aus dem Altsystem übernommen und seitdem nicht gespeichert (024 FR-008); hindert den Abschluss nicht */
             importReview?: boolean;
+            /** @description Vorlage, aus der die Position entstand (037 FR-009); ändert sich nie */
+            templateId?: string | null;
         };
         Bank: {
             name: string;
@@ -4309,6 +4609,8 @@ export interface components {
         HoldId: string;
         MandateId: components["schemas"]["RandomId"];
         PositionId: components["schemas"]["RandomId"];
+        /** @description ID einer Positionsvorlage (037) */
+        TemplateId: components["schemas"]["RandomId"];
         /** @description Version des Mandats, auf der die Änderung beruht */
         Version: number;
         /** @description Verwendung des Logos (022) */
@@ -7861,6 +8163,28 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getPositionTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Der ganze Katalog; leer, solange nichts angelegt ist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionTemplates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getBankDirectory: {
         parameters: {
             query?: never;
@@ -9203,6 +9527,231 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminPositionTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Der ganze Katalog, zurückgezogene Vorlagen eingeschlossen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createPositionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateInput"];
+            };
+        };
+        responses: {
+            /** @description Angelegt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    changePositionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Positionsvorlage (037) */
+                templateId: components["parameters"]["TemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STALE_VERSION oder NOT_ACTIVE (zurückgezogen, zuerst wieder aufnehmen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    withdrawPositionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Positionsvorlage (037) */
+                templateId: components["parameters"]["TemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateVersion"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    restorePositionTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Positionsvorlage (037) */
+                templateId: components["parameters"]["TemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateVersion"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPositionTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    adoptLegacyPositionTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Zahl der neuen Vorlagen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        added: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    getPositionTemplateHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Höchstens 100 Einträge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionTemplateHistoryEntry"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
 }

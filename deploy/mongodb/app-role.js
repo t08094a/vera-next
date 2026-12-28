@@ -90,6 +90,10 @@ const collections = {
   // Feature 025 (research R1, R10): drafts are saved, read and removed by their own account; the
   // application also removes them with an erroneously created mandate.
   mandate_drafts: full,
+  // Feature 037 (research R3): templates of positions are created, changed and withdrawn, never
+  // removed, because positions refer to them; their history is append-only and ends by a TTL index.
+  position_templates: noRemove,
+  position_template_history: appendOnly,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

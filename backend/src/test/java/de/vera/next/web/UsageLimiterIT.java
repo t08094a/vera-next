@@ -127,6 +127,17 @@ class UsageLimiterIT {
     consumeCommitted(UsageKind.ACCOUNT_LOCK, 1);
   }
 
+  /** 500 changes of the catalog of position templates per calendar day (037 FR-019). */
+  @Test
+  @DisplayName("037: 500 Änderungen am Katalog der Vorlagen je Tag, die 501. abgewiesen")
+  void limitsTemplateChanges() {
+    consumeCommitted(UsageKind.TEMPLATE_CHANGE, 500);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.TEMPLATE_CHANGE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    consumeCommitted(UsageKind.POSITION_CHANGE, 1);
+  }
+
   /**
    * A hundred changes of letters per calendar day, counted apart from the changes of the mandate
    * (030 FR-025).

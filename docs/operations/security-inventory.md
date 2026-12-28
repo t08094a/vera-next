@@ -51,6 +51,7 @@ mitzupflegen (Constitution V).
 | Entwürfe der Mandatsformulare (025): rohe Eingaben (Stammdaten, Bankverbindung, Positionen, Gebäude, Gruppen) | `mandate_drafts.values` und `.label` (eigener Datenschlüssel je Entwurf, Kontext Sammlung und ID) | sehr hoch (wie Mandate, auch halbe IBAN) | Tink AES-256-GCM wie Mandate; nur das anlegende Konto, fremd = nicht vorhanden (`DraftAccessIT`); Positivliste, keine Werte in Logs, Ereignissen, Fehlern oder Adressen (`MarkerValueLeakIT`); nichts auf dem Endgerät | kein Löschen nach Frist; gelöscht mit dem Mandat (Reduzieren, Einschränken, Löschen, Fehlanlage, Widerspruch) oder durch das Konto (025 FR-009, FR-011) |
 | Kündigungs- und Rücknahmeschreiben (030): eingescannte PDFs und Bilder | `mandate_letters.content` (Datenschlüssel des Mandats, Kontext Sammlung und ID); Verweis in `mandates` mit Format, Größe, Zeitpunkt | sehr hoch (Name, Anschrift, Unterschrift, freier Text) | Tink AES-256-GCM wie Mandate; nur die zuständige Vertrauensperson, fremd = nicht vorhanden (`ForeignMandateAccessIT`); Prüfung am Inhalt (`PdfLetterCheckTest`), Ausgabe nur als Download mit `nosniff` und `no-store`; Dateiname nie gespeichert, keine Inhalte in Logs, Ereignissen oder Fehlern (`MarkerValueLeakIT`); kein Virenscanner (R-25) | mit dem Mandat: X+11, Fehlanlage, Widerspruch (`LetterRetentionIT`); vorher durch die Vertrauensperson nach 030 FR-013, FR-014 |
 | Änderungsverlauf der Organisation (006) | `organisation_history` (alte und neue Werte, Administrator, Zeitpunkt) | niedrig bis mittel | nur für Administratoren; `veraApp` nur anhängen; Werte nie in Sicherheitsereignissen oder Logs (`OrganisationIT`) | 731 Tage (TTL `expiresAt`, 006 FR-016) |
+| Vorlagen für Versicherungspositionen (037) | `position_templates` (Summe, Gruppe, Titel, Art, Eigenschaften), `position_template_history` (alte und neue Werte, Administrator, Zeitpunkt) | niedrig (keine Mandatsdaten; Titel für alle Vertrauenspersonen sichtbar) | Pflege nur Administratoren mit beiden Faktoren, Rolle im Dienst erneut geprüft, 500 Änderungen je Tag (`TemplateAdministrationIT`, `AuthorizationMatrixIT`); `veraApp` ohne Entfernen (`DatabaseRoleIT`); Titel nie in Ereignissen oder Logs | Vorlagen solange die Instanz besteht, Verlauf 731 Tage (TTL) |
 | Sicherungen der Datenbank (004) | Sicherungsdienst | sehr hoch | wie Datenbank; Mandatsinhalte anwendungsseitig verschlüsselt | mindestens und höchstens 35 Tage (FR-015, backup-restore.md) |
 
 ## 2. Schlüsselverwaltung und Kryptoinventar
@@ -91,6 +92,7 @@ mitzupflegen (Constitution V).
 | Änderungsprotokoll `change_log` | Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Archivierung, Löschung, Widerspruch mit Benutzer (oder „System“), Zeitpunkt, Feldnamen, verschlüsselte alte und neue Werte | Klartextwerte | Datenbank (geschützter Fachdatenbestand, FR-036) |
 | Sicherheitsereignisse `security_events` | Typen aus data-model.md (Anmeldung, Faktoren, Wartezeiten, Änderungen am Zugang, Sitzungen, verweigerte Zugriffe, abgewiesene Eingaben, Mengengrenzen, Lesezugriffe, Wartung) mit Zeitpunkt in UTC, Benutzer, Quelladresse, Korrelations-ID, Mandats-IDs | Passwörter, Codes, Feldinhalte, eingegebene Kennungen | Datenbank; im Produktivbetrieb zusätzlich getrenntes System (FR-061) |
 | Änderungsverlauf der Organisation `organisation_history` (006) | Anlage und Änderung mit Feld, altem und neuem Wert, Administrator, Zeitpunkt | Passwörter, Codes | Datenbank, 731 Tage |
+| Verlauf der Positionsvorlagen `position_template_history` (037) | Anlegen, Ändern, Zurückziehen, Wiederaufnehmen und Übernahme der Liste mit altem und neuem Wert, Administrator, Zeitpunkt | Mandatsdaten | Datenbank, 731 Tage |
 | Technisches Log | Ereignisnamen, Ausnahmeklasse, Korrelations-ID, Zähler | Anfrage- und Antwortinhalte, Mandatsdaten (`MarkerValueLeakIT`) | Standardausgabe; im Produktivbetrieb getrenntes System (FR-061) |
 
 ## 4. Berechtigungsregeln
@@ -151,6 +153,10 @@ mitzupflegen (Constitution V).
   Versionsbedingung (`STALE_VERSION`); Einladungscodes erst nach der Anlage
   (`ORGANISATION_MISSING`, `OrganisationIT`). Keine Konfiguration setzt die Organisation; die
   Testorganisation gibt es nur im Quellsatz `localDev`.
+- Positionsvorlagen (037): `GET /api/position-templates` nur Vertrauenspersonen;
+  `/api/admin/position-templates/**` nur Administratoren mit beiden Faktoren, mit Versionsbedingung, aber
+  bewusst ohne erneute Anmeldung (ADR 0034), weil eine Vorlage keinen Betrag und keine bestehende Position
+  ändert (`AuthorizationMatrixIT`, `TemplateAdministrationIT`).
 - Datenbankrollen: `veraApp`, `veraMaintenance` und `veraRetention` (ADR 0006,
   deploy/mongodb/README.md). Nur `veraRetention` darf Mandate, Änderungsprotokolle und
   Löschnachweise entfernen; die Webanwendung kennt ihre Zugangsdaten nicht (004 research R1, R2;

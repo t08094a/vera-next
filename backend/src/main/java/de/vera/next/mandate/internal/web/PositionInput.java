@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
  * @param groupId the ID of a group of the same sum, optional (015)
  * @param singleItem the details of a single item above the value limit, only in the dead stock
  *     (019)
+ * @param templateId the ID of the template the position is made from, optional (037)
  */
 public record PositionInput(
     @Nullable String kind,
@@ -41,7 +42,63 @@ public record PositionInput(
     @Nullable MeasureInput measure,
     @Nullable HarvestInput harvest,
     @Nullable String groupId,
-    @Nullable SingleItemInput singleItem) {
+    @Nullable SingleItemInput singleItem,
+    @Nullable String templateId) {
+
+  /**
+   * A position without a template, as before 037.
+   *
+   * @param kind the kind
+   * @param insuredSum the field name of the insured sum
+   * @param title the title
+   * @param amount the amount per piece
+   * @param quantity the number of pieces
+   * @param sortOrder the sort order
+   * @param description the description
+   * @param internalNote the internal remark
+   * @param publicNote the remark for the policyholder
+   * @param vehicle the vehicle details
+   * @param machine the machine details
+   * @param measure the measure with unit
+   * @param harvest the harvest value inputs
+   * @param groupId the group ID
+   * @param singleItem the single item details
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of a position
+  public PositionInput(
+      @Nullable String kind,
+      @Nullable String insuredSum,
+      @Nullable String title,
+      @Nullable String amount,
+      @Nullable String quantity,
+      @Nullable String sortOrder,
+      @Nullable String description,
+      @Nullable String internalNote,
+      @Nullable String publicNote,
+      @Nullable VehicleInput vehicle,
+      @Nullable MachineInput machine,
+      @Nullable MeasureInput measure,
+      @Nullable HarvestInput harvest,
+      @Nullable String groupId,
+      @Nullable SingleItemInput singleItem) {
+    this(
+        kind,
+        insuredSum,
+        title,
+        amount,
+        quantity,
+        sortOrder,
+        description,
+        internalNote,
+        publicNote,
+        vehicle,
+        machine,
+        measure,
+        harvest,
+        groupId,
+        singleItem,
+        null);
+  }
 
   /**
    * A position without single item details, as before 019.
