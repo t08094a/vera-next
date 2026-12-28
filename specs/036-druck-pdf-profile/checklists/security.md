@@ -10,49 +10,55 @@
 
 ## Zugriff
 
-- [ ] CHK001 Ist festgelegt, wer Profile lesen und ändern darf und dass kein Aufruf ein Konto entgegennimmt? [Completeness, Spec §FR-030]
+- [x] CHK001 Ist festgelegt, wer Profile lesen und ändern darf und dass kein Aufruf ein Konto entgegennimmt? [Completeness, Spec §FR-030]
   - Regelung: FR-030
-- [ ] CHK002 Sind die Rechte für die Ausgabe nach Profil dieselben wie für das gespeicherte Dokument, auch für fremde, unbekannte und eingeschränkte Mandate? [Consistency, Spec §FR-031, 021 §FR-014]
+- [x] CHK002 Sind die Rechte für die Ausgabe nach Profil dieselben wie für das gespeicherte Dokument, auch für fremde, unbekannte und eingeschränkte Mandate? [Consistency, Spec §FR-031, 021 §FR-014]
   - Regelung: FR-031
-- [ ] CHK003 Ist festgelegt, was bei einem inzwischen gelöschten Profil geschieht, ohne dass die Antwort etwas über das Mandat verrät? [Edge Case, Spec Edge Cases, Research R8]
+- [x] CHK003 Ist festgelegt, was bei einem inzwischen gelöschten Profil geschieht, ohne dass die Antwort etwas über das Mandat verrät? [Edge Case, Spec Edge Cases, Research R8]
   - Regelung: Edge Cases, R8
-- [ ] CHK004 Ist festgelegt, dass jede Ausgabe genau einmal und vorher als Lesezugriff protokolliert wird? [Measurability, Spec §FR-031, §SC-005]
+- [x] CHK004 Ist festgelegt, dass jede Ausgabe genau einmal und vorher als Lesezugriff protokolliert wird? [Measurability, Spec §FR-031, §SC-005]
   - Regelung: FR-031, SC-005
 
 ## Eingaben und Grenzen
 
-- [ ] CHK005 Sind für alle Eingaben Länge, Wertebereich, erlaubte Werte und Eindeutigkeit in Zahlen festgelegt? [Clarity, Spec §FR-004, data-model.md]
+- [x] CHK005 Sind für alle Eingaben Länge, Wertebereich, erlaubte Werte und Eindeutigkeit in Zahlen festgelegt? [Clarity, Spec §FR-004, data-model.md]
   - Regelung: FR-004, data-model.md „Prüfregeln“
-- [ ] CHK006 Ist festgelegt, dass der Server prüft und bei Fehlern abweist, statt still zu korrigieren? [Completeness, Spec §FR-032]
+- [x] CHK006 Ist festgelegt, dass der Server prüft und bei Fehlern abweist, statt still zu korrigieren? [Completeness, Spec §FR-032]
   - Regelung: FR-032
 - [ ] CHK007 Ist die Größe einer Zusammenstellung so begrenzt, dass Server und Browser nicht überlastet werden? [Coverage, Spec §FR-004, §SC-004]
   - Regelung: FR-004 (20 Exemplare), SC-004, FR-021 (Abbruch)
-- [ ] CHK008 Ist die Grenze für das Speichern von Profilen beziffert und als feste Schutzgrenze gekennzeichnet? [Clarity, Spec §FR-033]
+  - Offen: Für den Server ist die Grenze beziffert, für den Browser nicht. Beim Drucken zeichnet er jede Seite einzeln, auch
+    Wiederholungen. Nach dem Versuch in 032 R7 (40 Seiten: 6 s, 62 MB) ergeben 20 Exemplare mit je 12 Seiten hochgerechnet
+    rund 36 s und 370 MB, „Gesamtausdruck“ mit 12 Seiten Inhalt rund 4 s und 42 MB. Gemessen ist das nicht.
+- [x] CHK008 Ist die Grenze für das Speichern von Profilen beziffert und als feste Schutzgrenze gekennzeichnet? [Clarity, Spec §FR-033]
   - Regelung: FR-033
-- [ ] CHK009 Ist gleichzeitiges Ändern in zwei Fenstern geregelt? [Edge Case, Spec §FR-032, Edge Cases]
+- [x] CHK009 Ist gleichzeitiges Ändern in zwei Fenstern geregelt? [Edge Case, Spec §FR-032, Edge Cases]
   - Regelung: FR-032, Edge Cases
 
 ## Unversehrtheit des Dokuments
 
-- [ ] CHK010 Ist festgelegt, dass das unterschriebene Dokument unverändert bleibt und die Ausgabe Seite für Seite damit übereinstimmt? [Completeness, Spec §FR-010, §FR-012]
+- [x] CHK010 Ist festgelegt, dass das unterschriebene Dokument unverändert bleibt und die Ausgabe Seite für Seite damit übereinstimmt? [Completeness, Spec §FR-010, §FR-012]
   - Regelung: FR-010, FR-012, SC-003
-- [ ] CHK011 Ist die Regel für Leerseiten eindeutig, auch für das letzte Dokument und mehrseitige Versicherungsscheine? [Clarity, Spec §FR-011]
+- [x] CHK011 Ist die Regel für Leerseiten eindeutig, auch für das letzte Dokument und mehrseitige Versicherungsscheine? [Clarity, Spec §FR-011]
   - Regelung: FR-011, SC-002
-- [ ] CHK012 Ist festgelegt, dass die Ausgabe keine aktiven Inhalte enthält und weder am Server noch im Browser gespeichert bleibt? [Coverage, Spec §FR-013, §FR-031]
-  - Regelung: FR-013, FR-031, 032 FR-026
+- [x] CHK012 Ist festgelegt, dass die Ausgabe keine aktiven Inhalte enthält und weder am Server noch im Browser gespeichert bleibt? [Coverage, Spec §FR-013, §FR-031]
+  - Regelung: FR-013, FR-031, FR-021 mit 032 FR-026
 
 ## Datenschutz (DSGVO)
 
-- [ ] CHK013 Ist begründet, warum Profile nicht wie die Angaben der Vertrauensperson verschlüsselt werden, und ist das Restrisiko benannt? [Assumption, Research R5]
+- [x] CHK013 Ist begründet, warum Profile nicht wie die Angaben der Vertrauensperson verschlüsselt werden, und ist das Restrisiko benannt? [Assumption, Research R5]
   - Regelung: FR-034, R5
-- [ ] CHK014 Ist festgelegt, wo der Name eines Profils nicht stehen darf? [Completeness, Spec §FR-034]
+- [x] CHK014 Ist festgelegt, wo der Name eines Profils nicht stehen darf? [Completeness, Spec §FR-034]
   - Regelung: FR-034
-- [ ] CHK015 Sind Speicherdauer, Löschung und Auskunft für Profile geregelt? [Completeness, Spec §FR-035]
+- [x] CHK015 Sind Speicherdauer, Löschung und Auskunft für Profile geregelt? [Completeness, Spec §FR-035]
   - Regelung: FR-035
-- [ ] CHK016 Ist festgehalten, welche Unterlagen (Aufbewahrung, Sicherheitsinventar, Datenbankrolle) sich ändern? [Traceability, Spec §FR-035, §FR-040]
+- [x] CHK016 Ist festgehalten, welche Unterlagen (Aufbewahrung, Sicherheitsinventar, Datenbankrolle) sich ändern? [Traceability, Spec §FR-035, §FR-040]
   - Regelung: FR-035, FR-040
 
 ## Notes
 
 - Die Prüfpunkte bewerten die Qualität der Anforderungen, nicht die Umsetzung.
 - Beim Erstellen ergänzt: Auskunft nach Art. 15 DSGVO (FR-035), eingeschränkte Mandate und keine Speicherung der Zusammenstellung (FR-031).
+- Bewertet am 2026-12-28 im Auftrag von Jochen gegen den gemergten Stand: 15 von 16 Punkten sind erfüllt, CHK007 ist offen.
+  Dabei ergänzt: fehlendes `blankPages` in den Prüfregeln (CHK005), Leerraum am Rand als einzige Korrektur in FR-032 (CHK006),
+  Verweis auf 032 FR-026 für den Druck in FR-021 (CHK012). Der Code entsprach dem schon.
