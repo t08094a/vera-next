@@ -148,6 +148,31 @@ export function changeSingleItemRules(
   );
 }
 
+/** Rule for the handover of the documents with all entries (AdminHandoverRules, 033). */
+export type AdminHandoverRules = components['schemas']['AdminHandoverRules'];
+
+/**
+ * Loads the rule for the handover of the documents (033 FR-010).
+ *
+ * @returns the rule; version 0 means the default of 20 days was never changed
+ */
+export function getAdminHandoverRules(): Promise<AdminHandoverRules> {
+  return apiRequest<AdminHandoverRules>('GET', '/api/admin/organisation/handover-rules');
+}
+
+/**
+ * Replaces the rule for the handover of the documents (033 FR-010); needs a renewed login and fails
+ * with `STALE_VERSION` if someone changed it in the meantime.
+ *
+ * @param change the entries and the version read before
+ * @returns the stored rule
+ */
+export function changeHandoverRules(
+  change: components['schemas']['HandoverRulesChange'],
+): Promise<AdminHandoverRules> {
+  return apiRequest<AdminHandoverRules>('PUT', '/api/admin/organisation/handover-rules', change);
+}
+
 /** Letterhead and fixed texts of the insurance certificate with version (AdminLetterhead, 021). */
 export type AdminLetterhead = components['schemas']['AdminLetterhead'];
 

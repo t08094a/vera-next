@@ -299,7 +299,7 @@ public abstract class MandateIntegrationSupport {
 
   /**
    * Closes the open version of the insurance certificate (020); version 1 takes the valid-from date
-   * of the mandate, later versions today.
+   * of the mandate and today as handover of the documents (033), later versions apply from today.
    *
    * @param person the logged in owner
    * @param id the mandate
@@ -307,15 +307,59 @@ public abstract class MandateIntegrationSupport {
    * @throws Exception if the request fails or is not accepted
    */
   protected MvcResult closeVersion(TrustedPerson person, String id) throws Exception {
-    String today =
-        java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("Europe/Berlin"))).toString();
+    return closeVersion(person, id, berlinToday());
+  }
+
+  /**
+   * Today in Europe/Berlin.
+   *
+   * @return the day as ISO text
+   */
+  protected String berlinToday() {
+    return java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("Europe/Berlin"))).toString();
+  }
+
+  /**
+   * Closes the open version; version 1 with a handover of the documents (033 FR-006).
+   *
+   * @param person the logged in owner
+   * @param id the mandate
+   * @param handover the handover as ISO text, used for version 1 only
+   * @return the result
+   * @throws Exception if the request fails or is not accepted
+   */
+  protected MvcResult closeVersion(TrustedPerson person, String id, String handover)
+      throws Exception {
+    MvcResult mandate = get(person, "/api/mandates/" + id);
+    assertThat(mandate.getResponse().getStatus()).isEqualTo(200);
+    int version = JsonPath.read(body(mandate), "$.version");
+    int number = JsonPath.read(body(mandate), "$.openVersion.number");
+    String date =
+        number == 1
+            ? "\"documentsHandedOverOn\":\"" + handover + "\""
+            : "\"validFrom\":\"" + berlinToday() + "\"";
     MvcResult result =
         postJson(
             person,
             "/api/mandates/" + id + "/versions/open/close",
-            "{\"version\":" + versionOf(person, id) + ",\"validFrom\":\"" + today + "\"}");
+            "{\"version\":" + version + "," + date + "}");
     assertThat(result.getResponse().getStatus()).as(body(result)).isEqualTo(200);
     return result;
+  }
+
+  /**
+   * Creates a mandate with the valid input and closes its version 1 with a handover of the
+   * documents, so that an objection is possible (033 FR-006, FR-011).
+   *
+   * @param person the logged in person
+   * @param handover the handover as ISO text
+   * @return the public ID
+   * @throws Exception if a request fails
+   */
+  protected String createHandedOver(TrustedPerson person, String handover) throws Exception {
+    String id = createMandate(person);
+    closeVersion(person, id, handover);
+    return id;
   }
 
   /**

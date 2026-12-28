@@ -48,6 +48,9 @@ class VersionController {
   /** Largest version number accepted in a path. */
   private static final int MAX_NUMBER = 100_000;
 
+  /** Form of a calendar day; the service checks whether the day exists. */
+  private static final String ISO_DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}";
+
   private final MandateVersions versions;
   private final MandateResponses responses;
   private final MandateDepreciation depreciation;
@@ -88,12 +91,14 @@ class VersionController {
    * Operation {@code closeVersion} (US1, FR-005).
    *
    * @param mandateId the mandate
-   * @param body the version of the mandate and the valid-from date from version 2
+   * @param body the version of the mandate, for version 1 the handover of the documents, from
+   *     version 2 the valid-from date
    * @return the mandate after closing
    */
   @PostMapping(path = "/versions/open/close", consumes = MediaType.APPLICATION_JSON_VALUE)
   MandateResponse close(@PathVariable String mandateId, @Valid @RequestBody CloseRequest body) {
-    return responses.of(versions.close(mandateId, body.version(), body.validFrom()));
+    return responses.of(
+        versions.close(mandateId, body.version(), body.validFrom(), body.documentsHandedOverOn()));
   }
 
   /**
@@ -165,7 +170,7 @@ class VersionController {
     return new VersionState(
         closed.mandateNumber(),
         VersionEntry.of(closed),
-        MandateResponse.input(content, null),
+        MandateResponse.input(content),
         PositionResponse.of(content.positions(), net),
         PositionGroupResponse.of(content.groups()),
         BuildingResponse.of(content.buildings()),
@@ -219,10 +224,13 @@ class VersionController {
    *
    * @param version the version the step is based on
    * @param validFrom the valid-from date as ISO text, from version 2
+   * @param documentsHandedOverOn the handover of policy and statutes as ISO text, version 1 only
+   *     (033 FR-006)
    */
   record CloseRequest(
       @NotNull @Min(0) Long version,
-      @Nullable @Pattern(regexp = "[0-9]{4}-[0-9]{2}-[0-9]{2}") String validFrom) {}
+      @Nullable @Pattern(regexp = ISO_DATE) String validFrom,
+      @Nullable @Pattern(regexp = ISO_DATE) String documentsHandedOverOn) {}
 
   /**
    * Body of {@code resetVersionItem}.

@@ -7,7 +7,7 @@
  */
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
-import { addPositions } from './support/mandates';
+import { addPositions, numberTitle } from './support/mandates';
 import { confirmOutput, outputDialog } from './support/output';
 import {
   drawn,
@@ -282,7 +282,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
       }
     });
     await page.goto(`/mandate/${mandate}`);
-    const heading = await page.getByRole('heading', { name: /^Mandat \d{5}$/ }).textContent();
+    const heading = await numberTitle(page);
     const trigger = versionBar(page).getByRole('button', { name: VIEW });
     // The library comes from VERA, in files of its own, and only when it is needed (FR-022).
     expect(library).toEqual([]);
@@ -294,7 +294,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await transferred;
     const first = await duration(() => drawn(page, 1));
     expect(first).toBeLessThan(FIRST_PAGE_MS);
-    await expect(preview(page)).toContainText(`${heading ?? ''}, Version 1`);
+    await expect(preview(page)).toContainText(`${heading}, Version 1`);
     expect(library.filter((path) => path.endsWith('.js'))).toHaveLength(2);
 
     const field = preview(page).getByRole('textbox', { name: 'Seite' });

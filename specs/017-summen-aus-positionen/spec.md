@@ -131,7 +131,8 @@ Formular beim Bearbeiten die berechneten Summen.
   Rettungskosten) MÜSSEN weiter von Hand erfasst werden; für sie gelten 012 und 013 unverändert.
 - **FR-005**: Das Mandatsformular (Anlegen und Bearbeiten) MUSS die Summen 1 bis 4 als Anzeige ohne
   Eingabefeld zeigen, beim Anlegen mit 0,00 €, und die Einzelwerte 5 bis 7 als Eingabefelder. 001
-  FR-016 verlangt beim Anlegen nur noch die Einzelwerte als Eingabe.
+  FR-016 verlangt beim Anlegen nur noch die Einzelwerte als Eingabe. *(Geändert durch
+  [033 FR-001, FR-004](../033-mandatsanlage-aushaendigung/spec.md): Beim Anlegen zeigt das Formular keine Summen.)*
 - **FR-006**: Bestehende Mandate MÜSSEN ab der Einführung die Summen 1 bis 4 aus ihren Positionen
   zeigen; von Hand eingetragene Werte ohne Positionen werden nicht übernommen.
 - **FR-007**: Hinweise, Vorschlag und Höchstbetrag aus 013 sowie der Beitrag aus 009 MÜSSEN mit den

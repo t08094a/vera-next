@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.vera.next.mandate.MandateIntegrationSupport;
-import de.vera.next.mandate.MandateTestData;
 import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.ProtectionContext;
 import de.vera.next.protection.WrappedDataKey;
@@ -97,7 +96,7 @@ class MaintenanceIT extends MandateIntegrationSupport {
   void reencrypts() throws Exception {
     TrustedPerson a = loggedIn();
     String first = createMandate(a);
-    String second = createMandate(a, MandateTestData.withHandover("2026-11-20"));
+    String second = createMandate(a);
     String deleted = createMandate(a);
     postJson(a, "/api/mandates/" + deleted + "/deletion", "{\"version\":0,\"confirmed\":true}");
     // 020/021: a closed version and its PDF are encrypted with the same data key.

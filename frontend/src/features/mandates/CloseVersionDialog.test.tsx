@@ -1,6 +1,6 @@
 /**
  * Tests of the dialog „Version abschließen“ without stored name and phone (spec 023 tasks.md T025;
- * FR-007, FR-012) and of the note on late reductions (027 US5; FR-013, FR-014).
+ * FR-007, FR-012), of the day the documents were handed over (033 US2; FR-006, FR-007, FR-009) and of the note on late reductions (027 US5; FR-013, FR-014).
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,6 +12,7 @@ import { stubServer, type StubAnswer } from '../../test/session';
 import { MANDATE_ID, testMandate } from '../../test/mandates';
 import { TrustedPersonProvider } from '../settings/TrustedPersonContext';
 import { CloseVersionDialog } from './CloseVersionDialog';
+import type { Mandate } from './mandateFormValues';
 
 /** The session of a logged in trusted person. */
 const SESSION = {
@@ -19,19 +20,39 @@ const SESSION = {
   body: { step: 'AUTHENTICATED', username: 'vertrauensperson.a', roles: ['TRUSTED_PERSON'] },
 };
 
+/** Request that closes the open version. */
+const CLOSE = `POST /api/mandates/${MANDATE_ID}/versions/open/close`;
+
+/** Label of the day the documents were handed over. */
+const HANDOVER = 'Unterlagen ausgehändigt am';
+
 /**
  * Renders the dialog of version 1 with session and details context.
+ *
+ * @param handoverDays the most days between handover and closing, if loaded
+ * @param mandate the mandate, created here if missing
+ * @returns the callback after closing
  */
-function renderDialog(): void {
+function renderDialog(
+  handoverDays?: number,
+  mandate: Mandate = testMandate(),
+): (mandate: Mandate) => void {
+  const onDone = vi.fn<(mandate: Mandate) => void>();
   renderAbovePage(
     <MemoryRouter>
       <SessionProvider>
         <TrustedPersonProvider>
-          <CloseVersionDialog mandate={testMandate()} onDone={vi.fn()} onCancel={vi.fn()} />
+          <CloseVersionDialog
+            mandate={mandate}
+            {...(handoverDays === undefined ? {} : { handoverDays })}
+            onDone={onDone}
+            onCancel={vi.fn()}
+          />
         </TrustedPersonProvider>
       </SessionProvider>
     </MemoryRouter>,
   );
+  return onDone;
 }
 
 describe('CloseVersionDialog', () => {
@@ -84,10 +105,149 @@ describe('CloseVersionDialog', () => {
     stubServer(answers);
     renderDialog();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Abschließen' }));
+    fireEvent.change(await screen.findByLabelText(HANDOVER), { target: { value: '2026-11-20' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'wenn Sie Ihren Namen und Ihre Telefonnummer in den Einstellungen eingetragen haben',
+    );
+  });
+});
+
+describe('CloseVersionDialog: Aushändigung der Unterlagen (033 US2)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /**
+   * Opens the dialog of version 1 with 20 days.
+   *
+   * @param answer the answer to the closing
+   * @returns the requests sent and the callback after closing
+   */
+  function open(answer: StubAnswer): {
+    requests: ReturnType<typeof stubServer>;
+    onDone: (mandate: Mandate) => void;
+  } {
+    const requests = stubServer({
+      'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/details': { status: 200, body: { complete: true, version: 1 } },
+      [CLOSE]: answer,
+    });
+    return { requests, onDone: renderDialog(20) };
+  }
+
+  /**
+   * An answer that refuses the date.
+   *
+   * @param code the code of the field error
+   * @returns the answer
+   */
+  function refusal(code: string): StubAnswer {
+    return {
+      status: 422,
+      body: {
+        status: 422,
+        code: 'VALIDATION_FAILED',
+        errors: [{ field: 'documentsHandedOverOn', code }],
+      },
+    };
+  }
+
+  it('verlangt das Datum ohne Vorbelegung und weist auf die Endgültigkeit hin', async () => {
+    const { requests, onDone } = open({ status: 200, body: testMandate() });
+
+    const field = await screen.findByLabelText(HANDOVER);
+    expect(field).toHaveValue('');
+    expect(field).toBeRequired();
+    expect(field).toHaveAccessibleDescription(
+      'Nicht in der Zukunft und höchstens 20 Tage zurück. Nach dem Speichern nicht mehr änderbar.',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Bitte das Datum der Aushändigung eintragen.',
+    );
+    expect(field).toBeInvalid();
+    expect(requests.some(({ call }) => call === CLOSE)).toBe(false);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('sendet das Datum gemeinsam mit dem Abschluss', async () => {
+    const { requests, onDone } = open({ status: 200, body: testMandate() });
+
+    fireEvent.change(await screen.findByLabelText(HANDOVER), { target: { value: '2026-11-20' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledOnce();
+    });
+    expect(requests.find(({ call }) => call === CLOSE)?.body).toEqual({
+      version: testMandate().version,
+      documentsHandedOverOn: '2026-11-20',
+    });
+  });
+
+  it.each([
+    ['REQUIRED', 'Bitte das Datum der Aushändigung eintragen.'],
+    ['FORMAT', 'Bitte ein gültiges Datum eintragen.'],
+    ['DATE_RANGE', 'Das Datum darf nicht in der Zukunft und höchstens 20 Tage zurück liegen.'],
+  ])('zeigt die Ablehnung %s des Servers am Feld', async (code, text) => {
+    const { onDone } = open(refusal(code));
+    const field = await screen.findByLabelText(HANDOVER);
+
+    fireEvent.change(field, { target: { value: '2026-01-01' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(field).toBeInvalid();
+    expect(field).toHaveValue('2026-01-01');
+    expect(screen.getByRole('button', { name: 'Abschließen' })).toBeEnabled();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('fragt bei einem Mandat aus dem Altsystem nicht nach der Aushändigung (FR-013)', async () => {
+    const requests = stubServer({
+      'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/details': { status: 200, body: { complete: true, version: 1 } },
+      [CLOSE]: { status: 200, body: testMandate() },
+    });
+    const onDone = renderDialog(
+      20,
+      testMandate({
+        openVersion: { number: 1, startedAt: '2026-11-29T09:00:00Z', takenOver: true },
+      }),
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Abschließen' }));
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledOnce();
+    });
+    expect(screen.queryByLabelText(HANDOVER)).not.toBeInTheDocument();
+    expect(requests.find(({ call }) => call === CLOSE)?.body).toEqual({
+      version: testMandate().version,
+    });
+  });
+
+  it('nennt ohne geladene Einstellung keine Zahl von Tagen', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/details': { status: 200, body: { complete: true, version: 1 } },
+      [CLOSE]: refusal('DATE_RANGE'),
+    });
+    renderDialog();
+    const field = await screen.findByLabelText(HANDOVER);
+    expect(field).toHaveAccessibleDescription(
+      'Nicht in der Zukunft. Nach dem Speichern nicht mehr änderbar.',
+    );
+
+    fireEvent.change(field, { target: { value: '2026-01-01' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Das Datum darf nicht in der Zukunft und nicht zu weit zurück liegen.',
     );
   });
 });
@@ -180,6 +340,8 @@ describe('CloseVersionDialog: Hinweis bei später Reduzierung (027 US5)', () => 
 
   it('nennt Jahr, Stichtag und Stand und folgt dem eingegebenen Datum', async () => {
     const requests = open('120000.00');
+    // The handover belongs to version 1 only (033 FR-006).
+    expect(screen.queryByLabelText(HANDOVER)).toBeNull();
 
     const note = await screen.findByText(NOTE);
     expect(note).toHaveTextContent(

@@ -17,7 +17,6 @@ const VALUES: MandateFormValues = {
   accountHolder: 'Erika Mustermann',
   iban: 'DE89 3704 0044 0532 0130 00',
   validFrom: '2026-01-01',
-  documentsHandedOverOn: '2026-11-20',
   vatDeductible: 'false',
   sums: {
     harvestValue: '1.234.567,8',
@@ -58,7 +57,6 @@ describe('mandateFormValues', () => {
     expect(back.sums.harvestValue).toBe('1.234.567,80');
     expect(back.iban).toBe('DE89 3704 0044 0532 0130 00');
     expect(back.vatDeductible).toBe('false');
-    expect(back.documentsHandedOverOn).toBe('2026-11-20');
   });
 
   it('meldet fehlende und ungültige Beträge mit Feld', () => {
@@ -92,16 +90,16 @@ describe('mandateFormValues', () => {
     expect(back.publicNote).toBe('');
   });
 
-  it('leeres Formular: Summen 1 bis 4 mit 0,00, Einzelwerte leer (017 FR-005)', () => {
+  it('leeres Formular: alle Summen mit 0,00 (017 FR-005, 033 FR-002)', () => {
     expect(EMPTY_VALUES.sums.harvestValue).toBe('0,00');
     expect(EMPTY_VALUES.sums.deadStock).toBe('0,00');
     expect(EMPTY_VALUES.sums.deadStockCommercial).toBe('0,00');
     expect(EMPTY_VALUES.sums.deadStockSingleItems).toBe('0,00');
     expect(EMPTY_VALUES.sums.livestock).toBe('0,00');
     expect(EMPTY_VALUES.sums.householdContents).toBe('0,00');
-    expect(EMPTY_VALUES.sums.precautionaryCover).toBe('');
-    expect(EMPTY_VALUES.sums.fireBrigadeCosts).toBe('');
-    expect(EMPTY_VALUES.sums.clearanceAndSalvageCosts).toBe('');
+    expect(EMPTY_VALUES.sums.precautionaryCover).toBe('0,00');
+    expect(EMPTY_VALUES.sums.fireBrigadeCosts).toBe('0,00');
+    expect(EMPTY_VALUES.sums.clearanceAndSalvageCosts).toBe('0,00');
 
     const conversion = toInput({
       ...EMPTY_VALUES,

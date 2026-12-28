@@ -131,7 +131,7 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
   void everyOperation() throws Exception {
     TrustedPerson a = loggedIn();
     TrustedPerson b = loggedIn();
-    String foreign = createMandate(b, MandateTestData.withHandover("2026-11-20"));
+    String foreign = createHandedOver(b, "2026-11-20");
     Document before = mongo.getCollection("mandates").find(new Document("_id", foreign)).first();
     long logBefore = count("change_log", new Document());
 

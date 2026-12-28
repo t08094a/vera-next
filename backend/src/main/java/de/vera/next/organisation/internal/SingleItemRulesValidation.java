@@ -4,10 +4,7 @@ import de.vera.next.organisation.SingleItemRuleValues;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.math.BigDecimal;
-import java.time.DateTimeException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -30,14 +27,8 @@ public final class SingleItemRulesValidation {
   /** Most periods. */
   static final int MAX_PERIODS = 50;
 
-  /** Latest day. */
-  private static final LocalDate LATEST = LocalDate.of(2199, 12, 31);
-
   private static final Pattern AMOUNT = Pattern.compile("(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,2})?");
   private static final Pattern PERCENT = Pattern.compile("(?:0|[1-9][0-9]{0,2})(?:\\.[0-9])?");
-  private static final Pattern DAY = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
-  private static final DateTimeFormatter DAY_FORMAT =
-      DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
 
   private static final BigDecimal ONE = BigDecimal.ONE;
   private static final BigDecimal MAX_AMOUNT = new BigDecimal("999999999");
@@ -144,8 +135,8 @@ public final class SingleItemRulesValidation {
       return null;
     }
     int before = errors.size();
-    LocalDate from = day(field + ".validFrom", input.validFrom(), true, errors);
-    LocalDate until = day(field + ".validUntil", input.validUntil(), false, errors);
+    LocalDate from = CalendarDays.check(field + ".validFrom", input.validFrom(), true, errors);
+    LocalDate until = CalendarDays.check(field + ".validUntil", input.validUntil(), false, errors);
     if (from != null && until != null && until.isBefore(from)) {
       errors.add(new FieldError(field + ".validUntil", "INVALID_DATE"));
     }
@@ -184,40 +175,6 @@ public final class SingleItemRulesValidation {
         until,
         new SingleItemRuleValues(
             limit, share.stripTrailingZeros(), rate.stripTrailingZeros(), floor));
-  }
-
-  /**
-   * Checks a day from 01.01.1900 to 31.12.2199.
-   *
-   * @param field the field path
-   * @param value the value
-   * @param required whether the day is required
-   * @param errors list to add errors to
-   * @return the day, or {@code null} if missing or invalid
-   */
-  private static @Nullable LocalDate day(
-      String field, @Nullable String value, boolean required, List<FieldError> errors) {
-    if (value == null || value.isEmpty()) {
-      if (required) {
-        errors.add(new FieldError(field, "REQUIRED"));
-      }
-      return null;
-    }
-    LocalDate day;
-    try {
-      day = DAY.matcher(value).matches() ? LocalDate.parse(value, DAY_FORMAT) : null;
-    } catch (DateTimeException e) {
-      day = null;
-    }
-    if (day == null) {
-      errors.add(new FieldError(field, "INVALID_FORMAT"));
-      return null;
-    }
-    if (day.isBefore(SingleItemRulesPeriod.FIRST_FROM) || day.isAfter(LATEST)) {
-      errors.add(new FieldError(field, "INVALID_DATE"));
-      return null;
-    }
-    return day;
   }
 
   /**

@@ -7,7 +7,7 @@
  * Uses the fresh test account `e2e.93`. All data is invented.
  */
 import { expect, test } from '@playwright/test';
-import { addWholeSumPositions, createFarmMandate } from './support/mandates';
+import { addWholeSumPositions, confirmFirstVersion, createFarmMandate } from './support/mandates';
 import { loggedInAs } from './support/session';
 
 test('020: Version 1 abschließen, Stammdaten, Version 2 mit Zurücksetzen, Historie, Verwerfen', async ({
@@ -26,7 +26,7 @@ test('020: Version 1 abschließen, Stammdaten, Version 2 mit Zurücksetzen, Hist
   const closing = page.getByRole('dialog', { name: 'Version 1 abschließen' });
   await expect(closing).toContainText('Neuaufnahme');
   await expect(closing).toContainText('neu: Bestand');
-  await closing.getByRole('button', { name: 'Abschließen' }).click();
+  await confirmFirstVersion(closing);
   await expect(bar).toContainText('Version 1 (Neuaufnahme), gültig ab 01.01.2026');
   await expect(page.getByRole('button', { name: 'Position hinzufügen' })).toHaveCount(0);
   await expect(bar).toContainText('sind nur lesbar');
@@ -55,6 +55,7 @@ test('020: Version 1 abschließen, Stammdaten, Version 2 mit Zurücksetzen, Hist
   const second = page.getByRole('dialog', { name: 'Version 2 abschließen' });
   await expect(second).toContainText('Erhöhung');
   await expect(second.getByLabel('Gültig ab')).not.toHaveValue('');
+  await expect(second.getByLabel('Unterlagen ausgehändigt am')).toHaveCount(0);
   await second.getByRole('button', { name: 'Abschließen' }).click();
   await expect(bar).toContainText('Version 2 (Erhöhung)');
 

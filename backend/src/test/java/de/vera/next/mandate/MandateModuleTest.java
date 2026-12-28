@@ -90,6 +90,7 @@ class MandateModuleTest {
   @MockitoBean private de.vera.next.organisation.ClearanceCostLimit clearanceLimit;
   @MockitoBean private de.vera.next.organisation.SingleItemRules singleItemRules;
   @MockitoBean private de.vera.next.organisation.VersionRules versionRules;
+  @MockitoBean private de.vera.next.organisation.HandoverRules handoverRules;
 
   // Started at ApplicationReadyEvent, the bootstrap of the documents reads the letterhead.
   @MockitoBean(answers = org.mockito.Answers.RETURNS_MOCKS)
@@ -309,7 +310,6 @@ class MandateModuleTest {
             v.bankAccount(),
             v.validFrom(),
             v.memberSince(),
-            null,
             v.publicNote(),
             v.internalNote(),
             v.vatDeductible(),

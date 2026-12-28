@@ -400,7 +400,7 @@ public class LegacyMandateMapper {
         MandateInput input =
             masterInput(member, validFrom, notesText, precaution, fireBrigade, clearance, omitted);
         try {
-          return mandates.validate(input, now).content();
+          return mandates.validate(input);
         } catch (ValidationFailedException invalid) {
           boolean required = false;
           for (FieldError error : invalid.errors()) {
@@ -469,7 +469,6 @@ public class LegacyMandateMapper {
           directDebit ? new BankAccountInput(member.accountHolder(), iban) : null,
           validFrom.toString(),
           omitted.contains("memberSince") ? null : memberSince(client.text("mitgliedseit")),
-          null,
           notesText,
           null,
           truthy(client.text("netto")) ? Boolean.TRUE : null,

@@ -4,7 +4,7 @@
  * (US1, US3). Uses the fresh test account `e2e.94`. All data is invented.
  */
 import { expect, test } from '@playwright/test';
-import { addWholeSumPositions, createFarmMandate } from './support/mandates';
+import { addWholeSumPositions, confirmFirstVersion, createFarmMandate } from './support/mandates';
 import { confirmOutput } from './support/output';
 import { savedFile } from './support/preview';
 import { loggedInAs } from './support/session';
@@ -19,10 +19,7 @@ test('021: Abschluss erzeugt das Dokument, Download aus Versionsleiste und Versi
 
   const bar = page.getByRole('region', { name: 'Version des Versicherungsscheins' });
   await bar.getByRole('button', { name: 'Version abschließen …' }).click();
-  await page
-    .getByRole('dialog', { name: 'Version 1 abschließen' })
-    .getByRole('button', { name: 'Abschließen' })
-    .click();
+  await confirmFirstVersion(page.getByRole('dialog', { name: 'Version 1 abschließen' }));
   await expect(bar).toContainText('Bitte ausdrucken und unterschreiben lassen.');
 
   await bar.getByRole('button', { name: 'Dokument herunterladen (PDF)' }).click();

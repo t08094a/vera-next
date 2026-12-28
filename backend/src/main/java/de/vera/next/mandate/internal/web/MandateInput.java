@@ -7,8 +7,9 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Every value is still unchecked text or {@code null}; amounts and dates are text, so that a
  * wrong value becomes a field error and not a rejected request (research R10). Unknown fields are
- * rejected by the strict JSON settings, so owner, number or totals cannot be passed in (FR-012,
- * FR-019, FR-020). {@link #toString()} names no values (research R11).
+ * rejected by the strict JSON settings, so owner, number, totals or the handover of the documents
+ * cannot be passed in (FR-012, FR-019, FR-020, 033 FR-005). {@link #toString()} names no values
+ * (research R11).
  *
  * @param policyholder the insured person
  * @param address the address
@@ -16,11 +17,10 @@ import org.jspecify.annotations.Nullable;
  * @param bankAccount the bank account
  * @param validFrom start of the insurance, ISO date
  * @param memberSince membership date, ISO date
- * @param documentsHandedOverOn handover of policy and statutes, ISO date (FR-071)
  * @param publicNote public remark
  * @param internalNote internal remark
  * @param vatDeductible whether VAT is deductible; {@code null} means no statement
- * @param insuredSums the nine insured sums
+ * @param insuredSums the nine insured sums; may be missing for a new mandate only (033 FR-002)
  * @param commercialOperation whether the insured farm is commercial (019 FR-003); missing means no
  */
 public record MandateInput(
@@ -30,7 +30,6 @@ public record MandateInput(
     @Nullable BankAccountInput bankAccount,
     @Nullable String validFrom,
     @Nullable String memberSince,
-    @Nullable String documentsHandedOverOn,
     @Nullable String publicNote,
     @Nullable String internalNote,
     @Nullable Boolean vatDeductible,
@@ -46,7 +45,6 @@ public record MandateInput(
    * @param bankAccount the bank account
    * @param validFrom start of the insurance, ISO date
    * @param memberSince membership date, ISO date
-   * @param documentsHandedOverOn handover of policy and statutes, ISO date
    * @param publicNote public remark
    * @param internalNote internal remark
    * @param vatDeductible whether VAT is deductible
@@ -60,7 +58,6 @@ public record MandateInput(
       @Nullable BankAccountInput bankAccount,
       @Nullable String validFrom,
       @Nullable String memberSince,
-      @Nullable String documentsHandedOverOn,
       @Nullable String publicNote,
       @Nullable String internalNote,
       @Nullable Boolean vatDeductible,
@@ -72,7 +69,6 @@ public record MandateInput(
         bankAccount,
         validFrom,
         memberSince,
-        documentsHandedOverOn,
         publicNote,
         internalNote,
         vatDeductible,

@@ -156,7 +156,7 @@ test('5, 6, 7, 10 und 11: Ausschluss mit Nachfrage, sofort archiviert, nicht meh
     .getByRole('row', { name: /Emil Ausschluss/ })
     .getByRole('link', { name: /Emil Ausschluss/ })
     .click();
-  await expect(page.getByRole('heading', { name: /^Mandat \d+$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Mandat \d{5} – / })).toBeVisible();
   // The list before and the collapsed changes of the version name the member too.
   await expect(
     page

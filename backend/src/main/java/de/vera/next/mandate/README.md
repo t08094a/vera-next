@@ -292,6 +292,20 @@ Schreiben nur als Download; die Oberfläche zeigt es zusätzlich als Bild der Se
 `LetterRetentionIT` (Modul `retention`), `PdfLetterCheckTest`, `TerminationHistoryTest`,
 `LetterPerformanceTest`.
 
+## Ergänzung Feature 033
+
+**Anlage ohne Versicherungssummen**: `MandateInputValidator.validateNew` lässt `insuredSums` fehlen und
+setzt dann alle neun Summen auf 0,00; `validate` (Ändern, Übernahme) verlangt sie weiter.
+
+**Aushändigung der Unterlagen**: `documentsHandedOverOn` gehört nicht mehr zu `MandateInput`. Nur
+`MandateVersions.close` setzt es, bei Version 1, gemeinsam mit dem Abschluss und nach
+`organisation.HandoverRules` (höchstens N Kalendertage vor dem Abschluss, Europe/Berlin). Ab Version 2
+und bei übernommenen Mandaten ist ein Datum `NOT_ALLOWED`. `OpenVersion.takenOver` kennzeichnet Version 1
+eines Mandats aus dem Altsystem; nur `MandateImports` setzt es (FR-013). `TakenOverBootstrap` holt es beim Start
+für Mandate nach, die vor 033 übernommen wurden (Eintrag `IMPORTED` über `audit.ChangeLogExport.subjectsWith`).
+
+**Tests zusätzlich**: `MandateHandoverIT`, `LegacyImportIT` (Abschluss ohne Aushändigung), `TakenOverBootstrapIT`.
+
 ## Ergänzung Feature 036
 
 Ausgabe nach Profil (specs/036-druck-pdf-profile, ADR 0033): `VersionOutputController`

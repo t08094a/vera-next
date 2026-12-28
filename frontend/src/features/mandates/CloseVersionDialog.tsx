@@ -1,8 +1,9 @@
 /**
  * Dialog „Version abschließen“ (spec 020 FR-005, FR-011, contracts/ui.md): the preview of the
- * summary with the derived kind, from version 2 the valid-from date, and the explicit
- * confirmation. A version without change cannot be closed. A reduction that comes too late for the
- * contribution of the year gets a note (027 FR-013), which never prevents closing.
+ * summary with the derived kind, for version 1 the day the documents were handed over (033 FR-006),
+ * except for a mandate of the old system (033 FR-013), from version 2 the valid-from date, and the
+ * explicit confirmation. A version without change cannot be closed. A reduction that comes too late
+ * for the contribution of the year gets a note (027 FR-013), which never prevents closing.
  */
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
@@ -15,6 +16,7 @@ import {
   DETAILS_UNREADABLE,
   useTrustedPerson,
 } from '../settings/TrustedPersonContext';
+import { HANDOVER_MISSING, HandoverField, handoverProblem } from './HandoverField';
 import type { Mandate } from './mandateFormValues';
 import { VersionSummaryView } from './VersionSummaryView';
 import {
@@ -22,6 +24,7 @@ import {
   getContributionFloors,
   KIND_NAMES,
   versionProblemText,
+  type ClosingDate,
   type ContributionFloor,
   type VersionKind,
 } from './versionsApi';
@@ -33,6 +36,8 @@ export interface CloseVersionDialogProps {
   readonly mandate: Mandate;
   /** Months the valid-from date may lie in the future (FR-019), if loaded. */
   readonly maxMonths?: number;
+  /** Most days between the handover of the documents and the closing (033 FR-007), if loaded. */
+  readonly handoverDays?: number;
   /** Today, for the default of the valid-from date; the current day if missing. */
   readonly today?: Date;
   /**
@@ -83,11 +88,14 @@ export function derivedKind(number: number, before: string, after: string): Vers
  * @returns the dialog
  */
 export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.Element {
-  const { mandate, maxMonths, onDone, onCancel } = props;
+  const { mandate, maxMonths, handoverDays, onDone, onCancel } = props;
   const dateId = useId();
   const open = mandate.openVersion;
   const number = open?.number ?? 1;
+  const asksHandover = number === 1 && open?.takenOver !== true;
   const [validFrom, setValidFrom] = useState(isoDay(props.today ?? new Date()));
+  const [handedOver, setHandedOver] = useState('');
+  const [handoverError, setHandoverError] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const preview = open?.preview;
@@ -102,13 +110,37 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
   const detailsMissing = complete === false;
   const blocked = (number > 1 && empty) || detailsMissing;
 
+  /**
+   * The date the version closes with.
+   *
+   * @returns the valid-from date from version 2, the handover for version 1, or nothing for version
+   *   1 of a mandate of the old system
+   */
+  function closingDate(): ClosingDate {
+    if (number > 1) {
+      return { validFrom };
+    }
+    return asksHandover ? { documentsHandedOverOn: handedOver } : {};
+  }
+
   /** Closes the version after the confirmation. */
   async function confirm(): Promise<void> {
-    setSending(true);
     setProblem(undefined);
+    if (asksHandover && handedOver === '') {
+      setHandoverError(HANDOVER_MISSING);
+      return;
+    }
+    setHandoverError(undefined);
+    setSending(true);
     try {
-      onDone(await closeVersion(mandate, number > 1 ? validFrom : undefined));
+      onDone(await closeVersion(mandate, closingDate()));
     } catch (error: unknown) {
+      const refused = asksHandover ? handoverProblem(error, handoverDays) : undefined;
+      if (refused !== undefined) {
+        setHandoverError(refused);
+        setSending(false);
+        return;
+      }
       const text = versionProblemText(error);
       // Both settings missing: name both (023 FR-007).
       setProblem(
@@ -169,10 +201,20 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
           </div>
         </>
       ) : (
-        <p>
-          Version 1 gilt ab dem „gültig ab“ des Mandats. Erst nach dem Abschluss zählt das Mandat
-          für Beitrag und Export.
-        </p>
+        <>
+          <p>
+            Version 1 gilt ab dem „gültig ab“ des Mandats. Erst nach dem Abschluss zählt das Mandat
+            für Beitrag und Export.
+          </p>
+          {asksHandover && (
+            <HandoverField
+              value={handedOver}
+              days={handoverDays}
+              error={handoverError}
+              onChange={setHandedOver}
+            />
+          )}
+        </>
       )}
       <p>Nach dem Abschluss ist die Version unveränderlich.</p>
       {detailsMissing && unreadable && <p role="note">{DETAILS_UNREADABLE}</p>}

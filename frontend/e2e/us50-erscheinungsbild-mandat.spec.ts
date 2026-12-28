@@ -87,9 +87,9 @@ test('US2-3, US2-4: Rückfrage über der gesperrten Seite, endgültige Aktion de
   await loggedInAs(page, 'e2e.112');
   const id = await createMandate(page, 'Hof Fenster');
   await page.goto(`/mandate/${id}`);
-  const title = page.getByRole('heading', { name: /^Mandat \d{5}$/ });
+  const title = page.getByRole('heading', { name: /^Mandat \d{5} – / });
   await expect(title).toBeVisible();
-  const number = ((await title.textContent()) ?? '').replace('Mandat ', '');
+  const number = /\d{5}/.exec((await title.textContent()) ?? '')?.[0] ?? '';
   const beginning = [number, 'Hof Fenster'];
   const open = page.getByRole('button', { name: 'Als Fehlanlage löschen' });
   const question = page.getByRole('alertdialog', { name: 'Als Fehlanlage löschen' });
@@ -311,7 +311,7 @@ test('US2-6, US2-7: Formular neben dem lesbaren, gesperrten Mandat', async ({ pa
   await openLongMandate(page, 'Hof Nebenan');
   const opener = page.getByRole('button', { name: 'Position hinzufügen' });
   const logout = page.getByRole('button', { name: 'Abmelden' });
-  const mandate = page.getByRole('region', { name: /^Mandat \d{5}$/ });
+  const mandate = page.getByRole('region', { name: /^Mandat \d{5} – / });
 
   // The page becomes narrower, but what was clicked stays where it is.
   await opener.evaluate((button) => {
@@ -718,17 +718,6 @@ test('US2-1, US2-2: Formular in Abschnitten, Fehler direkt am Feld, nur mit der 
   const save = page.getByRole('button', { name: 'Mandat anlegen' });
   await expect(page.locator('main .primary')).toHaveCount(1);
   await expect(save).toHaveClass('primary');
-  const sums = page.getByRole('group', { name: 'Versicherungssummen in Euro' });
-  expect(await rightEdges(sums.locator('output'))).toHaveLength(1);
-  await expect(sums.locator('input').first()).toHaveCSS('text-align', 'end');
-
-  // The form itself finds the empty amounts, the server everything else.
-  await save.click();
-  await expect(page.getByText('Bitte die markierten Felder prüfen.')).toBeVisible();
-  expect(await errorProblems(page)).toEqual({ count: 3, problems: [] });
-  for (const sum of await sums.locator('input').all()) {
-    await sum.fill('0');
-  }
   await save.click();
   const street = page.locator('.field', { has: page.getByLabel(/^Straße/) });
   await expect(street.locator('.field-error')).toBeVisible();
@@ -770,12 +759,30 @@ test('US2-1, US2-2: Formular in Abschnitten, Fehler direkt am Feld, nur mit der 
   await type('Ja', '');
   await page.keyboard.press('ArrowDown');
   await type('Gültig ab', '01012026');
+  await page.keyboard.press('Enter');
+  const title = page.getByRole('heading', { name: /^Mandat \d{5} – Hof Tastatur$/ });
+  await expect(title).toBeVisible();
+
+  // The insured sums follow in the version in progress (033 FR-001, FR-003).
+  await page.getByRole('link', { name: 'Bearbeiten' }).click();
+  const sums = page.getByRole('group', { name: 'Versicherungssummen in Euro' });
+  await expect(sums.locator('input')).toHaveCount(3);
+  expect(await rightEdges(sums.locator('output'))).toHaveLength(1);
+  await expect(sums.locator('input').first()).toHaveCSS('text-align', 'end');
+  for (const sum of await sums.locator('input').all()) {
+    await sum.fill('');
+  }
+  // The form itself finds the empty amounts.
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  await expect(page.getByText('Bitte die markierten Felder prüfen.')).toBeVisible();
+  expect(await errorProblems(page)).toEqual({ count: 3, problems: [] });
+  await page.locator('h1').click();
   await type('5. ', '100');
   await type('6. ', '100');
   await type('7. ', '0');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: /^Mandat \d{5}$/ })).toBeVisible();
-  await expect(page.getByText('Hof Tastatur').first()).toBeVisible();
+  await expect(title).toBeVisible();
+  await expect(page.getByText(/^100,00/).first()).toBeVisible();
   expect(breaches).toEqual([]);
 });
 

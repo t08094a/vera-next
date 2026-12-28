@@ -38,7 +38,7 @@ class ChangeLogExportIT extends MandateIntegrationTest {
     Instant created = clock.instant();
     clock.advance(Duration.ofDays(1));
     person = logInAgain(person);
-    updateMandate(person, id, 0, MandateTestData.withHandover("2026-11-30"));
+    updateMandate(person, id, 0, MandateTestData.named("Erika Musterfrau"));
     WrappedDataKey key = key(id);
 
     List<ChangeLogEntryValues> all = changeLog.entries(id, key, clock.instant());
@@ -53,7 +53,7 @@ class ChangeLogExportIT extends MandateIntegrationTest {
         });
     assertThat(all.get(1).changes())
         .singleElement()
-        .satisfies(change -> assertThat(change.newValue()).isEqualTo("2026-11-30"));
+        .satisfies(change -> assertThat(change.newValue()).isEqualTo("Erika Musterfrau"));
     assertThat(changeLog.entries(id, key, created)).hasSize(1);
 
     try (MongoClient admin = MongoTestSupport.openAdministratorClient()) {
@@ -79,5 +79,27 @@ class ChangeLogExportIT extends MandateIntegrationTest {
     Document mandate = mongo.getCollection("mandates").find(new Document("_id", id)).first();
     assertThat(mandate).isNotNull();
     return WrappedDataKey.of(mandate.get("dataKey", Binary.class).getData());
+  }
+
+  /**
+   * Only subjects with an entry of the action are named, each once.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("033: nennt nur Mandate mit einem Eintrag der Art")
+  void subjectsWith() throws Exception {
+    TrustedPerson person = loggedIn();
+    String changed = createMandate(person);
+    String created = createMandate(person);
+    updateMandate(person, changed, 0, MandateTestData.named("Erika Musterfrau"));
+    List<String> both = List.of(changed, created);
+
+    assertThat(changeLog.subjectsWith(ChangeAction.UPDATED, both)).containsExactly(changed);
+    assertThat(changeLog.subjectsWith(ChangeAction.CREATED, both))
+        .containsExactlyInAnyOrder(changed, created);
+    assertThat(changeLog.subjectsWith(ChangeAction.CREATED, List.of(created)))
+        .containsExactly(created);
+    assertThat(changeLog.subjectsWith(ChangeAction.IMPORTED, both)).isEmpty();
   }
 }
