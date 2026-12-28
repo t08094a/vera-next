@@ -345,6 +345,30 @@ describe('ContributionPage', () => {
     expect(screen.getByRole('cell', { name: 'Tag der Erzeugung' })).toBeVisible();
   });
 
+  it('034: nennt in der Warnung alle Angaben je früherer Datei', async () => {
+    const before = {
+      ...RUN,
+      createdBy: 'kasse.b',
+      formatVersion: 'pain.008.001.02',
+      dueDate: '2026-12-18',
+      referenceDate: null,
+      sha256: 'b'.repeat(64),
+    };
+    stubServer(
+      server({ 'POST /api/contribution/preview': { status: 200, body: preview([RUN, before]) } }),
+    );
+    await renderPage(<ContributionPage />, 'Beitragseinzug');
+    await userEvent.click(await screen.findByRole('button', { name: 'Vorschau anzeigen' }));
+
+    const box = await screen.findByRole('region', { name: 'Vorschau' });
+    expect(within(box).getByText(/von kasse\.a/)).toHaveTextContent(
+      'von kasse.a, Stand 01.12.2026, Version pain.008.001.08, fällig am 15.12.2026 (2 Lastschriften, 120,60 €)',
+    );
+    expect(within(box).getByText(/von kasse\.b/)).toHaveTextContent(
+      'von kasse.b, Stand am Tag der Erzeugung, Version pain.008.001.02, fällig am 18.12.2026 (2 Lastschriften, 120,60 €)',
+    );
+  });
+
   it('027: verlangt nach einer Änderung im Bestand eine neue Vorschau', async () => {
     stubServer(
       server({

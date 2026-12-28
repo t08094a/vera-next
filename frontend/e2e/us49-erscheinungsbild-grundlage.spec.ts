@@ -238,6 +238,9 @@ test('US1-1, US1-3, US1-4: Erstanmeldung, Kopfzeile mit und ohne Logo, zweiter F
     await page.goto('/mandate');
     const image = header.getByRole('img', { name: 'Musterverein Brandschutz' });
     await expect(image).toBeVisible();
+    // Menu and button follow once the session is known; measuring earlier finds only half the parts.
+    await expect(header.getByRole('navigation', { name: 'Hauptmenü' })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Abmelden' })).toBeVisible();
     const box = await image.boundingBox();
     expect(box?.width).toBeLessThanOrEqual(LOGO.width);
     expect(box?.height).toBeLessThanOrEqual(LOGO.height);
