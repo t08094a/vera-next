@@ -19,15 +19,15 @@ Geschäftsstelle; Änderungen wirken sofort bei allen, bestehende Positionen ble
 
 ### Session 2026-12-28
 
-Jochen war nicht erreichbar. Die folgenden Punkte sind **vorläufige Annahmen**, keine Entscheidungen von Jochen; er kann
-sie noch ändern.
+Jochen war nicht erreichbar. Die mit „Vorläufig“ gekennzeichneten Punkte sind Annahmen, keine Entscheidungen von Jochen; er
+kann sie noch ändern.
 
 - Q: Wer pflegt die Auswahllisten, solange es die Rolle Geschäftsstelle (#78) nicht gibt? → Vorläufig: nur Administratoren.
   Eine weitere Rolle lässt sich später ergänzen (FR-012).
 - Q: Wie kommt die Liste des Altsystems in den Katalog? → Vorläufig: Ein Administrator übernimmt die mitgelieferte Liste in
   einem Schritt; der Katalog ist vorher leer (FR-016).
-- Q: Verlangt jede Änderung am Katalog wie andere Einstellungen eine erneute Anmeldung? → Vorläufig: nein. Sie gälte nur fünf
-  Minuten und würde das Einpflegen vieler Vorlagen stören; Vorlagen enthalten weder Beträge noch Mitgliederdaten, und
+- Q: Verlangt jede Änderung am Katalog wie andere Einstellungen eine erneute Anmeldung? → Nein (Jochen,
+  2026-12-28; R-29). Sie gälte nur fünf Minuten und würde das Einpflegen vieler Vorlagen stören; Vorlagen enthalten weder Beträge noch Mitgliederdaten, und
   Verlauf und Sicherheitsereignis halten jede Änderung fest (FR-012, FR-014).
 
 ## Ausgangslage
@@ -187,7 +187,8 @@ prüfen.
 **Pflege**
 
 - <a id="fr-012"></a>**FR-012**: Nur Administratoren DÜRFEN Vorlagen anlegen, ändern, zurückziehen, wieder aufnehmen und die Liste
-  des Altsystems übernehmen. Vertrauenspersonen DÜRFEN den Katalog nur lesen; ohne Anmeldung gibt es keinen Zugriff.
+  des Altsystems übernehmen; auch den Verlauf (FR-014) lesen nur sie. Vertrauenspersonen DÜRFEN den Katalog nur lesen; ohne
+  Anmeldung gibt es keinen Zugriff.
 - <a id="fr-013"></a>**FR-013**: Änderungen MÜSSEN beim nächsten Öffnen des Positionsformulars bei allen Vertrauenspersonen wirken.
   Bestehende Positionen, Summen, Versionen und Entwürfe DÜRFEN sich dadurch nicht ändern.
 - <a id="fr-014"></a>**FR-014**: Jede Änderung am Katalog MUSS mit Zeitpunkt, Administrator, altem und neuem Wert im Verlauf stehen,
@@ -207,7 +208,10 @@ prüfen.
 
 - <a id="fr-018"></a>**FR-018**: Der Server MUSS jede Eingabe gegen feste Listen, Längen und erlaubte Zeichen prüfen und Fehler je Feld
   ohne den eingegebenen Wert melden. Titel DÜRFEN keine Steuerzeichen enthalten. Titel sind keine Mandatsdaten; die Pflege
-  weist darauf hin, keine Namen von Mitgliedern einzutragen.
+  weist darauf hin, keine Namen von Mitgliedern einzutragen. Gelangt doch ein Name hinein, entfernt ihn ein Administrator,
+  indem er den Titel ändert; eine zurückgezogene Vorlage nimmt er dafür wieder auf (FR-004). Zurückziehen genügt nicht, weil
+  Vertrauenspersonen auch zurückgezogene Titel erhalten (FR-010).
+  Der alte Titel bleibt bis zum Ablauf der 731 Tage im Verlauf, den nur Administratoren lesen (FR-012, FR-014).
 - <a id="fr-019"></a>**FR-019**: Die Zahl der Änderungen am Katalog MUSS je Administrator und Tag begrenzt sein (feste
   Schutzgrenze). Beim Lesen begrenzt die Höchstzahl der Vorlagen (FR-004) den Umfang.
 
