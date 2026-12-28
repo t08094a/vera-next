@@ -58,7 +58,7 @@ Unveränderbarkeit archivierter Mandate.
 | T-B8 | Begründung als Einfallstor (Skript, Steuerzeichen, Übergröße) | Positivliste, 500 Zeichen, Ausgabe nur als Text | `HandoverCorrectionIT` |
 | T-B9 | Begründung überlebt die Löschung des Datums oder gelangt an die Finanzbehörde | Klasse „nicht aufbewahrungspflichtig“; Feld nur im Vollexport | `RetentionFieldsTest`, `ReduceIT`, `MandateExportIT`, `ExportFormatContractTest` |
 
-Restrisiko: T-B2 innerhalb des Zeitraums, neu als R-30 in `docs/risk-acceptance.md`, zu entscheiden durch Jochen.
+Restrisiko: T-B2 innerhalb des Zeitraums, neu als R-30 in `docs/risk-acceptance.md`, am 2026-12-28 von Jochen akzeptiert.
 
 ## Constitution Check
 

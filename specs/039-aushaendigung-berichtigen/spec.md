@@ -155,7 +155,7 @@ Angaben des archivierten Mandats bleiben unveränderbar.
   Änderungsprotokoll.
 - **SC-003**: Nach jeder Berichtigung stimmt der letzte Tag für den Widerspruch mit dem neuen Datum überein.
 - **SC-004**: Außer dem Abschluss von Version 1 und der Berichtigung setzt oder ändert kein Weg das Datum.
-- **SC-005**: Kein Datum und keine Begründung erscheint in Logs, Adressen oder Sicherheitsereignissen.
+- **SC-005**: Kein Datum und keine Begründung erscheint in Logs, Adressen, Sicherheitsereignissen oder im Browser-Speicher.
 
 ## Assumptions
 
