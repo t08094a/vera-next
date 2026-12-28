@@ -8,7 +8,6 @@ import de.vera.next.identity.internal.AccountRepository;
 import de.vera.next.identity.internal.AccountStatus;
 import de.vera.next.identity.internal.IdentityProblems;
 import de.vera.next.identity.internal.Reauthentication;
-import de.vera.next.identity.internal.RoleChanges;
 import de.vera.next.identity.internal.SecurityEvents;
 import de.vera.next.identity.internal.invitation.CurrentUser;
 import de.vera.next.identity.internal.invitation.Invitation;
@@ -29,7 +28,6 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -53,9 +51,6 @@ public class ApprovalService {
 
   /** Time after a rejection until only the blocked user name remains (FR-017). */
   static final Duration PURGE_AFTER = Duration.ofDays(31);
-
-  /** Attempts of a decision that conflicts with a concurrent one. */
-  private static final int MAX_ATTEMPTS = 5;
 
   /** Logger for failures of the automatic rejection. */
   private static final Logger LOG = LoggerFactory.getLogger(ApprovalService.class);
@@ -199,16 +194,8 @@ public class ApprovalService {
    * @return true if the decision took effect
    */
   private boolean decide(Supplier<Boolean> work) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        return Boolean.TRUE.equals(transactions.execute(status -> work.get()));
-      } catch (DataAccessException conflict) {
-        if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    return Boolean.TRUE.equals(
+        TransactionRetries.run(() -> transactions.execute(status -> work.get())));
   }
 
   /**

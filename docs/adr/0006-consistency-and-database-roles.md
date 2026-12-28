@@ -17,7 +17,9 @@ Programmfehler (FR-035).
   Schlägt der Protokolleintrag fehl, wird die Änderung verworfen.
 - **Optimistische Sperre**: Jede Änderung filtert auf ID, Zuständige, Status `ACTIVE` und Version
   (`MandateRepository.replaceIfCurrent`); sonst `STALE_VERSION`. Schreibkonflikte gleichzeitiger
-  Transaktionen werden bis zu dreimal wiederholt.
+  Transaktionen werden bis zu 5 Sekunden lang wiederholt (`shared/TransactionRetries`): MongoDB weist
+  die unterlegene Transaktion sofort ab, gelingen kann sie erst nach dem Ende der anderen. Eine feste
+  Zahl von Versuchen war nach höchstens 150 ms aufgebraucht und endete dann mit 500.
 - **Nummern**: Zählerdokument `sequences` mit `findOneAndUpdate` außerhalb der Transaktion;
   eindeutiger Index als zweite Sicherung; Lücken sind zulässig. Die Tagesgrenze wird vor der
   Vergabe geprüft, damit abgewiesene Anlagen keine Nummern verbrauchen.

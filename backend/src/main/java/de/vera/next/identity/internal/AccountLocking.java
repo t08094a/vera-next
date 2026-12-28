@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DataAccessException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -34,9 +33,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Component
 public class AccountLocking {
-
-  /** Attempts of a transaction that conflicts with a concurrent one. */
-  private static final int MAX_ATTEMPTS = 5;
 
   private final MongoTemplate mongo;
   private final TransactionTemplate transactions;
@@ -124,17 +120,9 @@ public class AccountLocking {
       @Nullable UserId actor,
       boolean confirmLastAdministrator,
       @Nullable HttpServletRequest request) {
-    Outcome outcome = null;
-    for (int attempt = 1; outcome == null; attempt++) {
-      try {
-        outcome = lockOnce(target, note, actor, confirmLastAdministrator, request);
-      } catch (DataAccessException conflict) {
-        if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    Outcome outcome =
+        TransactionRetries.run(
+            () -> lockOnce(target, note, actor, confirmLastAdministrator, request));
     if (outcome == Outcome.LOCKED) {
       Account locked = accounts.findById(target);
       if (locked != null) {
@@ -159,16 +147,7 @@ public class AccountLocking {
    */
   public UnlockOutcome unlock(
       UserId target, @Nullable UserId actor, @Nullable HttpServletRequest request) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        return unlockOnce(target, actor, request);
-      } catch (DataAccessException conflict) {
-        if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    return TransactionRetries.run(() -> unlockOnce(target, actor, request));
   }
 
   /**

@@ -1,6 +1,5 @@
 package de.vera.next.trustedperson.internal;
 
-import com.mongodb.MongoException;
 import de.vera.next.audit.ChangeAction;
 import de.vera.next.audit.ChangeActor;
 import de.vera.next.audit.ChangeLog;
@@ -35,11 +34,9 @@ import java.util.Optional;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -69,9 +66,6 @@ public class TrustedPersonDetailsService {
 
   /** Reason of a refusal without renewed login, as in the other modules. */
   private static final String REAUTHENTICATION_REQUIRED = "REAUTHENTICATION_REQUIRED";
-
-  /** Attempts of a transaction that MongoDB labelled as transient. */
-  private static final int MAX_ATTEMPTS = 3;
 
   /** Visible characters at the end of a shortened IBAN (FR-009). */
   private static final int IBAN_TAIL = 4;
@@ -402,33 +396,7 @@ public class TrustedPersonDetailsService {
    * @param step the step
    */
   private void inTransaction(Runnable step) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        transactions.executeWithoutResult(status -> step.run());
-        return;
-      } catch (DataAccessException | TransactionException failure) {
-        if (attempt >= MAX_ATTEMPTS || !retryable(failure)) {
-          throw failure;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
-  }
-
-  /**
-   * Tells whether MongoDB labelled a failure as transient.
-   *
-   * @param failure the failure
-   * @return {@code true} if the transaction may be repeated
-   */
-  private static boolean retryable(Throwable failure) {
-    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-      if (cause instanceof MongoException mongo
-          && mongo.hasErrorLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL)) {
-        return true;
-      }
-    }
-    return false;
+    TransactionRetries.run(() -> transactions.executeWithoutResult(status -> step.run()));
   }
 
   /**

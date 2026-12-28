@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.SlowConcurrentWriter;
 import de.vera.next.support.SoftwarePasskey;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -197,6 +198,21 @@ class InvitationIT extends IdentityIntegrationTest {
         .sendJson(
             post("/api/admin/invitations"),
             JSON.writeValueAsString(JSON.createObjectNode().put("note", note)));
+  }
+
+  /** A revocation that meets a concurrent change of the code waits for it (no 500). */
+  @Test
+  @DisplayName("gleichzeitige Änderung am Code: Widerruf wartet statt mit 500 zu scheitern")
+  void revocationWaitsForConcurrentChange() throws Exception {
+    admin.reauthenticate();
+    String id = json(create("Bezirk Süd")).path("id").asString();
+
+    MvcResult revoked =
+        SlowConcurrentWriter.during(
+            "invitations", new Document("status", "OPEN"), () -> revoke(id));
+
+    assertThat(revoked.getResponse().getStatus()).isEqualTo(204);
+    assertThat(events("INVITATION_REVOKED")).isEqualTo(1);
   }
 
   /**

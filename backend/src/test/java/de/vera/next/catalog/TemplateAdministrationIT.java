@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.SlowConcurrentWriter;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Date;
@@ -169,6 +170,23 @@ class TemplateAdministrationIT extends CatalogIntegrationTest {
     assertThat(answers).containsExactlyInAnyOrder(201, 422, 422, 422);
     assertThat(mongo.getCollection("position_templates").countDocuments()).isEqualTo(1);
     assertThat(history()).hasSize(1);
+  }
+
+  /** dauert ein gleichzeitiges Speichern länger, wartet das Anlegen und gelingt danach. */
+  @Test
+  @DisplayName("langsames gleichzeitiges Speichern: Anlegen wartet statt mit 500 zu scheitern")
+  void waitsForSlowConcurrentSave() throws Exception {
+    created(template("Güllefass"));
+
+    MvcResult result =
+        SlowConcurrentWriter.during(
+            "usage_limits",
+            new Document("kind", "TEMPLATE_CHANGE"),
+            () -> send("", template("Miststreuer")));
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(201);
+    assertThat(mongo.getCollection("position_templates").countDocuments()).isEqualTo(2);
+    assertThat(history()).hasSize(2);
   }
 
   /** ungültige Eingaben: Feld und Code ohne Wert, unbekannte Felder 400, nichts gespeichert. */

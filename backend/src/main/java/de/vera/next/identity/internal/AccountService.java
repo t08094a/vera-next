@@ -3,6 +3,7 @@ package de.vera.next.identity.internal;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.audit.SecurityFactor;
 import de.vera.next.identity.internal.webauthn.PasskeyStore;
+import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import jakarta.servlet.http.HttpServletRequest;
@@ -134,14 +135,18 @@ public class AccountService {
     // Change and event in one transaction: an event only for a change that took effect, and no
     // change without its event (002 FR-021; review of PR #3).
     Boolean changed =
-        transactions.execute(status -> {
-          if (!accounts.changePassword(account.id(), hash)) {
-            return false;
-          }
-          events.requireInTransaction(
-              SecurityEventType.PASSWORD_CHANGED, account.id(), SecurityFactor.PASSWORD, request);
-          return true;
-        });
+        TransactionRetries.run(() ->
+            transactions.execute(status -> {
+              if (!accounts.changePassword(account.id(), hash)) {
+                return false;
+              }
+              events.requireInTransaction(
+                  SecurityEventType.PASSWORD_CHANGED,
+                  account.id(),
+                  SecurityFactor.PASSWORD,
+                  request);
+              return true;
+            }));
     if (!Boolean.TRUE.equals(changed)) {
       // The account was locked or rejected meanwhile; report it instead of a false success.
       return IdentityProblems.answer(HttpStatus.CONFLICT, "NOT_ACTIVE");

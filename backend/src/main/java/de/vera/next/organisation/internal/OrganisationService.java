@@ -2,7 +2,6 @@ package de.vera.next.organisation.internal;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
-import com.mongodb.MongoException;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
@@ -42,14 +41,12 @@ import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -74,9 +71,6 @@ public class OrganisationService {
 
   /** Conflict code for a change based on an outdated version. */
   static final String STALE_VERSION = "STALE_VERSION";
-
-  /** Most attempts of a transaction after write conflicts. */
-  static final int MAX_ATTEMPTS = 5;
 
   /** Reason of a refused change without renewed login. */
   static final String REAUTHENTICATION_REQUIRED = "REAUTHENTICATION_REQUIRED";
@@ -853,33 +847,7 @@ public class OrganisationService {
    * @param step the step
    */
   void inTransaction(Runnable step) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        transactions.executeWithoutResult(status -> step.run());
-        return;
-      } catch (DataAccessException | TransactionException failure) {
-        if (attempt >= MAX_ATTEMPTS || !retryable(failure)) {
-          throw failure;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
-  }
-
-  /**
-   * Tells whether MongoDB labelled a failure as transient.
-   *
-   * @param failure the failure
-   * @return {@code true} if the transaction may be repeated
-   */
-  private static boolean retryable(Throwable failure) {
-    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-      if (cause instanceof MongoException mongo
-          && mongo.hasErrorLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL)) {
-        return true;
-      }
-    }
-    return false;
+    TransactionRetries.run(() -> transactions.executeWithoutResult(status -> step.run()));
   }
 
   /**

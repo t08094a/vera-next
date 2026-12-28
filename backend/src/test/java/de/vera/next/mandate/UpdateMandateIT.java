@@ -10,6 +10,7 @@ import de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput;
 import de.vera.next.protection.DataProtector;
 import de.vera.next.protection.ProtectionContext;
 import de.vera.next.protection.WrappedDataKey;
+import de.vera.next.support.SlowConcurrentWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
@@ -471,5 +472,23 @@ class UpdateMandateIT extends MandateIntegrationTest {
     assertThat(send(a, id, MandateTestData.json(withStatus)).getResponse().getStatus())
         .isEqualTo(400);
     assertThat((Integer) JsonPath.read(body(get(a, "/api/mandates/" + id)), "$.version")).isZero();
+  }
+
+  /** A change that meets another storing which takes longer waits for it (no 500). */
+  @Test
+  @DisplayName("langsames gleichzeitiges Speichern: Änderung wartet statt mit 500 zu scheitern")
+  void waitsForSlowConcurrentSave() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = create(person, MandateTestData.valid());
+
+    MvcResult result =
+        SlowConcurrentWriter.during(
+            "mandates",
+            new Document("_id", id),
+            () -> update(person, id, versionOf(person, id), renamed("Hof Neu")));
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    assertThat((String) JsonPath.read(body(result), "$.content.policyholder.lastName"))
+        .isEqualTo("Hof Neu");
   }
 }

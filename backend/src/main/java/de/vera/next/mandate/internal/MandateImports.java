@@ -25,7 +25,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -205,28 +204,25 @@ public class MandateImports {
         new StoredContent(content, new TotalSums(content.insuredSums().total(), totalSumPrevious));
     Instant now = clock.instant();
     String id = newId();
-    Integer number = mandateNumber;
     for (int attempt = 1; ; attempt++) {
-      int taken = number == null ? numbers.next() : number;
+      int taken = mandateNumber == null ? numbers.next() : mandateNumber;
       try {
-        transactions.executeWithoutResult(status -> insert(owner, id, taken, stored, now));
+        // A write conflict with a concurrent transaction on the same number is repeated; whether
+        // the number is taken is certain only after that transaction has ended.
+        TransactionRetries.run(() ->
+            transactions.executeWithoutResult(status -> insert(owner, id, taken, stored, now)));
         break;
       } catch (DataIntegrityViolationException duplicate) {
+        if (TransactionRetries.transientError(duplicate)) {
+          throw duplicate;
+        }
         // A number of the file belongs to whoever stored it first; a new number is drawn again.
         if (mandateNumber != null) {
           throw new StateConflictException("NUMBER_TAKEN");
         }
-        number = null;
         if (attempt == MAX_ATTEMPTS) {
           throw duplicate;
         }
-      } catch (TransientDataAccessException conflict) {
-        // A concurrent transaction on the same number; the next attempt decides.
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        number = taken;
-        TransactionRetries.pauseAfter(attempt);
       }
     }
     if (mandateNumber != null) {
@@ -267,37 +263,38 @@ public class MandateImports {
       return;
     }
     Instant now = clock.instant();
-    transactions.executeWithoutResult(status -> {
-      MandateDocument updated =
-          new MandateDocument(
-              current.id(),
-              current.mandateNumber(),
-              current.ownerId(),
-              current.status(),
-              current.documentsHandedOverOn(),
-              current.termination(),
-              current.pastTerminations(),
-              current.dataKey(),
-              current.version() + 1,
-              current.creationRequestId(),
-              current.createdAt(),
-              now,
-              protection.encrypt(after, current.dataKey(), current.id()),
-              OpenVersion.takenOver(open.startedAt()));
-      if (!mandates.replaceIfCurrent(updated, current.version())) {
-        throw new StateConflictException("NOT_REPLACEABLE");
-      }
-      changeLog.record(
-          new ChangeRecord(
-              ChangeActor.user(owner),
-              SUBJECT_TYPE,
-              current.id(),
-              ChangeAction.UPDATED,
-              changes,
-              current.dataKey(),
-              Map.of(),
-              now));
-    });
+    TransactionRetries.run(() ->
+        transactions.executeWithoutResult(status -> {
+          MandateDocument updated =
+              new MandateDocument(
+                  current.id(),
+                  current.mandateNumber(),
+                  current.ownerId(),
+                  current.status(),
+                  current.documentsHandedOverOn(),
+                  current.termination(),
+                  current.pastTerminations(),
+                  current.dataKey(),
+                  current.version() + 1,
+                  current.creationRequestId(),
+                  current.createdAt(),
+                  now,
+                  protection.encrypt(after, current.dataKey(), current.id()),
+                  OpenVersion.takenOver(open.startedAt()));
+          if (!mandates.replaceIfCurrent(updated, current.version())) {
+            throw new StateConflictException("NOT_REPLACEABLE");
+          }
+          changeLog.record(
+              new ChangeRecord(
+                  ChangeActor.user(owner),
+                  SUBJECT_TYPE,
+                  current.id(),
+                  ChangeAction.UPDATED,
+                  changes,
+                  current.dataKey(),
+                  Map.of(),
+                  now));
+        }));
   }
 
   /**

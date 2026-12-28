@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import de.vera.next.identity.internal.RoleChanges;
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.SlowConcurrentWriter;
 import de.vera.next.support.SoftwarePasskey;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.concurrent.Future;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -66,6 +68,29 @@ class MutualLockIT extends RegistrationIntegrationTest {
                 .getCollection("accounts")
                 .countDocuments(new Document("lock", new Document("$exists", true))))
         .isEqualTo(1);
+    assertThat(events("ACCOUNT_LOCKED")).isEqualTo(1);
+  }
+
+  /**
+   * A lock that meets another change of administrators which takes longer waits for it and then
+   * succeeds, instead of ending with 500.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("langsame gleichzeitige Änderung: Sperren wartet statt mit 500 zu scheitern")
+  void waitsForSlowConcurrentChange() throws Exception {
+    Administrator first = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    Administrator second = administrator(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    first.reauthenticate();
+
+    MvcResult result =
+        SlowConcurrentWriter.during(
+            RoleChanges.COUNTER_COLLECTION,
+            new Document("_id", RoleChanges.ADMINS_COUNTER),
+            () -> lock(first, second, new CountDownLatch(0)));
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
     assertThat(events("ACCOUNT_LOCKED")).isEqualTo(1);
   }
 

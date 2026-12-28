@@ -41,11 +41,12 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -65,11 +66,10 @@ public class MandateService {
   private static final int ID_BYTES = 16;
 
   /**
-   * Attempts of a creation. Concurrent creations of the same person conflict on the usage counter
-   * or the unique index; MongoDB then aborts one transaction, which is repeated after a short
-   * random pause ({@link TransactionRetries}).
+   * Attempts of a creation whose number turned out to be taken; each draws a new one. Write
+   * conflicts are no such attempts; they are repeated by {@link TransactionRetries}.
    */
-  private static final int MAX_ATTEMPTS = 5;
+  private static final int MAX_NUMBERS = 5;
 
   /** Format of a mandate ID: 128 bits in Base64url without padding. */
   private static final Pattern MANDATE_ID = Pattern.compile("[A-Za-z0-9_-]{22}");
@@ -215,7 +215,9 @@ public class MandateService {
     StoredContent stored = new StoredContent(checked, TotalSums.forCreation(checked.insuredSums()));
     MandateDocument created = null;
     Integer number = null;
-    for (int attempt = 1; created == null; attempt++) {
+    int numbersTaken = 0;
+    TransactionRetries retries = TransactionRetries.start();
+    while (created == null) {
       limiter.requireAvailable(owner, UsageKind.MANDATE_CREATE);
       if (number == null) {
         number = numbers.next();
@@ -224,13 +226,19 @@ public class MandateService {
       try {
         created =
             transactions.execute(status -> insert(owner, creationRequestId, taken, stored, now));
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
+      } catch (DataAccessException | TransactionException conflict) {
         // After a transient conflict the number is used again: usually nothing was stored. If a
         // commit with unknown result did store the mandate, the lookup below finds it; if not,
         // the unique index rejects the number again and the next attempt draws a new one. After a
-        // unique index conflict the number may be taken.
-        if (conflict instanceof DataIntegrityViolationException) {
+        // unique index conflict the number may be taken. Spring reports a write conflict as
+        // DataIntegrityViolationException too, so the transient errors are told apart first;
+        // otherwise every repetition would use up a number.
+        if (!TransactionRetries.transientError(conflict)) {
+          if (!(conflict instanceof DataIntegrityViolationException)) {
+            throw conflict;
+          }
           number = null;
+          numbersTaken++;
         }
         if (mandates.createdAndDeleted(owner, creationRequestId)) {
           throw new StateConflictException("ALREADY_CREATED");
@@ -239,10 +247,9 @@ public class MandateService {
         if (other.isPresent()) {
           return repeated(owner, other.get(), checked);
         }
-        if (attempt == MAX_ATTEMPTS) {
+        if (numbersTaken == MAX_NUMBERS || !retries.pause()) {
           throw conflict;
         }
-        TransactionRetries.pauseAfter(attempt);
       }
     }
     recordRead(owner, created.id());
@@ -447,19 +454,14 @@ public class MandateService {
         MandateChanges.between(
             MandateChanges.values(before, current.documentsHandedOverOn()),
             MandateChanges.values(after, result.documentsHandedOverOn())));
-    MandateDocument updated = null;
-    for (int attempt = 1; updated == null; attempt++) {
-      try {
-        updated =
-            transactions.execute(status -> storeStep(owner, current, after, result, changes, now));
-      } catch (DuplicateKeyException taken) {
-        throw new StateConflictException("STALE_VERSION");
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
+    MandateDocument updated;
+    try {
+      updated =
+          TransactionRetries.run(() ->
+              transactions.execute(
+                  status -> storeStep(owner, current, after, result, changes, now)));
+    } catch (DuplicateKeyException taken) {
+      throw new StateConflictException("STALE_VERSION");
     }
     recordRead(owner, id);
     return MandateDeadlines.view(updated, after, clock.instant());
@@ -704,18 +706,10 @@ public class MandateService {
       recordRead(owner, id);
       return MandateDeadlines.view(current, before, now);
     }
-    MandateDocument updated = null;
-    for (int attempt = 1; updated == null; attempt++) {
-      try {
-        updated =
-            transactions.execute(status -> storeChange(owner, current, after, changes, usage, now));
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    MandateDocument updated =
+        TransactionRetries.run(() ->
+            transactions.execute(
+                status -> storeChange(owner, current, after, changes, usage, now)));
     recordRead(owner, id);
     return MandateDeadlines.view(updated, after, clock.instant());
   }
@@ -821,17 +815,9 @@ public class MandateService {
     requireChangeable(owner, current, version, now, guard.allowsArchived(current, now));
     TerminationChange change = step.apply(current, now);
     MandateDocument updated = current.withTerminations(change.status(), change.after(), now);
-    for (int attempt = 1; ; attempt++) {
-      try {
-        transactions.executeWithoutResult(tx -> storeTerminations(current, updated, change));
-        return readBack(owner, updated, now);
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    TransactionRetries.run(
+        () -> transactions.executeWithoutResult(tx -> storeTerminations(current, updated, change)));
+    return readBack(owner, updated, now);
   }
 
   /**
@@ -932,23 +918,14 @@ public class MandateService {
    */
   private void storeInTransaction(
       MandateDocument updated, BooleanSupplier store, ChangeRecord entry) {
-    for (int attempt = 1; ; attempt++) {
-      try {
+    TransactionRetries.run(() ->
         transactions.executeWithoutResult(tx -> {
           limiter.consume(updated.ownerId(), UsageKind.MANDATE_CHANGE);
           if (!store.getAsBoolean()) {
             throw new StateConflictException("STALE_VERSION");
           }
           changeLog.record(entry);
-        });
-        return;
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+        }));
   }
 
   /** Computes the correction of the handover from the stored mandate (039). */
@@ -1156,8 +1133,7 @@ public class MandateService {
             .stream()
             .map(field -> new FieldChange(field, null, null))
             .toList();
-    for (int attempt = 1; ; attempt++) {
-      try {
+    TransactionRetries.run(() ->
         transactions.executeWithoutResult(tx -> {
           limiter.consume(owner, UsageKind.MANDATE_CHANGE);
           if (!mandates.markDeleted(current, now)) {
@@ -1179,15 +1155,7 @@ public class MandateService {
                   null,
                   details,
                   now));
-        });
-        return;
-      } catch (DataIntegrityViolationException | TransientDataAccessException conflict) {
-        if (attempt == MAX_ATTEMPTS) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+        }));
   }
 
   /**
