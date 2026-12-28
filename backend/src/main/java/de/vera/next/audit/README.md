@@ -63,6 +63,14 @@ Art haben, ohne Werte und Schlüssel), nur für das Modul `mandate`.
 
 **Tests zusätzlich**: `ChangeLogExportIT.subjectsWith`.
 
+## Ergänzung Feature 035
+
+`SecurityEventMetrics` zählt jedes gespeicherte Ereignis je Art (`vera.security.events`, in einer Transaktion erst nach dem
+Commit) und Ereignisse, die die Datenbank nicht annahm (`vera.security.events.unrecorded`). Die Logzeile nennt Art,
+Korrelations-ID und Zahl der Mandate, nicht mehr das Konto (035 FR-017).
+
+**Tests zusätzlich**: `SecurityEventMetricsTest`, `StructuredLogIT`.
+
 ## Ergänzung Feature 037
 
 Neuer Ereignistyp `POSITION_TEMPLATES_CHANGED` für Änderungen am Katalog der Positionsvorlagen, nur mit

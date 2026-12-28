@@ -1,10 +1,11 @@
 /**
- * Tests of the preview and the download of the document of a version (021 FR-013, FR-015; 032
- * FR-002 to FR-005, FR-010, FR-025, FR-031).
+ * Tests of the preview of the document of a version (021 FR-013, FR-015; 032 FR-002 to FR-005,
+ * FR-025, FR-031; 036 FR-020). Printing and saving are tested in OutputDialog.test.tsx.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GIVEN_PROFILES } from '../../test/outputProfiles';
 import { stubLayout, testDocument } from '../../test/preview';
 import { stubServer, type StubAnswer } from '../../test/session';
 import { openPreviewDocument } from '../../shared/preview/previewDocument';
@@ -20,10 +21,10 @@ vi.mock('../../shared/ui/saveFile', () => ({ saveFile: vi.fn() }));
 /** The request for the document of version 2. */
 const CALL = 'GET /api/mandates/m-1/versions/2/document';
 
-/** Names of the two buttons. */
-const [VIEW, DOWNLOAD] = ['Versicherungsschein ansehen', 'Dokument herunterladen (PDF)'];
+/** Name of the button for the preview. */
+const VIEW = 'Versicherungsschein ansehen';
 
-/** Refusals of the server and what VERA says, the same for the preview and the download (FR-031). */
+/** Refusals of the server and what VERA says (FR-031). */
 const REFUSALS: readonly (readonly [string, StubAnswer, string])[] = [
   [
     'beschädigt',
@@ -53,7 +54,12 @@ function renderButtons(): void {
     <main>
       <h1>Mandat</h1>
       <input aria-label="Ort" defaultValue="Musterstadt" />
-      <DocumentDownload mandateId="m-1" mandateNumber={10042} number={2} label={DOWNLOAD} />
+      <DocumentDownload
+        mandateId="m-1"
+        mandateNumber={10042}
+        number={2}
+        label="Dokument herunterladen (PDF)"
+      />
     </main>,
   );
 }
@@ -74,7 +80,10 @@ async function press(name: string): Promise<void> {
  * @returns the calls of the document so far
  */
 function serve(answer: StubAnswer = { status: 200, body: {} }): () => number {
-  const requests = stubServer({ [CALL]: answer });
+  const requests = stubServer({
+    [CALL]: answer,
+    'GET /api/trusted-person/output-profiles': { status: 200, body: GIVEN_PROFILES },
+  });
   return () => requests.filter(({ call }) => call === CALL).length;
 }
 
@@ -119,42 +128,27 @@ describe('DocumentDownload', () => {
     expect(screen.getByRole('button', { name: VIEW })).toHaveFocus();
   });
 
-  it('lädt ohne Vorschau herunter (FR-002)', async () => {
-    const calls = serve();
-    renderButtons();
-
-    await press(DOWNLOAD);
-
-    await vi.waitFor(() => {
-      expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'Versicherungsschein-10042-V2.pdf');
-    });
-    expect(calls()).toBe(1);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('speichert aus der Vorschau unter demselben Namen, ohne neuen Abruf (FR-010, FR-013)', async () => {
+  it('öffnet aus der Vorschau dieselbe Auswahl, ohne sie zu schließen (036 FR-020)', async () => {
     const calls = serve();
     renderButtons();
     await press(VIEW);
-    await screen.findByRole('region', { name: 'Seiten' });
+    const preview = await screen.findByRole('dialog', { name: 'Versicherungsschein' });
+    await within(preview).findByRole('region', { name: 'Seiten' });
+    expect(within(preview).queryByRole('button', { name: 'Drucken' })).toBeNull();
 
-    await press('Herunterladen');
+    await userEvent.click(within(preview).getByRole('button', { name: 'Drucken …' }));
+    expect(await screen.findByRole('combobox', { name: 'Druckprofil' })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(within(preview).getByRole('button', { name: 'Herunterladen …' }));
+    expect(await screen.findByRole('combobox', { name: 'PDF-Profil' })).toBeVisible();
+    await press('Abbrechen');
 
-    expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'Versicherungsschein-10042-V2.pdf');
+    expect(screen.getAllByRole('dialog')).toEqual([preview]);
+    expect(within(preview).getByRole('button', { name: 'Herunterladen …' })).toHaveFocus();
     expect(calls()).toBe(1);
   });
 
-  it.each(REFUSALS)('nennt beim Herunterladen den Grund: %s', async (_case, answer, text) => {
-    serve(answer);
-    renderButtons();
-
-    await press(DOWNLOAD);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(text);
-  });
-
-  it.each(REFUSALS)('nennt in der Vorschau denselben Grund: %s', async (_case, answer, text) => {
+  it.each(REFUSALS)('nennt in der Vorschau den Grund: %s', async (_case, answer, text) => {
     const calls = serve(answer);
     renderButtons();
 

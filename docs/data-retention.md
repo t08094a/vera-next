@@ -298,6 +298,16 @@ gehören auf den Versicherungsschein, die Bankverbindung dient der Überweisung 
 vollständigen Verlauf; Sicherheitsereignisse zum eigenen Konto erteilt der Betrieb wie bisher. Die
 Angaben gehören nicht in den Export für die Finanzbehörde (005).
 
+## Ergänzung Feature 036 (Druck- und PDF-Profile)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Profile einer Vertrauensperson `trusted_person_output_profiles` (Namen, Abfolgen, Favoriten; keine Mandatsdaten) | solange das Konto besteht; das Löschen von Konten (eigenes Feature) muss sie mitlöschen | 036 FR-035; Art. 6 Abs. 1 lit. b DSGVO |
+| Nach Profil zusammengestellte PDFs | nicht gespeichert | 036 FR-010 |
+
+Eine Auskunft nach Art. 15 DSGVO an die Vertrauensperson umfasst ihre Profile; sie stehen vollständig auf der Seite
+„Einstellungen“.
+
 ## Ergänzung Feature 024 (Übernahme aus dem Altsystem)
 
 | Daten | Dauer | Grundlage |

@@ -183,10 +183,7 @@ public class ApprovalService {
           // Approved or rejected by an administrator meanwhile; the first decision wins.
         } catch (RuntimeException failure) {
           // One failing account does not stop the others; the next run tries again.
-          LOG.error(
-              "automatic_rejection_failed account={} cause={}",
-              account.id().value(),
-              failure.getClass().getSimpleName());
+          LOG.error("automatic_rejection_failed cause={}", failure.getClass().getSimpleName());
         }
       }
     }

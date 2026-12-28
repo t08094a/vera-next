@@ -44,7 +44,7 @@ class AccountContacts implements AccountContactSource {
         found.put(stored.getKey(), new Contact(details.name(), details.phone()));
       } catch (RuntimeException unreadable) {
         // Left out: shown as not stored (see the class comment).
-        LOG.debug("account_contact_unreadable account={}", stored.getKey().value());
+        LOG.debug("account_contact_unreadable");
       }
     }
     return found;

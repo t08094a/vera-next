@@ -461,6 +461,24 @@ class DatabaseRoleIT {
   }
 
   /**
+   * 036: the profiles for printing and PDF are created and changed, never removed by the
+   * application (data-model.md).
+   */
+  @Test
+  @DisplayName("036: Druck- und PDF-Profile anlegen und ändern ja, entfernen nein")
+  void applicationOnOutputProfiles() {
+    MongoCollection<Document> profiles = database.getCollection("trusted_person_output_profiles");
+    profiles.insertOne(new Document("_id", "op-1").append("version", 1L));
+    profiles.updateOne(
+        new Document("_id", "op-1"), new Document("$inc", new Document("version", 1L)));
+    assertThat(profiles.find(new Document("_id", "op-1")).first())
+        .extracting(found -> found.get("version"))
+        .isEqualTo(2L);
+    assertUnauthorized(() -> profiles.deleteOne(new Document("_id", "op-1")));
+    assertUnauthorized(profiles::drop);
+  }
+
+  /**
    * Inserts a document with administrator rights, as test setup.
    *
    * @param collection the collection

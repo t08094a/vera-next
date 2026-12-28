@@ -1,0 +1,42 @@
+# Keeps the log of VERA for the dashboard (035 FR-019, docs/operations/monitoring.md). One instance,
+# files in a volume. Loki has no login of its own: it is only reachable inside the network of this
+# project, people read through Grafana.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  log_level: warn
+
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    instance_addr: 127.0.0.1
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: "2026-01-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+# 90 days, the same as in Splunk (035 FR-016); the compactor deletes older lines.
+limits_config:
+  retention_period: 2160h
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+# No connection to the outside.
+analytics:
+  reporting_enabled: false

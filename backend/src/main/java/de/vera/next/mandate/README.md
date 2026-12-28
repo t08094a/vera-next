@@ -306,6 +306,19 @@ für Mandate nach, die vor 033 übernommen wurden (Eintrag `IMPORTED` über `aud
 
 **Tests zusätzlich**: `MandateHandoverIT`, `LegacyImportIT` (Abschluss ohne Aushändigung), `TakenOverBootstrapIT`.
 
+## Ergänzung Feature 036
+
+Ausgabe nach Profil (specs/036-druck-pdf-profile, ADR 0033): `VersionOutputController`
+(`GET /api/mandates/{id}/versions/{nummer}/output`) fragt zuerst `trustedperson.OutputProfiles` nach dem
+Profil der angemeldeten Person (sonst 409 `PROFILE_NOT_AVAILABLE`, ohne Lesezugriff) und liest dann das
+gespeicherte PDF über `MandateVersions.document` mit denselben Rechten, Grenzen und Lesezugriffen.
+`document.OutputSequence` berechnet die Seitenfolge mit Leerseiten, `document.OutputComposer` kopiert die
+Seiten mit OpenPDF. Entspricht die Folge dem Original, geht die gespeicherte Datei unverändert hinaus.
+Nichts davon wird gespeichert. `InsuranceDocument.CERTIFICATE_PAGES` trennt Versicherungsschein und Inhalt.
+
+**Tests**: `OutputSequenceTest`, `OutputComposerTest`, `VersionOutputIT`, `ForeignMandateAccessIT`,
+`AuthorizationMatrixIT`.
+
 ## Ergänzung Feature 037
 
 **Vorlagen für Positionen**: `Position.templateId` nennt die Vorlage, aus der eine Position stammt. Beim

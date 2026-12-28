@@ -833,3 +833,26 @@ a[aria-disabled='true'] {
 .document-actions {
   margin-block: 0.75rem;
 }
+
+/* Profiles for printing and PDF in the settings (036) */
+
+.profile-list {
+  padding: 0;
+  list-style: none;
+}
+
+.profile-list > li {
+  margin-block: 0.75rem;
+}
+
+.profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.profile-row > :is(.field, .actions) {
+  margin: 0;
+}

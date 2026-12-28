@@ -56,10 +56,7 @@ class DetailsKeyMaintenance implements TrustedPersonKeyMaintenance {
         done = reencrypt(stored);
       } catch (DataAccessException | TransactionException | DataProtectionException failure) {
         // A concurrent change or unreadable details stop only this account; repeat the run.
-        LOG.warn(
-            "trusted_person_details_key_skipped account={} cause={}",
-            stored.id(),
-            failure.getClass().getSimpleName());
+        LOG.warn("trusted_person_details_key_skipped cause={}", failure.getClass().getSimpleName());
         done = false;
       }
       if (done) {

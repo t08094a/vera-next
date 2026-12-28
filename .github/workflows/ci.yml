@@ -315,6 +315,18 @@ jobs:
           else
             echo "No Docker Hub secrets; pulling anonymously."
           fi
+      # Pulls three images from Docker Hub, whose limit already stopped a run (PR #173). So pull
+      # requests only run it if they change its inputs; main and the nightly run always do.
+      - name: Monitoring configuration, alerts and dashboard (035)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE" ] && git diff --quiet "$BASE...HEAD" -- .github/workflows/ci.yml \
+            deploy/monitoring specs/035-monitoring/contracts docs/operations/monitoring.md; then
+            echo "Nothing about the monitoring changed."
+          else
+            deploy/monitoring/check.sh
+          fi
       - name: Semgrep (SAST)
         run: >-
           docker run --rm -v "$PWD:/src" -w /src

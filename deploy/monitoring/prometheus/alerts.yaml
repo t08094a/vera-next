@@ -1,0 +1,147 @@
+# Alerts for critical states of VERA (035 FR-011). Thresholds are changed here (FR-013); afterwards
+# run deploy/monitoring/check.sh. Every alert has a section with the steps to take in
+# docs/operations/monitoring.md and a test in alerts.test.yaml.
+#
+# Counters restart at 0 with VERA, so every rule uses increases, never totals.
+groups:
+  - name: vera-next
+    rules:
+      - alert: VeraNichtErreichbar
+        expr: max(up{job="vera-next"}) == 0 or absent(up{job="vera-next"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: VERA antwortet seit 5 Minuten nicht.
+          runbook: docs/operations/monitoring.md#veranichterreichbar
+
+      - alert: VeraServerfehler
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="vera-next", status=~"5.."}[10m]))
+            / sum(rate(http_server_requests_seconds_count{job="vera-next"}[10m])) > 0.05
+          and sum(increase(http_server_requests_seconds_count{job="vera-next", status=~"5.."}[10m])) >= 5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Mehr als 5 % der Anfragen enden mit einem Serverfehler.
+          runbook: docs/operations/monitoring.md#veraserverfehler
+
+      - alert: VeraLangsameAntworten
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{job="vera-next"}[10m]))) > 2
+          and sum(increase(http_server_requests_seconds_count{job="vera-next"}[10m])) >= 20
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 5 % der Anfragen dauern länger als 2 Sekunden.
+          runbook: docs/operations/monitoring.md#veralangsameantworten
+
+      - alert: VeraVieleFehlversuche
+        expr: |
+          sum(increase(vera_security_events_total{job="vera-next",
+            type=~"LOGIN_FAILED|LOGIN_THROTTLED|LOGIN_REFUSED_LOCKED"}[15m])) >= 30
+        labels:
+          severity: warning
+        annotations:
+          summary: Mindestens 30 gescheiterte Anmeldungen in 15 Minuten.
+          runbook: docs/operations/monitoring.md#veravielefehlversuche
+
+      - alert: VeraAngriffEinladungscodes
+        expr: |
+          sum(increase(vera_security_events_total{job="vera-next",
+            type="INVITATION_ATTACK_REPORTABLE"}[1h])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: Meldepflichtiger Angriff auf Einladungscodes.
+          runbook: docs/operations/monitoring.md#veraangriffeinladungscodes
+
+      - alert: VeraEreignisNichtGespeichert
+        expr: sum(increase(vera_security_events_unrecorded_total{job="vera-next"}[1h])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: Ein Sicherheitsereignis konnte nicht gespeichert werden.
+          runbook: docs/operations/monitoring.md#veraereignisnichtgespeichert
+
+      - alert: VeraLoeschlaufAusgeblieben
+        expr: |
+          sum(increase(vera_security_events_total{job="vera-next",
+            type="RETENTION_RUN_MISSED"}[1d])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: Der tägliche Löschlauf ist ausgeblieben.
+          runbook: docs/operations/monitoring.md#veraloeschlaufausgeblieben
+
+      # The archiving runs every hour. Only judged if VERA was watched and running for the whole
+      # window; otherwise VeraNichtErreichbar has already reported.
+      - alert: VeraArchivierungOhneErfolg
+        expr: |
+          (sum(increase(tasks_scheduled_execution_seconds_count{job="vera-next",
+            code_namespace=~".*[.]ArchivingJob", outcome="SUCCESS"}[3h])) or vector(0)) == 0
+          and on () max(up{job="vera-next"} offset 3h) == 1
+          and on () max(avg_over_time(up{job="vera-next"}[3h])) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Die stündliche Archivierung ist seit 3 Stunden nicht gelungen.
+          runbook: docs/operations/monitoring.md#veraarchivierungohneerfolg
+
+      # Counts failed attempts, so a download that is switched off never raises an alert.
+      - alert: VeraBankverzeichnisOhneErfolg
+        expr: |
+          sum(increase(vera_downloads_total{job="vera-next", source="bank_directory",
+            outcome=~"rejected|unreachable|failed"}[3d])) > 1.5
+          and sum(increase(vera_downloads_total{job="vera-next", source="bank_directory",
+            outcome=~"adopted|unchanged"}[3d])) == 0
+        labels:
+          severity: warning
+        annotations:
+          summary: Das Bankleitzahlenverzeichnis ließ sich mehrfach nicht abrufen.
+          runbook: docs/operations/monitoring.md#verabankverzeichnisohneerfolg
+
+      - alert: VeraReferenzwerteAbgelehnt
+        expr: |
+          sum by (source) (increase(vera_downloads_total{job="vera-next",
+            source=~"reference_.*", outcome="rejected"}[1d])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Neue Referenzwerte wurden abgelehnt ({{ $labels.source }})."
+          runbook: docs/operations/monitoring.md#verareferenzwerteabgelehnt
+
+      - alert: VeraDatenbankfehler
+        expr: |
+          sum(increase(mongodb_driver_commands_seconds_count{job="vera-next", status="FAILED"}[10m])) >= 10
+          or sum(increase(mongodb_driver_pool_checkoutfailed_total{job="vera-next"}[10m])) >= 10
+          or max(min_over_time(mongodb_driver_pool_waitqueuesize{job="vera-next"}[5m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: Befehle an MongoDB scheitern oder warten auf eine Verbindung.
+          runbook: docs/operations/monitoring.md#veradatenbankfehler
+
+      - alert: VeraFehlerImLog
+        expr: sum(increase(logback_events_total{job="vera-next", level="error"}[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: VERA hat Fehler in das Log geschrieben.
+          runbook: docs/operations/monitoring.md#verafehlerimlog
+
+      # Some memory areas have no limit of their own and report -1.
+      - alert: VeraSpeicherKnapp
+        expr: |
+          sum by (instance) (jvm_memory_used_bytes{job="vera-next", area="heap"})
+            / sum by (instance) (jvm_memory_max_bytes{job="vera-next", area="heap"} > 0) > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "VERA nutzt seit 15 Minuten mehr als 90 % des Speichers ({{ $labels.instance }})."
+          runbook: docs/operations/monitoring.md#veraspeicherknapp
