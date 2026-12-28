@@ -3,6 +3,15 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Fehlerbehebung – Serverfehler bei gleichzeitigem Speichern
+
+- Trafen zwei Speichervorgänge auf dieselben Daten und dauerte der erste länger als etwa eine Zehntelsekunde, bekam der
+  zweite einen Serverfehler (500). Gespeichert wurde dabei nichts Falsches. Jetzt wartet VERA bis zu 5 Sekunden auf den
+  ersten Vorgang und speichert dann oder meldet wie bisher, dass sich die Daten inzwischen geändert haben.
+- Das gilt auch für das Widerrufen eines Einladungscodes, die Änderung des Passworts und das Ersetzen eines Mandats bei
+  der Übernahme aus dem Altsystem; dort gab es bisher keinen zweiten Versuch.
+- Keine Änderung an OpenAPI, Datenbankrollen und Umgebungsvariablen.
+
 ## Feature 039 – Datum der Aushändigung berichtigen
 
 **Grundlage**: specs/039-aushaendigung-berichtigen, Issue #176

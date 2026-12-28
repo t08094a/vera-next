@@ -7,6 +7,7 @@ import com.jayway.jsonpath.JsonPath;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.SlowConcurrentWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -514,6 +515,34 @@ class CreateMandateIT extends MandateIntegrationTest {
         .find()
         .forEach(mandate -> numbers.add(mandate.getInteger("mandateNumber")));
     assertThat(numbers).hasSize(12).allMatch(n -> n >= 10000 && n <= 99999);
+  }
+
+  /**
+   * A creation that meets another storing which takes longer waits for it, instead of ending with
+   * 500, and uses up only one mandate number however often it is repeated.
+   */
+  @Test
+  @DisplayName("langsames gleichzeitiges Speichern: Anlage wartet und verbraucht nur eine Nummer")
+  void waitsForSlowConcurrentSave() throws Exception {
+    TrustedPerson person = loggedIn();
+    createMandate(person);
+    String body =
+        MandateTestData.json(
+            MandateTestData.createBody(UUID.randomUUID(), MandateTestData.valid()));
+
+    int status =
+        SlowConcurrentWriter.during(
+            "usage_limits", new Document("kind", "MANDATE_CREATE"), () -> status(person, body));
+
+    assertThat(status).isEqualTo(201);
+    List<Integer> numbers = new ArrayList<>();
+    mongo
+        .getCollection("mandates")
+        .find()
+        .sort(new Document("mandateNumber", 1))
+        .forEach(mandate -> numbers.add(mandate.getInteger("mandateNumber")));
+    assertThat(numbers).hasSize(2);
+    assertThat(numbers.get(1)).isEqualTo(numbers.get(0) + 1);
   }
 
   /**

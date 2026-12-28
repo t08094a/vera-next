@@ -10,6 +10,7 @@ import de.vera.next.identity.internal.Reauthentication;
 import de.vera.next.identity.internal.SecurityEvents;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
+import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;
 import de.vera.next.shared.UserId;
@@ -188,20 +189,21 @@ public class InvitationService {
     }
     UserId admin = CurrentUser.id();
     Boolean revoked =
-        transactions.execute(status -> {
-          if (!invitations.revoke(id, admin, now)) {
-            return false;
-          }
-          // Recorded only for a revocation that took effect; a failure rolls it back (FR-021).
-          events.requireInTransaction(
-              SecurityEventType.INVITATION_REVOKED,
-              admin,
-              List.of(id.toString()),
-              Map.of(),
-              null,
-              request);
-          return true;
-        });
+        TransactionRetries.run(() ->
+            transactions.execute(status -> {
+              if (!invitations.revoke(id, admin, now)) {
+                return false;
+              }
+              // Recorded only for a revocation that took effect; a failure rolls it back (FR-021).
+              events.requireInTransaction(
+                  SecurityEventType.INVITATION_REVOKED,
+                  admin,
+                  List.of(id.toString()),
+                  Map.of(),
+                  null,
+                  request);
+              return true;
+            }));
     if (!Boolean.TRUE.equals(revoked)) {
       throw new StateConflictException("NOT_OPEN");
     }

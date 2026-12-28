@@ -8,6 +8,7 @@ import com.jayway.jsonpath.JsonPath;
 import de.vera.next.mandate.internal.legacy.LegacyPackageReader;
 import de.vera.next.mandate.internal.legacy.LegacyTestFiles;
 import de.vera.next.support.MongoTestSupport;
+import de.vera.next.support.SlowConcurrentWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Date;
@@ -621,6 +622,29 @@ class LegacyImportIT extends MandateIntegrationTest {
     assertThat(count("change_log", new Document("subjectId", id).append("action", "UPDATED")))
         .isGreaterThanOrEqualTo(2);
     assertThat(count("mandates", new Document())).isEqualTo(1);
+  }
+
+  /** A replacement that meets a concurrent change of the mandate waits for it (no 500). */
+  @Test
+  @DisplayName("gleichzeitige Änderung am Mandat: Ersetzen wartet statt mit 500 zu scheitern")
+  void replacementWaitsForConcurrentChange() throws Exception {
+    TrustedPerson person = loggedIn();
+    String file = "abweichung.vera";
+    String id =
+        result(
+            body(importFile(person, file, "[" + decision(file, "IMPORT") + "]")),
+            file,
+            "mandateId");
+    addGeneralPosition(person, id, versionOf(person, id), "livestock", "100");
+
+    MvcResult replaced =
+        SlowConcurrentWriter.during(
+            "mandates",
+            new Document("_id", id),
+            () -> importFile(person, file, "[" + decision(file, "REPLACE") + "]"));
+
+    assertThat(replaced.getResponse().getStatus()).isEqualTo(200);
+    assertThat(result(body(replaced), file, "outcome")).isEqualTo("REPLACED");
   }
 
   /** An own mandate with a closed version may only be skipped (FR-010). */

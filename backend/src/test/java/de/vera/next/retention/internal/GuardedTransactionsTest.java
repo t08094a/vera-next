@@ -45,7 +45,7 @@ class GuardedTransactionsTest {
     Integer result =
         transactions.execute(() -> {
           if (runs.incrementAndGet() == 1) {
-            throw new DataIntegrityViolationException("WriteConflict");
+            throw writeConflict();
           }
           return 7;
         });
@@ -91,18 +91,15 @@ class GuardedTransactionsTest {
     assertThat(runs).hasValue(2);
   }
 
-  /** After the last attempt the conflict is passed on. */
-  @Test
-  @DisplayName("nach dem letzten Versuch wird der Konflikt weitergegeben")
-  void givesUpAfterLastAttempt() {
-    doNothing().when(manager).commit(any());
-
-    assertThatThrownBy(() ->
-            transactions.execute(() -> {
-              runs.incrementAndGet();
-              throw new DataIntegrityViolationException("WriteConflict");
-            }))
-        .isInstanceOf(DataIntegrityViolationException.class);
-    assertThat(runs).hasValue(GuardedTransactions.MAX_ATTEMPTS);
+  /**
+   * A write conflict as Spring reports it: an integrity violation whose cause MongoDB labelled as
+   * transient.
+   *
+   * @return the conflict
+   */
+  private static DataIntegrityViolationException writeConflict() {
+    MongoException conflict = new MongoException(112, "WriteConflict");
+    conflict.addLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL);
+    return new DataIntegrityViolationException("WriteConflict", conflict);
   }
 }

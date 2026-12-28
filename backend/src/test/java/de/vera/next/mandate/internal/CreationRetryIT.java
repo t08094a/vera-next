@@ -8,6 +8,7 @@ import de.vera.next.mandate.MandateIntegrationTest;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
@@ -33,6 +34,22 @@ class CreationRetryIT extends MandateIntegrationTest {
     int second = number(createMandate(a));
 
     assertThat(second).isEqualTo(first + 1);
+  }
+
+  /** A number that turned out to be taken is not tried again; the next attempt draws a new one. */
+  @Test
+  @DisplayName("bereits vergebene Nummer: nächster Versuch mit neuer Nummer")
+  void takenNumberIsReplaced() throws Exception {
+    TrustedPerson a = loggedIn();
+    int first = number(createMandate(a));
+    doThrow(new DuplicateKeyException("mandateNumber"))
+        .doCallRealMethod()
+        .when(mandates)
+        .insert(any());
+
+    int second = number(createMandate(a));
+
+    assertThat(second).isEqualTo(first + 2);
   }
 
   /**

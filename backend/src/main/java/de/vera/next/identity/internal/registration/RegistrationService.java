@@ -40,7 +40,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -373,16 +372,7 @@ public class RegistrationService implements RegistrationCompletion {
       InvitationKind kind,
       Instant now,
       HttpServletRequest request) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        return completeOnce(account, invitationId, kind, now, request);
-      } catch (DataAccessException conflict) {
-        if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    return TransactionRetries.run(() -> completeOnce(account, invitationId, kind, now, request));
   }
 
   /**

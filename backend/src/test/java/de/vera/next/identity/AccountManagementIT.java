@@ -15,6 +15,7 @@ import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.support.IdentityTestSupport;
 import de.vera.next.support.LoginBrowser;
+import de.vera.next.support.SlowConcurrentWriter;
 import de.vera.next.support.SoftwarePasskey;
 import de.vera.next.support.TestPasswordCheck;
 import java.nio.charset.StandardCharsets;
@@ -276,6 +277,25 @@ class AccountManagementIT extends IdentityIntegrationTest {
     List<String> remaining =
         JsonPath.read(body(browser.send(get("/api/account/passkeys"))), "$[*].credentialId");
     assertThat(remaining).containsExactly(ids.get(1));
+  }
+
+  /** A password change that meets a concurrent change of the account waits for it (no 500). */
+  @Test
+  @DisplayName("gleichzeitige Änderung am Konto: Passwortwechsel wartet statt mit 500 zu scheitern")
+  void passwordChangeWaitsForConcurrentChange() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    Person person = loggedIn(passkey);
+    reauthenticateFully(person.browser(), passkey);
+    long changedBefore = events("PASSWORD_CHANGED");
+
+    MvcResult changed =
+        SlowConcurrentWriter.during(
+            "accounts",
+            new Document("username", person.username()),
+            () -> changePassword(person.browser(), IdentityTestSupport.OWN_PASSWORD, NEW_PASSWORD));
+
+    assertThat(changed.getResponse().getStatus()).isEqualTo(204);
+    assertThat(events("PASSWORD_CHANGED") - changedBefore).isEqualTo(1);
   }
 
   /**

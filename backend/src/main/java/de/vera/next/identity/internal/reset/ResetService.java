@@ -16,7 +16,6 @@ import de.vera.next.identity.internal.PasswordPolicy;
 import de.vera.next.identity.internal.RecoveryCodes;
 import de.vera.next.identity.internal.ResetCompletion;
 import de.vera.next.identity.internal.ResetSession;
-import de.vera.next.identity.internal.RoleChanges;
 import de.vera.next.identity.internal.SecurityEvents;
 import de.vera.next.identity.internal.invitation.Invitation;
 import de.vera.next.identity.internal.invitation.InvitationAttemptLimit;
@@ -36,7 +35,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -75,9 +73,6 @@ public class ResetService implements ResetCompletion {
 
   /** Normalized code hashed for an entry of the wrong shape, so every entry costs the same. */
   private static final String SHAPE_PLACEHOLDER = "AAAAAAAAAAAA";
-
-  /** Attempts of a transaction that conflicts with a concurrent one. */
-  private static final int MAX_ATTEMPTS = 5;
 
   private final InvitationRepository invitations;
   private final InvitationCodes codes;
@@ -322,9 +317,8 @@ public class ResetService implements ResetCompletion {
    */
   private boolean completeWithRetry(
       Account account, UUID codeId, Instant now, HttpServletRequest request) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        Boolean completed =
+    Boolean completed =
+        TransactionRetries.run(() ->
             transactions.execute(status -> {
               invitations.lockOpenResets();
               if (!invitations.markUsed(codeId, account.id(), now)
@@ -340,15 +334,8 @@ public class ResetService implements ResetCompletion {
                   null,
                   request);
               return true;
-            });
-        return Boolean.TRUE.equals(completed);
-      } catch (DataAccessException conflict) {
-        if (attempt >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+            }));
+    return Boolean.TRUE.equals(completed);
   }
 
   /**

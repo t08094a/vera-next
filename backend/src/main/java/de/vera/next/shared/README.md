@@ -8,9 +8,13 @@ eines Abrufs, umgesetzt in `monitoring`), fachliche
 Ausnahmen `ResourceNotAccessibleException` (→ 404), `StateConflictException` (→ 409, optional mit
 `mandateId`), `ValidationFailedException` (→ 422), `UsageLimitExceededException` (→ 429).
 
-**Regeln**: Ausnahmen tragen nur Codes und Feldnamen, nie Eingabewerte (FR-031).
+`TransactionRetries` wiederholt eine Transaktion nach einem Schreibkonflikt mit einer gleichzeitigen, höchstens
+5 Sekunden lang (ADR 0006).
 
-**Tests**: `SharedTypesTest`. Vertrag: specs/001-mandatsverwaltung/contracts/modules.md.
+**Regeln**: Ausnahmen tragen nur Codes und Feldnamen, nie Eingabewerte (FR-031). Jede Transaktion, die eine Anfrage
+auslöst, läuft über `TransactionRetries.run`; ein Versuch hat außerhalb seiner Transaktion keine Wirkung.
+
+**Tests**: `SharedTypesTest`, `TransactionRetriesTest`; über HTTP mit `SlowConcurrentWriter`. Vertrag: specs/001-mandatsverwaltung/contracts/modules.md.
 
 ## Ergänzung Feature 037
 

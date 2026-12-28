@@ -2,7 +2,6 @@ package de.vera.next.identity.internal.invitation;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
-import com.mongodb.MongoException;
 import de.vera.next.identity.internal.RoleChanges;
 import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UserId;
@@ -18,7 +17,6 @@ import org.bson.Document;
 import org.bson.types.Binary;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.SmartLifecycle;
-import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -28,7 +26,6 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -53,9 +50,6 @@ public class InvitationRepository implements SmartLifecycle {
 
   /** ID of the counter document of open reset codes (003 data-model.md: invitation_counter). */
   static final String OPEN_RESETS_COUNTER = "open_resets";
-
-  /** Attempts of a transaction that conflicts with a concurrent one. */
-  private static final int MAX_ATTEMPTS = 5;
 
   /** Retention of ended codes: 2 years (FR-005). */
   static final long RETENTION_DAYS = 730;
@@ -147,16 +141,7 @@ public class InvitationRepository implements SmartLifecycle {
    */
   public boolean createIfFewerThan(
       Invitation invitation, byte[] codeHash, int maxOpen, Runnable inTransaction) {
-    for (int attempt = 1; ; attempt++) {
-      try {
-        return createOnce(invitation, codeHash, maxOpen, inTransaction);
-      } catch (DataAccessException conflict) {
-        if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    return TransactionRetries.run(() -> createOnce(invitation, codeHash, maxOpen, inTransaction));
   }
 
   /**
@@ -194,22 +179,6 @@ public class InvitationRepository implements SmartLifecycle {
   }
 
   /**
-   * Tells whether a failure is a write conflict of concurrent transactions that may be retried.
-   *
-   * @param failure the failure
-   * @return true if MongoDB labelled it as transient
-   */
-  static boolean retryable(Throwable failure) {
-    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-      if (cause instanceof MongoException mongo
-          && mongo.hasErrorLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /**
    * Stores a new setup code and revokes all open setup codes before it (FR-026).
    *
    * @param invitation the new setup code
@@ -220,17 +189,7 @@ public class InvitationRepository implements SmartLifecycle {
   public void replaceSetupCode(Invitation invitation, byte[] codeHash, Runnable inTransaction) {
     // Right after the start of a new instance the web application creates collections and indexes;
     // the first transaction can lose against it with a transient write conflict, also at commit.
-    for (int attempt = 1; ; attempt++) {
-      try {
-        replaceSetupCodeOnce(invitation, codeHash, inTransaction);
-        return;
-      } catch (DataAccessException | TransactionException conflict) {
-        if (attempt >= MAX_ATTEMPTS || !retryable(conflict)) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(attempt);
-      }
-    }
+    TransactionRetries.run(() -> replaceSetupCodeOnce(invitation, codeHash, inTransaction));
   }
 
   /**

@@ -16,9 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -41,9 +39,6 @@ public class AccountResets {
 
   /** Largest number of open reset codes of the instance (FR-010). */
   public static final int MAX_OPEN = 20;
-
-  /** Attempts of a transaction that conflicts with a concurrent one. */
-  private static final int MAX_ATTEMPTS = 5;
 
   private final TransactionTemplate transactions;
   private final AccountRepository accounts;
@@ -155,7 +150,8 @@ public class AccountResets {
     Instant now = clock.instant();
     Invitation code =
         Invitation.openReset(UUID.randomUUID(), target, actor, now, now.plus(VALIDITY));
-    CreateOutcome outcome = retrying(() -> createOnce(code, hash, target, actor, request));
+    CreateOutcome outcome =
+        TransactionRetries.run(() -> createOnce(code, hash, target, actor, request));
     if (outcome != CreateOutcome.CREATED) {
       return new Created(outcome, null, null);
     }
@@ -175,7 +171,7 @@ public class AccountResets {
    */
   public RevokeOutcome revoke(
       UserId target, @Nullable UserId actor, @Nullable HttpServletRequest request) {
-    return retrying(() -> revokeOnce(target, actor, request));
+    return TransactionRetries.run(() -> revokeOnce(target, actor, request));
   }
 
   /**
@@ -316,25 +312,5 @@ public class AccountResets {
    */
   private static Map<String, String> operatorDetails(@Nullable UserId actor) {
     return actor == null ? Map.of(SecurityEvent.DETAIL_ACTOR, AccountLock.OPERATOR) : Map.of();
-  }
-
-  /**
-   * Runs an attempt and repeats it after a write conflict with a concurrent transaction.
-   *
-   * @param attempt the attempt
-   * @param <T> the outcome
-   * @return the outcome
-   */
-  private static <T> T retrying(Supplier<T> attempt) {
-    for (int tried = 1; ; tried++) {
-      try {
-        return attempt.get();
-      } catch (DataAccessException conflict) {
-        if (tried >= MAX_ATTEMPTS || !RoleChanges.retryable(conflict)) {
-          throw conflict;
-        }
-        TransactionRetries.pauseAfter(tried);
-      }
-    }
   }
 }
