@@ -49,7 +49,6 @@ class ExportMarkerLeakIT extends ExportWebTest {
             valid.bankAccount(),
             valid.validFrom(),
             valid.memberSince(),
-            valid.documentsHandedOverOn(),
             valid.publicNote(),
             valid.internalNote(),
             valid.vatDeductible(),

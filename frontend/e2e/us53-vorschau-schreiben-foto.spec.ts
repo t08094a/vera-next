@@ -27,7 +27,7 @@ import {
   scanPdf,
   textPdf,
 } from './support/previewFiles';
-import { addPositions } from './support/mandates';
+import { addPositions, numberTitle } from './support/mandates';
 import { createMandate, loggedInAs } from './support/session';
 
 /** Longest time until the first page of a letter with 10 MB, without the transfer (SC-002). */
@@ -317,8 +317,7 @@ test.describe('032 US3: Schreiben ansehen', () => {
     const { page, mandate, letter, fetched, saved, breaches } = owner;
     expect(scan.length).toBeGreaterThan(9 * 1024 * 1024);
     await page.goto(`/mandate/${mandate}`);
-    const heading =
-      (await page.getByRole('heading', { name: /^Mandat \d{5}$/ }).textContent()) ?? '';
+    const heading = await numberTitle(page);
     expect(fetched).toEqual([]);
 
     const transferred = page.waitForEvent('requestfinished', (request) =>
@@ -521,8 +520,7 @@ test.describe('032 US4: Foto ansehen', () => {
   test('Szenarien 1 bis 3: Foto ansehen, drucken, herunterladen und zurück an dieselbe Stelle', async () => {
     const { page, mandate, address, fetched, breaches } = photographer;
     await page.goto(`/mandate/${mandate}`);
-    const heading =
-      (await page.getByRole('heading', { name: /^Mandat \d{5}$/ }).textContent()) ?? '';
+    const heading = await numberTitle(page);
     const trigger = thumbnail(page);
     await trigger.scrollIntoViewIfNeeded();
     await expect

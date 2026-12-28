@@ -43,7 +43,6 @@ public final class MandateTestData {
         new BankAccountInput("Erika Mustermann", iban),
         v.validFrom(),
         v.memberSince(),
-        v.documentsHandedOverOn(),
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),
@@ -76,7 +75,6 @@ public final class MandateTestData {
         new BankAccountInput("Erika Mustermann", IBAN),
         "2026-01-01",
         "2010-05-01",
-        null,
         "öffentliche Bemerkung",
         "interne Bemerkung\nzweite Zeile",
         null,
@@ -84,21 +82,20 @@ public final class MandateTestData {
   }
 
   /**
-   * The valid input with a handover date.
+   * The valid input with another last name.
    *
-   * @param documentsHandedOverOn the handover date as ISO text
+   * @param lastName the name
    * @return the input
    */
-  public static MandateInput withHandover(String documentsHandedOverOn) {
+  public static MandateInput named(String lastName) {
     MandateInput v = valid();
     return new MandateInput(
-        v.policyholder(),
+        new PolicyholderInput(null, null, lastName, v.policyholder().contact()),
         v.address(),
         v.directDebit(),
         v.bankAccount(),
         v.validFrom(),
         v.memberSince(),
-        documentsHandedOverOn,
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),

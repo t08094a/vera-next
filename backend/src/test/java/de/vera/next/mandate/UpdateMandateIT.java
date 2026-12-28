@@ -85,7 +85,6 @@ class UpdateMandateIT extends MandateIntegrationTest {
         v.bankAccount(),
         v.validFrom(),
         v.memberSince(),
-        v.documentsHandedOverOn(),
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),
@@ -93,15 +92,13 @@ class UpdateMandateIT extends MandateIntegrationTest {
   }
 
   /**
-   * The valid input with other sums, bank account and handover date.
+   * The valid input with other sums and bank account.
    *
    * @param directDebit the direct debit choice
-   * @param handover the handover date
    * @param sums the sums
    * @return the input
    */
-  private static MandateInput with(
-      boolean directDebit, @Nullable String handover, InsuredSumsInput sums) {
+  private static MandateInput with(boolean directDebit, InsuredSumsInput sums) {
     MandateInput v = MandateTestData.valid();
     return new MandateInput(
         v.policyholder(),
@@ -110,7 +107,6 @@ class UpdateMandateIT extends MandateIntegrationTest {
         directDebit ? v.bankAccount() : null,
         v.validFrom(),
         v.memberSince(),
-        handover,
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),
@@ -280,26 +276,47 @@ class UpdateMandateIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     String id =
         create(
-            a,
-            with(
-                true,
-                null,
-                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
+            a, with(true, MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
 
     MvcResult result =
         update(
             a,
             id,
             0,
-            with(
-                true,
-                null,
-                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "5000", "0")));
+            with(true, MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "5000", "0")));
 
     assertThat((String) JsonPath.read(body(result), "$.totalSumNew")).isEqualTo("105000.00");
     assertThat((String) JsonPath.read(body(result), "$.totalSumPrevious")).isEqualTo("100000.00");
     assertThat(log(id, "UPDATED").get(0).getList("fields", String.class))
         .containsExactly("insuredSums.fireBrigadeCosts", "totalSumNew", "totalSumPrevious");
+  }
+
+  /** 033 FR-002: a change must name the sums, so that a missing one never resets an amount. */
+  @Test
+  @DisplayName("Änderung ohne insuredSums: 422, gespeicherte Beträge bleiben (033)")
+  void rejectsChangeWithoutSums() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = create(a, MandateTestData.valid());
+    ObjectNode body = JSON.createObjectNode().put("version", 0);
+    body.set("content", JSON.valueToTree(MandateTestData.valid()));
+
+    MvcResult result =
+        send(
+            a,
+            id,
+            JsonPath.parse(MandateTestData.json(body))
+                .delete("$.content.insuredSums")
+                .jsonString());
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(422);
+    List<String> fields = JsonPath.read(body(result), "$.errors[*].field");
+    assertThat(fields).isNotEmpty().allMatch(field -> field.startsWith("insuredSums"));
+    assertThat(
+            (String)
+                JsonPath.read(
+                    body(get(a, "/api/mandates/" + id)),
+                    "$.content.insuredSums.precautionaryCover"))
+        .isEqualTo("2000.00");
   }
 
   /** Scenario 6: a change that keeps the total leaves both totals unchanged. */
@@ -309,21 +326,14 @@ class UpdateMandateIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     String id =
         create(
-            a,
-            with(
-                true,
-                null,
-                MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
+            a, with(true, MandateTestData.sums("0", "0", "0", "0", "0", "0", "100000", "0", "0")));
 
     MvcResult result =
         update(
             a,
             id,
             0,
-            with(
-                true,
-                null,
-                MandateTestData.sums("0", "0", "0", "0", "0", "0", "95000", "5000", "0")));
+            with(true, MandateTestData.sums("0", "0", "0", "0", "0", "0", "95000", "5000", "0")));
 
     assertThat((String) JsonPath.read(body(result), "$.totalSumNew")).isEqualTo("100000.00");
     assertThat((String) JsonPath.read(body(result), "$.totalSumPrevious")).isEqualTo("0.00");
@@ -346,7 +356,6 @@ class UpdateMandateIT extends MandateIntegrationTest {
     MandateInput entered =
         with(
             true,
-            null,
             MandateTestData.sums("0", "5000", "0", "0", "0", "0", "2000", "1300.80", "99.20"));
 
     MvcResult rejected = update(a, id, 0, entered);
@@ -385,7 +394,7 @@ class UpdateMandateIT extends MandateIntegrationTest {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
 
-    MvcResult result = update(a, id, 0, with(false, null, MandateTestData.valid().insuredSums()));
+    MvcResult result = update(a, id, 0, with(false, MandateTestData.valid().insuredSums()));
 
     assertThat(result.getResponse().getStatus()).isEqualTo(200);
     Object bank = JsonPath.read(body(get(a, "/api/mandates/" + id)), "$.content.bankAccount");
@@ -394,48 +403,6 @@ class UpdateMandateIT extends MandateIntegrationTest {
     assertThat(values(id, entry))
         .containsEntry("directDebit", List.of("true", "false"))
         .containsEntry("bankAccount.iban", java.util.Arrays.asList(MandateTestData.IBAN, null));
-  }
-
-  /** FR-071: the handover date is set once within 480 hours and can then not be changed. */
-  @Test
-  @DisplayName("Unterlagen ausgehändigt am: einmal setzbar, danach unveränderlich")
-  void handoverOnce() throws Exception {
-    TrustedPerson a = loggedIn();
-    String id = createMandate(a);
-    InsuredSumsInput sums = MandateTestData.valid().insuredSums();
-
-    MvcResult set = update(a, id, 0, with(true, "2026-11-28", sums));
-    MvcResult changed = update(a, id, 1, with(true, "2026-11-27", sums));
-    MvcResult removed = update(a, id, 1, with(true, null, sums));
-
-    assertThat(set.getResponse().getStatus()).isEqualTo(200);
-    assertThat((Boolean) JsonPath.read(body(set), "$.documentsHandoverEditable")).isFalse();
-    assertThat((String) JsonPath.read(body(set), "$.objectionPossibleUntil"))
-        .isEqualTo("2026-12-18");
-    for (MvcResult rejected : List.of(changed, removed)) {
-      assertThat(rejected.getResponse().getStatus()).isEqualTo(422);
-      assertThat((String) JsonPath.read(body(rejected), "$.errors[0].field"))
-          .isEqualTo("documentsHandedOverOn");
-      assertThat((String) JsonPath.read(body(rejected), "$.errors[0].code"))
-          .isEqualTo("NOT_CHANGEABLE");
-    }
-  }
-
-  /** FR-071: after 480 hours the handover date can no longer be recorded. */
-  @Test
-  @DisplayName("nach 480 Stunden ist das Aushändigungsdatum nicht mehr erfassbar")
-  void handoverPeriodOver() throws Exception {
-    TrustedPerson a = loggedIn();
-    String id = createMandate(a);
-    storeDirectly(
-        id, new Document("createdAt", Date.from(clock.instant().minus(Duration.ofDays(20)))));
-
-    MvcResult result =
-        update(a, id, 0, with(true, "2026-11-20", MandateTestData.valid().insuredSums()));
-
-    assertThat(result.getResponse().getStatus()).isEqualTo(422);
-    assertThat((String) JsonPath.read(body(result), "$.errors[0].code"))
-        .isEqualTo("NOT_CHANGEABLE");
   }
 
   /** FR-028: archived mandates, also by effective status, cannot be changed. */

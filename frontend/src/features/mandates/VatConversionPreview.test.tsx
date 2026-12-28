@@ -205,19 +205,15 @@ describe('Erklärung „Optierend“', () => {
     expect(text).toContain('AFB 2010');
   });
 
-  it('weist bei „Ja“ auf Netto-Summen hin und rechnet bei der Anlage nicht um', async () => {
+  it('rechnet bei der Anlage nichts um und zeigt keine Summen (033 US1)', async () => {
     stubServer({});
     const router = createMemoryRouter([{ path: '/', element: <MandateCreatePage /> }]);
     render(<RouterProvider router={router} />);
-    fireEvent.change(field('Vorsorgeversicherung'), { target: { value: '119' } });
+
     await chooseVat('Ja');
-    expect(
-      screen.getByText(
-        'Optierend: Alle Beträge außer Häuslichem Inventar netto (ohne Umsatzsteuer) eingeben, auch die Positionen auf der Mandatsseite. Häusliches Inventar immer brutto.',
-      ),
-    ).toBeVisible();
+
     expect(screen.queryByRole('region', { name: /Vorschau/ })).toBeNull();
-    expect(field('Vorsorgeversicherung')).toHaveValue('119');
+    expect(screen.queryByText(/Vorsorgeversicherung/)).toBeNull();
   });
 });
 

@@ -27,6 +27,8 @@ export interface VersionBarProps {
   readonly mandate: Mandate;
   /** Months the valid-from date may lie in the future (FR-019), if loaded. */
   readonly maxMonths?: number;
+  /** Most days between the handover of the documents and the closing of version 1, if loaded. */
+  readonly handoverDays?: number;
   /** Today; the current day if missing. */
   readonly today?: Date;
   /**
@@ -47,7 +49,7 @@ type Dialog = 'close' | 'discard' | undefined;
  * @returns the bar
  */
 export function VersionBar(props: VersionBarProps): React.JSX.Element {
-  const { mandate, maxMonths, onChanged } = props;
+  const { mandate, maxMonths, handoverDays, onChanged } = props;
   const [dialog, setDialog] = useState<Dialog>(undefined);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | undefined>(undefined);
@@ -208,6 +210,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
         <CloseVersionDialog
           mandate={mandate}
           {...(maxMonths === undefined ? {} : { maxMonths })}
+          {...(handoverDays === undefined ? {} : { handoverDays })}
           {...(props.today === undefined ? {} : { today: props.today })}
           onDone={(closed) => {
             closeOwn('close');

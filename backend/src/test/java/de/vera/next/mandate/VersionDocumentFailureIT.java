@@ -28,7 +28,11 @@ class VersionDocumentFailureIT extends MandateIntegrationTest {
         postJson(
             person,
             "/api/mandates/" + id + "/versions/open/close",
-            "{\"version\":" + versionOf(person, id) + "}");
+            "{\"version\":"
+                + versionOf(person, id)
+                + ",\"documentsHandedOverOn\":\""
+                + berlinToday()
+                + "\"}");
 
     assertThat(result.getResponse().getStatus()).isEqualTo(409);
     assertThat(body(result)).contains("DOCUMENT_FAILED");

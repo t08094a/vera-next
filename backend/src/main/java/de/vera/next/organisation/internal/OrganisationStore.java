@@ -320,6 +320,32 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
+   * Reads the rule for the handover with its entries (033 FR-010). Until an administrator changes
+   * it, 20 days apply from 01.01.1900 with version 0.
+   *
+   * @return the rule with version and last change
+   */
+  public StoredHandoverRules handoverRules() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.HANDOVER_RULES_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredHandoverRules(HandoverRulesPeriod.DEFAULTS, 0L, null, null);
+    }
+    return new StoredHandoverRules(
+        document.getList("periods", Document.class).stream()
+            .map(period ->
+                new HandoverRulesPeriod(
+                    LocalDate.parse(period.getString("validFrom")), period.getInteger("days")))
+            .toList(),
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
    * Maps the stored document.
    *
    * @param document the document
@@ -466,6 +492,20 @@ public class OrganisationStore implements OrganisationDirectory {
    */
   public record StoredSingleItemRules(
       List<SingleItemRulesPeriod> periods,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
+
+  /**
+   * The rule for the handover with version and last change (033 FR-010).
+   *
+   * @param periods the entries by first day, the first from 01.01.1900
+   * @param version version for changes; 0 while the default applies
+   * @param lastChangedAt time of the last change, or {@code null} for the default
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredHandoverRules(
+      List<HandoverRulesPeriod> periods,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}

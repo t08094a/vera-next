@@ -342,7 +342,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "closeVersion",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/versions/open/close",
-              "{\"version\":0,\"validFrom\":\"2026-12-01\"}",
+              "{\"version\":0,\"documentsHandedOverOn\":\"2026-11-29\"}",
               TRUSTED),
           new Operation(
               "discardVersion",
@@ -635,6 +635,18 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/admin/organisation/vat-rates",
               "{\"version\":0,\"kinds\":[{\"label\":\"Satz\",\"preselected\":true,"
                   + "\"periods\":[{\"rate\":\"19\",\"validFrom\":\"2021-01-01\"}]}]}",
+              ADMINS),
+          new Operation(
+              "getAdminHandoverRules",
+              HttpMethod.GET,
+              "/api/admin/organisation/handover-rules",
+              null,
+              ADMINS),
+          new Operation(
+              "changeHandoverRules",
+              HttpMethod.PUT,
+              "/api/admin/organisation/handover-rules",
+              "{\"version\":0,\"periods\":[{\"validFrom\":\"1900-01-01\",\"days\":30}]}",
               ADMINS),
           new Operation(
               "getSumLimits", HttpMethod.GET, "/api/organisation/sum-limits", null, TRUSTED),
@@ -1282,8 +1294,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
 
   /**
    * FR-022: hostile input is rejected with 400 (or 422 for field rules), recorded, no change. The
-   * content of a change can be checked only against an existing own mandate, because the handover
-   * rule depends on its creation; so changes are sent to an own mandate.
+   * content of a change is checked only against an existing own mandate; so changes are sent to an
+   * own mandate.
    */
   @Test
   @DisplayName("überlange Werte, falsche Typen, unbekannte Felder und Operatorobjekte → abgewiesen")

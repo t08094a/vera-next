@@ -2,6 +2,9 @@ package de.vera.next.organisation.internal.web;
 
 import de.vera.next.organisation.internal.Administrator;
 import de.vera.next.organisation.internal.ClearanceLimitValidation;
+import de.vera.next.organisation.internal.HandoverRulesInput;
+import de.vera.next.organisation.internal.HandoverRulesPeriod;
+import de.vera.next.organisation.internal.HandoverRulesValidation;
 import de.vera.next.organisation.internal.LetterheadInput;
 import de.vera.next.organisation.internal.LetterheadValidation;
 import de.vera.next.organisation.internal.LogoService;
@@ -217,6 +220,33 @@ class AdminOrganisationController {
     long version = Objects.requireNonNull(input.version());
     return OrganisationViews.adminSingleItemRules(
         service.changeSingleItemRules(periods, version, request));
+  }
+
+  /**
+   * Returns the rule for the handover of the documents with all entries, version and last change
+   * (033 FR-010).
+   *
+   * @return 200 with the rule; 20 days from 01.01.1900 with version 0 until it is changed
+   */
+  @GetMapping("/handover-rules")
+  Map<String, Object> handoverRules() {
+    return OrganisationViews.adminHandoverRules(store.handoverRules());
+  }
+
+  /**
+   * Replaces the rule for the handover of the documents (033 FR-010).
+   *
+   * @param input the entries with the version read before
+   * @param request the request
+   * @return 200 with the stored rule
+   */
+  @PutMapping(path = "/handover-rules", consumes = MediaType.APPLICATION_JSON_VALUE)
+  Map<String, Object> changeHandoverRules(
+      @RequestBody HandoverRulesInput input, HttpServletRequest request) {
+    List<HandoverRulesPeriod> periods = HandoverRulesValidation.forChange(input);
+    long version = Objects.requireNonNull(input.version());
+    return OrganisationViews.adminHandoverRules(
+        service.changeHandoverRules(periods, version, request));
   }
 
   /**

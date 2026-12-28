@@ -33,7 +33,7 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
       lettersAddable: true,
       deletableUntil: null,
       objectionPossibleUntil: null,
-      documentsHandoverEditable: false,
+      documentsHandedOverOn: '2026-11-20',
       version: 3,
       totalSumNew: '3400.00',
       totalSumPrevious: '1200.00',
@@ -49,7 +49,6 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
         bankAccount: { accountHolder: 'Erika Mustermann', iban: 'DE89370400440532013000' },
         validFrom: '2026-01-01',
         memberSince: null,
-        documentsHandedOverOn: '2026-11-20',
         publicNote: 'erste Zeile\nzweite Zeile',
         internalNote: null,
         vatDeductible: true,
@@ -69,6 +68,9 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
     },
   };
 }
+
+/** Heading of the mandate (033 FR-012). */
+const TITLE = 'Mandat 10042 – Huber GbR, Erika Mustermann';
 
 /** A termination that counts. */
 const TERMINATED = {
@@ -101,7 +103,7 @@ describe('MandateDetailPage', () => {
 
     renderView();
 
-    expect(await screen.findByRole('heading', { name: 'Mandat 10042' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeVisible();
     expect(screen.getByText('erika@example.org')).toBeVisible();
     expect(screen.getByText('DE89 3704 0044 0532 0130 00')).toBeVisible();
     expect(screen.getByText('1.000,50')).toBeVisible();
@@ -115,6 +117,29 @@ describe('MandateDetailPage', () => {
       `/mandate/${ID}/bearbeiten`,
     );
   });
+
+  it.each([
+    [{ company: null, firstName: 'Erika', lastName: 'Mustermann' }, 'Erika Mustermann'],
+    [{ company: 'Huber GbR', firstName: null, lastName: null }, 'Huber GbR'],
+  ])(
+    'nennt Nummer und Name in der Überschrift, nicht in Adresse und Fenstertitel (033 US3): %o',
+    async (names, shown) => {
+      const { content } = mandate().body as { content: Record<string, unknown> };
+      stubServer({
+        [`GET /api/mandates/${ID}`]: mandate({
+          content: { ...content, policyholder: { ...names, contact: null } },
+        }),
+      });
+
+      renderView();
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: `Mandat 10042 – ${shown}` }),
+      ).toBeVisible();
+      expect(document.title).not.toContain(shown);
+      expect(window.location.href).not.toContain(encodeURI(shown));
+    },
+  );
 
   it('zeigt die Summen in der Gliederung 1 bis 7 mit Zwischensumme von Gruppe 2 (012)', async () => {
     stubServer({ [`GET /api/mandates/${ID}`]: mandate() });
@@ -428,7 +453,7 @@ describe('MandateDetailPage', () => {
 
     renderView();
 
-    expect(await screen.findByRole('heading', { name: 'Mandat 10042' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Einzugsermächtigung widerrufen' })).toBeNull();
   });
 
@@ -437,12 +462,12 @@ describe('MandateDetailPage', () => {
       [`GET /api/mandates/${ID}`]: mandate({
         status: 'ARCHIVED',
         retentionReduced: true,
+        documentsHandedOverOn: null,
         termination: { number: 1, kind: 'ORDINARY', endsOn: '2020-12-31', receivedOn: null },
         content: {
           ...(mandate().body as { content: Record<string, unknown> }).content,
           policyholder: { firstName: 'Erika', lastName: 'Mustermann', contact: null },
           memberSince: null,
-          documentsHandedOverOn: null,
           publicNote: null,
           internalNote: null,
           vatDeductible: null,
@@ -602,7 +627,7 @@ describe('MandateDetailPage', () => {
 
       renderView();
 
-      expect(await screen.findByRole('heading', { name: 'Mandat 10042' })).toBeVisible();
+      expect(await screen.findByRole('heading', { name: TITLE })).toBeVisible();
       expect(document.querySelector('.limit-hint')).toBeNull();
     });
   });
@@ -888,7 +913,7 @@ describe('MandateDetailPage', () => {
     it('sperrt alles im Mandat, nur der Lesebereich ist erreichbar', async () => {
       await openForm();
 
-      const area = screen.getByRole('region', { name: 'Mandat 10042' });
+      const area = screen.getByRole('region', { name: TITLE });
       expect(area.tabIndex).toBe(0);
       expect(area).toContainElement(screen.getByRole('dialog'));
       const table = screen.getByRole('region', { name: 'Tabelle der Historie' });
@@ -904,7 +929,7 @@ describe('MandateDetailPage', () => {
       });
 
       expect(usableOutsideForm()).toEqual([]);
-      expect(screen.queryByRole('region', { name: 'Mandat 10042' })).toBeNull();
+      expect(screen.queryByRole('region', { name: TITLE })).toBeNull();
     });
 
     it('gibt nach „Abbrechen“ alles wieder frei', async () => {
@@ -915,7 +940,7 @@ describe('MandateDetailPage', () => {
 
       expect(screen.getByRole('button', { name: 'Position hinzufügen' })).toHaveFocus();
       expect(document.querySelector(':disabled, [aria-disabled]')).toBeNull();
-      expect(screen.queryByRole('region', { name: 'Mandat 10042' })).toBeNull();
+      expect(screen.queryByRole('region', { name: TITLE })).toBeNull();
       expect(screen.getByRole('button', { name: 'Foto ansehen: Stute' })).toBeEnabled();
     });
   });

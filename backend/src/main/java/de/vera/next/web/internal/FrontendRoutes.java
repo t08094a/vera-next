@@ -42,6 +42,7 @@ class FrontendRoutes {
     "/verwaltung/pruefgrenzen",
     "/verwaltung/einzelstuecke",
     "/verwaltung/positionsvorlagen",
+    "/verwaltung/aushaendigung",
     "/verwaltung/beitragseinzug",
     "/export",
     "/beitragseinzug",

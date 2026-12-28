@@ -19,7 +19,6 @@ import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.DateTimeException;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -78,9 +77,6 @@ public class MandateInputValidator {
   /** Latest allowed start of insurance (planning assumption of data-model.md). */
   private static final LocalDate LATEST_VALID_FROM = LocalDate.of(2100, 12, 31);
 
-  /** Days the handover may lie before the creation (FR-071). */
-  private static final int HANDOVER_DAYS_BEFORE_CREATION = 20;
-
   /** ISO date with four digit year. */
   private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
 
@@ -99,6 +95,10 @@ public class MandateInputValidator {
    */
   private static final Pattern EMAIL_FORMAT = Pattern.compile("[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)++");
 
+  /** The sums of a new mandate as long as they are not known (033 FR-002). */
+  private static final InsuredSumsInput ZERO_SUMS =
+      new InsuredSumsInput("0", "0", "0", "0", "0", "0", "0", "0", "0");
+
   /** Stand-in if no sums were sent at all, so each sum is reported as missing. */
   private static final InsuredSumsInput NO_SUMS =
       new InsuredSumsInput(null, null, null, null, null, null, null, null, null);
@@ -115,14 +115,38 @@ public class MandateInputValidator {
   }
 
   /**
-   * Checks the input of a mandate created or changed now.
+   * Checks the input of a new mandate; without insured sums all of them are 0.00 (033 FR-002).
    *
    * @param input the unchecked input
-   * @param createdAt creation time of the mandate, the reference of the handover rule (FR-071)
    * @return the checked content
    * @throws ValidationFailedException with every field error found
    */
-  public ValidatedMandate validate(MandateInput input, Instant createdAt) {
+  public MandateContent validateNew(MandateInput input) {
+    InsuredSumsInput sums = input.insuredSums();
+    return validate(input, sums == null ? ZERO_SUMS : sums);
+  }
+
+  /**
+   * Checks the input of a changed or imported mandate; the insured sums are required, so that a
+   * missing one never resets a stored amount (033 FR-002).
+   *
+   * @param input the unchecked input
+   * @return the checked content
+   * @throws ValidationFailedException with every field error found
+   */
+  public MandateContent validate(MandateInput input) {
+    return validate(input, input.insuredSums());
+  }
+
+  /**
+   * Checks the input with the given insured sums.
+   *
+   * @param input the unchecked input
+   * @param sumsInput the unchecked insured sums
+   * @return the checked content
+   * @throws ValidationFailedException with every field error found
+   */
+  private MandateContent validate(MandateInput input, @Nullable InsuredSumsInput sumsInput) {
     Errors errors = new Errors();
     LocalDate today = LocalDate.ofInstant(clock.instant(), BERLIN);
 
@@ -138,38 +162,26 @@ public class MandateInputValidator {
         date("validFrom", input.validFrom(), true, EARLIEST, LATEST_VALID_FROM, errors);
     LocalDate memberSince =
         date("memberSince", input.memberSince(), false, EARLIEST, today, errors);
-    LocalDate earliestHandover =
-        LocalDate.ofInstant(createdAt, BERLIN).minusDays(HANDOVER_DAYS_BEFORE_CREATION);
-    LocalDate documentsHandedOverOn =
-        date(
-            "documentsHandedOverOn",
-            input.documentsHandedOverOn(),
-            false,
-            earliestHandover,
-            today,
-            errors);
     String publicNote = note("publicNote", input.publicNote(), errors);
     String internalNote = note("internalNote", input.internalNote(), errors);
-    InsuredSums sums = insuredSums(input.insuredSums(), errors);
+    InsuredSums sums = insuredSums(sumsInput, errors);
 
     errors.throwIfAny();
-    return new ValidatedMandate(
-        new MandateContent(
-            required(policyholder),
-            required(address),
-            required(directDebit),
-            bankAccount,
-            required(validFrom),
-            memberSince,
-            publicNote,
-            internalNote,
-            input.vatDeductible(),
-            required(sums),
-            List.of(),
-            List.of(),
-            null,
-            input.commercialOperation()),
-        documentsHandedOverOn);
+    return new MandateContent(
+        required(policyholder),
+        required(address),
+        required(directDebit),
+        bankAccount,
+        required(validFrom),
+        memberSince,
+        publicNote,
+        internalNote,
+        input.vatDeductible(),
+        required(sums),
+        List.of(),
+        List.of(),
+        null,
+        input.commercialOperation());
   }
 
   /**

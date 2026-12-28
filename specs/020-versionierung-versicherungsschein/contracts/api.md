@@ -9,7 +9,7 @@ des Mandats (`409 STALE_VERSION`), archivierte Mandate `409 ARCHIVED`, Änderung
 | Methode und Pfad | Zweck | Antworten |
 |---|---|---|
 | `POST /api/mandates/{id}/versions` | Body `{version}`: neue Version öffnen (US1) | 200 `Mandate`; 409 `VERSION_ALREADY_OPEN` |
-| `POST /api/mandates/{id}/versions/open/close` | Body `{version, validFrom}` (bei V1 ohne `validFrom`): abschließen | 200 `Mandate`; 409 `VERSION_NOT_OPEN`; 422 `validFrom` mit `REQUIRED`, `DATE_RANGE` (vor heute, über der Grenze, vor der Vorversion); 422 `NO_CHANGES` |
+| `POST /api/mandates/{id}/versions/open/close` | Body `{version, validFrom}` (bei V1 ohne `validFrom`): abschließen | 200 `Mandate`; 409 `VERSION_NOT_OPEN`; 422 `validFrom` mit `REQUIRED`, `DATE_RANGE` (vor heute, über der Grenze, vor der Vorversion); 422 `NO_CHANGES`; seit 033 bei V1 zusätzlich `documentsHandedOverOn` ([033](../../033-mandatsanlage-aushaendigung/contracts/api.md)) |
 | `POST /api/mandates/{id}/versions/open/discard` | Body `{version}`: verwerfen (FR-017) | 200 `Mandate`; 409 `VERSION_NOT_OPEN`, `FIRST_VERSION` |
 | `POST /api/mandates/{id}/versions/open/reset` | Body `{version, kind: POSITION\|GROUP\|BUILDING, itemId}`: zurücksetzen (US4) | 200 `Mandate`; 409 `VERSION_NOT_OPEN`; 422 `itemId` `NOT_CHANGED` |
 | `GET /api/mandates/{id}/versions` | Liste der abgeschlossenen Versionen mit Zusammenfassung (US3, US5) | 200 `VersionList` |

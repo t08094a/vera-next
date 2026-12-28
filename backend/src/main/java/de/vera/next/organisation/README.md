@@ -124,3 +124,19 @@ Die Prüfgrenzen (`sum_limits`) enthalten zusätzlich `maxPositions` (Voreinstel
 `FIRST_MANDATE_NUMBER`; `mandate` liest sie über den veröffentlichten Port `MandateLimits`.
 
 **Tests zusätzlich**: `LegacyImportSettingIT`, `AuthorizationMatrixIT`, `ClearanceLimitValidationTest`.
+
+## Ergänzung Feature 033
+
+**Veröffentlicht zusätzlich**: `HandoverRules` (`maxDaysBeforeClosing(day)`), genutzt von `mandate` beim
+Abschluss von Version 1.
+
+**Eigene Daten zusätzlich**: Dokument `_id: "handover_rules"` in `organisation` mit Einträgen „ab Tag X
+höchstens N Tage“, `version` und letzter Änderung; vorher gilt die Voreinstellung 20 Tage mit Version 0.
+Verlaufsfeld `HANDOVER_RULES`.
+
+**Klassen**: `HandoverRulesPeriod`, `HandoverRulesInput`, `HandoverRulesValidation`,
+`HandoverRulesService`; `CalendarDays` prüft Kalendertage für alle datierten Einstellungen. Endpunkte
+`GET`/`PUT /api/admin/organisation/handover-rules`; `GET /api/organisation/sum-limits` nennt den heute
+gültigen Wert als `documentsHandoverDays`.
+
+**Tests**: `HandoverRulesPeriodTest`, `HandoverRulesValidationTest`, `HandoverRulesIT`.

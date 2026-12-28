@@ -62,6 +62,14 @@ test('024: Administrator schaltet ein, Vertrauensperson übernimmt das Paket und
     person.getByText('Aus dem Altsystem übernommen – bitte prüfen').first(),
   ).toBeVisible();
 
+  // 033 FR-013: a mandate of the old system closes without asking for the handover.
+  await person.getByRole('button', { name: 'Version abschließen' }).click();
+  const closing = person.getByRole('dialog', { name: 'Version 1 abschließen' });
+  await expect(closing.getByRole('button', { name: 'Abschließen' })).toBeEnabled();
+  await expect(closing.getByLabel('Unterlagen ausgehändigt am')).toHaveCount(0);
+  await closing.getByRole('button', { name: 'Abschließen' }).click();
+  await expect(closing).toBeHidden();
+
   // 028: company, first and last name of the old system together; the company stays the holder.
   await person.goto('/mandate/uebernahme');
   await person.getByLabel('Datei (.zip oder .vera)').setInputFiles(COMPANY_FILE);

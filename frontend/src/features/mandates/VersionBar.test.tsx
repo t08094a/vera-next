@@ -256,6 +256,9 @@ describe('VersionBar', () => {
       }),
     );
     await userEvent.click(screen.getByRole('button', { name: 'Version abschließen …' }));
+    fireEvent.change(screen.getByLabelText('Unterlagen ausgehändigt am'), {
+      target: { value: '2026-11-20' },
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Das Dokument konnte nicht erzeugt werden',
@@ -288,6 +291,9 @@ describe('VersionBar', () => {
     stubServer({ [`POST ${BASE}/versions/open/close`]: { status: 200, body: testMandate() } });
     const onChanged = renderBar(mandate);
     await userEvent.click(screen.getByRole('button', { name: 'Version abschließen …' }));
+    fireEvent.change(screen.getByLabelText('Unterlagen ausgehändigt am'), {
+      target: { value: '2026-11-20' },
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
 
     await waitFor(() => {
