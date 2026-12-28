@@ -14,9 +14,8 @@
   - Regelung: FR-012 (Pflege, Übernahme und Verlauf nur Administratoren), contracts/api.md
 - [x] CHK002 Ist festgelegt, was Vertrauenspersonen und Personen ohne Anmeldung sehen und dass sie abgewiesen werden? [Clarity, Spec §FR-012, §SC-005]
   - Regelung: FR-012, SC-005, contracts/api.md (401 und 403 je Aufruf)
-- [ ] CHK003 Ist begründet, warum die Pflege anders als andere Einstellungen keine erneute Anmeldung verlangt, und ist das Restrisiko benannt? [Consistency, Spec Clarifications, Research R6, Plan T-V5]
-  - Offen: Begründung (research R6, ADR 0034) und Restrisiko (plan, T-V5) sind beschrieben. Es fehlt die genehmigte
-    Risikoakzeptanz, die die Constitution (Prinzip I) verlangt: R-29 in docs/risk-acceptance.md wartet auf Jochens Entscheidung.
+- [x] CHK003 Ist begründet, warum die Pflege anders als andere Einstellungen keine erneute Anmeldung verlangt, und ist das Restrisiko benannt? [Consistency, Spec Clarifications, Research R6, Plan T-V5]
+  - Regelung: Clarifications, research R6, plan T-V5, ADR 0034; Risiko akzeptiert als R-29 in docs/risk-acceptance.md
 - [x] CHK004 Ist die spätere Rolle Geschäftsstelle ausdrücklich abgegrenzt? [Assumption, Spec Clarifications, Nicht Teil dieses Features]
   - Regelung: Clarifications, „Nicht Teil dieses Features“ (#78)
 
@@ -71,7 +70,8 @@
 ## Notes
 
 - Die Prüfpunkte bewerten die Qualität der Anforderungen, nicht die Umsetzung.
-- Bewertet am 2026-12-28 im Auftrag von Jochen gegen den gemergten Stand: 21 von 22 Punkten erfüllt, CHK003 offen.
+- Bewertet am 2026-12-28 im Auftrag von Jochen gegen den gemergten Stand: alle 22 Punkte erfüllt. Für CHK003 fehlte die
+  Risikoakzeptanz; Jochen hat das Risiko am 2026-12-28 akzeptiert (R-29).
 - Für CHK001 (Verlauf lesen) ist FR-012 präzisiert, für CHK014 (Name in einem Titel) FR-018 und docs/data-retention.md. Das
   Verhalten ändert sich nicht.
 - Die Marker setzt der Prüfer; `/speckit-implement` liest sie und ändert sie nicht.

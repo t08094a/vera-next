@@ -37,7 +37,7 @@ V8 (Autorisierung der neuen Endpunkte), V14 (Titel sind keine Mandatsdaten), V15
 
 **Scale/Scope**: höchstens 2.000 Vorlagen; 8 neue Endpunkte, 1 neue Verwaltungsseite, OpenAPI 1.38.0, ADR 0034
 
-Keine offenen NEEDS CLARIFICATION; drei vorläufige Annahmen stehen in der Spec unter Clarifications.
+Keine offenen NEEDS CLARIFICATION; zwei vorläufige Annahmen stehen in der Spec unter Clarifications.
 
 ## Threat Model
 

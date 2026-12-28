@@ -19,15 +19,15 @@ Geschäftsstelle; Änderungen wirken sofort bei allen, bestehende Positionen ble
 
 ### Session 2026-12-28
 
-Jochen war nicht erreichbar. Die folgenden Punkte sind **vorläufige Annahmen**, keine Entscheidungen von Jochen; er kann
-sie noch ändern.
+Jochen war nicht erreichbar. Die mit „Vorläufig“ gekennzeichneten Punkte sind Annahmen, keine Entscheidungen von Jochen; er
+kann sie noch ändern.
 
 - Q: Wer pflegt die Auswahllisten, solange es die Rolle Geschäftsstelle (#78) nicht gibt? → Vorläufig: nur Administratoren.
   Eine weitere Rolle lässt sich später ergänzen (FR-012).
 - Q: Wie kommt die Liste des Altsystems in den Katalog? → Vorläufig: Ein Administrator übernimmt die mitgelieferte Liste in
   einem Schritt; der Katalog ist vorher leer (FR-016).
-- Q: Verlangt jede Änderung am Katalog wie andere Einstellungen eine erneute Anmeldung? → Vorläufig: nein. Sie gälte nur fünf
-  Minuten und würde das Einpflegen vieler Vorlagen stören; Vorlagen enthalten weder Beträge noch Mitgliederdaten, und
+- Q: Verlangt jede Änderung am Katalog wie andere Einstellungen eine erneute Anmeldung? → Nein (Jochen,
+  2026-12-28; R-29). Sie gälte nur fünf Minuten und würde das Einpflegen vieler Vorlagen stören; Vorlagen enthalten weder Beträge noch Mitgliederdaten, und
   Verlauf und Sicherheitsereignis halten jede Änderung fest (FR-012, FR-014).
 
 ## Ausgangslage
