@@ -599,6 +599,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trusted-person/output-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eigene Druck- und PDF-Profile (036 FR-001); nie die eines anderen Kontos
+         * @description Je Liste zuerst die vorgegebenen, danach die eigenen Profile in der Reihenfolge der Anlage. Ohne
+         *     gespeicherte Profile version 0, nur die vorgegebenen, und das erste ist Favorit.
+         */
+        get: operations["getOutputProfiles"];
+        /**
+         * Eigene Druck- und PDF-Profile speichern (036 FR-003 bis FR-005, FR-032, FR-033)
+         * @description Ersetzt beide Listen. Feldfehler nach 036 data-model.md (REQUIRED, LENGTH, INVALID_CHARACTERS,
+         *     DUPLICATE, TOO_MANY, NOT_ALLOWED, RANGE). Höchstens 60 Speichervorgänge je Stunde und Konto.
+         */
+        put: operations["changeOutputProfiles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/legacy-import/status": {
         parameters: {
             query?: never;
@@ -1208,6 +1234,30 @@ export interface paths {
         };
         /** @description Beim Abschluss gespeichertes PDF der Version (021 FR-002, FR-013 bis FR-015, FR-019): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store; Lesezugriff wird protokolliert. Stimmt die Prüfsumme nicht, 409 DOCUMENT_DAMAGED und Sicherheitsereignis DOCUMENT_INTEGRITY_FAILED. */
         get: operations["getVersionDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/versions/{number}/output": {
+        parameters: {
+            query: {
+                kind: components["schemas"]["OutputKind"];
+                /** @description Kennung eines Profils aus getOutputProfiles */
+                profile: string;
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        /** @description Zusammenstellung des beim Abschluss gespeicherten PDFs nach einem eigenen Profil (036 FR-010 bis FR-013, FR-031): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store, nicht gespeichert; Rechte, Prüfsumme und Lesezugriff wie getVersionDocument. 409 PROFILE_NOT_AVAILABLE ohne Lesezugriff, wenn es das Profil in dieser Liste nicht gibt. */
+        get: operations["getVersionOutput"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3296,6 +3346,61 @@ export interface components {
                 new: string | null;
             }[];
         };
+        /**
+         * @description Druckprofile oder PDF-Profile (036 FR-001)
+         * @enum {string}
+         */
+        OutputKind: "PRINT" | "PDF";
+        OutputPart: {
+            /**
+             * @description Versicherungsschein oder Inhalt (036 FR-006)
+             * @enum {string}
+             */
+            document: "CERTIFICATE" | "CONTENTS";
+            copies: number;
+        };
+        OutputProfile: {
+            id: string;
+            name: string;
+            /** @description Vorgegeben: nur blankPages ist änderbar (036 FR-003) */
+            predefined: boolean;
+            /** @description Leerseiten für beidseitigen Druck (036 FR-011) */
+            blankPages: boolean;
+            parts: components["schemas"]["OutputPart"][];
+        };
+        OutputProfileList: {
+            /** @description Favorit (Druck) oder Standard (PDF) */
+            favouriteId: string;
+            profiles: components["schemas"]["OutputProfile"][];
+        };
+        OutputProfiles: {
+            /** Format: int64 */
+            version: number;
+            print: components["schemas"]["OutputProfileList"];
+            pdf: components["schemas"]["OutputProfileList"];
+        };
+        OwnOutputProfileInput: {
+            /** @description Leer für ein neues Profil */
+            id?: string | null;
+            name: string;
+            blankPages: boolean;
+            parts: components["schemas"]["OutputPart"][];
+        };
+        OutputProfileListInput: {
+            favouriteId: string;
+            /** @description Kennungen der vorgegebenen Profile mit Leerseiten */
+            blankPages: string[];
+            own: components["schemas"]["OwnOutputProfileInput"][];
+        };
+        OutputProfilesInput: {
+            /**
+             * Format: int64
+             * @description Der gelesene Stand (036 FR-032)
+             */
+            version: number;
+            print: components["schemas"]["OutputProfileListInput"];
+            pdf: components["schemas"]["OutputProfileListInput"];
+        };
         PendingAccount: {
             /** Format: uuid */
             id: string;
@@ -5326,6 +5431,66 @@ export interface operations {
             429: components["responses"]["LimitExceeded"];
         };
     };
+    getOutputProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputProfiles"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeOutputProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutputProfilesInput"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputProfiles"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
     getLegacyImportStatus: {
         parameters: {
             query?: never;
@@ -6774,6 +6939,48 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /** @description DOCUMENT_DAMAGED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getVersionOutput: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["OutputKind"];
+                /** @description Kennung eines Profils aus getOutputProfiles */
+                profile: string;
+            };
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description PROFILE_NOT_AVAILABLE oder DOCUMENT_DAMAGED */
             409: {
                 headers: {
                     [name: string]: unknown;

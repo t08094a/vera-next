@@ -10,16 +10,11 @@ import { PreviewPages } from './PreviewPages';
 import type { PreviewRequest, PreviewState } from './previewRequest';
 import { PreviewToolbar } from './PreviewToolbar';
 import { PrintControl } from './PrintControl';
+import { PREVIEW_PROBLEMS } from './problemTexts';
 import { goTo, initialView, withLayout, zoomText, zoomTo, type ViewState } from './viewState';
 
 /** From here on all pages stand below each other; the same limit as `wide` in app.css (FR-009). */
 const WIDE = '(min-width: 64rem)';
-
-/** Reasons why there is no preview; without anything from the file (FR-027). */
-const PROBLEMS = {
-  LIBRARY: 'Die Vorschau ist in diesem Browser nicht möglich. Bitte die Datei herunterladen.',
-  FILE: 'Die Datei lässt sich nicht anzeigen. Bitte herunterladen.',
-} as const;
 
 /** Properties of {@link DocumentPreview}. */
 export interface DocumentPreviewProps {
@@ -50,9 +45,11 @@ export function DocumentPreview(props: DocumentPreviewProps): React.JSX.Element 
   const closeButton = useFocusAfterChange(state.status);
   const file = state.status === 'READY' || state.status === 'UNSUPPORTED' ? state.file : undefined;
 
-  /** Saves the loaded file without fetching it again (FR-013). */
+  /** Saves the loaded file without fetching it again (FR-013), or as the place wants it (036). */
   function download(): void {
-    if (file !== undefined) {
+    if (request.own !== undefined) {
+      request.own.onDownload();
+    } else if (file !== undefined) {
       saveFile(file.blob, file.fileName);
     }
   }
@@ -97,13 +94,18 @@ export function DocumentPreview(props: DocumentPreviewProps): React.JSX.Element 
             }}
           />
         )}
-        {state.status === 'READY' && (
+        {state.status === 'READY' && request.own === undefined && (
           <PrintControl file={state.document} origin={request.origin} onProblem={onProblem} />
         )}
         <div className="preview-controls">
+          {state.status === 'READY' && request.own !== undefined && (
+            <button type="button" onClick={request.own.onPrint}>
+              Drucken …
+            </button>
+          )}
           {file !== undefined && (
             <button type="button" onClick={download}>
-              Herunterladen
+              {request.own === undefined ? 'Herunterladen' : 'Herunterladen …'}
             </button>
           )}
           <button ref={closeButton} type="button" onClick={onClose}>
@@ -122,7 +124,7 @@ export function DocumentPreview(props: DocumentPreviewProps): React.JSX.Element 
           </button>
         </div>
       )}
-      {state.status === 'UNSUPPORTED' && <p role="alert">{PROBLEMS[state.problem]}</p>}
+      {state.status === 'UNSUPPORTED' && <p role="alert">{PREVIEW_PROBLEMS[state.problem]}</p>}
       {state.status === 'READY' && (
         <PreviewPages
           file={state.document}

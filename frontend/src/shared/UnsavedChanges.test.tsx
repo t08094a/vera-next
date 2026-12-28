@@ -24,6 +24,7 @@ function SettingsPage(): React.JSX.Element {
         Name <input name="name" />
       </label>
       <button type="submit">Speichern</button>
+      <button type="reset">Abbrechen</button>
       <Link to="/anderswo">Weg</Link>
     </form>
   );
@@ -60,6 +61,15 @@ describe('UnsavedChanges', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Weg' }));
 
     expect(await screen.findByRole('heading', { name: 'Anderswo' })).toBeVisible();
+  });
+
+  it('fragt nicht mehr nach einem zurückgesetzten Formular (036)', async () => {
+    renderGuarded();
+    await userEvent.type(screen.getByLabelText('Name'), 'Neu');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+
+    expect(hasUnsavedChanges()).toBe(false);
   });
 
   it('fragt bei ungespeicherten Eingaben und bleibt bei „Zurück zum Formular“', async () => {

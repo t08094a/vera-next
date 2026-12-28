@@ -438,6 +438,20 @@ describe('Drucken', () => {
     expect(onProblem).toHaveBeenCalledOnce();
   });
 
+  it('überlässt Drucken und Herunterladen der Stelle, die eigene Wege nennt (036 FR-020)', async () => {
+    const own = { onPrint: vi.fn(), onDownload: vi.fn() };
+    await showReady(testDocument(2, { incomplete: [1] }), { ...REQUEST, own });
+
+    await userEvent.click(button('Drucken …'));
+    await userEvent.click(button('Herunterladen …'));
+
+    expect(own.onPrint).toHaveBeenCalledTimes(1);
+    expect(own.onDownload).toHaveBeenCalledTimes(1);
+    expect(printDocument).not.toHaveBeenCalled();
+    expect(saveFile).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Drucken' })).toBeNull();
+  });
+
   it('bietet das Drucken erst an, wenn das Dokument offen ist', () => {
     render(dialog({ status: 'LOADING' }));
 

@@ -107,6 +107,9 @@ class MandateModuleTest {
   // 024: most positions and first number of new mandates from the check limits.
   @MockitoBean private de.vera.next.organisation.MandateLimits mandateLimits;
 
+  // 036: profiles for printing and PDF, chosen by the trusted person.
+  @MockitoBean private de.vera.next.trustedperson.OutputProfiles outputProfiles;
+
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();
 

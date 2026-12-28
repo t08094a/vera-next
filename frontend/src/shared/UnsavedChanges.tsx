@@ -113,6 +113,12 @@ export function UnsavedChanges(props: UnsavedChangesProps): React.JSX.Element {
         submitted.current.clear();
         submitted.current.add(event.target);
       }}
+      onReset={(event) => {
+        // A form that is closed without saving resets itself, so its inputs count as discarded.
+        dirtyForms.current.delete(event.target);
+        submitted.current.delete(event.target);
+        setDirty(dirtyForms.current.size > 0);
+      }}
     >
       {props.children}
       {dataRouter !== null && <LeaveBlocker dirty={dirty} />}

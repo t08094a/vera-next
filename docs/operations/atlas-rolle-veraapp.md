@@ -1,6 +1,6 @@
 # Datenbankrolle `veraApp` in MongoDB Atlas aktualisieren
 
-**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) 010 (Versicherungspositionen mit Fotos) und 014 (Referenzwerte für Erntewerte) brauchen Rechte auf neue
+**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) 010 (Versicherungspositionen mit Fotos) 014 (Referenzwerte für Erntewerte) und 036 (Druck- und PDF-Profile) brauchen Rechte auf neue
 Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 
 > **Wichtig**: In Atlas lässt sich `app-role.js` **nicht** mit `mongosh` einspielen. Atlas
@@ -34,6 +34,7 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 | `contribution_runs` | find, insert | 009 |
 | `mandate_photos` | find, insert, update, **remove** | 010 |
 | `mandate_letters` | find, insert, update, **remove** | 030 |
+| `trusted_person_output_profiles` | find, insert, update | 036 |
 | `reference_yields` | find, insert, update | 014 |
 | `reference_price_issues` | find, insert, update | 014 |
 | `reference_status` | find, insert, update | 014 |
@@ -52,8 +53,8 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
      `createCollection`, `createIndex`, `listIndexes` auswählen
    - *Database*: `vera` · *Collection*: `organisation`
    - *Add a database or collection* → *Database* `vera`, *Collection* `organisation_reviews`
-   - ebenso für `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings` und
-     `contribution_reviews`
+   - ebenso für `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`,
+     `contribution_reviews` und `trusted_person_output_profiles`
 6. **Zeile B** – *Add an action or role*:
    - Aktionen `find`, `insert`, `createCollection`, `createIndex`, `listIndexes`
    - *Database* `vera` · *Collection* `organisation_history`
@@ -112,7 +113,7 @@ unter **Database Actions and Roles**).
 | Aktionen | Sammlungen |
 |----------|------------|
 | find, insert | `change_log`, `security_events`, `organisation_history`, `contribution_history`, `contribution_runs` |
-| find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews`, `reference_yields`, `reference_price_issues`, `reference_status` |
+| find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews`, `reference_yields`, `reference_price_issues`, `reference_status`, `trusted_person_output_profiles` |
 | find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`, `mandate_photos`, `mandate_letters` |
 | find, update | `retention_approvals` |
 | find | `retention_runs` |

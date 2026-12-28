@@ -284,6 +284,49 @@ export const VALUE_STATES: Readonly<Record<string, unknown>> = {
     ],
     more: true,
   },
+  'trusted-person/output-profiles': {
+    version: 4,
+    print: {
+      favouriteId: 'own',
+      profiles: [
+        {
+          id: 'complete',
+          name: 'Gesamtausdruck',
+          predefined: true,
+          blankPages: false,
+          parts: [
+            { document: 'CERTIFICATE', copies: 3 },
+            { document: 'CONTENTS', copies: 2 },
+          ],
+        },
+        {
+          id: 'own',
+          name: 'Für-die-Geschäftsstelle-Musterdorf-Obermusterhausen',
+          predefined: false,
+          blankPages: true,
+          parts: [
+            { document: 'CERTIFICATE', copies: 1 },
+            { document: 'CONTENTS', copies: 9 },
+          ],
+        },
+      ],
+    },
+    pdf: {
+      favouriteId: 'certificate-and-contents',
+      profiles: [
+        {
+          id: 'certificate-and-contents',
+          name: 'Versicherungsschein und Inhalt',
+          predefined: true,
+          blankPages: false,
+          parts: [
+            { document: 'CERTIFICATE', copies: 1 },
+            { document: 'CONTENTS', copies: 1 },
+          ],
+        },
+      ],
+    },
+  },
   'account/passkeys': [
     {
       credentialId: 'erster',

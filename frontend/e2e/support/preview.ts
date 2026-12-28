@@ -124,20 +124,31 @@ export async function savedFile(
 }
 
 /**
- * Presses „Drucken“ and returns what the browser would print at that moment. There is no print dialog
- * in the test, so the call is only noted; making the PDF then ends the printing for the page.
+ * Presses „Drucken“ in the preview and returns what the browser would print at that moment.
  *
  * @param page the page with the open preview
  * @returns the PDF
  */
-export async function printedFile(page: Page): Promise<Buffer> {
+export function printedFile(page: Page): Promise<Buffer> {
+  return printedBy(page, () => press(page, 'Drucken'));
+}
+
+/**
+ * Starts printing and returns what the browser would print at that moment. There is no print dialog
+ * in the test, so the call is only noted; making the PDF then ends the printing for the page.
+ *
+ * @param page the page
+ * @param step what starts it
+ * @returns the PDF
+ */
+export async function printedBy(page: Page, step: () => Promise<void>): Promise<Buffer> {
   await page.evaluate(() => {
     /** Notes the call in place of the print dialog. */
     window.print = () => {
       document.documentElement.dataset.printed = 'true';
     };
   });
-  await press(page, 'Drucken');
+  await step();
   await expect(page.locator('html[data-printed]')).toHaveCount(1, { timeout: 60_000 });
   const printed = await page.pdf({ preferCSSPageSize: true });
   await page.evaluate(() => {
