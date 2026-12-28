@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.36.0
+  version: 1.37.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -716,6 +716,43 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "409":
           description: STALE_VERSION oder DETAILS_UNREADABLE
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/trusted-person/output-profiles:
+    get:
+      tags: [trusted-person]
+      operationId: getOutputProfiles
+      summary: Eigene Druck- und PDF-Profile (036 FR-001); nie die eines anderen Kontos
+      description: |
+        Je Liste zuerst die vorgegebenen, danach die eigenen Profile in der Reihenfolge der Anlage. Ohne
+        gespeicherte Profile version 0, nur die vorgegebenen, und das erste ist Favorit.
+      responses:
+        "200":
+          description: Die Profile
+          content: { application/json: { schema: { $ref: "#/components/schemas/OutputProfiles" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [trusted-person]
+      operationId: changeOutputProfiles
+      summary: Eigene Druck- und PDF-Profile speichern (036 FR-003 bis FR-005, FR-032, FR-033)
+      description: |
+        Ersetzt beide Listen. Feldfehler nach 036 data-model.md (REQUIRED, LENGTH, INVALID_CHARACTERS,
+        DUPLICATE, TOO_MANY, NOT_ALLOWED, RANGE). Höchstens 60 Speichervorgänge je Stunde und Konto.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OutputProfilesInput" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/OutputProfiles" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: STALE_VERSION
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
@@ -1617,6 +1654,30 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: DOCUMENT_DAMAGED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/versions/{number}/output:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - { name: number, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 100000 } }
+      - { name: kind, in: query, required: true, schema: { $ref: "#/components/schemas/OutputKind" } }
+      - { name: profile, in: query, required: true, description: Kennung eines Profils aus getOutputProfiles, schema: { type: string, pattern: "^[a-z0-9-]{1,64}$" } }
+    get:
+      tags: [mandates]
+      operationId: getVersionOutput
+      description: "Zusammenstellung des beim Abschluss gespeicherten PDFs nach einem eigenen Profil (036 FR-010 bis FR-013, FR-031): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store, nicht gespeichert; Rechte, Prüfsumme und Lesezugriff wie getVersionDocument. 409 PROFILE_NOT_AVAILABLE ohne Lesezugriff, wenn es das Profil in dieser Liste nicht gibt."
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Das PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: PROFILE_NOT_AVAILABLE oder DOCUMENT_DAMAGED
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
@@ -4531,6 +4592,90 @@ components:
                 enum: [name, phone, mobile, email, address, bankAccount.accountHolder, bankAccount.iban]
               old: { type: [string, "null"], description: "IBAN gekürzt (Länderkennung, …, letzte vier Stellen)" }
               new: { type: [string, "null"] }
+
+    OutputKind:
+      type: string
+      enum: [PRINT, PDF]
+      description: Druckprofile oder PDF-Profile (036 FR-001)
+
+    OutputPart:
+      type: object
+      additionalProperties: false
+      required: [document, copies]
+      properties:
+        document: { type: string, enum: [CERTIFICATE, CONTENTS], description: Versicherungsschein oder Inhalt (036 FR-006) }
+        copies: { type: integer, minimum: 1, maximum: 9 }
+
+    OutputProfile:
+      type: object
+      additionalProperties: false
+      required: [id, name, predefined, blankPages, parts]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        predefined: { type: boolean, description: "Vorgegeben: nur blankPages ist änderbar (036 FR-003)" }
+        blankPages: { type: boolean, description: Leerseiten für beidseitigen Druck (036 FR-011) }
+        parts:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/OutputPart" }
+
+    OutputProfileList:
+      type: object
+      additionalProperties: false
+      required: [favouriteId, profiles]
+      properties:
+        favouriteId: { type: string, description: Favorit (Druck) oder Standard (PDF) }
+        profiles:
+          type: array
+          items: { $ref: "#/components/schemas/OutputProfile" }
+
+    OutputProfiles:
+      type: object
+      additionalProperties: false
+      required: [version, print, pdf]
+      properties:
+        version: { type: integer, format: int64, minimum: 0 }
+        print: { $ref: "#/components/schemas/OutputProfileList" }
+        pdf: { $ref: "#/components/schemas/OutputProfileList" }
+
+    OwnOutputProfileInput:
+      type: object
+      additionalProperties: false
+      required: [name, blankPages, parts]
+      properties:
+        id: { type: [string, "null"], description: Leer für ein neues Profil }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        blankPages: { type: boolean }
+        parts:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { $ref: "#/components/schemas/OutputPart" }
+
+    OutputProfileListInput:
+      type: object
+      additionalProperties: false
+      required: [favouriteId, blankPages, own]
+      properties:
+        favouriteId: { type: string }
+        blankPages:
+          type: array
+          description: Kennungen der vorgegebenen Profile mit Leerseiten
+          items: { type: string }
+        own:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/OwnOutputProfileInput" }
+
+    OutputProfilesInput:
+      type: object
+      additionalProperties: false
+      required: [version, print, pdf]
+      properties:
+        version: { type: integer, format: int64, minimum: 0, description: Der gelesene Stand (036 FR-032) }
+        print: { $ref: "#/components/schemas/OutputProfileListInput" }
+        pdf: { $ref: "#/components/schemas/OutputProfileListInput" }
 
     PendingAccount:
       type: object

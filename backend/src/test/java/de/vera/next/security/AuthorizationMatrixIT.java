@@ -369,6 +369,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               null,
               TRUSTED),
           new Operation(
+              "getVersionOutput",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/versions/1/output?kind=PRINT&profile=single",
+              null,
+              TRUSTED),
+          new Operation(
               "getContributionFloors",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/versions/open/contribution-floors",
@@ -708,6 +714,19 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.GET,
               "/api/trusted-person/details/history",
               null,
+              TRUSTED),
+          // 036: the own profiles for printing and PDF; never those of another account (FR-030).
+          new Operation(
+              "getOutputProfiles",
+              HttpMethod.GET,
+              "/api/trusted-person/output-profiles",
+              null,
+              TRUSTED),
+          new Operation(
+              "changeOutputProfiles",
+              HttpMethod.PUT,
+              "/api/trusted-person/output-profiles",
+              "{\"version\":0}",
               TRUSTED),
           // 024: import from the old system; only trusted persons, the switch only administrators.
           new Operation(

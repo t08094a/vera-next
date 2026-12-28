@@ -237,16 +237,18 @@ Datei herunterzuladen.
 
 - <a id="fr-010"></a>**FR-010**: „Herunterladen“ in der Vorschau MUSS die unveränderte Datei mit dem festgelegten Namen
   liefern (021 FR-019, 030 FR-015). Fotos MÜSSEN „Foto“ und die Mandatsnummer im Namen tragen, nicht den Titel der Position, weil er
-  Personennamen enthalten kann.
+  Personennamen enthalten kann. Beim Versicherungsschein öffnet „Herunterladen …“ die Wahl des PDF-Profils (036 FR-020).
 - <a id="fr-011"></a>**FR-011**: „Drucken“ MUSS alle Seiten des Dokuments oder das ganze Bild ausgeben, unabhängig von
   angezeigter Seite, Zoom und Drehung, ohne die Seite dahinter und ohne Bedienelemente. Der Versicherungsschein MUSS dabei Inhalt,
   Seitenaufteilung und Maße des PDFs auf DIN A4 behalten (Abweichung höchstens 0,5 mm) und mit mindestens 300 dpi gedruckt
   werden. Bilder MÜSSEN auf eine Seite passen. Seiten von
   Schreiben, die größer als DIN A4 sind, MÜSSEN vollständig auf ein Blatt verkleinert werden; kleinere behalten ihre Größe.
+  Beim Versicherungsschein legt das gewählte Druckprofil fest, welche Seiten wie oft gedruckt werden (036 FR-010).
 - <a id="fr-012"></a>**FR-012**: Kann der Browser nicht drucken, MUSS VERA auf das Herunterladen verweisen. Bestehende Ausdrucke
   der Mandatsseite und anderer Seiten DÜRFEN sich nicht ändern (031 FR-017).
 - <a id="fr-013"></a>**FR-013**: Blättern, Zoomen, Drehen, Drucken und Herunterladen in der offenen Vorschau MÜSSEN die schon geladene
-  Datei verwenden und DÜRFEN keinen weiteren Abruf auslösen.
+  Datei verwenden und DÜRFEN keinen weiteren Abruf auslösen. Ausgenommen sind Drucken und Herunterladen des
+  Versicherungsscheins: Sie rufen das nach Profil zusammengestellte Dokument ab (036 FR-031).
 
 #### Schutz
 

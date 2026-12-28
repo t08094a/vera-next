@@ -5,14 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PreviewDocument, PreviewOrigin } from './previewDocument';
 import { PrintError, printDocument, type PrintProblem } from './printDocument';
-
-/** Reasons why VERA does not print; without anything from the file (FR-027). */
-const PROBLEMS: Readonly<Record<PrintProblem, string>> = {
-  INCOMPLETE:
-    'Mindestens eine Seite lässt sich nicht vollständig darstellen. Bitte die Datei herunterladen und dort drucken.',
-  NO_PRINTING:
-    'Dieser Browser kann hier nicht drucken. Bitte die Datei herunterladen und dort drucken.',
-};
+import { PRINT_PROBLEMS } from './problemTexts';
 
 /** Properties of {@link PrintControl}. */
 export interface PrintControlProps {
@@ -109,7 +102,7 @@ export function PrintControl(props: PrintControlProps): React.JSX.Element {
       )}
       {problem !== undefined && (
         <p role="alert" className="field-error">
-          {PROBLEMS[problem]}
+          {PRINT_PROBLEMS[problem]}
         </p>
       )}
     </div>

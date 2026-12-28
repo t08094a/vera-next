@@ -262,7 +262,8 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
   (aus dem Verzeichnis in Gebrauch, 007) und die Grenze für Schlepper so zeigen, wie sie beim
   Abschluss galten; mit dem gespeicherten Dokument (FR-002) bleiben sie erhalten.
 - <a id="fr-013"></a>**FR-013**: Nach dem Abschluss einer Version MUSS die Mandatsseite das Dokument zum Ansehen (032
-  FR-002) und zum Herunterladen anbieten; die Versionsliste (020) je Version ebenso.
+  FR-002), zum Drucken und zum Herunterladen anbieten; die Versionsliste (020) je Version ebenso. Drucken und Herunterladen
+  stellen das gespeicherte Dokument nach einem Profil zusammen (036 FR-010).
 - <a id="fr-014"></a>**FR-014**: Das Dokument DARF nur die zuständige Vertrauensperson abrufen; Administratoren,
   Geschäftsstelle und Exporteure nicht; fremde Mandate oder unbekannte Versionen sind „nicht
   vorhanden“ (001). Jeder Abruf MUSS im Lesezugriffsprotokoll stehen (ADR 0007) und zählt zur

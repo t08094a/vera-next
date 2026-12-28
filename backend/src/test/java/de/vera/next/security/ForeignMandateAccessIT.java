@@ -71,6 +71,11 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
                 post(path + "/termination/revocation/error"),
                 "{\"version\":0,\"confirmed\":true,\"archivesImmediately\":false}")),
         new Named(
+            "Ausgabe nach Profil",
+            MockMvcRequestBuilders.get(path + "/versions/1/output")
+                .param("kind", "PRINT")
+                .param("profile", "single")),
+        new Named(
             "Schreiben öffnen",
             MockMvcRequestBuilders.get(path + "/terminations/1/letters/termination")),
         new Named(

@@ -135,6 +135,7 @@ describe('MandateVersionPage', () => {
     // Read only: the only buttons are those of the document.
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Versicherungsschein ansehen',
+      'Drucken …',
       'Dokument herunterladen (PDF)',
     ]);
   });

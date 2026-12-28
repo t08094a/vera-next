@@ -117,6 +117,9 @@ class MongoUsageLimiter implements UsageLimiter {
    */
   private static final int LETTER_CHANGES_PER_DAY = 100;
 
+  /** Storages of the own profiles for printing and PDF per hour (036 FR-033); fixed. */
+  private static final int OUTPUT_PROFILE_SAVES_PER_HOUR = 60;
+
   /** Opened mandates per 10 minutes. */
   private static final int READS_PER_WINDOW = 300;
 
@@ -235,6 +238,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case POSITION_SEARCH -> SEARCHES_PER_WINDOW;
       case LETTER_CHANGE -> LETTER_CHANGES_PER_DAY;
       case MANDATE_LIST -> LISTS_PER_WINDOW;
+      case OUTPUT_PROFILES_SAVE -> OUTPUT_PROFILE_SAVES_PER_HOUR;
     };
   }
 
@@ -285,7 +289,8 @@ class MongoUsageLimiter implements UsageLimiter {
     if (kind == UsageKind.LOGO_UPLOAD
         || kind == UsageKind.TRUSTED_PERSON_DETAILS_SAVE
         || kind == UsageKind.LEGACY_IMPORT
-        || kind == UsageKind.DRAFT_SAVE) {
+        || kind == UsageKind.DRAFT_SAVE
+        || kind == UsageKind.OUTPUT_PROFILES_SAVE) {
       long index = now.getEpochSecond() / LOGO_WINDOW.toSeconds();
       return new Window("H" + index, Instant.ofEpochSecond((index + 1) * LOGO_WINDOW.toSeconds()));
     }

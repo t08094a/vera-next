@@ -8,6 +8,7 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
 import { addPositions, numberTitle } from './support/mandates';
+import { confirmOutput, outputDialog } from './support/output';
 import {
   drawn,
   duration,
@@ -16,7 +17,7 @@ import {
   pageSizes,
   press,
   preview,
-  printedFile,
+  printedBy,
   savedFile,
   sheet,
 } from './support/preview';
@@ -82,7 +83,7 @@ async function personWithDocument(
   const [fetched, saved]: [string[], string[]] = [[], []];
   page.on('request', (request) => {
     const { pathname } = new URL(request.url());
-    if (pathname.endsWith('/document')) {
+    if (/\/(document|output)$/.test(pathname)) {
       fetched.push(pathname);
     }
   });
@@ -143,16 +144,29 @@ async function kept(page: Page, path: string): Promise<{ entries: number; cached
 }
 
 /**
- * Opens the preview with another file in place of the certificate.
+ * Opens the preview with another file in place of the certificate, which is then printed, too.
  *
  * @param person the person
  * @param file the PDF
  */
 async function openInstead(person: Person, file: Buffer): Promise<void> {
-  await person.page.route(`**/api/mandates/${person.mandate}/versions/1/document`, (route) =>
-    route.fulfill({ contentType: 'application/pdf', body: file }),
+  // Printing fetches the file put together by the profile (036).
+  await person.page.route(
+    new RegExp(`/api/mandates/${person.mandate}/versions/1/(document|output)`),
+    (route) => route.fulfill({ contentType: 'application/pdf', body: file }),
   );
   await openFromBar(person);
+}
+
+/**
+ * Prints each page once from the open preview, by the profile „Einzeldruck“ (036).
+ *
+ * @param page the page with the open preview
+ * @returns the PDF
+ */
+async function printedOnce(page: Page): Promise<Buffer> {
+  await press(page, 'Drucken …');
+  return printedBy(page, () => confirmOutput(page, 'Einzeldruck'));
 }
 
 /**
@@ -366,6 +380,10 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await expect(preview(page)).toHaveCount(0);
 
     await list.getByRole('link', { name: 'Version 1 ansehen' }).click();
+    // The page before has two buttons of this name.
+    await expect(
+      page.getByRole('heading', { name: 'Version 1 des Versicherungsscheins' }),
+    ).toBeVisible();
     await page.getByRole('button', { name: VIEW }).click();
     await expect(sheet(page, 1)).toBeVisible();
     await expect(preview(page)).toContainText(/Mandat \d{5}, Version 1/);
@@ -418,8 +436,8 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
       'Vergrößern',
       'Seitenbreite',
       'Drehen',
-      'Drucken',
-      'Herunterladen',
+      'Drucken …',
+      'Herunterladen …',
     ]) {
       expect(reached).toContain(name);
     }
@@ -466,11 +484,9 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await expect(preview(page).getByRole('alert')).toHaveText(
       'Die Vorschau ist in diesem Browser nicht möglich. Bitte die Datei herunterladen.',
     );
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      press(page, 'Herunterladen'),
-    ]);
-    expect(download.suggestedFilename()).toMatch(/^Versicherungsschein-\d{5}-V1\.pdf$/);
+    await press(page, 'Herunterladen …');
+    const saved = await savedFile(page, () => confirmOutput(page));
+    expect(saved.name).toMatch(/^Versicherungsschein-\d{5}-V1\.pdf$/);
     await page.unrouteAll();
     expect(breaches).toEqual([]);
   });
@@ -478,11 +494,11 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
   test('US2: Herunterladen liefert dieselbe Datei mit demselben Namen (FR-010, SC-003)', async () => {
     const { page, mandate } = owner;
     await openFromBar(owner);
-    const fromPreview = await savedFile(page, () => press(page, 'Herunterladen'));
+    await press(page, 'Herunterladen …');
+    const fromPreview = await savedFile(page, () => confirmOutput(page));
     await press(page, 'Schließen');
-    const direct = await savedFile(page, () =>
-      versionBar(page).getByRole('button', { name: 'Dokument herunterladen (PDF)' }).click(),
-    );
+    await versionBar(page).getByRole('button', { name: 'Dokument herunterladen (PDF)' }).click();
+    const direct = await savedFile(page, () => confirmOutput(page));
     const stored = await page.request.get(`/api/mandates/${mandate}/versions/1/document`);
 
     expect(fromPreview.name).toMatch(/^Versicherungsschein-\d{5}-V1\.pdf$/);
@@ -502,14 +518,14 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await press(page, 'Drehen');
     await press(page, 'Vergrößern');
 
-    const printed = await printedFile(page);
+    const printed = await printedOnce(page);
 
-    // The preview stays as it was, and nothing was fetched again.
+    // The preview stays as it was; the file put together by the profile was fetched once (036).
     await expect(preview(page).getByRole('textbox', { name: 'Seite' })).toHaveValue('3');
     await expect(preview(page).getByText('125 %').first()).toBeVisible();
     expect(await page.title()).toBe(title);
     expect(title).not.toMatch(/Hof|\d{5}/);
-    expect(fetched).toHaveLength(reads);
+    expect(fetched).toHaveLength(reads + 1);
     await expect(page.locator('.print-pages')).toHaveCount(0);
 
     const sizes = pageSizes(printed);
@@ -543,7 +559,7 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
   test('US2: Querformat, unvollständige Seiten und Browser ohne Druck (FR-011, FR-012, FR-030)', async () => {
     const { page } = owner;
     await openInstead(owner, mixedPdf());
-    const sizes = pageSizes(await printedFile(page));
+    const sizes = pageSizes(await printedOnce(page));
     expect(sizes.map(([width, height]) => (width > height ? 'quer' : 'hoch'))).toEqual([
       'hoch',
       'quer',
@@ -558,13 +574,15 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
         document.body.append('gedruckt');
       };
     });
-    await press(page, 'Drucken');
+    await press(page, 'Drucken …');
+    await confirmOutput(page);
     await expect(
-      preview(page).getByText(
+      outputDialog(page).getByText(
         'Mindestens eine Seite lässt sich nicht vollständig darstellen. Bitte die Datei herunterladen und dort drucken.',
       ),
     ).toBeVisible();
     await expect(page.getByText('gedruckt')).toHaveCount(0);
+    await outputDialog(page).getByRole('button', { name: 'Abbrechen' }).click();
     await press(page, 'Schließen');
     await page.unrouteAll();
 
@@ -572,12 +590,14 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await page.evaluate(() => {
       Object.defineProperty(window, 'print', { value: undefined });
     });
-    await press(page, 'Drucken');
+    await press(page, 'Drucken …');
+    await confirmOutput(page);
     await expect(
-      preview(page).getByText(
+      outputDialog(page).getByText(
         'Dieser Browser kann hier nicht drucken. Bitte die Datei herunterladen und dort drucken.',
       ),
     ).toBeVisible();
+    await outputDialog(page).getByRole('button', { name: 'Abbrechen' }).click();
     await press(page, 'Schließen');
   });
 
@@ -611,14 +631,20 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await expect(sheet(page, 1)).toBeVisible();
     await press(page, 'Vergrößern');
     await press(page, 'Drehen');
-    await Promise.all([page.waitForEvent('download'), press(page, 'Herunterladen')]);
-    expect(saved).toHaveLength(1);
     expect(fetched).toHaveLength(1);
+
+    // The choice of the profile reads nothing; saving is a second access (036 FR-031).
+    await press(page, 'Herunterladen …');
+    await expect(outputDialog(page).getByRole('combobox')).toBeVisible();
+    expect(fetched).toHaveLength(1);
+    await savedFile(page, () => confirmOutput(page));
+    expect(saved).toHaveLength(1);
+    expect(fetched).toHaveLength(2);
 
     await press(page, 'Schließen');
     await trigger.click();
     await expect(sheet(page, 1)).toBeVisible();
-    expect(fetched).toHaveLength(2);
+    expect(fetched).toHaveLength(3);
     await press(page, 'Schließen');
   });
 
@@ -724,14 +750,14 @@ test.describe('032 US1: Versicherungsschein ansehen', () => {
     await expect(preview(second).getByRole('alert')).toContainText(LIMIT_REACHED);
     await press(second, 'Schließen');
     await versionBar(second).getByRole('button', { name: 'Dokument herunterladen (PDF)' }).click();
-    await expect(versionBar(second).getByRole('alert')).toHaveText(LIMIT_REACHED);
+    await confirmOutput(second);
+    await expect(outputDialog(second).getByRole('alert')).toHaveText(LIMIT_REACHED);
 
     await press(page, 'Nächste Seite');
     await expect(sheet(page, 2)).toBeInViewport();
     await lock(browser, 'e2e.116');
     await press(page, 'Nächste Seite');
     await expect(sheet(page, 3)).toBeInViewport();
-    await Promise.all([page.waitForEvent('download'), press(page, 'Herunterladen')]);
     await press(page, 'Schließen');
 
     await versionBar(page).getByRole('button', { name: VIEW }).click();
