@@ -446,7 +446,8 @@ heruntergeladene Datei löscht weiterhin die Person selbst.
 | Herkunft einer Position (`templateId` im verschlüsselten Mandat) | nicht aufbewahrungspflichtig: entfällt bei der Kürzung (X+4) | 037 FR-011 |
 
 Titel von Vorlagen sehen alle Vertrauenspersonen. Sie dürfen keine Namen von Mitgliedern enthalten; die
-Pflegeseite weist darauf hin.
+Pflegeseite weist darauf hin. Steht doch ein Name in einem Titel, ändert ein Administrator den Titel;
+Zurückziehen genügt nicht. Der alte Titel bleibt bis zum Ablauf im Verlauf, den nur Administratoren lesen.
 
 ## Ergänzung Feature 038 (Häufige Fragen)
 

@@ -51,7 +51,8 @@
 
 ## R6: Erneute Anmeldung bei der Pflege
 
-- **Entscheidung** (vorläufig): Anlegen, Ändern, Zurückziehen und Übernehmen verlangen keine erneute Anmeldung.
+- **Entscheidung** (von Jochen am 2026-12-28 bestätigt, R-29): Anlegen, Ändern, Zurückziehen und Übernehmen
+  verlangen keine erneute Anmeldung.
 - **Begründung**: Sie gilt nur fünf Minuten; wer 50 Vorlagen einträgt, müsste sich ständig neu anmelden. Eine falsche Vorlage
   ändert keine Position und keinen Betrag. Verlauf, Ereignis und Mengengrenze machen Missbrauch sichtbar und begrenzen ihn.
 - **Verworfen**: Anmeldung wie bei Umsatzsteuersätzen (dort wirkt eine Zahl sofort auf Beträge).

@@ -39,7 +39,7 @@ Eigenes Profil: `id` (UUID, vom Server), `name`, `blankPages`, `parts` mit `docu
 | `version` | vorhanden, ab 0 | `REQUIRED` |
 | `print`, `pdf` | vorhanden | `REQUIRED` |
 | `<liste>.favouriteId` | vorhanden; vorgegebene Kennung oder Kennung eines mitgeschickten eigenen Profils | `REQUIRED`, `NOT_ALLOWED` |
-| `<liste>.blankPages` | nur vorgegebene Kennungen dieser Liste, jede einmal | `NOT_ALLOWED` |
+| `<liste>.blankPages` | vorhanden, darf leer sein; nur vorgegebene Kennungen dieser Liste, jede einmal | `REQUIRED`, `NOT_ALLOWED` |
 | `<liste>.own` | vorhanden, höchstens 20 | `REQUIRED`, `TOO_MANY` |
 | `<liste>.own[i].id` | leer oder Kennung eines gespeicherten eigenen Profils dieser Liste, jede einmal | `NOT_ALLOWED` |
 | `<liste>.own[i].name` | nach dem Kürzen von Leerraum am Rand 1 bis 60 Zeichen; nur druckbare Zeichen ohne Zeilenumbruch; eindeutig ohne Groß/klein | `REQUIRED`, `LENGTH`, `INVALID_CHARACTERS`, `DUPLICATE` |

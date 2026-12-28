@@ -56,7 +56,7 @@ Browser und Server ändert sich nicht; neu sind Profile als Eingabe und die Kenn
 | T-P1 | Ausgabe eines fremden Mandats über die neue Adresse | Abruf nur über `MandateVersions.document` mit Prüfung der Zuständigkeit; fremd und unbekannt gleich | `VersionOutputIT`, `ForeignMandateAccessIT` |
 | T-P2 | Lesen oder Ändern fremder Profile | Konto nur aus der Sitzung, keine Konto-ID in der Schnittstelle; unbekannte Kennungen abgewiesen | `OutputProfilesIT`, `AuthorizationMatrixIT` |
 | T-P3 | Ausgabe ohne Lesezugriff im Protokoll | derselbe Weg wie beim gespeicherten Dokument | `VersionOutputIT` |
-| T-P4 | Riesige Ausgabe überlastet Server oder Browser | höchstens 20 Exemplare, geteilte Inhalte, Grenze der Lesezugriffe; Druck abbrechbar | `OutputProfilesValidationTest`, `OutputComposerTest` |
+| T-P4 | Riesige Ausgabe überlastet Server oder Browser | höchstens 20 Exemplare, geteilte Inhalte, Grenze der Lesezugriffe; Druck abbrechbar. Restrisiko im Browser hingenommen (Jochen 2026-12-28, checklists/security.md CHK007) | `OutputProfilesValidationTest`, `OutputComposerTest` |
 | T-P5 | Massenhaftes Speichern | 60 je Stunde, feste Höchstzahlen, Anfrage höchstens 64 KB | `OutputProfilesIT` |
 | T-P6 | Falsche oder fehlende Seiten im unterschriebenen Dokument | Seiten werden kopiert, nicht neu erzeugt; Prüfsumme vorher; Tests vergleichen jede Seite | `OutputComposerTest`, `us56` |
 | T-P7 | Schadtext im Namen eines Profils | Prüfung erlaubter Zeichen, React kodiert die Ausgabe, Name nie in Datei, Log oder Kopfzeile | `OutputProfilesValidationTest`, `OutputProfilesIT` |

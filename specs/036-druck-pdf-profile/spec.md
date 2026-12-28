@@ -186,7 +186,8 @@ Seitenzahl des Inhalts.
   möglich sein, auch in der Vorschau. Beide MÜSSEN vorher nach dem Profil fragen, mit dem Favoriten bzw. Standard als Vorauswahl,
   und die Zusammenstellung des gewählten Profils nennen. Die Wahl gilt nur für diesen Vorgang.
 - <a id="fr-021"></a>**FR-021**: Der Druck MUSS die Regeln der Vorschau einhalten: DIN A4, mindestens 300 dpi, Fortschritt, Abbruch
-  und kein Druck unvollständiger Seiten (032 FR-011, FR-012, FR-030).
+  und kein Druck unvollständiger Seiten (032 FR-011, FR-012, FR-030). Für die abgerufene Datei und ihre Seitenbilder gilt 032
+  FR-026: nur im Arbeitsspeicher, verworfen nach Druck, Abbruch, Abmelden und beim Verlassen der Seite.
 - <a id="fr-022"></a>**FR-022**: Hat das gewählte Druckprofil Leerseiten, MUSS VERA vor dem Drucken sagen, dass der beidseitige Druck
   im Druckdialog zu wählen ist. VERA kann ihn nicht selbst einschalten.
 - <a id="fr-023"></a>**FR-023**: Die Vorschau MUSS weiter das gespeicherte Dokument zeigen, ohne Wiederholungen und Leerseiten.
@@ -200,8 +201,8 @@ Seitenzahl des Inhalts.
   gleich, Prüfsumme vor der Ausgabe, keine Ausgabe für eingeschränkte Mandate (004). Jeder Abruf MUSS vorher als Lesezugriff
   protokolliert sein und zählt zur Grenze der Lesezugriffe. Die zusammengestellte Datei DARF der Server nicht speichern.
 - <a id="fr-032"></a>**FR-032**: Alle Eingaben MÜSSEN am Server geprüft und bei Fehlern mit Angabe des Feldes abgewiesen werden, ohne
-  die Eingabe zu wiederholen; unbekannte Dokumente, Profile und Felder werden abgewiesen. Gespeichert wird nur auf dem gelesenen
-  Stand.
+  die Eingabe zu wiederholen; unbekannte Dokumente, Profile und Felder werden abgewiesen. Korrigiert wird nichts, nur Leerraum am
+  Rand eines Namens wird entfernt. Gespeichert wird nur auf dem gelesenen Stand.
 - <a id="fr-033"></a>**FR-033**: Ein Konto DARF Profile höchstens 60-mal je Stunde speichern (feste Schutzgrenze).
 - <a id="fr-034"></a>**FR-034**: Profile enthalten keine Mandatsdaten. Beim Namen MUSS stehen, dass keine Namen von Mitgliedern
   hineingehören. Namen von Profilen DÜRFEN nicht in Logs, Adressen, Sicherheitsereignissen oder im Zugriffsprotokoll stehen.

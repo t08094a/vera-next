@@ -1,7 +1,7 @@
 # ADR 0033: Druck- und PDF-Profile
 
-**Status**: Vorgeschlagen (2026-12-28; Grundlage research R1 bis R9 in `specs/036-druck-pdf-profile`, Issue #71). Angenommen mit
-dem Merge durch den Verantwortlichen.
+**Status**: Angenommen (2026-12-28, mit dem Merge von #179; Grundlage research R1 bis R9 in `specs/036-druck-pdf-profile`,
+Issue #71).
 
 ## Kontext
 
