@@ -13,6 +13,7 @@ import { AccountsPage } from '../features/admin/AccountsPage';
 import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { VatRatesPage } from '../features/admin/VatRatesPage';
+import { PositionTemplatesPage } from '../features/admin/PositionTemplatesPage';
 import { HandoverRulesPage } from '../features/admin/HandoverRulesPage';
 import { SingleItemRulesPage } from '../features/admin/SingleItemRulesPage';
 import { SumLimitsPage } from '../features/admin/SumLimitsPage';
@@ -257,6 +258,12 @@ const PAGES: readonly PageRoute[] = [
     title: 'Einzelstücke',
     page: SingleItemRulesPage,
     guarded: true,
+  },
+  {
+    path: '/verwaltung/positionsvorlagen',
+    ...ADMIN,
+    title: 'Positionsvorlagen',
+    page: PositionTemplatesPage,
   },
   {
     path: '/verwaltung/aushaendigung',

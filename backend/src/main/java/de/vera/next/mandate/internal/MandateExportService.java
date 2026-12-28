@@ -11,6 +11,7 @@ import de.vera.next.mandate.ExportedChange;
 import de.vera.next.mandate.ExportedMandate;
 import de.vera.next.mandate.ExportedVersion;
 import de.vera.next.mandate.MandateExport;
+import de.vera.next.mandate.PositionTemplates;
 import de.vera.next.shared.UserId;
 import java.time.Clock;
 import java.time.Instant;
@@ -19,9 +20,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.bson.Document;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -52,6 +55,7 @@ class MandateExportService implements MandateExport {
   private final ChangeLogExport changeLog;
   private final MandateVersions versions;
   private final MandateVersionStore versionStore;
+  private final ObjectProvider<PositionTemplates> templates;
   private final Clock clock;
 
   /**
@@ -62,6 +66,7 @@ class MandateExportService implements MandateExport {
    * @param changeLog the change log with values
    * @param versions the effective state of the versions (020 FR-018)
    * @param versionStore the closed versions (020 FR-015)
+   * @param templates the catalog of templates, for their titles (037)
    * @param clock time source
    */
   MandateExportService(
@@ -70,12 +75,14 @@ class MandateExportService implements MandateExport {
       ChangeLogExport changeLog,
       MandateVersions versions,
       MandateVersionStore versionStore,
+      ObjectProvider<PositionTemplates> templates,
       Clock clock) {
     this.mongo = mongo;
     this.protection = protection;
     this.changeLog = changeLog;
     this.versions = versions;
     this.versionStore = versionStore;
+    this.templates = templates;
     this.clock = clock;
   }
 
@@ -170,7 +177,7 @@ class MandateExportService implements MandateExport {
    * @param history the changes of the fields of the kind
    * @return the record
    */
-  private static ExportedMandate exported(
+  private ExportedMandate exported(
       MandateDocument mandate,
       StoredContent stored,
       ExportKind kind,
@@ -185,6 +192,7 @@ class MandateExportService implements MandateExport {
             values.put(field, value);
           }
         });
+    nameTemplates(stored.content(), values);
     values.put(TOTAL, stored.totals().totalSumNew().toPlainString());
     Termination termination = mandate.termination();
     if (termination != null) {
@@ -207,6 +215,35 @@ class MandateExportService implements MandateExport {
         values,
         kind == ExportKind.FULL ? mandate.ownerId() : null,
         history);
+  }
+
+  /**
+   * Replaces the IDs of templates by their titles of today under {@code positions.<id>.template}
+   * (037 research R4): an ID says nothing outside VERA. Only a full export has them.
+   *
+   * @param content the content
+   * @param values the exported values, changed in place
+   */
+  private void nameTemplates(MandateContent content, Map<String, String> values) {
+    Map<String, String> used = new LinkedHashMap<>();
+    for (Position position : content.positions()) {
+      String prefix = "positions." + position.id() + ".template";
+      String templateId = values.remove(prefix + "Id");
+      if (templateId != null) {
+        used.put(prefix, templateId);
+      }
+    }
+    PositionTemplates catalog = templates.getIfAvailable();
+    if (used.isEmpty() || catalog == null) {
+      return;
+    }
+    Map<String, String> titles = catalog.titles(Set.copyOf(used.values()));
+    used.forEach((field, templateId) -> {
+      String title = titles.get(templateId);
+      if (title != null) {
+        values.put(field, title);
+      }
+    });
   }
 
   /**

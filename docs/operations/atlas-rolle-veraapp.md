@@ -1,6 +1,6 @@
 # Datenbankrolle `veraApp` in MongoDB Atlas aktualisieren
 
-**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) 010 (Versicherungspositionen mit Fotos) 014 (Referenzwerte für Erntewerte) und 036 (Druck- und PDF-Profile) brauchen Rechte auf neue
+**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) 010 (Versicherungspositionen mit Fotos) 014 (Referenzwerte für Erntewerte), 036 (Druck- und PDF-Profile) und 037 (Positionsvorlagen) brauchen Rechte auf neue
 Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 
 > **Wichtig**: In Atlas lässt sich `app-role.js` **nicht** mit `mongosh` einspielen. Atlas
@@ -10,7 +10,7 @@ Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 > Weboberfläche; sie funktioniert auch im Handy-Browser (Ansicht „Desktop-Website“ hilft).
 
 **Reihenfolge**: Rolle zuerst ändern, dann die neue Version von VERA ausrollen. Fehlen die
-Rechte auf `bank_directory_notices`, `contribution_history` oder `mandate_photos`, scheitert schon das Anlegen der
+Rechte auf `bank_directory_notices`, `contribution_history`, `mandate_photos` oder `position_templates`, scheitert schon das Anlegen der
 Indizes beim Start.
 
 Benötigt: Atlas-Zugang als *Organization Owner*, *Project Owner* oder *Project Database Access
@@ -38,6 +38,8 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 | `reference_yields` | find, insert, update | 014 |
 | `reference_price_issues` | find, insert, update | 014 |
 | `reference_status` | find, insert, update | 014 |
+| `position_templates` | find, insert, update | 037 |
+| `position_template_history` | find, insert | 037 |
 
 `veraMaintenance` erbt `veraApp` und bekommt die neuen Rechte automatisch mit.
 
@@ -54,11 +56,11 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
    - *Database*: `vera` · *Collection*: `organisation`
    - *Add a database or collection* → *Database* `vera`, *Collection* `organisation_reviews`
    - ebenso für `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`,
-     `contribution_reviews` und `trusted_person_output_profiles`
+     `contribution_reviews`, `trusted_person_output_profiles` und `position_templates`
 6. **Zeile B** – *Add an action or role*:
    - Aktionen `find`, `insert`, `createCollection`, `createIndex`, `listIndexes`
    - *Database* `vera` · *Collection* `organisation_history`
-   - ebenso für `contribution_history` und `contribution_runs`
+   - ebenso für `contribution_history`, `contribution_runs` und `position_template_history`
 7. **Zeile C** – *Add an action or role*:
    - Aktionen `find`, `insert`, `remove`, `createCollection`, `createIndex`, `listIndexes`
    - *Database* `vera` · *Collection* `bank_directory_versions`
@@ -74,7 +76,7 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 
 ## Erfolg prüfen
 
-1. **Rolle**: Reiter *Custom Roles* zeigt bei `veraApp` die vier neuen Zeilen (Zeile A mit sechs, Zeile B mit drei Sammlungen) mit genau den
+1. **Rolle**: Reiter *Custom Roles* zeigt bei `veraApp` die vier neuen Zeilen (Zeile A mit acht, Zeile B mit vier Sammlungen) mit genau den
    Aktionen oben. Im Projekt unter **Activity Feed** steht die Änderung der Rolle mit
    Zeitpunkt und Bearbeiter (für den Nachweis).
 2. **Benutzer**: Reiter *Database Users* → `vera_app` hat weiterhin nur `veraApp@vera`.
@@ -100,7 +102,10 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 8. **Schreiben (030)**: VERA legt beim Start den Index von `mandate_letters` an; fehlen die
    Rechte, startet VERA nicht. Nach dem ersten Kündigungsschreiben zeigt der Data Explorer die
    Sammlung mit einem Dokument (Inhalt verschlüsselt, ohne Dateinamen).
-9. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
+9. **Positionsvorlagen (037)**: VERA legt beim Start die Indizes von `position_templates` und
+   `position_template_history` an; fehlen die Rechte, startet VERA nicht. Nach der ersten Vorlage
+   („Verwaltung“ → „Positionsvorlagen“) haben beide Sammlungen einen Eintrag.
+10. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
    `not authorized on vera to execute command` mit der betroffenen Sammlung. Dann die Zeile
    für diese Sammlung in Schritt 5–8 prüfen.
 
@@ -112,8 +117,8 @@ unter **Database Actions and Roles**).
 
 | Aktionen | Sammlungen |
 |----------|------------|
-| find, insert | `change_log`, `security_events`, `organisation_history`, `contribution_history`, `contribution_runs` |
-| find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews`, `reference_yields`, `reference_price_issues`, `reference_status`, `trusted_person_output_profiles` |
+| find, insert | `change_log`, `security_events`, `organisation_history`, `contribution_history`, `contribution_runs`, `position_template_history` |
+| find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews`, `reference_yields`, `reference_price_issues`, `reference_status`, `trusted_person_output_profiles`, `position_templates` |
 | find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`, `mandate_photos`, `mandate_letters` |
 | find, update | `retention_approvals` |
 | find | `retention_runs` |

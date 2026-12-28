@@ -26,6 +26,7 @@ const PAGES = [
   'Umsatzsteuersätze',
   'Prüfgrenzen',
   'Einzelstücke',
+  'Positionsvorlagen',
   'Aushändigung der Unterlagen',
   'Beitragseinzug',
 ] as const;
@@ -46,6 +47,7 @@ const PARTS = {
     '/verwaltung/steuersaetze': 'Umsatzsteuersätze speichern',
     '/verwaltung/pruefgrenzen': 'Verlauf der Referenzpreise',
     '/verwaltung/einzelstuecke': 'Regeln speichern',
+    '/verwaltung/positionsvorlagen': 'Melkroboter',
     '/verwaltung/aushaendigung': 'Regeln speichern',
     '/verwaltung/beitragseinzug': 'Einstellungen speichern',
   },
@@ -182,6 +184,32 @@ const STATES: Readonly<Record<string, unknown>> = {
       },
     ],
   },
+  'position-templates': {
+    templates: [
+      {
+        id: 'vorlage',
+        insuredSum: 'deadStock',
+        group: 'CATTLE_STABLE',
+        title: 'Melkroboter mit Reinigungsautomat und Milchmengenmessung',
+        kind: 'MACHINE',
+        machineType: 'INDOOR_AND_INSTALLATIONS',
+        measureUnit: 'KILOWATT',
+        active: true,
+        version: 1,
+        updatedAt: '2041-01-15T09:00:00Z',
+      },
+    ],
+    legacyListComplete: false,
+  },
+  'position-templates/history': [
+    {
+      occurredAt: '2041-01-15T09:00:00Z',
+      userName: 'admin.muster',
+      action: 'CHANGED',
+      title: 'Melkroboter mit Reinigungsautomat und Milchmengenmessung',
+      changes: [{ field: 'title', before: 'Melkanlage', after: 'Melkroboter' }],
+    },
+  ],
   'organisation/logos': {
     program: { version: 0 },
     certificate: {
@@ -306,8 +334,14 @@ async function ruleBreaches(page: Page): Promise<string[]> {
         }
       }
     }
+    // The size of a list is no message (design.md: status without a class), so it needs no sign.
+    const size = /^(\d+ von \d+ Vorlagen|Der Katalog ist noch leer\.)$/;
     for (const message of main.querySelectorAll('[role="note"], [role="alert"], [role="status"]')) {
-      if (message.textContent !== '' && getComputedStyle(message, '::before').content === 'none') {
+      if (
+        message.textContent !== '' &&
+        !size.test(message.textContent) &&
+        getComputedStyle(message, '::before').content === 'none'
+      ) {
         found.push(`Meldung ohne Zeichen: ${message.textContent}`);
       }
     }

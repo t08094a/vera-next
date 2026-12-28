@@ -3,6 +3,33 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 037 – Auswahllisten für Versicherungspositionen
+
+**Grundlage**: specs/037-auswahllisten-positionen, ADR 0034, Issue #89
+
+### Vor dem Einspielen
+
+- **Datenbankrolle `veraApp` ergänzen**, sonst startet VERA nicht: neue Sammlungen `position_templates` (find, insert, update)
+  und `position_template_history` (find, insert). Anleitung: docs/operations/atlas-rolle-veraapp.md.
+- OpenAPI 1.38.0: neue Aufrufe unter `/api/position-templates` und `/api/admin/position-templates`; Positionen haben
+  zusätzlich `templateId`.
+- Der Vollexport enthält zu jeder Position mit Vorlage zusätzlich das Feld `vorlage`. Der Export an die Finanzbehörde bleibt
+  gleich.
+
+### Nach dem Einspielen
+
+- Der Katalog ist zuerst leer. Ein Administrator übernimmt unter „Verwaltung“ → „Positionsvorlagen“ mit „Liste des Altsystems
+  übernehmen“ 378 Vorlagen oder legt eigene an. Ohne Vorlagen ändert sich beim Erfassen nichts.
+
+### Sichtbare Änderungen
+
+- Beim Hinzufügen einer Position lässt sich eine Vorlage suchen und auswählen. Sie füllt Titel, Art, Summe, Raum oder Stall
+  und Eigenschaften aus; alles bleibt änderbar. Freie Positionen sind weiter möglich.
+- Eine Position merkt sich ihre Vorlage, auch in einem fortgesetzten Entwurf. Spätere Änderungen am Katalog ändern keine
+  bestehende Position.
+- Bei der Übernahme eines Mandats aus dem Altsystem erhält jede Position die Vorlage ihrer Artikelnummer. Dafür muss die
+  Liste vorher übernommen sein; bereits übernommene Mandate werden nicht nachträglich verknüpft.
+
 ## Feature 036 – Druck- und PDF-Profile
 
 **Grundlage**: specs/036-druck-pdf-profile, ADR 0033, Issue #71

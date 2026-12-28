@@ -61,7 +61,7 @@ public class PositionValidator {
   private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
   /** Longest title. */
-  private static final int TITLE = 200;
+  static final int TITLE = 200;
 
   /** Longest description and remark. */
   private static final int NOTE = 2000;
@@ -199,6 +199,10 @@ public class PositionValidator {
     if (groupId != null && !ID.matcher(groupId).matches()) {
       errors.add(new FieldError("groupId", "FORMAT"));
     }
+    String templateId = strip(input.templateId());
+    if (templateId != null && !ID.matcher(templateId).matches()) {
+      errors.add(new FieldError("templateId", "FORMAT"));
+    }
     SingleItemDetails singleItem =
         singleItem(input.singleItem(), kind, insuredSum, amount, quantity, errors);
     if (!errors.isEmpty()) {
@@ -219,7 +223,8 @@ public class PositionValidator {
         measure,
         harvest,
         groupId,
-        singleItem);
+        singleItem,
+        templateId);
   }
 
   /**
@@ -721,7 +726,7 @@ public class PositionValidator {
    * @param errors collected errors
    * @return the kind, or null
    */
-  private static @Nullable PositionKind kind(@Nullable String value, List<FieldError> errors) {
+  static @Nullable PositionKind kind(@Nullable String value, List<FieldError> errors) {
     if (value == null) {
       errors.add(new FieldError("kind", "REQUIRED"));
       return null;
@@ -742,7 +747,7 @@ public class PositionValidator {
    * @param errors collected errors
    * @return the field name, or null
    */
-  private static @Nullable String insuredSum(@Nullable String value, List<FieldError> errors) {
+  static @Nullable String insuredSum(@Nullable String value, List<FieldError> errors) {
     if (value == null) {
       errors.add(new FieldError("insuredSum", "REQUIRED"));
       return null;
@@ -947,7 +952,7 @@ public class PositionValidator {
    * @param errors collected errors
    * @return the constant, or null
    */
-  private static <E extends Enum<E>> @Nullable E constant(
+  static <E extends Enum<E>> @Nullable E constant(
       String field, @Nullable String value, Class<E> type, List<FieldError> errors) {
     if (value == null) {
       return null;
@@ -1073,7 +1078,7 @@ public class PositionValidator {
    * @param errors collected errors
    * @return the trimmed text, or null if missing or invalid
    */
-  private static @Nullable String text(
+  static @Nullable String text(
       String field,
       @Nullable String value,
       int maxLength,
@@ -1104,7 +1109,7 @@ public class PositionValidator {
    * @param value the value
    * @return the trimmed value, or null if empty
    */
-  private static @Nullable String strip(@Nullable String value) {
+  static @Nullable String strip(@Nullable String value) {
     if (value == null) {
       return null;
     }

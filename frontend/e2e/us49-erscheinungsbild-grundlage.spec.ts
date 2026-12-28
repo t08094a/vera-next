@@ -839,6 +839,7 @@ test('031 FR-018, FR-019: Seiten von Verwaltung, Export und Beitragseinzug', asy
     ['/verwaltung/steuersaetze', 'Umsatzsteuersätze'],
     ['/verwaltung/pruefgrenzen', 'Prüfgrenzen'],
     ['/verwaltung/einzelstuecke', 'Einzelstücke'],
+    ['/verwaltung/positionsvorlagen', 'Positionsvorlagen'],
     ['/verwaltung/aushaendigung', 'Aushändigung der Unterlagen'],
     ['/verwaltung/beitragseinzug', 'Beitragseinzug'],
   ]);

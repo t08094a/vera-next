@@ -136,6 +136,8 @@ public final class RetentionFields {
           "positions.*.publicNote",
           "positions.*.sortOrder",
           "positions.*.photo",
+          // Feature 037 (data-model.md): the template a position was made from.
+          "positions.*.templateId",
           // Feature 015 (research R7): order of the groups, like the order of the positions.
           "groups.*.sortOrder");
 

@@ -25,7 +25,8 @@ import org.jspecify.annotations.Nullable;
 public final class VersionChanges {
 
   /** Fields of a position that are no content of the certificate. */
-  private static final Set<String> IGNORED_POSITION_FIELDS = Set.of("photo", "sortOrder");
+  private static final Set<String> IGNORED_POSITION_FIELDS =
+      Set.of("photo", "sortOrder", "templateId");
 
   /** Utility class. */
   private VersionChanges() {}

@@ -111,6 +111,35 @@ class VersionChangesTest {
         .containsExactly(tuple("group", "Kuhstall", "Scheune"));
   }
 
+  /**
+   * 037: the template is no content of the certificate, neither when it appears nor when it goes.
+   */
+  @Test
+  @DisplayName("037: die Vorlage einer Position zählt nicht als Änderung")
+  void templateIsNoChange() {
+    Position free = position("pos1", "Pflug", "100");
+    MandateContent base = content(List.of(free));
+    MandateContent draft =
+        base.withPositions(List.of(free.withTemplate("t".repeat(22)).withAmount(free.amount())));
+
+    assertThat(draft.positions().getFirst().templateId()).isEqualTo("t".repeat(22));
+    assertThat(VersionChanges.between(base, draft).isEmpty()).isTrue();
+    assertThat(VersionChanges.between(draft, base).isEmpty()).isTrue();
+  }
+
+  /** 037: the reduction after the retention period removes the template, but not the position. */
+  @Test
+  @DisplayName("037: die Kürzung entfernt die Vorlage einer Position")
+  void reductionRemovesTheTemplate() {
+    MandateContent stored =
+        content(List.of(position("pos1", "Pflug", "100").withTemplate("t".repeat(22))));
+
+    Position reduced = MandateRetentionService.withoutNotMandatory(stored).positions().getFirst();
+
+    assertThat(reduced.title()).isEqualTo("Pflug");
+    assertThat(reduced.templateId()).isNull();
+  }
+
   /** Groups, rooms and buildings are entries of their own: added, renamed, removed (FR-011). */
   @Test
   @DisplayName("Gruppen, Räume, Gebäude neu, umbenannt, entfernt")

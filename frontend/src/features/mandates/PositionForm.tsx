@@ -11,9 +11,11 @@
  * free groups of spec 015), the position may be put into one; changing the sum clears it. In the
  * dead stock a position above the value limit of the settings is a single item: the form asks for
  * its conditions and details, in 2c also for the first depreciation (019 FR-001 to FR-007,
- * FR-018).
+ * FR-018). A new position may come from a template of the catalog, which fills in the form; the
+ * position remembers it (037).
  */
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ApiProblem } from '../../shared/api/client';
 import { formatAmount, parseAmount } from '../../shared/format/amount';
 import { SidePanel } from '../../shared/ui/SidePanel';
@@ -41,6 +43,8 @@ import {
   householdSections,
   ungroupedLabel,
 } from './positionGroups';
+import { PositionOrigin, PositionTemplatePicker } from './PositionTemplatePicker';
+import { fillFromTemplate, groupHint, type PositionTemplate } from './positionTemplates';
 import { priceHint, yieldHint } from './reference';
 import { getReferenceValues, type ReferenceValues } from './referenceApi';
 import {
@@ -82,6 +86,7 @@ import {
   type VehicleInput,
 } from './positionsApi';
 import { policyholderName } from './policyholderName';
+import { usePositionTemplates } from './usePositionTemplates';
 
 /** Properties of the dialog. */
 export interface PositionFormProps {
@@ -111,6 +116,8 @@ export interface PositionFormValues {
   kind: PositionKind;
   insuredSum: SumField;
   groupId: string;
+  /** ID of the template a new position is made from; empty without one (037 FR-009). */
+  templateId: string;
   title: string;
   amount: string;
   quantity: string;
@@ -178,6 +185,7 @@ function initialValues(position: Position | undefined, validFrom: string): Posit
     kind: position?.kind ?? 'GENERAL',
     insuredSum: (position?.insuredSum as SumField | undefined) ?? 'deadStock',
     groupId: position?.groupId ?? '',
+    templateId: '',
     title: position?.title ?? '',
     amount: position === undefined ? '' : formatAmount(position.amount),
     quantity: position?.quantity ?? '1',
@@ -373,13 +381,15 @@ function optionalText(text: string): string | null {
  * @param amount the amount in API format
  * @param harvest the checked harvest inputs
  * @param singleItem the single item details, or null
- * @returns the input
+ * @param template the chosen template of a new position, if any
+ * @returns the input; without the template, which only a new position may name (037 FR-009)
  */
 function toInput(
   values: PositionFormValues,
   amount: string,
   harvest: HarvestCheck,
   singleItem: SingleItemInput | null,
+  template: PositionTemplate | undefined,
 ): PositionInput {
   const vehicle: VehicleInput | null =
     values.kind === 'VEHICLE'
@@ -404,7 +414,11 @@ function toInput(
         }
       : null;
   const measureValue = parseMeasure(values.measureValue);
-  const measureUnit = optionalText(values.measureUnit) as MeasureInput['unit'];
+  // A unit that only the template preset is no measure yet.
+  const unitOnlyPreset = measureValue === null && values.measureUnit === template?.measureUnit;
+  const measureUnit = unitOnlyPreset
+    ? null
+    : (optionalText(values.measureUnit) as MeasureInput['unit']);
   const measure: MeasureInput | null =
     values.kind === 'VEHICLE' ||
     values.kind === 'HARVEST' ||
@@ -456,6 +470,10 @@ function singleItemInput(values: PositionFormValues, price: string | null): Sing
 /** Message when the server requires single item details the form did not ask for (019). */
 const MISSING_SINGLE_ITEM =
   'Für diesen Betrag sind Angaben zum Einzelstück nötig. Die Regeln dafür konnten nicht geladen werden; bitte die Seite neu laden.';
+
+/** Message when the server does not know the chosen template (037). */
+const UNKNOWN_TEMPLATE =
+  'Diese Vorlage gibt es nicht mehr. Bitte eine andere wählen oder ohne Vorlage speichern.';
 
 /** Messages of server errors at single item details that differ from the general ones. */
 const SINGLE_ITEM_MESSAGES: Readonly<Record<string, string>> = {
@@ -562,6 +580,12 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const [sending, setSending] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [references, setReferences] = useState<ReferenceValues | undefined>(undefined);
+  const titleField = useRef<HTMLInputElement>(null);
+  const origin = position?.templateId ?? undefined;
+  const catalog = usePositionTemplates(position === undefined || origin !== undefined);
+  // Only the ID is a value of the form, so a continued draft keeps the template (037, 025).
+  const template =
+    catalog === 'failed' ? undefined : catalog?.find((entry) => entry.id === values.templateId);
   const removesDetails = removedDetails(position, values.kind);
   const vatDeductible = mandate.content.vatDeductible === true;
   // The stored value counts: positions are entered on the stored mandate (018 research R2).
@@ -674,6 +698,26 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     });
   }
 
+  /**
+   * Fills in a chosen template and moves on to the title; without template everything stays as it
+   * is (037 FR-006).
+   *
+   * @param chosen the template, or undefined
+   */
+  function chooseTemplate(chosen: PositionTemplate | undefined): void {
+    if (chosen === undefined) {
+      set('templateId', '');
+      return;
+    }
+    flushSync(() => {
+      setValues((current) => ({
+        ...fillFromTemplate(current, chosen, template, mandate),
+        templateId: chosen.id,
+      }));
+    });
+    titleField.current?.focus();
+  }
+
   /** Checks the amount, then saves. */
   async function save(): Promise<void> {
     const amount = calculated
@@ -718,10 +762,11 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
         amount.value,
         harvest,
         singleItem ? singleItemInput(values, itemPrice) : null,
+        template,
       );
       const changed =
         position === undefined
-          ? await createPosition(mandate, input)
+          ? await createPosition(mandate, { ...input, templateId: optionalText(values.templateId) })
           : await updatePosition(mandate, position.id, input, confirmRemoval);
       const created = addedId(mandate.positions ?? [], changed.positions ?? []);
       await draft.control.markSaved(
@@ -737,9 +782,11 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
           const special =
             fieldError.field === 'singleItem' && fieldError.code === 'REQUIRED'
               ? MISSING_SINGLE_ITEM
-              : fieldError.field.startsWith('singleItem')
-                ? SINGLE_ITEM_MESSAGES[fieldError.code]
-                : undefined;
+              : fieldError.field === 'templateId'
+                ? UNKNOWN_TEMPLATE
+                : fieldError.field.startsWith('singleItem')
+                  ? SINGLE_ITEM_MESSAGES[fieldError.code]
+                  : undefined;
           fromServer[fieldError.field] =
             special ?? FIELD_MESSAGES[fieldError.code] ?? positionProblemText(error);
         }
@@ -791,6 +838,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
             .join(' ');
           return (
             <input
+              ref={key === 'title' ? titleField : undefined}
               id={id}
               type={options.type ?? 'text'}
               inputMode={options.inputMode}
@@ -1153,6 +1201,18 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
             loadFailed={draft.phase === 'failed'}
             onRetry={draft.retry}
           />
+          {position === undefined ? (
+            <PositionTemplatePicker
+              catalog={catalog}
+              chosen={template}
+              templateId={values.templateId}
+              hint={template === undefined ? undefined : groupHint(mandate, template, values)}
+              error={errors.templateId}
+              onChoose={chooseTemplate}
+            />
+          ) : (
+            origin !== undefined && <PositionOrigin catalog={catalog} templateId={origin} />
+          )}
           {isHarvest ? (
             <p>
               Art: <strong>{KIND_LABELS.HARVEST}</strong>

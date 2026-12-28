@@ -402,7 +402,8 @@ class SecurityEventLogIT {
             "TRUSTED_PERSON_DETAILS_UNREADABLE",
             "LEGACY_IMPORT_PERFORMED",
             "LEGACY_IMPORT_REJECTED",
-            "DRAFT_NOT_ACCESSIBLE");
+            "DRAFT_NOT_ACCESSIBLE",
+            "POSITION_TEMPLATES_CHANGED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");
