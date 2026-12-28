@@ -191,7 +191,8 @@ Der Betrieb liest das Log neben den Messwerten, ohne das Werkzeug zu wechseln.
   gehäufte Fehlversuche; meldepflichtiger Angriff auf Einladungscodes (002 FR-022); nicht gespeicherte
   Sicherheitsereignisse; ausgebliebener Löschlauf; Archivierung oder Bankleitzahlenverzeichnis ohne Erfolg;
   abgelehnte Referenzwerte; Datenbankfehler; Fehlerzeilen im Log; knapper Speicher. Jeder Alarm hat eine Stufe
-  und verweist auf die Betriebsdoku; sein Text enthält nur feste Bezeichnungen, für die FR-004 gilt.
+  und verweist auf die Betriebsdoku; sein Text enthält nur feste Bezeichnungen, für die FR-004 gilt, und wo nötig den Namen
+  der betroffenen Instanz aus der Metriksammlung.
 - **FR-012**: Metriksammlung, Dashboard und Alarme MÜSSEN sich mit einem Befehl zusätzlich zum lokalen Stack
   starten lassen, ohne Einrichtung von Hand, und sind sonst aus. Ihre Oberflächen sind nur auf dem eigenen
   Rechner erreichbar und verlangen ein Kennwort, soweit sie Änderungen erlauben.
@@ -207,9 +208,9 @@ Der Betrieb liest das Log neben den Messwerten, ohne das Werkzeug zu wechseln.
   höchstens einen Tag länger. Die Datenbank von VERA bleibt der
   Nachweis der Sicherheitsereignisse (2 Jahre, 004 FR-013). Lesen DÜRFEN den Index nur Personen, die VERA betreiben; betreibt
   ein Dienstleister Splunk, nennt die Betriebsdoku Auftragsverarbeitung und Ort der Verarbeitung als Voraussetzung.
-- **FR-017**: Logs DÜRFEN keine Konto-ID, Benutzerkennung, Quelladresse, IBAN, Mandatsinhalte, Sitzungs-IDs, Kennwörter, Codes oder Tokens enthalten; Tests
-  weisen das mit Markerwerten nach. Die zufällige Mandats-ID ist nur in Zeilen über einen technischen Fehler an diesem Mandat
-  zulässig, damit er sich finden lässt.
+- **FR-017**: Logs DÜRFEN keine Konto-ID, Benutzerkennung, Quelladresse, IBAN, Mandatsinhalte, Angaben der Vertrauenspersonen (023
+  FR-009), Sitzungs-IDs, Kennwörter, Codes oder Tokens enthalten; Tests weisen das mit Markerwerten nach. Die zufällige Mandats-ID ist nur
+  in Zeilen über einen technischen Fehler an diesem Mandat zulässig, damit er sich finden lässt.
 
 #### Dokumentation
 
@@ -218,9 +219,10 @@ Der Betrieb liest das Log neben den Messwerten, ohne das Werkzeug zu wechseln.
 
 #### Log im Dashboard
 
-- **FR-019**: Der lokale Aufbau MUSS das Log von VERA sammeln und im Dashboard zeigen, filterbar nach Stufe und Korrelations-ID. Es
-  gelten FR-017 und dieselbe Aufbewahrung wie in Splunk (90 Tage). Lesen geht nur über das Dashboard mit Kennwort. Ein Ausfall des
-  Sammlers DARF VERA nicht aufhalten, und der Sammler DARF keinen Zugriff auf die Steuerung der Container bekommen.
+- **FR-019**: Der lokale Aufbau MUSS das Log von VERA sammeln und im Dashboard zeigen, filterbar nach Stufe und Korrelations-ID. Es gelten
+  FR-017 und dieselbe Aufbewahrung wie in Splunk (90 Tage). Lesen geht nur über das Dashboard mit Kennwort und nur für Personen, die VERA
+  betreiben. Ein Ausfall des Sammlers DARF VERA nicht aufhalten, und der Sammler DARF keinen Zugriff auf die Steuerung der Container
+  bekommen.
 
 ### Key Entities
 
