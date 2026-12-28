@@ -1,8 +1,9 @@
 /**
- * Field „Unterlagen ausgehändigt am“ of the dialog „Version abschließen“ (033 FR-006, FR-007,
- * FR-009; contracts/ui.md): required for version 1, checked again by the server.
+ * Field „Unterlagen ausgehändigt am“ of the dialogs „Version abschließen“ (033 FR-006, FR-007,
+ * FR-009; contracts/ui.md) and „Aushändigung berichtigen“ (039): required, checked again by the
+ * server.
  */
-import { useId } from 'react';
+import { useId, type Ref } from 'react';
 import { ApiProblem } from '../../shared/api/client';
 
 /** Message for a missing date. */
@@ -47,14 +48,27 @@ function daysText(days: number): string {
   return days === 1 ? '1 Tag' : `${String(days)} Tage`;
 }
 
+/**
+ * The hint of the field when version 1 is closed (039 FR-012).
+ *
+ * @param days the most days between handover and closing, if known
+ * @returns the German hint
+ */
+export function closingHint(days: number | undefined): string {
+  const range = days === undefined ? '' : ` und höchstens ${daysText(days)} zurück`;
+  return `Nicht in der Zukunft${range}. Nach dem Speichern lässt sich das Datum nur noch mit Begründung berichtigen.`;
+}
+
 /** Properties of the field. */
 export interface HandoverFieldProps {
   /** The entered date, empty at the beginning: the date has no default. */
   readonly value: string;
-  /** The most days between handover and closing, if loaded. */
-  readonly days: number | undefined;
+  /** Which days are allowed. */
+  readonly hint: string;
   /** Why the date was refused, if it was. */
   readonly error: string | undefined;
+  /** The input, for the focus after a mistake. */
+  readonly inputRef?: Ref<HTMLInputElement>;
   /**
    * Called with every entered date.
    *
@@ -70,12 +84,13 @@ export interface HandoverFieldProps {
  * @returns the field
  */
 export function HandoverField(props: HandoverFieldProps): React.JSX.Element {
-  const { value, days, error, onChange } = props;
+  const { value, hint, error, inputRef, onChange } = props;
   const id = useId();
   return (
     <>
       <label htmlFor={id}>Unterlagen ausgehändigt am</label>
       <input
+        ref={inputRef}
         id={id}
         type="date"
         autoComplete="off"
@@ -88,9 +103,7 @@ export function HandoverField(props: HandoverFieldProps): React.JSX.Element {
         }}
       />
       <p id={`${id}-hint`} className="hint">
-        Nicht in der Zukunft
-        {days === undefined ? '' : ` und höchstens ${daysText(days)} zurück`}. Nach dem Speichern
-        nicht mehr änderbar.
+        {hint}
       </p>
       {error !== undefined && (
         <p id={`${id}-error`} className="field-error" role="alert">

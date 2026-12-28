@@ -31,3 +31,11 @@ Neustart gelöscht; Passwort nie gespeichert oder protokolliert; Vollexport nur 
 `ExportCleanupIT`, `ExportFailureIT`, `ExportEventsIT`, `ExportMarkerLeakIT`, `ExportCsrfIT`,
 `FullExportIT`, `RestrictedExportIT`, `ExportRoleRevocationIT`; Leistung:
 `ExportPerformanceTest`.
+
+## Ergänzung Feature 039
+
+Der Verlauf kennt den Vorgang `AUSHAENDIGUNG_BERICHTIGT`. `ExportFormat.historyField` und `historyNames` beachten
+`fullOnly` jetzt auch bei Feldern, die nur im Verlauf vorkommen: Die Begründung
+(`unterlagenAusgehaendigtBegruendung`) steht nur im Vollexport, nie im Export für die Finanzbehörde.
+
+**Tests zusätzlich**: `ExportFormatContractTest.correctionInFullHistoryOnly`, `FullExportIT`.

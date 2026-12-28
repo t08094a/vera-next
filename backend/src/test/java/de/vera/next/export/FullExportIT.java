@@ -72,7 +72,14 @@ class FullExportIT extends ExportWebTest {
   void content() throws Exception {
     TrustedPerson person = exporter();
     String id = createMandate(person);
-    storeDirectly(id, new Document("documentsHandedOverOn", "2026-11-01"));
+    closeVersion(person, id, "2026-11-20");
+    MvcResult corrected =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/handover/correction",
+            "{\"version\":1,\"confirmed\":true,\"documentsHandedOverOn\":\"2026-11-21\","
+                + "\"reason\":\"Tippfehler <b>\"}");
+    assertThat(corrected.getResponse().getStatus()).isEqualTo(200);
 
     Finished finished = export(person, FULL);
 
@@ -91,12 +98,17 @@ class FullExportIT extends ExportWebTest {
     assertThat(mandate.path("bemerkungIntern").asString())
         .isEqualTo("interne Bemerkung\nzweite Zeile");
     assertThat(mandate.path("mitgliedSeit").asString()).isEqualTo("2010-05-01");
-    assertThat(mandate.path("unterlagenAusgehaendigtAm").asString()).isEqualTo("2026-11-01");
+    assertThat(mandate.path("unterlagenAusgehaendigtAm").asString()).isEqualTo("2026-11-21");
     assertThat(entries.get("export.json"))
         .doesNotContain(person.id().value().toString())
         .doesNotContain("TRUSTED_PERSON")
         .doesNotContain("passkey");
-    assertThat(json.path("verlauf").toString()).contains("versicherungsnehmer.email");
+    assertThat(json.path("verlauf").toString())
+        .contains("versicherungsnehmer.email")
+        // 039 FR-013: the correction with its reason, as text.
+        .contains("AUSHAENDIGUNG_BERICHTIGT")
+        .contains(
+            "\"feld\":\"unterlagenAusgehaendigtBegruendung\",\"neuerWert\":\"Tippfehler <b>\"");
     Document event =
         mongo.getCollection("security_events").find(new Document("type", "EXPORT_CREATED")).first();
     assertThat(event).isNotNull();

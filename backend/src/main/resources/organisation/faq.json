@@ -52,7 +52,7 @@
   {
     "topic": "Versicherungsschein und Versionen",
     "question": "Was kann ich ohne neue Version ändern?",
-    "answer": "Anschrift, Kontaktdaten, Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern. Zwei Ausnahmen: „Gültig ab“ des Mandats ist nur änderbar, solange Version 1 offen ist. Der Tag der Aushändigung steht nach dem Abschluss von Version 1 fest.\n\nNur in einer offenen Version ändern Sie Firma, Vorname und Nachname, die öffentliche Bemerkung, Positionen, Gruppen, Räume und Gebäude, die Einzelwerte 5 bis 7 sowie „Optierend“ und „gewerblich“."
+    "answer": "Anschrift, Kontaktdaten, Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern. Zwei Ausnahmen: „Gültig ab“ des Mandats ist nur änderbar, solange Version 1 offen ist. Der Tag der Aushändigung lässt sich nach dem Abschluss von Version 1 nur noch mit Begründung berichtigen.\n\nNur in einer offenen Version ändern Sie Firma, Vorname und Nachname, die öffentliche Bemerkung, Positionen, Gruppen, Räume und Gebäude, die Einzelwerte 5 bis 7 sowie „Optierend“ und „gewerblich“."
   },
   {
     "topic": "Versicherungsschein und Versionen",

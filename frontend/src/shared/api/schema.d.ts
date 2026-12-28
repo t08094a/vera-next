@@ -1406,8 +1406,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
+        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
         post: operations["revokeDirectDebit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/handover/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** @description Angaben für den Dialog „Aushändigung berichtigen“ (039 FR-004); ändert nichts. 409 HANDOVER_NOT_CORRECTABLE, wenn kein Datum gespeichert oder Version 1 nicht abgeschlossen ist (039 FR-010) */
+        get: operations["getHandoverCorrection"];
+        put?: never;
+        /** @description Berichtigt das Datum der Aushändigung (039, Art. 16 DSGVO), auch bei gekündigten und archivierten Mandaten; altes und neues Datum und die Begründung stehen im Änderungsprotokoll. 409 HANDOVER_NOT_CORRECTABLE, STALE_VERSION; 422 documentsHandedOverOn mit REQUIRED, FORMAT, DATE_RANGE oder NOT_CHANGED, reason mit REQUIRED, LENGTH oder INVALID_CHARACTERS */
+        post: operations["correctHandover"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3760,6 +3780,25 @@ export interface components {
          * @enum {string}
          */
         TerminationKind: "ORDINARY" | "DEATH" | "NON_PAYMENT";
+        HandoverCorrectionRange: {
+            /**
+             * Format: date
+             * @description Frühester erlaubter Tag, eingeschlossen
+             */
+            earliest: string;
+            /**
+             * Format: date
+             * @description Spätester erlaubter Tag, eingeschlossen: der Tag des Abschlusses von Version 1
+             */
+            latest: string;
+            /**
+             * Format: date
+             * @description Heutiger Tag in Europe/Berlin
+             */
+            today: string;
+            /** @description Tage nach der Aushändigung, in denen sich ein Widerspruch erfassen lässt (001 FR-068) */
+            objectionPeriodDays: number;
+        };
         TerminationPreview: {
             /** Format: date */
             endsOn: string;
@@ -3865,7 +3904,7 @@ export interface components {
             objectionPossibleUntil?: string | null;
             /**
              * Format: date
-             * @description Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1, danach unveränderlich (033 FR-006)
+             * @description Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1 (033 FR-006), danach nur mit correctHandover änderbar (039)
              */
             documentsHandedOverOn?: string | null;
             /** @description true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann */
@@ -7166,7 +7205,7 @@ export interface operations {
                     validFrom?: string;
                     /**
                      * Format: date
-                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)
+                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach nur mit correctHandover änderbar (039); ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)
                      */
                     documentsHandedOverOn?: string;
                 };
@@ -7788,6 +7827,81 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getHandoverCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Erlaubter Zeitraum und Dauer der Widerspruchsfrist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverCorrectionRange"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    correctHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * @description Ausdrückliche Bestätigung nach Nachfrage mit Folgen
+                     * @constant
+                     */
+                    confirmed: true;
+                    /**
+                     * Format: date
+                     * @description Richtiges Datum: vom Tag des Abschlusses von Version 1 minus Höchstzahl der Tage bis zu diesem Tag (Europe/Berlin)
+                     */
+                    documentsHandedOverOn: string;
+                    /** @description Begründung, ohne Leerraum am Rand; mehrzeilig */
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Datum berichtigt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };

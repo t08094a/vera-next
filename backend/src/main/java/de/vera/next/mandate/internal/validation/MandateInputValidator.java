@@ -471,6 +471,24 @@ public class MandateInputValidator {
   }
 
   /**
+   * Checks a required text of several lines outside the content of a mandate, such as a reason, by
+   * the same rules as the texts of a mandate.
+   *
+   * @param field the field path
+   * @param value the value
+   * @param maxLength maximum number of code points
+   * @param errors collected errors; {@code REQUIRED}, {@code INVALID_CHARACTERS} or {@code LENGTH}
+   * @return the trimmed text, or null if missing or invalid
+   */
+  public static @Nullable String requiredMultilineText(
+      String field, @Nullable String value, int maxLength, List<FieldError> errors) {
+    Errors found = new Errors();
+    String text = checkedText(field, value, maxLength, true, true, found);
+    errors.addAll(found.errors);
+    return text;
+  }
+
+  /**
    * Checks a text: trimmed, allowed characters only, not too long.
    *
    * @param field the field path

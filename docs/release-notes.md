@@ -3,6 +3,23 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 039 – Datum der Aushändigung berichtigen
+
+**Grundlage**: specs/039-aushaendigung-berichtigen, Issue #176
+
+- Auf der Mandatsseite gibt es „Aushändigung berichtigen“, sobald Version 1 mit einem Datum abgeschlossen ist. Die
+  Vertrauensperson gibt das richtige Datum und eine Begründung an; die Nachfrage nennt altes und neues Datum und was sich
+  für einen Widerspruch ändert. Danach zählt das neue Datum.
+- Erlaubt sind dieselben Tage wie beim Abschluss von Version 1. Das geht auch, wenn die Widerspruchsfrist abgelaufen oder
+  das Mandat gekündigt oder archiviert ist. Mandate ohne Datum, etwa aus dem Altsystem, bekommen auch so keines.
+- Altes und neues Datum und die Begründung stehen im Änderungsprotokoll und im Vollexport (neuer Vorgang
+  `AUSHAENDIGUNG_BERICHTIGT`, neues Feld `unterlagenAusgehaendigtBegruendung`). Der Export an die Finanzbehörde bleibt
+  gleich.
+- Der Dialog „Version abschließen“ und die mitgelieferte Antwort zu „Was kann ich ohne neue Version ändern?“ nennen die
+  Berichtigung. **Wurden die häufigen Fragen schon geändert**, bleibt dort der alte Satz stehen; ein Administrator passt ihn
+  dann unter Verwaltung → „Häufige Fragen“ an.
+- OpenAPI 1.40.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+
 ## Feature 038 – Häufige Fragen
 
 **Grundlage**: specs/038-faq, Issue #67
@@ -93,7 +110,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - „Neues Mandat“ fragt keine Versicherungssummen mehr ab. Nach der Anlage stehen alle auf 0,00 €; 5 bis 7 werden in der
   Version in Bearbeitung eingetragen.
 - „Unterlagen ausgehändigt am“ steht nicht mehr im Mandatsformular. Der Dialog „Version abschließen“ verlangt es bei
-  Version 1; danach ist es nicht mehr änderbar. Bei Mandaten aus dem Altsystem wird es nicht abgefragt, dort gibt es
+  Version 1; danach ist es nicht mehr änderbar (seit Feature 039 mit Begründung). Bei Mandaten aus dem Altsystem wird es nicht abgefragt, dort gibt es
   keinen Widerspruch. Das gilt auch für schon früher übernommene Mandate mit offener Version 1; sie werden beim
   ersten Start erkannt. Nur in VERA angelegte und vorher durch eine Datei ersetzte Mandate werden noch gefragt.
 - Neu unter Verwaltung: „Aushändigung der Unterlagen“ legt fest, wie viele Tage das Datum höchstens vor dem Abschluss

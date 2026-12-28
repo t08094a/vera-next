@@ -37,4 +37,22 @@ final class IsoDates {
     errors.add(new FieldError(field, "FORMAT"));
     return null;
   }
+
+  /**
+   * Parses a required ISO date.
+   *
+   * @param field the field name
+   * @param text the text, or null
+   * @param errors collected errors; {@code REQUIRED} is added for a missing or blank text, {@code
+   *     FORMAT} for a malformed one
+   * @return the date, or null if missing or malformed
+   */
+  static @Nullable LocalDate parseRequired(
+      String field, @Nullable String text, List<FieldError> errors) {
+    if (text == null || text.isBlank()) {
+      errors.add(new FieldError(field, "REQUIRED"));
+      return null;
+    }
+    return parse(field, text, errors);
+  }
 }

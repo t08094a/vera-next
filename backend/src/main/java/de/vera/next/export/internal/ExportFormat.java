@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -206,7 +207,15 @@ final class ExportFormat {
               Type.DATE,
               false,
               false,
-              "Eingang der Rücknahme der Kündigung"));
+              "Eingang der Rücknahme der Kündigung"),
+          // Feature 039 (FR-013): like the date itself only in the full export.
+          new Field(
+              "unterlagenAusgehaendigtBegruendung",
+              "documentsHandoverReason",
+              Type.TEXT,
+              false,
+              true,
+              "Begründung der Berichtigung des Datums der Aushändigung"));
 
   /** Actions of the change log to the constant of the file. */
   private static final Map<String, String> ACTIONS =
@@ -218,6 +227,7 @@ final class ExportFormat {
           // Feature 030: corrections of a termination or a revocation recorded by mistake.
           Map.entry("TERMINATION_RECORDED_IN_ERROR", "KUENDIGUNG_IRRTUEMLICH_ERFASST"),
           Map.entry("REVOCATION_RECORDED_IN_ERROR", "RUECKNAHME_IRRTUEMLICH_ERFASST"),
+          Map.entry("HANDOVER_CORRECTED", "AUSHAENDIGUNG_BERICHTIGT"),
           Map.entry("ARCHIVED", "ARCHIVIERT"),
           Map.entry("DELETED", "GELOESCHT"),
           Map.entry("OBJECTED", "WIDERSPROCHEN"),
@@ -278,17 +288,23 @@ final class ExportFormat {
    * @return the field, or {@code null} for a field that is not part of the kind
    */
   static @Nullable Field historyField(String source, ExportKind kind) {
-    for (Field field : fields(kind)) {
-      if (field.source().equals(source)) {
-        return field;
-      }
-    }
-    for (Field field : HISTORY_ONLY) {
-      if (field.source().equals(source)) {
-        return field;
-      }
-    }
-    return null;
+    return historyFields(kind)
+        .filter(field -> field.source().equals(source))
+        .findFirst()
+        .orElse(null);
+  }
+
+  /**
+   * The fields that can appear in the history of a kind: those of the mandate, then those of the
+   * history only.
+   *
+   * @param kind the kind
+   * @return the fields
+   */
+  private static Stream<Field> historyFields(ExportKind kind) {
+    return Stream.concat(
+        fields(kind).stream(),
+        HISTORY_ONLY.stream().filter(f -> kind == ExportKind.FULL || !f.fullOnly()));
   }
 
   /**
@@ -298,10 +314,7 @@ final class ExportFormat {
    * @return the names without repetition
    */
   static List<String> historyNames(ExportKind kind) {
-    return java.util.stream.Stream.concat(fields(kind).stream(), HISTORY_ONLY.stream())
-        .map(Field::name)
-        .distinct()
-        .toList();
+    return historyFields(kind).map(Field::name).distinct().toList();
   }
 
   /**
@@ -651,8 +664,8 @@ final class ExportFormat {
         .put(
             "description",
             "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN,"
-                + " KUENDIGUNG_IRRTUEMLICH_ERFASST, RUECKNAHME_IRRTUEMLICH_ERFASST, ARCHIVIERT,"
-                + " GELOESCHT oder WIDERSPROCHEN");
+                + " KUENDIGUNG_IRRTUEMLICH_ERFASST, RUECKNAHME_IRRTUEMLICH_ERFASST,"
+                + " AUSHAENDIGUNG_BERICHTIGT, ARCHIVIERT, GELOESCHT oder WIDERSPROCHEN");
     ObjectNode name = properties.putObject("feld");
     name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");
     ArrayNode names = name.putArray("enum");

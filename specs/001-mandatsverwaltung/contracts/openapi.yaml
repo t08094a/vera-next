@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.39.0
+  version: 1.40.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1522,7 +1522,7 @@ paths:
                 documentsHandedOverOn:
                   type: string
                   format: date
-                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach unveränderlich; ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)"
+                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach nur mit correctHandover änderbar (039); ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)"
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -1916,7 +1916,7 @@ paths:
     post:
       tags: [mandates]
       operationId: revokeDirectDebit
-      description: "Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004"
+      description: "Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004"
       requestBody:
         required: true
         content:
@@ -1938,6 +1938,52 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/handover/correction:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    get:
+      tags: [mandates]
+      operationId: getHandoverCorrection
+      description: "Angaben für den Dialog „Aushändigung berichtigen“ (039 FR-004); ändert nichts. 409 HANDOVER_NOT_CORRECTABLE, wenn kein Datum gespeichert oder Version 1 nicht abgeschlossen ist (039 FR-010)"
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Erlaubter Zeitraum und Dauer der Widerspruchsfrist
+          content: { application/json: { schema: { $ref: "#/components/schemas/HandoverCorrectionRange" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    post:
+      tags: [mandates]
+      operationId: correctHandover
+      description: "Berichtigt das Datum der Aushändigung (039, Art. 16 DSGVO), auch bei gekündigten und archivierten Mandaten; altes und neues Datum und die Begründung stehen im Änderungsprotokoll. 409 HANDOVER_NOT_CORRECTABLE, STALE_VERSION; 422 documentsHandedOverOn mit REQUIRED, FORMAT, DATE_RANGE oder NOT_CHANGED, reason mit REQUIRED, LENGTH oder INVALID_CHARACTERS"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, confirmed, documentsHandedOverOn, reason]
+              properties:
+                version: { type: integer, minimum: 0 }
+                confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen }
+                documentsHandedOverOn: { type: string, format: date, description: "Richtiges Datum: vom Tag des Abschlusses von Version 1 minus Höchstzahl der Tage bis zu diesem Tag (Europe/Berlin)" }
+                reason: { type: string, minLength: 1, maxLength: 500, description: "Begründung, ohne Leerraum am Rand; mehrzeilig" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Datum berichtigt
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/mandates/{mandateId}/deletion:
@@ -5058,6 +5104,16 @@ components:
       enum: [ORDINARY, DEATH, NON_PAYMENT]
       description: DEATH nur bei Eingang ab dem 1.10. (FR-063); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)
 
+    HandoverCorrectionRange:
+      type: object
+      additionalProperties: false
+      required: [earliest, latest, today, objectionPeriodDays]
+      properties:
+        earliest: { type: string, format: date, description: "Frühester erlaubter Tag, eingeschlossen" }
+        latest: { type: string, format: date, description: "Spätester erlaubter Tag, eingeschlossen: der Tag des Abschlusses von Version 1" }
+        today: { type: string, format: date, description: "Heutiger Tag in Europe/Berlin" }
+        objectionPeriodDays: { type: integer, minimum: 1, description: "Tage nach der Aushändigung, in denen sich ein Widerspruch erfassen lässt (001 FR-068)" }
+
     TerminationPreview:
       type: object
       additionalProperties: false
@@ -5208,7 +5264,7 @@ components:
         lettersAddable: { type: boolean, description: "Ob sich fehlende Schreiben ergänzen lassen: bis zur Archivierung, danach bis 31.12. X+3 (030 FR-013, FR-014)" }
         deletableUntil: { type: [string, "null"], format: date-time, description: Gesetzt, solange die Löschung als Fehlanlage möglich ist }
         objectionPossibleUntil: { type: [string, "null"], format: date, description: Letzter Tag für die Erfassung eines Widerspruchs }
-        documentsHandedOverOn: { type: [string, "null"], format: date, description: "Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1, danach unveränderlich (033 FR-006)" }
+        documentsHandedOverOn: { type: [string, "null"], format: date, description: "Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1 (033 FR-006), danach nur mit correctHandover änderbar (039)" }
         retentionReduced: { type: boolean, description: "true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann" }
         version: { type: integer, minimum: 0 }
         content:

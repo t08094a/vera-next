@@ -81,6 +81,24 @@ const TERMINATED = {
   letter: null,
 } as const;
 
+/** The closed version 1. */
+const CLOSED = {
+  number: 1,
+  validFrom: '2026-01-01',
+  closedAt: '2026-11-29T09:00:00Z',
+  kind: 'NEW',
+} as const;
+
+/**
+ * The content of a mandate without direct debit authorisation.
+ *
+ * @returns the content
+ */
+function withoutDirectDebit(): Record<string, unknown> {
+  const { content } = mandate().body as { content: Record<string, unknown> };
+  return { ...content, directDebit: false, bankAccount: null };
+}
+
 /** Renders the view of {@link ID}. */
 function renderView(): void {
   const router = createMemoryRouter([{ path: '/mandate/:id', element: <MandateDetailPage /> }], {
@@ -455,6 +473,85 @@ describe('MandateDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: TITLE })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Einzugsermächtigung widerrufen' })).toBeNull();
+  });
+
+  it.each([
+    ['aktiv', { status: 'ACTIVE' }, undefined],
+    ['gekündigt', { status: 'ACTIVE', termination: TERMINATED }, undefined],
+    [
+      'archiviert',
+      { status: 'ARCHIVED' },
+      'Nur die Einzugsermächtigung lässt sich noch widerrufen und das Datum der Aushändigung berichtigen.',
+    ],
+    [
+      'archiviert ohne Einzugsermächtigung',
+      { status: 'ARCHIVED', content: withoutDirectDebit() },
+      'Nur das Datum der Aushändigung lässt sich noch berichtigen.',
+    ],
+  ])('berichtigt das Datum der Aushändigung: %s (039)', async (_, change, note) => {
+    const closed = { ...change, lastVersion: CLOSED };
+    stubServer({
+      [`GET /api/mandates/${ID}`]: mandate(closed),
+      [`GET /api/mandates/${ID}/handover/correction`]: {
+        status: 200,
+        body: {
+          earliest: '2026-11-09',
+          latest: '2026-11-29',
+          today: '2026-11-29',
+          objectionPeriodDays: 20,
+        },
+      },
+      [`POST /api/mandates/${ID}/handover/correction`]: mandate({
+        ...closed,
+        version: 4,
+        documentsHandedOverOn: '2026-11-21',
+      }),
+    });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Aushändigung berichtigen' }));
+    if (note !== undefined) {
+      expect(screen.getAllByRole('note', { hidden: true })[0]).toHaveTextContent(note);
+    }
+
+    fireEvent.change(await screen.findByLabelText('Unterlagen ausgehändigt am'), {
+      target: { value: '2026-11-21' },
+    });
+    fireEvent.change(screen.getByLabelText('Begründung'), { target: { value: 'Tippfehler' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Datum berichtigen' }));
+
+    expect(await screen.findByText('21.11.2026')).toBeVisible();
+    expect(screen.queryByText('20.11.2026')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('ändert beim Abbrechen der Berichtigung nichts (039)', async () => {
+    const requests = stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({ lastVersion: CLOSED }),
+      [`GET /api/mandates/${ID}/handover/correction`]: { status: 409, body: {} },
+    });
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: 'Aushändigung berichtigen' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Schließen' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('20.11.2026')).toBeVisible();
+    expect(requests.some((r) => r.call.startsWith('POST'))).toBe(false);
+  });
+
+  it.each([
+    ['ohne Datum, etwa übernommen', { lastVersion: CLOSED, documentsHandedOverOn: null }],
+    ['Version 1 offen', {}],
+    ['nach Ablauf der Frist', { lastVersion: CLOSED, status: 'ARCHIVED', retentionReduced: true }],
+  ])('bietet keine Berichtigung der Aushändigung an: %s (039)', async (_, change) => {
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate(change) });
+
+    renderView();
+
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Aushändigung berichtigen' })).toBeNull();
+    expect(screen.queryByText(/Datum der Aushändigung lässt sich/)).toBeNull();
   });
 
   it('nennt nach Ablauf der Frist gelöschte Angaben und zeigt diese Felder nicht', async () => {

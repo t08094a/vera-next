@@ -55,5 +55,8 @@ public enum ChangeAction {
   VERSION_DISCARDED,
 
   /** One element of the open version was reset to its state at the beginning of the version. */
-  VERSION_ITEM_RESET
+  VERSION_ITEM_RESET,
+
+  /** A wrongly recorded handover was corrected; both dates and the reason (039 FR-006). */
+  HANDOVER_CORRECTED
 }
