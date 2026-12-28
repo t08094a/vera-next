@@ -46,18 +46,20 @@ in gleicher Zeit), V14 und V16 (keine schutzwürdigen Daten in Messwerten und Lo
 
 ## Threat Model
 
-| # | Bedrohung | Maßnahme | Nachweis |
-|---|-----------|----------|----------|
-| T-M1 | Messwerte öffentlich abrufbar | eigener Anschluss, ohne Einstellung aus; gleicher Anschluss verhindert den Start | `MetricsEndpointIT`, `MonitoringDisabledIT`, `MonitoringSettingsTest` |
-| T-M2 | Zugriff aus dem internen Netz | Token mit mindestens 32 Zeichen, Vergleich in gleicher Zeit, 401 ohne Angaben | `MetricsEndpointIT` |
-| T-M3 | Actuator öffnet weitere Endpunkte (Umgebung, Speicherabzug) | nur `prometheus` freigegeben | `MetricsEndpointIT`, `HttpSurfaceIT` |
-| T-M4 | Personenbezogene Daten in Messwerten | Positivliste; nur Aufzählungen als eigene Bezeichnungen; Adressmuster statt Pfad | `MetricsEndpointIT` mit Markerwerten |
-| T-M5 | Angreifer erzeugt beliebig viele Messreihen | unbekannte Pfade sammeln sich in `UNKNOWN` | `MetricsEndpointIT` |
-| T-M6 | Token im Log oder Repository | nur aus der Umgebung; `toString` ohne Wert; Fehlertext ohne Wert | `MonitoringSettingsTest`, gitleaks |
-| T-M7 | Log-Empfänger fällt aus und hält VERA an | `mode: non-blocking`, keine Prüfung beim Start | Probe gegen einen Empfänger, quickstart |
-| T-M8 | Log verrät in Splunk, wer was getan hat, oder bleibt zu lange dort | keine Konto-ID im Log (Entscheidung von Jochen); eigener Index, 90 Tage, Tages-Buckets | `StructuredLogIT`, `TrustedPersonDetailsIT`, `indexes.conf` |
-| T-M9 | Grafana oder Prometheus offen im Netz | nur `127.0.0.1`, Grafana mit Kennwort aus der Umgebung, keine Anmeldung ohne Konto | Compose-Datei |
-| T-M10 | Log in Loki offen im Netz oder Sammler mit Zugriff auf Docker | Loki ohne Anschluss nach außen, Lesen nur über Grafana; Alloy ohne Docker-Socket, ohne root, Empfang nur auf `127.0.0.1` | Compose-Datei, Probe R13 |
+| # | Bedrohung | Anforderung | Maßnahme | Nachweis |
+|---|-----------|-------------|----------|----------|
+| T-M1 | Messwerte öffentlich abrufbar | FR-005, FR-006, FR-008 | eigener Anschluss, ohne Einstellung aus; gleicher Anschluss verhindert den Start | `MetricsEndpointIT`, `MonitoringDisabledIT`, `MonitoringSettingsTest` |
+| T-M2 | Zugriff aus dem internen Netz | FR-007 | Token mit mindestens 32 Zeichen, Vergleich in gleicher Zeit, 401 ohne Angaben | `MetricsEndpointIT` |
+| T-M3 | Actuator öffnet weitere Endpunkte (Umgebung, Speicherabzug) | FR-009 | nur `prometheus` freigegeben | `MetricsEndpointIT`, `HttpSurfaceIT` |
+| T-M4 | Personenbezogene Daten in Messwerten | FR-004 | Positivliste; nur Aufzählungen als eigene Bezeichnungen; Adressmuster statt Pfad | `MetricsEndpointIT` mit Markerwerten |
+| T-M5 | Angreifer erzeugt beliebig viele Messreihen | FR-004, Edge Cases | unbekannte Pfade sammeln sich in `UNKNOWN` | `MetricsEndpointIT` |
+| T-M6 | Token im Log oder Repository | FR-007, FR-008 | nur aus der Umgebung; `toString` ohne Wert; Fehlertext ohne Wert | `MonitoringSettingsTest`, gitleaks |
+| T-M7 | Log-Empfänger fällt aus und hält VERA an | FR-015 | `mode: non-blocking`, keine Prüfung beim Start | Probe gegen einen Empfänger, quickstart |
+| T-M8 | Log verrät in Splunk, wer was getan hat, oder bleibt zu lange dort | FR-016, FR-017 | keine Konto-ID im Log (Entscheidung von Jochen); eigener Index, 90 Tage, Tages-Buckets | `StructuredLogIT`, `TrustedPersonDetailsIT`, `indexes.conf` |
+| T-M9 | Grafana oder Prometheus offen im Netz | FR-012 | nur `127.0.0.1`, Grafana mit Kennwort aus der Umgebung, keine Anmeldung ohne Konto | Compose-Datei |
+| T-M10 | Log in Loki offen im Netz oder Sammler mit Zugriff auf Docker | FR-019 | Loki ohne Anschluss nach außen, Lesen nur über Grafana; Alloy ohne Docker-Socket, ohne root, Empfang nur auf `127.0.0.1` | Compose-Datei, Probe R13 |
+| T-M11 | Log oder Token wird auf dem Weg zu Splunk mitgelesen | FR-015 | Adresse immer `https`, Zertifikat immer geprüft, Token aus der Umgebung und nur für den Index `vera` | `deploy/monitoring/splunk/compose.yaml`, Betriebsdoku |
+| T-M12 | Alarmtexte tragen Daten nach außen | FR-011 | nur feste Bezeichnungen und der Name der Instanz | `alerts.yaml`, Betriebsdoku |
 
 **Restrisiko**: Bei Ausfall des Empfängers gehen Logzeilen verloren, sobald der Puffer voll ist. Sicherheitsereignisse bleiben in der
 Datenbank.
@@ -66,7 +68,7 @@ Datenbank.
 
 | Prinzip | Umsetzung | Vor P0 | Nach P1 |
 |---------|-----------|--------|---------|
-| I Security-First | T-M1 bis T-M9; aus als Voreinstellung; Token zusätzlich zum Netz | ✅ | ✅ |
+| I Security-First | T-M1 bis T-M12; aus als Voreinstellung; Token zusätzlich zum Netz | ✅ | ✅ |
 | II Eingabeprüfung | einzige Eingabe ist das Token im Kopf; Einstellungen beim Start geprüft | ✅ | ✅ |
 | III Modulith | eigenes Modul `monitoring`, abhängig nur von `shared`; andere Module kennen es nicht | ✅ | ✅ |
 | IV Lesbarkeit | kleine Klassen, Namen der Messwerte als Konstanten | ✅ | ✅ |
