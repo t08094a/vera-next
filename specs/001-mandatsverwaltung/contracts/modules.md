@@ -13,6 +13,7 @@ alles unter `internal` ist privat. `ApplicationModules.verify()` prüft das in d
 | `identity` | `shared`, `audit` | Konten, Anmeldung, Passkeys, Sitzungen, Zugriffsregeln | `accounts`, `passkeys`, `login_throttles`, `known_devices`, `sessions` |
 | `mandate` | `shared`, `protection`, `audit` | Mandate | `mandates`, `sequences` |
 | `web` | `shared`, `audit` | Fehlerantworten, Sicherheitsheader, Korrelations-ID, Mengenbegrenzung | `usage_limits` |
+| `monitoring` | `shared` | Messwerte für den Betrieb am eigenen Anschluss (035) | – |
 | `maintenance` | `shared`, `identity`, `mandate`, `audit` | Wartungswerkzeug des Betreibers ohne Web-Server (FR-046, FR-055) | – |
 
 `mandate` und `identity` kennen sich nicht. Beide nutzen den Principal-Typ aus `shared`.

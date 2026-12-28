@@ -1,0 +1,96 @@
+# Optional metrics, alerts, log and dashboard for the local stack (035, docs/operations/monitoring.md).
+#
+#   docker compose -f compose.yaml -f deploy/monitoring/compose.yaml --profile app up --build -d
+#
+# Needs VERA_MONITORING_TOKEN and GRAFANA_ADMIN_PASSWORD in .env, for example from
+# "openssl rand -hex 32". Dashboard: http://127.0.0.1:3000, user admin.
+# Paths are relative to the repository root, because compose.yaml comes first.
+services:
+  app:
+    environment:
+      # Only reachable inside the network of this project; never add it to "ports".
+      VERA_MONITORING_PORT: "9091"
+      VERA_MONITORING_TOKEN: ${VERA_MONITORING_TOKEN:?see docs/operations/monitoring.md}
+      # JSON as in production instead of the readable text of the profile "local", for Loki.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    depends_on:
+      alloy:
+        condition: service_started
+        required: false
+    # Docker sends the lines over UDP on this machine: without a receiver VERA starts and runs on.
+    # "docker compose logs app" still works.
+    logging:
+      driver: syslog
+      options:
+        syslog-address: udp://127.0.0.1:${LOKI_SYSLOG_PORT:-5514}
+        syslog-format: rfc5424micro
+        tag: vera-next
+        mode: non-blocking
+
+  alloy:
+    profiles: ["app"]
+    image: grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+    user: "473:473"
+    depends_on: [loki]
+    command: [run, --disable-reporting, --storage.path=/tmp/alloy, /etc/alloy/config.alloy]
+    volumes:
+      - ./deploy/monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${LOKI_SYSLOG_PORT:-5514}:5514/udp"
+
+  loki:
+    # Without "ports": Loki has no login of its own, Grafana asks for one.
+    profiles: ["app"]
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    command: [-config.file=/etc/loki/loki.yaml]
+    volumes:
+      - ./deploy/monitoring/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+
+  prometheus:
+    profiles: ["app"]
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=90d
+    secrets: [vera-monitoring-token]
+    volumes:
+      - ./deploy/monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    profiles: ["app"]
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    depends_on: [prometheus, loki]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?see docs/operations/monitoring.md}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_DEFAULT_LANGUAGE: de-DE
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/vera-next.json
+      # No connection to the outside: no usage reports, update checks, news or plugin downloads.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./deploy/monitoring/grafana/datasource.yaml:/etc/grafana/provisioning/datasources/vera-next.yaml:ro
+      - ./deploy/monitoring/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/vera-next.yaml:ro
+      - ./deploy/monitoring/grafana/vera-next.json:/etc/grafana/dashboards/vera-next.json:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+
+secrets:
+  vera-monitoring-token:
+    environment: VERA_MONITORING_TOKEN
+
+volumes:
+  prometheus-data:
+  loki-data:
+  grafana-data:

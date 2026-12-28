@@ -3,7 +3,8 @@
 Kleine, stabile Grundtypen, die alle Module nutzen; keine Abhängigkeiten auf andere Module.
 
 **Veröffentlicht**: `UserId`, `AuthenticatedUser`, `Authorities` (Rolle `TRUSTED_PERSON`,
-Faktoren), `CorrelationIds`, `UsageKind` und `UsageLimiter` (umgesetzt in `web`), fachliche
+Faktoren), `CorrelationIds`, `UsageKind` und `UsageLimiter` (umgesetzt in `web`), `DownloadMonitor` (Ergebnis
+eines Abrufs, umgesetzt in `monitoring`), fachliche
 Ausnahmen `ResourceNotAccessibleException` (→ 404), `StateConflictException` (→ 409, optional mit
 `mandateId`), `ValidationFailedException` (→ 422), `UsageLimitExceededException` (→ 429).
 

@@ -2,10 +2,14 @@ package de.vera.next.reference.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoDatabase;
@@ -20,6 +24,7 @@ import de.vera.next.reference.internal.genesis.Culture;
 import de.vera.next.reference.internal.genesis.GenesisFixture;
 import de.vera.next.reference.internal.lfl.PriceTelegram.Row;
 import de.vera.next.reference.internal.lfl.TelegramPdf;
+import de.vera.next.shared.DownloadMonitor;
 import de.vera.next.support.MongoTestSupport;
 import de.vera.next.support.TestClock;
 import java.math.BigDecimal;
@@ -35,6 +40,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 /**
  * Monthly fetch of the reference values against a local server (014 T030, FR-013 to FR-021,
@@ -55,6 +61,7 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
 
   private final LocalServer server = new LocalServer();
   private final SecurityEventLog events = mock(SecurityEventLog.class);
+  private final DownloadMonitor downloads = mock(DownloadMonitor.class);
   private final TestClock time = TestClock.atBerlinTime(LocalDateTime.of(2026, 12, 3, 6, 15));
 
   /** Starts each test without reference values. */
@@ -100,6 +107,7 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
         new ReferenceProperties(token, yields, prices, server.at(PAGE), server.origin()),
         store,
         events,
+        downloads,
         time);
   }
 
@@ -138,6 +146,8 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     ReferenceUpdate update = update("");
 
     assertThat(update.fetchPrices()).isEqualTo(Outcome.ADOPTED);
+    verify(downloads)
+        .finished(DownloadMonitor.Source.REFERENCE_PRICES, DownloadMonitor.Outcome.ADOPTED);
 
     assertThat(store.newestIssue()).isNotNull();
     assertThat(store.newestIssue().month()).isEqualTo(YearMonth.of(2026, 11));
@@ -171,6 +181,8 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     int before = server.requests().size();
 
     assertThat(update("").fetchPrices()).isEqualTo(Outcome.UNCHANGED);
+    verify(downloads)
+        .finished(DownloadMonitor.Source.REFERENCE_PRICES, DownloadMonitor.Outcome.UNCHANGED);
 
     assertThat(server.requests()).hasSize(before + 1);
     assertThat(store.issues(10)).hasSize(1);
@@ -192,6 +204,8 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     server.serve(NOVEMBER_PDF, 200, TelegramPdf.pdf(lines, 1));
 
     assertThat(update("").fetchPrices()).isEqualTo(Outcome.REJECTED);
+    verify(downloads)
+        .finished(DownloadMonitor.Source.REFERENCE_PRICES, DownloadMonitor.Outcome.REJECTED);
 
     assertThat(store.newestIssue().month()).isEqualTo(YearMonth.of(2026, 10));
     Status status = store.status(Source.PRICES);
@@ -206,6 +220,8 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     server.serve(NOVEMBER_PDF, 404, new byte[0]);
     time.setBerlinTime(LocalDateTime.of(2026, 12, 4, 6, 15));
     assertThat(update("").fetchPrices()).isEqualTo(Outcome.UNREACHABLE);
+    verify(downloads)
+        .finished(DownloadMonitor.Source.REFERENCE_PRICES, DownloadMonitor.Outcome.UNREACHABLE);
     assertThat(store.status(Source.PRICES).lastRejection()).isNotNull();
 
     server.serve(NOVEMBER_PDF, 200, TelegramPdf.pdf(TelegramPdf.lines("November 2026", "19,0"), 1));
@@ -238,8 +254,11 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     assertThat(update("token", false, false).fetchYields()).isNull();
     assertThat(server.requests()).isEmpty();
     assertThat(store.status(Source.PRICES)).isNull();
+    verifyNoInteractions(downloads);
 
     assertThat(update("", true, false).fetchYields()).isEqualTo(Outcome.NOT_CONFIGURED);
+    verify(downloads)
+        .finished(DownloadMonitor.Source.REFERENCE_YIELDS, DownloadMonitor.Outcome.NOT_CONFIGURED);
     assertThat(server.requests()).isEmpty();
     assertThat(store.status(Source.YIELDS).lastOutcome()).isEqualTo(Outcome.NOT_CONFIGURED);
     verify(events, never()).record(any());
@@ -252,6 +271,8 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     server.serve(TABLEFILE, 200, GenesisFixture.table("69,9"));
 
     assertThat(update("abcdefghijklmnopqrstuvwxyz012345").fetchYields()).isEqualTo(Outcome.ADOPTED);
+    verify(downloads)
+        .finished(DownloadMonitor.Source.REFERENCE_YIELDS, DownloadMonitor.Outcome.ADOPTED);
 
     assertThat(server.requests().getFirst().get("Username"))
         .containsExactly("abcdefghijklmnopqrstuvwxyz012345");
@@ -277,5 +298,40 @@ class ReferenceUpdateIT extends MandateIntegrationTest {
     server.serve(TABLEFILE, 401, new byte[0]);
     assertThat(update("abcdefghijklmnopqrstuvwxyz012345").fetchYields())
         .isEqualTo(Outcome.UNREACHABLE);
+  }
+
+  /** A failure on our side is not counted as an unreachable source (035 FR-002). */
+  @Test
+  @DisplayName("Abbruch durch die Datenbank: im Monitoring failed, nicht unreachable")
+  void countsOwnFailureSeparately() {
+    server.serve(TABLEFILE, 200, GenesisFixture.table("69,9"));
+    page(NOVEMBER_PDF, "November 2026");
+    server.serve(NOVEMBER_PDF, 200, TelegramPdf.pdf(TelegramPdf.lines("November 2026", "19,0"), 1));
+    ReferenceStore broken = spy(store);
+    doThrow(new DataAccessResourceFailureException("down"))
+        .when(broken)
+        .replaceYields(any(), any());
+    doThrow(new DataAccessResourceFailureException("down"))
+        .when(broken)
+        .insertIssue(any(), any(), any(), any());
+    ReferenceUpdate update =
+        new ReferenceUpdate(
+            server.origin(),
+            server.origin(),
+            new ReferenceProperties(
+                "abcdefghijklmnopqrstuvwxyz012345", true, true, server.at(PAGE), server.origin()),
+            broken,
+            events,
+            downloads,
+            time);
+
+    update.fetchYields();
+    update.fetchPrices();
+
+    verify(downloads)
+        .finished(DownloadMonitor.Source.REFERENCE_YIELDS, DownloadMonitor.Outcome.FAILED);
+    verify(downloads)
+        .finished(DownloadMonitor.Source.REFERENCE_PRICES, DownloadMonitor.Outcome.FAILED);
+    verifyNoMoreInteractions(downloads);
   }
 }

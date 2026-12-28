@@ -9,7 +9,7 @@ Prüfungen ersetzen diese Punkte nicht; sie betreffen Plattform, Organisation un
 |-----|-------|-----------|----------|------------------------|
 | P-01 | Ratenbegrenzung der Anmeldeversuche je Quelladresse durch die Plattform (z. B. WAF oder Gateway) eingerichtet und getestet | FR-047 | Konfiguration und Testprotokoll | |
 | P-02 | Speicherverschlüsselung der Datenbank aktiv (Atlas immer; Eigenbetrieb nachweisen) | FR-030 | Bildschirmfoto bzw. Konfiguration | |
-| P-03 | Technische Protokolle und Sicherheitsereignisse werden an ein getrenntes System übertragen; Prüfung mit Markerwerten ohne Mandatsdaten | FR-061, SC-008 | Konfiguration, Stichprobe | |
+| P-03 | Technische Protokolle und Sicherheitsereignisse werden an ein getrenntes System übertragen; Prüfung mit Markerwerten ohne Mandatsdaten | FR-061, SC-008 | Konfiguration, Stichprobe; Vorlage für Splunk und Aufbewahrung 90 Tage in docs/operations/monitoring.md (035), noch ohne Nachweis gegen eine echte Instanz | |
 | P-04 | Erprobte Probe-Wiederherstellung einschließlich Schlüssel aus der Offline-Kopie, Datenverlust höchstens 24 h, Protokoll unterschrieben (manuelle Abnahme) | FR-041, SC-014 | docs/operations/backup-restore.md | |
 | P-05 | Risikoakzeptanzen R-01 bis R-18 vom Geschäftsführer unterschrieben | FR-048 | docs/risk-acceptance.md | |
 | P-06 | ASVS-Nachweis für 100 % der zutreffenden Anforderungen der Stufen 1 und 2 oder akzeptierte Abweichung | FR-048, SC-015 | specs/001-mandatsverwaltung/asvs-level2.md | |
@@ -28,3 +28,4 @@ Prüfungen ersetzen diese Punkte nicht; sie betreffen Plattform, Organisation un
 | P-19 | Täglicher Zeitplaner der Plattform startet `RetentionApplication run` um 02:30 Europe/Berlin mit dem Benutzer `vera_retention` (X.509); Ausfall wird nach 36 Stunden gemeldet (`RETENTION_RUN_MISSED`) | 004 FR-005, FR-009, research R1, R13 | Konfiguration des Zeitplaners, Protokoll eines Laufs | |
 | P-20 | Sicherungen werden mindestens und höchstens 35 Tage aufbewahrt (Backup-Policy der Plattform) | 004 FR-015, research R17 | Bildschirmfoto bzw. Konfiguration der Policy | |
 | P-21 | Verzeichnis für Exporte (`VERA_EXPORT_DIRECTORY`) eingerichtet, das nicht gesichert wird (z. B. `emptyDir`/`tmpfs`); bei mehreren Instanzen gemeinsam oder Betrieb mit einer Instanz | 005 FR-013, research R2 | Konfiguration der Plattform | |
+| P-22 | Monitoring eingerichtet: Messwerte nur im internen Netz, Token aus dem Secret-Dienst, Alarme erreichen eine benannte Person, geprüft mit einem absichtlichen Ausfall | 035 FR-005 bis FR-011 | docs/operations/monitoring.md, Testprotokoll | |
