@@ -58,5 +58,8 @@ public enum UsageKind {
    * Storing, replacing or removing the letter of a termination or revocation, also files refused
    * for their content, per calendar day, fixed (030 FR-025).
    */
-  LETTER_CHANGE
+  LETTER_CHANGE,
+
+  /** Storage of the own profiles for printing and PDF, per hour, fixed (036 FR-033). */
+  OUTPUT_PROFILES_SAVE
 }
