@@ -25,7 +25,6 @@ const MANDATE_FIELDS = [
   'iban',
   'validFrom',
   'memberSince',
-  'documentsHandedOverOn',
   'publicNote',
   'internalNote',
   'vatDeductible',

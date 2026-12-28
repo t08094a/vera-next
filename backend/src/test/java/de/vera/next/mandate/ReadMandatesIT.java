@@ -141,7 +141,6 @@ class ReadMandatesIT extends MandateIntegrationTest {
         .isEqualTo("99.20");
     assertThat((String) JsonPath.read(body, "$.totalSumNew")).isEqualTo("3400.00");
     assertThat((Integer) JsonPath.read(body, "$.mandateNumber")).isBetween(10000, 99999);
-    assertThat((Boolean) JsonPath.read(body, "$.documentsHandoverEditable")).isTrue();
   }
 
   /** An ended contract of an earlier year is shown as archived without deadlines (FR-065). */
@@ -158,7 +157,6 @@ class ReadMandatesIT extends MandateIntegrationTest {
     assertThat((String) JsonPath.read(body, "$.termination.endsOn")).isEqualTo("2025-12-31");
     Object deletableUntil = JsonPath.read(body, "$.deletableUntil");
     assertThat(deletableUntil).isNull();
-    assertThat((Boolean) JsonPath.read(body, "$.documentsHandoverEditable")).isFalse();
   }
 
   /** Scenario 5: list and view reads are recorded with user and the shown mandates. */

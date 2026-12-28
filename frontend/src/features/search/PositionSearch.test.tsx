@@ -208,7 +208,7 @@ describe('Suche nach Positionen', () => {
 
     await userEvent.click(await screen.findByRole('link', { name: 'Vario 724' }));
 
-    expect(await screen.findByRole('heading', { name: 'Mandat 10042' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /^Mandat 10042 – / })).toBeVisible();
     const target = document.getElementById(`position-${POSITION_ID}`);
     await waitFor(() => {
       expect(target).toHaveFocus();
@@ -221,7 +221,7 @@ describe('Suche nach Positionen', () => {
 
     await userEvent.click(screen.getByRole('link', { name: 'Traktor alt' }));
 
-    expect(await screen.findByRole('heading', { name: 'Mandat 10043' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /^Mandat 10043 – / })).toBeVisible();
     await waitFor(() => {
       expect(document.getElementById(`position-${OTHER_POSITION}`)).toHaveFocus();
     });
@@ -278,7 +278,7 @@ describe('Suche nach Positionen', () => {
 
     await userEvent.click(screen.getByRole('link', { name: 'Traktor alt' }));
 
-    expect(await screen.findByRole('heading', { name: 'Mandat 10043' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /^Mandat 10043 – / })).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -286,7 +286,7 @@ describe('Suche nach Positionen', () => {
     open('/mandate', { [SEARCH]: found(TWO_HITS) });
     await searchFor(ALL, 'traktor');
     await userEvent.click(await screen.findByRole('link', { name: 'Traktor alt' }));
-    await screen.findByRole('heading', { name: 'Mandat 10043' });
+    await screen.findByRole('heading', { name: /^Mandat 10043 – / });
     const server = globalThis.fetch;
     const uploads: ((response: Response) => void)[] = [];
     vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
@@ -304,14 +304,14 @@ describe('Suche nach Positionen', () => {
       expect(uploads).toHaveLength(1);
     });
     await userEvent.click(screen.getByRole('link', { name: 'Vario 724' }));
-    await screen.findByRole('heading', { name: 'Mandat 10042' });
+    await screen.findByRole('heading', { name: /^Mandat 10042 – / });
 
     await act(async () => {
       uploads[0]?.(new Response(JSON.stringify(MANDATES[`GET /api/mandates/${OTHER_ID}`]?.body)));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(screen.getByRole('heading', { name: 'Mandat 10042' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /^Mandat 10042 – / })).toBeVisible();
     expect(screen.queryByText('Mandat wird geladen …')).not.toBeInTheDocument();
   });
 
@@ -358,7 +358,7 @@ describe('Suche nach Positionen', () => {
       versionNumber: null,
     });
     await act(() => router.navigate(`/mandate/${MANDATE_ID}`));
-    await screen.findByRole('heading', { name: 'Mandat 10042' });
+    await screen.findByRole('heading', { name: /^Mandat 10042 – / });
     expect(screen.queryByRole('region', { name: 'Gefundene Positionen' })).toBeNull();
   });
 

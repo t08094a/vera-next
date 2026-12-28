@@ -257,14 +257,18 @@ Abschluss ist die Zusammenfassung unverändert abrufbar.
   in diesem Moment gelten, mit der Version fest gespeichert werden. Beitragsermittlung und
   SEPA-Einzug (009) verwenden die aktuellen Stammdaten. Stammdaten werden nie deshalb abgewiesen,
   weil keine Version offen ist. Ausnahme: Das „gültig ab“ des Mandats ist nur änderbar, solange
-  Version 1 offen ist; danach steht es als „gültig ab“ von Version 1 fest.
+  Version 1 offen ist; danach steht es als „gültig ab“ von Version 1 fest. *(Geändert durch
+  [033 FR-005](../033-mandatsanlage-aushaendigung/spec.md): Die Aushändigung der
+  Unterlagen ist nicht änderbar und entsteht nur beim Abschluss von Version 1.)*
 - **FR-005**: Der Abschluss MUSS ein „gültig ab“ verlangen. Ab Version 2 liegt es frühestens heute
   (Europe/Berlin), höchstens so weit in der Zukunft wie in den Einstellungen festgelegt (FR-019)
   und nie vor dem „gültig ab“ der vorigen abgeschlossenen Version; heute und der letzte erlaubte
   Tag (heute plus N Monate) sind eingeschlossen; sonst Feldfehler `DATE_RANGE`. Bei Version 1 ist
   es das „gültig ab“ des Mandats nach den Regeln aus 001. Eine Version ohne Änderung gegenüber
   ihrem Beginn DARF nicht abgeschlossen werden. Abschluss und Verwerfen verlangen eine
-  ausdrückliche Bestätigung und arbeiten mit der gelesenen Version des Mandats.
+  ausdrückliche Bestätigung und arbeiten mit der gelesenen Version des Mandats. *(Ergänzt durch
+  [033 FR-006 bis FR-008, FR-013](../033-mandatsanlage-aushaendigung/spec.md): Der Abschluss
+  von Version 1 verlangt das Datum der Aushändigung, außer bei Mandaten aus dem Altsystem.)*
 - **FR-006**: Eine abgeschlossene Version MUSS unveränderlich sein; der Server erzwingt das für
   Inhalt, Stammdaten-Stand, Zusammenfassung, „gültig ab“ und Abschlusszeitpunkt, auch technisch in
   der Datenbank: Die Anwendung kann abgeschlossene Versionen nur anlegen und lesen. Ändern oder

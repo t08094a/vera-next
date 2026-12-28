@@ -56,7 +56,6 @@ class MandateListIT extends MandateIntegrationTest {
             valid.bankAccount(),
             valid.validFrom(),
             valid.memberSince(),
-            valid.documentsHandedOverOn(),
             valid.publicNote(),
             valid.internalNote(),
             valid.vatDeductible(),

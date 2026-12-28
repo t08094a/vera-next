@@ -30,7 +30,7 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
       termination: null,
       deletableUntil: null,
       objectionPossibleUntil: null,
-      documentsHandoverEditable: false,
+      documentsHandedOverOn: '2026-11-20',
       version: 2,
       totalSumNew: '100.00',
       totalSumPrevious: '0.00',
@@ -41,7 +41,6 @@ function mandate(extra: Record<string, unknown> = {}): StubAnswer {
         bankAccount: { accountHolder: 'Erika Mustermann', iban: 'DE89370400440532013000' },
         validFrom: '2026-01-01',
         memberSince: null,
-        documentsHandedOverOn: '2026-11-20',
         publicNote: null,
         internalNote: null,
         vatDeductible: null,
@@ -115,11 +114,11 @@ describe('MandateEditPage', () => {
     });
     const sent = requests.find((r) => r.call === `PUT ${PATH}`)?.body as {
       version: number;
-      content: { address: { city: string }; documentsHandedOverOn: string };
+      content: { address: { city: string } };
     };
     expect(sent.version).toBe(2);
     expect(sent.content.address.city).toBe('Augsburg');
-    expect(sent.content.documentsHandedOverOn).toBe('2026-11-20');
+    expect(sent.content).not.toHaveProperty('documentsHandedOverOn');
   });
 
   it('weist bei zwischenzeitlicher Änderung darauf hin und bietet Neuladen; nichts wird automatisch gespeichert', async () => {
@@ -168,30 +167,26 @@ describe('MandateEditPage', () => {
 
   it('zeigt Feldfehler am Feld und behält die Eingaben', async () => {
     stubServer({
-      [`GET ${PATH}`]: mandate({
-        documentsHandoverEditable: true,
-        content: {
-          ...(mandate().body as { content: Record<string, unknown> }).content,
-          documentsHandedOverOn: null,
-        },
-      }),
+      [`GET ${PATH}`]: mandate(),
       [`PUT ${PATH}`]: {
         status: 422,
         body: {
           status: 422,
           code: 'VALIDATION_FAILED',
-          errors: [{ field: 'documentsHandedOverOn', code: 'NOT_CHANGEABLE' }],
+          errors: [{ field: 'address.postalCode', code: 'INVALID_FORMAT' }],
         },
       },
     });
     renderEdit();
     await screen.findByRole('heading', { name: 'Mandat 10042 bearbeiten' });
-    fireEvent.change(field('Unterlagen ausgehändigt am'), { target: { value: '2026-11-25' } });
+    fireEvent.change(field('Postleitzahl'), { target: { value: '8033' } });
 
     await userEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
 
-    expect(await screen.findByText(/nicht mehr geändert oder entfernt/)).toBeVisible();
-    expect(field('Unterlagen ausgehändigt am')).toHaveValue('2026-11-25');
+    await waitFor(() => {
+      expect(field('Postleitzahl')).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(field('Postleitzahl')).toHaveValue('8033');
   });
 
   /**

@@ -19,7 +19,10 @@ test('US1/US2: Hinweise, Deckel der Aufräumungskosten und Vorsorge-Vorschlag', 
   await field(page, 'Ort').fill('Landshut');
   await page.getByLabel('Nein').first().check();
   await field(page, 'Gültig ab').fill('2026-01-01');
-  // A new mandate has 0,00 € for the sums 1 to 4 (017); only the single values count.
+  await page.getByRole('button', { name: 'Mandat anlegen' }).click();
+  await expect(page).toHaveURL(/\/mandate\/[A-Za-z0-9_-]{22}$/);
+  // The sums 5 to 7 follow in the draft (033); without positions only they count.
+  await page.getByRole('link', { name: 'Bearbeiten' }).click();
   await field(page, 'Vorsorgeversicherung').fill('0');
   await field(page, 'Feuerwehrkosten').fill('0');
   await expect(page.getByText('In der Regel mindestens 5.000 €.')).toBeVisible();
@@ -41,7 +44,7 @@ test('US1/US2: Hinweise, Deckel der Aufräumungskosten und Vorsorge-Vorschlag', 
   await page.getByRole('button', { name: 'Übernehmen' }).click();
   await expect(field(page, 'Vorsorgeversicherung')).toHaveValue('177.000,00');
 
-  await page.getByRole('button', { name: 'Mandat anlegen' }).click();
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
   await expect(page).toHaveURL(/\/mandate\/[A-Za-z0-9_-]{22}$/);
   await expect(page.getByText(/1\.177\.000,00/).first()).toBeVisible();
   await expect(page.locator('.limit-hint')).toHaveCount(0);

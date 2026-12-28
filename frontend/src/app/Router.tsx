@@ -13,6 +13,7 @@ import { AccountsPage } from '../features/admin/AccountsPage';
 import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { VatRatesPage } from '../features/admin/VatRatesPage';
+import { HandoverRulesPage } from '../features/admin/HandoverRulesPage';
 import { SingleItemRulesPage } from '../features/admin/SingleItemRulesPage';
 import { SumLimitsPage } from '../features/admin/SumLimitsPage';
 import { ExportPage } from '../features/export/ExportPage';
@@ -255,6 +256,13 @@ const PAGES: readonly PageRoute[] = [
     ...ADMIN,
     title: 'Einzelstücke',
     page: SingleItemRulesPage,
+    guarded: true,
+  },
+  {
+    path: '/verwaltung/aushaendigung',
+    ...ADMIN,
+    title: 'Aushändigung der Unterlagen',
+    page: HandoverRulesPage,
     guarded: true,
   },
   {

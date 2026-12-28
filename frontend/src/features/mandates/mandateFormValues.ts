@@ -13,6 +13,9 @@ import { formatIban, normalizeIban } from '../../shared/format/iban';
 /** Content of a mandate as the API carries it. */
 export type MandateInput = components['schemas']['MandateInput'];
 
+/** Content of a new mandate, which has no insured sums yet (033 FR-001). */
+export type NewMandateInput = Omit<components['schemas']['NewMandateInput'], 'insuredSums'>;
+
 /** A mandate as the API returns it. */
 export type Mandate = components['schemas']['Mandate'];
 
@@ -65,7 +68,6 @@ export interface MandateFormValues {
   readonly iban: string;
   readonly validFrom: string;
   readonly memberSince: string;
-  readonly documentsHandedOverOn: string;
   readonly publicNote: string;
   readonly internalNote: string;
   readonly vatDeductible: VatChoice;
@@ -75,8 +77,8 @@ export interface MandateFormValues {
 }
 
 /**
- * Values of an empty creation form; direct debit is preset to "Ja" (contracts/ui.md). A new mandate
- * has no positions, so the sums 1 to 4 are 0,00 € and only shown (spec 017 FR-005).
+ * Values of an empty creation form; direct debit is preset to "Ja" (contracts/ui.md). The creation
+ * form neither shows nor sends the sums; they are 0,00 € and follow in the draft (033 FR-001).
  */
 export const EMPTY_VALUES: MandateFormValues = {
   company: '',
@@ -94,7 +96,6 @@ export const EMPTY_VALUES: MandateFormValues = {
   iban: '',
   validFrom: '',
   memberSince: '',
-  documentsHandedOverOn: '',
   publicNote: '',
   internalNote: '',
   vatDeductible: '',
@@ -106,9 +107,9 @@ export const EMPTY_VALUES: MandateFormValues = {
     deadStockSingleItems: '0,00',
     livestock: '0,00',
     householdContents: '0,00',
-    precautionaryCover: '',
-    fireBrigadeCosts: '',
-    clearanceAndSalvageCosts: '',
+    precautionaryCover: '0,00',
+    fireBrigadeCosts: '0,00',
+    clearanceAndSalvageCosts: '0,00',
   },
 };
 
@@ -147,38 +148,47 @@ export function toInput(values: MandateFormValues): Conversion {
   if (errors.length > 0) {
     return { ok: false, errors };
   }
+  return {
+    ok: true,
+    input: { ...toNewInput(values), insuredSums: sums as Record<SumField, string> },
+  };
+}
+
+/**
+ * Converts the creation form into the API input, without insured sums: a draft of an earlier
+ * version of the form may still hold some (033 FR-001).
+ *
+ * @param values the form values
+ * @returns the input
+ */
+export function toNewInput(values: MandateFormValues): NewMandateInput {
   const phone = optional(values.phone);
   const mobile = optional(values.mobile);
   const email = optional(values.email);
   return {
-    ok: true,
-    input: {
-      policyholder: {
-        company: optional(values.company),
-        firstName: optional(values.firstName),
-        lastName: optional(values.lastName),
-        contact:
-          phone === null && mobile === null && email === null ? null : { phone, mobile, email },
-      },
-      address: {
-        street: values.street,
-        houseNumber: values.houseNumber,
-        postalCode: values.postalCode,
-        city: values.city,
-      },
-      directDebit: values.directDebit,
-      bankAccount: values.directDebit
-        ? { accountHolder: values.accountHolder, iban: normalizeIban(values.iban) }
-        : null,
-      validFrom: values.validFrom,
-      memberSince: optional(values.memberSince),
-      documentsHandedOverOn: optional(values.documentsHandedOverOn),
-      publicNote: optional(values.publicNote),
-      internalNote: optional(values.internalNote),
-      vatDeductible: values.vatDeductible === '' ? null : values.vatDeductible === 'true',
-      commercialOperation: values.commercialOperation,
-      insuredSums: sums as Record<SumField, string>,
+    policyholder: {
+      company: optional(values.company),
+      firstName: optional(values.firstName),
+      lastName: optional(values.lastName),
+      contact:
+        phone === null && mobile === null && email === null ? null : { phone, mobile, email },
     },
+    address: {
+      street: values.street,
+      houseNumber: values.houseNumber,
+      postalCode: values.postalCode,
+      city: values.city,
+    },
+    directDebit: values.directDebit,
+    bankAccount: values.directDebit
+      ? { accountHolder: values.accountHolder, iban: normalizeIban(values.iban) }
+      : null,
+    validFrom: values.validFrom,
+    memberSince: optional(values.memberSince),
+    publicNote: optional(values.publicNote),
+    internalNote: optional(values.internalNote),
+    vatDeductible: values.vatDeductible === '' ? null : values.vatDeductible === 'true',
+    commercialOperation: values.commercialOperation,
   };
 }
 
@@ -211,7 +221,6 @@ export function fromInput(content: MandateInput): MandateFormValues {
     iban: bank === null || bank === undefined ? '' : formatIban(bank.iban),
     validFrom: content.validFrom,
     memberSince: content.memberSince ?? '',
-    documentsHandedOverOn: content.documentsHandedOverOn ?? '',
     publicNote: content.publicNote ?? '',
     internalNote: content.internalNote ?? '',
     vatDeductible:

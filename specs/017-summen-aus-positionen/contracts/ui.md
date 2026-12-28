@@ -13,7 +13,8 @@ Abschnitt „Versicherungssummen in Euro“, Reihenfolge wie bisher:
 | 6. Feuerwehrkosten | Eingabefeld wie bisher |
 | 7. Aufräumungs- und Rettungskosten | Eingabefeld wie bisher, Höchstbetrag und Kürzung nach 013 |
 
-- Beim Anlegen zeigen 1 bis 4 „0,00 €“ (US2 Szenario 1).
+- Beim Anlegen zeigen 1 bis 4 „0,00 €“ (US2 Szenario 1). *(Geändert durch 033: Beim Anlegen fehlt der ganze
+  Abschnitt; der Hinweis „nur ein Betrag, keine Positionen“ entfällt auch beim Bearbeiten.)*
 - Beim Bearbeiten zeigen 1 bis 4 die Werte des Mandats aus den Positionen (US2 Szenario 2).
 - Hinweis über den Summen, immer sichtbar: „Die Summen 1 bis 4 ergeben sich aus Betrag × Anzahl
   ihrer Positionen und werden auf der Mandatsseite über die Positionen geändert.“ Beim

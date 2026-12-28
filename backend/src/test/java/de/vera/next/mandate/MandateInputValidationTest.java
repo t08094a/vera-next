@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.validation.MandateInputValidator;
-import de.vera.next.mandate.internal.validation.ValidatedMandate;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
 import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
@@ -31,8 +30,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Tests of every rule of data-model.md: MandateContent and mandates.documentsHandedOverOn (tasks.md
- * T058; FR-016, FR-017, FR-022, FR-070, FR-071, SC-018; Constitution II).
+ * Tests of every rule of data-model.md: MandateContent (tasks.md T058; FR-016, FR-017, FR-022,
+ * FR-070, SC-018; Constitution II). The handover of the documents belongs to the closing of version
+ * 1, see MandateHandoverIT (033).
  *
  * <p>Includes boundary values, malformed and malicious inputs. Today is 2026-11-29 in Berlin.
  */
@@ -50,8 +50,8 @@ class MandateInputValidationTest {
    * @param input the input
    * @return the result
    */
-  private ValidatedMandate validate(MandateInput input) {
-    return validator.validate(input, NOW);
+  private MandateContent validate(MandateInput input) {
+    return validator.validate(input);
   }
 
   /**
@@ -98,7 +98,6 @@ class MandateInputValidationTest {
         v.bankAccount(),
         v.validFrom(),
         v.memberSince(),
-        v.documentsHandedOverOn(),
         v.publicNote(),
         v.internalNote(),
         v.vatDeductible(),
@@ -119,16 +118,50 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("gültige Eingabe wird angenommen, Ränder werden entfernt")
   void acceptsValidInput() {
-    ValidatedMandate result = validate(withName("  " + MandateTestData.NAME + "\t"));
+    MandateContent content = validate(withName("  " + MandateTestData.NAME + "\t"));
 
-    MandateContent content = result.content();
     assertThat(content.policyholder().displayName()).isEqualTo(MandateTestData.NAME);
     assertThat(content.bankAccount()).isNotNull();
     assertThat(content.insuredSums().harvestValue()).isEqualByComparingTo(BigDecimal.ZERO);
     assertThat(content.insuredSums().precautionaryCover()).isEqualByComparingTo("2000");
     assertThat(content.internalNote()).isEqualTo("interne Bemerkung\nzweite Zeile");
     assertThat(content.vatDeductible()).isNull();
-    assertThat(result.documentsHandedOverOn()).isNull();
+  }
+
+  /** 033 FR-002: a new mandate needs no sums; all nine and both totals are 0.00. */
+  @Test
+  @DisplayName("Anlage ohne Versicherungssummen: alle neun Summen 0,00")
+  void newMandateWithoutSums() {
+    MandateContent content = validator.validateNew(withoutSums());
+
+    assertThat(content.insuredSums())
+        .usingRecursiveComparison()
+        .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+        .isEqualTo(
+            validate(
+                    with(b ->
+                        b.sums(MandateTestData.sums("0", "0", "0", "0", "0", "0", "0", "0", "0"))))
+                .insuredSums());
+  }
+
+  /** 033 FR-002: a change without sums is refused, so that it never resets a stored amount. */
+  @Test
+  @DisplayName("Änderung ohne Versicherungssummen: REQUIRED")
+  void changeWithoutSums() {
+    assertThat(errors(withoutSums()))
+        .anySatisfy(error -> {
+          assertThat(error.field()).startsWith("insuredSums");
+          assertThat(error.code()).isEqualTo("REQUIRED");
+        });
+  }
+
+  /**
+   * The valid input without insured sums.
+   *
+   * @return the input
+   */
+  private static MandateInput withoutSums() {
+    return with(b -> b.sums(null));
   }
 
   /**
@@ -167,17 +200,13 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("028: Firma, Person oder beides; leere Teile zählen als fehlend")
   void companyOrPerson() {
-    assertThat(validate(withNames(" Huber GbR ", " ", "")).content().policyholder())
+    assertThat(validate(withNames(" Huber GbR ", " ", "")).policyholder())
         .satisfies(holder -> {
           assertThat(holder.company()).isEqualTo("Huber GbR");
           assertThat(holder.firstName()).isNull();
           assertThat(holder.lastName()).isNull();
         });
-    assertThat(
-            validate(withNames("Huber GbR", " Hans", "Huber\t"))
-                .content()
-                .policyholder()
-                .displayName())
+    assertThat(validate(withNames("Huber GbR", " Hans", "Huber\t")).policyholder().displayName())
         .isEqualTo("Huber GbR, Hans Huber");
   }
 
@@ -197,10 +226,7 @@ class MandateInputValidationTest {
   void displayLimit() {
     // "ä" * 100 + ", " + "V" + " " + "n" * 96 are 200 characters.
     assertThat(
-            validate(withNames("ä".repeat(100), "V", "n".repeat(96)))
-                .content()
-                .policyholder()
-                .displayName())
+            validate(withNames("ä".repeat(100), "V", "n".repeat(96))).policyholder().displayName())
         .hasSize(200);
     assertThat(errors(withNames("ä".repeat(100), "V", "n".repeat(97))))
         .containsExactly(new FieldError("policyholder.company", "TOO_LONG"));
@@ -259,8 +285,7 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("Längengrenzen: 200 Zeichen ja, 201 nein")
   void lengthLimits() {
-    assertThat(validate(withName("ä".repeat(200))).content().policyholder().displayName())
-        .hasSize(200);
+    assertThat(validate(withName("ä".repeat(200))).policyholder().displayName()).hasSize(200);
     assertThat(errors(withName("ä".repeat(201))))
         .containsExactly(new FieldError("policyholder.lastName", "LENGTH"));
   }
@@ -339,7 +364,7 @@ class MandateInputValidationTest {
             v.address());
 
     if (code == null) {
-      MandateContent.Contact contact = validate(input).content().policyholder().contact();
+      MandateContent.Contact contact = validate(input).policyholder().contact();
       assertThat(contact).isNotNull();
       assertThat(contact.mobile()).isEqualTo(phone);
     } else {
@@ -381,7 +406,7 @@ class MandateInputValidationTest {
                 null, null, MandateTestData.NAME, new ContactInput(" ", "", null)),
             v.address());
 
-    assertThat(validate(input).content().policyholder().contact()).isNull();
+    assertThat(validate(input).policyholder().contact()).isNull();
   }
 
   /**
@@ -407,7 +432,7 @@ class MandateInputValidationTest {
     MandateInput input = with(b -> b.bank(new BankAccountInput("Erika Mustermann", iban)));
 
     if (code == null) {
-      assertThat(validate(input).content().bankAccount()).isNotNull();
+      assertThat(validate(input).bankAccount()).isNotNull();
     } else {
       assertThat(errors(input)).containsExactly(new FieldError("bankAccount.iban", code));
     }
@@ -432,7 +457,7 @@ class MandateInputValidationTest {
     assertThat(errors(with(b -> b.directDebit(false).bank(new BankAccountInput(null, null)))))
         .containsExactly(new FieldError("bankAccount", "NOT_ALLOWED"));
 
-    MandateContent content = validate(with(b -> b.directDebit(false).bank(null))).content();
+    MandateContent content = validate(with(b -> b.directDebit(false).bank(null)));
     assertThat(content.bankAccount()).isNull();
     assertThat(content.directDebit()).isFalse();
   }
@@ -459,7 +484,7 @@ class MandateInputValidationTest {
     MandateInput input = with(b -> b.validFrom(date));
 
     if (code == null) {
-      assertThat(validate(input).content().validFrom()).isEqualTo(LocalDate.parse(date));
+      assertThat(validate(input).validFrom()).isEqualTo(LocalDate.parse(date));
     } else {
       assertThat(errors(input)).containsExactly(new FieldError("validFrom", code));
     }
@@ -478,33 +503,9 @@ class MandateInputValidationTest {
     MandateInput input = with(b -> b.memberSince(date));
 
     if (code == null) {
-      assertThat(validate(input).content().memberSince()).isEqualTo(LocalDate.parse(date));
+      assertThat(validate(input).memberSince()).isEqualTo(LocalDate.parse(date));
     } else {
       assertThat(errors(input)).containsExactly(new FieldError("memberSince", code));
-    }
-  }
-
-  /**
-   * The handover is not in the future and at most 20 days before the creation (FR-071).
-   *
-   * @param date the date of the case
-   * @param code the code of the case
-   */
-  @ParameterizedTest
-  @CsvSource({
-    "2026-11-29, ",
-    "2026-11-09, ",
-    "2026-11-08, DATE_RANGE",
-    "2026-11-30, DATE_RANGE",
-  })
-  @DisplayName("Unterlagen ausgehändigt am: höchstens 20 Tage vor der Anlage, nicht künftig")
-  void documentsHandedOverOn(String date, @Nullable String code) {
-    MandateInput input = with(b -> b.handover(date));
-
-    if (code == null) {
-      assertThat(validate(input).documentsHandedOverOn()).isEqualTo(LocalDate.parse(date));
-    } else {
-      assertThat(errors(input)).containsExactly(new FieldError("documentsHandedOverOn", code));
     }
   }
 
@@ -512,10 +513,8 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("Bemerkungen: Zeilenumbrüche erlaubt, höchstens 2.000 Zeichen")
   void notes() {
-    assertThat(validate(with(b -> b.publicNote("a\r\nb"))).content().publicNote())
-        .isEqualTo("a\r\nb");
-    assertThat(validate(with(b -> b.publicNote("x".repeat(2000)))).content().publicNote())
-        .hasSize(2000);
+    assertThat(validate(with(b -> b.publicNote("a\r\nb"))).publicNote()).isEqualTo("a\r\nb");
+    assertThat(validate(with(b -> b.publicNote("x".repeat(2000)))).publicNote()).hasSize(2000);
     assertThat(errors(with(b -> b.internalNote("x".repeat(2001)))))
         .containsExactly(new FieldError("internalNote", "LENGTH"));
   }
@@ -550,7 +549,7 @@ class MandateInputValidationTest {
   void keepsSymbols() {
     String name = "<script>alert(\"x\")</script> & Söhne GmbH";
 
-    assertThat(validate(withName(name)).content().policyholder().displayName()).isEqualTo(name);
+    assertThat(validate(withName(name)).policyholder().displayName()).isEqualTo(name);
   }
 
   /**
@@ -579,7 +578,7 @@ class MandateInputValidationTest {
         with(b -> b.sums(MandateTestData.sums(amount, "0", "0", "0", "0", "0", "0", "0", "0")));
 
     if (code == null) {
-      assertThat(validate(input).content().insuredSums().harvestValue())
+      assertThat(validate(input).insuredSums().harvestValue())
           .isEqualTo(new BigDecimal(amount).setScale(2));
     } else {
       assertThat(errors(input)).containsExactly(new FieldError("insuredSums.harvestValue", code));
@@ -590,9 +589,9 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("Optierend: keine Angabe, Ja und Nein bleiben erhalten")
   void vatDeductible() {
-    assertThat(validate(with(b -> b.vat(true))).content().vatDeductible()).isTrue();
-    assertThat(validate(with(b -> b.vat(false))).content().vatDeductible()).isFalse();
-    assertThat(validate(with(b -> b.vat(null))).content().vatDeductible()).isNull();
+    assertThat(validate(with(b -> b.vat(true))).vatDeductible()).isTrue();
+    assertThat(validate(with(b -> b.vat(false))).vatDeductible()).isFalse();
+    assertThat(validate(with(b -> b.vat(null))).vatDeductible()).isNull();
   }
 
   /** The error message names fields and codes, never values (FR-031). */
@@ -610,9 +609,9 @@ class MandateInputValidationTest {
   @Test
   @DisplayName("toString ohne Werte")
   void redactsToString() {
-    ValidatedMandate result = validate(MandateTestData.valid());
+    MandateContent result = validate(MandateTestData.valid());
 
-    assertThat(result.toString() + result.content() + MandateTestData.valid())
+    assertThat(result.toString() + MandateTestData.valid())
         .doesNotContain(MandateTestData.NAME)
         .doesNotContain(MandateTestData.IBAN);
   }
@@ -625,7 +624,6 @@ class MandateInputValidationTest {
     private @Nullable BankAccountInput bank;
     private @Nullable String validFrom;
     private @Nullable String memberSince;
-    private @Nullable String handover;
     private @Nullable String publicNote;
     private @Nullable String internalNote;
     private @Nullable Boolean vat;
@@ -642,7 +640,6 @@ class MandateInputValidationTest {
       this.bank = base.bankAccount();
       this.validFrom = base.validFrom();
       this.memberSince = base.memberSince();
-      this.handover = base.documentsHandedOverOn();
       this.publicNote = base.publicNote();
       this.internalNote = base.internalNote();
       this.vat = base.vatDeductible();
@@ -694,17 +691,6 @@ class MandateInputValidationTest {
     }
 
     /**
-     * Sets the handover date.
-     *
-     * @param value the date
-     * @return this
-     */
-    Builder handover(String value) {
-      handover = value;
-      return this;
-    }
-
-    /**
      * Sets the public remark.
      *
      * @param value the remark
@@ -743,7 +729,7 @@ class MandateInputValidationTest {
      * @param value the sums
      * @return this
      */
-    Builder sums(InsuredSumsInput value) {
+    Builder sums(@Nullable InsuredSumsInput value) {
       sums = value;
       return this;
     }
@@ -761,7 +747,6 @@ class MandateInputValidationTest {
           bank,
           validFrom,
           memberSince,
-          handover,
           publicNote,
           internalNote,
           vat,

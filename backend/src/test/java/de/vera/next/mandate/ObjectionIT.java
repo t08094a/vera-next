@@ -29,7 +29,7 @@ class ObjectionIT extends MandateIntegrationTest {
     return postJson(
         person,
         "/api/mandates/" + id + "/objection",
-        "{\"version\":0,\"confirmed\":true,\"receivedOn\":\"" + receivedOn + "\"}");
+        "{\"version\":1,\"confirmed\":true,\"receivedOn\":\"" + receivedOn + "\"}");
   }
 
   /**
@@ -49,7 +49,7 @@ class ObjectionIT extends MandateIntegrationTest {
   @DisplayName("Widerspruch löscht das Mandat, Protokoll mit Aushändigung und Eingang")
   void recordsObjection() throws Exception {
     TrustedPerson a = loggedIn();
-    String id = createMandate(a, MandateTestData.withHandover("2026-11-20"));
+    String id = createHandedOver(a, "2026-11-20");
     assertThat(
             JsonPath.<String>read(body(get(a, "/api/mandates/" + id)), "$.objectionPossibleUntil"))
         .isEqualTo("2026-12-10");
@@ -86,7 +86,7 @@ class ObjectionIT extends MandateIntegrationTest {
   @DisplayName("Eingang vor der Aushändigung, mehr als 14 Tage danach oder in der Zukunft → 422")
   void receiptRange(String receivedOn) throws Exception {
     TrustedPerson a = loggedIn();
-    String id = createMandate(a, MandateTestData.withHandover("2026-11-10"));
+    String id = createHandedOver(a, "2026-11-10");
 
     MvcResult result = object(a, id, receivedOn);
 
@@ -100,7 +100,7 @@ class ObjectionIT extends MandateIntegrationTest {
   @DisplayName("Eingang im falschen Format → 400")
   void malformedReceipt() throws Exception {
     TrustedPerson a = loggedIn();
-    String id = createMandate(a, MandateTestData.withHandover("2026-11-10"));
+    String id = createHandedOver(a, "2026-11-10");
 
     assertThat(object(a, id, "29.11.2026").getResponse().getStatus()).isEqualTo(400);
     assertThat(status(id)).isEqualTo("ACTIVE");
@@ -111,7 +111,7 @@ class ObjectionIT extends MandateIntegrationTest {
   @DisplayName("Eingang am 14. Tag nach der Aushändigung ist zulässig")
   void lastReceiptDay() throws Exception {
     TrustedPerson a = loggedIn();
-    String id = createMandate(a, MandateTestData.withHandover("2026-11-10"));
+    String id = createHandedOver(a, "2026-11-10");
 
     assertThat(object(a, id, "2026-11-24").getResponse().getStatus()).isEqualTo(204);
   }
@@ -122,6 +122,7 @@ class ObjectionIT extends MandateIntegrationTest {
   void withoutHandover() throws Exception {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
+    updateMandate(a, id, 0, MandateTestData.named("Erika Musterfrau"));
 
     MvcResult result = object(a, id, "2026-11-25");
 
@@ -136,8 +137,8 @@ class ObjectionIT extends MandateIntegrationTest {
   @DisplayName("Erfassung bis zum Ablauf des 20. Tages nach der Aushändigung")
   void objectionPeriod() throws Exception {
     TrustedPerson a = loggedIn();
-    String lastDay = createMandate(a, MandateTestData.withHandover("2026-11-09"));
-    String tooLate = createMandate(a, MandateTestData.withHandover("2026-11-09"));
+    String lastDay = createHandedOver(a, "2026-11-09");
+    String tooLate = createHandedOver(a, "2026-11-09");
     storeDirectly(tooLate, new Document("documentsHandedOverOn", "2026-11-08"));
 
     MvcResult accepted = object(a, lastDay, "2026-11-20");
@@ -157,8 +158,8 @@ class ObjectionIT extends MandateIntegrationTest {
   void terminatedAndForeign() throws Exception {
     TrustedPerson a = loggedIn();
     TrustedPerson b = loggedIn();
-    String terminated = createMandate(a, MandateTestData.withHandover("2026-11-20"));
-    String foreign = createMandate(b, MandateTestData.withHandover("2026-11-20"));
+    String terminated = createHandedOver(a, "2026-11-20");
+    String foreign = createHandedOver(b, "2026-11-20");
     storeDirectly(
         terminated,
         new Document(
@@ -180,13 +181,13 @@ class ObjectionIT extends MandateIntegrationTest {
   @DisplayName("ohne confirmed: true → 400")
   void requiresConfirmation() throws Exception {
     TrustedPerson a = loggedIn();
-    String id = createMandate(a, MandateTestData.withHandover("2026-11-20"));
+    String id = createHandedOver(a, "2026-11-20");
 
     MvcResult result =
         postJson(
             a,
             "/api/mandates/" + id + "/objection",
-            "{\"version\":0,\"receivedOn\":\"2026-11-25\"}");
+            "{\"version\":1,\"receivedOn\":\"2026-11-25\"}");
 
     assertThat(result.getResponse().getStatus()).isEqualTo(400);
     assertThat(status(id)).isEqualTo("ACTIVE");

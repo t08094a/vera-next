@@ -1,6 +1,6 @@
 /**
  * Form of a mandate, used for creation and later for changes (contracts/ui.md: Formulare;
- * FR-016, FR-017, FR-022, FR-032, FR-070, FR-071).
+ * FR-016, FR-017, FR-022, FR-032, FR-070).
  *
  * Every field has `autocomplete="off"`; required fields are marked. Errors of the server appear at
  * their field and the typed values stay. The browser checks what it must convert (amounts) and,
@@ -9,6 +9,9 @@
  *
  * Since 008 the field "Optierend" has an explanation, and when a stored mandate is set to "Ja",
  * a preview offers the sums without VAT (008 FR-002 to FR-011).
+ *
+ * Since 033 only the change of a stored mandate has insured sums; the handover of the documents
+ * belongs to the closing of version 1 (033 FR-001, FR-005).
  */
 import {
   Fragment,
@@ -46,43 +49,29 @@ import {
   DEAD_STOCK_GROUP,
   deadStockSubtotal,
   isPositionSum,
-  isSingleValue,
   sumLabel,
 } from './sumGroups';
 import {
   EMPTY_VALUES,
   SUM_FIELDS,
   toInput,
+  toNewInput,
   type MandateFormValues,
   type MandateInput,
+  type NewMandateInput,
   type SumField,
   type VatChoice,
 } from './mandateFormValues';
 import './mandatePages.css';
 
-/** Properties of the form. */
-export interface MandateFormProps {
+/** Properties of the form for creation and change. */
+interface CommonFormProps {
   /** Values to start with; an empty form with direct debit "Ja" if missing. */
   readonly initial?: MandateFormValues;
-  /** Whether the handover date may still be entered (`documentsHandoverEditable`). */
-  readonly documentsHandoverEditable: boolean;
   /** Label of the submit button. */
   readonly submitLabel: string;
   /** Field errors of the last answer of the server. */
   readonly serverErrors: readonly FieldError[];
-  /**
-   * Sends the input; the form is locked until the promise settles.
-   *
-   * @param input the converted input
-   * @param positionsVatRate the rate the positions are converted with, if the user applied the
-   *   conversion to optierend and the mandate has positions (010 FR-030)
-   */
-  readonly onSubmit: (input: MandateInput, positionsVatRate?: string) => Promise<void>;
-  /**
-   * The stored mandate when changing it; enables the conversion preview (008 FR-004). Missing
-   * on creation.
-   */
-  readonly stored?: StoredMandate;
   /**
    * Fields that need an open version of the insurance certificate (spec 020 FR-003, FR-004):
    * without one, name, public note, single values 5 to 7, „Optierend“ and „gewerblich“ are read
@@ -98,6 +87,35 @@ export interface MandateFormProps {
   /** Saved value per draft field that differs from a continued draft (025 FR-008). */
   readonly savedHints?: Readonly<Record<string, string>>;
 }
+
+/** Properties of the creation form, without insured sums (033 FR-001). */
+interface CreationFormProps extends CommonFormProps {
+  /** No stored mandate yet. */
+  readonly stored?: undefined;
+  /**
+   * Sends the input; the form is locked until the promise settles.
+   *
+   * @param input the converted input
+   */
+  readonly onSubmit: (input: NewMandateInput) => Promise<void>;
+}
+
+/** Properties of the form that changes a stored mandate. */
+interface ChangeFormProps extends CommonFormProps {
+  /** The stored mandate; enables the sums and the conversion preview (008 FR-004). */
+  readonly stored: StoredMandate;
+  /**
+   * Sends the input; the form is locked until the promise settles.
+   *
+   * @param input the converted input
+   * @param positionsVatRate the rate the positions are converted with, if the user applied the
+   *   conversion to optierend and the mandate has positions (010 FR-030)
+   */
+  readonly onSubmit: (input: MandateInput, positionsVatRate?: string) => Promise<void>;
+}
+
+/** Properties of the form. */
+export type MandateFormProps = CreationFormProps | ChangeFormProps;
 
 /** Fields of the insurance certificate besides positions, groups and buildings (020 FR-003). */
 const CERTIFICATE_PATHS: readonly string[] = [
@@ -206,14 +224,6 @@ const DATES: readonly TextField[] = [
   { key: 'memberSince', path: 'memberSince', label: 'Mitglied seit', type: 'date' },
 ];
 
-const HANDOVER: TextField = {
-  key: 'documentsHandedOverOn',
-  path: 'documentsHandedOverOn',
-  label: 'Unterlagen ausgehändigt am',
-  type: 'date',
-  hint: 'Datum der Aushändigung von Versicherungsschein und Satzung. Nach dem Speichern ist es nicht mehr änderbar.',
-};
-
 /**
  * The mandate form.
  *
@@ -253,6 +263,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
   const storedVat = props.initial?.vatDeductible;
   const optierend = values.vatDeductible === 'true';
   const positions = props.stored?.positions ?? NO_POSITIONS;
+  const changing = props.stored !== undefined;
   const conversionOffered = props.stored !== undefined && storedVat !== 'true' && optierend;
   const optionRevoked = props.stored !== undefined && storedVat === 'true' && !optierend;
   const limitHints = sumLimitHints(readableSums(values.sums), maxPercent, 'form');
@@ -287,7 +298,11 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
 
   useEffect(() => {
     // The highest share of the clearance costs is loaded once; on opening, a value above the
-    // highest amount is lowered at once (013 FR-005, edge cases; research R7, R9).
+    // highest amount is lowered at once (013 FR-005, edge cases; research R7, R9). A new mandate has
+    // no sums to check (033 FR-001).
+    if (!changing) {
+      return undefined;
+    }
     let active = true;
     getSumLimits().then(
       (loaded) => {
@@ -305,7 +320,7 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
     return () => {
       active = false;
     };
-  }, [certificateLocked]);
+  }, [certificateLocked, changing]);
 
   /**
    * Sets the clearance costs to the highest amount if they are above it (013 FR-005) and
@@ -449,6 +464,11 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       ibanInput.current?.focus();
       return;
     }
+    if (props.stored === undefined) {
+      const { onSubmit } = props;
+      await locked(() => onSubmit(toNewInput(values)));
+      return;
+    }
     const checked = capped(values, maxPercent, certificateLocked);
     if (checked !== values) {
       setValues(checked);
@@ -459,11 +479,21 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       return;
     }
     setLocalErrors([]);
+    const convertsPositions =
+      conversionOffered && sumsBeforeConversion !== undefined && positions.length > 0;
+    const { onSubmit } = props;
+    await locked(() => onSubmit(conversion.input, convertsPositions ? vatRate : undefined));
+  }
+
+  /**
+   * Locks the form while it is sent.
+   *
+   * @param send sends the input
+   */
+  async function locked(send: () => Promise<void>): Promise<void> {
     setSending(true);
     try {
-      const convertsPositions =
-        conversionOffered && sumsBeforeConversion !== undefined && positions.length > 0;
-      await props.onSubmit(conversion.input, convertsPositions ? vatRate : undefined);
+      await send();
     } finally {
       setSending(false);
     }
@@ -689,7 +719,6 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       <fieldset>
         <legend>Daten</legend>
         {DATES.map(text)}
-        {props.documentsHandoverEditable && text(HANDOVER)}
       </fieldset>
       <fieldset>
         <legend>Bemerkungen und Steuer</legend>
@@ -835,84 +864,85 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           </button>
         </p>
       )}
-      <fieldset className="sum-fields">
-        <legend>Versicherungssummen in Euro</legend>
-        {optierend && (
-          // Follows the value in the form, so it shows as soon as „Ja“ is chosen (018 FR-004).
-          <p className="notice">
-            Optierend: Alle Beträge außer Häuslichem Inventar netto (ohne Umsatzsteuer) eingeben,
-            auch die Positionen auf der Mandatsseite. Häusliches Inventar immer brutto.
-          </p>
-        )}
-        <p className="hint">
-          Die Summen 1 bis 4 ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf der
-          Mandatsseite über die Positionen geändert.
-          {conversionOffered && positions.length > 0 && (
-            <>
-              {' '}
-              Bei der Übernahme der Umrechnung auf netto werden die Beträge der Positionen je Stück
-              mit umgerechnet und auf volle 50 € aufgerundet (außer Häuslichem Inventar).
-            </>
+      {changing && (
+        <fieldset className="sum-fields">
+          <legend>Versicherungssummen in Euro</legend>
+          {optierend && (
+            // Follows the value in the form, so it shows as soon as „Ja“ is chosen (018 FR-004).
+            <p className="notice">
+              Optierend: Alle Beträge außer Häuslichem Inventar netto (ohne Umsatzsteuer) eingeben,
+              auch die Positionen auf der Mandatsseite. Häusliches Inventar immer brutto.
+            </p>
           )}
-        </p>
-        {SUM_FIELDS.map((field) => (
-          <Fragment key={field}>
-            {field === DEAD_STOCK_FIELDS[0] && (
-              <p className="subtotal">
-                {DEAD_STOCK_GROUP}: Zwischensumme 2a bis 2c{' '}
-                {subtotalText(deadStockSubtotal((part) => typedAmount(values.sums[part])))}
-              </p>
+          <p className="hint">
+            Die Summen 1 bis 4 ergeben sich aus Betrag × Anzahl ihrer Positionen und werden auf der
+            Mandatsseite über die Positionen geändert.
+            {conversionOffered && positions.length > 0 && (
+              <>
+                {' '}
+                Bei der Übernahme der Umrechnung auf netto werden die Beträge der Positionen je
+                Stück mit umgerechnet und auf volle 50 € aufgerundet (außer Häuslichem Inventar).
+              </>
             )}
-            {isPositionSum(field) ? (
-              <Field
-                label={sumLabel(field)}
-                hint="aus Positionen berechnet"
-                error={errorOf(errors, `insuredSums.${field}`)}
-                saved={hints[`sums.${field}`]}
-              >
-                {(id, describedBy) => (
-                  // Shown, never typed: the sums 1 to 4 follow the positions (017 FR-005).
-                  <output id={id} name={field} aria-describedby={describedBy}>
-                    {values.sums[field]} €
-                  </output>
-                )}
-              </Field>
-            ) : (
-              <Field
-                label={sumLabel(field)}
-                required
-                hint={isSingleValue(field) ? 'nur ein Betrag, keine Positionen' : undefined}
-                error={errorOf(errors, `insuredSums.${field}`)}
-                saved={hints[`sums.${field}`]}
-                after={limitNote(field)}
-              >
-                {(id, describedBy) => (
-                  <input
-                    id={id}
-                    name={field}
-                    autoComplete="off"
-                    inputMode="decimal"
-                    aria-required
-                    aria-invalid={describedBy.includes('error')}
-                    aria-describedby={describedBy}
-                    readOnly={certificateLocked}
-                    value={values.sums[field]}
-                    onChange={(event) => {
-                      if (field === 'clearanceAndSalvageCosts') {
-                        setCappedAt(undefined);
-                      }
-                      setSuggestion(undefined);
-                      setSum(field, event.target.value);
-                    }}
-                    onBlur={applyCap}
-                  />
-                )}
-              </Field>
-            )}
-            {field === 'precautionaryCover' && precautionBlock()}
-          </Fragment>
-        ))}
-      </fieldset>
+          </p>
+          {SUM_FIELDS.map((field) => (
+            <Fragment key={field}>
+              {field === DEAD_STOCK_FIELDS[0] && (
+                <p className="subtotal">
+                  {DEAD_STOCK_GROUP}: Zwischensumme 2a bis 2c{' '}
+                  {subtotalText(deadStockSubtotal((part) => typedAmount(values.sums[part])))}
+                </p>
+              )}
+              {isPositionSum(field) ? (
+                <Field
+                  label={sumLabel(field)}
+                  hint="aus Positionen berechnet"
+                  error={errorOf(errors, `insuredSums.${field}`)}
+                  saved={hints[`sums.${field}`]}
+                >
+                  {(id, describedBy) => (
+                    // Shown, never typed: the sums 1 to 4 follow the positions (017 FR-005).
+                    <output id={id} name={field} aria-describedby={describedBy}>
+                      {values.sums[field]} €
+                    </output>
+                  )}
+                </Field>
+              ) : (
+                <Field
+                  label={sumLabel(field)}
+                  required
+                  error={errorOf(errors, `insuredSums.${field}`)}
+                  saved={hints[`sums.${field}`]}
+                  after={limitNote(field)}
+                >
+                  {(id, describedBy) => (
+                    <input
+                      id={id}
+                      name={field}
+                      autoComplete="off"
+                      inputMode="decimal"
+                      aria-required
+                      aria-invalid={describedBy.includes('error')}
+                      aria-describedby={describedBy}
+                      readOnly={certificateLocked}
+                      value={values.sums[field]}
+                      onChange={(event) => {
+                        if (field === 'clearanceAndSalvageCosts') {
+                          setCappedAt(undefined);
+                        }
+                        setSuggestion(undefined);
+                        setSum(field, event.target.value);
+                      }}
+                      onBlur={applyCap}
+                    />
+                  )}
+                </Field>
+              )}
+              {field === 'precautionaryCover' && precautionBlock()}
+            </Fragment>
+          ))}
+        </fieldset>
+      )}
       {errors.length > 0 && (
         <p role="alert">Bitte die markierten Felder prüfen. Es wurde nichts gespeichert.</p>
       )}

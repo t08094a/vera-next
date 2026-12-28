@@ -24,7 +24,6 @@
       "iban": { "type": "text", "max": 50 },
       "validFrom": { "type": "text", "max": 40 },
       "memberSince": { "type": "text", "max": 40 },
-      "documentsHandedOverOn": { "type": "text", "max": 40 },
       "publicNote": { "type": "multiline", "max": 2000 },
       "internalNote": { "type": "multiline", "max": 2000 },
       "vatDeductible": { "type": "text", "max": 40 },
