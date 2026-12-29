@@ -70,12 +70,13 @@ export function ConfirmDialog(props: ConfirmDialogProps): React.JSX.Element {
 
   /**
    * Cancels on Enter and Escape, wherever the focus is inside the dialog; only in a field Enter
-   * keeps its meaning, for example opening the choice of a file. While sending nothing cancels.
+   * keeps its meaning, for example opening the choice of a file or a list. While sending nothing cancels.
    *
    * @param event the key event
    */
   function handleKey(event: KeyboardEvent<HTMLDivElement>): void {
-    const inField = event.target instanceof HTMLInputElement;
+    const inField =
+      event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement;
     if ((event.key === 'Enter' && !inField) || event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();

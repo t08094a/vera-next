@@ -61,6 +61,12 @@ public enum UsageKind {
   LETTER_CHANGE,
 
   /**
+   * Storing or removing a signed document, also files refused for their content, per calendar day,
+   * fixed (044 FR-036).
+   */
+  SIGNED_DOCUMENT_CHANGE,
+
+  /**
    * Change of the catalog of position templates by an administrator, also the adoption of the list
    * of the old system as one, per calendar day, fixed (037 FR-019).
    */

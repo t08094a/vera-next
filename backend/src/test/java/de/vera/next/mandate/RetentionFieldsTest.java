@@ -50,6 +50,7 @@ class RetentionFieldsTest {
           "termination.revokedOn",
           "termination.letter",
           "termination.revocationLetter",
+          "signedDocument",
           "termination.endsOn",
           "termination.receivedOn",
           "receivedOn");

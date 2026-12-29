@@ -219,6 +219,7 @@ Zähler je (Benutzer, Art, Zeitfenster) für FR-056; atomar erhöht; Ablauf per 
 | `MANDATE_CHANGE` | 20 | Kalendertag (Europe/Berlin) | wirksame Änderungen, Kündigungen, Ausschlüsse, Rücknahmen, Löschungen und Widersprüche |
 | `MANDATE_READ` | 300 | 10 Minuten | jedes Öffnen |
 | `MANDATE_LIST` (seit 028) | 300 | 10 Minuten | jeder Abruf der Liste, auch abgewiesene |
+| `SIGNED_DOCUMENT_CHANGE` (seit 044) | 100 | Kalendertag (Europe/Berlin) | Ablegen, auch nach dem Inhalt abgewiesene Dateien, und Entfernen unterschriebener Dokumente |
 
 ## Sammlung `sessions` (Modul `identity`)
 

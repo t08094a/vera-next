@@ -1458,6 +1458,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Unterschriebene Dokumente eines Mandats, neueste zuerst (044 FR-010)
+         * @description Mit den abgeschlossenen Versionen für die Zuordnung. Der Lesezugriff wird vorher protokolliert.
+         */
+        get: operations["listSignedDocuments"];
+        put?: never;
+        /**
+         * Unterschriebenes Dokument ablegen (044 FR-001 bis FR-008, FR-021)
+         * @description PDF mit höchstens 20 Seiten (unverändert gespeichert) oder JPEG/PNG bis 40 Megapixel (neu geschrieben als JPEG ohne Metadaten), höchstens 10 MB. Dateiname und angegebener Typ werden nicht ausgewertet. Das Mandat und seine Version bleiben unverändert. Am archivierten Mandat bis 31.12. X+3 und mit confirmed true. 409 ARCHIVED, DOCUMENT_LIMIT (200 je Mandat); 422 file SIZE, FORMAT, UNREADABLE, DIMENSIONS, PAGES, PASSWORD, ACTIVE_CONTENT; versionNumber REQUIRED, UNKNOWN; label REQUIRED, LENGTH, INVALID_CHARACTERS, NOT_ALLOWED; confirmed REQUIRED.
+         */
+        post: operations["storeSignedDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/documents/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                /** @description Kennung aus SignedDocument */
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Unterschriebenes Dokument herunterladen (044 FR-011, FR-032, FR-033)
+         * @description Immer als Anhang (<Art>-<Mandatsnummer>[-V<Version>]), mit dem beim Prüfen erkannten Format und Cache-Control no-store. Der Lesezugriff wird vorher protokolliert.
+         */
+        get: operations["getSignedDocument"];
+        put?: never;
+        post?: never;
+        /**
+         * Unterschriebenes Dokument entfernen (044 FR-020, FR-021)
+         * @description Am archivierten Mandat nur ein dort abgelegtes Dokument bis 24 Stunden nach dem Ablegen, sonst 409 ARCHIVED. Das Mandat und seine Version bleiben unverändert.
+         */
+        delete: operations["deleteSignedDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/direct-debit/revocation": {
         parameters: {
             query?: never;
@@ -4206,6 +4260,53 @@ export interface components {
              * @description Nur bei einem am archivierten Mandat nachgereichten Schreiben
              */
             removableUntil?: string | null;
+        };
+        /**
+         * @description Versicherungsschein, SEPA-Lastschriftmandat, Empfangsbestätigung, Beratungsprotokoll, Sonstiges (044 FR-001)
+         * @enum {string}
+         */
+        SignedDocumentKind: "CERTIFICATE" | "SEPA_MANDATE" | "RECEIPT" | "CONSULTATION_RECORD" | "OTHER";
+        SignedDocumentInput: {
+            kind: components["schemas"]["SignedDocumentKind"];
+            /** @description Abgeschlossene Version des Mandats; Pflicht bei CERTIFICATE (044 FR-003) */
+            versionNumber?: number | null;
+            /** @description Bezeichnung; Pflicht bei OTHER, sonst unzulässig (044 FR-002) */
+            label?: string | null;
+            /**
+             * @description Bestätigung, nur am archivierten Mandat nötig (044 FR-021)
+             * @default false
+             */
+            confirmed: boolean;
+        };
+        /** @description Angaben zu einem unterschriebenen Dokument, ohne ursprünglichen Dateinamen (044 FR-008) */
+        SignedDocument: {
+            id: string;
+            kind: components["schemas"]["SignedDocumentKind"];
+            versionNumber?: number | null;
+            label?: string | null;
+            /** @enum {string} */
+            mediaType: "application/pdf" | "image/jpeg";
+            bytes: number;
+            /** Format: date-time */
+            storedAt: string;
+            /** @description Ob es sich jetzt entfernen lässt (044 FR-020 */
+            removable: boolean;
+            /**
+             * Format: date-time
+             * @description Ende der 24 Stunden eines am archivierten Mandat abgelegten Dokuments (044 FR-021)
+             */
+            removableUntil?: string | null;
+        };
+        SignedDocumentList: {
+            /** @description Ob sich Dokumente ablegen lassen (044 FR-021) */
+            addable: boolean;
+            /** @description Abgeschlossene Versionen, neueste zuerst */
+            versions: {
+                number: number;
+                /** Format: date */
+                validFrom: string;
+            }[];
+            documents: components["schemas"]["SignedDocument"][];
         };
         /**
          * @description ORDINARY regulär (FR-063); ACQUIRER_IMMEDIATE und ACQUIRER_YEAR_END außerordentlich durch den Erwerber nach einer Hofübergabe, zum Tag des Eingangs oder zum 31.12. seines Jahres (042 FR-011; 422 kind NO_FARM_TRANSFER ohne Hofübergabe als letztem Wechsel, receivedOn BEFORE_TRANSFER oder PERIOD_EXPIRED); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)
@@ -8422,6 +8523,146 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    listSignedDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dokumente ohne Inhalt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedDocumentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    storeSignedDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description PDF, JPEG oder PNG
+                     */
+                    file: string;
+                    details: components["schemas"]["SignedDocumentInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description Abgelegt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedDocument"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Anfrage größer als 10 MB und 64 KB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Kein multipart/form-data */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getSignedDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                /** @description Kennung aus SignedDocument */
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das Dokument */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    deleteSignedDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                /** @description Kennung aus SignedDocument */
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

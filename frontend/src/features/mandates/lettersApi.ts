@@ -43,29 +43,37 @@ const MAX_LETTER_BYTES = 10 * 1024 * 1024;
 /** Bytes of a megabyte in the display. */
 const MEGABYTE = 1024 * 1024;
 
-/** Status of a file that is too large for the server. */
-const PAYLOAD_TOO_LARGE = 413;
-
-/** Status of a content type the server does not take. */
-const UNSUPPORTED_MEDIA_TYPE = 415;
-
 /** Message of a file that is too large. */
 const TOO_LARGE = 'Die Datei ist größer als 10 MB.';
 
 /** Message of a file in another format. */
 const WRONG_FORMAT = 'Bitte ein PDF, JPEG oder PNG wählen.';
 
+/**
+ * Messages of a refused scan, for letters and signed documents (044 contracts/ui.md: Meldungen).
+ *
+ * @param field the field the server names
+ * @param thing what is scanned, for example „das Schreiben“
+ * @returns the German messages by field and code
+ */
+export function scanMessages(field: string, thing: string): Readonly<Record<string, string>> {
+  return {
+    [`${field}:SIZE`]: TOO_LARGE,
+    [`${field}:FORMAT`]: WRONG_FORMAT,
+    [`${field}:UNREADABLE`]: 'Die Datei ist beschädigt oder lässt sich nicht lesen.',
+    [`${field}:DIMENSIONS`]: 'Das Bild hat mehr als 40 Megapixel.',
+    [`${field}:PAGES`]: 'Das PDF hat mehr als 20 Seiten.',
+    [`${field}:PASSWORD`]:
+      'Das PDF ist mit einem Passwort geschützt. Bitte ohne Schutz speichern oder neu scannen.',
+    [`${field}:ACTIVE_CONTENT`]: `Das PDF enthält Skripte, Anhänge oder automatische Aktionen. Bitte ${thing} neu scannen.`,
+    PAYLOAD_TOO_LARGE: TOO_LARGE,
+    UNSUPPORTED_MEDIA_TYPE: WRONG_FORMAT,
+  };
+}
+
 /** Messages of refused letters. */
 const MESSAGES: Readonly<Record<string, string>> = {
-  'letter:SIZE': TOO_LARGE,
-  'letter:FORMAT': WRONG_FORMAT,
-  'letter:UNREADABLE': 'Die Datei ist beschädigt oder lässt sich nicht lesen.',
-  'letter:DIMENSIONS': 'Das Bild hat mehr als 40 Megapixel.',
-  'letter:PAGES': 'Das PDF hat mehr als 20 Seiten.',
-  'letter:PASSWORD':
-    'Das PDF ist mit einem Passwort geschützt. Bitte ohne Schutz speichern oder neu scannen.',
-  'letter:ACTIVE_CONTENT':
-    'Das PDF enthält Skripte, Anhänge oder automatische Aktionen. Bitte das Schreiben neu scannen.',
+  ...scanMessages('letter', 'das Schreiben'),
   LETTER_NOT_POSSIBLE: 'Zu diesem Vorgang lässt sich kein Schreiben ablegen.',
   NOT_FOUND: 'Dieses Schreiben ist nicht mehr hinterlegt. Bitte die Seite neu laden.',
   USAGE_LIMIT_EXCEEDED:
@@ -79,14 +87,6 @@ const MESSAGES: Readonly<Record<string, string>> = {
  * @returns the German message
  */
 export function letterProblemText(error: unknown): string {
-  if (error instanceof ApiProblem) {
-    if (error.status === PAYLOAD_TOO_LARGE) {
-      return TOO_LARGE;
-    }
-    if (error.status === UNSUPPORTED_MEDIA_TYPE) {
-      return WRONG_FORMAT;
-    }
-  }
   return problemText(error, MESSAGES);
 }
 
@@ -222,7 +222,7 @@ export async function withLetter(
  * @param letter the letter
  * @returns for example „PDF, 0,4 MB“
  */
-export function letterDetails(letter: Letter): string {
+export function letterDetails(letter: Pick<Letter, 'mediaType' | 'bytes'>): string {
   const format = letter.mediaType === 'application/pdf' ? 'PDF' : 'Bild';
   const megabytes = Math.max(0.1, letter.bytes / MEGABYTE);
   const size = new Intl.NumberFormat('de-DE', {

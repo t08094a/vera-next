@@ -413,3 +413,27 @@ bisherigen Versicherungsnehmers (`Holder`) in `MandateContent.policyholderChange
 
 **Tests zusätzlich**: `PolicyholderChangeIT`, `PolicyholderChangesTest`, `AcquirerTerminationIT`, `TerminationTest`,
 `HandoverCorrectionIT.handoverOfPolicyholderChange`, `ReduceIT`, `MarkerValueLeakIT.policyholderChangeMarkersNowhere`.
+
+## Ergänzung Feature 044
+
+**Unterschriebene Dokumente** (specs/044-unterschriebene-dokumente, ADR 0039): `SignedDocuments` listet, speichert, liest und entfernt sie,
+`SignedDocumentStore` legt je Datei einen verschlüsselten Eintrag in `signed_documents` an. `SignedDocumentKind` nennt die fünf Arten und
+ob eine Art bei der Kürzung entfällt, `SignedDocumentRules` prüft Bezeichnung und Version und entscheidet über das Entfernen.
+
+- **Das Mandat bleibt unverändert.** Jede Änderung erhöht in ihrer Transaktion nur `signedDocumentsRevision`
+  (`MandateRepository.claimForDocuments`). Wer Mandate löscht, kürzt oder neu verschlüsselt, schreibt ohnehin am selben Dokument und stößt
+  so mit ihr zusammen. Wer etwas Neues mit den Dokumenten tut, muss das Mandat ebenso beanspruchen.
+- **Dateiprüfung**: `UploadedFileCheck` prüft Schreiben und Dokumente nach denselben Regeln, höchstens zwei zugleich.
+- **Ende**: Fehlanlage und Widerspruch (`MandateService`) sowie die Löschung (`MandateRetentionService`) entfernen alle, die Kürzung nur die
+  Arten ohne Aufbewahrungspflicht; `KeyMaintenance` verschlüsselt alle neu. Der Export (005) kennt sie nicht.
+- **Archiviertes Mandat**: Nachreichen wie bei Schreiben nach `LetterRules.addable`, die dritte Ausnahme neben Widerruf (027) und
+  Aushändigung (039).
+
+**Schnittstelle zusätzlich**: `SignedCertificates` gibt unterschriebene Versicherungsscheine einer Version heraus, für #78. Sie prüft keine
+Person und schreibt kein Protokoll; beides muss der Aufrufer vorher tun. Bis #78 ruft sie niemand auf.
+
+**HTTP zusätzlich**: `GET` und `POST /api/mandates/{id}/documents` sowie `GET` und `DELETE …/documents/{documentId}`
+(`SignedDocumentController`). Nutzungsgrenze `SIGNED_DOCUMENT_CHANGE`.
+
+**Tests zusätzlich**: `SignedDocumentsIT`, `SignedDocumentStoreIT`, `SignedDocumentRulesTest`, `UploadedFileCheckTest`,
+`SignedDocumentKeyMaintenanceIT`, `SignedDocumentRetentionIT` (Modul `retention`), `SignedDocumentPerformanceTest`.

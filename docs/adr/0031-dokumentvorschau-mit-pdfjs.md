@@ -58,7 +58,9 @@ Installationsskripte sind abgeschaltet.
   docs/risk-acceptance.md.
 - Auch harmlose Warnungen von pdf.js lösen den Hinweis aus. Jede neue Version muss die heilen und defekten Prüfdateien
   der E2E-Tests bestehen.
-- Können andere als die hochladende Person Dateien öffnen (#60, #75, #78, #80), ist die Trennung neu zu bewerten.
+- Können andere als die hochladende Person Dateien öffnen (#75, #78, #80), ist die Trennung neu zu bewerten.
+- **Neubewertung für #60 (2026-12-29, Feature 044)**: Die Vorschau zeigt auch unterschriebene Dokumente. Ablegen und öffnen kann sie nur die
+  zuständige Vertrauensperson, Prüfung und Darstellung sind dieselben wie bei Schreiben. Die Entscheidung gilt unverändert.
 
 ## Verworfen
 

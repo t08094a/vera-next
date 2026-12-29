@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.44.0
+  version: 1.45.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
     __Host-XSRF-TOKEN, lokal XSRF-TOKEN). Unbekannte Felder, Typumwandlungen und doppelte JSON-Schlüssel werden mit 400
     abgewiesen. Anfragen über 64 KB werden mit 413 abgewiesen (Foto-Upload einer Position: 10 MB, 010; Schreiben
-    zu Kündigung oder Rücknahme: 10 MB, 030; Logo prüfen und speichern: 2.000.000 Byte, Probedokument: 3 MB, 022; Vorschau und Übernahme aus dem Altsystem:
+    zu Kündigung oder Rücknahme: 10 MB, 030; unterschriebenes Dokument: 10 MB und 64 KB als multipart/form-data, 044; Logo prüfen und speichern: 2.000.000 Byte, Probedokument: 3 MB, 022; Vorschau und Übernahme aus dem Altsystem:
     25 MB als multipart/form-data, 024). Ein Mandat, dessen Inhalt größer als 7 MB würde, wird mit
     422 und dem Feldfehler positions CONTENT_TOO_LARGE abgewiesen (024). Alle Antworten tragen
     "Cache-Control: no-store". Fehlerantworten enthalten nie Eingabewerte.
@@ -1969,6 +1969,93 @@ paths:
           description: Entfernt; Mandat mit neuer Version
           content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/documents:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    get:
+      tags: [mandates]
+      operationId: listSignedDocuments
+      summary: Unterschriebene Dokumente eines Mandats, neueste zuerst (044 FR-010)
+      description: "Mit den abgeschlossenen Versionen für die Zuordnung. Der Lesezugriff wird vorher protokolliert."
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Dokumente ohne Inhalt
+          content: { application/json: { schema: { $ref: "#/components/schemas/SignedDocumentList" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+    post:
+      tags: [mandates]
+      operationId: storeSignedDocument
+      summary: Unterschriebenes Dokument ablegen (044 FR-001 bis FR-008, FR-021)
+      description: "PDF mit höchstens 20 Seiten (unverändert gespeichert) oder JPEG/PNG bis 40 Megapixel (neu geschrieben als JPEG ohne Metadaten), höchstens 10 MB. Dateiname und angegebener Typ werden nicht ausgewertet. Das Mandat und seine Version bleiben unverändert. Am archivierten Mandat bis 31.12. X+3 und mit confirmed true. 409 ARCHIVED, DOCUMENT_LIMIT (200 je Mandat); 422 file SIZE, FORMAT, UNREADABLE, DIMENSIONS, PAGES, PASSWORD, ACTIVE_CONTENT; versionNumber REQUIRED, UNKNOWN; label REQUIRED, LENGTH, INVALID_CHARACTERS, NOT_ALLOWED; confirmed REQUIRED."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, details]
+              properties:
+                file: { type: string, format: binary, description: "PDF, JPEG oder PNG" }
+                details: { $ref: "#/components/schemas/SignedDocumentInput" }
+            encoding:
+              details: { contentType: application/json }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "201":
+          description: Abgelegt
+          content: { application/json: { schema: { $ref: "#/components/schemas/SignedDocument" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { description: Anfrage größer als 10 MB und 64 KB }
+        "415": { description: Kein multipart/form-data }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/documents/{documentId}:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - name: documentId
+        in: path
+        required: true
+        description: Kennung aus SignedDocument
+        schema: { type: string, pattern: "^[A-Za-z0-9_-]{22}$" }
+    get:
+      tags: [mandates]
+      operationId: getSignedDocument
+      summary: Unterschriebenes Dokument herunterladen (044 FR-011, FR-032, FR-033)
+      description: "Immer als Anhang (<Art>-<Mandatsnummer>[-V<Version>]), mit dem beim Prüfen erkannten Format und Cache-Control no-store. Der Lesezugriff wird vorher protokolliert."
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Das Dokument
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+    delete:
+      tags: [mandates]
+      operationId: deleteSignedDocument
+      summary: Unterschriebenes Dokument entfernen (044 FR-020, FR-021)
+      description: "Am archivierten Mandat nur ein dort abgelegtes Dokument bis 24 Stunden nach dem Ablegen, sonst 409 ARCHIVED. Das Mandat und seine Version bleiben unverändert."
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "204": { description: Entfernt }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -5658,6 +5745,55 @@ components:
         bytes: { type: integer, minimum: 1, maximum: 10485760 }
         storedAt: { type: string, format: date-time }
         removableUntil: { type: [string, "null"], format: date-time, description: Nur bei einem am archivierten Mandat nachgereichten Schreiben, solange es sich entfernen lässt (030 FR-014) }
+
+    SignedDocumentKind:
+      type: string
+      enum: [CERTIFICATE, SEPA_MANDATE, RECEIPT, CONSULTATION_RECORD, OTHER]
+      description: "Versicherungsschein, SEPA-Lastschriftmandat, Empfangsbestätigung, Beratungsprotokoll, Sonstiges (044 FR-001)"
+
+    SignedDocumentInput:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { $ref: "#/components/schemas/SignedDocumentKind" }
+        versionNumber: { type: [integer, "null"], description: "Abgeschlossene Version des Mandats; Pflicht bei CERTIFICATE (044 FR-003)" }
+        label: { type: [string, "null"], maxLength: 100, description: "Bezeichnung; Pflicht bei OTHER, sonst unzulässig (044 FR-002)" }
+        confirmed: { type: boolean, default: false, description: "Bestätigung, nur am archivierten Mandat nötig (044 FR-021)" }
+
+    SignedDocument:
+      type: object
+      description: "Angaben zu einem unterschriebenen Dokument, ohne ursprünglichen Dateinamen (044 FR-008)"
+      additionalProperties: false
+      required: [id, kind, mediaType, bytes, storedAt, removable]
+      properties:
+        id: { type: string, pattern: "^[A-Za-z0-9_-]{22}$" }
+        kind: { $ref: "#/components/schemas/SignedDocumentKind" }
+        versionNumber: { type: [integer, "null"], minimum: 1 }
+        label: { type: [string, "null"] }
+        mediaType: { type: string, enum: [application/pdf, image/jpeg] }
+        bytes: { type: integer, minimum: 1, maximum: 10485760 }
+        storedAt: { type: string, format: date-time }
+        removable: { type: boolean, description: Ob es sich jetzt entfernen lässt (044 FR-020, FR-021) }
+        removableUntil: { type: [string, "null"], format: date-time, description: Ende der 24 Stunden eines am archivierten Mandat abgelegten Dokuments (044 FR-021) }
+
+    SignedDocumentList:
+      type: object
+      additionalProperties: false
+      required: [addable, versions, documents]
+      properties:
+        addable: { type: boolean, description: Ob sich Dokumente ablegen lassen (044 FR-021) }
+        versions:
+          type: array
+          description: Abgeschlossene Versionen, neueste zuerst
+          items:
+            type: object
+            additionalProperties: false
+            required: [number, validFrom]
+            properties:
+              number: { type: integer, minimum: 1 }
+              validFrom: { type: string, format: date }
+        documents: { type: array, items: { $ref: "#/components/schemas/SignedDocument" } }
 
     TerminationKind:
       type: string

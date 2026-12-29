@@ -95,6 +95,18 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
             MockMvcRequestBuilders.delete(path + "/terminations/1/letters/termination")
                 .param("version", "0")),
         new Named(
+            "Unterschriebene Dokumente auflisten", MockMvcRequestBuilders.get(path + "/documents")),
+        new Named(
+            "Unterschriebenes Dokument ablegen",
+            de.vera.next.mandate.SignedDocumentRequests.store(
+                path + "/documents", "{\"kind\":\"RECEIPT\"}", new byte[] {1, 2, 3})),
+        new Named(
+            "Unterschriebenes Dokument öffnen",
+            MockMvcRequestBuilders.get(path + "/documents/" + "A".repeat(22))),
+        new Named(
+            "Unterschriebenes Dokument entfernen",
+            MockMvcRequestBuilders.delete(path + "/documents/" + "A".repeat(22))),
+        new Named(
             "Einzugsermächtigung widerrufen",
             json(post(path + "/direct-debit/revocation"), "{\"version\":0,\"confirmed\":true}")),
         new Named(
@@ -216,5 +228,8 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
    * @param name the operation
    * @param request the request
    */
-  private record Named(String name, MockHttpServletRequestBuilder request) {}
+  private record Named(
+      String name,
+      org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?>
+          request) {}
 }

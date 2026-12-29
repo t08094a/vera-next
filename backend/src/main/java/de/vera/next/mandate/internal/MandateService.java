@@ -81,7 +81,7 @@ public class MandateService {
   private static final int OBJECTION_RECEIPT_DAYS = 14;
 
   /** Subject type in the change log. */
-  private static final String SUBJECT_TYPE = "MANDATE";
+  static final String SUBJECT_TYPE = "MANDATE";
 
   /** Change log field of the direct debit authorisation of a previous policyholder (042). */
   private static final String PREVIOUS_DIRECT_DEBIT = "policyholderChange.previousDirectDebit";
@@ -100,6 +100,7 @@ public class MandateService {
   private final MandateVersionDocumentStore versionDocuments;
   private final DraftStore drafts;
   private final MandateLetterStore letters;
+  private final SignedDocumentStore signedDocuments;
   private final TodayVatRates vatRates;
   private final ClearanceCostLimit clearanceLimit;
   private final Letterhead letterhead;
@@ -125,6 +126,7 @@ public class MandateService {
    * @param drafts the drafts of the mandate forms, removed with the mandate (spec 025 FR-011)
    * @param letters the letters of the terminations, removed with their place or the mandate (spec
    *     030 FR-007, FR-031)
+   * @param signedDocuments the signed documents, removed with the mandate (spec 044 FR-041)
    * @param vatRates the VAT rates of today, for converting positions (spec 010 FR-030)
    * @param clearanceLimit the highest share of the clearance costs (spec 013 FR-012)
    * @param letterhead the letterhead; without it no mandate is created (spec 021 FR-021)
@@ -148,6 +150,7 @@ public class MandateService {
       MandateVersionDocumentStore versionDocuments,
       DraftStore drafts,
       MandateLetterStore letters,
+      SignedDocumentStore signedDocuments,
       TodayVatRates vatRates,
       ClearanceCostLimit clearanceLimit,
       Letterhead letterhead,
@@ -167,6 +170,7 @@ public class MandateService {
     this.versionDocuments = versionDocuments;
     this.drafts = drafts;
     this.letters = letters;
+    this.signedDocuments = signedDocuments;
     this.vatRates = vatRates;
     this.clearanceLimit = clearanceLimit;
     this.letterhead = letterhead;
@@ -328,7 +332,7 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    requireChangeable(owner, current, version, now);
+    requireChangeable(current, version, now);
     MandateContent checked = validator.validate(input);
     StoredContent before = protection.decrypt(current);
     requireCertificateUnchanged(current, before.content(), checked, positionsVatRate);
@@ -448,7 +452,7 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    requireChangeable(owner, current, version, now);
+    requireChangeable(current, version, now);
     StoredContent before = protection.decrypt(current);
     VersionStepResult result = step.apply(current, before, now);
     StoredContent after =
@@ -585,7 +589,7 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    requireChangeable(owner, current, version, now);
+    requireChangeable(current, version, now);
     if (current.openVersion() == null) {
       throw new StateConflictException("VERSION_NOT_OPEN");
     }
@@ -796,7 +800,7 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    requireChangeable(owner, current, version, now, guard.allowsArchived(current, now));
+    requireChangeable(current, version, now, guard.allowsArchived(current, now));
   }
 
   /**
@@ -818,7 +822,7 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    requireChangeable(owner, current, version, now, guard.allowsArchived(current, now));
+    requireChangeable(current, version, now, guard.allowsArchived(current, now));
     TerminationChange change = step.apply(current, now);
     MandateDocument updated = current.withTerminations(change.status(), change.after(), now);
     TransactionRetries.run(
@@ -893,7 +897,7 @@ public class MandateService {
     RetentionMarks marks = current.retention();
     if (marks != null && marks.reduced()) {
       // Rejects as every other change of an archived mandate, with its security event.
-      requireChangeable(owner, current, version, now);
+      requireChangeable(current, version, now);
     }
     if (current.version() != version) {
       throw new StateConflictException("STALE_VERSION");
@@ -1087,7 +1091,7 @@ public class MandateService {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    requireChangeable(owner, current, version, now);
+    requireChangeable(current, version, now);
     String note = step.apply(current, now);
     LocalDate before = current.sumsReviewedOn();
     LocalDate today = LocalDate.ofInstant(now, BERLIN);
@@ -1266,6 +1270,7 @@ public class MandateService {
           // 025 FR-011: drafts go with an erroneously created or objected mandate.
           drafts.removeAllOf(current.id());
           letters.removeAllOf(current.id());
+          signedDocuments.removeAllOf(current.id());
           changeLog.record(
               new ChangeRecord(
                   ChangeActor.user(owner),
@@ -1282,21 +1287,19 @@ public class MandateService {
   /**
    * Rejects changes of archived mandates, with security event, and of outdated versions.
    *
-   * @param owner the trusted person
    * @param current the stored mandate
    * @param version the version the change is based on
    * @param now the current time
    * @throws StateConflictException {@code ARCHIVED} or {@code STALE_VERSION}
    */
-  private void requireChangeable(UserId owner, MandateDocument current, long version, Instant now) {
-    requireChangeable(owner, current, version, now, false);
+  private void requireChangeable(MandateDocument current, long version, Instant now) {
+    requireChangeable(current, version, now, false);
   }
 
   /**
-   * Like {@link #requireChangeable(UserId, MandateDocument, long, Instant)}, with the exception for
-   * letters of archived mandates (030 FR-014).
+   * Like {@link #requireChangeable(MandateDocument, long, Instant)}, with the exception for letters
+   * of archived mandates (030 FR-014).
    *
-   * @param owner the trusted person
    * @param current the stored mandate
    * @param version the version the change is based on
    * @param now the current time
@@ -1304,22 +1307,33 @@ public class MandateService {
    * @throws StateConflictException {@code ARCHIVED} or {@code STALE_VERSION}
    */
   private void requireChangeable(
-      UserId owner, MandateDocument current, long version, Instant now, boolean allowedArchived) {
+      MandateDocument current, long version, Instant now, boolean allowedArchived) {
     if (!allowedArchived && EffectiveStatus.of(current, now) != MandateStatus.ACTIVE) {
-      events.record(
-          new SecurityEvent(
-              now,
-              SecurityEventType.ARCHIVED_CHANGE_REJECTED,
-              owner,
-              sourceAddress(),
-              CorrelationIds.current(),
-              List.of(current.id()),
-              null));
-      throw new StateConflictException("ARCHIVED");
+      throw archivedChangeRejected(current, now);
     }
     if (current.version() != version) {
       throw new StateConflictException("STALE_VERSION");
     }
+  }
+
+  /**
+   * Records a rejected change of an archived mandate and returns the conflict.
+   *
+   * @param current the stored own mandate
+   * @param now the current time
+   * @return the conflict {@code ARCHIVED} to throw
+   */
+  StateConflictException archivedChangeRejected(MandateDocument current, Instant now) {
+    events.record(
+        new SecurityEvent(
+            now,
+            SecurityEventType.ARCHIVED_CHANGE_REJECTED,
+            current.ownerId(),
+            sourceAddress(),
+            CorrelationIds.current(),
+            List.of(current.id()),
+            null));
+    return new StateConflictException("ARCHIVED");
   }
 
   /**

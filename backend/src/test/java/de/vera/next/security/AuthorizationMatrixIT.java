@@ -324,6 +324,30 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               null,
               TRUSTED),
           new Operation(
+              "listSignedDocuments",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/documents",
+              null,
+              TRUSTED),
+          new Operation(
+              "storeSignedDocument",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/documents",
+              null,
+              TRUSTED),
+          new Operation(
+              "getSignedDocument",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/documents/AAAAAAAAAAAAAAAAAAAAAA",
+              null,
+              TRUSTED),
+          new Operation(
+              "deleteSignedDocument",
+              HttpMethod.DELETE,
+              "/api/mandates/" + MANDATE + "/documents/AAAAAAAAAAAAAAAAAAAAAA",
+              null,
+              TRUSTED),
+          new Operation(
               "revokeDirectDebit",
               HttpMethod.POST,
               "/api/mandates/" + MANDATE + "/direct-debit/revocation",

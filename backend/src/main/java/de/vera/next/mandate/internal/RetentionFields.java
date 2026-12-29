@@ -67,6 +67,9 @@ public final class RetentionFields {
           "termination.letter",
           "termination.revocationLetter",
           "receivedOn",
+          // Feature 044 (data-model.md: Änderungsprotokoll): kind, version and ID of a signed
+          // document; the proof of storing and removing, without personal data.
+          "signedDocument",
           // Feature 010 (FR-031): what a position is and is worth, as part of the insured sums.
           "positions.*.kind",
           "positions.*.insuredSum",
@@ -168,6 +171,8 @@ public final class RetentionFields {
           "deletedAt",
           "retention",
           "erased",
+          // Feature 044 (research R2): number of changes of the signed documents.
+          MandateRepository.DOCUMENTS_REVISION,
           // Feature 020: the version in progress, and the version steps in the change log
           // (number, valid-from date, reset element); no personal data.
           "openVersion",

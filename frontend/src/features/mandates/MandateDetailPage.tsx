@@ -49,6 +49,7 @@ import { getSingleItemRules, type SingleItemRules } from './singleItemRulesApi';
 import { MissingPosition } from '../search/MissingPosition';
 import { PositionSearchForm } from '../search/PositionSearchForm';
 import { useTargetPosition } from '../search/useTargetPosition';
+import { SignedDocumentsSection } from './SignedDocumentsSection';
 import { SumReviewHint } from './SumReviewHint';
 import { VersionBar } from './VersionBar';
 import { VersionHistory } from './VersionHistory';
@@ -662,6 +663,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
       <LockedArea>
         <DepreciationPlans mandate={mandate} />
         <VersionHistory mandate={mandate} />
+        <SignedDocumentsSection mandate={mandate} />
         <LockableLink to="/mandate">Zur Mandatsliste</LockableLink>
       </LockedArea>
     </section>

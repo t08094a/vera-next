@@ -25,7 +25,7 @@ gebraucht.
   nicht zu einer alten Entscheidung passt. Die Übernahme wiederholt alle Prüfungen und übernimmt
   jede Datei in einer eigenen Transaktion.
 - **Multipart nur hier**: Nur diese beiden Pfade nehmen `multipart/form-data` an (bis 25 MB,
-  Teile im Speicher, `LegacyMultipartResolver`); alle anderen Anfragen bleiben bei JSON und 64 KB
+  Teile im Speicher, `RestrictedMultipartResolver`); alle anderen Anfragen bleiben bei JSON und 64 KB
   (001 FR-044).
 - **Nur im Speicher**: Paketleser (ZIP-Signatur am Inhalt, nur `.vera`, keine Pfade außerhalb,
   500 Einträge, 2 MB je Datei, 200 MB entpackt, Verhältnis 100, erst eine Prüfung des ganzen

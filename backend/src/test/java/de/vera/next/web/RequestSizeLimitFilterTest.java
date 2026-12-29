@@ -219,4 +219,20 @@ class RequestSizeLimitFilterTest {
     assertThat(passes("PUT", mandate + "/terminations/1/letters/other", above)).isFalse();
     assertThat(passes("PUT", "/api/mandates/x/terminations/1/letters/revocation", above)).isFalse();
   }
+
+  /** Only storing a signed document may have 10 MB and its details (044 FR-035, T-U5). */
+  @Test
+  @DisplayName("044: Dokument ablegen bis 10 MB und 64 KB, andere Methoden und Pfade 64 KB")
+  void signedDocumentLimit() throws Exception {
+    String documents = "/api/mandates/" + "a".repeat(22) + "/documents";
+    int limit = RequestSizeLimitFilter.MAX_DOCUMENT_BYTES;
+    assertThat(limit).isEqualTo(10 * 1024 * 1024 + 64 * 1024);
+    assertThat(passes("POST", documents, limit)).isTrue();
+    assertThat(passes("POST", documents, limit + 1)).isFalse();
+    int above = RequestSizeLimitFilter.MAX_BYTES + 1;
+    assertThat(passes("PUT", documents, above)).isFalse();
+    assertThat(passes("POST", documents + "/" + "b".repeat(22), above)).isFalse();
+    assertThat(passes("POST", "/api/mandates/x/documents", above)).isFalse();
+    assertThat(passes("POST", documents + "/", above)).isFalse();
+  }
 }
