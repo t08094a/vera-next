@@ -1,6 +1,6 @@
 # Contract: Schnittstelle
 
-Maßgeblich wird `specs/001-mandatsverwaltung/contracts/openapi.yaml` 1.45.0. Alle Pfade: nur Rolle Vertrauensperson mit beiden
+Maßgeblich wird `specs/001-mandatsverwaltung/contracts/openapi.yaml` 1.47.0. Alle Pfade: nur Rolle Vertrauensperson mit beiden
 Faktoren, nur eigene Mandate; fremd und unbekannt antworten gleich mit `404`. Während einer Wiederherstellung `503`.
 
 ## `GET /api/mandates/{mandateId}/documents` (`listSignedDocuments`)
@@ -8,7 +8,7 @@ Faktoren, nur eigene Mandate; fremd und unbekannt antworten gleich mit `404`. W�
 200 `SignedDocumentList`:
 
 - `addable`: ob sich ablegen lässt.
-- `versions`: abgeschlossene Versionen, neueste zuerst, je `number` und `validFrom`.
+- `versions`: abgeschlossene Versionen, neueste zuerst, je `number`, `validFrom` und `lifted` (aufgehoben nach 045 FR-014).
 - `documents`: neueste zuerst, je `id`, `kind`, `versionNumber` (oder null), `label` (oder null), `mediaType`, `bytes`, `storedAt`,
   `removable`, `removableUntil` (oder null; nur am archivierten Mandat).
 

@@ -122,7 +122,11 @@ public class ArchivingJob {
           transactions.execute(status -> {
             MandateDocument next =
                 current.withTerminations(
-                    MandateStatus.ARCHIVED, TerminationHistory.of(current), now);
+                    MandateStatus.ARCHIVED,
+                    TerminationHistory.of(current),
+                    current.liftedVersions(),
+                    null,
+                    now);
             if (!mandates.replaceIfCurrent(next, current.version())) {
               return false;
             }

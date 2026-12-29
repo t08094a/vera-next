@@ -165,7 +165,8 @@ Nach dem Vertragsende löscht VERA die Dokumente von selbst, sobald ihre Frist a
 - <a id="fr-002"></a>**FR-002**: „Sonstiges“ MUSS eine Bezeichnung mit 1 bis 100 Zeichen haben, ohne Steuer- und unsichtbare
   Formatzeichen; Leerraum am Rand entfällt, Unzulässiges wird abgewiesen und nicht geändert. Andere Arten DÜRFEN keine haben.
 - <a id="fr-003"></a>**FR-003**: Ein „Versicherungsschein“ MUSS einer abgeschlossenen Version des Mandats zugeordnet sein. Bei allen
-  anderen Arten ist die Zuordnung freiwillig. Offene und nicht vorhandene Versionen MÜSSEN abgewiesen werden.
+  anderen Arten ist die Zuordnung freiwillig. Offene und nicht vorhandene Versionen MÜSSEN abgewiesen werden. Eine
+  aufgehobene Version (045 FR-014) bleibt wählbar, weil ihr unterschriebener Schein ein Nachweis bleibt, und ist gekennzeichnet.
 - <a id="fr-004"></a>**FR-004**: Je Dokument MUSS genau eine Datei abgelegt werden: ein PDF mit höchstens 20 Seiten oder ein Bild
   (JPEG oder PNG) mit höchstens 40 Megapixeln, jeweils höchstens 10 MB. Zu derselben Art und Version sind mehrere Dokumente möglich,
   je Mandat höchstens 200 und zusammen höchstens 200 MB. Das sind technische Schutzgrenzen.

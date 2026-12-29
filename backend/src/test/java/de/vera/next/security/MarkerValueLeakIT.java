@@ -496,6 +496,63 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 045 FR-020: days and insurance certificate leave only in the bodies of mandate and versions,
+   * also not when setting to 0,00 € is refused or a revocation brings the certificate back.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("045: Tag und Versicherungsschein beim Setzen auf 0 € in keinem Log oder Fehler")
+  void zeroVersionMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson b = loggedIn();
+    String id = createClosedMandate(a);
+    String zero = "/api/mandates/" + id + "/zero-version";
+    String body = "{\"version\":%d,\"confirmed\":true,\"validFrom\":\"%s\"}";
+    List<String> outside = new ArrayList<>();
+    MvcResult early = postJson(a, zero, body.formatted(versionOf(a, id), "2027-01-13"));
+    assertThat(early.getResponse().getStatus()).isEqualTo(409);
+    MvcResult termination =
+        postJson(
+            a,
+            "/api/mandates/" + id + "/termination",
+            "{\"version\":"
+                + versionOf(a, id)
+                + ",\"confirmed\":true,\"kind\":\"ORDINARY\","
+                + "\"receivedOn\":\"2026-11-20\",\"archivesImmediately\":false}");
+    assertThat(termination.getResponse().getStatus()).as(body(termination)).isEqualTo(200);
+    MvcResult late = postJson(a, zero, body.formatted(versionOf(a, id), "2099-07-13"));
+    assertThat(late.getResponse().getStatus()).isEqualTo(422);
+    MvcResult malformed = postJson(a, zero, body.formatted(versionOf(a, id), "Unfug-0815"));
+    assertThat(malformed.getResponse().getStatus()).isEqualTo(400);
+    MvcResult foreign = postJson(b, zero, body.formatted(1, "2027-01-13"));
+    assertThat(foreign.getResponse().getStatus()).isEqualTo(404);
+    for (MvcResult refused : List.of(early, late, malformed, foreign)) {
+      outside.add(body(refused) + headers(refused));
+    }
+    MvcResult done = postJson(a, zero, body.formatted(versionOf(a, id), "2027-01-15"));
+    assertThat(done.getResponse().getStatus()).as(body(done)).isEqualTo(200);
+    outside.add(headers(done));
+    MvcResult revoked =
+        postJson(
+            a,
+            "/api/mandates/" + id + "/termination/revocation",
+            "{\"version\":" + versionOf(a, id) + ",\"receivedOn\":\"2026-11-29\"}");
+    assertThat(revoked.getResponse().getStatus()).as(body(revoked)).isEqualTo(200);
+    outside.add(headers(revoked));
+    outside.addAll(everythingStored());
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside))
+        .doesNotContain("2027-01-13")
+        .doesNotContain("2099-07-13")
+        .doesNotContain("Unfug-0815")
+        .doesNotContain(MandateTestData.NAME)
+        .doesNotContain("Testposition");
+  }
+
+  /**
    * 026 FR-016, FR-018, SC-005: neither the term nor the hits of a search appear outside the
    * answer, also not after refused searches, foreign mandates, the limit and an unreadable mandate;
    * the search changes no mandate and stores only counter and event.

@@ -147,6 +147,37 @@ class TerminationHistoryTest {
     assertThat(undone.withoutCurrent()).isEqualTo(TerminationHistory.EMPTY);
   }
 
+  /** The number of the version of 0,00 € survives storing and every copy (045 data-model.md). */
+  @Test
+  @DisplayName("045: Nummer der 0-€-Version bleibt beim Speichern und bei jeder Kopie")
+  void zeroVersion() {
+    Termination zeroed = ORDINARY.withZeroVersion(4);
+
+    assertThat(ORDINARY.zeroVersion()).isNull();
+    assertThat(ORDINARY.toBson()).doesNotContainKey("zeroVersion");
+    assertThat(zeroed.zeroVersion()).isEqualTo(4);
+    assertThat(Termination.fromBson(zeroed.toBson())).isEqualTo(zeroed);
+    assertThat(zeroed.withLetter(letter("a")).zeroVersion()).isEqualTo(4);
+    assertThat(zeroed.restingOn(2).zeroVersion()).isEqualTo(4);
+    assertThat(zeroed.withZeroVersion(null)).isEqualTo(ORDINARY);
+  }
+
+  /** An exclusion keeps the mandate at 0,00 €; a new termination starts without a version. */
+  @Test
+  @DisplayName(
+      "045: Ausschluss übernimmt die 0-€-Version, eine neue Kündigung nach Rücknahme nicht")
+  void zeroVersionPassesToExclusion() {
+    TerminationHistory zeroed = TerminationHistory.EMPTY.terminated(ORDINARY.withZeroVersion(4));
+
+    assertThat(zeroed.terminated(EXCLUSION).current()).isEqualTo(EXCLUSION.withZeroVersion(4));
+    assertThat(TerminationHistory.EMPTY.terminated(ORDINARY).terminated(EXCLUSION).current())
+        .isEqualTo(EXCLUSION);
+    TerminationHistory revoked = zeroed.revoked(REVOKED);
+    assertThat(revoked.past().getLast().termination().zeroVersion()).isEqualTo(4);
+    assertThat(revoked.terminated(ORDINARY).current()).isEqualTo(ORDINARY);
+    assertThat(revoked.withoutLastRevocation().current()).isEqualTo(ORDINARY.withZeroVersion(4));
+  }
+
   /** Only the last revocation can be undone, and only without a later termination. */
   @Test
   @DisplayName("Aufhebung nur für die letzte Rücknahme ohne neue Kündigung und nie nach Ausschluss")

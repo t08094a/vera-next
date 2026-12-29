@@ -38,7 +38,7 @@ brauchen dafür Rechte
 
 **Performance Goals**: SC-004: 10 MB in höchstens 3 s am Server
 
-**Constraints**: `MandateVersions`, Kündigung und Beitrag bleiben unberührt, weil #94 sie ändert. OpenAPI 1.45.0, ADR 0039, Risiko
+**Constraints**: `MandateVersions`, Kündigung und Beitrag bleiben unberührt, weil #94 sie ändert. OpenAPI 1.47.0, ADR 0039, Risiko
 R-34. Zugänge für E2E gemeinsam mit #94 und #78 bis 147 und 34
 
 **Scale/Scope**: 5 Arten, höchstens 200 Dokumente und 200 MB je Mandat; 4 Endpunkte, 1 Sammlung, 1 Bereich, 2 Dialoge

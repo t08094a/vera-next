@@ -14,7 +14,8 @@ import org.springframework.stereotype.Component;
 /**
  * Removes photos that no position refers to any more (010 data-model, T-P7). Replacing, removing a
  * position and every deletion of a mandate remove photos at once; this daily run only catches a
- * photo left behind when the application stopped between storing it and referring to it.
+ * photo left behind when the application stopped between storing it and referring to it. The photos
+ * of a mandate set to 0,00 € wait for a revocation of the termination (045 FR-009).
  */
 @Component
 public class OrphanPhotoCleanup {
@@ -27,6 +28,7 @@ public class OrphanPhotoCleanup {
   private final MandatePhotoStore photos;
   private final MandateRepository mandates;
   private final ContentProtection protection;
+  private final ZeroVersions zeroVersions;
   private final Clock clock;
 
   /**
@@ -35,16 +37,19 @@ public class OrphanPhotoCleanup {
    * @param photos the photo collection
    * @param mandates the mandates
    * @param protection decryption of the content
+   * @param zeroVersions the version a mandate set to 0,00 € goes back to
    * @param clock time source
    */
   OrphanPhotoCleanup(
       MandatePhotoStore photos,
       MandateRepository mandates,
       ContentProtection protection,
+      ZeroVersions zeroVersions,
       Clock clock) {
     this.photos = photos;
     this.mandates = mandates;
     this.protection = protection;
+    this.zeroVersions = zeroVersions;
     this.clock = clock;
   }
 
@@ -66,12 +71,10 @@ public class OrphanPhotoCleanup {
       Optional<MandateDocument> mandate = mandates.findWithContent(mandateId);
       Set<String> referenced = new HashSet<>();
       if (mandate.isPresent()) {
-        for (Position position : protection.decrypt(mandate.get()).content().positions()) {
-          String photoId = position.photoId();
-          if (photoId != null) {
-            referenced.add(photoId);
-          }
-        }
+        addPhotos(referenced, protection.decrypt(mandate.get()).content());
+        zeroVersions
+            .contentBefore(mandate.get())
+            .ifPresent(content -> addPhotos(referenced, content));
       }
       removed += photos.removeUnreferenced(mandateId, referenced, before);
     }
@@ -79,5 +82,20 @@ public class OrphanPhotoCleanup {
       LOG.info("Removed {} photos without position", removed);
     }
     return removed;
+  }
+
+  /**
+   * Adds the photos the positions of a content refer to.
+   *
+   * @param referenced the photos in use
+   * @param content the content
+   */
+  private static void addPhotos(Set<String> referenced, MandateContent content) {
+    for (Position position : content.positions()) {
+      String photoId = position.photoId();
+      if (photoId != null) {
+        referenced.add(photoId);
+      }
+    }
   }
 }

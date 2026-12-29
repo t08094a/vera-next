@@ -66,7 +66,8 @@ interface Problem {
  */
 export function SignedDocumentDialog(props: SignedDocumentDialogProps): React.JSX.Element {
   const { mandate, versions, onDone, onCancel } = props;
-  const latest = versions[0]?.number;
+  // A lifted version counts only if there is no other one.
+  const latest = (versions.find((version) => !version.lifted) ?? versions[0])?.number;
   const [kind, setKind] = useState<SignedDocumentKind>(
     latest === undefined ? 'SEPA_MANDATE' : 'CERTIFICATE',
   );

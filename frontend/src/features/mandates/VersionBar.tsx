@@ -1,7 +1,8 @@
 /**
  * The version of the insurance certificate on the mandate page (spec 020 FR-012, contracts/ui.md):
  * the open version as draft with closing, discarding and the changes so far with „Zurücksetzen“,
- * or the last closed version with „Versicherungsschein aktualisieren“.
+ * or the last closed version with „Versicherungsschein aktualisieren“; a terminated mandate set to
+ * 0,00 € says so instead (045 FR-006, FR-007).
  */
 import { useState } from 'react';
 import { formatDate, formatDateTime } from '../../shared/format/date';
@@ -57,6 +58,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
   const archived = mandate.status === 'ARCHIVED';
   const open = mandate.openVersion;
   const last = mandate.lastVersion;
+  const zero = mandate.zeroVersion;
   const change = openChange(mandate);
   const today = isoDay(props.today ?? new Date());
 
@@ -141,6 +143,14 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
           Wirksam ist Version {last.number}, gültig ab {formatDate(last.validFrom)}.
         </p>
       )}
+      {zero !== undefined && (
+        <p role="note" className="notice">
+          <strong>
+            Auf 0,00 € gesetzt. Ab dem {formatDate(zero.validFrom)} besteht kein Versicherungsschutz
+            mehr.
+          </strong>
+        </p>
+      )}
       {last !== undefined && last.validFrom > today && (
         <p role="note" className="notice">
           Version {last.number} gilt ab {formatDate(last.validFrom)}; bis dahin gilt die vorige
@@ -152,7 +162,13 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
           Das Mandat zählt erst nach dem Abschluss von Version 1 für Beitrag und Export.
         </p>
       )}
-      {open === undefined && !archived && (
+      {zero !== undefined && !archived && (
+        <p className="hint">
+          Änderungen sind erst nach einer Rücknahme der Kündigung möglich. Stammdaten lassen sich
+          weiter bearbeiten.
+        </p>
+      )}
+      {open === undefined && zero === undefined && !archived && (
         <p className="hint">
           Positionen, Gruppen, Räume, Gebäude, Name, öffentliche Bemerkung, die Einzelwerte 5 bis 7,
           „Optierend“ und „gewerblich“ sind nur lesbar. Zum Ändern zuerst „Versicherungsschein
@@ -160,7 +176,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
         </p>
       )}
       {problem !== undefined && <p role="alert">{problem}</p>}
-      {!archived && (
+      {!archived && zero === undefined && (
         <div className="actions">
           {open === undefined ? (
             <button

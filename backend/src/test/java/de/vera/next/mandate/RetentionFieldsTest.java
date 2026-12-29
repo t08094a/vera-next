@@ -53,6 +53,7 @@ class RetentionFieldsTest {
           "signedDocument",
           "termination.endsOn",
           "termination.receivedOn",
+          "versionLifted",
           "receivedOn");
 
   /** Jedes Feld des Inhalts gehört genau einer Klasse an. */
@@ -105,6 +106,14 @@ class RetentionFieldsTest {
             "positions.*.photo",
             "positions.*.templateId",
             "groups.*.sortOrder");
+  }
+
+  /** Die Aufhebung einer Version belegt, warum ein Beitrag fällig ist (045 FR-019). */
+  @Test
+  @DisplayName("045: aufgehobene Versionen sind pflichtig, auch im Protokoll")
+  void liftedVersions() {
+    assertThat(RetentionFields.of("liftedVersions")).contains(Kind.MANDATORY);
+    assertThat(RetentionFields.of("versionLifted")).contains(Kind.MANDATORY);
   }
 
   /** Felder von Positionen: Wert und Fahrzeug pflichtig, Texte und Foto nicht (010 FR-031). */

@@ -134,7 +134,8 @@ class PositionSearchPerformanceTest extends MandateIntegrationTest {
             template.updatedAt(),
             protection.encrypt(filled, key, id),
             null,
-            null));
+            null,
+            List.of()));
     for (int number = 1; number <= VERSIONS; number++) {
       versions.insert(
           new MandateVersion(

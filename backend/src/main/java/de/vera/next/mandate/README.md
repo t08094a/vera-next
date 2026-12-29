@@ -437,3 +437,23 @@ Person und schreibt kein Protokoll; beides muss der Aufrufer vorher tun. Bis #78
 
 **Tests zusätzlich**: `SignedDocumentsIT`, `SignedDocumentStoreIT`, `SignedDocumentRulesTest`, `UploadedFileCheckTest`,
 `SignedDocumentKeyMaintenanceIT`, `SignedDocumentRetentionIT` (Modul `retention`), `SignedDocumentPerformanceTest`.
+
+## Ergänzung Feature 045
+
+**Gekündigtes Mandat auf 0,00 € setzen** (specs/045-mandat-auf-null-setzen, ADR 0040): `ZeroVersionController`
+(`GET` und `POST /api/mandates/{id}/zero-version`) und `ZeroVersions` schließen in einem Schritt eine Version ohne Positionen und mit neun
+Summen 0,00 € ab. Ihre Nummer steht als `zeroVersion` an der Kündigung; ein Ausschluss wegen Nichtzahlung übernimmt sie.
+
+- **Geltende Versionen**: `MandateVersionStore` nimmt für `latest`, `heads` und `lastClosings` das Mandat und lässt aufgehobene weg
+  (`MandateDocument.liftedVersions`). Wer Versionen für einen Stichtag liest, nutzt nur diese Wege. Die nächste Nummer zählt auch aufgehobene.
+- **Aufheben**: `MandateTerminations` hebt die Version bei Rücknahme und „irrtümlich erfasst“ in derselben Transaktion auf und setzt den
+  Versicherungsschein der vorigen Version in den aktuellen Inhalt ein; Stammdaten bleiben. „Rücknahme irrtümlich erfasst“ lässt sie wieder
+  gelten, wenn es seither keine Version gibt.
+- **Sperren**: Solange das Mandat auf 0,00 € gesetzt ist, ergeben eine neue Version und ein Wechsel des Versicherungsnehmers 409 `ZEROED`.
+- **Beitrag**: `ContributionMandatesService` gibt das Mandat nicht weiter, wenn am Bezugstag die 0-€-Version gilt und die Summe am Stichtag
+  0,00 € ist oder fehlt. `contribution` weiß davon nichts.
+- **Fotos**: `OrphanPhotoCleanup` zählt die Fotos der vorigen Version als verwendet.
+- **Dokument**: Seite 1 nennt, ab wann kein Versicherungsschutz mehr besteht (`DocumentInput.endsCover`), bei jeder Reduzierung auf 0,00 €.
+
+**Tests zusätzlich**: `ZeroVersionIT`, `ZeroVersionRevocationIT`, `MandateVersionStoreIT.liftedVersions`, `InsuranceDocumentTest.endOfCover`,
+`ForeignMandateAccessIT`, `AuthorizationMatrixIT`, `MarkerValueLeakIT.zeroVersionMarkersNowhere`.

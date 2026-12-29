@@ -16,6 +16,9 @@ import org.jspecify.annotations.Nullable;
  * @param totalSumNew the total of this version, plain with two decimals
  * @param totalSumPrevious the total of the previous version
  * @param summary the entries of the summary, only fields of the kind of export
+ * @param liftedAt when the version was lifted, so it no longer counts (045 FR-019), {@code null}
+ *     for a version that counts
+ * @param liftedReason {@code REVOKED} or {@code RECORDED_IN_ERROR}, with {@code liftedAt}
  */
 public record ExportedVersion(
     int number,
@@ -24,7 +27,9 @@ public record ExportedVersion(
     String kind,
     String totalSumNew,
     String totalSumPrevious,
-    List<Entry> summary) {
+    List<Entry> summary,
+    @Nullable Instant liftedAt,
+    @Nullable String liftedReason) {
 
   /**
    * Copies the summary.
@@ -36,6 +41,8 @@ public record ExportedVersion(
    * @param totalSumNew total
    * @param totalSumPrevious previous total
    * @param summary entries
+   * @param liftedAt lifted at
+   * @param liftedReason reason
    */
   public ExportedVersion {
     summary = List.copyOf(summary);

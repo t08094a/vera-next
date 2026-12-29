@@ -303,6 +303,8 @@ und verlangt eine ausdrückliche Bestätigung, dass keine doppelte Abbuchung ent
   enthält keine IBAN und keine Bemerkungen; sie lässt sich drucken und über den Druckdialog des
   Browsers als PDF sichern. Seit 027 zeigt sie bei abweichenden Mandaten auch die beitragsrelevante
   Summe (027 FR-010).
+  *(geändert durch [045 FR-010](../045-mandat-auf-null-setzen/spec.md): Ein gekündigtes Mandat, das spätestens am
+  Stichtag auf 0,00 € gesetzt war, steht nicht auf der Liste.)*
 - **FR-017**: Vor der Erzeugung MUSS eine Vorschau Wirtschaftsjahr, Prämiensatz, Gläubigerdaten,
   Formatversion, Fälligkeitstag, Zahl und Summe der Lastschriften, Zahl und Summe der Liste und
   die Zahl umgewandelter oder gekürzter Namen zeigen. Die Vorschau enthält keine einzelnen IBANs.

@@ -167,6 +167,7 @@ gilt.
   Der Tag der Kenntnis DARF nicht vor dem Übergang und nicht in der Zukunft liegen und nur bei Hofübergabe angegeben werden.
 - **FR-003**: Ein Wechsel MUSS zu einer Version ab Version 2 gehören. Ist keine offen, öffnet das Speichern die nächste. Je
   Version gibt es höchstens einen; erneutes Speichern ersetzt ihn.
+  *(ergänzt durch [045 FR-007](../045-mandat-auf-null-setzen/spec.md): nicht, solange das Mandat auf 0,00 € gesetzt ist.)*
 - **FR-004**: Mandatsnummer, „Mitglied seit“, „gültig ab“ des Mandats, Positionen, Gruppen, Fotos, Bemerkungen, Schreiben und
   Historie MÜSSEN erhalten bleiben. Positionen MÜSSEN sich in derselben Version anpassen lassen.
 - **FR-005**: Bankverbindung und Einzugsermächtigung des bisherigen DÜRFEN nicht auf den neuen übergehen; das Formular füllt sie
@@ -210,6 +211,8 @@ gilt.
   Jahr des Wechsels und jedes spätere bis zum Vertragsende. Die Einzugsermächtigung des bisherigen MUSS sich ab dem Erfassen des
   Wechsels jederzeit widerrufen lassen, auch bei aktivem Mandat, weil er auch für frühere Jahre und bis zum Abschluss zahlt
   (ergänzt 027 FR-024).
+  *(ergänzt durch [045 FR-012](../045-mandat-auf-null-setzen/spec.md): Ist das Mandat spätestens am Stichtag auf 0,00 € gesetzt, zahlt
+  auch er für dieses Jahr nichts.)*
 - **FR-015**: Endete der Vertrag durch eine außerordentliche Kündigung des Erwerbers im Wirtschaftsjahr vor dem Bezugstag, MUSS das
   Mandat trotzdem mit dem vollen Jahresbeitrag enthalten sein; statt des Bezugstags zählt der Tag des Vertragsendes.
 - **FR-017**: Das SEPA-Lastschriftmandat des neuen Versicherungsnehmers behält als Mandatsreferenz die Mandatsnummer (009

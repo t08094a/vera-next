@@ -143,7 +143,8 @@ class SumReviewPerformanceTest extends MandateIntegrationTest {
                 key,
                 id),
             null,
-            null));
+            null,
+            List.of()));
   }
 
   /**

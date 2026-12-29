@@ -17,7 +17,7 @@ zuerst fehlschlagen.
 ## Phase 1: Setup
 
 - [x] T001 Zugänge `e2e.141` und `e2e.142` in .github/workflows/ci.yml: `VERA_SEED_EXTRA_ACCOUNTS` bis 147, `VERA_SEED_EXTRA_ADMINS` bis 34 (gemeinsame Endwerte mit #94 und #78).
-- [x] T002 Schnittstelle nach contracts/api.md in API (1.45.0) und `npm run generate:api` für FS/shared/api/schema.d.ts.
+- [x] T002 Schnittstelle nach contracts/api.md in API (1.47.0) und `npm run generate:api` für FS/shared/api/schema.d.ts.
 
 ## Phase 2: Foundational
 
@@ -127,3 +127,5 @@ US1 bis US3 und US5 bilden den nutzbaren Kern, US4 folgt. Ausgeliefert wird alle
 - [x] T033 Gesamtgrenze 200 MB je Mandat, damit der Schlüsselwechsel in eine Transaktion passt: Test in BT/mandate/SignedDocumentsIT.java (`limits`) und SignedDocumentKeyChangePerformanceTest.java, Umsetzung in BM/mandate/internal/{SignedDocuments,SignedDocumentStore}.java (FR-004, FR-031)
 - [x] T034 Bestätigung im Dialog nachholen, wenn das Mandat inzwischen archiviert wurde: Test in SignedDocumentsSection.test.tsx, Umsetzung in SignedDocumentDialog.tsx und signedDocumentsApi.ts (FR-021)
 - [x] T035 Sicherheitsereignis auch, wenn erst die Transaktion die Archivierung bemerkt: Test `SignedDocumentsIT.archivedMeanwhile`, Umsetzung in SignedDocuments.java (FR-035)
+- [x] T036 Nach dem Zusammenführen mit 045: aufgehobene Versionen bleiben wählbar und sind gekennzeichnet: Test `ZeroVersionRevocationIT.signedCertificateOfLiftedVersion` und SignedDocumentsSection.test.tsx, Umsetzung in MandateVersionStore.java, SignedDocuments.java, signedDocumentsApi.ts und SignedDocumentDialog.tsx (FR-003)
+- [x] T037 SonarQube (PR #200): `SignedCertificateFile` vergleicht über den Inhalt und zeigt ihn nie als Text (java:S6218): Test SignedCertificateFileTest.java, Umsetzung in SignedCertificates.java

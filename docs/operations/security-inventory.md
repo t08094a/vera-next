@@ -161,6 +161,10 @@ mitzupflegen (Constitution V).
   archiviertes Mandat, nur mit ausdrücklicher Bestätigung und Versionsbedingung, die einzige Änderung an
   einem archivierten Mandat; im Änderungsprotokoll und im Tageslimit (`DirectDebitRevocationIT`). Seit 042 mit `versionNumber`
   auch für den bisherigen Versicherungsnehmer eines Wechsels, bei aktivem Mandat (`AcquirerTerminationIT`).
+- Gekündigtes Mandat auf 0,00 € setzen (045): `GET` und `POST /api/mandates/{id}/zero-version`, nur für die zuständige
+  Vertrauensperson; fremd, unbekannt, gelöscht und eingeschränkt gleich 404. Der Server prüft Kündigung, offene Version und den Tag;
+  Setzen nur mit ausdrücklicher Bestätigung und Versionsbedingung, in einer Transaktion mit Änderungsprotokoll und Tageslimit
+  (`ZeroVersionIT`, `ForeignMandateAccessIT`, `AuthorizationMatrixIT`).
 - Organisation (006): `GET /api/organisation` ohne Anmeldung, nur öffentliche Angaben,
   `Cache-Control: no-cache`; `/api/admin/organisation/**` nur Administratoren mit beiden Faktoren
   (`AuthorizationMatrixIT`); Anlage und Änderung mit erneuter Anmeldung (5 Minuten) und

@@ -141,7 +141,8 @@ class TerminationRulesTest {
                 LocalDate.parse(receivedOn),
                 LocalDate.parse(receivedOn),
                 null,
-                2));
+                2,
+                null));
     Decision atYearEnd = decide(Kind.ACQUIRER_YEAR_END, receivedOn, null, period);
     assertThat(atYearEnd.termination().endsOn()).isEqualTo(LocalDate.of(2026, 12, 31));
     assertThat(atYearEnd.archivesImmediately()).isFalse();

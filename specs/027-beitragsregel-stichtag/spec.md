@@ -264,6 +264,8 @@ unter den Stand am Stichtag sinkt. So kann sie es dem Mitglied gleich erklären.
 - <a id="fr-002"></a>**FR-002**: Die beitragsrelevante Summe MUSS der höhere Wert aus dem Stand am
   Bezugstag und dem Stand am Stichtag des gewählten Wirtschaftsjahres sein. Stände zwischen beiden
   Tagen zählen nicht.
+  *(ergänzt durch [045 FR-010 bis FR-012](../045-mandat-auf-null-setzen/spec.md): Ist ein gekündigtes Mandat an beiden
+  Tagen auf 0,00 € gesetzt, fehlt es in Datei und Liste.)*
 - <a id="fr-003"></a>**FR-003**: Gibt es am Stichtag keinen Stand, weil die Versicherung erst danach
   beginnt oder der Stichtag nach dem Bezugstag liegt, MUSS allein der Stand am Bezugstag zählen.
 - <a id="fr-004"></a>**FR-004**: Maßgeblich MUSS das „gültig ab“ der abgeschlossenen Versionen sein,

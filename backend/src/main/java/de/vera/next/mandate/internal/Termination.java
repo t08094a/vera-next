@@ -16,13 +16,16 @@ import org.jspecify.annotations.Nullable;
  * @param letter the stored letter (030 FR-010); never for an exclusion
  * @param changeVersion version of the change of the policyholder on which a termination by the
  *     acquirer rests (042 FR-016); missing for the other kinds
+ * @param zeroVersion number of the closed version of 0,00 € set because of this termination (045
+ *     data-model.md); missing without one
  */
 public record Termination(
     Kind kind,
     LocalDate endsOn,
     @Nullable LocalDate receivedOn,
     @Nullable LetterReference letter,
-    @Nullable Integer changeVersion) {
+    @Nullable Integer changeVersion,
+    @Nullable Integer zeroVersion) {
 
   /** Kinds of termination (contracts/openapi.yaml: TerminationKind). */
   public enum Kind {
@@ -60,6 +63,7 @@ public record Termination(
    * @param receivedOn receipt
    * @param letter the stored letter
    * @param changeVersion version of the change on which it rests
+   * @param zeroVersion number of the version of 0,00 €
    */
   public Termination {
     if (kind == Kind.NON_PAYMENT && letter != null) {
@@ -75,7 +79,7 @@ public record Termination(
    * @param receivedOn receipt; missing for an exclusion
    */
   public Termination(Kind kind, LocalDate endsOn, @Nullable LocalDate receivedOn) {
-    this(kind, endsOn, receivedOn, null, null);
+    this(kind, endsOn, receivedOn, null, null, null);
   }
 
   /**
@@ -85,7 +89,7 @@ public record Termination(
    * @return the copy
    */
   Termination withLetter(@Nullable LetterReference stored) {
-    return new Termination(kind, endsOn, receivedOn, stored, changeVersion);
+    return new Termination(kind, endsOn, receivedOn, stored, changeVersion, zeroVersion);
   }
 
   /**
@@ -95,7 +99,17 @@ public record Termination(
    * @return the copy
    */
   Termination restingOn(int versionNumber) {
-    return new Termination(kind, endsOn, receivedOn, letter, versionNumber);
+    return new Termination(kind, endsOn, receivedOn, letter, versionNumber, zeroVersion);
+  }
+
+  /**
+   * The same termination with the version of 0,00 € set because of it (045 FR-003).
+   *
+   * @param versionNumber the number of the version, or null without one
+   * @return the copy
+   */
+  Termination withZeroVersion(@Nullable Integer versionNumber) {
+    return new Termination(kind, endsOn, receivedOn, letter, changeVersion, versionNumber);
   }
 
   /**
@@ -113,6 +127,9 @@ public record Termination(
     }
     if (changeVersion != null) {
       document.append("changeVersion", changeVersion);
+    }
+    if (zeroVersion != null) {
+      document.append("zeroVersion", zeroVersion);
     }
     return document;
   }
@@ -141,6 +158,7 @@ public record Termination(
         LocalDate.parse(document.getString("endsOn")),
         received == null ? null : LocalDate.parse(received),
         LetterReference.fromBson(document.get("letter", Document.class)),
-        document.getInteger("changeVersion"));
+        document.getInteger("changeVersion"),
+        document.getInteger("zeroVersion"));
   }
 }

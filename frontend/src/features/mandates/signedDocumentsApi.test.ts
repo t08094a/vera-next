@@ -104,7 +104,7 @@ describe('signedDocumentsApi', () => {
     expect(
       documentName({ ...CERTIFICATE, kind: 'OTHER', label: 'Vollmacht', versionNumber: 1 }),
     ).toBe('Vollmacht, Version 1');
-    expect(versionName({ number: 2, validFrom: '2027-01-01' })).toBe(
+    expect(versionName({ number: 2, validFrom: '2027-01-01', lifted: false })).toBe(
       'Version 2, gültig ab 01.01.2027',
     );
   });

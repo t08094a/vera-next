@@ -1160,7 +1160,7 @@ export interface paths {
         /** @description Abgeschlossene Versionen des Versicherungsscheins mit Zusammenfassung, älteste zuerst (020 US3, US5); Lesezugriff wird protokolliert (FR-022) */
         get: operations["listVersions"];
         put?: never;
-        /** @description „Versicherungsschein aktualisieren“: neue Version aus der letzten abgeschlossenen (020 FR-002) */
+        /** @description „Versicherungsschein aktualisieren“: neue Version aus der letzten geltenden (020 FR-002). 409 VERSION_ALREADY_OPEN, ZEROED, solange das Mandat auf 0,00 € gesetzt ist (045 FR-007), ARCHIVED, STALE_VERSION */
         post: operations["openVersion"];
         delete?: never;
         options?: never;
@@ -1338,7 +1338,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Historie je Position, Gruppe, Raum und Gebäude über alle abgeschlossenen Versionen (020 FR-008), abgeleitet aus den Zusammenfassungen */
+        /** @description Historie je Position, Gruppe, Raum und Gebäude über alle abgeschlossenen Versionen (020 FR-008) außer aufgehobenen (045 FR-014), abgeleitet aus den Zusammenfassungen */
         get: operations["getVersionHistory"];
         put?: never;
         post?: never;
@@ -1576,6 +1576,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/zero-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** @description Grenzen für „gültig ab“ und Stand an den Stichtagen, bevor ein gekündigtes Mandat auf 0,00 € gesetzt wird (045 FR-002, FR-005). Ändert nichts; wird wie das Lesen des Mandats protokolliert. 409 wie bei setMandateToZero, ohne STALE_VERSION */
+        get: operations["getZeroVersionOptions"];
+        put?: never;
+        /** @description Setzt ein gekündigtes Mandat auf 0,00 € (045 FR-001 bis FR-008): schließt in einem Schritt eine Version der Art DECREASE ohne Positionen mit ihrem Dokument ab. 409 ARCHIVED, STALE_VERSION, NOT_TERMINATED, ZEROED (schon auf 0,00 € gesetzt), CONTRACT_ENDED (sofort wirksame Kündigung oder kein möglicher Tag mehr), VERSION_ALREADY_OPEN, NOTHING_INSURED (Gesamtsumme ist schon 0,00 €), SETTINGS_INCOMPLETE, TRUSTED_PERSON_INCOMPLETE oder DOCUMENT_FAILED wie bei closeVersion; 422 validFrom mit REQUIRED, FORMAT oder DATE_RANGE */
+        post: operations["setMandateToZero"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/policyholder-change": {
         parameters: {
             query?: never;
@@ -1586,7 +1606,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Erfasst oder ersetzt den Wechsel des Versicherungsnehmers in der offenen Version ab Version 2; ohne offene Version öffnet das Speichern die nächste (042 FR-001 bis FR-006). Bis zum Abschluss gilt der bisherige für Einzug und Export. 409 FIRST_VERSION (Version 1 nicht abgeschlossen), POLICYHOLDER_EDITED (in der offenen Version steht schon ein anderer Name), TERMINATED (der Erwerber hat gekündigt, FR-016), ARCHIVED, STALE_VERSION; 422 reason mit REQUIRED; effectiveOn mit REQUIRED, FORMAT oder DATE_RANGE; knownOn mit FORMAT, DATE_RANGE oder NOT_ALLOWED; Angaben zur Person wie bei updateMandate */
+        /** @description Erfasst oder ersetzt den Wechsel des Versicherungsnehmers in der offenen Version ab Version 2; ohne offene Version öffnet das Speichern die nächste (042 FR-001 bis FR-006). Bis zum Abschluss gilt der bisherige für Einzug und Export. 409 FIRST_VERSION (Version 1 nicht abgeschlossen), POLICYHOLDER_EDITED (in der offenen Version steht schon ein anderer Name), TERMINATED (der Erwerber hat gekündigt, FR-016), ZEROED (ohne offene Version, solange das Mandat auf 0,00 € gesetzt ist, 045 FR-007), ARCHIVED, STALE_VERSION; 422 reason mit REQUIRED; effectiveOn mit REQUIRED, FORMAT oder DATE_RANGE; knownOn mit FORMAT, DATE_RANGE oder NOT_ALLOWED; Angaben zur Person wie bei updateMandate */
         put: operations["changePolicyholder"];
         post?: never;
         delete?: never;
@@ -4305,6 +4325,8 @@ export interface components {
                 number: number;
                 /** Format: date */
                 validFrom: string;
+                /** @description Ob die Version aufgehoben ist (045 FR-014) */
+                lifted: boolean;
             }[];
             documents: components["schemas"]["SignedDocument"][];
         };
@@ -4522,7 +4544,17 @@ export interface components {
             revocationUndo?: {
                 /** @description Das Mandat wird damit sofort archiviert */
                 archivesImmediately: boolean;
+                /** @description Fehlt, wenn die Rücknahme keine 0-€-Version aufgehoben hat (045 FR-016, FR-017) */
+                zeroVersion?: {
+                    number: number;
+                    /** Format: date */
+                    validFrom: string;
+                    /** @description true, wenn sie wieder gilt; false, wenn es schon eine spätere oder offene Version gibt und sie aufgehoben bleibt */
+                    appliesAgain: boolean;
+                };
             } | null;
+            /** @description Fehlt, wenn das Mandat nicht auf 0,00 € gesetzt ist (045 FR-007) */
+            zeroVersion?: components["schemas"]["ZeroVersion"];
             /** @description Ob sich fehlende Schreiben ergänzen lassen: bis zur Archivierung, danach bis 31.12. X+3 (030 FR-013, FR-014) */
             lettersAddable: boolean;
             /**
@@ -4566,7 +4598,7 @@ export interface components {
             depreciation?: components["schemas"]["Depreciation"];
             /** @description Version des Versicherungsscheins in Bearbeitung (020 FR-001, FR-012); fehlt ohne offene Version. Der Inhalt des Mandats ist dann der Entwurf; wirksam ist die letzte abgeschlossene Version (FR-018). */
             openVersion?: components["schemas"]["OpenVersion"];
-            /** @description Letzte abgeschlossene Version (020 FR-012); fehlt, solange Version 1 offen ist. Liegt validFrom in der Zukunft, gilt bis dahin die vorige Version. */
+            /** @description Letzte abgeschlossene Version (020 FR-012), nie eine aufgehobene (045 FR-014); fehlt, solange Version 1 offen ist. Liegt validFrom in der Zukunft, gilt bis dahin die vorige Version. */
             lastVersion?: components["schemas"]["LastVersion"];
             /** @description Nur bei offener Version: Briefkopf des Versicherungsscheins ohne Pflichtangaben (Anschrift und Telefon der Geschäftsstelle, Geschäftsführer, 1. Vorsitzender, Bankverbindung des Vereins; 021 FR-011); die Version lässt sich dann nicht abschließen (FR-021) */
             letterheadIncomplete?: boolean;
@@ -4628,8 +4660,21 @@ export interface components {
         };
         VersionListEntry: {
             number: number;
-            /** @enum {string} */
-            status: "CLOSED";
+            /**
+             * @description LIFTED: aufgehoben, zählt für keinen Tag mehr (045 FR-014)
+             * @enum {string}
+             */
+            status: "CLOSED" | "LIFTED";
+            /**
+             * Format: date-time
+             * @description Nur bei LIFTED
+             */
+            liftedAt?: string;
+            /**
+             * @description Nur bei LIFTED: Rücknahme der Kündigung oder Kündigung irrtümlich erfasst
+             * @enum {string}
+             */
+            liftedReason?: "REVOKED" | "RECORDED_IN_ERROR";
             /** Format: date-time */
             startedAt: string;
             /** Format: date-time */
@@ -4670,6 +4715,42 @@ export interface components {
             reductionCutoff: string;
             /** @description Gesamtsumme der abgeschlossenen Version, die am Stichtag gilt; null, wenn dort keine gilt */
             sumAtCutoff: string | null;
+        };
+        ZeroVersionInput: {
+            version: number;
+            /**
+             * @description Ausdrückliche Bestätigung nach Nachfrage mit Folgen
+             * @constant
+             */
+            confirmed: true;
+            /**
+             * Format: date
+             * @description Ab wann kein Versicherungsschutz mehr besteht, von earliest bis latest
+             */
+            validFrom: string;
+        };
+        ZeroVersionOptions: {
+            /**
+             * Format: date
+             * @description Heute oder „gültig ab“ der vorigen Version, der spätere Tag
+             */
+            earliest: string;
+            /**
+             * Format: date
+             * @description Vertragsende oder heute plus versionValidFromMonths Monate, der frühere Tag
+             */
+            latest: string;
+            /** @description Je Wirtschaftsjahr mit Stichtag, in das „gültig ab“ fallen kann, ältestes zuerst */
+            floors: components["schemas"]["ContributionFloor"][];
+        };
+        /** @description Version, mit der das gekündigte Mandat auf 0,00 € gesetzt ist, und die Version, die nach einer Rücknahme wieder gilt (045) */
+        ZeroVersion: {
+            number: number;
+            /** Format: date */
+            validFrom: string;
+            previousNumber: number;
+            /** Format: date */
+            previousValidFrom: string;
         };
         VersionHistory: {
             items: {
@@ -8848,6 +8929,68 @@ export interface operations {
         };
         responses: {
             /** @description Überprüfung festgehalten */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getZeroVersionOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Möglichkeiten */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZeroVersionOptions"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    setMandateToZero: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZeroVersionInput"];
+            };
+        };
+        responses: {
+            /** @description Mandat mit Gesamtsumme 0,00 € ohne Positionen */
             200: {
                 headers: {
                     [name: string]: unknown;

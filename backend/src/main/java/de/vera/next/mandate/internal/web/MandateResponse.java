@@ -13,6 +13,7 @@ import de.vera.next.mandate.internal.MandateVersion;
 import de.vera.next.mandate.internal.MandateVersions;
 import de.vera.next.mandate.internal.MandateView;
 import de.vera.next.mandate.internal.OpenVersion;
+import de.vera.next.mandate.internal.ZeroVersions;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
 import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
 import de.vera.next.mandate.internal.web.MandateInput.ContactInput;
@@ -36,6 +37,7 @@ import org.jspecify.annotations.Nullable;
  * @param pastTerminations earlier terminations with their end, the oldest first (030 FR-004)
  * @param revocationUndo set if the last revocation can be undone as recorded by mistake (030
  *     FR-008)
+ * @param zeroVersion the version that sets the terminated mandate to 0,00 €, if any (045 FR-007)
  * @param lettersAddable whether missing letters can be added (030 FR-013, FR-014)
  * @param deletableUntil end of the deletion as mistaken creation, while possible
  * @param objectionPossibleUntil last day of an objection, while possible
@@ -70,6 +72,7 @@ public record MandateResponse(
     @Nullable TerminationResponse termination,
     List<PastTerminationResponse> pastTerminations,
     @Nullable RevocationUndoResponse revocationUndo,
+    @JsonInclude(JsonInclude.Include.NON_NULL) ZeroVersions.@Nullable Zeroed zeroVersion,
     boolean lettersAddable,
     @Nullable Instant deletableUntil,
     @Nullable LocalDate objectionPossibleUntil,
@@ -98,6 +101,7 @@ public record MandateResponse(
    * @param depreciation the computation of the depreciation plans (019)
    * @param versions the versions of the insurance certificate (020)
    * @param acquirers the period of a termination by the acquirer (042)
+   * @param zeroVersions the versions of 0,00 € (045)
    * @param letterheadIncomplete whether the letterhead still lacks its main parts (021)
    * @return the answer
    */
@@ -107,6 +111,7 @@ public record MandateResponse(
       MandateDepreciation depreciation,
       MandateVersions versions,
       AcquirerTerminations acquirers,
+      ZeroVersions zeroVersions,
       boolean letterheadIncomplete) {
     OpenVersion open = view.document().openVersion();
     MandateContent content = view.stored().content();
@@ -118,7 +123,8 @@ public record MandateResponse(
         view.status().name(),
         TerminationResponse.of(view),
         PastTerminationResponse.of(view),
-        RevocationUndoResponse.of(view, acquirers),
+        RevocationUndoResponse.of(view, acquirers, zeroVersions),
+        zeroVersions.describe(view.document()).orElse(null),
         LetterRules.addable(view.document(), view.asOf()),
         view.deletableUntil(),
         view.objectionPossibleUntil(),
@@ -142,7 +148,7 @@ public record MandateResponse(
                 open.startedAt(),
                 open.takenOver() ? Boolean.TRUE : null,
                 versions.preview(view).map(VersionSummaryResponse::of).orElse(null)),
-        versions.latest(view.document().id()).map(LastVersionResponse::of).orElse(null),
+        versions.latest(view.document()).map(LastVersionResponse::of).orElse(null),
         PolicyholderChangeResponse.of(view),
         period == null ? null : period.until(),
         (open != null && letterheadIncomplete) ? Boolean.TRUE : null);

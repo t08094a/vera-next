@@ -66,6 +66,10 @@ public final class RetentionFields {
           "termination.revokedOn",
           "termination.letter",
           "termination.revocationLetter",
+          // Feature 045 (FR-019): closed versions that no longer count, and why a contribution is
+          // due.
+          "liftedVersions",
+          "versionLifted",
           "receivedOn",
           // Feature 044 (data-model.md: Änderungsprotokoll): kind, version and ID of a signed
           // document; the proof of storing and removing, without personal data.

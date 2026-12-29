@@ -30,8 +30,8 @@ const CERTIFICATE: SignedDocument = {
 
 /** Two closed versions, the newest first. */
 const VERSIONS = [
-  { number: 2, validFrom: '2027-01-01' },
-  { number: 1, validFrom: '2026-01-01' },
+  { number: 2, validFrom: '2027-01-01', lifted: false },
+  { number: 1, validFrom: '2026-01-01', lifted: false },
 ];
 
 /**
@@ -232,6 +232,18 @@ describe('SignedDocumentsSection', () => {
     expect(screen.getByText('Gewählt: scan.pdf')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('kennzeichnet eine aufgehobene Version und wählt die letzte geltende vor', async () => {
+    const versions = VERSIONS.map((version) => ({ ...version, lifted: version.number === 2 }));
+    show({ [`GET ${PATH}`]: list([], { versions }) });
+
+    await openDialog();
+
+    expect(screen.getByLabelText('Version')).toHaveValue('1');
+    expect(
+      screen.getByRole('option', { name: 'Version 2, gültig ab 01.01.2027 (aufgehoben)' }),
+    ).toBeEnabled();
   });
 
   it('bietet ohne abgeschlossene Version keinen Versicherungsschein an', async () => {

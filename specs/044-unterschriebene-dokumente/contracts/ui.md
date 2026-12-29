@@ -25,7 +25,8 @@ Kopf mit Mandatsnummer und Versicherungsnehmer.
   Version fehlt „Versicherungsschein“, mit dem Hinweis „Ein Versicherungsschein lässt sich erst ablegen, wenn eine Version
   abgeschlossen ist.“ Vorgewählt ist die erste Art der Liste.
 - **Bezeichnung** (nur Sonstiges, Pflicht, höchstens 100 Zeichen).
-- **Version** (Auswahl): „Version 2, gültig ab 01.01.2027“; vorgewählt ist die letzte. Bei den anderen Arten zusätzlich „keine
+- **Version** (Auswahl): „Version 2, gültig ab 01.01.2027“; vorgewählt ist die letzte geltende, eine
+  aufgehobene trägt den Zusatz „(aufgehoben)“. Bei den anderen Arten zusätzlich „keine
   Zuordnung“, dort vorgewählt.
 - **Datei**: PDF, JPEG, PNG, auf dem Handy auch Kamera. Hinweis: „Ein PDF bis 20 Seiten oder ein Bild, höchstens 10 MB. Mehrere
   Seiten bitte als ein PDF scannen. Bitte nur das unterschriebene Dokument dieses Mandats hochladen, keine Ausweise und keine

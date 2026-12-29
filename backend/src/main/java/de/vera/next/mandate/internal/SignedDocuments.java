@@ -124,8 +124,9 @@ public class SignedDocuments {
    *
    * @param number the number
    * @param validFrom the valid-from date
+   * @param lifted whether it no longer counts (045 FR-014)
    */
-  public record ClosedVersion(int number, LocalDate validFrom) {}
+  public record ClosedVersion(int number, LocalDate validFrom, boolean lifted) {}
 
   /**
    * A document with what is possible now.
@@ -179,7 +180,8 @@ public class SignedDocuments {
     return new Listing(
         LetterRules.addable(mandate, now),
         closed(mandateId).stream()
-            .map(head -> new ClosedVersion(head.number(), head.validFrom()))
+            .map(head ->
+                new ClosedVersion(head.number(), head.validFrom(), mandate.isLifted(head.number())))
             .toList(),
         store.all(mandate).stream().map(document -> entry(document, mandate, now)).toList());
   }
@@ -403,13 +405,13 @@ public class SignedDocuments {
   }
 
   /**
-   * The closed versions of a mandate.
+   * The closed versions of a mandate, also the lifted ones: their signed certificate stays a proof.
    *
    * @param mandateId the mandate
    * @return the versions, the newest first
    */
   private List<VersionHead> closed(String mandateId) {
-    return versions.heads(List.of(mandateId));
+    return versions.allHeads(List.of(mandateId));
   }
 
   /**

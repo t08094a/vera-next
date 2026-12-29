@@ -1,6 +1,7 @@
 package de.vera.next.mandate;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,6 +48,40 @@ public interface SignedCertificates {
    * @param mediaType {@code application/pdf} or {@code image/jpeg}
    * @param content the bytes, not a copy
    */
-  @SuppressWarnings("ArrayRecordComponent") // never compared, only delivered
-  record SignedCertificateFile(String mediaType, byte[] content) {}
+  @SuppressWarnings("ArrayRecordComponent") // compared by content, see equals
+  record SignedCertificateFile(String mediaType, byte[] content) {
+
+    /**
+     * Compares format and bytes, not the reference of the array.
+     *
+     * @param other the other object
+     * @return true if both have the same format and bytes
+     */
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof SignedCertificateFile(String type, byte[] bytes)
+          && mediaType.equals(type)
+          && Arrays.equals(content, bytes);
+    }
+
+    /**
+     * Matches {@link #equals(Object)}.
+     *
+     * @return the hash of format and bytes
+     */
+    @Override
+    public int hashCode() {
+      return 31 * mediaType.hashCode() + Arrays.hashCode(content);
+    }
+
+    /**
+     * Hides the content.
+     *
+     * @return format and size
+     */
+    @Override
+    public String toString() {
+      return "SignedCertificateFile[" + mediaType + ", " + content.length + " bytes]";
+    }
+  }
 }

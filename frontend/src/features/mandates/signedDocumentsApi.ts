@@ -114,10 +114,10 @@ export function documentTitle(document: SignedDocument): string {
  * Names a closed version in the choice.
  *
  * @param version the version
- * @returns for example „Version 2, gültig ab 01.01.2027“
+ * @returns for example „Version 2, gültig ab 01.01.2027“, a lifted one with „(aufgehoben)“
  */
 export function versionName(version: ClosedVersion): string {
-  return `Version ${String(version.number)}, gültig ab ${formatDate(version.validFrom)}`;
+  return `Version ${String(version.number)}, gültig ab ${formatDate(version.validFrom)}${version.lifted ? ' (aufgehoben)' : ''}`;
 }
 
 /**
