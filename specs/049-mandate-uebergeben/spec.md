@@ -27,11 +27,10 @@
   bisherige Person zuständig (FR-007, FR-011).
 - Q: Behält ein Mandat bei der Übergabe seine Mandatsnummer? → A: Ja, die Nummer bleibt, und mit ihr die SEPA-Mandatsreferenz
   (FR-010).
+- Q: Wer übergibt, wenn die bisherige Vertrauensperson ausfällt, etwa bei Tod? → A: Geschäftsführer oder Administrator bei gesperrtem
+  Konto (FR-013).
 
-Jochen gefragt, Antwort steht aus; die Spezifikation folgt bis dahin der Empfehlung:
-
-- Q: Wer übergibt, wenn die bisherige Vertrauensperson ausfällt? → [NEEDS CLARIFICATION: Empfehlung Geschäftsführer, nur bei
-  gesperrtem Konto (FR-013)]
+Daraus abgeleitet: Der Administrator sieht wie bisher keine Mitgliedsdaten, also Nummern und Status, aber keine Namen (FR-014).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -101,23 +100,26 @@ Die neue Vertrauensperson lehnt ein Angebot ab, oder die bisherige zieht es zur�
 
 ### User Story 4 - Mandate einer ausgefallenen Vertrauensperson übergeben (Priority: P2)
 
-Eine Vertrauensperson ist verstorben oder kann nicht mehr handeln. Ein Administrator sperrt ihr Konto. Der Geschäftsführer wählt sie aus,
-verteilt ihre Mandate auf eine oder mehrere andere Vertrauenspersonen, und diese nehmen an.
+Eine Vertrauensperson ist verstorben oder kann nicht mehr handeln. Ein Administrator sperrt ihr Konto. Der Geschäftsführer oder ein
+Administrator wählt sie aus, verteilt ihre Mandate auf eine oder mehrere andere Vertrauenspersonen, und diese nehmen an.
 
 **Why this priority**: Selten, aber ohne diesen Weg sind die Mandate dauerhaft unerreichbar.
 
-**Independent Test**: Konto sperren, als Geschäftsführer die Mandate auf zwei Personen verteilen, beide nehmen an.
+**Independent Test**: Konto sperren, die Mandate als Geschäftsführer an eine und als Administrator an eine zweite Person übergeben, beide
+nehmen an.
 
 **Acceptance Scenarios**:
 
 1. **Given** ein gesperrtes Konto mit Mandaten, **When** der Geschäftsführer es auswählt, **Then** sieht er zu jedem Mandat nur Nummer,
-   Name des Versicherungsnehmers und Status und kann einzelne oder alle übergeben.
-2. **Given** ein nicht gesperrtes Konto mit der Rolle Vertrauensperson, **Then** steht es nicht zur Auswahl, und der Server weist den
+   Name des Versicherungsnehmers, Status und Hinderungsgrund und kann einzelne oder alle übergeben. Ein Administrator sieht und kann
+   dasselbe, aber ohne den Namen.
+2. **Given** ein nicht gesperrtes Konto, **Then** steht es nicht zur Auswahl, und der Server weist den
    Versuch ab.
 3. **Given** ein Mandat der ausgefallenen Person mit offener Version, **When** es übergeht, **Then** bleibt die Version offen, und die
    neue Person schließt sie ab oder verwirft sie; gespeicherte Entwürfe der bisherigen Person sind gelöscht.
-4. **Given** der Geschäftsführer ist selbst Vertrauensperson, **Then** kann er sich auf diesem Weg keine Mandate geben.
-5. **Given** die Schreibkraft oder ein Administrator, **Then** gibt es die Funktion nicht, und der Server weist den Versuch ab.
+4. **Given** der Geschäftsführer oder Administrator ist selbst Vertrauensperson, **Then** kann er sich auf diesem Weg keine Mandate geben.
+5. **Given** die Schreibkraft oder eine Vertrauensperson ohne weitere Rolle, **Then** gibt es die Funktion nicht, und der Server weist den
+   Versuch ab.
 
 ---
 
@@ -142,10 +144,10 @@ und den Mandatsnummern.
 - Dasselbe Mandat in zwei Angeboten: Der Server weist das zweite ab, solange das erste offen ist, auch bei gleichzeitigen Anfragen.
 - Die neue Vertrauensperson wird vor der Annahme gesperrt oder verliert die Rolle: Sie kann nicht annehmen; das Angebot lässt sich
   zurückziehen.
-- Die bisherige Vertrauensperson wird nach ihrem eigenen Angebot gesperrt: Das Angebot gilt weiter. Will der Geschäftsführer anders
-  verteilen, zieht er es zurück.
-- Das Konto der ausgefallenen Person wird vor der Annahme entsperrt: Die Übergabe durch den Geschäftsführer lässt sich nicht mehr
-  annehmen, nur noch ablehnen oder zurückziehen.
+- Die bisherige Vertrauensperson wird nach ihrem eigenen Angebot gesperrt: Das Angebot gilt weiter. Soll anders
+  verteilt werden, ziehen Geschäftsführer oder Administrator es zurück.
+- Das Konto der ausgefallenen Person wird vor der Annahme entsperrt: Die Übergabe durch Geschäftsführer oder Administrator lässt sich
+  nicht mehr annehmen, nur noch ablehnen oder zurückziehen.
 - Ein Mandat wird nach dem Angebot gelöscht, eingeschränkt oder als Fehlanlage entfernt: Es geht nicht über und wird als nicht
   übergegangen genannt; die übrigen gehen über.
 - Kein Mandat des Angebots kann noch übergehen: Die Annahme wird mit Grund abgewiesen, das Angebot bleibt offen.
@@ -193,12 +195,16 @@ und den Mandatsnummern.
 
 #### Ausfall der bisherigen Vertrauensperson
 
-- **FR-013**: Ist das Konto der bisherigen Person gesperrt oder ohne die Rolle Vertrauensperson, MUSS ein Geschäftsführer ihre Mandate nach
-  denselben Regeln anbieten können. Bei jedem anderen Konto MUSS der Server das abweisen, auch noch bei der Annahme.
-- **FR-014**: Der Geschäftsführer DARF dabei zu jedem Mandat nur Nummer, Name des Versicherungsnehmers, Status und Hinderungsgrund sehen. Er DARF
-  sich nicht selbst als neue Vertrauensperson wählen. „Schreibkraft“ und „Administrator“ DÜRFEN die Funktion nicht haben.
+- **FR-013**: Ist das Konto der bisherigen Person gesperrt, MÜSSEN ein Geschäftsführer und ein Administrator ihre Mandate nach denselben
+  Regeln anbieten können. Bei jedem anderen Konto MUSS der Server das abweisen, auch noch bei der Annahme. Eine vorübergehende Sperre nach
+  Fehlversuchen bei der Anmeldung zählt nicht.
+- **FR-014**: Der Geschäftsführer DARF dabei zu jedem Mandat nur Nummer, Name des Versicherungsnehmers, Status und Hinderungsgrund sehen, der
+  Administrator dasselbe ohne den Namen. Keiner von beiden DARF sich selbst als neue Vertrauensperson wählen. Die „Schreibkraft“ DARF die
+  Funktion nicht haben.
 - **FR-015**: Abweichend von FR-004 DÜRFEN hier auch Mandate mit offener Version oder Entwurf übergehen. Die offene Version bleibt offen.
-- **FR-016**: Ein Geschäftsführer MUSS offene Angebote zu einer ausgefallenen Person sehen und zurückziehen können, auch deren eigene.
+- **FR-016**: Geschäftsführer und Administrator MÜSSEN offene Angebote zu einer ausgefallenen Person sehen und zurückziehen können,
+  auch deren eigene. Den Stand der Übergaben, die einer von
+  ihnen angeboten hat, MÜSSEN sie auch danach sehen.
 - **FR-017**: Entwürfe der bisherigen Person zu einem übergehenden Mandat MÜSSEN im selben Schritt gelöscht werden (025).
 
 #### Protokoll und Meldung
@@ -246,7 +252,8 @@ und den Mandatsnummern.
 - Interne Bemerkungen gehen mit über. Die Auswahl weist darauf hin.
 - Eine Genehmigung durch die Geschäftsstelle ist nicht nötig; sie wird informiert (#78).
 - Alle Vertrauenspersonen dürfen Name und Telefon der anderen sehen. Beides steht auf jedem Versicherungsschein.
-- Unter „kann nicht mehr handeln“ fällt nur, was ein Administrator durch Sperren oder Entziehen der Rolle festgestellt hat.
+- Unter „kann nicht mehr handeln“ fällt nur, was ein Administrator durch Sperren des Kontos festgestellt hat. Wer die Rolle
+  „Vertrauensperson“ nicht mehr hat, aber weiter arbeitet, bekommt sie für die Übergabe zurück.
 - Das ändert 001 FR-012 und 003 FR-003: Die Zuständigkeit wechselt nur durch eine angenommene Übergabe.
 
 ## Out of Scope
