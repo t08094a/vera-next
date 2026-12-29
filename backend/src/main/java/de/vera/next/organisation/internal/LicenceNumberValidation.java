@@ -16,7 +16,7 @@ public final class LicenceNumberValidation {
       Pattern.compile("[A-Za-zÄÖÜäöüß0-9][A-Za-zÄÖÜäöüß0-9 ./()-]*+");
 
   /** Blanks at both ends. */
-  private static final Pattern OUTER_BLANKS = Pattern.compile("^ ++|(?<! ) ++$");
+  private static final Pattern OUTER_BLANKS = Pattern.compile("(?:^ ++)|(?:(?<! ) ++$)");
 
   /** Utility class. */
   private LicenceNumberValidation() {}
