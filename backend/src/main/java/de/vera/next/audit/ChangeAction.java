@@ -30,6 +30,12 @@ public enum ChangeAction {
   /** A letter was removed; the file is deleted (030 FR-013). */
   LETTER_REMOVED,
 
+  /** A signed document was stored; kind, version and ID only (044 FR-034). */
+  SIGNED_DOCUMENT_STORED,
+
+  /** A signed document was removed; the file is deleted (044 FR-020). */
+  SIGNED_DOCUMENT_REMOVED,
+
   /** A mandate was archived, automatically or by an exclusion. */
   ARCHIVED,
 

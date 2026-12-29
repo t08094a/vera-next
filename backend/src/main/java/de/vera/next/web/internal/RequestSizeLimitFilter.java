@@ -19,14 +19,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * may have 10 MB (spec 010 FR-022, research R5), likewise the storage of a letter of a termination
  * or revocation (spec 030 FR-010), the check and storage of a logo 2,000,000 bytes and the sample
  * certificate with a selected logo in Base64 3 MB (spec 022 FR-002, research R8), the preview and
- * the import of files of the old system 25 MB (spec 024 FR-012).
+ * the import of files of the old system 25 MB (spec 024 FR-012), a signed document with its details
+ * 10 MB and 64 KB (spec 044 FR-035).
  *
  * <p>A declared length above the limit is rejected before anything is read. Without declared length
  * the body is counted while being read and reading stops with {@link RequestTooLargeException},
  * which {@link ProblemResponses} answers with 413. Form parameters are parsed by the container from
  * the original request; their size is limited by {@code server.tomcat.max-http-form-post-size}.
- * Multipart is parsed only for the two import paths ({@link LegacyMultipartResolver}), limited by
- * the declared length here and by {@code spring.servlet.multipart.max-request-size}.
+ * Multipart is parsed only for the paths of {@link RestrictedMultipartResolver}, limited by the
+ * declared length here and by {@code spring.servlet.multipart.max-request-size}; a file sent
+ * without declared length is limited again by the service that checks it.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -49,6 +51,11 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
 
   /** Largest preview or import of files of the old system (024 FR-012). */
   public static final int MAX_LEGACY_IMPORT_BYTES = 25 * 1024 * 1024;
+
+  /**
+   * Largest signed document of 10 MB with its details and the borders of the parts (044 FR-035).
+   */
+  public static final int MAX_DOCUMENT_BYTES = 10 * 1024 * 1024 + 64 * 1024;
 
   /** Path of a logo check or storage; the usage is exactly program or certificate. */
   private static final java.util.regex.Pattern LOGO_PATH =
@@ -74,7 +81,7 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
    *
    * @param request the request
    * @return 10 MB for a photo or letter, 2,000,000 bytes for a logo, 3 MB for the sample, 25 MB for
-   *     the import of the old system, otherwise 64 KB
+   *     the import of the old system, 10 MB and 64 KB for a signed document, otherwise 64 KB
    */
   static long limitOf(HttpServletRequest request) {
     String method = request.getMethod();
@@ -95,8 +102,11 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
     if ("POST".equals(method) && SAMPLE_PATH.equals(path)) {
       return MAX_SAMPLE_BYTES;
     }
-    if (LegacyMultipartResolver.isImportRequest(request)) {
+    if (RestrictedMultipartResolver.isImportRequest(request)) {
       return MAX_LEGACY_IMPORT_BYTES;
+    }
+    if (RestrictedMultipartResolver.isDocumentUpload(request)) {
+      return MAX_DOCUMENT_BYTES;
     }
     return MAX_BYTES;
   }

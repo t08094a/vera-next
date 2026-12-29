@@ -3,6 +3,7 @@ package de.vera.next.mandate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import de.vera.next.mandate.internal.LetterTestFiles;
 import de.vera.next.mandate.internal.OrphanPhotoCleanup;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
@@ -14,6 +15,7 @@ import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MvcResult;
 
 /**
  * A mandate set to 0,00 € gets its insurance certificate back when the termination is revoked or
@@ -58,6 +60,29 @@ class ZeroVersionRevocationIT extends ZeroVersionTestSupport {
     assertThat(plain).doesNotContainKey("zeroVersion");
     assertThat(loggedFields(id, "TERMINATION_REVOKED"))
         .contains("versionLifted", "totalSumNew", "insuredSums.deadStock", "termination.revokedOn");
+  }
+
+  /** The signed certificate of a lifted version stays a proof and can be stored (044 FR-003). */
+  @Test
+  @DisplayName("aufgehobene Version: unterschriebener Schein lässt sich ablegen, gekennzeichnet")
+  void signedCertificateOfLiftedVersion() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = zeroed(person);
+    revoke(person, id);
+    String path = "/api/mandates/" + id + "/documents";
+
+    MvcResult stored =
+        person
+            .browser()
+            .send(
+                SignedDocumentRequests.store(
+                    path,
+                    "{\"kind\":\"CERTIFICATE\",\"versionNumber\":2}",
+                    LetterTestFiles.pdf(1, "x")));
+
+    assertThat(stored.getResponse().getStatus()).as(body(stored)).isEqualTo(201);
+    assertThat(JsonPath.<List<Boolean>>read(body(get(person, path)), "$.versions[*].lifted"))
+        .containsExactly(true, false);
   }
 
   /** The lifted version stays readable with its document, but counts nowhere (FR-014). */

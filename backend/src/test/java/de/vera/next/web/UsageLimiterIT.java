@@ -168,6 +168,22 @@ class UsageLimiterIT {
   }
 
   /**
+   * A hundred changes of signed documents per calendar day, apart from the letters (044 FR-036).
+   */
+  @Test
+  @DisplayName("044: 100 Vorgänge an Dokumenten je Tag, der 101. abgewiesen, Schreiben unberührt")
+  void limitsSignedDocumentChanges() {
+    consumeCommitted(UsageKind.SIGNED_DOCUMENT_CHANGE, 100);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.SIGNED_DOCUMENT_CHANGE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    consumeCommitted(UsageKind.LETTER_CHANGE, 1);
+
+    clock.setBerlinTime(LocalDateTime.of(2030, 11, 30, 0, 1));
+    consumeCommitted(UsageKind.SIGNED_DOCUMENT_CHANGE, 1);
+  }
+
+  /**
    * Sixty searches per 10 minutes, counted apart from the reads (026 FR-017); a new window counts
    * anew.
    */

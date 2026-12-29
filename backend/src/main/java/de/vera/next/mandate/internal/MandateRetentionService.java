@@ -46,6 +46,7 @@ class MandateRetentionService implements MandateRetention {
           "pastTerminations",
           "documentsHandedOverOn",
           MandateDocument.SUMS_REVIEWED_ON,
+          MandateRepository.DOCUMENTS_REVISION,
           MandateDocument.LIFTED_VERSIONS,
           RetentionMarks.FIELD,
           MandateRepository.QUERY_ASKED_AT,
@@ -60,6 +61,7 @@ class MandateRetentionService implements MandateRetention {
   private final MandateVersionStore versions;
   private final MandateVersionDocumentStore documents;
   private final MandateLetterStore letters;
+  private final SignedDocumentStore signedDocuments;
   private final DraftStore drafts;
   private final MandateQueryStore queries;
 
@@ -73,6 +75,8 @@ class MandateRetentionService implements MandateRetention {
    * @param versions the closed versions, reduced and erased with the mandate (spec 020 FR-014)
    * @param documents the stored PDFs of the versions, erased with the mandate (spec 021 FR-015)
    * @param letters the letters of the terminations, erased with the mandate (spec 030 FR-030)
+   * @param signedDocuments the signed documents, removed by kind and with the mandate (spec 044
+   *     FR-040, FR-041)
    * @param drafts the drafts of the mandate forms, removed with the mandate (spec 025 FR-011)
    * @param queries the queries of the office, removed at the reduction (spec 046 FR-024)
    */
@@ -84,6 +88,7 @@ class MandateRetentionService implements MandateRetention {
       MandateVersionStore versions,
       MandateVersionDocumentStore documents,
       MandateLetterStore letters,
+      SignedDocumentStore signedDocuments,
       DraftStore drafts,
       MandateQueryStore queries) {
     this.mongo = mongo;
@@ -93,6 +98,7 @@ class MandateRetentionService implements MandateRetention {
     this.versions = versions;
     this.documents = documents;
     this.letters = letters;
+    this.signedDocuments = signedDocuments;
     this.drafts = drafts;
     this.queries = queries;
   }
@@ -169,6 +175,8 @@ class MandateRetentionService implements MandateRetention {
     changeLog.stripValues(mandateId, RetentionFields::isNotMandatory, mandate.dataKey());
     photos.removeAllOf(mandateId);
     reduceVersions(mandate, now);
+    // 044 FR-040: only certificate and SEPA mandate have the retention duty of the mandate.
+    signedDocuments.removeAllOf(mandateId, SignedDocumentKind.removedAtReduction());
     // 025 FR-011: drafts hold values without retention duty and go at the reduction.
     drafts.removeAllOf(mandateId);
     // 046 FR-024: so do the queries of the office and their answers.
@@ -411,6 +419,7 @@ class MandateRetentionService implements MandateRetention {
     documents.removeAllOf(mandateId);
     // 030 FR-030: the letters prove the end of the contract; they stay at the reduction as well.
     letters.removeAllOf(mandateId);
+    signedDocuments.removeAllOf(mandateId);
     drafts.removeAllOf(mandateId);
     queries.removeAllOf(mandateId);
     return true;

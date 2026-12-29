@@ -12,7 +12,8 @@ spring:
     problemdetails:
       enabled: false
   # Only JSON is accepted (FR-044). Multipart is parsed only for the two import endpoints of the
-  # old system (024 FR-012, LegacyMultipartResolver), in memory and never on disk.
+  # old system (024 FR-012) and for storing a signed document (044 FR-035), in memory and never on
+  # disk (RestrictedMultipartResolver).
   servlet:
     multipart:
       enabled: true

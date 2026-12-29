@@ -245,6 +245,14 @@ Neue Abhängigkeiten: `mandate` → `annex`, `contribution` → `annex`. Neuer E
 Nutzungsart `ANNEX_TEXT_PUBLISH` in `shared`. `/api/admin/annexes/**` nur für Administratoren. Einzelheiten:
 [041 contracts/api.md](../../041-anlagen-antrag/contracts/api.md).
 
+## Ergänzung Feature 044
+
+Keine neue Abhängigkeit zwischen Modulen. `mandate` veröffentlicht `SignedCertificates`: Angaben und Inhalt der unterschriebenen
+Versicherungsscheine einer Version, für #78. Die Schnittstelle prüft weder Person noch Rolle und schreibt kein Protokoll; das muss der
+Aufrufer vorher tun. `audit` kennt zusätzlich die Vorgangsarten `SIGNED_DOCUMENT_STORED` und `SIGNED_DOCUMENT_REMOVED`, `shared` die
+Nutzungsart `SIGNED_DOCUMENT_CHANGE` (100 je Kalendertag). Die Sammlung `signed_documents` gehört dem Modul `mandate`; `retention` löscht
+sie nur über dessen Schnittstelle. Einzelheiten: [044 contracts/api.md](../../044-unterschriebene-dokumente/contracts/api.md).
+
 ## Ergänzung Feature 046
 
 Neues Modul `office` (nutzt `shared`, `audit`, `identity`, `mandate`, `trustedperson`); es veröffentlicht nichts, und `mandate` kennt es

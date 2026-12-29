@@ -220,6 +220,55 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 044 FR-008, FR-034, FR-037: content, label and file name of a signed document appear in no
+   * event, log, header or stored text, also not after a rejected storage.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("044: Inhalt, Bezeichnung und Dateiname eines Dokuments nirgends im Klartext")
+  void signedDocumentMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    String path = "/api/mandates/" + createMandate(a) + "/documents";
+    byte[] pdf = de.vera.next.mandate.internal.LetterTestFiles.pdf(1, MARKERS.get(0));
+    String details = "{\"kind\":\"OTHER\",\"label\":\"" + MARKERS.get(8) + "\"}";
+    List<String> outside = new ArrayList<>();
+
+    MvcResult refused =
+        a.browser()
+            .send(
+                de.vera.next.mandate.SignedDocumentRequests.store(
+                    path, details, new byte[] {1, 2, 3}));
+    assertThat(refused.getResponse().getStatus()).isEqualTo(422);
+    outside.add(body(refused) + headers(refused));
+    MvcResult stored =
+        a.browser().send(de.vera.next.mandate.SignedDocumentRequests.store(path, details, pdf));
+    assertThat(stored.getResponse().getStatus()).isEqualTo(201);
+    outside.add(headers(stored));
+    String id = com.jayway.jsonpath.JsonPath.read(body(stored), "$.id");
+    MvcResult opened = get(a, path + "/" + id);
+    assertThat(opened.getResponse().getContentAsByteArray()).isEqualTo(pdf);
+    outside.add(headers(opened));
+    for (String collection :
+        List.of("security_events", "change_log", "mandates", "signed_documents", "usage_limits")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+        for (Object value : document.values()) {
+          if (value instanceof org.bson.types.Binary bytes) {
+            outside.add(new String(bytes.getData(), java.nio.charset.StandardCharsets.ISO_8859_1));
+          }
+        }
+      }
+    }
+    outside.add(output.getAll());
+
+    for (String marker : List.of(MARKERS.get(0), MARKERS.get(8), "%PDF", "geheimer-name")) {
+      assertThat(outside).as(marker).noneMatch(text -> text.contains(marker));
+    }
+  }
+
+  /**
    * 025 FR-015, FR-016: values of drafts appear nowhere outside the answer to their own account,
    * also not after rejected saves, foreign accesses and the deletion.
    *

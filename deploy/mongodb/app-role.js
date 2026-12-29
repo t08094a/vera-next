@@ -89,6 +89,9 @@ const collections = {
   // Feature 030 (research R6): letters of terminations are stored, replaced and removed with their
   // reference; the key maintenance encrypts them anew.
   mandate_letters: full,
+  // Feature 044 (research R1): signed documents are stored and removed by their trusted person; the
+  // key maintenance encrypts them anew.
+  signed_documents: full,
   // Feature 025 (research R1, R10): drafts are saved, read and removed by their own account; the
   // application also removes them with an erroneously created mandate.
   mandate_drafts: full,

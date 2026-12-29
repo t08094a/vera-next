@@ -104,14 +104,41 @@ export interface LetterFieldProps {
  */
 export function LetterField(props: LetterFieldProps): React.JSX.Element {
   const { kind, voluntary, choice, disabled } = props;
+  return (
+    <ScanField
+      label={`${LETTER_NAMES[kind]}${voluntary ? ' (freiwillig)' : ''}`}
+      content="Bitte nur das Schreiben selbst hochladen, keine Sterbeurkunde und keine anderen Unterlagen."
+      choice={choice}
+      disabled={disabled}
+    />
+  );
+}
+
+/** Properties of {@link ScanField}. */
+export interface ScanFieldProps {
+  /** Label of the field. */
+  readonly label: string;
+  /** What belongs in the file and what does not. */
+  readonly content: string;
+  /** The choice. */
+  readonly choice: LetterChoiceControl;
+  /** Whether the field is locked while something is sent. */
+  readonly disabled: boolean;
+}
+
+/**
+ * The field for a scan or photo, for letters and signed documents (044 contracts/ui.md).
+ *
+ * @param props the properties
+ * @returns the field with hint and problem
+ */
+export function ScanField(props: ScanFieldProps): React.JSX.Element {
+  const { label, content, choice, disabled } = props;
   const id = useId();
   const refused = choice.problem !== undefined;
   return (
     <div className="field">
-      <label htmlFor={id}>
-        {LETTER_NAMES[kind]}
-        {voluntary && ' (freiwillig)'}
-      </label>
+      <label htmlFor={id}>{label}</label>
       <input
         id={id}
         type="file"
@@ -129,8 +156,7 @@ export function LetterField(props: LetterFieldProps): React.JSX.Element {
       />
       <p id={`${id}-hint`} className="hint">
         Ein PDF bis 20 Seiten oder ein Bild, höchstens 10 MB. Mehrere Seiten bitte als ein PDF
-        scannen. Bitte nur das Schreiben selbst hochladen, keine Sterbeurkunde und keine anderen
-        Unterlagen.
+        scannen. {content}
       </p>
       {refused && (
         <p id={`${id}-problem`} role="alert">

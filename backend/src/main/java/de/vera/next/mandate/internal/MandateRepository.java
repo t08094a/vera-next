@@ -32,6 +32,12 @@ class MandateRepository {
   /** Name of the collection. */
   static final String COLLECTION = "mandates";
 
+  /**
+   * Counts the changes of the signed documents (044 research R2). Nobody reads it: writing it makes
+   * a concurrent deletion, reduction or key change of the mandate collide.
+   */
+  static final String DOCUMENTS_REVISION = "signedDocumentsRevision";
+
   private final MongoTemplate mongo;
 
   /**
@@ -167,6 +173,7 @@ class MandateRepository {
                     .unset("dataKey")
                     // 030 FR-030: earlier terminations go with the mandate.
                     .unset("pastTerminations")
+                    .unset(DOCUMENTS_REVISION)
                     // 045: an objection or an erroneous creation leaves no trace of versions.
                     .unset(MandateDocument.LIFTED_VERSIONS)
                     .unset(MandateDocument.SUMS_REVIEWED_ON),
@@ -259,14 +266,40 @@ class MandateRepository {
    * @return the filter
    */
   private static Criteria unmarked(MandateDocument read, long expectedVersion) {
+    return unmarked(read).and("version").is(expectedVersion);
+  }
+
+  /**
+   * Claims an own mandate for a change of its signed documents, in the transaction of the change
+   * and after reading the mandate there (044 research R2). Content, version and time stay, so
+   * whoever edits the mandate can still save (044 FR-007).
+   *
+   * @param read the mandate as read in the same transaction
+   * @return true if claimed, false once the retention run marked it
+   */
+  boolean claimForDocuments(MandateDocument read) {
+    return mongo
+            .updateFirst(
+                Query.query(unmarked(read)),
+                new org.springframework.data.mongodb.core.query.Update().inc(DOCUMENTS_REVISION, 1),
+                COLLECTION)
+            .getModifiedCount()
+        == 1;
+  }
+
+  /**
+   * An own mandate in any version, active or archived, that the retention run has not marked.
+   *
+   * @param read the mandate with ID, owner and data key as read
+   * @return the filter
+   */
+  private static Criteria unmarked(MandateDocument read) {
     return where("_id")
         .is(read.id())
         .and("ownerId")
         .is(read.ownerId().value())
         .and("status")
         .in(MandateStatus.ACTIVE.name(), MandateStatus.ARCHIVED.name())
-        .and("version")
-        .is(expectedVersion)
         .and("dataKey")
         .is(new org.bson.types.Binary(read.dataKey().bytes()))
         .and(RetentionMarks.REDUCED_AT)

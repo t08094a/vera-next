@@ -487,6 +487,26 @@ Eine Anlage zeigt nur Angaben, die im Mandat und in der Version noch gespeichert
 Die Angaben des bisherigen Versicherungsnehmers bleiben so lange, weil sie die Beiträge und Versicherungsscheine seiner Jahre belegen;
 sie stehen auch in den abgeschlossenen Versionen (020).
 
+## Ergänzung Feature 044 (Unterschriebene Dokumente)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Unterschriebener Versicherungsschein und SEPA-Lastschriftmandat in `signed_documents` (PDF oder Bild, verschlüsselt mit dem Datenschlüssel des Mandats) | wie die pflichtigen Angaben: bis 31.12. X+10, gelöscht mit dem Mandat ab 1.1. X+11 | belegen Vertrag und Buchung (§ 257 HGB, § 147 AO); 044 FR-040, Entscheidung Jochen 2026-12-29 |
+| Empfangsbestätigung, Beratungsprotokoll und Sonstiges in `signed_documents`, auch deren Bezeichnung | bis 31.12. X+3, gelöscht mit der Kürzung ab 1.1. X+4 | Abwehr von Ansprüchen in der regelmäßigen Verjährung (§§ 195, 199 BGB); 044 FR-040, Entscheidung Jochen 2026-12-29 |
+| Alle Dokumente bei Fehlanlage und Widerspruch | sofort, in derselben Transaktion wie das Mandat | 044 FR-041 |
+| Protokolleinträge zu Ablegen und Entfernen (Art, Version, Kennung; keine Bezeichnung, kein Dateiname) | wie das Änderungsprotokoll des Mandats bis 1.1. X+11, auch die Werte, weil sie Ablegen und Entfernen belegen und keine personenbezogenen Angaben enthalten | 044 FR-034 |
+| Zähler der Mengenbegrenzung `SIGNED_DOCUMENT_CHANGE` | wie die übrigen Zähler | 044 FR-036 |
+
+Vor der Archivierung kann die Vertrauensperson jedes Dokument entfernen, am archivierten Mandat nur Nachgereichtes 24 Stunden lang. Eine
+Löschsperre hält auch die Dokumente auf. In Sicherungen verschwinden sie nach höchstens 35 Tagen (004 FR-015). Der Export an die
+Finanzbehörde und der Vollexport (005) enthalten sie nicht. Eine Auskunft nach Art. 15 DSGVO über ein Mandat umfasst sie.
+
+Zweck ist der Nachweis, was das Mitglied unterschrieben hat. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für die Abwehr von
+Ansprüchen lit. f. **Der Verantwortliche muss Rechtsgrundlage und Fristen noch bestätigen.** Er ergänzt das Verzeichnis der
+Verarbeitungstätigkeiten: Kategorien (Name, Anschrift, Bankverbindung, Unterschrift und was sonst auf dem Blatt steht), Empfänger (nur die
+zuständige Vertrauensperson), Löschung (wie oben) und Schutz (Verschlüsselung mit dem Datenschlüssel des Mandats, protokolliertes Öffnen).
+An der Dateiauswahl steht, dass keine Ausweise und keine Gesundheitsangaben hochgeladen werden sollen.
+
 ## Ergänzung Feature 045 (Gekündigtes Mandat auf 0,00 €)
 
 | Daten | Dauer | Grundlage |

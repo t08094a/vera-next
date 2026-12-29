@@ -36,6 +36,9 @@ const retentionCollections = {
   // Feature 030 (FR-030): letters of terminations stay at the reduction and are erased with the
   // mandate.
   mandate_letters: ['find', 'remove'],
+  // Feature 044 (FR-040, FR-041): signed documents without retention duty are removed when a
+  // mandate is reduced, all others when it is erased.
+  signed_documents: ['find', 'remove'],
   // Feature 025 (FR-011): drafts are removed when their mandate is reduced, restricted or erased.
   mandate_drafts: ['find', 'remove'],
   // Feature 046 (FR-024): queries of the office are removed when their mandate is reduced or erased.

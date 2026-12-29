@@ -152,6 +152,16 @@ class ExportContentIT extends ExportWebTest {
       clock.advance(java.time.Duration.ofMinutes(1));
       if ("/termination/revocation".equals(step[0])) {
         storeLetter(person, path);
+        // 044 FR-042: signed documents and their history stay out of every export.
+        MvcResult stored =
+            person
+                .browser()
+                .send(
+                    de.vera.next.mandate.SignedDocumentRequests.store(
+                        path + "/documents",
+                        "{\"kind\":\"OTHER\",\"label\":\"Vollmacht\"}",
+                        LetterTestFiles.pdf(1, "Schreiben")));
+        assertThat(stored.getResponse().getStatus()).isEqualTo(201);
       }
       MvcResult result =
           postJson(person, path + step[0], "{\"version\":" + versionOf(person, id) + "," + step[1]);
@@ -185,6 +195,9 @@ class ExportContentIT extends ExportWebTest {
         .contains("KUENDIGUNG_IRRTUEMLICH_ERFASST")
         .doesNotContain("LETTER_")
         .doesNotContainIgnoringCase("letter")
+        .doesNotContainIgnoringCase("signedDocument")
+        .doesNotContain("SIGNED_DOCUMENT")
+        .doesNotContain("Vollmacht")
         .doesNotContain("Schreiben");
   }
 

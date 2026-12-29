@@ -312,6 +312,19 @@ class DatabaseRoleIT {
     assertThat(letters.countDocuments(new Document("_id", "letter-1"))).isZero();
   }
 
+  /** 044: signed documents are stored, re-encrypted and removed. */
+  @Test
+  @DisplayName("044: unterschriebene Dokumente anlegen, ändern und entfernen ja")
+  void applicationOnSignedDocuments() {
+    MongoCollection<Document> documents = database.getCollection("signed_documents");
+    documents.insertOne(new Document("_id", "document-1").append("mandateId", "m-1"));
+    documents.updateOne(
+        new Document("_id", "document-1"), new Document("$set", new Document("content", "x")));
+    assertThat(documents.find(new Document("_id", "document-1")).first()).isNotNull();
+    documents.deleteOne(new Document("_id", "document-1"));
+    assertThat(documents.countDocuments(new Document("_id", "document-1"))).isZero();
+  }
+
   /**
    * 046: notices of the office and queries to a mandate are stored, changed and removed by the
    * application; the retention run only removes queries and knows no notices (046 data-model.md).
