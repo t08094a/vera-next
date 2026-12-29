@@ -97,6 +97,24 @@ class SessionLifetimeIT extends IdentityIntegrationTest {
     assertThat(complete.state().path("previousSessionExpired").asBoolean()).isTrue();
   }
 
+  /** A request that only read the session does not undo what a parallel request stored in it. */
+  @Test
+  @DisplayName("parallele Anfrage überschreibt den Passwortschritt der Sitzung nicht")
+  void parallelRequestKeepsAttributes() throws Exception {
+    LoginBrowser browser = loggedIn();
+    String id = browser.sessionCookie().getValue();
+    MongoSession reading = sessions.findById(id);
+    MongoSession renewing = sessions.findById(id);
+    renewing.setAttribute("vera.reauth.passwordAt", clock.instant().toString());
+    sessions.save(renewing);
+
+    reading.setLastAccessedTime(Instant.now());
+    sessions.save(reading);
+
+    String stored = sessions.findById(id).getAttribute("vera.reauth.passwordAt");
+    assertThat(stored).isNotNull();
+  }
+
   /** After 15 minutes without activity the session has ended (FR-004). */
   @Test
   @DisplayName("Sitzung endet nach 15 Minuten Inaktivität")

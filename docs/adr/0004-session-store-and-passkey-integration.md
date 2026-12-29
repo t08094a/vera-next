@@ -94,3 +94,20 @@ den Modulen `identity` und `web`.
 - Verworfen: Passkey-Optionen in einem eigenen Speicher außerhalb der Sitzung (zusätzliche
   Sammlung und Aufräumen ohne Vorteil); Java-Serialisierung der Sitzung (Angriffsfläche beim
   Deserialisieren).
+
+## Nachtrag vom 2026-12-29: nur Änderungen speichern
+
+`MongoIndexedSessionRepository.save()` schreibt am Ende jeder Anfrage die ganze Sitzung. Hat eine
+parallele Anfrage die Sitzung vorher geladen und speichert danach, gehen die Änderungen der anderen
+verloren. Unter Last fehlte so nach richtigem Passwort der Passwortschritt der erneuten Anmeldung;
+ebenso konnte ein bereits entferntes Merkmal, etwa eine verbrauchte Challenge, zurückkehren.
+
+Entscheidung: Die Unterklasse aus Befund 1 merkt sich beim Laden den Stand der Sitzung (nur im
+Arbeitsspeicher) und schreibt beim Speichern nur die Unterschiede (`$set`, `$unset`). Jedes
+Schreiben verlangt in derselben Datenbankoperation, dass die Sitzung noch besteht und nicht
+abgelaufen ist. Bei neuer Sitzungs-ID wird das alte Dokument zuerst entfernt und dann unter der
+neuen ID angelegt; scheitert das Anlegen, ist die Person abgemeldet.
+
+Verworfen: Versionsnummer mit Abweisen des späteren Speicherns (jede Anfrage schreibt den letzten
+Zugriff, also gäbe es ständig Konflikte); Sperre je Sitzung (parallele Anfragen würden warten).
+Die Datenbankrolle bleibt unverändert.

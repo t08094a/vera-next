@@ -47,10 +47,9 @@ class SessionConfiguration {
    */
   @Bean
   RotatingMongoSessionRepository sessionRepository(MongoTemplate mongo) {
-    RotatingMongoSessionRepository repository = new RotatingMongoSessionRepository(mongo);
-    repository.setCollectionName(COLLECTION);
+    RotatingMongoSessionRepository repository =
+        new RotatingMongoSessionRepository(mongo, converter(), COLLECTION);
     repository.setDefaultMaxInactiveInterval(INACTIVITY);
-    repository.setMongoSessionConverter(converter());
     repository.setSessionIdGenerator(new RandomSessionIdGenerator());
     return repository;
   }

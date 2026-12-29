@@ -141,3 +141,11 @@ Anmeldung hält `LoginService` in der Sitzung fest, ob die vorige Anmeldung ohne
 vor dem Ende der Sitzung und führt nach einem Ablauf ins zuletzt bearbeitete Mandatsformular
 (025 FR-005, FR-013). Test: `SessionLifetimeIT`.
 
+## Gleichzeitige Anfragen einer Sitzung
+
+`RotatingMongoSessionRepository` speichert am Ende einer Anfrage nur, was diese Anfrage an der
+Sitzung geändert hat, nicht das ganze Dokument (ADR 0004, Nachtrag). Sonst löschte eine parallele
+Anfrage, die vorher geladen hat, den gerade gelungenen Passwortschritt der erneuten Anmeldung, und
+der Passkey-Schritt endete mit `WRONG_LOGIN_STEP`. Ändern zwei Anfragen dasselbe Merkmal, gilt die
+spätere. Eine beendete oder abgelaufene Sitzung wird nie wieder angelegt. Tests:
+`SessionRevivalIT`, `SessionLifetimeIT.parallelRequestKeepsAttributes`.
