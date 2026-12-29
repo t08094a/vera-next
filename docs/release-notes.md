@@ -3,6 +3,13 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Fehlerbehebung – erneute Anmeldung scheiterte gelegentlich
+
+- Nach richtigem Passwort meldete „Mit Passkey bestätigen“ manchmal „Die Anmeldung war nicht möglich“, vor allem unter
+  Last. Eine gleichzeitig laufende Anfrage hatte den Passwortschritt in der Sitzung überschrieben. Jetzt speichert jede
+  Anfrage nur noch, was sie selbst an der Sitzung geändert hat.
+- Laufende Sitzungen bleiben beim Einspielen gültig. Keine Änderung an OpenAPI, Datenbankrollen und Umgebungsvariablen.
+
 ## Feature 040 – Erinnerung an die Überprüfung der Versicherungssummen
 
 **Grundlage**: specs/040-erinnerung-ueberpruefung, ADR 0035, Issue #82
