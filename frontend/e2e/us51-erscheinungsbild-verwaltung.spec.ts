@@ -28,6 +28,7 @@ const PAGES = [
   'Einzelstücke',
   'Positionsvorlagen',
   'Aushändigung der Unterlagen',
+  'Sonderkündigung',
   'Häufige Fragen',
   'Beitragseinzug',
 ] as const;

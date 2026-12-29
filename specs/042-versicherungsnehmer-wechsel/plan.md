@@ -30,13 +30,13 @@ einer einstellbaren Frist; die Art „wegen Todesfalls“ entfällt. Details: [r
 **Project Type**: Webanwendung; Module `mandate`, `contribution`, `export`, `organisation`, `audit`, `web`; Frontend
 `features/mandates` und `features/admin`
 
-**Performance Goals**: unverändert; der Einzug liest je Mandat dieselben Dokumente wie bisher
+**Performance Goals**: unverändert für Mandate ohne Wechsel; mit Wechsel liest der Einzug die Versionen des Mandats ein zweites Mal
 
 **Constraints**: Ein Einzug darf nie Name und Konto verschiedener Personen mischen; Prämiensatz und Beitragsregel unverändert
 
 **Scale/Scope**: 4 neue Endpunkte, 2 neue Seiten, OpenAPI 1.43.0
 
-Keine offenen NEEDS CLARIFICATION. FR-017 wartet auf Jochens Bestätigung und steckt in einer Methode.
+Keine offenen NEEDS CLARIFICATION. Jochen hat FR-017 am 2026-12-28 entschieden.
 
 ## Threat Model
 
@@ -46,7 +46,7 @@ Keine offenen NEEDS CLARIFICATION. FR-017 wartet auf Jochens Bestätigung und st
 
 | # | Bedrohung | Maßnahme | Nachweis |
 |---|-----------|----------|----------|
-| T-W1 | Einzug vom falschen Konto (offener Wechsel, früheres Jahr, Kündigung des Erwerbers) | Name, Anschrift, Konto, Referenz und Unterschriftsdatum kommen immer aus einem Objekt `Payer` | `PolicyholderChangesTest`, `ContributionPayerIT` |
+| T-W1 | Einzug vom falschen Konto (offener Wechsel, früheres Jahr, Kündigung des Erwerbers) | Name, Anschrift, Konto und Unterschriftsdatum kommen immer aus einem Objekt `Payer` | `PolicyholderChangesTest`, `ContributionPayerIT` |
 | T-W2 | Wechsel an fremden Mandaten, Erraten von Kennungen | Suche nur in eigenen Mandaten, sonst 404 mit Sicherheitsereignis | `ForeignMandateAccessIT`, `AuthorizationMatrixIT` |
 | T-W3 | Umgehung der Regeln über die Schnittstelle (Datum, Grund, Version 1, zweiter Wechsel) | Prüfung am Server, ganz abweisen | `PolicyholderChangeIT` |
 | T-W4 | Kündigung außerhalb der Frist oder ohne Hofübergabe | Regel am Server mit gespeichertem Wechsel und Einstellung | `AcquirerTerminationIT`, `TerminationRulesTest` |
@@ -91,7 +91,7 @@ specs/042-versicherungsnehmer-wechsel/
 backend/src/main/java/de/vera/next/
 ├── audit/ChangeAction.java                       # POLICYHOLDER_CHANGED, POLICYHOLDER_CHANGE_WITHDRAWN
 ├── organisation/AcquirerTerminationRules.java    # neu, dazu internal/AcquirerTerminationRules*
-├── mandate/RunningMandate.java, ContributionMandates.java   # Referenz, Unterschrift, Wirtschaftsjahr
+├── mandate/RunningMandate.java, ContributionMandates.java   # Unterschrift, Wirtschaftsjahr
 ├── mandate/internal/PolicyholderChange.java      # neu: Eintrag
 ├── mandate/internal/PolicyholderChanges.java     # neu: Ableitung (Stand je Version, Zahler)
 ├── mandate/internal/PolicyholderChangeService.java  # neu: erfassen, zurücknehmen
@@ -113,7 +113,7 @@ frontend/e2e/us62-versicherungsnehmer-wechsel.spec.ts
 3. Kündigungsarten, dann Zahler im Einzug.
 4. OpenAPI und Oberfläche, E2E, Doku.
 
-Risiko: #72 druckt parallel das SEPA-Formular mit Mandatsreferenz. Wer später gemergt wird, nutzt dieselbe Referenz (FR-017).
+Die Mandatsreferenz bleibt die Mandatsnummer (FR-017); #72 druckt dieselbe.
 
 ## Complexity Tracking
 

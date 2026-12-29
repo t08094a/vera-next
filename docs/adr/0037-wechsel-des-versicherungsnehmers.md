@@ -1,6 +1,6 @@
 # ADR 0037: Wechsel des Versicherungsnehmers im Mandatsinhalt
 
-**Status**: Vorgeschlagen (2026-12-28, mit Feature 042-versicherungsnehmer-wechsel; Grundlage research R1 bis R7, Issue #83).
+**Status**: Angenommen (2026-12-28, mit Feature 042-versicherungsnehmer-wechsel; Grundlage research R1 bis R7, Issue #83).
 
 ## Kontext
 
@@ -15,13 +15,14 @@ für jedes Jahr wissen, wer zahlt.
 - **Eine Stelle leitet den Stand ab** (`PolicyholderChanges`): wessen Angaben zu einer Version gehören und wer ein Wirtschaftsjahr
   zahlt. Der Einzug bekommt ein Objekt je Zahler.
 - **Die Art der Version bleibt aus den Summen abgeleitet**; der Wechsel ist ein zusätzlicher Hinweis.
-- **Jeder Versicherungsnehmer hat eine eigene SEPA-Mandatsreferenz** (`10001`, `10001-2`), die Mandatsnummer bleibt.
+- **Die SEPA-Mandatsreferenz bleibt die Mandatsnummer** (Entscheidung Jochen), das Unterschriftsdatum ist das des Zahlers.
 - **Zwei Kündigungsarten für den Erwerber**, keine mehr für den Todesfall.
 
 ## Folgen
 
 - Wer aus dem aktuellen Inhalt einen früheren Stand zusammensetzt, ruft zuerst `asOfVersion` auf.
-- Die SEPA-Formulare (#72) müssen dieselbe Referenz drucken.
+- Zwei Zahler nacheinander teilen sich eine Referenz. Verlangt eine Bank verschiedene, ändert sich nur `CollectionCalculator`.
+- Die SEPA-Formulare (#72) drucken die Mandatsnummer als Referenz.
 
 ## Verworfen
 

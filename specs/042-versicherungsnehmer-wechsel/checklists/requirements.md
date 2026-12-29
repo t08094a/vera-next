@@ -31,4 +31,4 @@
 
 ## Notes
 
-- FR-017 (Mandatsreferenz) ist umsetzbar beschrieben, wartet aber auf Jochens Bestätigung.
+- FR-017 (Mandatsreferenz) hat Jochen am 2026-12-28 entschieden: unverändert die Mandatsnummer.

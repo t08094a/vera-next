@@ -9,7 +9,7 @@ Voraussetzungen und Start wie in specs/001-mandatsverwaltung/quickstart.md.
 4. „Wechsel zurücknehmen“: alle alten Angaben stehen wieder da. Wechsel erneut erfassen.
 5. Version 2 ohne Datum der Aushändigung abschließen: abgewiesen; mit Datum: gelungen. Das PDF nennt den Wechsel, Version 1 zeigt den
    bisherigen. Kein Widerspruch mehr.
-6. Beitragseinzug: Der neue zahlt, Referenz `<Nummer>-2`.
+6. Beitragseinzug: Der neue zahlt, Referenz bleibt die Mandatsnummer, Unterschrift ist der Tag des Abschlusses.
 7. Kündigung „durch den Erwerber, sofort“ mit Eingang heute. Beitragseinzug mit Bezugstag am Jahresende: Der bisherige zahlt.
 
 Automatisch: `./gradlew -p backend check`, `cd frontend && npm run check`, E2E us62.

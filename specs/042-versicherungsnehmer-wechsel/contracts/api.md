@@ -14,11 +14,11 @@
 PolicyholderChangeInput:
   required: [version, reason, effectiveOn, policyholder, address, directDebit]
   # reason: FARM_TRANSFER | INHERITANCE; knownOn, bankAccount optional
-PolicyholderChange: { required: [versionNumber, reason, effectiveOn, closed, previousPolicyholder] }
+PolicyholderChange: { required: [versionNumber, reason, effectiveOn, closed, previousPolicyholder, previousDirectDebit] }
 ```
 
 422-Felder: `reason` `REQUIRED`; `effectiveOn` `REQUIRED`, `FORMAT`, `DATE_RANGE`; `knownOn` `FORMAT`, `DATE_RANGE`, `NOT_ALLOWED`;
-`policyholder.*`, `address.*`, `directDebit`, `bankAccount.*` wie beim Mandat.
+`policyholder.company`, `policyholder.lastName`, `address.*`, `directDebit`, `bankAccount.*` wie beim Mandat.
 
 ## Geändert
 
@@ -29,10 +29,13 @@ PolicyholderChange: { required: [versionNumber, reason, effectiveOn, closed, pre
 - Abschluss einer Version: `documentsHandedOverOn` auch bei einer Version mit Wechsel Pflicht.
 - Verwerfen einer Version: 409 `TERMINATED`, solange die Kündigung des Erwerbers auf ihrem Wechsel beruht.
 - `getHandoverCorrection` (Abfrageparameter) und `correctHandover` (Body): optional `versionNumber`, ohne Angabe 1.
+- Widerruf der Einzugsermächtigung (027 FR-024): nach einer Kündigung des Erwerbers auch bei aktiven Mandaten; betrifft dann die des
+  bisherigen Versicherungsnehmers (`previousDirectDebit`).
 
 ## Exportdatei (005 contracts/export-format.md)
 
 - `beendigung.art`: `KUENDIGUNG_TOD` entfällt, neu `KUENDIGUNG_ERWERBER_SOFORT`, `KUENDIGUNG_ERWERBER_JAHRESENDE`.
 - Vorgänge `VERSICHERUNGSNEHMER_GEWECHSELT`, `WECHSEL_ZURUECKGENOMMEN`.
-- Im Verlauf und in den Versionen: `versicherungsnehmerwechsel.grund` (`HOFUEBERGABE`, `ERBFALL`), `.uebergangAm`, `.kenntnisAm`; nur im
+- Im Verlauf und in den Versionen: `versicherungsnehmerwechsel.grund` (`HOFUEBERGABE`, `ERBFALL`), `.uebergangAm`, `.kenntnisAm`,
+  `.lastschriftBisheriger`; nur im
   Vollexport `.unterlagenAusgehaendigtAm`.

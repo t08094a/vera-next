@@ -1,8 +1,8 @@
 /**
  * End-to-end tests of 042 „Wechsel des Versicherungsnehmers“: farm transfer with handover and its
- * correction (US1, US2), the termination by the acquirer and who keeps paying (US3, US4), inheritance
- * with withdrawal and discarding (US1), the appearance of the new page and section, and the period of
- * the acquirer kept by administrators (US5).
+ * correction (US1), the termination by the acquirer and who keeps paying (US2, US3), inheritance with
+ * withdrawal and discarding (US1), the appearance of the new page and section, and the period of the
+ * acquirer kept by administrators (US4).
  *
  * Uses the fresh test accounts `e2e.137` to `e2e.139` and `e2eadmin.31`. All data is invented. The
  * changed rule applies far in the future and is removed at the end, so that other tests see the
@@ -70,7 +70,7 @@ async function fillHolder(page: Page, lastName: string): Promise<void> {
   await page.getByLabel('Nein', { exact: true }).check();
 }
 
-test('US1 bis US4: Hofübergabe, Aushändigung, Kündigung des Erwerbers', async ({ page }) => {
+test('US1 bis US3: Hofübergabe, Aushändigung, Kündigung des Erwerbers', async ({ page }) => {
   await loggedInAs(page, 'e2e.137');
   const id = await closedMandate(page, 'Altbauer Testhof');
   const bar = page.getByRole('region', { name: 'Version des Versicherungsscheins' });
@@ -103,7 +103,7 @@ test('US1 bis US4: Hofübergabe, Aushändigung, Kündigung des Erwerbers', async
     ).not.toContain('Jungbauer');
   });
 
-  await test.step('US2: der Abschluss verlangt die Aushändigung an den neuen', async () => {
+  await test.step('US1: der Abschluss verlangt die Aushändigung an den neuen', async () => {
     await bar.getByRole('button', { name: 'Version abschließen …' }).click();
     const closing = page.getByRole('dialog', { name: 'Version 2 abschließen' });
     await expect(closing).toContainText('Datenänderung, Wechsel des Versicherungsnehmers');
@@ -118,7 +118,7 @@ test('US1 bis US4: Hofübergabe, Aushändigung, Kündigung des Erwerbers', async
     await expect(page.getByRole('button', { name: 'Widerspruch erfassen' })).toHaveCount(0);
   });
 
-  await test.step('US2: das Datum der Aushändigung lässt sich berichtigen (039 FR-014)', async () => {
+  await test.step('US1: das Datum der Aushändigung lässt sich berichtigen (039 FR-014)', async () => {
     await section.getByRole('button', { name: /^Aushändigung/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Aushändigung berichtigen' });
     await dialog.getByLabel('Unterlagen ausgehändigt am').fill(day(-4));
@@ -130,7 +130,7 @@ test('US1 bis US4: Hofübergabe, Aushändigung, Kündigung des Erwerbers', async
     await expect(section).toContainText(shown(day(-4)));
   });
 
-  await test.step('US3 und US4: Kündigung des Erwerbers, der bisherige zahlt weiter', async () => {
+  await test.step('US2 und US3: Kündigung des Erwerbers, der bisherige zahlt weiter', async () => {
     await expect(section).toContainText('Kündigung durch den Erwerber möglich bis');
     await page.getByRole('button', { name: 'Kündigen' }).click();
     const dialog = page.getByRole('dialog', { name: 'Kündigung erfassen' });
@@ -237,7 +237,7 @@ test('Seite, Abschnitt und Dialoge des Wechsels sind barrierefrei und passen in 
   expect(breaches).toEqual([]);
 });
 
-test('US5: Frist der Sonderkündigung ab einem Datum ändern', async ({ page }) => {
+test('US4: Frist der Sonderkündigung ab einem Datum ändern', async ({ page }) => {
   await loggedInAs(page, 'e2eadmin.31', 'Freigaben');
   await page
     .getByRole('navigation', { name: 'Verwaltung' })

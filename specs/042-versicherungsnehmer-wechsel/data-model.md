@@ -13,11 +13,12 @@ Keine neue Sammlung, keine Migration, keine neuen Rechte der Datenbankrolle.
 | `documentsHandedOverOn` | leer bis zum Abschluss, danach nur durch Berichtigung änderbar | nicht aufbewahrungspflichtig |
 | `previous` | Name, Kontakt, Anschrift, Einzugsermächtigung, Konto des bisherigen | wie die Felder des Mandats; Kontakt entfällt bei der Kürzung |
 
-Fehlt die Liste (Inhalt vor 042), gibt es keinen Wechsel. Höchstens 50 Einträge (technische Schutzgrenze).
+Fehlt die Liste (Inhalt vor 042), gibt es keinen Wechsel.
 
 Im Änderungsprotokoll und in der Zusammenfassung der Version heißen die Felder `policyholderChange.reason`, `.effectiveOn`, `.knownOn`
 und `.documentsHandedOverOn`; sie nennen den jüngsten Wechsel. `previous` steht nicht im Protokoll, weil die Einträge zu Name,
-Anschrift und Konto alten und neuen Wert schon enthalten.
+Anschrift und Konto alten und neuen Wert schon enthalten. `policyholderChange.previousDirectDebit` hält fest, dass die
+Einzugsermächtigung des bisherigen nach einer Kündigung des Erwerbers widerrufen wurde (FR-014).
 
 ### Zustände
 
@@ -47,4 +48,4 @@ Dokument gilt 1 Monat. Verlaufsfeld `ACQUIRER_TERMINATION_RULES`.
 
 ## Laufendes Mandat (`mandate.RunningMandate`)
 
-Neu `mandateReference` und `signedOn` (research R4); Name, Anschrift und Konto sind die des Zahlers.
+Neu `signedOn` (research R4); Name, Anschrift und Konto sind die des Zahlers.

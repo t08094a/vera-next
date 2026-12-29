@@ -85,7 +85,7 @@ Steuerberatung bleibt empfohlen.
 |-----|-------|------------|
 | K1 | Ein dauerhaftes Änderungsprotokoll mit Name, Anschrift und Bankverbindung widerspräche der Speicherbegrenzung (Art. 5 Abs. 1 Buchst. e) und Löschpflicht (Art. 17 DSGVO) sowie der eigenen Datenschutzerklärung | entschieden: Einträge werden mit dem Mandat nach Ablauf seiner Frist gelöscht; bei Fehlanlage und Widerspruch werden die Werte sofort unlesbar |
 | K2 | Bei einer Außenprüfung kann die Finanzbehörde für Unterlagen aus einem DV-System Einsicht, Auswertung oder Überlassung verlangen (§ 147 Abs. 6 AO); die Daten müssen maschinell auswertbar sein (Abs. 2 Nr. 2) | entschieden: Export als eigenes Feature, Voraussetzung für den Produktivbetrieb |
-| K3 | Von den Beendigungen durch den Verein bildet VERA nur den Ausschluss wegen Nichtzahlung ab (Satzung § 9 Nr. 1), nicht die übrigen Ausschlussgründe, die Kündigung durch den Verein (§ 14) und den Übergang auf die Erben (§ 11). Die Kündigung ist laut § 8 an die Geschäftsführung zu richten; VERA lässt auch den früheren Eingang bei der Vertrauensperson zählen | bestätigt: so gewollt. Ein Ausschluss archiviert sofort; den Widerspruch prüft VERA anhand der erfassten Aushändigung |
+| K3 | Von den Beendigungen durch den Verein bildet VERA nur den Ausschluss wegen Nichtzahlung ab (Satzung § 9 Nr. 1), nicht die übrigen Ausschlussgründe, die Kündigung durch den Verein (§ 14) und bis 042 den Übergang auf die Erben (§ 11), seitdem als Wechsel des Versicherungsnehmers. Die Kündigung ist laut § 8 an die Geschäftsführung zu richten; VERA lässt auch den früheren Eingang bei der Vertrauensperson zählen | bestätigt: so gewollt. Ein Ausschluss archiviert sofort; den Widerspruch prüft VERA anhand der erfassten Aushändigung |
 | K4 | Satzung § 35: Der Jahresbeitrag wird nachträglich festgesetzt | geklärt: Einzug im Dezember rückwirkend für das laufende Jahr, Fristbeginn bleibt das Jahr des Vertragsendes. Zahlungen erst im Folgejahr (etwa nach Mahnung) sind eigene Belege mit späterem Fristbeginn |
 
 ## Folgen für die Spec
@@ -188,8 +188,8 @@ Jedes Feld eines Mandats gehört genau einer Klasse an (`RetentionFields`, gepr�
 
 | Klasse | Felder |
 |--------|--------|
-| pflichtig (bis X+11) | Name des Versicherungsnehmers (seit 028 Firma, Vorname und Nachname einzeln), Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, optierend (seit 018), gewerblich und Einzelstück-Angaben (seit 019), Mandatsnummer, Angaben zur Beendigung, Status |
-| nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, Aushändigung der Unterlagen, Begründung ihrer Berichtigung (seit 039, nur im Änderungsprotokoll) |
+| pflichtig (bis X+11) | Name des Versicherungsnehmers (seit 028 Firma, Vorname und Nachname einzeln), Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, optierend (seit 018), gewerblich und Einzelstück-Angaben (seit 019), Mandatsnummer, Angaben zur Beendigung, Status, seit 042 Grund, Übergang und Kenntnis eines Wechsels des Versicherungsnehmers sowie Name, Anschrift, Lastschrift und Konto des bisherigen |
+| nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, Aushändigung der Unterlagen, Begründung ihrer Berichtigung (seit 039, nur im Änderungsprotokoll), seit 042 Aushändigung bei einem Wechsel und Kontaktdaten des bisherigen Versicherungsnehmers |
 
 Die Zuordnung von „gültig ab“, Lastschrift und Angaben zur Beendigung zur Klasse „pflichtig“
 ist Teil der ausstehenden Vorabprüfung (P-12).
@@ -458,3 +458,12 @@ Zurückziehen genügt nicht. Der alte Titel bleibt bis zum Ablauf im Verlauf, de
 
 Trägt ein Administrator versehentlich Angaben zu einer Person ein, wird der Text in der Verwaltung sofort geändert. Im
 Verlauf steht er noch bis zum Ablauf der 731 Tage, sichtbar nur für Administratoren.
+
+## Ergänzung Feature 042 (Wechsel des Versicherungsnehmers)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Wechsel im Mandatsinhalt (`policyholderChanges`): Grund, Übergang, Kenntnis, Aushändigung und die letzten Angaben des bisherigen Versicherungsnehmers (verschlüsselt mit dem Datenschlüssel des Mandats) | wie das Mandat: Aushändigung und Kontaktdaten des bisherigen bis 1.1. X+4, alles übrige bis 1.1. X+11; bei Fehlanlage sofort unlesbar | 042 FR-020; keine eigene Frist ab dem Wechsel (Entscheidung Jochen, 2026-12-27) |
+
+Die Angaben des bisherigen Versicherungsnehmers bleiben so lange, weil sie die Beiträge und Versicherungsscheine seiner Jahre belegen;
+sie stehen auch in den abgeschlossenen Versionen (020).

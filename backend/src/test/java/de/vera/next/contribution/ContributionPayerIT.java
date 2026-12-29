@@ -34,8 +34,7 @@ class ContributionPayerIT extends ContributionTestSupport {
     String after = xml(debit, preview);
 
     assertPayer(after, true, id);
-    assertThat(after)
-        .contains("<MndtId>" + number(id) + "-2</MndtId>", "<DtOfSgntr>" + TODAY + "</DtOfSgntr>");
+    assertThat(after).contains("<DtOfSgntr>" + TODAY + "</DtOfSgntr>");
   }
 
   /** Für das Jahr vor dem Übergang zahlt weiter der bisherige. */
@@ -134,6 +133,6 @@ class ContributionPayerIT extends ContributionTestSupport {
     assertThat(xml.contains(MandateTestData.IBAN)).isEqualTo(!changed);
     assertThat(xml.contains("Jonas Nachfolger")).isEqualTo(changed);
     assertThat(xml.contains("Erika Mustermann")).isEqualTo(!changed);
-    assertThat(xml.contains("<MndtId>" + number(id) + "</MndtId>")).isEqualTo(!changed);
+    assertThat(xml).contains("<MndtId>" + number(id) + "</MndtId>");
   }
 }

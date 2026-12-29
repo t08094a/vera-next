@@ -10,8 +10,8 @@ import org.jspecify.annotations.Nullable;
  * person who pays the fiscal year (042 FR-013, SC-003).
  *
  * @param mandateNumber the mandate number
- * @param mandateReference the reference of the SEPA direct debit mandate of the payer (042 FR-017)
- * @param signedOn the date of signature of the SEPA direct debit mandate
+ * @param signedOn the date of signature of the SEPA direct debit mandate of the payer (042 FR-017);
+ *     its reference is the mandate number for every payer
  * @param policyholder name of the policyholder who pays
  * @param street street of the address
  * @param houseNumber house number
@@ -26,7 +26,6 @@ import org.jspecify.annotations.Nullable;
  */
 public record RunningMandate(
     int mandateNumber,
-    String mandateReference,
     LocalDate signedOn,
     String policyholder,
     String street,

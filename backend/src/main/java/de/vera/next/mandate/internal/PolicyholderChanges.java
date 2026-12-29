@@ -6,9 +6,9 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Who pays the contribution of a mandate whose policyholder changed (042 FR-013, FR-014, FR-017;
- * research R3, R4). The one place that decides it, so that name, address, bank account and mandate
- * reference of a direct debit always belong to the same person (SC-003).
+ * Who pays the contribution of a mandate whose policyholder changed (042 FR-013, FR-014; research
+ * R3). The one place that decides it, so that name, address and bank account of a direct debit
+ * always belong to the same person (SC-003).
  */
 final class PolicyholderChanges {
 
@@ -37,16 +37,6 @@ final class PolicyholderChanges {
    *     current one
    */
   record Payer(int position, Holder data, int firstVersion, int lastVersion) {
-
-    /**
-     * The reference of the SEPA direct debit mandate; every policyholder signs an own one.
-     *
-     * @param mandateNumber the mandate number
-     * @return the mandate number, from the second policyholder with their position
-     */
-    String mandateReference(int mandateNumber) {
-      return position == 1 ? Integer.toString(mandateNumber) : mandateNumber + "-" + position;
-    }
 
     /**
      * The version whose name counts: the given one if it belongs to this policyholder, else the

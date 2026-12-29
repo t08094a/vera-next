@@ -142,7 +142,7 @@ class CollectionCalculator {
       return new Debit(
           "B" + terms.year().label().replace("/", "") + "-" + number,
           cents,
-          mandate.mandateReference(),
+          number,
           mandate.signedOn(),
           holder,
           iban,

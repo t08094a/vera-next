@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Draft
+**Status**: Umgesetzt
 
 **Issue**: [#83](https://github.com/t08094a/vera-next/issues/83)
 
@@ -34,8 +34,8 @@ Nachfolger oder im Erbfall. Positionen und Historie bleiben erhalten."
 
 ### Session 2026-12-28 (`/speckit-clarify`)
 
-- Q: Welche Mandatsreferenz hat das SEPA-Lastschriftmandat des neuen Versicherungsnehmers? → A: Jochen gefragt; bis zur
-  Antwort gilt die Empfehlung „Mandatsnummer mit Zusatz“ (FR-017).
+- Q: Welche Mandatsreferenz hat das SEPA-Lastschriftmandat des neuen Versicherungsnehmers? → A: Unverändert die
+  Mandatsnummer (Jochen, 2026-12-28); empfohlen war ein Zusatz wie 10001-2 (FR-017).
 
 Festgelegt statt gefragt, weil es aus Entscheidungen oder Gesetz folgt: Der Erwerber kann schon vor dem Abschluss der Version
 kündigen (FR-011). Zahler ist je Wirtschaftsjahr genau eine Person (FR-013). Bis zum Abschluss gilt der bisherige (FR-006).
@@ -201,12 +201,13 @@ gilt.
   dieses Jahres Versicherungsnehmer ist. Name, Anschrift und Bankverbindung in Datei und Liste MÜSSEN von derselben Person sein.
   Ändert 027 FR-020.
 - **FR-014**: Gilt eine außerordentliche Kündigung des Erwerbers, MUSS der bisherige Versicherungsnehmer Zahler bleiben, für das
-  Jahr des Wechsels und jedes spätere bis zum Vertragsende.
+  Jahr des Wechsels und jedes spätere bis zum Vertragsende. Der Widerruf einer Einzugsermächtigung (027 FR-024) MUSS dann ab der
+  Kündigung möglich sein und die des bisherigen treffen.
 - **FR-015**: Endete der Vertrag durch eine außerordentliche Kündigung des Erwerbers im Wirtschaftsjahr vor dem Bezugstag, MUSS das
   Mandat trotzdem mit dem vollen Jahresbeitrag enthalten sein; statt des Bezugstags zählt der Tag des Vertragsendes.
-- **FR-017**: Das SEPA-Lastschriftmandat des neuen Versicherungsnehmers MUSS eine eigene Mandatsreferenz haben: Mandatsnummer,
-  Bindestrich und laufende Nummer des Versicherungsnehmers (10001-2). Datum der Unterschrift ist der Tag des Abschlusses der
-  Version mit dem Wechsel. Für den ersten Versicherungsnehmer bleibt 009 FR-014. Vorläufig, bis Jochen entschieden hat.
+- **FR-017**: Das SEPA-Lastschriftmandat des neuen Versicherungsnehmers behält als Mandatsreferenz die Mandatsnummer (009
+  FR-014). Datum der Unterschrift MUSS für ihn der Tag des Abschlusses der Version mit dem Wechsel sein. Folge: Bisheriger und neuer
+  Zahler sind in der Einzugsdatei nur an Name, Konto und Unterschriftsdatum zu unterscheiden.
 
 #### Einstellung, Protokoll, Schutz
 

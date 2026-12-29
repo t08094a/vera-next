@@ -82,3 +82,11 @@ Aktion und Anzahl, nie mit Titeln (`TemplateAdministrationIT`).
 und Begründung; im Export `AUSHAENDIGUNG_BERICHTIGT`). Kein neuer Ereignistyp.
 
 **Tests zusätzlich**: `HandoverCorrectionIT`.
+
+## Ergänzung Feature 042
+
+**Veröffentlicht zusätzlich**: `ChangeAction.POLICYHOLDER_CHANGED` (Wechsel erfasst oder geändert) und
+`POLICYHOLDER_CHANGE_WITHDRAWN` (zurückgenommen), mit altem und neuem Wert je Feld; im Export
+`VERSICHERUNGSNEHMER_GEWECHSELT` und `WECHSEL_ZURUECKGENOMMEN`. Kein neuer Ereignistyp.
+
+**Tests zusätzlich**: `PolicyholderChangeIT`.

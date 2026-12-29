@@ -127,27 +127,27 @@ class PolicyholderChangesTest {
    *
    * @param openVersion the open version, or null
    * @param yearEnd the last day of the fiscal year
-   * @param reference the expected mandate reference
+   * @param position the expected payer, 1 for the first holder
    */
   @ParameterizedTest
   @CsvSource({
-    ", 2025-12-31, 10001",
-    ", 2026-12-30, 10001",
-    ", 2026-12-31, 10001-2",
-    ", 2027-05-31, 10001-2",
-    ", 2027-12-31, 10001-3",
-    "5, 2027-12-31, 10001-2",
-    "3, 2027-12-31, 10001",
-    "6, 2027-12-31, 10001-3",
+    ", 2025-12-31, 1",
+    ", 2026-12-30, 1",
+    ", 2026-12-31, 2",
+    ", 2027-05-31, 2",
+    ", 2027-12-31, 3",
+    "5, 2027-12-31, 2",
+    "3, 2027-12-31, 1",
+    "6, 2027-12-31, 3",
   })
   @DisplayName("Zahler je Jahr, letzter Tag des Jahres zählt mit, offener Wechsel nicht")
-  void payer(@Nullable Integer openVersion, String yearEnd, String reference) {
+  void payer(@Nullable Integer openVersion, String yearEnd, int position) {
     OpenVersion open = openVersion == null ? null : new OpenVersion(openVersion, Instant.EPOCH);
 
     Payer payer = PolicyholderChanges.payer(TWICE, open, LocalDate.parse(yearEnd), null);
 
-    assertThat(payer.mandateReference(10001)).isEqualTo(reference);
-    assertThat(payer.data()).isEqualTo(List.of(FIRST, SECOND, THIRD).get(payer.position() - 1));
+    assertThat(payer.position()).isEqualTo(position);
+    assertThat(payer.data()).isEqualTo(List.of(FIRST, SECOND, THIRD).get(position - 1));
   }
 
   /**

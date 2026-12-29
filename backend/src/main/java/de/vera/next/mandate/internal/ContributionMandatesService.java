@@ -154,7 +154,6 @@ class ContributionMandatesService implements ContributionMandates {
     MandateContent.BankAccount account = payer.data().bankAccount();
     return new RunningMandate(
         mandate.mandateNumber(),
-        payer.mandateReference(mandate.mandateNumber()),
         state.signedOn(),
         state.name(),
         address.street(),

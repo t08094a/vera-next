@@ -23,9 +23,10 @@ Grundlage: Issue #83, Stand `main` 2026-12-28 (`7f7376a`): `MandateContent.withC
 
 ## R3 Wer zahlt
 
-- **Decision**: `PolicyholderChanges.payer(content, closed, yearEnd, acquirerTerminated)` geht die Einträge der Reihe nach durch. Beim
+- **Decision**: `PolicyholderChanges.payer(content, open, yearEnd, termination)` geht die Einträge der Reihe nach durch. Beim
   ersten, der noch offen ist, dessen Übergang nach `yearEnd` liegt oder der als letzter durch eine Kündigung des Erwerbers beendet
-  ist, zahlt `previous`; sonst der heutige. Das Ergebnis `Payer` enthält Name, Anschrift, Konto, Referenz und Unterschriftsdatum.
+  ist, zahlt `previous`; sonst der heutige. Das Ergebnis `Payer` enthält Name, Anschrift, Konto und die Versionen, aus denen `MandateVersions.payerState` Name und
+  Unterschriftsdatum nimmt.
 - **Rationale**: Ein Objekt für alle Angaben schließt Mischungen aus (SC-003). Die Summen kommen weiter aus den Versionen (027).
 - **Schnittstelle**: `ContributionMandates.forEachRunning` bekommt statt Bezugstag und Stichtag ein `CollectionPeriod` mit
   Bezugstag, Stichtag, erstem und letztem Tag des Wirtschaftsjahres.
@@ -34,12 +35,14 @@ Grundlage: Issue #83, Stand `main` 2026-12-28 (`7f7376a`): `MandateContent.withC
 
 ## R4 Mandatsreferenz und Unterschrift
 
-- **Decision**: erster Versicherungsnehmer: Mandatsnummer und „gültig ab“ (009). Danach `10001-2`, `10001-3`, … und der Tag, an dem die
+- **Decision**: Die Referenz bleibt für jeden Versicherungsnehmer die Mandatsnummer (Jochen, 2026-12-28). Unterschriftsdatum ist für den
+  ersten „gültig ab“ (009), danach der Tag, an dem die
   Version mit dem Wechsel abgeschlossen wurde.
-- **Rationale**: Referenz und Gläubiger-ID kennzeichnen zusammen ein SEPA-Lastschriftmandat; der neue Zahler erteilt ein eigenes. Der
-  Bindestrich ist im SEPA-Zeichensatz erlaubt. „Gültig ab“ der Version kann in der Zukunft liegen, der Abschluss nicht.
-- **Alternatives considered**: Referenz unverändert (Jochen gefragt). Tag der Aushändigung: ließe sich nachträglich berichtigen, ein
-  schon benutztes Unterschriftsdatum darf sich nicht ändern.
+- **Rationale**: Der neue Zahler erteilt ein eigenes SEPA-Lastschriftmandat mit eigenem Datum. „Gültig ab“ der Version kann in der
+  Zukunft liegen, der Abschluss nicht. Eine Referenz für das ganze Mandat bleibt einfach zu finden.
+- **Alternatives considered**: Referenz mit Zusatz (`10001-2`), weil Referenz und Gläubiger-ID zusammen ein SEPA-Lastschriftmandat
+  kennzeichnen: empfohlen, von Jochen nicht gewählt. Tag der Aushändigung: ließe sich nachträglich berichtigen, ein schon benutztes
+  Unterschriftsdatum darf sich nicht ändern.
 
 ## R5 Kündigungsarten
 

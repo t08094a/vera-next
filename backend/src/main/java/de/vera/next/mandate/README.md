@@ -353,3 +353,24 @@ nicht aufbewahrungspflichtig (`RetentionFields`). Die Dauer der Widerspruchsfris
 
 **Tests zusätzlich**: `HandoverDatesTest`, `HandoverCorrectionIT`, `ReduceIT.reducesCorrection`,
 `MandateExportIT.correctionInFullHistoryOnly`, `MarkerValueLeakIT.correctionMarkersNowhere`.
+
+## Ergänzung Feature 042
+
+**Wechsel des Versicherungsnehmers** (specs/042-versicherungsnehmer-wechsel, ADR 0037): `PolicyholderChangeController`
+(`PUT /api/mandates/{id}/policyholder-change`, `POST …/policyholder-change/withdrawal`) und `PolicyholderChangeService`
+erfassen, ersetzen und entfernen den Wechsel der offenen Version. Er liegt als `PolicyholderChange` mit den letzten Angaben des
+bisherigen Versicherungsnehmers (`Holder`) in `MandateContent.policyholderChanges`, verschlüsselt.
+
+- **Früherer Stand**: Name, Anschrift, Kontakt und Konto des aktuellen Inhalts gelten nur für den heutigen Versicherungsnehmer. Wer
+  daraus eine frühere Version zusammensetzt, ruft zuerst `MandateContent.asOfVersion` auf.
+- **Zahler**: Wer ein Wirtschaftsjahr zahlt, entscheidet nur `PolicyholderChanges.payer`. `ContributionMandates.forEachRunning`
+  bekommt dafür eine `CollectionPeriod`; `RunningMandate` enthält Angaben genau einer Person und ihr Unterschriftsdatum. Die
+  Mandatsreferenz bleibt die Mandatsnummer.
+- **Kündigung des Erwerbers**: `Termination.Kind.ACQUIRER_IMMEDIATE` und `ACQUIRER_YEAR_END`; Frist und Sperren in
+  `AcquirerTerminations`, Dauer aus `organisation.AcquirerTerminationRules`. `DEATH` gibt es nicht mehr, gespeicherte Werte werden
+  als `ORDINARY` gelesen. Solange eine solche Kündigung gilt, trifft der Widerruf der Einzugsermächtigung die des bisherigen.
+- **Aushändigung**: Der Abschluss einer Version mit Wechsel verlangt `documentsHandedOverOn`; `HandoverCorrections` berichtigt es
+  mit `versionNumber`.
+
+**Tests zusätzlich**: `PolicyholderChangeIT`, `PolicyholderChangesTest`, `AcquirerTerminationIT`, `TerminationTest`,
+`HandoverCorrectionIT.handoverOfPolicyholderChange`, `ReduceIT`, `MarkerValueLeakIT.policyholderChangeMarkersNowhere`.

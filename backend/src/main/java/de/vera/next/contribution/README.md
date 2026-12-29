@@ -56,3 +56,11 @@ auf diese Sammlungen.
 `CREDITOR_CHANGE_CONFIRMED`, `CONTRIBUTION_PREVIEWED`, `CONTRIBUTION_FILE_CREATED` (Version,
 Anzahl, Zeitraum, SHA-256), `CONTRIBUTION_REJECTED` (Grund); seit 027 mit Bezugstag, Stichtag und Zahl
 der abweichenden und archivierten Mandate. Keine Namen, IBANs oder Beträge.
+
+## Ergänzung Feature 042
+
+`CollectionCalculator` übernimmt Name, Anschrift, Konto und Unterschriftsdatum so, wie `mandate` sie je Zahler liefert, und
+entscheidet nie selbst, wer zahlt. Nach einer Kündigung des Erwerbers ist ein Mandat auch dann mit vollem Jahresbeitrag enthalten,
+wenn sein Vertrag im Wirtschaftsjahr vor dem Bezugstag endete (042 FR-013 bis FR-015).
+
+**Tests zusätzlich**: `ContributionPayerIT`.

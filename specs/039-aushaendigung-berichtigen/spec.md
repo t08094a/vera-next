@@ -137,6 +137,7 @@ Angaben des archivierten Mandats bleiben unveränderbar.
 - **FR-014**: Dieselbe Funktion MUSS für das Datum gelten, das der Wechsel des Versicherungsnehmers (#83) erfasst,
   bezogen auf den Tag des Abschlusses der Version mit dem Wechsel. Umgesetzt wird das mit #83; bis dahin gibt es nur das
   Datum von Version 1.
+  *(umgesetzt mit [042 FR-010](../042-versicherungsnehmer-wechsel/spec.md).)*
 - **FR-015**: Eine Berichtigung MUSS zu den 20 Änderungen je Vertrauensperson und Tag zählen (001 FR-056).
 
 ### Key Entities

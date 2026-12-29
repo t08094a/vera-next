@@ -158,3 +158,17 @@ mit erneuter Anmeldung). Der `FaqService` liest sein Dokument selbst; gespeicher
 davon unberührt.
 
 **Tests**: `FaqValidationTest`, `FaqDefaultsTest`, `FaqIT`.
+
+## Ergänzung Feature 042
+
+**Veröffentlicht zusätzlich**: `AcquirerTerminationRules` (Monate für die außerordentliche Kündigung des Erwerbers an einem Tag),
+genutzt von `mandate`.
+
+**Eigene Daten zusätzlich**: Dokument `_id: "acquirer_termination_rules"` in `organisation`, aufgebaut wie `handover_rules`, mit 1
+bis 12 Monaten. Ohne Dokument gilt 1 Monat, das gesetzliche Mindestmaß (§§ 96, 98 VVG). Verlaufsfeld `ACQUIRER_TERMINATION_RULES`.
+
+**Klassen**: `AcquirerTerminationRulesPeriod`, `AcquirerTerminationRulesInput`, `AcquirerTerminationRulesValidation`,
+`AcquirerTerminationRulesService`. Endpunkte `GET`/`PUT /api/admin/organisation/acquirer-termination-rules`, Ändern mit erneuter
+Anmeldung.
+
+**Tests**: `AcquirerTerminationRulesPeriodTest`, `AcquirerTerminationRulesValidationTest`, `AcquirerTerminationRulesIT`.
