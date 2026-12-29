@@ -10,6 +10,7 @@ import { usableOutsideForm } from '../../test/besideForm';
 import { setScreenWidth } from '../../test/screenWidth';
 import { testChange } from '../../test/mandates';
 import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
+import { PositionSearchProvider } from '../search/PositionSearchContext';
 import { MandateDetailPage } from './MandateDetailPage';
 
 /** ID of the shown mandate. */
@@ -101,9 +102,13 @@ function withoutDirectDebit(): Record<string, unknown> {
   return { ...content, directDebit: false, bankAccount: null };
 }
 
-/** Renders the view of {@link ID}. */
-function renderView(): void {
-  const router = createMemoryRouter([{ path: '/mandate/:id', element: <MandateDetailPage /> }], {
+/**
+ * Renders the view of {@link ID}.
+ *
+ * @param view the element at its address
+ */
+function renderView(view = <MandateDetailPage />): void {
+  const router = createMemoryRouter([{ path: '/mandate/:id', element: view }], {
     initialEntries: [`/mandate/${ID}`],
   });
   render(
@@ -160,6 +165,22 @@ describe('MandateDetailPage', () => {
       expect(window.location.href).not.toContain(encodeURI(shown));
     },
   );
+
+  it('zeigt die Suche nach jeder Änderung der Seite nur einmal (046)', async () => {
+    const mistakes = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    stubServer({ [`GET /api/mandates/${ID}`]: mandate() });
+    renderView(
+      <PositionSearchProvider enabled>
+        <MandateDetailPage />
+      </PositionSearchProvider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Kündigen' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Abbrechen' }));
+
+    expect(screen.getAllByLabelText(/Positionen .*suchen$/)).toHaveLength(1);
+    expect(mistakes).not.toHaveBeenCalled();
+    mistakes.mockRestore();
+  });
 
   it('zeigt die Summen in der Gliederung 1 bis 7 mit Zwischensumme von Gruppe 2 (012)', async () => {
     stubServer({ [`GET /api/mandates/${ID}`]: mandate() });

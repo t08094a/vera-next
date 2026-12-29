@@ -166,7 +166,7 @@ function NoticeTable(props: {
           {props.items.map((notice) => (
             <tr key={notice.id}>
               <td>{formatDateTime(notice.occurredAt)}</td>
-              <td>
+              <td className="kind">
                 <Link to={`/geschaeftsstelle/meldungen/${notice.id}`}>
                   {NOTICE_KINDS[notice.kind]}
                 </Link>

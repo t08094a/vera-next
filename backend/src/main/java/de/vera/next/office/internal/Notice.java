@@ -37,8 +37,8 @@ record Notice(
 
   static final String MANDATE_ID = "mandateId";
   static final String OCCURRED_AT = "occurredAt";
-  static final String STATUS = "status";
-  static final String QUERY = "query";
+  static final String STATUS_FIELD = "status";
+  static final String QUERY_FIELD = "query";
   static final String SEEN_BY = "seenBy";
   static final String SEEN_AT = "seenAt";
   static final String DONE_BY = "doneBy";
@@ -100,7 +100,7 @@ record Notice(
     return document
         .append("kind", kind.name())
         .append(OCCURRED_AT, Date.from(occurredAt))
-        .append(STATUS, status.name());
+        .append(STATUS_FIELD, status.name());
   }
 
   /**
@@ -110,7 +110,7 @@ record Notice(
    * @return the notice
    */
   static Notice fromBson(Document document) {
-    String query = document.getString(QUERY);
+    String query = document.getString(QUERY_FIELD);
     return new Notice(
         document.getString("_id"),
         document.getString(MANDATE_ID),
@@ -118,7 +118,7 @@ record Notice(
         document.getInteger("mandateNumber"),
         NoticeKind.valueOf(document.getString("kind")),
         document.getDate(OCCURRED_AT).toInstant(),
-        NoticeStatus.valueOf(document.getString(STATUS)),
+        NoticeStatus.valueOf(document.getString(STATUS_FIELD)),
         Mark.of(document.get(SEEN_BY, UUID.class), document.getDate(SEEN_AT)),
         query == null ? null : OfficeQuery.Status.valueOf(query),
         Mark.of(document.get(DONE_BY, UUID.class), document.getDate(DONE_AT)));

@@ -41,7 +41,7 @@ class NoticeIndexes implements SmartLifecycle {
     for (NoticeFilter filter : NoticeFilter.values()) {
       indexes.createIndex(
           new Index()
-              .on(Notice.STATUS, Sort.Direction.ASC)
+              .on(Notice.STATUS_FIELD, Sort.Direction.ASC)
               .on(filter.sortField(), Sort.Direction.DESC)
               .on("_id", Sort.Direction.ASC));
     }

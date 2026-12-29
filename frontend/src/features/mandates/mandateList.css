@@ -167,6 +167,12 @@
       white-space: nowrap;
     }
 
+    /* Kind of a notice of the office (046): its link breaks, so it fits beside the name that stays. */
+    .mandate-list td.kind {
+      min-width: 8rem;
+      white-space: normal;
+    }
+
     .mandate-list .policyholder {
       position: sticky;
       left: 0;

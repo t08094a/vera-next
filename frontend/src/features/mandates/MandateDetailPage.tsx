@@ -537,7 +537,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
             nach Ablauf der Aufbewahrungsfrist gelöscht.
           </p>
         )}
-        {!reduced && <OfficeQuerySection key={mandate.id} mandateId={mandate.id} />}
+        {!reduced && <OfficeQuerySection mandateId={mandate.id} />}
         {!archived && !reduced && <SumReviewHint mandate={mandate} onChanged={changed} />}
         <VersionBar
           mandate={mandate}
