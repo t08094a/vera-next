@@ -20,7 +20,7 @@
 ## Hochgeladene Dateien
 
 - [x] CHK004 Sind Formate, Größe, Seitenzahl, Bildgröße und Anzahl mit Zahlen festgelegt? [Clarity, Spec §FR-004]
-  - Regelung: FR-004 (20 Seiten, 40 Megapixel, 10 MB, 200 je Mandat)
+  - Regelung: FR-004 (20 Seiten, 40 Megapixel, 10 MB, 200 und zusammen 200 MB je Mandat)
 - [x] CHK005 Ist abschließend beschrieben, welche aktiven Inhalte abgewiesen werden und was bei nicht prüfbaren Dateien gilt? [Completeness, Spec §FR-005]
   - Regelung: FR-005 mit 030 FR-012
 - [x] CHK006 Ist geregelt, was mit dem ursprünglichen Dateinamen geschieht? [Completeness, Spec §FR-008]

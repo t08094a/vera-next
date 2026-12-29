@@ -226,7 +226,9 @@ describe('SignedDocumentsSection', () => {
     answers[`POST ${PATH}`] = { status: 409, body: { code: 'DOCUMENT_LIMIT' } };
     await choosePdf();
     await userEvent.click(save);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/bereits 200 Dokumente/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /bereits 200 Dokumente oder zusammen 200 MB/,
+    );
     expect(screen.getByText('Gewählt: scan.pdf')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -263,6 +265,30 @@ describe('SignedDocumentsSection', () => {
 
     expect(await screen.findByText('möglich bis 30.12.2026, 14:05 Uhr')).toBeVisible();
     expect(await details(requests[1])).toMatchObject({ confirmed: true });
+  });
+
+  it('holt die Bestätigung nach, wenn das Mandat inzwischen archiviert wurde', async () => {
+    const answers: Record<string, StubAnswer> = {
+      [`GET ${PATH}`]: list([]),
+      [`POST ${PATH}`]: {
+        status: 422,
+        body: { code: 'VALIDATION_FAILED', errors: [{ field: 'confirmed', code: 'REQUIRED' }] },
+      },
+    };
+    const requests = show(answers);
+
+    await openDialog();
+    await choosePdf();
+    const save = screen.getByRole('button', { name: 'Dokument speichern' });
+    await userEvent.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/inzwischen archiviert/);
+    expect(screen.getByText(/nur 24 Stunden lang entfernen/)).toBeVisible();
+
+    answers[`POST ${PATH}`] = { status: 201, body: CERTIFICATE };
+    await userEvent.click(save);
+    expect(await screen.findByText('Das Dokument ist abgelegt.')).toHaveFocus();
+    expect(await details(requests[1])).toMatchObject({ confirmed: false });
+    expect(await details(requests[2])).toMatchObject({ confirmed: true });
   });
 
   it('entfernt erst nach der Rückfrage und meldet es mit Fokus', async () => {

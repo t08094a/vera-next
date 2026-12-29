@@ -58,7 +58,8 @@ Titel ist die Art, bei „Sonstiges“ die Bezeichnung; Angaben: Mandatsnummer, 
 | `label:INVALID_CHARACTERS` | Die Bezeichnung enthält unzulässige Zeichen. |
 | `versionNumber:*` | Bitte eine abgeschlossene Version wählen. |
 | `ARCHIVED` | An diesem archivierten Mandat ist das nicht mehr möglich. |
-| `DOCUMENT_LIMIT` | An diesem Mandat sind bereits 200 Dokumente abgelegt. |
+| `DOCUMENT_LIMIT` | An diesem Mandat sind bereits 200 Dokumente oder zusammen 200 MB abgelegt. |
+| `confirmed:REQUIRED` | Das Mandat wurde inzwischen archiviert. Bitte den Hinweis zum Entfernen lesen und erneut speichern. (Der Dialog zeigt dann den Hinweis wie am archivierten Mandat.) |
 | `NOT_FOUND` | Dieses Dokument ist nicht mehr vorhanden. (Beim Herunterladen und Entfernen im Bereich, die Liste wird neu geladen; in der Vorschau dort) |
 | `USAGE_LIMIT_EXCEEDED` beim Ablegen und Entfernen | Heute wurden bereits 100 Dokumente abgelegt oder entfernt. Weitere sind ab morgen möglich. |
 | `USAGE_LIMIT_EXCEEDED` beim Abruf | Zu viele Abrufe in kurzer Zeit. Bitte in einigen Minuten erneut versuchen. |

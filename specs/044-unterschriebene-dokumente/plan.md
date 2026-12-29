@@ -41,7 +41,7 @@ brauchen dafür Rechte
 **Constraints**: `MandateVersions`, Kündigung und Beitrag bleiben unberührt, weil #94 sie ändert. OpenAPI 1.45.0, ADR 0039, Risiko
 R-34. Zugänge für E2E gemeinsam mit #94 und #78 bis 147 und 34
 
-**Scale/Scope**: 5 Arten, höchstens 200 Dokumente je Mandat; 4 Endpunkte, 1 Sammlung, 1 Bereich, 2 Dialoge
+**Scale/Scope**: 5 Arten, höchstens 200 Dokumente und 200 MB je Mandat; 4 Endpunkte, 1 Sammlung, 1 Bereich, 2 Dialoge
 
 Keine offenen NEEDS CLARIFICATION. Arten und Fristen hat Jochen entschieden; drei Antworten sind vorläufig (spec.md, Clarifications)
 und werden im Review bestätigt.
@@ -57,7 +57,7 @@ Verfügbarkeit des Servers. Vertrauensgrenzen sind Browser zu Server, fremde Dat
 | T-U2 | Administrator oder Konto mit nur einem Faktor greift zu | Filterkette und erneute Prüfung im Dienst | `AuthorizationMatrixIT` |
 | T-U3 | Präparierte Datei greift Server oder Betrachter an | Prüfung wie 030 (Inhalt, Skripte, Anhänge, Umfang beim Entpacken), höchstens zwei Prüfungen zugleich, Bilder neu geschrieben | `UploadedFileCheckTest`, `SignedDocumentsIT`; R-26 |
 | T-U4 | Datei wird im Browser als Seite von VERA ausgeführt | nur als Anhang, erkanntes Format, `nosniff`; Vorschau nur als Bild | `SignedDocumentsIT`, `us64`; R-28 |
-| T-U5 | Große oder viele Dateien überlasten Speicher und Datenbank | 10 MB vor dem Lesen am Pfad begrenzt, 100 Vorgänge je Tag, 200 je Mandat | `RequestSizeLimitFilterTest`, `UsageLimiterIT`, `SignedDocumentsIT` |
+| T-U5 | Große oder viele Dateien überlasten Speicher und Datenbank | 10 MB vor dem Lesen am Pfad begrenzt, 100 Vorgänge je Tag, 200 Dokumente und 200 MB je Mandat | `RequestSizeLimitFilterTest`, `UsageLimiterIT`, `SignedDocumentsIT` |
 | T-U6 | Multipart öffnet einen Weg an JSON-Prüfung oder Größe vorbei | nur `POST` auf diesem Pfad und beim Import; Teile bleiben im Speicher; unbekannte Felder abgewiesen | `RequestSizeLimitFilterTest`, `SignedDocumentsIT` |
 | T-U7 | Datei ohne Mandat oder mit altem Schlüssel bleibt zurück, weil Löschung oder Schlüsselwechsel gleichzeitig läuft | jede Änderung schreibt in derselben Transaktion am Mandat; der Verlierer wiederholt mit neuem Stand | `SignedDocumentsIT.concurrentDeletion`, `.concurrentStorage`, `.concurrentChange`, `SignedDocumentKeyMaintenanceIT` |
 | T-U8 | Abruf ohne Eintrag im Zugriffsprotokoll | Eintrag vor der Ausgabe, sonst keine Ausgabe | `SignedDocumentsIT` |

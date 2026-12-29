@@ -150,7 +150,8 @@ Nach dem Vertragsende löscht VERA die Dokumente von selbst, sobald ihre Frist a
 - Schlüsselwechsel während des Ablegens: Das Dokument ist danach lesbar oder das Ablegen wurde abgewiesen.
 - Wechsel des Versicherungsnehmers (042): Dokumente bleiben am Mandat, auch die des bisherigen.
 - Widerruf der Einzugsermächtigung (027, 042): Das abgelegte SEPA-Lastschriftmandat bleibt als Nachweis früherer Einzüge.
-- Ein Mandat mit 200 Dokumenten: Das nächste wird abgewiesen, VERA nennt die Grenze.
+- Ein Mandat mit 200 Dokumenten oder zusammen 200 MB: Das nächste wird abgewiesen, VERA nennt die Grenze.
+- Das Mandat wird archiviert, während der Dialog offen ist: VERA nennt die Folge und lässt das Ablegen bestätigen.
 - Die Bezeichnung enthält Steuerzeichen oder ist länger als 100 Zeichen: abgewiesen am Feld.
 
 ## Requirements *(mandatory)*
@@ -167,7 +168,7 @@ Nach dem Vertragsende löscht VERA die Dokumente von selbst, sobald ihre Frist a
   anderen Arten ist die Zuordnung freiwillig. Offene und nicht vorhandene Versionen MÜSSEN abgewiesen werden.
 - <a id="fr-004"></a>**FR-004**: Je Dokument MUSS genau eine Datei abgelegt werden: ein PDF mit höchstens 20 Seiten oder ein Bild
   (JPEG oder PNG) mit höchstens 40 Megapixeln, jeweils höchstens 10 MB. Zu derselben Art und Version sind mehrere Dokumente möglich,
-  je Mandat höchstens 200. Das sind technische Schutzgrenzen.
+  je Mandat höchstens 200 und zusammen höchstens 200 MB. Das sind technische Schutzgrenzen.
 - <a id="fr-005"></a>**FR-005**: Für die Prüfung MÜSSEN die Regeln aus 030 FR-012 gelten: Erkennung am Inhalt; Passwortschutz,
   Skripte, eingebettete Dateien und automatische Aktionen abgewiesen; Umfang beim Entpacken begrenzt; Bilder ohne Metadaten neu
   geschrieben, PDFs unverändert. Eine nicht vollständig prüfbare Datei MUSS abgewiesen werden.

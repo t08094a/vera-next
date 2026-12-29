@@ -19,7 +19,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -39,6 +39,15 @@ public class SignedDocuments {
 
   /** Most documents of a mandate; a technical protection limit (044 FR-004). */
   static final int MAX_DOCUMENTS = 200;
+
+  /**
+   * Most bytes of all documents of a mandate; a technical protection limit (044 FR-004). The key
+   * maintenance encrypts all of them again in one transaction, which MongoDB ends after 60 seconds.
+   */
+  static final long MAX_TOTAL_BYTES = 200L * 1024 * 1024;
+
+  /** Conflict code at an archived mandate. */
+  private static final String ARCHIVED = "ARCHIVED";
 
   private final MandateService mandates;
   private final MandateRepository repository;
@@ -200,8 +209,7 @@ public class SignedDocuments {
             details, closed(mandateId).stream().map(VersionHead::number).toList());
     limiter.consume(found.ownerId(), UsageKind.SIGNED_DOCUMENT_CHANGE);
     ScannedFile file = files.check(upload, "file");
-    return TransactionRetries.run(
-        () -> transactions.execute(tx -> insert(claimed(found), details, label, file)));
+    return inTransaction(mandate -> insert(mandate, details, label, file), found);
   }
 
   /**
@@ -244,19 +252,29 @@ public class SignedDocuments {
         mandate -> {
           limiter.consume(found.ownerId(), UsageKind.SIGNED_DOCUMENT_CHANGE);
           delete(mandate, documentId);
+          return document;
         },
         found);
   }
 
   /**
-   * Runs a change in one transaction with the claimed mandate.
+   * Runs a change in one transaction with the claimed mandate. If the mandate was archived
+   * meanwhile, the security event is recorded after the rollback, so it remains (044 FR-035).
    *
+   * @param <T> type of the result
    * @param change the change
    * @param found the mandate as found before
+   * @return the result of the change
    */
-  private void inTransaction(Consumer<MandateDocument> change, MandateDocument found) {
-    TransactionRetries.run(
-        () -> transactions.executeWithoutResult(tx -> change.accept(claimed(found))));
+  private <T> T inTransaction(Function<MandateDocument, T> change, MandateDocument found) {
+    try {
+      return TransactionRetries.run(() -> transactions.execute(tx -> change.apply(claimed(found))));
+    } catch (StateConflictException conflict) {
+      if (ARCHIVED.equals(conflict.code())) {
+        throw mandates.archivedChangeRejected(found, clock.instant());
+      }
+      throw conflict;
+    }
   }
 
   /**
@@ -272,7 +290,7 @@ public class SignedDocuments {
     MandateDocument current =
         repository.findOwn(owner, found.id()).orElseThrow(ResourceNotAccessibleException::new);
     if (!repository.claimForDocuments(current)) {
-      throw new StateConflictException("ARCHIVED");
+      throw new StateConflictException(ARCHIVED);
     }
     return current;
   }
@@ -291,10 +309,11 @@ public class SignedDocuments {
       MandateDocument mandate, Details details, @Nullable String label, ScannedFile file) {
     Instant now = clock.instant();
     if (!LetterRules.addable(mandate, now)) {
-      throw new StateConflictException("ARCHIVED");
+      throw new StateConflictException(ARCHIVED);
     }
     requireConfirmed(mandate, details, now);
-    if (store.count(mandate.id()) >= MAX_DOCUMENTS) {
+    SignedDocumentStore.Usage usage = store.usage(mandate.id());
+    if (usage.count() >= MAX_DOCUMENTS || usage.bytes() + file.content().length > MAX_TOTAL_BYTES) {
       throw new StateConflictException("DOCUMENT_LIMIT");
     }
     SignedDocument document =
@@ -325,7 +344,7 @@ public class SignedDocuments {
     SignedDocument document =
         store.find(mandate, documentId).orElseThrow(ResourceNotAccessibleException::new);
     if (!SignedDocumentRules.removable(document, mandate, now)) {
-      throw new StateConflictException("ARCHIVED");
+      throw new StateConflictException(ARCHIVED);
     }
     store.remove(mandate.id(), documentId);
     record(mandate, ChangeAction.SIGNED_DOCUMENT_REMOVED, document.logValue(), null, now);

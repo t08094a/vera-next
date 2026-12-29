@@ -15,7 +15,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   ablegen, ansehen, herunterladen und entfernen: Versicherungsschein, SEPA-Lastschriftmandat, Empfangsbestätigung, Beratungsprotokoll und
   „Sonstiges“ mit eigener Bezeichnung. Ein Versicherungsschein gehört immer zu einer abgeschlossenen Version.
 - Erlaubt sind PDF bis 20 Seiten, JPEG und PNG, höchstens 10 MB. Passwortschutz, Skripte und Anhänge werden abgewiesen. Je Mandat sind
-  200 Dokumente möglich, je Vertrauensperson und Tag 100 Vorgänge.
+  200 Dokumente und zusammen 200 MB möglich, je Vertrauensperson und Tag 100 Vorgänge.
 - **Am archivierten Mandat** lässt sich bis 31.12. X+3 nachreichen; Nachgereichtes ist nur 24 Stunden lang entfernbar.
 - **Aufbewahrung**: Versicherungsschein und SEPA-Lastschriftmandat zehn Jahre nach Vertragsende, die übrigen Arten drei Jahre. Der
   Löschlauf entfernt sie von selbst.

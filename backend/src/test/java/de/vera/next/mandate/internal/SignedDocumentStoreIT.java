@@ -125,15 +125,15 @@ class SignedDocumentStoreIT extends MandateIntegrationTest {
     String receipt = insert(mandate, SignedDocumentKind.RECEIPT, null, "x");
 
     store.remove(other.id(), receipt);
-    assertThat(store.count(mandate.id())).isEqualTo(6);
+    assertThat(store.usage(mandate.id()).count()).isEqualTo(6);
     store.remove(mandate.id(), receipt);
-    assertThat(store.count(mandate.id())).isEqualTo(5);
+    assertThat(store.usage(mandate.id()).count()).isEqualTo(5);
     store.removeAllOf(mandate.id(), SignedDocumentKind.removedAtReduction());
     assertThat(store.all(mandate))
         .extracting(SignedDocument::kind)
         .containsExactlyInAnyOrder(SignedDocumentKind.CERTIFICATE, SignedDocumentKind.SEPA_MANDATE);
     store.removeAllOf(mandate.id());
-    assertThat(store.count(mandate.id())).isZero();
-    assertThat(store.count(other.id())).isEqualTo(5);
+    assertThat(store.usage(mandate.id()).count()).isZero();
+    assertThat(store.usage(other.id()).count()).isEqualTo(5);
   }
 }

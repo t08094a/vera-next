@@ -96,7 +96,7 @@ class SignedDocumentPerformanceTest extends MandateIntegrationTest {
    * @return the bytes
    * @throws IOException if writing fails
    */
-  private static byte[] scan() throws IOException {
+  static byte[] scan() throws IOException {
     Random random = new Random(44);
     try (PDDocument document = new PDDocument()) {
       for (int i = 0; i < PdfLetterCheck.MAX_PAGES; i++) {

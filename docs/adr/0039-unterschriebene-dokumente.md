@@ -18,6 +18,9 @@ Beratungsprotokoll und Sonstiges. Dabei gilt:
   und an die Kennung des Eintrags gebunden. Am Mandat steht keine Liste.
 - **Technischer Zähler am Mandat** (`signedDocumentsRevision`): Jedes Ablegen und Entfernen erhöht ihn in seiner Transaktion. So stößt es
   mit Löschung, Kürzung und Schlüsselwechsel zusammen und wiederholt mit dem neuen Stand. Version und Inhalt des Mandats bleiben gleich.
+- **Höchstens 200 Dokumente und zusammen 200 MB je Mandat**: Der Schlüsselwechsel verschlüsselt alle Dateien eines Mandats in einer
+  Transaktion neu, und MongoDB bricht Transaktionen nach 60 Sekunden ab. Ohne Gesamtgrenze ließe sich ein kompromittierter Schlüssel an
+  einem sehr vollen Mandat nie ablösen.
 - **Die Art bestimmt die Frist**: Die Kürzung ab 1.1. X+4 entfernt Empfangsbestätigung, Beratungsprotokoll und Sonstiges, die Löschung ab
   1.1. X+11 den Rest. Neue Fristen entstehen nicht.
 - **Eine Anfrage mit zwei Teilen** (`multipart/form-data`): Die Bezeichnung ist freier Text und darf nicht in der Adresse stehen.

@@ -3,7 +3,7 @@
  * FR-037; contracts/ui.md: Meldungen).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { MANDATE_ID } from '../../test/mandates';
 import { stubServer } from '../../test/session';
 import { ApiProblem } from '../../shared/api/client';
 import {
@@ -67,15 +67,18 @@ describe('signedDocumentsApi', () => {
   it('sendet Angaben als Teil, nie in der Adresse, und nie den Dateinamen', async () => {
     const requests = stubServer({ [`POST ${PATH}`]: { status: 201, body: CERTIFICATE } });
     const file = new File(['%PDF'], 'Vollmacht Mustermann.pdf', { type: 'application/pdf' });
-    const details = { kind: 'OTHER', versionNumber: null, label: 'Vollmacht' } as const;
+    const details = {
+      kind: 'OTHER',
+      versionNumber: null,
+      label: 'Vollmacht',
+      confirmed: true,
+    } as const;
 
-    await expect(storeDocument(testMandate(), details, file)).resolves.toEqual(CERTIFICATE);
-    await storeDocument(testMandate({ status: 'ARCHIVED' }), details, file);
+    await expect(storeDocument(MANDATE_ID, details, file)).resolves.toEqual(CERTIFICATE);
 
-    expect(requests.map((request) => request.call)).toEqual([`POST ${PATH}`, `POST ${PATH}`]);
+    expect(requests.map((request) => request.call)).toEqual([`POST ${PATH}`]);
     expect(((requests[0]?.body as FormData).get('file') as File).name).toBe('dokument');
-    expect(await detailsOf(requests[0]?.body)).toEqual({ ...details, confirmed: false });
-    expect(await detailsOf(requests[1]?.body)).toEqual({ ...details, confirmed: true });
+    expect(await detailsOf(requests[0]?.body)).toEqual(details);
   });
 
   it('öffnet und entfernt über die Kennung', async () => {
@@ -120,7 +123,8 @@ describe('signedDocumentsApi', () => {
     [refusal('label', 'INVALID_CHARACTERS'), /unzulässige Zeichen/],
     [refusal('versionNumber', 'UNKNOWN'), 'Bitte eine abgeschlossene Version wählen.'],
     [new ApiProblem(409, 'ARCHIVED', undefined, []), /archivierten Mandat/],
-    [new ApiProblem(409, 'DOCUMENT_LIMIT', undefined, []), /bereits 200 Dokumente/],
+    [new ApiProblem(409, 'DOCUMENT_LIMIT', undefined, []), /200 Dokumente oder zusammen 200 MB/],
+    [refusal('confirmed', 'REQUIRED'), /inzwischen archiviert/],
     [new ApiProblem(404, 'NOT_FOUND', undefined, []), /nicht mehr vorhanden/],
     [new ApiProblem(429, 'USAGE_LIMIT_EXCEEDED', undefined, []), /bereits 100 Dokumente/],
     [new TypeError('offline'), /konnte nicht verarbeitet werden/],

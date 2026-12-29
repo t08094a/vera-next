@@ -124,13 +124,26 @@ class SignedDocumentStore {
   }
 
   /**
-   * Counts the documents of a mandate.
+   * What the documents of a mandate take up.
+   *
+   * @param count the number of documents
+   * @param bytes the total size of the files
+   */
+  record Usage(int count, long bytes) {}
+
+  /**
+   * Counts and sums up the documents of a mandate.
    *
    * @param mandateId the mandate
-   * @return the number
+   * @return number and total size
    */
-  long count(String mandateId) {
-    return mongo.count(Query.query(where("mandateId").is(mandateId)), COLLECTION);
+  Usage usage(String mandateId) {
+    Query query = Query.query(where("mandateId").is(mandateId));
+    query.fields().include("bytes");
+    List<Document> entries = mongo.find(query, Document.class, COLLECTION);
+    return new Usage(
+        entries.size(),
+        entries.stream().mapToLong(entry -> entry.get("bytes", Number.class).longValue()).sum());
   }
 
   /**

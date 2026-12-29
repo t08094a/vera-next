@@ -12,7 +12,6 @@ import {
 import type { components } from '../../shared/api/schema';
 import { formatDate } from '../../shared/format/date';
 import { scanMessages } from './lettersApi';
-import type { Mandate } from './mandateFormValues';
 import { problemText } from './terminationApi';
 
 /** A stored document without its content. */
@@ -50,8 +49,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'label:INVALID_CHARACTERS': 'Die Bezeichnung enthält unzulässige Zeichen.',
   'versionNumber:REQUIRED': NO_VERSION,
   'versionNumber:UNKNOWN': NO_VERSION,
+  'confirmed:REQUIRED':
+    'Das Mandat wurde inzwischen archiviert. Bitte den Hinweis zum Entfernen lesen und erneut speichern.',
   ARCHIVED: 'An diesem archivierten Mandat ist das nicht mehr möglich.',
-  DOCUMENT_LIMIT: 'An diesem Mandat sind bereits 200 Dokumente abgelegt.',
+  DOCUMENT_LIMIT: 'An diesem Mandat sind bereits 200 Dokumente oder zusammen 200 MB abgelegt.',
   NOT_FOUND: 'Dieses Dokument ist nicht mehr vorhanden.',
   USAGE_LIMIT_EXCEEDED:
     'Heute wurden bereits 100 Dokumente abgelegt oder entfernt. Weitere sind ab morgen möglich.',
@@ -147,30 +148,29 @@ export interface DocumentDetails {
   readonly versionNumber: number | null;
   /** The label, only for another document. */
   readonly label: string | null;
+  /** Whether the consequences at an archived mandate were named (FR-021). */
+  readonly confirmed: boolean;
 }
 
 /**
- * Stores a document. For an archived mandate the caller has named the consequences before (FR-021).
+ * Stores a document.
  *
- * @param mandate the mandate
+ * @param mandateId the mandate
  * @param details what belongs to the document
  * @param content the checked file
  * @returns the stored document
  */
 export function storeDocument(
-  mandate: Mandate,
+  mandateId: string,
   details: DocumentDetails,
   content: Blob,
 ): Promise<SignedDocument> {
   const form = new FormData();
   // A neutral name: the original one can name a person (FR-008).
   form.append('file', content, 'dokument');
-  const input: components['schemas']['SignedDocumentInput'] = {
-    ...details,
-    confirmed: mandate.status === 'ARCHIVED',
-  };
+  const input: components['schemas']['SignedDocumentInput'] = details;
   form.append('details', new Blob([JSON.stringify(input)], { type: 'application/json' }));
-  return apiMultipart<SignedDocument>(documentsPath(mandate.id), form);
+  return apiMultipart<SignedDocument>(documentsPath(mandateId), form);
 }
 
 /**

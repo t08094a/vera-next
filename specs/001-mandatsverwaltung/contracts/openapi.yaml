@@ -1996,7 +1996,7 @@ paths:
       tags: [mandates]
       operationId: storeSignedDocument
       summary: Unterschriebenes Dokument ablegen (044 FR-001 bis FR-008, FR-021)
-      description: "PDF mit höchstens 20 Seiten (unverändert gespeichert) oder JPEG/PNG bis 40 Megapixel (neu geschrieben als JPEG ohne Metadaten), höchstens 10 MB. Dateiname und angegebener Typ werden nicht ausgewertet. Das Mandat und seine Version bleiben unverändert. Am archivierten Mandat bis 31.12. X+3 und mit confirmed true. 409 ARCHIVED, DOCUMENT_LIMIT (200 je Mandat); 422 file SIZE, FORMAT, UNREADABLE, DIMENSIONS, PAGES, PASSWORD, ACTIVE_CONTENT; versionNumber REQUIRED, UNKNOWN; label REQUIRED, LENGTH, INVALID_CHARACTERS, NOT_ALLOWED; confirmed REQUIRED."
+      description: "PDF mit höchstens 20 Seiten (unverändert gespeichert) oder JPEG/PNG bis 40 Megapixel (neu geschrieben als JPEG ohne Metadaten), höchstens 10 MB. Dateiname und angegebener Typ werden nicht ausgewertet. Das Mandat und seine Version bleiben unverändert. Am archivierten Mandat bis 31.12. X+3 und mit confirmed true. 409 ARCHIVED, DOCUMENT_LIMIT (200 Dokumente oder zusammen 200 MB je Mandat); 422 file SIZE, FORMAT, UNREADABLE, DIMENSIONS, PAGES, PASSWORD, ACTIVE_CONTENT; versionNumber REQUIRED, UNKNOWN; label REQUIRED, LENGTH, INVALID_CHARACTERS, NOT_ALLOWED; confirmed REQUIRED."
       requestBody:
         required: true
         content:

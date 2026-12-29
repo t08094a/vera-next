@@ -28,7 +28,7 @@ Zählt und protokolliert einen Lesezugriff. 429 `USAGE_LIMIT_EXCEEDED`. Nicht zw
 | 400 | `VALIDATION_FAILED` | Art fehlt; Feld `kind` |
 | 404 | `NOT_FOUND` | Mandat nicht vorhanden oder fremd |
 | 409 | `ARCHIVED` | archiviert und Frist vorbei; Sicherheitsereignis |
-| 409 | `DOCUMENT_LIMIT` | 200 Dokumente am Mandat |
+| 409 | `DOCUMENT_LIMIT` | 200 Dokumente oder zusammen 200 MB am Mandat |
 | 413 | `PAYLOAD_TOO_LARGE` | Anfrage zu groß, nicht gelesen |
 | 415 | – | kein `multipart/form-data` |
 | 422 | `VALIDATION_FAILED` | Felder und Codes aus [data-model.md](../data-model.md) „Prüfregeln“ |

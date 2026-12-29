@@ -100,8 +100,8 @@ zuerst fehlschlagen.
 - [x] T026 E2E frontend/e2e/us64-unterschriebene-dokumente.spec.ts (SC-001, SC-004, SC-006, FR-060): ablegen, ansehen, herunterladen, entfernen, archiviertes Mandat, axe, 320 Bildpunkte; Leistungstest backend/src/performanceTest/java/de/vera/next/mandate/internal/SignedDocumentPerformanceTest.java.
 - [x] T027 [P] docs/adr/0039-unterschriebene-dokumente.md, docs/adr/0031, docs/risk-acceptance.md (R-26 bis R-28, R-34), BM/mandate/README.md, BM/web/README.md (FR-043).
 - [x] T028 [P] docs/release-notes.md, docs/data-retention.md, docs/operations/security-inventory.md, docs/operations/atlas-rolle-veraapp.md, specs/001-mandatsverwaltung/{spec.md,contracts/modules.md}, specs/004 (FR-002, FR-003) (FR-043).
-- [ ] T029 specs/044-unterschriebene-dokumente/security-review.md: Threat Model gegen Umsetzung prüfen.
-- [ ] T030 `./gradlew -p backend check`, `npm run check` in frontend, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, us64 und berührte E2E-Tests lokal nach quickstart.md.
+- [x] T029 specs/044-unterschriebene-dokumente/security-review.md: Threat Model gegen Umsetzung prüfen.
+- [x] T030 `./gradlew -p backend check`, `npm run check` in frontend, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, us64 und berührte E2E-Tests lokal nach quickstart.md.
 
 ## Dependencies
 
@@ -121,3 +121,9 @@ US1 bis US3 und US5 bilden den nutzbaren Kern, US4 folgt. Ausgeliefert wird alle
 
 - [x] T031 Test in BT/mandate/{SignedDocumentsIT,SignedDocumentKeyMaintenanceIT}.java: Ablegen gleichzeitig mit dem Speichern des Mandats und mit dem Schlüsselwechsel per T-U7, FR-007 (partial)
 - [x] T032 Verweise auf Anforderungen und Aufgaben in Doku-Kommentaren berichtigen (SignedCertificates.java, SignedCertificateReader.java, Testklassen) per FR-050, Constitution V (partial)
+
+## Phase 11: Befunde des Code-Reviews
+
+- [x] T033 Gesamtgrenze 200 MB je Mandat, damit der Schlüsselwechsel in eine Transaktion passt: Test in BT/mandate/SignedDocumentsIT.java (`limits`) und SignedDocumentKeyChangePerformanceTest.java, Umsetzung in BM/mandate/internal/{SignedDocuments,SignedDocumentStore}.java (FR-004, FR-031)
+- [x] T034 Bestätigung im Dialog nachholen, wenn das Mandat inzwischen archiviert wurde: Test in SignedDocumentsSection.test.tsx, Umsetzung in SignedDocumentDialog.tsx und signedDocumentsApi.ts (FR-021)
+- [x] T035 Sicherheitsereignis auch, wenn erst die Transaktion die Archivierung bemerkt: Test `SignedDocumentsIT.archivedMeanwhile`, Umsetzung in SignedDocuments.java (FR-035)

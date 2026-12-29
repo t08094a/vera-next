@@ -74,6 +74,8 @@ export function SignedDocumentDialog(props: SignedDocumentDialogProps): React.JS
   const [chosenVersion, setChosenVersion] = useState<number | undefined>(undefined);
   const [problem, setProblem] = useState<Problem | undefined>(undefined);
   const [sending, setSending] = useState(false);
+  // The mandate can be archived while the page is open; the server then asks for the confirmation.
+  const [archived, setArchived] = useState(mandate.status === 'ARCHIVED');
   const file = useLetterChoice();
   // The certificate always belongs to a version, the last one unless chosen otherwise.
   const version = chosenVersion ?? (kind === 'CERTIFICATE' ? latest : undefined);
@@ -89,6 +91,7 @@ export function SignedDocumentDialog(props: SignedDocumentDialogProps): React.JS
     if (field === 'file' || (error instanceof ApiProblem && error.status === PAYLOAD_TOO_LARGE)) {
       file.refuse(text);
     } else {
+      setArchived(archived || field === 'confirmed');
       setProblem({ field, text });
     }
   }
@@ -105,8 +108,9 @@ export function SignedDocumentDialog(props: SignedDocumentDialogProps): React.JS
         kind,
         versionNumber: version ?? null,
         label: kind === 'OTHER' ? label.trim() : null,
+        confirmed: archived,
       };
-      onDone(await storeDocument(mandate, details, file.content));
+      onDone(await storeDocument(mandate.id, details, file.content));
     } catch (error: unknown) {
       refuse(error);
       setSending(false);
@@ -118,7 +122,7 @@ export function SignedDocumentDialog(props: SignedDocumentDialogProps): React.JS
       title="Unterschriebenes Dokument ablegen"
       mandateNumber={String(mandate.mandateNumber)}
       policyholder={policyholderName(mandate.content.policyholder)}
-      consequences={mandate.status === 'ARCHIVED' ? [ARCHIVED] : []}
+      consequences={archived ? [ARCHIVED] : []}
       confirmLabel="Dokument speichern"
       reversible
       confirmDisabled={file.content === undefined || (kind === 'OTHER' && label.trim() === '')}

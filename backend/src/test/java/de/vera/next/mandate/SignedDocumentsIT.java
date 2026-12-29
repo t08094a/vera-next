@@ -3,6 +3,7 @@ package de.vera.next.mandate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -13,6 +14,8 @@ import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.internal.LetterTestFiles;
+import de.vera.next.shared.UsageKind;
+import de.vera.next.shared.UsageLimiter;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -32,8 +35,9 @@ import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * Integration tests of the signed documents (044 tasks.md T010, T011, T015, T018, T023, T025, T031;
- * spec FR-001 to FR-011, FR-020, FR-021, FR-030 to FR-037, FR-041, FR-050). Today is 2026-11-29.
+ * Integration tests of the signed documents (044 tasks.md T010, T011, T015, T018, T023, T025, T031,
+ * T033, T035; spec FR-001 to FR-011, FR-020, FR-021, FR-030 to FR-037, FR-041, FR-050). Today is
+ * 2026-11-29.
  */
 class SignedDocumentsIT extends MandateIntegrationTest {
 
@@ -44,12 +48,13 @@ class SignedDocumentsIT extends MandateIntegrationTest {
 
   @MockitoSpyBean private SecurityEventLog events;
   @MockitoSpyBean private ChangeLog changeLog;
+  @MockitoSpyBean private UsageLimiter limiter;
   @Autowired private SignedCertificates certificates;
 
   /** Removes injected failures. */
   @AfterEach
   void resetSpies() {
-    reset(events, target(changeLog));
+    reset(events, limiter, target(changeLog));
   }
 
   /**
@@ -477,7 +482,7 @@ class SignedDocumentsIT extends MandateIntegrationTest {
     }
   }
 
-  /** 100 changes a day and 200 documents of a mandate. */
+  /** 100 changes a day, 200 documents and 200 MB of a mandate. */
   @Test
   @DisplayName("101. Vorgang des Tages 429, 201. Dokument des Mandats 409")
   void limits() throws Exception {
@@ -486,13 +491,23 @@ class SignedDocumentsIT extends MandateIntegrationTest {
     String document = stored(a, id, RECEIPT);
     List<Document> many = new ArrayList<>();
     for (int i = 0; i < 199; i++) {
-      many.add(new Document("_id", "d-" + i).append("mandateId", id));
+      many.add(new Document("_id", "d-" + i).append("mandateId", id).append("bytes", 1));
     }
     mongo.getCollection(COLLECTION).insertMany(many);
     byte[] pdf = LetterTestFiles.pdf(1, "x");
     assertThat(outcome(store(a, id, RECEIPT, pdf))).isEqualTo("409 DOCUMENT_LIMIT");
     mongo.getCollection(COLLECTION).deleteOne(new Document("_id", "d-0"));
     assertThat(outcome(store(a, id, RECEIPT, pdf))).isEqualTo("201");
+
+    String large = createMandate(a);
+    int free = 200 * 1024 * 1024 - pdf.length;
+    Document other = new Document("_id", "large").append("mandateId", large);
+    mongo.getCollection(COLLECTION).insertOne(new Document(other).append("bytes", free + 1));
+    assertThat(outcome(store(a, large, RECEIPT, pdf))).isEqualTo("409 DOCUMENT_LIMIT");
+    mongo
+        .getCollection(COLLECTION)
+        .updateOne(other, new Document("$set", new Document("bytes", free)));
+    assertThat(outcome(store(a, large, RECEIPT, pdf))).isEqualTo("201");
 
     mongo
         .getCollection("usage_limits")
@@ -535,6 +550,30 @@ class SignedDocumentsIT extends MandateIntegrationTest {
     assertThat(outcome(remove(a, id, late))).isEqualTo("409 ARCHIVED");
     assertThat(documents(id)).isEqualTo(2);
     assertThat(get(a, path(id) + "/" + old).getResponse().getStatus()).isEqualTo(200);
+  }
+
+  /** A refusal inside the transaction leaves the same security event as one before it (FR-035). */
+  @Test
+  @DisplayName("während des Hochladens gekürzt: 409 mit Sicherheitsereignis, nichts gespeichert")
+  void archivedMeanwhile() throws Exception {
+    TrustedPerson a = loggedIn();
+    String id = createMandate(a);
+    doAnswer(
+            call -> {
+              storeDirectly(
+                  id,
+                  new Document("status", "ARCHIVED")
+                      .append("retention", new Document("reducedAt", Date.from(clock.instant()))));
+              return call.callRealMethod();
+            })
+        .when(limiter)
+        .consume(a.id(), UsageKind.SIGNED_DOCUMENT_CHANGE);
+
+    MvcResult refused = store(a, id, RECEIPT, LetterTestFiles.pdf(1, "x"));
+
+    assertThat(outcome(refused)).isEqualTo("409 ARCHIVED");
+    assertThat(events("ARCHIVED_CHANGE_REJECTED")).isEqualTo(1);
+    assertThat(documents(id)).isZero();
   }
 
   /** Documents can be added until the first deletion of the retention rules is due. */
