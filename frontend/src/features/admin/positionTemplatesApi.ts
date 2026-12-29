@@ -118,10 +118,11 @@ export function templateFieldErrors(error: unknown): Readonly<Record<string, str
     return {};
   }
   return Object.fromEntries(
-    error.fieldErrors.map(({ field, code }) => [
-      field,
-      FIELD_PROBLEMS[`${field}:${code}`] ?? FIELD_PROBLEMS[code] ?? 'Bitte prüfen.',
-    ]),
+    error.fieldErrors.map(({ field: path, code }) => {
+      // A new template inside another request (048) names its fields below `template`.
+      const field = path.replace(/^template\./, '');
+      return [field, FIELD_PROBLEMS[`${field}:${code}`] ?? FIELD_PROBLEMS[code] ?? 'Bitte prüfen.'];
+    }),
   );
 }
 

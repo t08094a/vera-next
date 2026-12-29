@@ -12,6 +12,7 @@ import { countDrafts } from '../features/drafts/draftsApi';
 import { requestDraftFlush } from '../features/drafts/useDraft';
 import { MandateListProvider } from '../features/mandates/MandateListContext';
 import { OfficeMenuLink } from '../features/office/OfficeMenuLink';
+import { ProposalsMenuLink } from '../features/office/ProposalsMenuLink';
 import { hasUnsavedChanges } from '../shared/UnsavedChanges';
 import { LogoutConfirmation } from './LogoutConfirmation';
 import { MenuLink } from './MenuLink';
@@ -24,7 +25,7 @@ import { DETAILS_UNREADABLE, useTrustedPerson } from '../features/settings/Trust
 import { formatDateTime } from '../shared/format/date';
 import { LockableLink, LockedArea, PageLockProvider, usePageLock } from '../shared/ui/PageLock';
 import { applicationTitle, programLogoUrl, useOrganisation } from './OrganisationContext';
-import { hasRole, isOffice } from './Router';
+import { decidesOnProposals, hasRole, isOffice } from './Router';
 import { useSession } from './SessionContext';
 
 /**
@@ -108,6 +109,11 @@ export function Layout(): React.JSX.Element {
                 {state.step === 'AUTHENTICATED' && isOffice(state) && (
                   <>
                     <OfficeMenuLink />{' '}
+                  </>
+                )}
+                {state.step === 'AUTHENTICATED' && decidesOnProposals(state) && (
+                  <>
+                    <ProposalsMenuLink />{' '}
                   </>
                 )}
                 {state.step === 'AUTHENTICATED' && hasRole(state, 'EXPORT') && (

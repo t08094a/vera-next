@@ -483,3 +483,24 @@ kollidieren, damit kein Text zurückbleibt.
 
 **Tests zusätzlich** (im Modul `office`, weil sie eine Meldung brauchen): `OfficeQueriesIT`, `QueryKeyMaintenanceIT`,
 `OfficeCertificateIT`, `OfficeRemovalIT`; außerdem `ReduceIT.removesQueries`, `MarkerValueLeakIT.officeMarkersNowhere`.
+
+## Ergänzung Feature 048
+
+**„Sonstige“ Positionen** (specs/048-sonstige-positionen, ADR 0043). Dieses Modul kennt `catalog` nicht.
+
+**Veröffentlicht zusätzlich**, nur für `catalog`:
+
+- Ereignis `PositionProposed`, synchron in der Transaktion, die die Position speichert. Lehnt der Zuhörer ab, wird auch die Position
+  nicht gespeichert. Es enthält nur, was eine Vorlage hat; `MandatePositions` prüft es vorher mit `TemplateRules`.
+- `FreePositions`: Positionen ohne eigene Vorlage aus allen laufenden Mandaten mit festen Feldern (`Found`), ob es eine Position noch gibt und
+  welche Mandate noch Positionen haben. Rolle und Protokoll prüft und schreibt `catalog`; die Kennungen gibt es nie aus.
+- `PositionTemplateState` und eine Methode am Port `PositionTemplates`: Vorlage einer Position aus Herkunft oder Zuordnung und ob ein
+  Vorschlag offen ist.
+
+**HTTP zusätzlich**: Feld `proposeTemplate` beim Speichern einer Position (nur ohne Vorlage) und
+`GET /api/mandates/{id}/positions/{position}/template`, nur für die zuständige Vertrauensperson.
+
+`Position.templateId` bleibt die Herkunft; eine Zuordnung steht nur in `catalog`. Der Vollexport nennt die zugeordnete Vorlage, der Export
+an die Finanzbehörde nicht.
+
+**Tests zusätzlich**: `FreePositionsIT`, `PositionTemplateIT`; im Modul `catalog`: `PositionProposalsIT`, `OtherPositionsIT`.

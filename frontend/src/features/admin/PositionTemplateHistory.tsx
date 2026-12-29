@@ -21,6 +21,11 @@ const ACTIONS: Readonly<Record<PositionTemplateHistoryEntry['action'], string>> 
   WITHDRAWN: 'zurückgezogen',
   RESTORED: 'wieder aufgenommen',
   LEGACY_LIST_ADOPTED: 'Liste des Altsystems übernommen',
+  PROPOSAL_ACCEPTED: 'aus einem Vorschlag angelegt',
+  PROPOSAL_MERGED: 'Vorschlag zusammengeführt',
+  PROPOSAL_REJECTED: 'Vorschlag abgelehnt',
+  POSITIONS_ASSIGNED: 'freie Positionen zugeordnet',
+  ASSIGNMENTS_REMOVED: 'Zuordnung aufgehoben',
 };
 
 /** Labels of the fields. */
@@ -73,6 +78,29 @@ function changeText(change: Change, created: boolean): string {
 }
 
 /**
+ * What an entry concerns.
+ *
+ * @param entry the entry
+ * @returns the title of the template, the number of templates or positions, or a dash
+ */
+function subjectText(entry: PositionTemplateHistoryEntry): string {
+  if (entry.count === undefined) {
+    return entry.title ?? '–';
+  }
+  const count = entry.count.toLocaleString('de-DE');
+  if (entry.title === undefined) {
+    return `${count} Vorlagen`;
+  }
+  return `${entry.title}, ${entry.count === 1 ? '1 Position' : `${count} Positionen`}`;
+}
+
+/** Actions that create a template, so it had no values before. */
+const CREATING: ReadonlySet<PositionTemplateHistoryEntry['action']> = new Set([
+  'CREATED',
+  'PROPOSAL_ACCEPTED',
+]);
+
+/**
  * The table of the newest changes.
  *
  * @param props the properties
@@ -108,12 +136,10 @@ export function PositionTemplateHistory({
                   <td>{formatDateTime(entry.occurredAt)}</td>
                   <td>{entry.userName}</td>
                   <td>{ACTIONS[entry.action]}</td>
-                  <td>
-                    {entry.count === undefined ? entry.title : `${String(entry.count)} Vorlagen`}
-                  </td>
+                  <td>{subjectText(entry)}</td>
                   <td>
                     {entry.changes.map((change) => (
-                      <div key={change.field}>{changeText(change, entry.action === 'CREATED')}</div>
+                      <div key={change.field}>{changeText(change, CREATING.has(entry.action))}</div>
                     ))}
                   </td>
                 </tr>

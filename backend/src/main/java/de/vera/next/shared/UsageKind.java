@@ -87,5 +87,11 @@ public enum UsageKind {
   OFFICE_CHANGE,
 
   /** Answer of a trusted person to a query of the office, per calendar day, fixed (046 FR-017). */
-  QUERY_ANSWER
+  QUERY_ANSWER,
+
+  /** Proposal of a position as template for everybody, per calendar day, fixed (048 FR-003). */
+  TEMPLATE_PROPOSAL,
+
+  /** Evaluation of the positions of all mandates, per 10 minutes, fixed (048 FR-024). */
+  OTHER_POSITIONS_READ
 }

@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal;
 
+import de.vera.next.mandate.PositionTemplateState;
 import de.vera.next.mandate.PositionTemplates;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.validation.PositionValidator;
@@ -36,6 +37,7 @@ public class MandatePositions {
   private final MandatePhotoStore photos;
   private final MandateLimits limits;
   private final ObjectProvider<PositionTemplates> templates;
+  private final PositionProposals proposals;
   private final SecureRandom random = new SecureRandom();
 
   /**
@@ -46,22 +48,25 @@ public class MandatePositions {
    * @param photos removal of photos of removed positions
    * @param limits the most positions of a mandate from the check limits (024)
    * @param templates the catalog of templates (037); only the web application has one
+   * @param proposals proposes positions as templates (048)
    */
   MandatePositions(
       MandateService mandates,
       PositionValidator validator,
       MandatePhotoStore photos,
       MandateLimits limits,
-      ObjectProvider<PositionTemplates> templates) {
+      ObjectProvider<PositionTemplates> templates,
+      PositionProposals proposals) {
     this.mandates = mandates;
     this.validator = validator;
     this.photos = photos;
     this.limits = limits;
     this.templates = templates;
+    this.proposals = proposals;
   }
 
   /**
-   * Adds a position.
+   * Adds a position and proposes it as template if wanted; both or nothing (048 FR-001).
    *
    * @param mandateId the public ID of the mandate
    * @param version the version the change is based on
@@ -73,6 +78,11 @@ public class MandatePositions {
     requireNoSingleValue(draft.insuredSum());
     requireHarvestRule(draft, null);
     requireTemplate(draft.templateId());
+    boolean proposed = Boolean.TRUE.equals(input.proposeTemplate());
+    if (proposed) {
+      PositionProposals.requireFree(draft.templateId());
+    }
+    String id = newId();
     return mandates.changeContent(
         mandateId,
         version,
@@ -82,15 +92,16 @@ public class MandatePositions {
           }
           requireGroup(content, draft);
           List<Position> positions = new ArrayList<>(content.positions());
-          positions.add(withHarvestAmount(draft.toPosition(newId(), null, now), content));
+          positions.add(withHarvestAmount(draft.toPosition(id, null, now), content));
           return withCheckedPositions(content, positions);
-        });
+        },
+        proposed ? proposing(mandateId, id) : null);
   }
 
   /**
    * Changes a position. A change of the kind that removes details needs the confirmation (FR-012).
    * A position cannot be assigned to a single value (012 FR-005). It keeps its template (037
-   * FR-009).
+   * FR-009). It can be proposed as template, also without any other change (048 FR-001).
    *
    * @param mandateId the public ID of the mandate
    * @param positionId the ID of the position
@@ -108,6 +119,7 @@ public class MandatePositions {
       boolean detailsRemovalConfirmed) {
     PositionDraft draft = validator.validate(input);
     requireNoSingleValue(draft.insuredSum());
+    boolean proposed = Boolean.TRUE.equals(input.proposeTemplate());
     return mandates.changeContent(
         mandateId,
         version,
@@ -118,6 +130,9 @@ public class MandatePositions {
           requireHarvestRule(draft, old);
           requireGroup(content, draft);
           requireSameTemplate(draft, old);
+          if (proposed) {
+            PositionProposals.requireFree(old.templateId());
+          }
           if (removesDetails(old, draft) && !detailsRemovalConfirmed) {
             throw new ValidationFailedException(
                 List.of(new FieldError("kind", "CONFIRMATION_REQUIRED")));
@@ -130,7 +145,38 @@ public class MandatePositions {
                       .withTemplate(old.templateId()),
                   content));
           return withCheckedPositions(content, positions);
-        });
+        },
+        proposed ? proposing(mandateId, positionId) : null);
+  }
+
+  /**
+   * The step that proposes a stored position as template.
+   *
+   * @param mandateId the mandate
+   * @param positionId the position
+   * @return the step for the transaction
+   */
+  private MandateService.StoredStep proposing(String mandateId, String positionId) {
+    return (owner, content, now) -> proposals.publish(owner, mandateId, content, positionId, now);
+  }
+
+  /**
+   * Reads what the catalog knows of a position (048 FR-003, FR-019).
+   *
+   * @param mandateId the public ID of the mandate
+   * @param positionId the ID of the position
+   * @return its own or assigned template and whether a proposal is open
+   * @throws ResourceNotAccessibleException if the mandate is not an own one or has no such position
+   */
+  public PositionTemplateState templateState(String mandateId, String positionId) {
+    List<Position> positions = mandates.findOwn(mandateId).stored().content().positions();
+    String own = positions.get(indexOf(positions, positionId)).templateId();
+    PositionTemplates catalog = templates.getIfAvailable();
+    if (own != null || catalog == null) {
+      return new PositionTemplateState(own, false);
+    }
+    return new PositionTemplateState(
+        catalog.assigned(Set.of(positionId)).get(positionId), catalog.proposed(positionId));
   }
 
   /**

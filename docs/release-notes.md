@@ -3,6 +3,26 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 048 – „Sonstige“ Positionen vorschlagen und auswerten
+
+**Grundlage**: specs/048-sonstige-positionen, ADR 0043, Issue #90
+
+- **Vorschlagen**: Bei einer Position ohne Vorlage gibt es den Haken „Für alle Vertrauenspersonen vorschlagen“. Ohne Haken bleibt sie
+  einmalig wie bisher. Vorgeschlagen werden Titel, Summe, Gruppe und Art, nie Betrag oder Bemerkungen.
+- **Entscheiden**: Geschäftsführer und Administratoren sehen im Menü „Vorschläge“ mit der Zahl der offenen. Sie nehmen an (auch mit
+  geändertem Titel), führen mit einer vorhandenen Vorlage zusammen oder lehnen mit Begründung ab. Wer zuerst entscheidet, entscheidet
+  endgültig. Die Vertrauensperson sieht das Ergebnis über ihrer Mandatsliste und unter „Meine Vorschläge“.
+- **Auswerten**: „Sonstige Positionen“ zeigt alle freien Positionen der laufenden Mandate mit Häufigkeit und Beträgen; gleich geschriebene
+  bilden eine Zeile, ähnliche stehen beieinander. Aus welchem Mandat sie stammen, zeigt VERA nicht.
+- **Zuordnen**: Eine oder mehrere Zeilen lassen sich einer vorhandenen oder neuen Vorlage zuordnen und wieder lösen. Das verknüpft nur:
+  Mandate, Beträge, Fotos und Versicherungsscheine bleiben unverändert. Der Vollexport nennt die zugeordnete Vorlage.
+- **Vor dem Einspielen**: Datenbankrolle `veraApp` um `position_template_proposals` und `position_assignments` ergänzen (lesen, einfügen,
+  ändern, löschen), siehe docs/operations/atlas-rolle-veraapp.md. Ohne die Rechte startet VERA nicht.
+- **Hinweis an die Vertrauenspersonen**: keine Namen von Mitgliedern in den Titel einer Position schreiben. Titel freier Positionen lesen jetzt
+  auch Geschäftsführer und Administratoren (Risiko R-38).
+- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md, Feature 048).
+- OpenAPI 1.50.0. Keine neuen Umgebungsvariablen und Abhängigkeiten.
+
 ## Feature 046 – Meldungen an die Geschäftsstelle
 
 **Grundlage**: specs/046-geschaeftsstelle-meldungen, ADR 0041, Issues #78 und #62

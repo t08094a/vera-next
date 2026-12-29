@@ -364,5 +364,11 @@ public enum SecurityEventType {
   OFFICE_QUERIES_READ,
 
   /** A trusted person answered a query (046 FR-022): query and mandate as subjects; no text. */
-  OFFICE_QUERY_ANSWERED
+  OFFICE_QUERY_ANSWERED,
+
+  /**
+   * Positions of all running mandates were evaluated (048 FR-023): the number of mandates as
+   * detail, no single mandate as subject, because it is always all of them.
+   */
+  OTHER_POSITIONS_READ
 }

@@ -441,7 +441,8 @@ class SecurityEventLogIT {
             "OFFICE_CERTIFICATE_READ",
             "OFFICE_NOTICE_CHANGED",
             "OFFICE_QUERIES_READ",
-            "OFFICE_QUERY_ANSWERED");
+            "OFFICE_QUERY_ANSWERED",
+            "OTHER_POSITIONS_READ");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");

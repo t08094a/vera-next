@@ -325,6 +325,27 @@ describe('PositionTemplatesPage', () => {
             count: 378,
             changes: [],
           },
+          {
+            occurredAt: '2026-12-25T09:30:00Z',
+            userName: 'gf.a',
+            action: 'PROPOSAL_ACCEPTED',
+            title: 'Hofkran',
+            changes: [{ field: 'title', before: null, after: 'Hofkran' }],
+          },
+          {
+            occurredAt: '2026-12-25T09:20:00Z',
+            userName: 'gf.a',
+            action: 'POSITIONS_ASSIGNED',
+            title: 'Hofkran',
+            count: 12,
+            changes: [],
+          },
+          {
+            occurredAt: '2026-12-25T09:10:00Z',
+            userName: 'gf.a',
+            action: 'PROPOSAL_REJECTED',
+            changes: [],
+          },
         ],
       },
     });
@@ -340,6 +361,11 @@ describe('PositionTemplatesPage', () => {
     expect(first).toHaveTextContent('Raum oder Stall: leer, bisher „Rinderstall“');
     expect(second).toHaveTextContent('Liste des Altsystems übernommen');
     expect(second).toHaveTextContent('378 Vorlagen');
+    const [accepted, assigned, rejected] = within(history).getAllByRole('row').slice(3);
+    expect(accepted).toHaveTextContent('aus einem Vorschlag angelegt');
+    expect(accepted).toHaveTextContent(/Titel: „Hofkran“$/);
+    expect(assigned).toHaveTextContent('freie Positionen zugeordnetHofkran, 12 Positionen');
+    expect(rejected).toHaveTextContent('Vorschlag abgelehnt–');
   });
 
   it('meldet einen Ladefehler', async () => {

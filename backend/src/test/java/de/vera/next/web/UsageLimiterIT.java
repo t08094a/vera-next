@@ -237,6 +237,21 @@ class UsageLimiterIT {
         .isInstanceOf(UsageLimitExceededException.class);
   }
 
+  /** 50 proposals per day and 60 evaluations per 10 minutes (048 FR-003, FR-024). */
+  @Test
+  @DisplayName("048: 50 Vorschläge je Tag, 60 Auswertungen je 10 Minuten")
+  void limitsProposals() {
+    consumeCommitted(UsageKind.TEMPLATE_PROPOSAL, 50);
+    consumeCommitted(UsageKind.OTHER_POSITIONS_READ, 60);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.OTHER_POSITIONS_READ, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    clock.advance(Duration.ofMinutes(10));
+    consumeCommitted(UsageKind.OTHER_POSITIONS_READ, 1);
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.TEMPLATE_PROPOSAL, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

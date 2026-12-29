@@ -206,6 +206,7 @@ Endgültig ist, was etwas löscht, verwirft, ablehnt oder archiviert, das VERA n
   Eingaben verloren gehen.
 - **In Verwaltung und Zugang:** Ablehnen eines Kontos, Freigeben einer Löschung, Entfernen und Ersetzen eines Logos,
   Entfernen eines Passkeys und Ersetzen der Ersatzcodes.
+- **An Vorschlägen für Vorlagen:** Ablehnen und Zurückziehen (048).
 
 „Version abschließen“ gehört nicht dazu, weil nichts verloren geht.
 

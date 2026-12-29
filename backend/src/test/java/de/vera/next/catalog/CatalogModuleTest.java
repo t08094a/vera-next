@@ -13,9 +13,10 @@ class CatalogModuleTest {
 
   private static final ApplicationModules MODULES = ApplicationModules.of(VeraApplication.class);
 
-  /** catalog nutzt nur shared, audit und mandate; niemand nutzt es. */
+  /** catalog nutzt für Vorschläge auch die Namen (048); niemand nutzt es. */
   @Test
-  @DisplayName("catalog nutzt nur shared, audit und mandate; kein Modul nutzt catalog")
+  @DisplayName(
+      "catalog nutzt nur shared, audit, identity, mandate und trustedperson; kein Modul nutzt es")
   void dependencies() {
     ApplicationModule catalog = MODULES.getModuleByName("catalog").orElseThrow();
 
@@ -24,7 +25,7 @@ class CatalogModuleTest {
                 .getDirectDependencies(MODULES)
                 .uniqueModules()
                 .map(module -> module.getIdentifier().toString()))
-        .containsExactlyInAnyOrder("shared", "audit", "mandate");
+        .containsExactlyInAnyOrder("shared", "audit", "identity", "mandate", "trustedperson");
     for (ApplicationModule other : MODULES) {
       if (!other.equals(catalog)) {
         assertThat(other.getDirectDependencies(MODULES).contains(catalog))

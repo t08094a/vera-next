@@ -54,3 +54,10 @@ Der angekündigte Lesezugriff der Geschäftsstelle ist da (ADR 0041). Eigene Ere
 (je Abruf mit Meldung und Mandat). Die Vertrauensperson erzeugt `OFFICE_QUERIES_READ`, wenn der Hinweis über ihrer Liste Mandate
 nennt. Es bleibt bei der Regel: erst das Ereignis, dann die Daten. Die Zahl neuer Meldungen nennt kein Mandat und wird nicht
 protokolliert. Nachweise: `OfficeNoticesIT.recordsReads`, `OfficeNoticesIT.noDataWithoutReadEvent`, `OfficeQueriesIT`.
+
+## Nachtrag 2026-12-29 (Feature 048)
+
+Die Auswertung der freien Positionen liest alle laufenden Mandate (ADR 0043). Ihr Ereignis `OTHER_POSITIONS_READ` nennt deshalb nicht
+die Kennungen, sondern Konto und Zahl der ausgewerteten Mandate: Tausende Kennungen je Ereignis sagten nur „alle laufenden“. Es bleibt bei
+der Regel: erst das Ereignis, dann die Daten. Vorschläge sind Angaben für den Katalog, keine Mandatsinhalte; ihr Lesen wird wie beim
+Katalog nicht protokolliert. Nachweise: `OtherPositionsIT.recordsTheRead`, `OtherPositionsIT.withoutReferences`.

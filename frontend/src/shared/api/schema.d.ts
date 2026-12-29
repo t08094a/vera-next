@@ -1873,6 +1873,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/{mandateId}/positions/{positionId}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Vorlage und offener Vorschlag einer Position (048 FR-003, FR-019)
+         * @description templateId ist die Herkunft (037) oder die Zuordnung (048); beides ändert das Mandat nicht.
+         */
+        get: operations["getPositionTemplateState"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/{mandateId}/positions/{positionId}/photo": {
         parameters: {
             query?: never;
@@ -2030,6 +2053,80 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/position-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eigene Vorschläge, neueste zuerst (048 FR-004)
+         * @description Höchstens 200. Nennt nicht, wer entschieden hat.
+         */
+        get: operations["listOwnProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/position-proposals/unseen-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zahl der entschiedenen, noch nicht gesehenen eigenen Vorschläge (048 FR-011) */
+        get: operations["countUnseenProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/position-proposals/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Entschiedene eigene Vorschläge als gesehen vermerken (048 FR-011) */
+        post: operations["markProposalsSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/position-proposals/{proposalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Offenen eigenen Vorschlag zurückziehen (048 FR-004)
+         * @description Der Vorschlag wird gelöscht; die Position bleibt. Fremde und unbekannte gleich: 404.
+         */
+        delete: operations["withdrawProposal"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3063,6 +3160,177 @@ export interface paths {
         put?: never;
         /** Geänderte Gläubigerdaten als Administrator geprüft (vier Augen; 009 FR-007) */
         post: operations["reviewCreditorAsAdministrator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/position-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vorschläge aller Vertrauenspersonen (048 FR-005)
+         * @description Nur OFFICE_MANAGER oder ADMINISTRATOR, wie alle Pfade unter /api/office/position-proposals und /api/office/other-positions. OPEN: älteste zuerst; DECIDED: neueste zuerst. 50 je Seite.
+         */
+        get: operations["listProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/position-proposals/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zahl der offenen Vorschläge für das Menü (048 FR-012) */
+        get: operations["countOpenProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/position-proposals/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gültige Vorlagen zum Zusammenführen und Zuordnen (048 FR-007, FR-017) */
+        get: operations["listAssignableTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/position-proposals/{proposalId}/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annehmen: neue Vorlage, Position zugeordnet (048 FR-006, FR-009)
+         * @description Fehlercodes wie beim Anlegen einer Vorlage (037).
+         */
+        post: operations["acceptProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/position-proposals/{proposalId}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mit einer gültigen Vorlage zusammenführen (048 FR-007, FR-009)
+         * @description 422 UNKNOWN am Feld templateId, auch bei einer zurückgezogenen; SUM_MISMATCH bei anderer Summe.
+         */
+        post: operations["mergeProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/position-proposals/{proposalId}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mit Begründung ablehnen (048 FR-008)
+         * @description 422 am Feld reason: REQUIRED, TOO_LONG, INVALID_CHARACTERS.
+         */
+        post: operations["rejectProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/other-positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Freie oder zugeordnete Positionen aller laufenden Mandate (048 FR-013 bis FR-016, FR-020)
+         * @description Nennt weder Mandat noch Position. Der Lesezugriff ist vor der Antwort protokolliert (OTHER_POSITIONS_READ); gelingt das nicht: 503. Höchstens 60 je 10 Minuten.
+         */
+        get: operations["evaluateOtherPositions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/other-positions/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zeilen einer vorhandenen oder neuen Vorlage zuordnen (048 FR-017, FR-018)
+         * @description Genau eines von templateId und template. Kein Mandat ändert sich. Der Server ordnet zu, was in diesem Moment frei ist.
+         */
+        post: operations["assignOtherPositions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/other-positions/assignment-removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zuordnungen einer Zeile aufheben (048 FR-020) */
+        post: operations["removeAssignments"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5240,6 +5508,150 @@ export interface components {
             groupId?: string | null;
             /** @description Vorlage, aus der die Position entsteht (037 FR-008, FR-009). Anlegen: falsche Form 422 FORMAT, unbekannt 422 UNKNOWN; zurückgezogene werden angenommen. Ändern: fehlt sie, bleibt die gespeicherte; eine andere 422 NOT_ALLOWED */
             templateId?: string | null;
+            /** @description Position für alle Vertrauenspersonen vorschlagen (048 FR-001). 422 NOT_ALLOWED bei einer Position mit Vorlage; 409 ALREADY_PROPOSED oder ALREADY_ASSIGNED */
+            proposeTemplate?: boolean | null;
+        };
+        /** @description Vorlage und Vorschlag einer Position (048); templateId fehlt bei einer freien */
+        PositionTemplateState: {
+            templateId?: components["schemas"]["RandomId"];
+            /** @description Es gibt einen offenen Vorschlag zu dieser Position */
+            proposed: boolean;
+        };
+        /** @description Eigener Vorschlag (048 data-model.md) */
+        OwnProposal: {
+            id: components["schemas"]["RandomId"];
+            /** @enum {string} */
+            insuredSum: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents";
+            /** @enum {string} */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
+            title: string;
+            /** @enum {string} */
+            kind: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST";
+            /** @enum {string} */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER";
+            /** @enum {string} */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER";
+            cropType?: components["schemas"]["HarvestCropType"];
+            /** @enum {string} */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT";
+            /** @enum {string} */
+            status: "OPEN" | "ACCEPTED" | "MERGED" | "REJECTED";
+            /** Format: date-time */
+            proposedAt: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            /** @description Heutiger Titel der Vorlage bei ACCEPTED und MERGED */
+            templateTitle?: string;
+            /** @description Begründung bei REJECTED */
+            reason?: string;
+        };
+        OwnProposals: {
+            proposals: components["schemas"]["OwnProposal"][];
+        };
+        UnseenProposalCount: {
+            /** Format: int64 */
+            unseen: number;
+        };
+        OpenProposalCount: {
+            /** Format: int64 */
+            open: number;
+        };
+        /** @description Vorschlag für die Entscheidenden (048) */
+        OfficeProposal: {
+            id: components["schemas"]["RandomId"];
+            /** @enum {string} */
+            insuredSum: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents";
+            /** @enum {string} */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
+            title: string;
+            /** @enum {string} */
+            kind: "GENERAL" | "VEHICLE" | "MACHINE" | "HARVEST";
+            /** @enum {string} */
+            machineType?: "SOIL_AND_CROP_CARE" | "HARVESTER" | "COMBINE_HARVESTER" | "LOADING_AND_TRANSPORT" | "INDOOR_AND_INSTALLATIONS" | "WORKSHOP" | "OTHER";
+            /** @enum {string} */
+            vehicleType?: "CAR" | "TRUCK" | "TRACTOR" | "TRAILER" | "SELF_PROPELLED_MACHINE" | "MOTORCYCLE" | "OTHER";
+            cropType?: components["schemas"]["HarvestCropType"];
+            /** @enum {string} */
+            measureUnit?: "TONNE" | "QUINTAL" | "KILOGRAM" | "CUBIC_METRE" | "LITRE" | "SQUARE_METRE" | "METRE" | "KILOWATT";
+            /** @enum {string} */
+            status: "OPEN" | "ACCEPTED" | "MERGED" | "REJECTED";
+            /** Format: date-time */
+            proposedAt: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            /** @description Heutiger Titel der Vorlage bei ACCEPTED und MERGED */
+            templateTitle?: string;
+            /** @description Begründung bei REJECTED */
+            reason?: string;
+            /** @description Name der Vertrauensperson; ersatzweise die Benutzerkennung */
+            proposedBy: string;
+            /** @description Benutzerkennung der entscheidenden Person */
+            decidedBy?: string;
+        };
+        ProposalPage: {
+            items: components["schemas"]["OfficeProposal"][];
+            page: number;
+            pageSize: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        ProposalMerge: {
+            templateId: components["schemas"]["RandomId"];
+        };
+        ProposalRejection: {
+            reason: string;
+        };
+        /** @description Verweist auf eine Zeile der Auswertung (048) */
+        OtherPositionsRowKey: {
+            /** @enum {string} */
+            insuredSum: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents";
+            /** @enum {string} */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
+            /** @description Vereinheitlichte Bezeichnung aus der Auswertung */
+            key: string;
+        };
+        /** @description Gleiche Bezeichnungen einer Summe und Gruppe (048 FR-014, FR-015) */
+        OtherPositionsRow: {
+            /** @enum {string} */
+            insuredSum: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents";
+            /** @enum {string} */
+            group?: "LIVING_ROOM" | "DINING_ROOM" | "KITCHEN" | "BEDROOM" | "CHILDRENS_ROOM" | "YOUTH_ROOM" | "GUEST_ROOM" | "SEWING_ROOM" | "BATHROOM" | "HALLWAY" | "STUDY" | "CELLAR" | "ATTIC" | "GARAGE" | "OTHER_ROOM" | "CATTLE_STABLE" | "PIG_STABLE" | "OTHER_STABLE" | "GENERAL" | "HOUSEHOLD_MISC" | "HOUSEHOLD_NON_OWNER";
+            /** @description Vereinheitlichte Bezeichnung aus der Auswertung */
+            key: string;
+            /** @description Häufigste Schreibweise */
+            title: string;
+            count: number;
+            total: components["schemas"]["Amount"];
+            smallest: components["schemas"]["Amount"];
+            largest: components["schemas"]["Amount"];
+            /** @description Zeilen mit derselben Zahl sind einander ähnlich */
+            cluster?: number;
+            templateId?: components["schemas"]["RandomId"];
+            /** @description Nur bei zugeordneten */
+            templateTitle?: string;
+        };
+        OtherPositions: {
+            rows: components["schemas"]["OtherPositionsRow"][];
+            totalRows: number;
+            /** @description Ausgewertete Mandate */
+            mandates: number;
+            /** @description Mandate */
+            unreadable: number;
+        };
+        OtherPositionsAssignment: {
+            rows: components["schemas"]["OtherPositionsRowKey"][];
+            templateId?: components["schemas"]["RandomId"];
+            template?: components["schemas"]["PositionTemplateInput"];
+        };
+        OtherPositionsAssigned: {
+            assigned: number;
+        };
+        AssignmentRemoval: {
+            row: components["schemas"]["OtherPositionsRowKey"];
+            templateId: components["schemas"]["RandomId"];
+        };
+        AssignmentsRemoved: {
+            removed: number;
         };
         /** @description Vorlage für eine Position (037 data-model.md); fehlende Merkmale entfallen */
         PositionTemplate: {
@@ -5376,10 +5788,10 @@ export interface components {
             /** @description Benutzerkennung */
             userName: string;
             /** @enum {string} */
-            action: "CREATED" | "CHANGED" | "WITHDRAWN" | "RESTORED" | "LEGACY_LIST_ADOPTED";
-            /** @description Titel nach der Änderung; fehlt bei LEGACY_LIST_ADOPTED */
+            action: "CREATED" | "CHANGED" | "WITHDRAWN" | "RESTORED" | "LEGACY_LIST_ADOPTED" | "PROPOSAL_ACCEPTED" | "PROPOSAL_MERGED" | "PROPOSAL_REJECTED" | "POSITIONS_ASSIGNED" | "ASSIGNMENTS_REMOVED";
+            /** @description Titel nach der Änderung; fehlt bei LEGACY_LIST_ADOPTED und PROPOSAL_REJECTED */
             title?: string;
-            /** @description Zahl der neuen Vorlagen bei LEGACY_LIST_ADOPTED */
+            /** @description Zahl der neuen Vorlagen bei LEGACY_LIST_ADOPTED, der Positionen bei POSITIONS_ASSIGNED und ASSIGNMENTS_REMOVED (048) */
             count?: number;
             changes: {
                 /** @enum {string} */
@@ -5966,6 +6378,8 @@ export interface components {
         /** @description ID einer Meldung an die Geschäftsstelle (046) */
         NoticeId: components["schemas"]["RandomId"];
         PositionId: components["schemas"]["RandomId"];
+        /** @description ID eines Vorschlags (048) */
+        ProposalId: components["schemas"]["RandomId"];
         /** @description ID einer Positionsvorlage (037) */
         TemplateId: components["schemas"]["RandomId"];
         /** @description Version des Mandats, auf der die Änderung beruht */
@@ -10000,6 +10414,34 @@ export interface operations {
             503: components["responses"]["RestoreInProgress"];
         };
     };
+    getPositionTemplateState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                positionId: components["parameters"]["PositionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Der Stand */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionTemplateState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
     getPositionPhoto: {
         parameters: {
             query?: {
@@ -10281,6 +10723,103 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listOwnProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Vorschläge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnProposals"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    countUnseenProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Zahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnseenProposalCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    markProposalsSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Vermerkt */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    withdrawProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID eines Vorschlags (048) */
+                proposalId: components["parameters"]["ProposalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Zurückgezogen */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description PROPOSAL_DECIDED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     getPositionTemplates: {
@@ -12391,6 +12930,318 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+        };
+    };
+    listProposals: {
+        parameters: {
+            query: {
+                status: "OPEN" | "DECIDED";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eine Seite */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    countOpenProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Zahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenProposalCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    listAssignableTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Vorlagen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionTemplates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    acceptProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID eines Vorschlags (048) */
+                proposalId: components["parameters"]["ProposalId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionTemplateInput"];
+            };
+        };
+        responses: {
+            /** @description Entschieden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeProposal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description PROPOSAL_DECIDED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    mergeProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID eines Vorschlags (048) */
+                proposalId: components["parameters"]["ProposalId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalMerge"];
+            };
+        };
+        responses: {
+            /** @description Entschieden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeProposal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description PROPOSAL_DECIDED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    rejectProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID eines Vorschlags (048) */
+                proposalId: components["parameters"]["ProposalId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalRejection"];
+            };
+        };
+        responses: {
+            /** @description Entschieden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeProposal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description PROPOSAL_DECIDED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    evaluateOtherPositions: {
+        parameters: {
+            query?: {
+                /** @description true: zugeordnete Positionen mit Vorlage */
+                assigned?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Auswertung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherPositions"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    assignOtherPositions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtherPositionsAssignment"];
+            };
+        };
+        responses: {
+            /** @description Zugeordnet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherPositionsAssigned"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description NO_FREE_POSITIONS (eine Zeile hat keine freie Position mehr; nichts zugeordnet) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    removeAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentRemoval"];
+            };
+        };
+        responses: {
+            /** @description Aufgehoben */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentsRemoved"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description NO_ASSIGNED_POSITIONS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
         };
     };
     getAdminPositionTemplates: {

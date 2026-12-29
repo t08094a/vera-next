@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { MenuLink } from '../../app/MenuLink';
+import { isDecisionPage } from './ProposalsMenuLink';
 import { countNewNotices, NOTICES_CHANGED_EVENT } from './officeApi';
 
 /**
@@ -41,7 +42,10 @@ export function OfficeMenuLink(): React.JSX.Element {
   }, [pathname]);
 
   return (
-    <MenuLink to="/geschaeftsstelle">
+    <MenuLink
+      to="/geschaeftsstelle"
+      current={pathname.startsWith('/geschaeftsstelle') && !isDecisionPage(pathname)}
+    >
       Meldungen{count > 0 ? ` (${count.toLocaleString('de-DE')})` : ''}
     </MenuLink>
   );

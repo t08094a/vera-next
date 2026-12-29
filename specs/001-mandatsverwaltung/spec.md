@@ -289,7 +289,7 @@ Eine Vertrauensperson löscht ein Mandat, das sie versehentlich angelegt hat, od
 - **FR-012**: Bei der Anlage MUSS das System die anlegende Vertrauensperson automatisch als zuständig setzen. Die Zuständigkeit DARF durch Benutzereingaben weder gesetzt noch geändert werden können.
 - **FR-013**: Zugriffe auf fremde Mandate MÜSSEN für den Anfragenden nicht von Zugriffen auf nicht existierende Mandate unterscheidbar sein: gleicher Status und gleicher Inhalt (abgesehen von einer je Anfrage vergebenen Vorgangskennung) und gleicher Verarbeitungsweg.
 - **FR-014**: In Links verwendete Mandatskennungen MÜSSEN nicht erratbar sein (zufällig, mindestens 128 Bit) und DÜRFEN keine Mandatsnummer, personenbezogenen oder Bankdaten enthalten. Der Zugriffsschutz DARF sich nicht auf diese Nichterratbarkeit verlassen.
-- **FR-015**: Administratoren DÜRFEN über die Oberfläche keine Mandatsinhalte sehen oder ändern, auch nicht indirekt über Protokolle, Fehlermeldungen oder Übersichten. Seit 046 gilt das für die Rolle „Administrator“ allein: Gibt ihnen ein anderer Administrator eine Rolle der Geschäftsstelle, sehen sie Meldungen und Versicherungsscheine (046 FR-004).
+- **FR-015**: Administratoren DÜRFEN über die Oberfläche keine Mandatsinhalte sehen oder ändern, auch nicht indirekt über Protokolle, Fehlermeldungen oder Übersichten. Seit 046 gilt das für die Rolle „Administrator“ allein: Gibt ihnen ein anderer Administrator eine Rolle der Geschäftsstelle, sehen sie Meldungen und Versicherungsscheine (046 FR-004). Seit 048 lesen Administratoren Titel, Häufigkeit und Beträge freier Positionen, immer ohne Mandat, Versicherungsnehmer und Vertrauensperson (048 FR-013, FR-016).
 
 #### Mandate anlegen, auflisten, bearbeiten
 

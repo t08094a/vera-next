@@ -41,7 +41,7 @@ public class TemplateHistory {
     this.mongo = mongo;
   }
 
-  /** What an administrator did; the name is stored and shown. */
+  /** What was done; the name is stored and shown. */
   enum Action {
     /** A new template. */
     CREATED,
@@ -52,7 +52,17 @@ public class TemplateHistory {
     /** Offered again. */
     RESTORED,
     /** The templates of the old system, as one entry with their number. */
-    LEGACY_LIST_ADOPTED
+    LEGACY_LIST_ADOPTED,
+    /** A new template from a proposal of a trusted person (048). */
+    PROPOSAL_ACCEPTED,
+    /** A proposal answered with a template that existed already (048). */
+    PROPOSAL_MERGED,
+    /** A refused proposal; the entry names neither its title nor the reason (048 FR-022). */
+    PROPOSAL_REJECTED,
+    /** Positions without a template assigned to one, with their number (048). */
+    POSITIONS_ASSIGNED,
+    /** Assignments of positions removed, with their number (048). */
+    ASSIGNMENTS_REMOVED
   }
 
   /**
@@ -89,6 +99,29 @@ public class TemplateHistory {
         entry(author, now, Action.LEGACY_LIST_ADOPTED)
             .append("count", count)
             .append("changes", List.of()));
+  }
+
+  /**
+   * Writes an entry about proposals or positions; belongs to the running transaction (048 FR-022).
+   *
+   * @param author the Geschäftsführer or administrator
+   * @param now time of the change
+   * @param action what was done
+   * @param title the title of the template, or {@code null} if there is none; never the title of a
+   *     position
+   * @param count the number of positions, or {@code null}
+   * @return the ID of the entry
+   */
+  String write(
+      Author author, Instant now, Action action, @Nullable String title, @Nullable Integer count) {
+    Document entry = entry(author, now, action);
+    if (title != null) {
+      entry.append("title", title);
+    }
+    if (count != null) {
+      entry.append("count", count);
+    }
+    return insert(entry.append("changes", List.of()));
   }
 
   /**

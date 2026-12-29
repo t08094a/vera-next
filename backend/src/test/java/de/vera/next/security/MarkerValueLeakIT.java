@@ -18,6 +18,7 @@ import de.vera.next.mandate.internal.web.MandateInput.ContactInput;
 import de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
@@ -451,6 +452,84 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     outside.add(output.getAll());
 
     assertThat(String.join("\n", outside)).doesNotContain("MarkerMeldung9x", question, answer);
+  }
+
+  /**
+   * 048: the title of a free position, a proposal, its reason and the amounts appear only in the
+   * answers meant for them; titles besides in the collection of the proposals.
+   *
+   * @param output the logs
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("048: Titel, Betrag und Begründung in keinem Log, Ereignis, Fehler oder Header")
+  void otherPositionMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson owner = loggedIn();
+    TrustedPerson office = loggedIn();
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("_id", office.id().value()),
+            new Document("$set", new Document("roles", List.of("OFFICE_MANAGER"))));
+    String mandate = createMandate(owner);
+    String title = "MarkerSonstiges4x";
+    String reason = "MarkerBegruendung6z";
+    String amount = "777050";
+    String positions = "/api/mandates/" + mandate + "/positions";
+    String position =
+        "{\"version\":%d,\"position\":{\"kind\":\"GENERAL\",\"insuredSum\":\"livestock\",\"title\":\"%s\","
+            + "\"amount\":\"%s\",\"quantity\":\"1\",\"proposeTemplate\":true%s}}";
+    long version = versionOf(owner, mandate);
+    List<String> outside = new ArrayList<>();
+
+    MvcResult refused =
+        postJson(
+            owner, positions, position.formatted(version, title, amount, ",\"" + title + "\":1"));
+    assertThat(refused.getResponse().getStatus()).isBetween(400, 422);
+    outside.add(body(refused) + headers(refused));
+    MvcResult added = postJson(owner, positions, position.formatted(version, title, amount, ""));
+    assertThat(added.getResponse().getStatus()).isEqualTo(200);
+    MvcResult proposals = get(office, "/api/office/position-proposals?status=OPEN&page=0");
+    assertThat(body(proposals)).contains(title).doesNotContain(mandate, amount);
+    List<String> ids = JsonPath.read(body(proposals), "$.items[?(@.title=='" + title + "')].id");
+    MvcResult evaluated = get(office, "/api/office/other-positions?assigned=false");
+    assertThat(body(evaluated)).contains(title, amount).doesNotContain(mandate);
+    outside.add(headers(added) + headers(proposals) + headers(evaluated));
+    String key = title.toLowerCase(Locale.ROOT);
+    MvcResult unknown =
+        postJson(
+            office,
+            "/api/office/other-positions/assignments",
+            "{\"rows\":[{\"insuredSum\":\"livestock\",\"key\":\"%s\"}],\"templateId\":\"%s\"}"
+                .formatted(key, "A".repeat(22)));
+    assertThat(unknown.getResponse().getStatus()).isEqualTo(422);
+    outside.add(body(unknown) + headers(unknown));
+    String rejection = "/api/office/position-proposals/" + ids.getFirst() + "/rejection";
+    for (String text : List.of(reason.repeat(100), reason + "\\u0000")) {
+      MvcResult result = postJson(office, rejection, "{\"reason\":\"" + text + "\"}");
+      assertThat(result.getResponse().getStatus()).isBetween(400, 422);
+      outside.add(body(result) + headers(result));
+    }
+    MvcResult rejected = postJson(office, rejection, "{\"reason\":\"" + reason + "\"}");
+    assertThat(rejected.getResponse().getStatus()).isBetween(200, 204);
+    MvcResult own = get(owner, "/api/position-proposals");
+    assertThat(body(own)).contains(title, reason);
+    outside.add(headers(rejected) + headers(own));
+    for (String collection :
+        List.of(
+            "security_events",
+            "change_log",
+            "usage_limits",
+            "mandates",
+            "position_assignments",
+            "position_template_history")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+      }
+    }
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside)).doesNotContain(title, key, reason, amount);
   }
 
   /**

@@ -244,7 +244,7 @@ prüfen.
 
 ## Nicht Teil dieses Features
 
-- Vorschläge der Vertrauenspersonen und Abgleich freier Positionen (#90)
+- Vorschläge der Vertrauenspersonen und Abgleich freier Positionen (#90, umgesetzt mit [048](../048-sonstige-positionen/spec.md))
 - Rolle Geschäftsstelle (#78)
 - Hochladen einer eigenen Artikelliste je Verein
 - Suche nach Mandaten über ihre Vorlagen und Auswertungen

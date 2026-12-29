@@ -31,6 +31,7 @@ class FrontendRoutes {
     "/konto",
     "/einstellungen",
     "/entwuerfe",
+    "/vorschlaege",
     "/haeufige-fragen",
     "/konto-anlegen",
     "/konto-anlegen/passwort",
@@ -55,6 +56,8 @@ class FrontendRoutes {
     "/beitragseinzug",
     "/geschaeftsstelle",
     "/geschaeftsstelle/meldungen/{id}",
+    "/geschaeftsstelle/vorschlaege",
+    "/geschaeftsstelle/sonstige-positionen",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/passwort",
     "/zugang-zuruecksetzen/passkey"
