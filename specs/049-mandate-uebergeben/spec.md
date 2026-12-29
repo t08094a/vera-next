@@ -25,12 +25,13 @@
 
 - Q: Muss die neue Vertrauensperson eine Übergabe erst annehmen? → A: Ja, sie nimmt an oder lehnt ab. Bis zur Annahme bleibt die
   bisherige Person zuständig (FR-007, FR-011).
+- Q: Behält ein Mandat bei der Übergabe seine Mandatsnummer? → A: Ja, die Nummer bleibt, und mit ihr die SEPA-Mandatsreferenz
+  (FR-010).
 
 Jochen gefragt, Antwort steht aus; die Spezifikation folgt bis dahin der Empfehlung:
 
 - Q: Wer übergibt, wenn die bisherige Vertrauensperson ausfällt? → [NEEDS CLARIFICATION: Empfehlung Geschäftsführer, nur bei
   gesperrtem Konto (FR-013)]
-- Q: Bleibt die Mandatsnummer gleich? → [NEEDS CLARIFICATION: Empfehlung ja (FR-010)]
 
 ## User Scenarios & Testing *(mandatory)*
 
