@@ -266,7 +266,7 @@ class CertificateCheckIT extends CheckTestSupport {
     TrustedPerson manager = manager();
 
     for (int attempt = 0; attempt <= FREE_ATTEMPTS; attempt++) {
-      genuine(manager, code);
+      assertThat(genuine(manager, code).path("versionNumber").asInt()).isEqualTo(1);
     }
   }
 
@@ -306,7 +306,8 @@ class CertificateCheckIT extends CheckTestSupport {
     storeDirectly(
         id, new Document("status", "ARCHIVED").append("archivedAt", Date.from(clock.instant())));
 
-    genuine(manager(), code);
+    assertThat(genuine(manager(), code).path("policyholderName").asString())
+        .isEqualTo(MandateTestData.NAME);
   }
 
   /**
