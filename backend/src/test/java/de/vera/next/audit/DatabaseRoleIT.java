@@ -312,6 +312,19 @@ class DatabaseRoleIT {
     assertThat(letters.countDocuments(new Document("_id", "letter-1"))).isZero();
   }
 
+  /** 044: signed documents are stored, re-encrypted and removed. */
+  @Test
+  @DisplayName("044: unterschriebene Dokumente anlegen, ändern und entfernen ja")
+  void applicationOnSignedDocuments() {
+    MongoCollection<Document> documents = database.getCollection("signed_documents");
+    documents.insertOne(new Document("_id", "document-1").append("mandateId", "m-1"));
+    documents.updateOne(
+        new Document("_id", "document-1"), new Document("$set", new Document("content", "x")));
+    assertThat(documents.find(new Document("_id", "document-1")).first()).isNotNull();
+    documents.deleteOne(new Document("_id", "document-1"));
+    assertThat(documents.countDocuments(new Document("_id", "document-1"))).isZero();
+  }
+
   /** 037: templates are never removed, their history is append-only (data-model.md 037). */
   @Test
   @DisplayName("037: Vorlagen anlegen und ändern ja, entfernen nein; Verlauf nur anhängen")

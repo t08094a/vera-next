@@ -42,6 +42,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -143,7 +146,19 @@ class ProblemResponses {
   }
 
   /**
-   * Missing, wrongly typed or out-of-range request parameters.
+   * A multipart body larger than the container accepts (044 FR-035).
+   *
+   * @param tooLarge the failure
+   * @return 413
+   */
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  ResponseEntity<Problem> uploadTooLarge(MaxUploadSizeExceededException tooLarge) {
+    return answer(HttpStatus.CONTENT_TOO_LARGE, "PAYLOAD_TOO_LARGE", null);
+  }
+
+  /**
+   * Missing, wrongly typed or out-of-range request parameters, missing or malformed parts of a
+   * multipart body.
    *
    * @param failure the failure
    * @return 400 without details
@@ -151,7 +166,9 @@ class ProblemResponses {
   @ExceptionHandler({
     MissingServletRequestParameterException.class,
     MethodArgumentTypeMismatchException.class,
-    HandlerMethodValidationException.class
+    HandlerMethodValidationException.class,
+    MissingServletRequestPartException.class,
+    MultipartException.class
   })
   ResponseEntity<Problem> badParameter(Exception failure) {
     inputRejected();

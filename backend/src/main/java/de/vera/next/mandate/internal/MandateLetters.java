@@ -31,7 +31,7 @@ public class MandateLetters {
 
   private final MandateService mandates;
   private final MandateLetterStore store;
-  private final UploadSlots slots;
+  private final UploadedFileCheck files;
   private final UsageLimiter limiter;
   private final TrustedPersons trustedPersons;
   private final Clock clock;
@@ -41,7 +41,7 @@ public class MandateLetters {
    *
    * @param mandates the mandate service
    * @param store the letters
-   * @param slots limit of files checked at the same time
+   * @param files check of uploaded files
    * @param limiter usage limits
    * @param trustedPersons check of the caller
    * @param clock time source
@@ -49,13 +49,13 @@ public class MandateLetters {
   MandateLetters(
       MandateService mandates,
       MandateLetterStore store,
-      UploadSlots slots,
+      UploadedFileCheck files,
       UsageLimiter limiter,
       TrustedPersons trustedPersons,
       Clock clock) {
     this.mandates = mandates;
     this.store = store;
-    this.slots = slots;
+    this.files = files;
     this.limiter = limiter;
     this.trustedPersons = trustedPersons;
     this.clock = clock;
@@ -297,63 +297,17 @@ public class MandateLetters {
   }
 
   /**
-   * Checks an uploaded file, at most two at the same time; the declared type is not trusted.
+   * Checks an uploaded file and gives it a new ID.
    *
    * @param upload the bytes
    * @return the letter to store
    * @throws ValidationFailedException field {@code letter} with the reason
    */
   private CheckedLetter check(byte[] upload) {
-    try {
-      return slots.run(() -> checked(upload));
-    } catch (LetterRejectedException rejected) {
-      throw rejected(rejected.code());
-    } catch (PhotoProcessing.PhotoRejectedException rejected) {
-      throw rejected(rejected.code());
-    }
-  }
-
-  /**
-   * Checks a PDF or rewrites an image.
-   *
-   * @param upload the bytes
-   * @return the letter to store
-   */
-  private CheckedLetter checked(byte[] upload) {
-    if (upload.length == 0 || upload.length > LetterReference.MAX_BYTES) {
-      throw new LetterRejectedException("SIZE");
-    }
-    if (PdfLetterCheck.looksLikePdf(upload)) {
-      PdfLetterCheck.require(upload);
-      return letter(LetterReference.MediaType.PDF, upload);
-    }
-    byte[] image = PhotoProcessing.letter(upload);
-    if (image.length > LetterReference.MAX_BYTES) {
-      throw new LetterRejectedException("SIZE");
-    }
-    return letter(LetterReference.MediaType.JPEG, image);
-  }
-
-  /**
-   * A letter with a new ID.
-   *
-   * @param mediaType the format
-   * @param content the bytes to store
-   * @return the letter
-   */
-  private CheckedLetter letter(LetterReference.MediaType mediaType, byte[] content) {
+    ScannedFile file = files.check(upload, "letter");
     return new CheckedLetter(
-        new LetterReference(RandomIds.next(), mediaType, content.length, clock.instant(), false),
-        content);
-  }
-
-  /**
-   * The answer for a rejected file.
-   *
-   * @param code the reason
-   * @return the exception
-   */
-  private static ValidationFailedException rejected(String code) {
-    return new ValidationFailedException(List.of(new FieldError("letter", code)));
+        new LetterReference(
+            RandomIds.next(), file.mediaType(), file.content().length, clock.instant(), false),
+        file.content());
   }
 }

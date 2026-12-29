@@ -118,6 +118,12 @@ class MongoUsageLimiter implements UsageLimiter {
   private static final int LETTER_CHANGES_PER_DAY = 100;
 
   /**
+   * Stored and removed signed documents per day (044 FR-036), counted apart from the letters;
+   * fixed, a technical protection limit.
+   */
+  private static final int SIGNED_DOCUMENT_CHANGES_PER_DAY = 100;
+
+  /**
    * Changes of the catalog of position templates per day and administrator (037 FR-019): enough to
    * enter a whole catalog by hand; fixed, a technical protection limit.
    */
@@ -249,6 +255,7 @@ class MongoUsageLimiter implements UsageLimiter {
       case DRAFT_SAVE -> DRAFT_SAVES_PER_HOUR;
       case POSITION_SEARCH -> SEARCHES_PER_WINDOW;
       case LETTER_CHANGE -> LETTER_CHANGES_PER_DAY;
+      case SIGNED_DOCUMENT_CHANGE -> SIGNED_DOCUMENT_CHANGES_PER_DAY;
       case MANDATE_LIST -> LISTS_PER_WINDOW;
       case TEMPLATE_CHANGE -> TEMPLATE_CHANGES_PER_DAY;
       case ANNEX_TEXT_PUBLISH -> ANNEX_TEXTS_PER_DAY;

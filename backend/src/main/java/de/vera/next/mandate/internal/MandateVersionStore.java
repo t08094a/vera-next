@@ -98,8 +98,21 @@ class MandateVersionStore {
    */
   List<VersionHead> heads(Collection<MandateDocument> mandates) {
     Map<String, MandateDocument> byId = byId(mandates);
+    return allHeads(byId.keySet()).stream()
+        .filter(head -> counts(byId, head.mandateId(), head.number()))
+        .toList();
+  }
+
+  /**
+   * Like {@link #heads(Collection)}, but with the lifted versions, for documents that prove what
+   * was signed (044 FR-003).
+   *
+   * @param mandateIds the mandates
+   * @return the heads by mandate and descending number
+   */
+  List<VersionHead> allHeads(Collection<String> mandateIds) {
     Query query =
-        Query.query(where("mandateId").in(byId.keySet()))
+        Query.query(where("mandateId").in(mandateIds))
             .with(
                 Sort.by(Sort.Direction.ASC, "mandateId")
                     .and(Sort.by(Sort.Direction.DESC, "number")));
@@ -110,7 +123,6 @@ class MandateVersionStore {
                 document.getString("mandateId"),
                 document.get("number", Number.class).intValue(),
                 LocalDate.parse(document.getString("validFrom"))))
-        .filter(head -> counts(byId, head.mandateId(), head.number()))
         .toList();
   }
 

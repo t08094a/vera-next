@@ -3,6 +3,30 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 044 – Unterschriebene Dokumente am Mandat
+
+**Grundlage**: specs/044-unterschriebene-dokumente, ADR 0039, Issue #60
+
+- **Erst die Datenbankrollen ausrollen, dann VERA.** Neue Sammlung `signed_documents`: `veraApp` braucht find, insert, update und
+  **remove**, dazu createCollection, createIndex und listIndexes; `veraRetention` braucht find und remove
+  (`deploy/mongodb/app-role.js`, `deploy/mongodb/retention-role.js`, Anleitung docs/operations/atlas-rolle-veraapp.md). Ohne die Rechte
+  startet VERA nicht, und der Löschlauf bricht ab.
+- Auf der Mandatsseite gibt es den Bereich „Unterschriebene Dokumente“. Dort lassen sich eingescannte oder fotografierte Dokumente
+  ablegen, ansehen, herunterladen und entfernen: Versicherungsschein, SEPA-Lastschriftmandat, Empfangsbestätigung, Beratungsprotokoll und
+  „Sonstiges“ mit eigener Bezeichnung. Ein Versicherungsschein gehört immer zu einer abgeschlossenen Version.
+- Erlaubt sind PDF bis 20 Seiten, JPEG und PNG, höchstens 10 MB. Passwortschutz, Skripte und Anhänge werden abgewiesen. Je Mandat sind
+  200 Dokumente und zusammen 200 MB möglich, je Vertrauensperson und Tag 100 Vorgänge.
+- **Am archivierten Mandat** lässt sich bis 31.12. X+3 nachreichen; Nachgereichtes ist nur 24 Stunden lang entfernbar.
+- **Aufbewahrung**: Versicherungsschein und SEPA-Lastschriftmandat zehn Jahre nach Vertragsende, die übrigen Arten drei Jahre. Der
+  Löschlauf entfernt sie von selbst.
+- In VERA selbst unterschreiben kann man weiterhin nicht. Mit VERA erzeugte Dokumente werden nicht von selbst abgelegt.
+- Das Öffnen eines Mandats zählt jetzt zwei Lesezugriffe statt einem (Grenze unverändert 300 je 10 Minuten).
+- **Das Original auf Papier aufbewahren.** VERA prüft keine Unterschrift, und bis zur Archivierung lässt sich ein Dokument entfernen
+  (Risiko R-34, akzeptiert mit dieser Auflage). Die Vertrauenspersonen müssen das wissen.
+- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md, Feature 044).
+- Dialoge mit einer Auswahlliste schließen sich nicht mehr, wenn in der Liste die Eingabetaste gedrückt wird.
+- OpenAPI 1.47.0. Keine Änderung an Umgebungsvariablen, Abhängigkeiten und Content-Security-Policy.
+
 ## Feature 045 – Gekündigtes Mandat vorzeitig auf 0,00 € setzen
 
 **Grundlage**: specs/045-mandat-auf-null-setzen, ADR 0040, Issue #94

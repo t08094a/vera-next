@@ -98,6 +98,28 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('bricht in einer Auswahl nicht mit der Eingabetaste ab, sonst ginge die Eingabe verloren', () => {
+    const cancel = vi.fn();
+    render(
+      <ConfirmDialog
+        title="Dokument ablegen"
+        consequences={[]}
+        confirmLabel="Speichern"
+        onConfirm={vi.fn()}
+        onCancel={cancel}
+      >
+        <select aria-label="Art">
+          <option>Eins</option>
+        </select>
+      </ConfirmDialog>,
+    );
+
+    fireEvent.keyDown(screen.getByLabelText('Art'), { key: 'Enter' });
+    expect(cancel).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByLabelText('Art'), { key: 'Escape' });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('bestätigt nicht mit der Eingabetaste, auch wenn die Bestätigung den Fokus hat', async () => {
     const { onConfirm, onCancel } = renderExclusion();
     screen.getByRole('button', { name: 'Endgültig ausschließen' }).focus();
