@@ -289,6 +289,8 @@ und verlangt eine ausdrückliche Bestätigung, dass keine doppelte Abbuchung ent
   Bankleitzahlenverzeichnis (007) ergibt. Sequenztyp ist für alle Lastschriften RCUR. Seit 020 zählt der Versicherungsschein der Version, die am Erzeugungstag gilt; ein Mandat ohne solche Version fehlt (020 FR-018).
   Seit 027 tritt der gewählte Bezugstag an die Stelle des Erzeugungstags; auch inzwischen archivierte
   Mandate zählen, wenn ihr Vertrag an diesem Tag noch lief (027 FR-001, FR-020).
+  *(ergänzt durch [042 FR-017](../042-versicherungsnehmer-wechsel/spec.md): Nach einem Wechsel des Versicherungsnehmers bleibt die
+  Referenz; Unterschriftsdatum ist der Tag, an dem die Version mit dem Wechsel abgeschlossen wurde.)*
 - **FR-015**: Der Beitrag MUSS je Mandat berechnet werden als: Gesamtsumme neu am Erzeugungstag,
   aufgerundet auf volle 1.000 €, multipliziert mit dem Prämiensatz des Wirtschaftsjahres in
   Promille, kaufmännisch gerundet auf Cent, ohne Gleitkommarechnung. Es gibt keine Teilbeträge

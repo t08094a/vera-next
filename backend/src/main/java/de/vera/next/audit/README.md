@@ -95,3 +95,11 @@ Vermerk; im Export `SUMMEN_UEBERPRUEFT`). Kein neuer Ereignistyp: Die Liste der 
 
 Neuer Ereignistyp `ANNEX_TEXT_PUBLISHED` für eine neue Fassung einer Anlage zum Antrag, nur mit Art und Nummer, nie mit
 dem Text (`AnnexTextsIT`).
+
+## Ergänzung Feature 042
+
+**Veröffentlicht zusätzlich**: `ChangeAction.POLICYHOLDER_CHANGED` (Wechsel erfasst oder geändert) und
+`POLICYHOLDER_CHANGE_WITHDRAWN` (zurückgenommen), mit altem und neuem Wert je Feld; im Export
+`VERSICHERUNGSNEHMER_GEWECHSELT` und `WECHSEL_ZURUECKGENOMMEN`. Kein neuer Ereignistyp.
+
+**Tests zusätzlich**: `PolicyholderChangeIT`.

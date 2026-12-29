@@ -34,7 +34,7 @@ const LETTER = {
 /** The termination that counts. */
 const CURRENT = {
   number: 3,
-  kind: 'DEATH',
+  kind: 'ACQUIRER_YEAR_END',
   receivedOn: '2026-10-05',
   endsOn: '2026-12-31',
   letter: LETTER,
@@ -114,7 +114,7 @@ describe('TerminationSection', () => {
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual([
-      'Kündigung wegen Todesfalls',
+      'Kündigung durch den Erwerber zum Jahresende',
       'Kündigung, durch Ausschluss ersetzt',
       'Kündigung, zurückgenommen',
     ]);

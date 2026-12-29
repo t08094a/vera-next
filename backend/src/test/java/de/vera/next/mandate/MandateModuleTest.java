@@ -91,6 +91,7 @@ class MandateModuleTest {
   @MockitoBean private de.vera.next.organisation.SingleItemRules singleItemRules;
   @MockitoBean private de.vera.next.organisation.VersionRules versionRules;
   @MockitoBean private de.vera.next.organisation.HandoverRules handoverRules;
+  @MockitoBean private de.vera.next.organisation.AcquirerTerminationRules acquirerRules;
 
   // 040: period and threshold of the review, and the prices for grain.
   @MockitoBean private de.vera.next.organisation.SumReviewRules sumReviewRules;

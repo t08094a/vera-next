@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.42.0
+  version: 1.43.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -1486,7 +1486,7 @@ paths:
               additionalProperties: false
               required: [kind]
               properties:
-                receivedOn: { type: string, format: date, description: "Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig" }
+                receivedOn: { type: string, format: date, description: "Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht außer bei NON_PAYMENT, dort unzulässig; bei ACQUIRER_IMMEDIATE und ACQUIRER_YEAR_END vom Übergang bis acquirerTerminationUntil (042 FR-011)" }
                 endsOn: { type: string, format: date, description: "Wirksamkeitstag laut Bescheid, nicht in der Zukunft; Pflicht bei NON_PAYMENT, sonst unzulässig" }
                 kind: { $ref: "#/components/schemas/TerminationKind" }
       responses:
@@ -1564,7 +1564,7 @@ paths:
                 documentsHandedOverOn:
                   type: string
                   format: date
-                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach nur mit correctHandover änderbar (039); ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)"
+                  description: "Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach nur mit correctHandover änderbar (039); dieselbe Regel gilt für eine Version mit Wechsel des Versicherungsnehmers (042 FR-008); sonst ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)"
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -1576,7 +1576,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422":
-          description: "validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1, NOT_ALLOWED ab Version 2 und bei übernommenen Mandaten (033 FR-006 bis FR-008, FR-013); version mit NO_CHANGES (Version ohne Änderung)"
+          description: "validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1 und bei einer Version mit Wechsel des Versicherungsnehmers (042 FR-008), sonst NOT_ALLOWED ab Version 2 und bei übernommenen Mandaten (033 FR-006 bis FR-008, FR-013); version mit NO_CHANGES (Version ohne Änderung)"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
@@ -1586,7 +1586,7 @@ paths:
     post:
       tags: [mandates]
       operationId: discardVersion
-      description: "Verwirft die offene Version ab Version 2 (020 FR-017): Versicherungsschein wie in der letzten abgeschlossenen Version, Stammdaten bleiben"
+      description: "Verwirft die offene Version ab Version 2 (020 FR-017): Versicherungsschein wie in der letzten abgeschlossenen Version, Stammdaten bleiben; ein Wechsel des Versicherungsnehmers wird mit verworfen, alle Angaben des bisherigen gelten wieder (042 FR-006). 409 TERMINATED, solange die Kündigung des Erwerbers auf diesem Wechsel beruht (042 FR-016)"
       requestBody:
         required: true
         content:
@@ -1774,7 +1774,7 @@ paths:
     post:
       tags: [mandates]
       operationId: terminateMandate
-      description: "Kündigung oder Ausschluss erfassen (FR-027, FR-065, FR-069). 409 ARCHIVED, STALE_VERSION, ALREADY_TERMINATED, WOULD_ARCHIVE (das Mandat würde sofort archiviert, ohne dass davor gewarnt wurde; nichts geändert)."
+      description: "Kündigung oder Ausschluss erfassen (FR-027, FR-065, FR-069). 409 ARCHIVED, STALE_VERSION, ALREADY_TERMINATED (auch für einen Ausschluss, solange eine Kündigung des Erwerbers gilt, 042 FR-016), WOULD_ARCHIVE (das Mandat würde sofort archiviert, ohne dass davor gewarnt wurde; nichts geändert)."
       requestBody:
         required: true
         content:
@@ -1786,7 +1786,7 @@ paths:
               properties:
                 version: { type: integer, minimum: 0 }
                 confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen (FR-072) }
-                receivedOn: { type: string, format: date, description: "Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig" }
+                receivedOn: { type: string, format: date, description: "Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht außer bei NON_PAYMENT, dort unzulässig; bei ACQUIRER_IMMEDIATE und ACQUIRER_YEAR_END vom Übergang bis acquirerTerminationUntil (042 FR-011)" }
                 endsOn: { type: string, format: date, description: "Wirksamkeitstag laut Bescheid, nicht in der Zukunft; Pflicht bei NON_PAYMENT, sonst unzulässig" }
                 kind: { $ref: "#/components/schemas/TerminationKind" }
                 archivesImmediately: { type: boolean, description: "Ob vor der sofortigen Archivierung gewarnt wurde (TerminationPreview); bei NON_PAYMENT immer true" }
@@ -1981,7 +1981,7 @@ paths:
     post:
       tags: [mandates]
       operationId: revokeDirectDebit
-      description: "Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004"
+      description: "Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. Mit versionNumber betrifft der Widerruf den bisherigen Versicherungsnehmer eines Wechsels, auch am aktiven Mandat, weil er für frühere Jahre, bis zum Abschluss des Wechsels und nach einer Kündigung des Erwerbers weiter zahlt (042 FR-014). 409 NOT_ARCHIVED (ohne versionNumber; aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004"
       requestBody:
         required: true
         content:
@@ -1993,6 +1993,7 @@ paths:
               properties:
                 version: { type: integer, minimum: 0 }
                 confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen }
+                versionNumber: { type: integer, minimum: 2, description: "Version des Wechsels, dessen bisheriger Versicherungsnehmer widerruft (042 FR-014); ohne Angabe der aktuelle" }
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -2011,7 +2012,12 @@ paths:
     get:
       tags: [mandates]
       operationId: getHandoverCorrection
-      description: "Angaben für den Dialog „Aushändigung berichtigen“ (039 FR-004); ändert nichts. 409 HANDOVER_NOT_CORRECTABLE, wenn kein Datum gespeichert oder Version 1 nicht abgeschlossen ist (039 FR-010)"
+      description: "Angaben für den Dialog „Aushändigung berichtigen“ (039 FR-004); ändert nichts. 409 HANDOVER_NOT_CORRECTABLE, wenn kein Datum gespeichert oder die Version nicht abgeschlossen ist (039 FR-010)"
+      parameters:
+        - name: versionNumber
+          in: query
+          description: "Version, deren Aushändigung berichtigt wird: 1 (Voreinstellung) oder eine Version mit Wechsel des Versicherungsnehmers (042 FR-010)"
+          schema: { type: integer, minimum: 1, default: 1 }
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -2036,7 +2042,8 @@ paths:
               properties:
                 version: { type: integer, minimum: 0 }
                 confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen }
-                documentsHandedOverOn: { type: string, format: date, description: "Richtiges Datum: vom Tag des Abschlusses von Version 1 minus Höchstzahl der Tage bis zu diesem Tag (Europe/Berlin)" }
+                versionNumber: { type: integer, minimum: 1, default: 1, description: "1 oder die Version mit Wechsel des Versicherungsnehmers (042 FR-010)" }
+                documentsHandedOverOn: { type: string, format: date, description: "Richtiges Datum: vom Tag des Abschlusses der Version minus Höchstzahl der Tage bis zu diesem Tag (Europe/Berlin)" }
                 reason: { type: string, minLength: 1, maxLength: 500, description: "Begründung, ohne Leerraum am Rand; mehrzeilig" }
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
@@ -2098,6 +2105,59 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/policyholder-change:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    put:
+      tags: [mandates]
+      operationId: changePolicyholder
+      description: "Erfasst oder ersetzt den Wechsel des Versicherungsnehmers in der offenen Version ab Version 2; ohne offene Version öffnet das Speichern die nächste (042 FR-001 bis FR-006). Bis zum Abschluss gilt der bisherige für Einzug und Export. 409 FIRST_VERSION (Version 1 nicht abgeschlossen), POLICYHOLDER_EDITED (in der offenen Version steht schon ein anderer Name), TERMINATED (der Erwerber hat gekündigt, FR-016), ARCHIVED, STALE_VERSION; 422 reason mit REQUIRED; effectiveOn mit REQUIRED, FORMAT oder DATE_RANGE; knownOn mit FORMAT, DATE_RANGE oder NOT_ALLOWED; Angaben zur Person wie bei updateMandate"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PolicyholderChangeInput" } } }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Mandat mit dem neuen Versicherungsnehmer als Entwurf
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/policyholder-change/withdrawal:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    post:
+      tags: [mandates]
+      operationId: withdrawPolicyholderChange
+      description: "Nimmt den Wechsel der offenen Version zurück: Name, Anschrift, Kontakt, Einzugsermächtigung und Bankverbindung des bisherigen gelten wieder; die Version bleibt offen (042 FR-006). 409 NO_POLICYHOLDER_CHANGE, TERMINATED (FR-016), ARCHIVED, STALE_VERSION"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, confirmed]
+              properties:
+                version: { type: integer, minimum: 0 }
+                confirmed: { const: true, description: Ausdrückliche Bestätigung nach Nachfrage mit Folgen }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Mandat mit dem bisherigen Versicherungsnehmer
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
   /api/mandates/{mandateId}/deletion:
@@ -3130,6 +3190,44 @@ paths:
         "200":
           description: Gespeichert
           content: { application/json: { schema: { $ref: "#/components/schemas/AdminSumReviewRules" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/organisation/acquirer-termination-rules:
+    get:
+      tags: [organisation]
+      operationId: getAdminAcquirerTerminationRules
+      summary: Frist der Kündigung durch den Erwerber mit allen Einträgen, Version und letzter Änderung (042 FR-018)
+      responses:
+        "200":
+          description: Version 0 und ohne lastChangedAt, solange die Voreinstellung von 1 Monat gilt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminAcquirerTerminationRules" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeAcquirerTerminationRules
+      summary: Frist der Kündigung durch den Erwerber ändern (erneute Anmeldung ≤ 5 min; 042 FR-018)
+      description: |
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld ACQUIRER_TERMINATION_RULES, alter
+        und neuer Stand) und Sicherheitsereignis ORGANISATION_CHANGED. Fehlercodes: periods REQUIRED,
+        TOO_MANY; an periods[i].validFrom REQUIRED, INVALID_FORMAT, INVALID_DATE, FIRST_FROM (frühester
+        Eintrag nicht ab 1900-01-01), OVERLAP (Tag doppelt); an periods[i].months REQUIRED, OUT_OF_RANGE
+        (1 bis 12; kürzer verbietet § 98 VVG); version REQUIRED, OUT_OF_RANGE.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AcquirerTerminationRulesChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminAcquirerTerminationRules" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
@@ -4460,6 +4558,44 @@ components:
           maxItems: 51
           items: { $ref: "#/components/schemas/SumReviewRulesPeriodInput" }
         version: { type: integer, format: int64, minimum: 0 }
+    AcquirerTerminationRulesPeriod:
+      description: "Beginnt die Frist des Erwerbers ab validFrom und vor dem nächsten Eintrag, dauert sie months Monate (042 FR-018)"
+      type: object
+      additionalProperties: false
+      required: [validFrom, months]
+      properties:
+        validFrom: { type: string, format: date }
+        months: { type: integer, minimum: 1, maximum: 12 }
+    AdminAcquirerTerminationRules:
+      type: object
+      additionalProperties: false
+      required: [periods, version]
+      properties:
+        periods:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: aufsteigend, der erste ab 1900-01-01
+          items: { $ref: "#/components/schemas/AcquirerTerminationRulesPeriod" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    AcquirerTerminationRulesPeriodInput:
+      type: object
+      additionalProperties: false
+      properties:
+        validFrom: { type: [string, "null"], maxLength: 10 }
+        months: { type: [integer, "null"] }
+    AcquirerTerminationRulesChange:
+      type: object
+      additionalProperties: false
+      required: [periods, version]
+      properties:
+        periods:
+          type: array
+          maxItems: 51
+          items: { $ref: "#/components/schemas/AcquirerTerminationRulesPeriodInput" }
+        version: { type: integer, format: int64, minimum: 0 }
     FaqEntry:
       description: "Häufige Frage mit Antwort; reiner Text (038 FR-003, FR-006)"
       type: object
@@ -5025,7 +5161,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, REVIEW_RULES, FAQ, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, REVIEW_RULES, ACQUIRER_TERMINATION_RULES, FAQ, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -5438,8 +5574,42 @@ components:
 
     TerminationKind:
       type: string
-      enum: [ORDINARY, DEATH, NON_PAYMENT]
-      description: DEATH nur bei Eingang ab dem 1.10. (FR-063); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)
+      enum: [ORDINARY, ACQUIRER_IMMEDIATE, ACQUIRER_YEAR_END, NON_PAYMENT]
+      description: "ORDINARY regulär (FR-063); ACQUIRER_IMMEDIATE und ACQUIRER_YEAR_END außerordentlich durch den Erwerber nach einer Hofübergabe, zum Tag des Eingangs oder zum 31.12. seines Jahres (042 FR-011; 422 kind NO_FARM_TRANSFER ohne Hofübergabe als letztem Wechsel, receivedOn BEFORE_TRANSFER oder PERIOD_EXPIRED); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)"
+
+    PolicyholderChangeReason:
+      type: string
+      enum: [FARM_TRANSFER, INHERITANCE]
+      description: "FARM_TRANSFER Hofübergabe, INHERITANCE Erbfall (042 FR-001)"
+
+    PolicyholderChangeInput:
+      type: object
+      additionalProperties: false
+      required: [version, reason, effectiveOn, policyholder, address, directDebit]
+      properties:
+        version: { type: integer, minimum: 0 }
+        reason: { $ref: "#/components/schemas/PolicyholderChangeReason" }
+        effectiveOn: { type: string, format: date, description: "Tag des Übergangs: nicht in der Zukunft, nicht vor „gültig ab“ des Mandats oder dem vorigen Wechsel (042 FR-002)" }
+        knownOn: { type: [string, "null"], format: date, description: "Tag, an dem der Erwerber von der Versicherung erfuhr; nur bei FARM_TRANSFER, vom Übergang bis heute" }
+        policyholder: { $ref: "#/components/schemas/NewMandateInput/properties/policyholder" }
+        address: { $ref: "#/components/schemas/NewMandateInput/properties/address" }
+        directDebit: { type: boolean, description: Neue Einzugsermächtigung; die des bisherigen geht nicht über (042 FR-005) }
+        bankAccount: { $ref: "#/components/schemas/NewMandateInput/properties/bankAccount" }
+
+    PolicyholderChange:
+      type: object
+      description: Wechsel des Versicherungsnehmers (042)
+      additionalProperties: false
+      required: [versionNumber, reason, effectiveOn, closed, previousPolicyholder, previousDirectDebit]
+      properties:
+        versionNumber: { type: integer, minimum: 2, description: Version, zu der der Wechsel gehört }
+        reason: { $ref: "#/components/schemas/PolicyholderChangeReason" }
+        effectiveOn: { type: string, format: date }
+        knownOn: { type: [string, "null"], format: date }
+        closed: { type: boolean, description: Ob die Version abgeschlossen ist; bis dahin gilt der bisherige }
+        documentsHandedOverOn: { type: [string, "null"], format: date, description: "Aushändigung an den neuen Versicherungsnehmer; gesetzt beim Abschluss, danach nur mit correctHandover änderbar" }
+        previousPolicyholder: { type: string, description: Name des bisherigen Versicherungsnehmers }
+        previousDirectDebit: { type: boolean, description: "Ob eine Einzugsermächtigung des bisherigen gespeichert ist; sie lässt sich mit revokeDirectDebit widerrufen (042 FR-014)" }
 
     SumReviewReasons:
       description: "Gründe für eine Überprüfung (040 FR-002, FR-003); null, wenn der Grund nicht zutrifft"
@@ -5509,7 +5679,7 @@ components:
       required: [earliest, latest, today, objectionPeriodDays]
       properties:
         earliest: { type: string, format: date, description: "Frühester erlaubter Tag, eingeschlossen" }
-        latest: { type: string, format: date, description: "Spätester erlaubter Tag, eingeschlossen: der Tag des Abschlusses von Version 1" }
+        latest: { type: string, format: date, description: "Spätester erlaubter Tag, eingeschlossen: der Tag des Abschlusses der Version" }
         today: { type: string, format: date, description: "Heutiger Tag in Europe/Berlin" }
         objectionPeriodDays: { type: integer, minimum: 1, description: "Tage nach der Aushändigung, in denen sich ein Widerspruch erfassen lässt (001 FR-068)" }
 
@@ -5641,7 +5811,7 @@ components:
     Mandate:
       type: object
       additionalProperties: false
-      required: [id, mandateNumber, status, pastTerminations, lettersAddable, version, content, totalSumNew, totalSumPrevious]
+      required: [id, mandateNumber, status, pastTerminations, policyholderChanges, lettersAddable, version, content, totalSumNew, totalSumPrevious]
       properties:
         id: { $ref: "#/components/schemas/RandomId" }
         mandateNumber: { type: integer, minimum: 10000, maximum: 99999 }
@@ -5664,6 +5834,11 @@ components:
         deletableUntil: { type: [string, "null"], format: date-time, description: Gesetzt, solange die Löschung als Fehlanlage möglich ist }
         objectionPossibleUntil: { type: [string, "null"], format: date, description: Letzter Tag für die Erfassung eines Widerspruchs }
         documentsHandedOverOn: { type: [string, "null"], format: date, description: "Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1 (033 FR-006), danach nur mit correctHandover änderbar (039)" }
+        policyholderChanges:
+          type: array
+          description: "Wechsel des Versicherungsnehmers, der älteste zuerst (042)"
+          items: { $ref: "#/components/schemas/PolicyholderChange" }
+        acquirerTerminationUntil: { type: [string, "null"], format: date, description: "Letzter Tag für den Eingang einer außerordentlichen Kündigung des Erwerbers; fehlt, wenn der letzte Wechsel keine Hofübergabe ist (042 FR-011)" }
         retentionReduced: { type: boolean, description: "true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann" }
         version: { type: integer, minimum: 0 }
         content:
@@ -5743,7 +5918,7 @@ components:
         buildings: { type: array, items: { $ref: "#/components/schemas/VersionNamedChange" } }
         values:
           type: array
-          description: "Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.company, policyholder.firstName, policyholder.lastName, publicNote"
+          description: "Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.company, policyholder.firstName, policyholder.lastName, publicNote; bei einem Wechsel des Versicherungsnehmers policyholderChange.reason, policyholderChange.effectiveOn und policyholderChange.knownOn (042 FR-007)"
           items: { $ref: "#/components/schemas/VersionFieldChange" }
         totals:
           type: object

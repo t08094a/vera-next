@@ -49,7 +49,8 @@ function daysText(days: number): string {
 }
 
 /**
- * The hint of the field when version 1 is closed (039 FR-012).
+ * The hint of the field when version 1 or a version with a change of the policyholder is closed (039
+ * FR-012, 042 FR-008).
  *
  * @param days the most days between handover and closing, if known
  * @returns the German hint

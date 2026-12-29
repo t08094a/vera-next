@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
  * PastTermination; 030 FR-004).
  *
  * @param number the number among all terminations of the mandate, from 1
- * @param kind {@code ORDINARY} or {@code DEATH}
+ * @param kind {@code ORDINARY}, {@code ACQUIRER_IMMEDIATE} or {@code ACQUIRER_YEAR_END}
  * @param receivedOn receipt of the termination
  * @param endsOn the former end of the contract
  * @param letter the letter of the termination, if stored

@@ -1,8 +1,9 @@
 /**
  * Dialog of a termination (US5, FR-027, FR-063, contracts/ui.md: Formulare).
  *
- * The receipt is the earliest one at the trusted person or at the office. "Außerordentlich wegen
- * Todesfalls" can be chosen only for a receipt from 1 October. The end of the contract comes from
+ * The receipt is the earliest one at the trusted person or at the office. After a farm transfer the
+ * acquirer can terminate extraordinarily within a period, at once or to the end of the year (042
+ * FR-011); the choice appears only for a receipt within it. The end of the contract comes from
  * the server before the confirmation; if the mandate would be archived at once, the dialog says so
  * and calls it final. If the turn of the year makes that so only after the preview, the server
  * refuses, and the dialog shows a new preview with the warning (#139).
@@ -15,7 +16,7 @@ import { withLetter, type Recorded } from './lettersApi';
 import type { Mandate } from './mandateFormValues';
 import type { TerminationKind } from './mandateStatus';
 import {
-  fromOctober,
+  acquirerCanTerminate,
   isIsoDate,
   previewTermination,
   problemText,
@@ -40,6 +41,13 @@ export interface TerminationDialogProps {
   readonly onCancel: () => void;
 }
 
+/** The kinds after a farm transfer with their labels (042 contracts/ui.md). */
+const KINDS: readonly (readonly [TerminationKind, string])[] = [
+  ['ORDINARY', 'regulär'],
+  ['ACQUIRER_IMMEDIATE', 'außerordentlich durch den Erwerber, mit sofortiger Wirkung'],
+  ['ACQUIRER_YEAR_END', 'außerordentlich durch den Erwerber, zum Ende des Jahres'],
+];
+
 /** Preview remembered with the input it belongs to. */
 interface Shown {
   readonly key: string;
@@ -57,15 +65,15 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
   const { mandate, onDone, onCancel } = props;
   const receiptId = useId();
   const [receivedOn, setReceivedOn] = useState('');
-  const [death, setDeath] = useState(false);
+  const [chosen, setChosen] = useState<TerminationKind>('ORDINARY');
   const [shown, setShown] = useState<Shown | undefined>(undefined);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
   // Counts the previews that the turn of the year made out of date.
   const [outdated, setOutdated] = useState(0);
   const letter = useLetterChoice();
-  const deathPossible = fromOctober(receivedOn);
-  const kind: TerminationKind = death && deathPossible ? 'DEATH' : 'ORDINARY';
+  const acquirerPossible = acquirerCanTerminate(mandate, receivedOn);
+  const kind: TerminationKind = acquirerPossible ? chosen : 'ORDINARY';
   const key = `${kind}:${receivedOn}:${String(outdated)}`;
   const current = shown?.key === key ? shown : undefined;
   const preview = current?.preview;
@@ -130,17 +138,29 @@ export function TerminationDialog(props: TerminationDialogProps): React.JSX.Elem
       <p id={`${receiptId}-hint`} className="hint">
         frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle
       </p>
-      {deathPossible && (
-        <label>
-          <input
-            type="checkbox"
-            checked={death}
-            onChange={(event) => {
-              setDeath(event.target.checked);
-            }}
-          />
-          außerordentlich wegen Todesfalls
-        </label>
+      {acquirerPossible && (
+        <fieldset>
+          <legend>Art der Kündigung</legend>
+          {KINDS.map(([value, label]) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name={`${receiptId}-kind`}
+                checked={kind === value}
+                onChange={() => {
+                  setChosen(value);
+                }}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {kind !== 'ORDINARY' && (
+        <p role="note" className="notice">
+          Den vollen Beitrag des laufenden Jahres zahlt der bisherige Versicherungsnehmer{' '}
+          {mandate.policyholderChanges.at(-1)?.previousPolicyholder}, nicht der Erwerber.
+        </p>
       )}
       {current?.problem !== undefined && <p role="alert">{current.problem}</p>}
       {preview !== undefined && (

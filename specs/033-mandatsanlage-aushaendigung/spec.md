@@ -190,6 +190,7 @@ neue Grenze.
   Es zählt der Tag, an dem der Server den Abschluss speichert. Der Server MUSS den Abschluss sonst abweisen und
   das wie jede abgewiesene Eingabe als Sicherheitsereignis ohne den eingegebenen Wert festhalten. Die Frist ab der Anlage entfällt. Ersetzt 001 FR-071.
   Dieselbe Regel gilt für eine spätere Berichtigung ([039 FR-002](../039-aushaendigung-berichtigen/spec.md)).
+  *(ergänzt durch [042 FR-008](../042-versicherungsnehmer-wechsel/spec.md): ebenso bei einer Version mit Wechsel des Versicherungsnehmers.)*
 - **FR-008**: Beim Abschluss späterer Versionen DARF kein Datum verlangt oder angenommen werden; ein
   gespeichertes bleibt unverändert. Ausnahme ist der Wechsel des Versicherungsnehmers (#83).
 - **FR-009**: Der Dialog MUSS darauf hinweisen, dass sich das Datum nach dem Speichern nur noch mit Begründung

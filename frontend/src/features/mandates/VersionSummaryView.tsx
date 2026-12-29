@@ -4,6 +4,8 @@
  * sum old and new. With a reset callback each element offers „Zurücksetzen“ (FR-010, #55).
  */
 import { formatAmount } from '../../shared/format/amount';
+import { formatDate } from '../../shared/format/date';
+import { REASON_NAMES, type ChangeReason } from './policyholderChangeApi';
 import type { ResetKind, VersionSummary } from './versionsApi';
 import './mandatePages.css';
 
@@ -39,6 +41,9 @@ const FIELDS: Readonly<Record<string, string>> = {
   'policyholder.company': 'Firma',
   'policyholder.firstName': 'Vorname',
   'policyholder.lastName': 'Nachname',
+  'policyholderChange.reason': 'Wechsel des Versicherungsnehmers',
+  'policyholderChange.effectiveOn': 'Übergang am',
+  'policyholderChange.knownOn': 'Erwerber wusste davon seit',
   vatDeductible: 'Optierend',
   commercialOperation: 'Versicherungsbetrieb ist gewerblich',
   'insuredSums.precautionaryCover': '5. Vorsorge',
@@ -60,6 +65,34 @@ function shown(value: string | null | undefined): string {
     return 'Ja';
   }
   return value === 'false' ? 'Nein' : value;
+}
+
+/** Field with the reason of a change of the policyholder (042). */
+const REASON_FIELD = 'policyholderChange.reason';
+
+/** Fields with an ISO date. */
+const DATE_FIELDS: ReadonlySet<string> = new Set([
+  'policyholderChange.effectiveOn',
+  'policyholderChange.knownOn',
+]);
+
+/**
+ * Shows a single value, which may be a date or the reason of a change (042).
+ *
+ * @param field the field path
+ * @param value the value as text
+ * @returns the shown value
+ */
+function shownValue(field: string, value: string | null | undefined): string {
+  if (value !== null && value !== undefined) {
+    if (field === REASON_FIELD) {
+      return REASON_NAMES[value as ChangeReason];
+    }
+    if (DATE_FIELDS.has(field)) {
+      return formatDate(value);
+    }
+  }
+  return shown(value);
 }
 
 /**
@@ -169,7 +202,8 @@ export function VersionSummaryView(props: VersionSummaryViewProps): React.JSX.El
           <ul>
             {summary.values.map((value) => (
               <li key={value.field}>
-                {fieldName(value.field)}: {shown(value.before)} → {shown(value.after)}
+                {fieldName(value.field)}: {shownValue(value.field, value.before)} →{' '}
+                {shownValue(value.field, value.after)}
               </li>
             ))}
           </ul>

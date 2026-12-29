@@ -33,6 +33,9 @@ public final class RetentionTestMandates {
   /** Invented name of the policyholder, a value with retention duty. */
   public static final String NAME = "Testhof GbR, Erika Aufbewahrung";
 
+  /** Invented name of the former policyholder (042), a value with retention duty. */
+  public static final String PREVIOUS_NAME = "Altbauer-Testhof";
+
   /** The published example IBAN of the German banking industry. */
   public static final String IBAN = "DE89370400440532013000";
 
@@ -124,6 +127,24 @@ public final class RetentionTestMandates {
     summary.positions().forEach(change -> change.fields().forEach(f -> fields.add(f.field())));
     summary.values().forEach(value -> fields.add(value.field()));
     return fields;
+  }
+
+  /**
+   * Whether the change of policyholder kept what has a retention duty and lost the rest: contact of
+   * the former holder and handover (042 FR-020).
+   *
+   * @param content the reduced content
+   * @return whether only the values with retention duty are left
+   */
+  public static boolean changeReduced(MandateContent content) {
+    PolicyholderChange change = content.policyholderChanges().getFirst();
+    MandateContent.BankAccount account = change.previous().bankAccount();
+    return change.previous().policyholder().contact() == null
+        && change.documentsHandedOverOn() == null
+        && change.previous().policyholder().displayName().equals(PREVIOUS_NAME)
+        && account != null
+        && account.iban().equals(IBAN)
+        && change.effectiveOn().equals(LocalDate.of(2025, 5, 1));
   }
 
   /**
@@ -256,20 +277,35 @@ public final class RetentionTestMandates {
     // Content as stored before 017: sums 1 to 4 without positions. The retention run must keep
     // them as stored (research R2: computing on read stores nothing).
     BigDecimal sum = new BigDecimal("100.00");
-    return new MandateContent(
-        new MandateContent.Policyholder(
-            "Testhof GbR",
-            "Erika",
-            "Aufbewahrung",
-            new MandateContent.Contact(PHONE, "0170 4711", "erika@example.org")),
-        new MandateContent.Address("Musterweg", "1", "80331", "München"),
-        true,
-        new MandateContent.BankAccount(NAME, IBAN),
-        LocalDate.of(2020, 1, 1),
-        LocalDate.of(2000, 1, 1),
-        "öffentliche Bemerkung",
-        INTERNAL_NOTE,
-        Boolean.TRUE,
-        new MandateContent.InsuredSums(sum, sum, sum, sum, sum, sum, sum, sum, sum));
+    MandateContent current =
+        new MandateContent(
+            new MandateContent.Policyholder(
+                "Testhof GbR",
+                "Erika",
+                "Aufbewahrung",
+                new MandateContent.Contact(PHONE, "0170 4711", "erika@example.org")),
+            new MandateContent.Address("Musterweg", "1", "80331", "München"),
+            true,
+            new MandateContent.BankAccount(NAME, IBAN),
+            LocalDate.of(2020, 1, 1),
+            LocalDate.of(2000, 1, 1),
+            "öffentliche Bemerkung",
+            INTERNAL_NOTE,
+            Boolean.TRUE,
+            new MandateContent.InsuredSums(sum, sum, sum, sum, sum, sum, sum, sum, sum));
+    PolicyholderChange change =
+        new PolicyholderChange(
+            2,
+            PolicyholderChange.Reason.FARM_TRANSFER,
+            LocalDate.of(2025, 5, 1),
+            LocalDate.of(2025, 5, 2),
+            LocalDate.of(2025, 5, 3),
+            new PolicyholderChange.Holder(
+                new MandateContent.Policyholder(
+                    null, null, PREVIOUS_NAME, new MandateContent.Contact(PHONE, null, null)),
+                new MandateContent.Address("Altweg", "1", "80331", "München"),
+                true,
+                new MandateContent.BankAccount(PREVIOUS_NAME, IBAN)));
+    return current.withHolder(current.holder(), List.of(change));
   }
 }

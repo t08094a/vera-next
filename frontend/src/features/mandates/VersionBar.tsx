@@ -18,6 +18,7 @@ import {
   versionProblemText,
   type ResetKind,
 } from './versionsApi';
+import { openChange } from './policyholderChangeApi';
 import { policyholderName } from './policyholderName';
 import { LockableSummary } from '../../shared/ui/PageLock';
 
@@ -56,6 +57,7 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
   const archived = mandate.status === 'ARCHIVED';
   const open = mandate.openVersion;
   const last = mandate.lastVersion;
+  const change = openChange(mandate);
   const today = isoDay(props.today ?? new Date());
 
   /**
@@ -228,6 +230,11 @@ export function VersionBar(props: VersionBarProps): React.JSX.Element {
           policyholder={policyholderName(mandate.content.policyholder)}
           consequences={[
             'Alle Änderungen dieser Version gehen verloren.',
+            ...(change === undefined
+              ? []
+              : [
+                  `Auch der Wechsel des Versicherungsnehmers wird verworfen: ${change.previousPolicyholder} steht wieder im Mandat, mit Adresse und Einzugsermächtigung.`,
+                ]),
             'Der Versicherungsschein kehrt zum Stand der letzten abgeschlossenen Version zurück; Stammdaten bleiben.',
           ]}
           confirmLabel="Version verwerfen"

@@ -46,3 +46,11 @@ Der Vollexport nennt am Mandat `summenUeberprueftAm` und kennt den Vorgang `SUMM
 `summenUeberprueftVermerk` (nur im Verlauf). Im Export für die Finanzbehörde steht nichts davon.
 
 **Tests zusätzlich**: `ExportFormatContractTest.reviewInFullExportOnly`, `FullExportIT`.
+
+## Ergänzung Feature 042
+
+Neue Vorgänge `VERSICHERUNGSNEHMER_GEWECHSELT` und `WECHSEL_ZURUECKGENOMMEN` und Felder `versicherungsnehmerwechsel.*`, nur im Verlauf
+und in den Zusammenfassungen der Versionen; die Aushändigung nur im Vollexport. `beendigung.art` kennt die beiden Kündigungen des
+Erwerbers statt `KUENDIGUNG_TOD`.
+
+**Tests zusätzlich**: `ExportFormatContractTest.policyholderChangeInHistoryOnly`, `.terminationKinds`.

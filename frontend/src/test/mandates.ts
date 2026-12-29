@@ -19,6 +19,7 @@ export function testMandate(extra: Partial<Mandate> = {}): Mandate {
     status: 'ACTIVE',
     termination: null,
     pastTerminations: [],
+    policyholderChanges: [],
     revocationUndo: null,
     lettersAddable: true,
     deletableUntil: null,
@@ -49,6 +50,36 @@ export function testMandate(extra: Partial<Mandate> = {}): Mandate {
         clearanceAndSalvageCosts: '0.00',
       },
     },
+    ...extra,
+  };
+}
+
+/** The closed version 1 of a mandate. */
+export const CLOSED_VERSION: NonNullable<Mandate['lastVersion']> = {
+  number: 1,
+  validFrom: '2026-01-01',
+  closedAt: '2026-01-02T09:00:00Z',
+  kind: 'NEW',
+};
+
+/**
+ * A farm transfer in version 2 (042).
+ *
+ * @param extra fields to change
+ * @returns the change
+ */
+export function testChange(
+  extra: Partial<Mandate['policyholderChanges'][number]> = {},
+): Mandate['policyholderChanges'][number] {
+  return {
+    versionNumber: 2,
+    reason: 'FARM_TRANSFER',
+    effectiveOn: '2026-10-01',
+    knownOn: null,
+    closed: true,
+    documentsHandedOverOn: null,
+    previousPolicyholder: 'Altbauer Hof GbR',
+    previousDirectDebit: false,
     ...extra,
   };
 }

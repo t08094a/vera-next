@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.mongodb.client.MongoClient;
+import de.vera.next.mandate.CollectionPeriod;
 import de.vera.next.mandate.ContributionMandates;
 import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
@@ -14,6 +15,7 @@ import de.vera.next.protection.DataProtector;
 import de.vera.next.support.MongoTestSupport;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -229,7 +231,13 @@ class ContributionMandatesIT extends MandateIntegrationTest {
    */
   private List<RunningMandate> running(LocalDate referenceDate, @Nullable LocalDate cutoff) {
     List<RunningMandate> found = new ArrayList<>();
-    mandates.forEachRunning(referenceDate, cutoff, found::add);
+    mandates.forEachRunning(
+        new CollectionPeriod(
+            referenceDate,
+            cutoff,
+            referenceDate.withDayOfYear(1),
+            referenceDate.with(TemporalAdjusters.lastDayOfYear())),
+        found::add);
     return found;
   }
 

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionProvider } from '../../app/SessionContext';
 import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
 import { stubServer, type StubAnswer } from '../../test/session';
-import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { CLOSED_VERSION, MANDATE_ID, testChange, testMandate } from '../../test/mandates';
 import { TrustedPersonProvider } from '../settings/TrustedPersonContext';
 import { CloseVersionDialog } from './CloseVersionDialog';
 import type { Mandate } from './mandateFormValues';
@@ -409,5 +409,91 @@ describe('CloseVersionDialog: Hinweis bei später Reduzierung (027 US5)', () => 
     expect(screen.queryByText(NOTE)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('button', { name: 'Abschließen' })).toBeEnabled();
+  });
+});
+
+describe('CloseVersionDialog: Wechsel des Versicherungsnehmers (042 US2)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Version 2 in progress with a farm transfer. */
+  const CHANGING = testMandate({
+    lastVersion: CLOSED_VERSION,
+    openVersion: {
+      number: 2,
+      startedAt: '2026-11-29T09:00:00Z',
+      preview: {
+        positions: [],
+        groups: [],
+        buildings: [],
+        values: [
+          { field: 'policyholderChange.reason', before: null, after: 'FARM_TRANSFER' },
+          { field: 'policyholderChange.effectiveOn', before: null, after: '2026-10-01' },
+        ],
+        totals: { before: '100.00', after: '100.00' },
+      },
+    },
+    policyholderChanges: [testChange({ closed: false })],
+  });
+
+  /**
+   * Opens the dialog with the change.
+   *
+   * @param answer the answer to the closing
+   * @returns the requests sent and the callback after closing
+   */
+  function open(answer: StubAnswer): {
+    requests: ReturnType<typeof stubServer>;
+    onDone: (mandate: Mandate) => void;
+  } {
+    const requests = stubServer({
+      'GET /api/auth/session': SESSION,
+      'GET /api/trusted-person/details': { status: 200, body: { complete: true, version: 1 } },
+      [`GET /api/mandates/${MANDATE_ID}/versions/open/contribution-floors`]: {
+        status: 200,
+        body: { floors: [] },
+      },
+      [CLOSE]: answer,
+    });
+    return { requests, onDone: renderDialog(20, CHANGING) };
+  }
+
+  it('nennt den Wechsel und verlangt die Aushändigung an den neuen', async () => {
+    const { requests } = open({ status: 200, body: testMandate() });
+
+    const field = await screen.findByLabelText(HANDOVER);
+    expect(field).toBeRequired();
+    const dialog = screen.getByRole('dialog', { name: 'Version 2 abschließen' });
+    expect(dialog).toHaveTextContent('Art: Datenänderung, Wechsel des Versicherungsnehmers');
+    expect(dialog).toHaveTextContent('Wechsel des Versicherungsnehmers: – → Hofübergabe');
+    expect(dialog).toHaveTextContent('Übergang am: – → 01.10.2026');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Hofübergabe zum 01.10.2026: Mit dem Abschluss löst der neue Versicherungsnehmer Altbauer Hof GbR ab.',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Bitte das Datum der Aushändigung eintragen.',
+    );
+    expect(requests.some(({ call }) => call === CLOSE)).toBe(false);
+  });
+
+  it('sendet „gültig ab“ und Aushändigung gemeinsam', async () => {
+    const { requests, onDone } = open({ status: 200, body: testMandate() });
+    fireEvent.change(await screen.findByLabelText(HANDOVER), { target: { value: '2026-11-20' } });
+    fireEvent.change(screen.getByLabelText('Gültig ab'), { target: { value: '2026-12-01' } });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abschließen' }));
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledOnce();
+    });
+    expect(requests.find(({ call }) => call === CLOSE)?.body).toEqual({
+      version: 2,
+      validFrom: '2026-12-01',
+      documentsHandedOverOn: '2026-11-20',
+    });
   });
 });

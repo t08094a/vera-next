@@ -34,10 +34,16 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'endsOn:DATE_RANGE':
     'Der Tag des Ausschlusses darf nicht in der Zukunft und nicht vor dem 1.1. des Vorjahres liegen.',
   'endsOn:REQUIRED': 'Bitte den Tag angeben, zu dem der Ausschluss laut Bescheid wirksam wird.',
-  'kind:DEATH_ONLY_FROM_OCTOBER':
-    'Eine außerordentliche Kündigung wegen Todesfalls ist erst bei Eingang ab dem 1.10. möglich. Bitte als reguläre Kündigung erfassen.',
+  'receivedOn:BEFORE_TRANSFER':
+    'Eine außerordentliche Kündigung des Erwerbers kann nicht vor dem Übergang des Hofs eingegangen sein.',
+  'receivedOn:PERIOD_EXPIRED':
+    'Die Frist für die außerordentliche Kündigung des Erwerbers ist abgelaufen. Bitte als reguläre Kündigung erfassen.',
+  'kind:NO_FARM_TRANSFER':
+    'Eine außerordentliche Kündigung des Erwerbers ist nur nach einer Hofübergabe möglich.',
   STALE_VERSION: 'Das Mandat wurde inzwischen geändert. Bitte die Seite neu laden.',
   ARCHIVED: 'Das Mandat ist archiviert und kann nicht mehr geändert werden.',
+  NOT_ARCHIVED:
+    'Die Einzugsermächtigung lässt sich nur bei einem archivierten Mandat oder nach einer Kündigung des Erwerbers widerrufen.',
   ALREADY_TERMINATED: 'Das Mandat ist bereits gekündigt.',
   NOT_TERMINATED: 'Das Mandat ist nicht gekündigt.',
   NOT_REVOKED: 'Es gibt keine Rücknahme, die sich aufheben lässt.',
@@ -212,32 +218,48 @@ export function undoErroneousRevocation(mandate: Mandate): Promise<Mandate> {
 }
 
 /**
- * Revokes the direct debit authorisation of an archived mandate with the explicit confirmation
- * (027 FR-024).
+ * Revokes the direct debit authorisation of an archived mandate, or of a previous policyholder,
+ * with the explicit confirmation (027 FR-024, 042 FR-014).
  *
  * @param mandate the mandate
- * @returns the mandate without direct debit authorisation
+ * @param versionNumber the version of the change that replaced the policyholder who revokes; none
+ *   for the current policyholder
+ * @returns the mandate without this direct debit authorisation
  */
-export function revokeDirectDebit(mandate: Mandate): Promise<Mandate> {
+export function revokeDirectDebit(mandate: Mandate, versionNumber?: number): Promise<Mandate> {
   return apiRequest<Mandate>(
     'POST',
     `/api/mandates/${encodeURIComponent(mandate.id)}/direct-debit/revocation`,
-    { version: mandate.version, confirmed: true },
+    {
+      version: mandate.version,
+      confirmed: true,
+      ...(versionNumber === undefined ? {} : { versionNumber }),
+    },
   );
 }
 
 /** ISO calendar date as the date field delivers it. */
-const ISO_DATE = /^\d{4}-(\d{2})-\d{2}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Tells whether a receipt lies on or after 1 October, the first day of a termination for death.
+ * Tells whether the acquirer of the farm can terminate extraordinarily with this receipt (042
+ * FR-011); the server decides.
  *
+ * @param mandate the mandate
  * @param receivedOn the receipt as ISO date
- * @returns true from 1 October
+ * @returns true from the transfer to the last day of the period
  */
-export function fromOctober(receivedOn: string): boolean {
-  const month = ISO_DATE.exec(receivedOn)?.[1];
-  return month !== undefined && Number(month) >= 10;
+export function acquirerCanTerminate(mandate: Mandate, receivedOn: string): boolean {
+  const from = mandate.policyholderChanges.at(-1)?.effectiveOn;
+  const until = mandate.acquirerTerminationUntil;
+  return (
+    isIsoDate(receivedOn) &&
+    from !== undefined &&
+    until !== null &&
+    until !== undefined &&
+    from <= receivedOn &&
+    receivedOn <= until
+  );
 }
 
 /**

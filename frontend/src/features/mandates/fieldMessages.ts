@@ -29,6 +29,18 @@ const BY_FIELD: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'policyholder.contact.email': { FORMAT: 'Keine gültige E-Mail-Adresse.' },
   validFrom: { DATE_RANGE: 'Bitte ein Datum zwischen 1900 und 2100 eingeben.' },
   memberSince: { DATE_RANGE: 'Das Datum darf nicht in der Zukunft und nicht vor 1900 liegen.' },
+  reason: { REQUIRED: 'Bitte den Grund des Wechsels auswählen.' },
+  effectiveOn: {
+    REQUIRED: 'Bitte den Tag des Übergangs angeben.',
+    FORMAT: 'Bitte ein gültiges Datum eintragen.',
+    DATE_RANGE:
+      'Der Übergang darf nicht in der Zukunft und nicht vor „gültig ab“ des Mandats oder vor dem vorigen Wechsel liegen.',
+  },
+  knownOn: {
+    FORMAT: 'Bitte ein gültiges Datum eintragen.',
+    DATE_RANGE: 'Das Datum muss zwischen dem Übergang und heute liegen.',
+    NOT_ALLOWED: 'Nur bei einer Hofübergabe möglich.',
+  },
   bankAccount: { NOT_ALLOWED: 'Ohne Einzugsermächtigung wird keine Bankverbindung gespeichert.' },
   'insuredSums.clearanceAndSalvageCosts': {
     ABOVE_LIMIT: 'Höher als der erlaubte Höchstbetrag der Aufräumungs- und Rettungskosten.',

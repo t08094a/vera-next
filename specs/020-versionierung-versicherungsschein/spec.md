@@ -285,6 +285,7 @@ Abschluss ist die Zusammenfassung unverändert abrufbar.
 - **FR-009**: Die Art einer Version MUSS sich ableiten: V1 Neuaufnahme; sonst Vergleich der
   Gesamtsumme neu mit der der Vorversion: höher Erhöhung, niedriger Reduzierung, gleich
   Datenänderung. Die Art wird nicht erfasst.
+  *(ergänzt durch [042 FR-007](../042-versicherungsnehmer-wechsel/spec.md): zusätzlich der Hinweis „Wechsel des Versicherungsnehmers“.)*
 - **FR-010**: In einer offenen Version MUSS es je geänderter, entfernter oder neu angelegter
   Position, Gruppe, jedem solchen Raum und Gebäude „Zurücksetzen“ geben, das den Stand zu Beginn der
   Version herstellt (entfernte wiederherstellen, neue entfernen); in abgeschlossenen Versionen

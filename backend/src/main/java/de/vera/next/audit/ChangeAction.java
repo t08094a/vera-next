@@ -61,5 +61,11 @@ public enum ChangeAction {
   HANDOVER_CORRECTED,
 
   /** The insured sums were reviewed without a change; the day and the note (040 FR-008). */
-  SUMS_REVIEWED
+  SUMS_REVIEWED,
+
+  /** Another policyholder was recorded or replaced in the open version (042 FR-019). */
+  POLICYHOLDER_CHANGED,
+
+  /** The change of the policyholder in the open version was taken back (042 FR-019). */
+  POLICYHOLDER_CHANGE_WITHDRAWN
 }
