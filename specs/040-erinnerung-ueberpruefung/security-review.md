@@ -22,6 +22,6 @@ T-U11), [checklists/security.md](checklists/security.md), OWASP ASVS 5.0 Stufe 2
 - **Zahl der fälligen Mandate** steht nicht im Protokoll der Lesezugriffe: Sie nennt kein Mandat (FR-012), zählt aber zur Grenze
   der Liste.
 - **Missbrauch durch die Vertrauensperson**: Wer ohne Gespräch bestätigt, lässt den Hinweis ein Jahr ruhen. VERA verhindert das
-  nicht (spec.md, Out of Scope), erinnert danach aber wieder und hält aber Person, Zeitpunkt und Vermerk unveränderlich fest.
+  nicht (spec.md, Out of Scope), erinnert danach aber wieder und hält Person, Zeitpunkt und Vermerk unveränderlich fest.
 - **Technische Schutzgrenzen** im Code: Länge des Vermerks vor der Prüfung, höchste Seitenzahl.
 - **Keine neuen Abhängigkeiten, Sammlungen oder Datenbankrechte.**
