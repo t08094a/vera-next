@@ -20,6 +20,11 @@
     "answer": "VERA rechnet nichts zurück, sondern zeigt nur einen Hinweis. Alle Beträge außer dem Häuslichen Inventar stehen danach noch ohne Umsatzsteuer im Mandat. Bitte prüfen Sie diese Einzelwerte und Positionen und tragen Sie die Beträge mit Umsatzsteuer ein, sonst ist das Mitglied unterversichert.\n\nVERA gibt keine Steuerberatung. Die Auskunft kommt vom Mitglied oder seinem Steuerberater. Einzelheiten stehen im Mandatsformular am Feld „Optierend“ unter „Was bedeutet ‚optierend‘?“."
   },
   {
+    "topic": "Versicherungsumfang",
+    "question": "Was ist eine Nebenversicherung?",
+    "answer": "Von einer Nebenversicherung spricht man, wenn das Mitglied dieselben Sachen gegen dieselbe Gefahr auch bei einem anderen Versicherer versichert hat. Jeder Vertrag steht für sich, und zusammen gehen die Versicherungssummen nicht über den Wert der Sachen hinaus.\n\nBeispiel: Ein Teil des Hausrats ist bei einer anderen Gesellschaft gegen Feuer versichert, der übrige Teil des Werts beim Verein.\n\nDas ist zu beachten:\n– Für eine Nebenversicherung gilt eine Mindestsumme. Sie steht in § 33 der Satzung. VERA prüft diese Mindestsumme nicht.\n– Nach einem Schaden zieht der Verein ab, was die andere Versicherung deckt.\n– Das Mitglied muss jedem Versicherer unverzüglich mitteilen, bei wem und mit welcher Summe es noch versichert ist.\n\nIm Zweifel hilft die Geschäftsstelle weiter."
+  },
+  {
     "topic": "Erntewerte und Referenzwerte",
     "question": "Wie entsteht der Betrag eines Erntewerts?",
     "answer": "VERA rechnet ihn aus Ihren Angaben aus:\n– Getreide, Stroh, Futter, Hackfrüchte und Sonderkulturen: Fläche × Ertrag × Preis\n– Futterzukauf und Silomais: Menge × Preis\n– Vorräte aus alter Ernte und Aufräumarbeiten: Sie geben den Betrag selbst ein.\n\nDer berechnete Betrag lässt sich nicht überschreiben. Stimmt er nicht, ändern Sie Fläche, Ertrag, Menge oder Preis."
