@@ -502,7 +502,8 @@ public class MandateService {
             current.createdAt(),
             now,
             protection.encrypt(after, current.dataKey(), current.id()),
-            result.openVersion());
+            result.openVersion(),
+            current.sumsReviewedOn());
     if (!mandates.replaceIfCurrent(updated, current.version())) {
       throw new StateConflictException("STALE_VERSION");
     }
@@ -995,6 +996,64 @@ public class MandateService {
     return readBack(owner, updated, now);
   }
 
+  /** Checks a review without a change at the stored mandate (040). */
+  @FunctionalInterface
+  interface ReviewStep {
+
+    /**
+     * Checks whether the review is possible.
+     *
+     * @param current the stored own mandate of the expected version
+     * @param now the time of the review
+     * @return the checked note, for the change log only
+     */
+    String apply(MandateDocument current, Instant now);
+  }
+
+  /**
+   * Stores that the insured sums of an own active mandate were reviewed today without a change (040
+   * FR-007, FR-008). Only the day changes. Day, counted use and change log entry with the note are
+   * stored in one transaction or not at all.
+   *
+   * @param id the public ID
+   * @param version the version the review is based on
+   * @param step checks the review; may throw {@link ValidationFailedException} or {@link
+   *     StateConflictException}
+   * @return the mandate with the day of the review
+   * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
+   * @throws ResourceNotAccessibleException if the mandate is not an own one
+   * @throws StateConflictException {@code ARCHIVED} or {@code STALE_VERSION}
+   * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
+   */
+  MandateView confirmReview(String id, long version, ReviewStep step) {
+    UserId owner = trustedPersons.current();
+    Instant now = clock.instant();
+    MandateDocument current = findOwnOrReject(owner, id, now);
+    requireChangeable(owner, current, version, now);
+    String note = step.apply(current, now);
+    LocalDate before = current.sumsReviewedOn();
+    LocalDate today = LocalDate.ofInstant(now, BERLIN);
+    MandateDocument updated = current.withSumsReviewed(today, now);
+    storeInTransaction(
+        updated,
+        () -> mandates.replaceIfCurrent(updated, version),
+        new ChangeRecord(
+            ChangeActor.user(owner),
+            SUBJECT_TYPE,
+            id,
+            ChangeAction.SUMS_REVIEWED,
+            List.of(
+                new FieldChange(
+                    MandateDocument.SUMS_REVIEWED_ON,
+                    before == null ? null : before.toString(),
+                    today.toString()),
+                new FieldChange("sumsReviewNote", null, note)),
+            current.dataKey(),
+            Map.of(),
+            now));
+    return readBack(owner, updated, now);
+  }
+
   /**
    * Deletes an own mistaken creation after confirmation (US7, FR-066, FR-067, FR-072).
    *
@@ -1252,7 +1311,8 @@ public class MandateService {
             current.createdAt(),
             now,
             protection.encrypt(after, current.dataKey(), current.id()),
-            current.openVersion());
+            current.openVersion(),
+            current.sumsReviewedOn());
     if (!mandates.replaceIfCurrent(updated, current.version())) {
       throw new StateConflictException("STALE_VERSION");
     }
@@ -1328,7 +1388,8 @@ public class MandateService {
             now,
             now,
             protection.encrypt(stored, key, id),
-            new OpenVersion(1, now));
+            new OpenVersion(1, now),
+            null);
     mandates.insert(document);
     changeLog.record(
         new ChangeRecord(

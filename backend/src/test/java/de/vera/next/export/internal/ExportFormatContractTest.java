@@ -127,6 +127,26 @@ class ExportFormatContractTest {
     assertThat(ExportFormat.action("HANDOVER_CORRECTED")).isEqualTo("AUSHAENDIGUNG_BERICHTIGT");
   }
 
+  /** 040 FR-015: day and note of a review belong to the full export only. */
+  @Test
+  @DisplayName("040: Tag der Überprüfung und Vermerk nur im Vollexport, Vermerk nur im Verlauf")
+  void reviewInFullExportOnly() {
+    ExportFormat.Field day = ExportFormat.historyField("sumsReviewedOn", ExportKind.FULL);
+    ExportFormat.Field note = ExportFormat.historyField("sumsReviewNote", ExportKind.FULL);
+
+    assertThat(day).isNotNull();
+    assertThat(day.name()).isEqualTo("summenUeberprueftAm");
+    assertThat(ExportFormat.fields(ExportKind.FULL)).contains(day);
+    assertThat(note).isNotNull();
+    assertThat(note.name()).isEqualTo("summenUeberprueftVermerk");
+    assertThat(ExportFormat.fields(ExportKind.FULL)).doesNotContain(note);
+    assertThat(ExportFormat.historyField("sumsReviewedOn", ExportKind.TAX_AUDIT)).isNull();
+    assertThat(ExportFormat.historyField("sumsReviewNote", ExportKind.TAX_AUDIT)).isNull();
+    assertThat(ExportFormat.historyNames(ExportKind.TAX_AUDIT))
+        .doesNotContain("summenUeberprueftAm", "summenUeberprueftVermerk");
+    assertThat(ExportFormat.action("SUMS_REVIEWED")).isEqualTo("SUMMEN_UEBERPRUEFT");
+  }
+
   /**
    * Example exports of both kinds validate against their schema; formats of FR-010.
    *

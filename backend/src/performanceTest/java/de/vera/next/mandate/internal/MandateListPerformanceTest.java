@@ -136,6 +136,7 @@ class MandateListPerformanceTest extends MandateIntegrationTest {
                 new StoredContent(content.content().withPositions(positions), content.totals()),
                 key,
                 id),
+            null,
             null));
   }
 

@@ -8,6 +8,9 @@
 
 **Issue**: [#77](https://github.com/t08094a/vera-next/issues/77)
 
+**Geändert durch 040**: Über der Liste steht die Zahl der Mandate, deren Summen zu überprüfen sind. Diese Zahl und die Liste
+der fälligen Mandate zählen zu den Abrufen nach FR-018 ([040 FR-005 und FR-013](../040-erinnerung-ueberpruefung/spec.md)).
+
 **Input**: User description: "Issue #77 „Mandatsliste filtern“. Die Mandatsliste lässt sich filtern:
 Freitextfilter über Mandatsnummer, Name, Firma, PLZ und Ort; Filter nach Status; Sortierung nach den
 Spalten; Filter bleiben beim Zurückkehren zur Liste erhalten, ohne Mandatsdaten im Browser-Speicher

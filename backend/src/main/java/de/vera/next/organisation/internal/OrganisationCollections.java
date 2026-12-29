@@ -33,6 +33,9 @@ public final class OrganisationCollections {
   /** ID of the document with the rule for the handover (033 FR-010), absent until a change. */
   public static final String HANDOVER_RULES_ID = "handover_rules";
 
+  /** ID of the document with the rule for the review of the insured sums (040 FR-010). */
+  public static final String REVIEW_RULES_ID = "review_rules";
+
   /** ID of the document with the frequently asked questions (038), absent until a change. */
   public static final String FAQ_ID = "faq";
 

@@ -3,7 +3,8 @@
  * messages, table and pages.
  */
 import { useId } from 'react';
-import type { ListedStatus, MandatePage } from './mandateListApi';
+import { ListPages } from './ListPages';
+import type { ListedStatus } from './mandateListApi';
 import { useMandateListSelection } from './MandateListContext';
 import { MandateListFilter } from './MandateListFilter';
 import { MandateListTable } from './MandateListTable';
@@ -93,50 +94,6 @@ function Messages({ list }: { readonly list: MandateList }): React.JSX.Element {
 }
 
 /**
- * The way to the other pages.
- *
- * @param props the properties
- * @param props.page the shown page
- * @param props.onPage opens a page
- * @returns the buttons, or nothing with a single page
- */
-function Pages(props: {
-  readonly page: MandatePage;
-  readonly onPage: (page: number) => void;
-}): React.JSX.Element | null {
-  const { page: current, size, totalItems } = props.page;
-  const last = Math.max(0, Math.ceil(totalItems / size) - 1);
-  if (last === 0) {
-    return null;
-  }
-  return (
-    <nav aria-label="Seiten" className="list-pages">
-      <button
-        type="button"
-        disabled={current === 0}
-        onClick={() => {
-          props.onPage(current - 1);
-        }}
-      >
-        Vorherige Seite
-      </button>
-      <span>
-        Seite {current + 1} von {last + 1}
-      </span>
-      <button
-        type="button"
-        disabled={current >= last}
-        onClick={() => {
-          props.onPage(current + 1);
-        }}
-      >
-        Nächste Seite
-      </button>
-    </nav>
-  );
-}
-
-/**
  * The section. Another account never sees the list of the previous one (028 FR-017).
  *
  * @returns the section
@@ -179,7 +136,14 @@ function AccountList(): React.JSX.Element {
           }}
         />
       )}
-      {page !== undefined && <Pages page={page} onPage={openPage} />}
+      {page !== undefined && (
+        <ListPages
+          page={page.page}
+          size={page.size}
+          totalItems={page.totalItems}
+          onPage={openPage}
+        />
+      )}
     </section>
   );
 }

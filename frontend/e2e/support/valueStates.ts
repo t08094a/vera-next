@@ -240,6 +240,15 @@ export const VALUE_STATES: Readonly<Record<string, unknown>> = {
     lastChangedAt: '2041-01-10T08:00:00Z',
     lastChangedBy: 'admin.muster',
   },
+  'admin/organisation/review-rules': {
+    periods: [
+      { validFrom: '1900-01-01', years: 5, yearsAfterReview: 1, harvestDeviationPercent: 20 },
+      { validFrom: '2041-01-01', years: 2, yearsAfterReview: 2, harvestDeviationPercent: 15 },
+    ],
+    version: 1,
+    lastChangedAt: '2041-01-10T08:00:00Z',
+    lastChangedBy: 'admin.muster',
+  },
   'admin/organisation/faq': {
     entries: [
       {

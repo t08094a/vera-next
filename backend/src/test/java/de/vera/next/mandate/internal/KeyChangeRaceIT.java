@@ -49,7 +49,8 @@ class KeyChangeRaceIT extends MandateIntegrationTest {
             stale.createdAt(),
             stale.updatedAt(),
             stale.content(),
-            stale.openVersion());
+            stale.openVersion(),
+            stale.sumsReviewedOn());
 
     assertThat(mandates.replaceIfCurrent(next, stale.version())).isFalse();
     assertThat(mandates.findOwn(a.id(), id).orElseThrow().dataKey()).isEqualTo(key);
