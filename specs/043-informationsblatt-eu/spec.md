@@ -14,13 +14,15 @@ Feature 041 (Anlagen zum Antrag, #72) auf.
 
 ### Session 2026-12-29
 
-Die ersten drei Antworten stammen von Jochen. Die übrigen hat Claude als **vorläufige Annahme** entschieden, Jochen bestätigt oder
+Die ersten vier Antworten stammen von Jochen. Die übrigen hat Claude als **vorläufige Annahme** entschieden, Jochen bestätigt oder
 ändert sie im Review.
 
 - Q: Druckt VERA das EU-Layout selbst? → A: Ja (FR-001).
 - Q: Woher kommt die Zulassungsnummer? → A: Aus den Einstellungen. Sie ist noch nicht bekannt, deshalb ist die Angabe freiwillig
   (FR-020, FR-021).
 - Q: Bleibt der Nachschuss im Blatt? → A: Ja. Das betrifft den Text des Vereins, nicht VERA.
+- Q: Fehlt noch etwas im Kopf? → A (Jochen im Review zu PR 197): Die Aufsichtsbehörde. Sie erhält ein eigenes Pflichtfeld und eine
+  eigene Zeile unter dem Status (FR-003, FR-010).
 - Q: Bleibt daneben das Produktinformationsblatt als einfacher Text? → A (vorläufig): Nein. Neue Fassungen gibt es nur im
   EU-Layout. Schon veröffentlichte Textfassungen bleiben gültig und erscheinen weiter wie bisher (FR-013).
 - Q: Stehen Name, Anschrift und Mandatsnummer des Mitglieds auf dem Blatt? → A (vorläufig): Nein. Das EU-Format kennt keine Angaben
@@ -49,7 +51,7 @@ Ein Administrator füllt Kopf und neun Abschnitte aus, sieht das Blatt als Probe
 
 **Acceptance Scenarios**:
 
-1. **Given** kein Blatt, **When** „Produktinformationsblatt“ zum Bearbeiten geöffnet wird, **Then** stehen dort vier Felder für den Kopf
+1. **Given** kein Blatt, **When** „Produktinformationsblatt“ zum Bearbeiten geöffnet wird, **Then** stehen dort fünf Felder für den Kopf
    und neun Felder mit den Überschriften der VO, jeweils mit einem Hinweis, was hineingehört.
 2. **Given** ausgefüllte Felder, **When** „Probedokument ansehen“ gewählt wird, **Then** erscheint das Blatt im EU-Layout, und nichts
    ist veröffentlicht.
@@ -124,7 +126,7 @@ Ein Administrator trägt die Zulassungsnummer ein, sobald der Verein sie kennt. 
   ich den Vertrag kündigen?“.
 - **FR-002**: „Was ist versichert?“ MUSS links stehen, „Was ist nicht versichert?“ und darunter „Gibt es Deckungsbeschränkungen?“
   rechts daneben. Alle übrigen Abschnitte gehen über die ganze Breite.
-- **FR-003**: Unter dem Titel MÜSSEN „Unternehmen:“ mit Name, Sitz und Mitgliedstaat, der aufsichtsrechtliche Status, die Zulassungsnummer
+- **FR-003**: Unter dem Titel MÜSSEN „Unternehmen:“ mit Name, Sitz und Mitgliedstaat, der aufsichtsrechtliche Status, „Aufsichtsbehörde:“ mit Name und Anschrift, die Zulassungsnummer
   (soweit gespeichert) und „Produkt:“ stehen, danach hervorgehoben der Hinweis auf die vollständigen Informationen. Ist ein Logo
   für den Versicherungsschein hinterlegt, MUSS es rechts neben dem Titel stehen.
 - **FR-004**: Jeder Abschnitt außer dem ersten MUSS sein Bildzeichen tragen, weiß auf farbigem Grund: Schirm (grün), X im Dreieck
@@ -141,14 +143,14 @@ Ein Administrator trägt die Zulassungsnummer ein, sobald der Verein sie kennt. 
 
 #### Pflegen
 
-- **FR-010**: Administratoren MÜSSEN unter „Anlagen zum Antrag“ statt eines Textfeldes 13 Felder pflegen: Unternehmen, Status,
-  Produkt, Hinweis und die neun Abschnitte. Alle sind Pflicht. Titel, Überschriften und Zeichen setzt VERA und lassen sich nicht
+- **FR-010**: Administratoren MÜSSEN unter „Anlagen zum Antrag“ statt eines Textfeldes 14 Felder pflegen: Unternehmen, Status,
+  Aufsichtsbehörde, Produkt, Hinweis und die neun Abschnitte. Alle sind Pflicht. Titel, Überschriften und Zeichen setzt VERA und lassen sich nicht
   ändern.
 - **FR-011**: In den Abschnitten MÜSSEN Leerzeile (Absatz), `# ` (Zwischenüberschrift), `- ` (Punkt mit dem Zeichen des Abschnitts) und
   `+ ` (wählbare Zusatzleistung) wirken, sonst nichts. Die vier Abschnitte mit farbigem Zeichen MÜSSEN mindestens einen Punkt mit
   `- ` haben.
-- **FR-012**: Grenzen: Unternehmen und Status je 200, Produkt 150 Zeichen, Hinweis 500 Zeichen und 10 Zeilen, je Abschnitt 5.000 Zeichen und 200 Zeilen,
-  zusammen 20.000 Zeichen; die drei ersten einzeilig. Zeichenvorrat und Abweisen wie 041 FR-012. Ein Blatt mit mehr als drei Seiten
+- **FR-012**: Grenzen: Unternehmen, Status und Aufsichtsbehörde je 200, Produkt 150 Zeichen, Hinweis 500 Zeichen und 10 Zeilen, je
+  Abschnitt 5.000 Zeichen und 200 Zeilen, zusammen 20.000 Zeichen; die vier ersten einzeilig. Zeichenvorrat und Abweisen wie 041 FR-012. Ein Blatt mit mehr als drei Seiten
   DARF nicht veröffentlicht werden. Die Seite MUSS darauf hinweisen, dass zwei Seiten die Regel sind. Alles sind technische Grenzen
   oder Vorgaben der VO.
 - **FR-013**: Für das Produktinformationsblatt DÜRFEN neue Fassungen nur aus diesen Feldern entstehen, für die übrigen Anlagen nur aus
@@ -161,9 +163,11 @@ Ein Administrator trägt die Zulassungsnummer ein, sobald der Verein sie kennt. 
 
 - **FR-020**: Administratoren MÜSSEN unter „Organisation“ eine freiwillige Zulassungsnummer pflegen können: höchstens 60 Zeichen,
   Buchstaben, Ziffern, Leerzeichen und `. - / ( )`, beginnend mit Buchstabe oder Ziffer. Leer heißt: keine.
-- **FR-021**: Das Blatt MUSS die heute gespeicherte Nummer zeigen, wie den Namen der Organisation in 041, auch bei früheren Fassungen.
+- **FR-021**: Das Blatt MUSS die heute gespeicherte Nummer und das heutige Logo zeigen, wie den Namen der Organisation in 041, auch bei
+  früheren Fassungen. Alles andere gehört zur Fassung.
 - **FR-022**: Eine Änderung MUSS erneute Anmeldung (höchstens 5 Minuten alt) und den gelesenen Stand verlangen und Verlaufseintrag mit
-  altem und neuem Wert und Sicherheitsereignis ohne Wert gemeinsam erzeugen oder gar nichts.
+  altem und neuem Wert und Sicherheitsereignis ohne Wert gemeinsam erzeugen oder gar nichts. Die
+  Nummer DARF nicht in Logs, Adressen oder im Speicher des Browsers stehen.
 
 #### Ausgeben
 
@@ -177,7 +181,7 @@ Ein Administrator trägt die Zulassungsnummer ein, sobald der Verein sie kennt. 
 
 ### Key Entities
 
-- **Blatt**: Inhalt einer Fassung des Produktinformationsblatts: vier Angaben im Kopf und neun Abschnitte; unveränderlich.
+- **Blatt**: Inhalt einer Fassung des Produktinformationsblatts: fünf Angaben im Kopf und neun Abschnitte; unveränderlich.
 - **Fassung**: wie in 041, enthält entweder einen Text oder ein Blatt.
 - **Zulassungsnummer**: freiwillige Angabe der Organisation mit Version und letzter Änderung.
 

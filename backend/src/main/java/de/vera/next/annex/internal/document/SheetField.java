@@ -15,6 +15,9 @@ public enum SheetField {
   /** Regulatory status of the insurer (Art. 1). */
   @JsonProperty("status")
   STATUS("status", 200, 1),
+  /** Supervisory authority with its address; explains the status (Art. 1). */
+  @JsonProperty("authority")
+  AUTHORITY("authority", 200, 1),
   /** Name of the product. */
   @JsonProperty("product")
   PRODUCT("product", 150, 1),

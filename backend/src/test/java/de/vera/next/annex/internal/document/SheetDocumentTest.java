@@ -70,6 +70,7 @@ class SheetDocumentTest {
                   "Informationsblatt zu Versicherungsprodukten",
                   "Unternehmen: Musterverein VVaG, Sitz Musterstadt, Deutschland",
                   "Kleinerer Verein nach § 210 VAG",
+                  "Aufsichtsbehörde: Musteraufsicht, Aufsichtsplatz 1, 12345 Musterstadt",
                   "Zulassungsnummer: AB 12-3",
                   "Produkt: Musterversicherung",
                   "Dieses Blatt gibt nur einen Überblick."));

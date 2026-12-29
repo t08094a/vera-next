@@ -19,6 +19,7 @@ public final class SampleSheets {
     Map<SheetField, String> fields = new EnumMap<>(SheetField.class);
     fields.put(SheetField.COMPANY, "Musterverein VVaG, Sitz Musterstadt, Deutschland");
     fields.put(SheetField.STATUS, "Kleinerer Verein nach § 210 VAG");
+    fields.put(SheetField.AUTHORITY, "Musteraufsicht, Aufsichtsplatz 1, 12345 Musterstadt");
     fields.put(SheetField.PRODUCT, "Musterversicherung");
     fields.put(SheetField.NOTICE, "Dieses Blatt gibt nur einen Überblick.");
     fields.put(SheetField.TYPE, "Es handelt sich um eine erfundene Versicherung.");

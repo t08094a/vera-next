@@ -1,6 +1,6 @@
 /**
  * The form for the product information sheet in the EU layout (043 US1, FR-010 to FR-013;
- * contracts/ui.md): four fields of the head and nine sections. The server checks them.
+ * contracts/ui.md): five fields of the head and nine sections. The server checks them.
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnnexFormFrame, type AnnexFormActions } from './AnnexFormFrame';

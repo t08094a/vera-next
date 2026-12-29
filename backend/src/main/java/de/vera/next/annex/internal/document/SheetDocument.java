@@ -251,6 +251,7 @@ public class SheetDocument {
       pieces.add(text(phrase(TITLE, bold, TITLE_SIZE), 0));
       pieces.add(labelled("Unternehmen: ", sheet.text(SheetField.COMPANY)));
       pieces.add(text(phrase(sheet.text(SheetField.STATUS), regular, TEXT_SIZE), SMALL_GAP));
+      pieces.add(labelled("Aufsichtsbehörde: ", sheet.text(SheetField.AUTHORITY)));
       if (content.licenceNumber() != null) {
         pieces.add(labelled("Zulassungsnummer: ", content.licenceNumber()));
       }

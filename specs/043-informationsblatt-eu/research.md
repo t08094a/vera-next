@@ -9,7 +9,7 @@ Quellen: Wortlaut der Durchführungsverordnung (EU) 2017/1469, englische Fassung
 
 | Artikel | Vorgabe | Umsetzung |
 |---------|---------|-----------|
-| 1 | Titel, darunter Name, Mitgliedstaat, Status, ggf. Zulassungsnummer; Logo rechts vom Titel erlaubt | Felder „Unternehmen“ und „Status“, Zulassungsnummer aus der Organisation, vorhandenes Logo des Versicherungsscheins |
+| 1 | Titel, darunter Name, Mitgliedstaat, Status, ggf. Zulassungsnummer; Logo rechts vom Titel erlaubt | Felder „Unternehmen“, „Status“ und „Aufsichtsbehörde“ (gehört zum Status), Zulassungsnummer aus der Organisation, vorhandenes Logo des Versicherungsscheins |
 | 2 | hervorgehobener Hinweis auf die vollständigen Informationen | Feld „Hinweis“, fett auf hellem Grund |
 | 3 | zwei Seiten A4, ausnahmsweise höchstens drei | mehr als drei werden nicht veröffentlicht |
 | 4 | Aufbau nach Anhang, x-Höhe mindestens 1,2 mm, Zusatzleistungen ohne Zeichen | R3, R4, Zeilenanfang `+ ` |
@@ -23,7 +23,7 @@ vergleicht das Ergebnis bei der rechtlichen Prüfung mit der Vorlage.
 
 ## R2 Eigene Felder statt Auszeichnung im Text
 
-**Entscheidung**: Ein Blatt hat 13 Felder. Eine Fassung in `annex_texts` enthält entweder `text` oder `sheet`.
+**Entscheidung**: Ein Blatt hat 14 Felder. Eine Fassung in `annex_texts` enthält entweder `text` oder `sheet`.
 
 **Begründung**: Überschriften und Reihenfolge können so nicht falsch sein, und jeder Fehler steht am richtigen Feld. Fassungen,
 Nummern, Rechte und Ereignisse aus 041 gelten unverändert, auch die Rechte der Datenbankrolle.

@@ -6,7 +6,7 @@
 
 ## Summary
 
-Das Modul `annex` erhält eine zweite Art von Inhalt: Eine Fassung des Produktinformationsblatts besteht aus 13 geprüften Feldern statt
+Das Modul `annex` erhält eine zweite Art von Inhalt: Eine Fassung des Produktinformationsblatts besteht aus 14 geprüften Feldern statt
 aus einem Text (research R2). `SheetDocument` setzt sie im Layout der VO (EU) 2017/1469 (R3 bis R6). `organisation` verwaltet die
 Zulassungsnummer und gibt sie über einen Port heraus (R8). Ausgabe, Profile und Nachweis der Fassung bleiben wie in 041.
 
@@ -63,7 +63,7 @@ Vertrauensgrenzen sind Browser zu Server und Anwendung zu Datenbank. Das Blatt e
 | Prinzip | Umsetzung | Vor P0 | Nach P1 |
 |---------|-----------|--------|---------|
 | I Security-First | Bedrohungsmodell T-S1 bis T-S7 | ✅ | ✅ |
-| II Eingabeprüfung | 13 Felder mit Positivliste und Grenzen; Ablehnen statt Ändern | ✅ | ✅ |
+| II Eingabeprüfung | 14 Felder mit Positivliste und Grenzen; Ablehnen statt Ändern | ✅ | ✅ |
 | III Modulith | Port `InsurerLicence` in der erlaubten Richtung `annex` → `organisation` | ✅ | ✅ |
 | IV Lesbarkeit | Felder, Prüfung, Auszeichnung, Satz und Zeichen getrennt | ✅ | ✅ |
 | V Dokumentation | ADR 0038, README von zwei Modulen, Betrieb, Release-Hinweise | ✅ | ✅ |

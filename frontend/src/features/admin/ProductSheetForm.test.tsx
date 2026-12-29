@@ -26,6 +26,7 @@ const PUBLISH = `POST ${SHEET_PATH}/versions`;
 const SHEET = {
   company: 'Musterverein VVaG, Sitz Musterstadt, Deutschland',
   status: 'Kleinerer Verein',
+  authority: 'Musteraufsicht, Musterstadt',
   product: 'Musterversicherung',
   notice: 'Nur ein Überblick.',
   type: 'Eine erfundene Versicherung.',
@@ -43,6 +44,7 @@ const SHEET = {
 const LABELS = [
   'Unternehmen (Name, Sitz und Mitgliedstaat)',
   'Aufsichtsrechtlicher Status',
+  'Aufsichtsbehörde',
   'Produkt',
   'Hinweis auf die vollständigen Informationen',
   'Um welche Art von Versicherung handelt es sich?',
@@ -123,13 +125,13 @@ describe('ProductSheetForm (043 US1)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('zeigt 13 leere Pflichtfelder mit Hinweis und Zähler (US1.1, FR-010)', async () => {
+  it('zeigt 14 leere Pflichtfelder mit Hinweis und Zähler (US1.1, FR-010)', async () => {
     await show(EMPTY);
 
     await press('Produktinformationsblatt: Text eingeben');
 
     const fields = screen.getAllByRole('textbox');
-    expect(fields).toHaveLength(13);
+    expect(fields).toHaveLength(14);
     fields.forEach((field, index) => {
       expect(field).toHaveAccessibleName(LABELS[index]);
       expect(field).toHaveValue('');

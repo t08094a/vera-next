@@ -10,7 +10,7 @@ npx playwright test us63-informationsblatt --trace off   # laufende Anwendung, K
 
 ## Von Hand
 
-1. Als Administrator „Verwaltung → Anlagen zum Antrag → Produktinformationsblatt“: die 13 Felder aus dem Entwurf des Vereins
+1. Als Administrator „Verwaltung → Anlagen zum Antrag → Produktinformationsblatt“: die 14 Felder aus dem Entwurf des Vereins
    ausfüllen, „Probedokument ansehen“. Erwartet: zwei Seiten im EU-Layout.
 2. Ausdruck in Schwarz-Weiß: Häkchen, X und Ausrufezeichen sind zu unterscheiden.
 3. „Verwaltung → Organisation“: Zulassungsnummer eintragen, Probedokument erneut ansehen, Nummer steht im Kopf; danach entfernen.

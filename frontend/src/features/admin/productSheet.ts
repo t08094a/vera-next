@@ -1,5 +1,5 @@
 /**
- * The 13 fields of the product information sheet in the order of Implementing Regulation (EU)
+ * The 14 fields of the product information sheet in the order of Implementing Regulation (EU)
  * 2017/1469 (043 FR-001 to FR-005, FR-010, FR-012; contracts/ui.md). The labels of the sections are
  * the prescribed headings. The server checks everything again.
  */
@@ -55,7 +55,14 @@ export const HEAD_FIELDS: readonly SheetField[] = [
   {
     key: 'status',
     label: 'Aufsichtsrechtlicher Status',
-    hint: 'Eine Zeile, zum Beispiel Rechtsform und Aufsicht.',
+    hint: 'Eine Zeile, zum Beispiel „kleinerer Versicherungsverein auf Gegenseitigkeit“.',
+    maxLength: 200,
+    rows: 1,
+  },
+  {
+    key: 'authority',
+    label: 'Aufsichtsbehörde',
+    hint: 'Eine Zeile: Name und Anschrift der Behörde, die den Verein beaufsichtigt.',
     maxLength: 200,
     rows: 1,
   },
@@ -111,6 +118,7 @@ export const SHEET_FIELDS: readonly SheetField[] = [...HEAD_FIELDS, ...SECTION_F
 export const EMPTY_SHEET: ProductSheet = {
   company: '',
   status: '',
+  authority: '',
   product: '',
   notice: '',
   type: '',

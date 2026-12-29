@@ -9,7 +9,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - Das Produktinformationsblatt erscheint im Standardformat der Durchführungsverordnung (EU) 2017/1469: Titel, neun feste
   Überschriften, zwei Spalten, farbige Bildzeichen. Es ist auch in Schwarz-Weiß lesbar und nennt keine Angaben zum Mitglied.
-- **Nach dem Einspielen**: Ein Administrator füllt unter „Verwaltung“ → „Anlagen zum Antrag“ die 13 Felder des Blattes aus und
+- **Nach dem Einspielen**: Ein Administrator füllt unter „Verwaltung“ → „Anlagen zum Antrag“ die 14 Felder des Blattes aus und
   veröffentlicht es. VERA bringt keine Texte mit. Eine vorhandene Textfassung gilt bis dahin weiter, zu früher abgeschlossenen
   Versionen auch danach.
 - Zwei Seiten sind die Regel. Ein Blatt mit mehr als drei Seiten lässt sich nicht veröffentlichen.

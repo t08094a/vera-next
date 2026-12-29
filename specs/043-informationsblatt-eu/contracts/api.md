@@ -6,7 +6,7 @@ Maßgeblich ist `specs/001-mandatsverwaltung/contracts/openapi.yaml`. Pfade, Rol
 
 - `AnnexText` (Antwort): `number`, `publishedAt` und genau eines von `text` und `sheet`.
 - `AnnexTextChange` und `AnnexSample` (Anfrage): genau eines von `text` und `sheet`; `sheet` nur bei `PRODUCT_INFORMATION`, dort Pflicht.
-- Neu `ProductSheet`: die 13 Felder aus [data-model.md](../data-model.md), alle Pflicht.
+- Neu `ProductSheet`: die 14 Felder aus [data-model.md](../data-model.md), alle Pflicht.
 - Neue Fehlercodes in 422: `NOT_ALLOWED`, `ITEM_REQUIRED`, `TOO_MANY_PAGES`.
 - Verlauf der Organisation: Feld `LICENCE_NUMBER`.
 

@@ -3471,6 +3471,8 @@ export interface components {
             company: string;
             /** @description Aufsichtsrechtlicher Status; einzeilig */
             status: string;
+            /** @description Aufsichtsbehörde mit Anschrift; einzeilig */
+            authority: string;
             /** @description einzeilig */
             product: string;
             /** @description Hinweis auf die vollständigen Informationen, höchstens 10 Zeilen */

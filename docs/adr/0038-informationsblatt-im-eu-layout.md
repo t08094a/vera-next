@@ -10,7 +10,7 @@ aus ADR 0036 ließ sich das nicht abbilden. Jochen hat am 2026-12-29 entschieden
 
 ## Entscheidung
 
-- **13 Felder statt eines Textes**: vier für den Kopf, neun für die Abschnitte. Eine Fassung in `annex_texts` enthält entweder
+- **14 Felder statt eines Textes**: fünf für den Kopf, neun für die Abschnitte. Eine Fassung in `annex_texts` enthält entweder
   `text` oder `sheet`. Neue Fassungen des Produktinformationsblatts entstehen nur aus Feldern; alle übrigen Anlagen bleiben Text.
 - **Das Programm setzt, was die Verordnung vorschreibt**: Titel, Überschriften, Reihenfolge, Bildzeichen und die Zeichen vor den
   Punkten. Niemand kann sie in den Einstellungen verändern.

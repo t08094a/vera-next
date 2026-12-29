@@ -61,7 +61,7 @@ class ProductSheetValidationTest {
   @Test
   @DisplayName("alle fehlenden Felder zusammen")
   void allAtOnce() {
-    assertThat(errors(Map.of())).hasSize(13).allMatch(error -> error.code().equals("REQUIRED"));
+    assertThat(errors(Map.of())).hasSize(14).allMatch(error -> error.code().equals("REQUIRED"));
   }
 
   /**
@@ -75,14 +75,14 @@ class ProductSheetValidationTest {
   void limits(SheetField field) {
     int length =
         switch (field) {
-          case COMPANY, STATUS -> 200;
+          case COMPANY, STATUS, AUTHORITY -> 200;
           case PRODUCT -> 150;
           case NOTICE -> 500;
           default -> 5_000;
         };
     int lines =
         switch (field) {
-          case COMPANY, STATUS, PRODUCT -> 1;
+          case COMPANY, STATUS, AUTHORITY, PRODUCT -> 1;
           case NOTICE -> 10;
           default -> 200;
         };
@@ -105,10 +105,10 @@ class ProductSheetValidationTest {
     }
     for (SheetField field :
         List.of(SheetField.TYPE, SheetField.INSURED, SheetField.NOT_INSURED, SheetField.AREA)) {
-      fields.put(field, "- " + "x".repeat(4_991));
+      fields.put(field, "- " + "x".repeat(4_990));
     }
     assertThat(errors(fields)).isEmpty();
-    fields.put(SheetField.TERM, "- x" + "x".repeat(2));
+    fields.put(SheetField.TERM, "- x" + "x".repeat(3));
     assertThat(errors(fields)).containsExactly(new FieldError("sheet", "TOO_LONG"));
   }
 

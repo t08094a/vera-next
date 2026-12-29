@@ -22,7 +22,8 @@ import {
 /** Invented texts by label, without the section of the first check. */
 const TEXTS: Readonly<Record<string, string>> = {
   'Unternehmen (Name, Sitz und Mitgliedstaat)': 'Musterverein VVaG, Musterstadt, Deutschland',
-  'Aufsichtsrechtlicher Status': 'Kleinerer Verein unter Aufsicht des Musterlandes',
+  'Aufsichtsrechtlicher Status': 'Kleinerer Verein',
+  Aufsichtsbehörde: 'Musteraufsicht, Aufsichtsplatz 1, 12345 Musterstadt',
   Produkt: 'Musterversicherung',
   'Hinweis auf die vollständigen Informationen': 'Nur ein Überblick über einen erfundenen Vertrag.',
   'Um welche Art von Versicherung handelt es sich?': 'Eine erfundene Versicherung.',
@@ -115,6 +116,7 @@ test.describe('043: Informationsblatt im EU-Layout', () => {
     await expect(sheet(page, 1)).toBeVisible();
     await expect(preview(page).getByText(RESTRICTIONS)).toBeAttached();
     await expect(preview(page).getByText(LICENCE)).toBeAttached();
+    await expect(preview(page).getByText('Musteraufsicht, Aufsichtsplatz 1')).toBeAttached();
     await press(page, 'Schließen');
 
     await part.getByRole('button', { name: 'Veröffentlichen' }).click();
@@ -127,7 +129,7 @@ test.describe('043: Informationsblatt im EU-Layout', () => {
       .first()
       .click();
     const version = page.getByRole('dialog', { name: /^Produktinformationsblatt, Fassung \d+$/ });
-    await expect(version.getByRole('term')).toHaveCount(13);
+    await expect(version.getByRole('term')).toHaveCount(14);
     await expect(version).toContainText('Schäden sofort melden');
     expect.soft(await appearanceProblems(page, 'Fassung des Informationsblatts')).toEqual([]);
     await page.keyboard.press('Escape');

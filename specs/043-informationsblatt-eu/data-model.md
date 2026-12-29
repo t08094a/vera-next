@@ -5,12 +5,13 @@
 Eine Fassung hat genau eines der Felder `text` und `sheet`. `PRODUCT_INFORMATION` erhält neue Fassungen nur mit `sheet`; vorhandene mit
 `text` bleiben. Rechte der Datenbankrolle unverändert (lesen, einfügen). Weiterhin keine Person.
 
-`sheet` ist ein Unterdokument mit diesen 13 Texten, alle Pflicht:
+`sheet` ist ein Unterdokument mit diesen 14 Texten, alle Pflicht:
 
 | Feld | Bezeichnung im Formular | Höchstlänge | Zeilen | Punkt mit `- ` nötig |
 |------|-------------------------|-------------|--------|----------------------|
 | `company` | Unternehmen (Name, Sitz und Mitgliedstaat) | 200 | 1 | |
 | `status` | Aufsichtsrechtlicher Status | 200 | 1 | |
+| `authority` | Aufsichtsbehörde | 200 | 1 | |
 | `product` | Produkt | 150 | 1 | |
 | `notice` | Hinweis auf die vollständigen Informationen | 500 | 10 | |
 | `type` | Um welche Art von Versicherung handelt es sich? | 5.000 | 200 | |
@@ -49,7 +50,7 @@ Leerraum an beiden Enden entfällt wie in 041. Unbekannte Felder: 400.
 | `+ Text` | wählbare Zusatzleistung, neutraler Punkt |
 | sonst | Teil des Absatzes |
 
-In den vier Feldern des Kopfes wirkt nichts davon.
+In den fünf Feldern des Kopfes wirkt nichts davon.
 
 ## Zeichen
 

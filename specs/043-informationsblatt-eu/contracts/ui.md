@@ -12,7 +12,7 @@ Formular statt des einen Textfeldes:
   Seiten sind die Regel, mehr als drei nicht erlaubt. Bitte in einfacher Sprache schreiben.“
 - Auszeichnung: „In den neun Abschnitten gilt: Leerzeile: neuer Absatz. „# “ am Zeilenanfang: Zwischenüberschrift. „- “: Punkt mit dem
   Zeichen des Abschnitts. „+ “: wählbare Zusatzleistung, ohne Zeichen.“
-- Gruppe „Kopf“: „Unternehmen (Name, Sitz und Mitgliedstaat)“, „Aufsichtsrechtlicher Status“, „Produkt“, „Hinweis auf die
+- Gruppe „Kopf“: „Unternehmen (Name, Sitz und Mitgliedstaat)“, „Aufsichtsrechtlicher Status“, „Aufsichtsbehörde“, „Produkt“, „Hinweis auf die
   vollständigen Informationen“. Dazu: „Die Zulassungsnummer kommt aus „Verwaltung“ → „Organisation“.“
 - Gruppe „Abschnitte“: neun mehrzeilige Felder mit den Überschriften der VO als Beschriftung und je einem Hinweis zum Inhalt
 - Fehler stehen am Feld, Fehler zum ganzen Blatt über den Schaltflächen
@@ -27,7 +27,7 @@ Formular statt des einen Textfeldes:
 | `ITEM_REQUIRED` | „Hier braucht es mindestens einen Punkt, also eine Zeile, die mit „- “ beginnt.“ |
 | `TOO_MANY_PAGES` | „Das Blatt hat mehr als drei Seiten. Bitte kürzen.“ |
 
-„Ansehen“ bei einer Fassung zeigt alle 13 Angaben mit ihrer Bezeichnung.
+„Ansehen“ bei einer Fassung zeigt alle 14 Angaben mit ihrer Bezeichnung.
 
 ## Verwaltung → „Organisation“, Abschnitt „Zulassung als Versicherer“
 

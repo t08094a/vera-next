@@ -4754,10 +4754,11 @@ components:
         FR-010 bis FR-012). In den neun Abschnitten ab type: Leerzeile trennt Absätze, "# " beginnt eine
         Zwischenüberschrift, "- " einen Punkt mit dem Zeichen des Abschnitts, "+ " eine wählbare
         Zusatzleistung ohne Zeichen.
-      required: [company, status, product, notice, type, insured, notInsured, restrictions, area, obligations, payment, term, cancellation]
+      required: [company, status, authority, product, notice, type, insured, notInsured, restrictions, area, obligations, payment, term, cancellation]
       properties:
         company: { type: string, maxLength: 200, description: "Name, Sitz und Mitgliedstaat; einzeilig" }
         status: { type: string, maxLength: 200, description: "Aufsichtsrechtlicher Status; einzeilig" }
+        authority: { type: string, maxLength: 200, description: "Aufsichtsbehörde mit Anschrift; einzeilig" }
         product: { type: string, maxLength: 150, description: einzeilig }
         notice: { type: string, maxLength: 500, description: "Hinweis auf die vollständigen Informationen, höchstens 10 Zeilen" }
         type: { type: string, maxLength: 5000, description: Um welche Art von Versicherung handelt es sich? }

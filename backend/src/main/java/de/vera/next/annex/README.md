@@ -18,7 +18,7 @@ specs/043-informationsblatt-eu).
   Zahlungsempfänger als fehlend.
 
 **Eigene Daten**: `annex_texts`, ein Dokument je Fassung (`_id` = `<Art>:<Nummer>`) mit `text` oder, beim
-Informationsblatt seit 043, `sheet` (13 Felder). `veraApp` darf nur lesen
+Informationsblatt seit 043, `sheet` (14 Felder). `veraApp` darf nur lesen
 und einfügen. Keine Person, keine Löschfrist.
 
 **Pakete**:
@@ -43,7 +43,7 @@ und einfügen. Keine Person, keine Löschfrist.
 - Höchstens 20.000 Zeichen und 1.000 Zeilen je Text, 50 Veröffentlichungen je Administrator und Tag
   (`ANNEX_TEXT_PUBLISH`); feste Schutzgrenzen.
 - Überschriften, Reihenfolge, Farben und Zeichen des Informationsblatts schreibt die Verordnung vor. Neue Fassungen
-  entstehen nur aus den 13 Feldern und haben höchstens drei Seiten. Das Blatt nennt keine Angaben zum Mitglied;
+  entstehen nur aus den 14 Feldern und haben höchstens drei Seiten. Das Blatt nennt keine Angaben zum Mitglied;
   Logo und Zulassungsnummer zeigen den heutigen Stand.
 - Das Ereignis `ANNEX_TEXT_PUBLISHED` nennt Art und Nummer, nie den Text.
 - Der Quelltext enthält keine Texte eines Vereins; ohne veröffentlichten Text gibt es die Anlage nicht.

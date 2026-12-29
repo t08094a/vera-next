@@ -27,7 +27,7 @@ zuerst fehlschlagen.
 - [X] T006 [P] Test BT/annex/internal/document/SheetDocumentTest.java (FR-001 bis FR-008, SC-002, SC-004, T-S3, T-S5, Edge Cases): Reihenfolge, Spalten, Farben der Zeichen, Zusatzleistung neutral, x-Höhe, Fuß, Nummer, Logo, lange Wörter, Umbruch, Überschrift nie allein, zwei Seiten bei einem Text in der Länge des Entwurfs, keine aktiven Inhalte.
 - [X] T007 BM/annex/internal/document/{SheetField,ProductSheet,SheetSign,SheetContent,SvgForms,SheetDocument}.java, AnnexMarkup.java, BM/annex/internal/{AnnexBody,ProductSheetValidation}.java nach data-model.md: `sheet.company`, `sheet.status`, `sheet.product`, `sheet.notice`, `sheet.type`, `sheet.insured`, `sheet.notInsured`, `sheet.restrictions`, `sheet.area`, `sheet.obligations`, `sheet.payment`, `sheet.term`, `sheet.cancellation`, bis T004 bis T006 grün sind.
 
-**Checkpoint**: Aus 13 Feldern entsteht das Blatt als PDF.
+**Checkpoint**: Aus den Feldern entsteht das Blatt als PDF.
 
 ## Phase 3: User Story 1 - Blatt pflegen (Priority: P1) 🎯 MVP
 
@@ -73,6 +73,14 @@ zuerst fehlschlagen.
 - [X] T022 specs/043-informationsblatt-eu/security-review.md: Threat Model gegen Umsetzung prüfen; keine Vereinstexte im Repository (FR-015).
 - [X] T023 Abgleich mit Art. 1 bis 7 der VO (SC-001) und Sichtprüfung des Drucks mit dem Entwurf des Vereins, der nicht in das Repository kommt (SC-002).
 - [X] T024 `./gradlew -p backend check`, `npm run check` in frontend, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, us63 und berührte E2E-Tests nach quickstart.md.
+
+## Phase 7: Rückmeldung aus dem Review (PR 197)
+
+**Goal**: Der Kopf nennt die Aufsichtsbehörde.
+
+- [X] T025 Tests BT/annex/internal/ProductSheetValidationTest.java, BT/annex/internal/document/SheetDocumentTest.java und FS/features/admin/ProductSheetForm.test.tsx um das Pflichtfeld „Aufsichtsbehörde“ ergänzen (FR-003, FR-010, FR-012).
+- [X] T026 Feld `sheet.authority` nach data-model.md in SheetField.java, SheetDocument.java, API, productSheet.ts, bis T025 grün ist; Dokumentation angleichen.
+- [X] T027 Entwurf des Vereins erneut setzen, zwei Seiten (SC-002); us63 und Prüfungen nach T024.
 
 ## Dependencies & Execution Order
 
