@@ -137,7 +137,8 @@ class MandateListPerformanceTest extends MandateIntegrationTest {
                 key,
                 id),
             null,
-            null));
+            null,
+            List.of()));
   }
 
   /**

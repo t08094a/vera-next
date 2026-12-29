@@ -23,6 +23,10 @@ export type VersionKind = components['schemas']['VersionKind'];
 /** Kind of an element that can be reset. */
 export type ResetKind = 'POSITION' | 'GROUP' | 'BUILDING';
 
+/** A new version or policyholder while the terminated mandate is set to 0,00 € (045 FR-007). */
+export const ZEROED_PROBLEM =
+  'Das gekündigte Mandat ist auf 0,00 € gesetzt. Änderungen sind erst nach einer Rücknahme der Kündigung möglich.';
+
 /** Messages of field errors and conflicts. */
 const MESSAGES: Readonly<Record<string, string>> = {
   ...RESTORE_PROBLEMS,
@@ -42,6 +46,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   TRUSTED_PERSON_INCOMPLETE:
     'Die Version lässt sich erst abschließen, wenn Sie Ihren Namen und Ihre Telefonnummer in den Einstellungen eingetragen haben.',
   VERSION_NOT_OPEN: 'Es ist keine Version in Bearbeitung. Bitte die Seite neu laden.',
+  ZEROED: ZEROED_PROBLEM,
   VERSION_ALREADY_OPEN: 'Es ist bereits eine Version in Bearbeitung.',
   FIRST_VERSION:
     'Version 1 kann nicht verworfen werden. Ein Mandat ohne Abschluss lässt sich als Fehlanlage löschen.',
@@ -58,6 +63,39 @@ export const KIND_NAMES: Readonly<Record<VersionKind, string>> = {
   DECREASE: 'Reduzierung',
   DATA_CHANGE: 'Datenänderung',
 };
+
+/** Why a version was lifted (045 FR-014). */
+const LIFT_REASONS: Readonly<Record<NonNullable<VersionListEntry['liftedReason']>, string>> = {
+  REVOKED: 'Rücknahme der Kündigung',
+  RECORDED_IN_ERROR: 'Kündigung irrtümlich erfasst',
+};
+
+/**
+ * Tells that a version no longer counts (045 FR-014).
+ *
+ * @param version the version
+ * @returns for example „aufgehoben am 05.12.2026 (Rücknahme der Kündigung)“, or undefined
+ */
+export function liftedText(version: VersionListEntry): string | undefined {
+  return version.liftedAt === undefined || version.liftedReason === undefined
+    ? undefined
+    : `aufgehoben am ${berlinDate(version.liftedAt)} (${LIFT_REASONS[version.liftedReason]})`;
+}
+
+/**
+ * The calendar day of a time in Europe/Berlin.
+ *
+ * @param iso the time of the server
+ * @returns the day as `TT.MM.JJJJ`
+ */
+export function berlinDate(iso: string): string {
+  return new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Europe/Berlin',
+  }).format(new Date(iso));
+}
 
 /**
  * Describes why a request failed.

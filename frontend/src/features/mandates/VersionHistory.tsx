@@ -10,8 +10,10 @@ import type { Mandate } from './mandateFormValues';
 import { VersionSummaryView } from './VersionSummaryView';
 import { DocumentDownload } from './DocumentDownload';
 import {
+  berlinDate,
   getHistory,
   KIND_NAMES,
+  liftedText,
   listVersions,
   type VersionHistory as History,
   type VersionListEntry,
@@ -48,21 +50,6 @@ const ELEMENTS: Readonly<Record<string, string>> = {
   GROUP: 'Gruppe/Raum',
   BUILDING: 'Gebäude',
 };
-
-/**
- * The calendar day of a time in Europe/Berlin.
- *
- * @param iso the time of the server
- * @returns the day as `TT.MM.JJJJ`
- */
-function berlinDate(iso: string): string {
-  return new Intl.DateTimeFormat('de-DE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'Europe/Berlin',
-  }).format(new Date(iso));
-}
 
 /**
  * The section.
@@ -111,6 +98,7 @@ export function VersionHistory(props: VersionHistoryProps): React.JSX.Element {
                   {formatDate(version.validFrom)}, abgeschlossen am{' '}
                   {formatDateTime(version.closedAt)}, Gesamtsumme{' '}
                   {formatAmount(version.totalSumNew)} €
+                  {version.status === 'LIFTED' && <strong>, {liftedText(version)}</strong>}
                 </LockableSummary>
                 <VersionSummaryView summary={version.summary} />
               </details>

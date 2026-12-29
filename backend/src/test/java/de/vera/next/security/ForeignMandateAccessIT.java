@@ -105,6 +105,12 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
             json(
                 post(path + "/policyholder-change/withdrawal"),
                 "{\"version\":0,\"confirmed\":true}")),
+        new Named("Setzen auf 0 €: Tage", MockMvcRequestBuilders.get(path + "/zero-version")),
+        new Named(
+            "auf 0 € setzen",
+            json(
+                post(path + "/zero-version"),
+                "{\"version\":0,\"confirmed\":true,\"validFrom\":\"2026-12-01\"}")),
         new Named(
             "Zeitraum der Berichtigung", MockMvcRequestBuilders.get(path + "/handover/correction")),
         new Named(

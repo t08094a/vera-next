@@ -660,6 +660,31 @@ public record MandateContent(
   }
 
   /**
+   * Returns the content without positions and with all nine insured sums at 0.00 (045 FR-003);
+   * groups, rooms, buildings, remarks and master data stay.
+   *
+   * @return the changed content
+   */
+  public MandateContent withoutInsuredValues() {
+    return new MandateContent(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        InsuredSums.NONE,
+        List.of(),
+        groups,
+        buildings,
+        commercialOperation,
+        policyholderChanges);
+  }
+
+  /**
    * Lists all values by field path of contracts/openapi.yaml for the change log; missing optional
    * values are left out.
    *
@@ -919,6 +944,13 @@ public record MandateContent(
       BigDecimal precautionaryCover,
       BigDecimal fireBrigadeCosts,
       BigDecimal clearanceAndSalvageCosts) {
+
+    /** Amount of a sum that insures nothing. */
+    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
+
+    /** All nine sums at 0.00 (045 FR-003). */
+    static final InsuredSums NONE =
+        new InsuredSums(ZERO, ZERO, ZERO, ZERO, ZERO, ZERO, ZERO, ZERO, ZERO);
 
     /**
      * Lists the sums by field name of contracts/openapi.yaml.

@@ -3,6 +3,24 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 045 – Gekündigtes Mandat vorzeitig auf 0,00 € setzen
+
+**Grundlage**: specs/045-mandat-auf-null-setzen, ADR 0040, Issue #94
+
+- Bei einem gekündigten Mandat gibt es im Abschnitt „Kündigung“ die Schaltfläche „Auf 0,00 € setzen …“. Sie schließt in einem Schritt eine
+  neue Version ohne Positionen ab. Der Dialog und der Versicherungsschein nennen, ab wann kein Versicherungsschutz mehr besteht.
+  Unterschrieben wird auf Papier; VERA prüft die Unterschrift nicht.
+- **Beitragseinzug**: Gilt die Version spätestens am Stichtag für Reduzierungen (Voreinstellung Ende Februar), steht das Mandat für dieses
+  Jahr weder in der Einzugsdatei noch auf der Liste der Mandate ohne Lastschrift. Gilt sie erst danach, ist der Beitrag trotzdem fällig;
+  der Dialog sagt es vorher. Das gilt auch nach einer Kündigung durch den Erwerber.
+- **Rücknahme der Kündigung**: Die vorige Version gilt wieder ab ihrem ursprünglichen „gültig ab“, mit allen Positionen und Fotos, und der
+  volle Beitrag ist fällig. Die Version über 0,00 € bleibt als „aufgehoben“ sichtbar. „Kündigung irrtümlich erfasst“ wirkt ebenso.
+- Bis zu einer Rücknahme lassen sich weder eine neue Version noch ein Wechsel des Versicherungsnehmers beginnen; Stammdaten bleiben änderbar.
+- Auch wenn ein Mandat auf dem bisherigen Weg auf 0,00 € reduziert wird, nennt der neue Versicherungsschein das Ende des Schutzes. Solche
+  Mandate stehen weiter auf der Liste.
+- Der Export kennt zusätzlich `AUF_NULL_GESETZT`, `version.aufgehoben`, `aufgehobenAm` und `aufhebungsgrund`.
+- OpenAPI 1.46.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen, Abhängigkeiten und Content-Security-Policy.
+
 ## Feature 043 – Informationsblatt im EU-Layout
 
 **Grundlage**: specs/043-informationsblatt-eu, ADR 0038

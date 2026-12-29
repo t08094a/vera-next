@@ -141,6 +141,8 @@ ohne geltende Version; der Vollexport enthält sie mit `entwurf: true`.
 | `nummer` | Ganzzahl | ja | ab 1, lückenlos je Mandat |
 | `gueltigAb` | Datum | ja | ab wann die Version gilt |
 | `abgeschlossenAm` | Zeitpunkt | ja | Abschluss |
+| `aufgehobenAm` | Zeitpunkt | nein | seit 045: Zeitpunkt der Aufhebung; die Version zählt für keinen Stichtag mehr |
+| `aufhebungsgrund` | Text | mit `aufgehobenAm` | `RUECKNAHME` (Kündigung zurückgenommen) oder `IRRTUEMLICH_ERFASST` |
 | `art` | Text | ja | `NEUAUFNAHME`, `ERHOEHUNG`, `REDUZIERUNG`, `DATENAENDERUNG` |
 | `gesamtsummeNeu`, `gesamtsummeAlt` | Betrag | ja | Gesamtsumme dieser und der vorigen Version |
 | `zusammenfassung` | Liste | ja | je Eintrag `element` (`POSITION`, `GRUPPE`, `GEBAEUDE`, `ANGABE`), `id`?, `aenderung` (`HINZUGEKOMMEN`, `GEAENDERT`, `UMBENANNT`, `ENTFERNT`), `bezeichnung`?, `feld`?, `alterWert`?, `neuerWert`?; bei `FINANZBEHOERDE` nur Felder mit Aufbewahrungspflicht |
@@ -151,7 +153,7 @@ ohne geltende Version; der Vollexport enthält sie mit `entwurf: true`.
 |------|-----|-----------|
 | `mandatsnummer` | Ganzzahl | |
 | `zeitpunkt` | Zeitpunkt | ISO 8601, UTC |
-| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, seit 030 `KUENDIGUNG_IRRTUEMLICH_ERFASST`, `RUECKNAHME_IRRTUEMLICH_ERFASST`, seit 039 `AUSHAENDIGUNG_BERICHTIGT`, seit 040 `SUMMEN_UEBERPRUEFT`, seit 042 `VERSICHERUNGSNEHMER_GEWECHSELT`, `WECHSEL_ZURUECKGENOMMEN`, … wie im Änderungsprotokoll |
+| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, seit 030 `KUENDIGUNG_IRRTUEMLICH_ERFASST`, `RUECKNAHME_IRRTUEMLICH_ERFASST`, seit 039 `AUSHAENDIGUNG_BERICHTIGT`, seit 040 `SUMMEN_UEBERPRUEFT`, seit 042 `VERSICHERUNGSNEHMER_GEWECHSELT`, `WECHSEL_ZURUECKGENOMMEN`, seit 045 `AUF_NULL_GESETZT`, … wie im Änderungsprotokoll |
 | `feld` | Text | Feldname wie in `mandate` (Punktschreibweise) |
 | `alterWert`, `neuerWert` | Text? | Werte als Text; Beträge mit zwei Nachkommastellen |
 
@@ -161,7 +163,8 @@ Kündigung). Die Berichtigung der Aushändigung steht nur im Verlauf des Vollexp
 und seit 039 `unterlagenAusgehaendigtBegruendung` (Text, nur im Verlauf). Ebenso steht die Überprüfung der Summen nur im Verlauf des
 Vollexports, mit `summenUeberprueftAm` und seit 040 `summenUeberprueftVermerk` (Text, nur im Verlauf). Seit 042 kommen
 `versicherungsnehmerwechsel.grund` (`HOFUEBERGABE`, `ERBFALL`), `.uebergangAm`, `.kenntnisAm` und `.lastschriftBisheriger` (nur beim Widerruf nach einer
-Kündigung des Erwerbers) dazu, im Vollexport auch `.unterlagenAusgehaendigtAm`. Eingescannte Schreiben sowie ihr Ablegen, Ersetzen und Entfernen stehen in keinem Export (030 FR-032).
+Kündigung des Erwerbers) dazu, im Vollexport auch `.unterlagenAusgehaendigtAm`. Seit 045 nennt
+`version.aufgehoben` die Nummer der aufgehobenen Version, als alten Wert, wenn sie wieder gilt. Eingescannte Schreiben sowie ihr Ablegen, Ersetzen und Entfernen stehen in keinem Export (030 FR-032).
 
 ## Regeln
 

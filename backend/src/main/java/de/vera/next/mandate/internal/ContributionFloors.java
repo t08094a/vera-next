@@ -59,7 +59,19 @@ public class ContributionFloors {
       throw new StateConflictException("VERSION_NOT_OPEN");
     }
     LocalDate today = versions.today();
-    List<Cutoff> years = cutoffs.between(today, today.plusMonths(rules.validFromMaxMonths()));
+    return between(mandate, today, today.plusMonths(rules.validFromMaxMonths()));
+  }
+
+  /**
+   * Returns the totals at the cutoffs of all fiscal years a valid-from date may fall into.
+   *
+   * @param mandate the mandate, already read by its owner
+   * @param first the earliest valid-from date
+   * @param last the latest valid-from date
+   * @return one entry per fiscal year with a cutoff, oldest first
+   */
+  List<Floor> between(MandateDocument mandate, LocalDate first, LocalDate last) {
+    List<Cutoff> years = cutoffs.between(first, last);
     Map<LocalDate, BigDecimal> totals =
         versions.totalsOn(mandate, years.stream().map(Cutoff::date).toList());
     return years.stream().map(year -> new Floor(year, totals.get(year.date()))).toList();

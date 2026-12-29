@@ -348,6 +348,7 @@ class MandateExportService implements MandateExport {
                   value.after()));
         }
       }
+      LiftedVersion lifted = mandate.lifted(version.number());
       exported.add(
           new ExportedVersion(
               version.number(),
@@ -358,7 +359,9 @@ class MandateExportService implements MandateExport {
                   .name(),
               MandateContent.plain(summary.totals().after()),
               MandateContent.plain(summary.totals().before()),
-              entries));
+              entries,
+              lifted == null ? null : lifted.liftedAt(),
+              lifted == null ? null : lifted.reason().name()));
     }
     return exported;
   }

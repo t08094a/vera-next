@@ -103,3 +103,11 @@ dem Text (`AnnexTextsIT`).
 `VERSICHERUNGSNEHMER_GEWECHSELT` und `WECHSEL_ZURUECKGENOMMEN`. Kein neuer Ereignistyp.
 
 **Tests zusätzlich**: `PolicyholderChangeIT`.
+
+## Ergänzung Feature 045
+
+**Veröffentlicht zusätzlich**: `ChangeAction.MANDATE_ZEROED` (gekündigtes Mandat auf 0,00 € gesetzt) mit Nummer, „gültig ab“ und allen
+geänderten Werten. Rücknahme und Berichtigungen der Kündigung nennen in `versionLifted` die aufgehobene oder wieder geltende Version. Kein
+neuer Ereignistyp.
+
+**Tests zusätzlich**: `ZeroVersionIT`, `ZeroVersionRevocationIT`.

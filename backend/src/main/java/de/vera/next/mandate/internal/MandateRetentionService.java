@@ -46,6 +46,7 @@ class MandateRetentionService implements MandateRetention {
           "pastTerminations",
           "documentsHandedOverOn",
           MandateDocument.SUMS_REVIEWED_ON,
+          MandateDocument.LIFTED_VERSIONS,
           RetentionMarks.FIELD,
           "createdAt",
           "updatedAt",
@@ -374,7 +375,8 @@ class MandateRetentionService implements MandateRetention {
         ciphertext,
         mandate.retention(),
         mandate.openVersion(),
-        mandate.sumsReviewedOn());
+        mandate.sumsReviewedOn(),
+        mandate.liftedVersions());
   }
 
   /**

@@ -1,6 +1,9 @@
 package de.vera.next.mandate.internal;
 
 import de.vera.next.audit.ChangeAction;
+import de.vera.next.audit.FieldChange;
+import de.vera.next.mandate.internal.LiftedVersion.Reason;
+import de.vera.next.mandate.internal.MandateService.CertificateChange;
 import de.vera.next.mandate.internal.MandateService.TerminationChange;
 import de.vera.next.mandate.internal.MandateService.TerminationGuard;
 import de.vera.next.shared.StateConflictException;
@@ -29,6 +32,7 @@ public class MandateTerminations {
 
   private final MandateService mandates;
   private final AcquirerTerminations acquirers;
+  private final ZeroVersions zeroVersions;
   private final ContentProtection protection;
   private final Clock clock;
 
@@ -51,16 +55,19 @@ public class MandateTerminations {
    *
    * @param mandates the mandate service
    * @param acquirers the period of a termination by the acquirer of the farm
+   * @param zeroVersions the version of 0,00 € of a termination (045)
    * @param protection the encryption
    * @param clock time source
    */
   MandateTerminations(
       MandateService mandates,
       AcquirerTerminations acquirers,
+      ZeroVersions zeroVersions,
       ContentProtection protection,
       Clock clock) {
     this.mandates = mandates;
     this.acquirers = acquirers;
+    this.zeroVersions = zeroVersions;
     this.protection = protection;
     this.clock = clock;
   }
@@ -127,13 +134,15 @@ public class MandateTerminations {
               ChangeAction.TERMINATED,
               MandateChanges.between(
                   values(current.termination(), current.status()),
-                  values(decision.termination(), status)));
+                  values(decision.termination(), status)),
+              null);
         });
   }
 
   /**
    * Revokes the termination of an active mandate with the receipt of the revocation (001 FR-064,
    * 030 FR-001 to FR-004). An exclusion cannot be revoked, because it archives the mandate at once.
+   * A version of 0,00 € is lifted, the version before applies again (045 FR-013).
    *
    * @param id the public ID
    * @param version the version the revocation is based on
@@ -162,13 +171,14 @@ public class MandateTerminations {
               MandateStatus.ACTIVE,
               TerminationHistory.of(current).revoked(revokedOn),
               ChangeAction.TERMINATION_REVOKED,
-              MandateChanges.between(values(revoked, current.status()), after));
+              MandateChanges.between(values(revoked, current.status()), after),
+              lift(current, Reason.REVOKED, now));
         });
   }
 
   /**
    * Removes the current termination, because it was recorded by mistake, with its letter (030
-   * FR-006, FR-007).
+   * FR-006, FR-007). A version of 0,00 € is lifted with it (045 FR-015).
    *
    * @param id the public ID
    * @param version the version the correction is based on
@@ -192,7 +202,8 @@ public class MandateTerminations {
               MandateStatus.ACTIVE,
               TerminationHistory.of(current).withoutCurrent(),
               ChangeAction.TERMINATION_RECORDED_IN_ERROR,
-              MandateChanges.between(before, values(null, MandateStatus.ACTIVE)));
+              MandateChanges.between(before, values(null, MandateStatus.ACTIVE)),
+              lift(current, Reason.RECORDED_IN_ERROR, now));
         });
   }
 
@@ -201,7 +212,8 @@ public class MandateTerminations {
    * FR-008). The termination counts again; if its end lies in an earlier year, the mandate is
    * archived at once. That is final, so it happens only if the person was warned: the turn of the
    * year may lie between showing the question and the confirmation. A termination by the acquirer
-   * counts again only if it still rests on the last change of the policyholder (042 FR-016).
+   * counts again only if it still rests on the last change of the policyholder (042 FR-016). A
+   * version of 0,00 € the revocation lifted applies again unless another one followed (045 FR-016).
    *
    * @param id the public ID
    * @param version the version the correction is based on
@@ -221,9 +233,8 @@ public class MandateTerminations {
         (current, now) -> {
           TerminationHistory history = TerminationHistory.of(current);
           PastTermination undone = history.undoableRevocation();
-          if (undone == null
-              || !acquirers.stillFounded(
-                  protection.decrypt(current).content(), undone.termination())) {
+          StoredContent stored = protection.decrypt(current);
+          if (undone == null || !acquirers.stillFounded(stored.content(), undone.termination())) {
             throw new StateConflictException("NOT_REVOKED");
           }
           boolean archives = TerminationRules.archives(undone.termination(), now);
@@ -232,11 +243,15 @@ public class MandateTerminations {
           Map<String, String> before = values(null, current.status());
           putIfPresent(before, "termination.revokedOn", undone.revokedOn());
           putLetter(before, LetterKind.REVOCATION, undone.revokedOn(), undone.revocationLetter());
+          CertificateChange certificate =
+              zeroVersions.reapply(current, stored, undone.termination());
+          TerminationHistory after = history.withoutLastRevocation();
           return change(
               status,
-              history.withoutLastRevocation(),
+              certificate == null ? after.withoutZeroVersion() : after,
               ChangeAction.REVOCATION_RECORDED_IN_ERROR,
-              MandateChanges.between(before, values(undone.termination(), status)));
+              MandateChanges.between(before, values(undone.termination(), status)),
+              certificate);
         });
   }
 
@@ -247,14 +262,29 @@ public class MandateTerminations {
    * @param after the terminations after the change
    * @param action the action in the change log
    * @param changes the changed values
+   * @param certificate the insurance certificate that applies again, or null if it stays (045)
    * @return the change
    */
   private static TerminationChange change(
       MandateStatus status,
       TerminationHistory after,
       ChangeAction action,
-      List<de.vera.next.audit.FieldChange> changes) {
-    return new TerminationChange(status, after, action, changes, UsageKind.MANDATE_CHANGE, null);
+      List<FieldChange> changes,
+      @Nullable CertificateChange certificate) {
+    return new TerminationChange(
+        status, after, action, changes, UsageKind.MANDATE_CHANGE, null, certificate);
+  }
+
+  /**
+   * Lifts the version of 0,00 € of the current termination (045 FR-013, FR-015).
+   *
+   * @param current the stored mandate
+   * @param reason why the termination no longer counts
+   * @param now the time of the change
+   * @return the insurance certificate that applies again, or null without such a version
+   */
+  private @Nullable CertificateChange lift(MandateDocument current, Reason reason, Instant now) {
+    return zeroVersions.lift(current, protection.decrypt(current), reason, now);
   }
 
   /**

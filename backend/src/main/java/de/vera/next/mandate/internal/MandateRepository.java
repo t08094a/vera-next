@@ -163,6 +163,8 @@ class MandateRepository {
                     .unset("dataKey")
                     // 030 FR-030: earlier terminations go with the mandate.
                     .unset("pastTerminations")
+                    // 045: an objection or an erroneous creation leaves no trace of versions.
+                    .unset(MandateDocument.LIFTED_VERSIONS)
                     .unset(MandateDocument.SUMS_REVIEWED_ON),
                 COLLECTION)
             .getModifiedCount()
@@ -270,9 +272,10 @@ class MandateRepository {
   }
 
   /**
-   * Stores changed terminations with status, version and time (030). Sets only these fields, so
-   * content and marks of the retention run stay as stored. A mandate changed, archived, restricted
-   * or re-encrypted in between is left unchanged.
+   * Stores changed terminations with status, version and time (030), and the lifted versions with
+   * the content that applies again (045). Sets only these fields, and the content only if it
+   * changed, so a content reduced by the retention run meanwhile is never brought back. A mandate
+   * changed, archived, restricted or re-encrypted in between is left unchanged.
    *
    * @param current the mandate the change is based on
    * @param updated the new state, with the version increased by one
@@ -283,13 +286,22 @@ class MandateRepository {
     org.springframework.data.mongodb.core.query.Update update =
         new org.springframework.data.mongodb.core.query.Update();
     for (String field :
-        List.of("status", "termination", "pastTerminations", "version", "updatedAt")) {
+        List.of(
+            "status",
+            "termination",
+            "pastTerminations",
+            MandateDocument.LIFTED_VERSIONS,
+            "version",
+            "updatedAt")) {
       Object value = state.get(field);
       if (value == null) {
         update.unset(field);
       } else {
         update.set(field, value);
       }
+    }
+    if (!java.util.Arrays.equals(current.content(), updated.content())) {
+      update.set("content", new org.bson.types.Binary(updated.content()));
     }
     return mongo
             .updateFirst(

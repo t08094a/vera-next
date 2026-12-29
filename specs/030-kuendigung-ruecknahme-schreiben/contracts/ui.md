@@ -18,7 +18,7 @@ eingegangen am“ in der bisherigen Gruppe. Neueste zuerst.
 |---|---|
 | hinterlegt | „Kündigungsschreiben (PDF, 0,4 MB)“ als Download; bis zur Archivierung „Ersetzen“ und „Entfernen“ |
 | nachgereicht am archivierten Mandat | Download; 24 Stunden lang „Entfernen“ mit „möglich bis 27.12.2026, 14:05 Uhr“ |
-| fehlt, ergänzbar | „Schreiben nicht hinterlegt“, „Schreiben hinzufügen“ |
+| fehlt, ergänzbar | „Schreiben nicht hinterlegt“, „Hinzufügen“ (vorgelesen „Kündigungsschreiben hinzufügen“) |
 | fehlt, nicht mehr ergänzbar | „Schreiben nicht hinterlegt“ |
 
 Dateiauswahl: PDF, JPEG, PNG; auf dem Handy auch Kamera. Hinweis: „Ein PDF bis 20 Seiten oder ein Bild, höchstens 10 MB.

@@ -66,6 +66,10 @@ public final class RetentionFields {
           "termination.revokedOn",
           "termination.letter",
           "termination.revocationLetter",
+          // Feature 045 (FR-019): closed versions that no longer count, and why a contribution is
+          // due.
+          "liftedVersions",
+          "versionLifted",
           "receivedOn",
           // Feature 010 (FR-031): what a position is and is worth, as part of the insured sums.
           "positions.*.kind",

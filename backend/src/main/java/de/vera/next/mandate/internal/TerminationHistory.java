@@ -56,7 +56,7 @@ public record TerminationHistory(@Nullable Termination current, List<PastTermina
 
   /**
    * A new termination; an earlier one still counting is replaced, which only an exclusion does (001
-   * FR-069).
+   * FR-069). A mandate set to 0,00 € stays so with the new one (045 data-model.md).
    *
    * @param termination the new termination
    * @return the changed terminations
@@ -67,7 +67,7 @@ public record TerminationHistory(@Nullable Termination current, List<PastTermina
       return new TerminationHistory(termination, past);
     }
     return new TerminationHistory(
-        termination,
+        termination.withZeroVersion(replaced.zeroVersion()),
         with(past, new PastTermination(replaced, PastTermination.End.EXCLUDED, null, null)));
   }
 
@@ -122,6 +122,17 @@ public record TerminationHistory(@Nullable Termination current, List<PastTermina
       throw new IllegalStateException("No revocation to undo");
     }
     return new TerminationHistory(last.termination(), past.subList(0, past.size() - 1));
+  }
+
+  /**
+   * The same terminations, the current one without its version of 0,00 €: it stays lifted, so the
+   * mandate can be set to 0,00 € again (045 FR-016).
+   *
+   * @return the changed terminations
+   */
+  TerminationHistory withoutZeroVersion() {
+    Termination counting = current;
+    return counting == null ? this : new TerminationHistory(counting.withZeroVersion(null), past);
   }
 
   /**

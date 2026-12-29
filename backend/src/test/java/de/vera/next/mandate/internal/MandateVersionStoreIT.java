@@ -38,7 +38,7 @@ class MandateVersionStoreIT extends MandateIntegrationTest {
     versions.insert(version(mandate, content, 1, "v-1"));
 
     assertThat(versions.all(id)).extracting(MandateVersion::number).containsExactly(1, 2);
-    assertThat(versions.latest(id)).map(MandateVersion::number).contains(2);
+    assertThat(versions.latest(mandate)).map(MandateVersion::number).contains(2);
     assertThat(versions.find(id, 1)).isPresent();
     assertThat(versions.find(id, 3)).isEmpty();
     assertThatThrownBy(() -> versions.insert(version(mandate, content, 2, "v-other")))
@@ -47,6 +47,35 @@ class MandateVersionStoreIT extends MandateIntegrationTest {
         protection.decryptVersion(versions.find(id, 1).orElseThrow(), mandate.dataKey());
     assertThat(read.content().policyholder().displayName())
         .isEqualTo(content.content().policyholder().displayName());
+  }
+
+  /**
+   * A lifted version stays readable, but is neither the latest nor a state (045 FR-013, FR-014).
+   */
+  @Test
+  @DisplayName("045: aufgehobene Version zählt nicht, ihre Nummer wird nicht neu vergeben")
+  void liftedVersions() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    MandateDocument mandate = mandates.findOwn(person.id(), id).orElseThrow();
+    assertThat(versions.nextNumber(id)).isEmpty();
+    StoredContent content = protection.decrypt(mandate);
+    versions.insert(version(mandate, content, 1, "v-1"));
+    versions.insert(version(mandate, content, 2, "v-2"));
+    LiftedVersion second = new LiftedVersion(2, clock.instant(), LiftedVersion.Reason.REVOKED);
+
+    MandateDocument lifted =
+        mandate.withTerminations(
+            MandateStatus.ACTIVE, TerminationHistory.EMPTY, List.of(second), null, clock.instant());
+
+    assertThat(versions.latest(lifted)).map(MandateVersion::number).contains(1);
+    assertThat(versions.counting(lifted)).extracting(MandateVersion::number).containsExactly(1);
+    assertThat(versions.heads(List.of(lifted)))
+        .extracting(MandateVersionStore.VersionHead::number)
+        .containsExactly(1);
+    assertThat(versions.lastClosings(List.of(lifted)).get(id).number()).isEqualTo(1);
+    assertThat(versions.all(id)).hasSize(2);
+    assertThat(versions.nextNumber(id)).hasValue(3);
   }
 
   /** A snapshot of another number or mandate is rejected by the cipher (FR-021). */

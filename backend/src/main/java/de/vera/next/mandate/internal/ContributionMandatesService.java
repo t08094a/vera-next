@@ -8,11 +8,13 @@ import de.vera.next.mandate.RunningMandate;
 import de.vera.next.mandate.internal.MandateVersions.CollectionStates;
 import de.vera.next.mandate.internal.MandateVersions.PayerState;
 import de.vera.next.mandate.internal.PolicyholderChanges.Payer;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.bson.Document;
@@ -87,9 +89,27 @@ class ContributionMandatesService implements ContributionMandates {
         versions
             .collectionStates(mandate, day, period.cutoff())
             .filter(states -> !states.onReferenceDate().content().validFrom().isAfter(day))
+            .filter(states -> !setToZeroInTime(mandate, states))
             .ifPresent(states -> sink.accept(running(mandate, states, period, now)));
       });
     }
+  }
+
+  /**
+   * Whether the version of 0,00 € of a termination already applied at the cutoff for reductions;
+   * then no contribution is due and the mandate is neither collected nor listed (045 FR-010). If it
+   * applies only later, the total at the cutoff counts as for every reduction (027 FR-002).
+   *
+   * @param mandate the mandate
+   * @param states its states on the two days
+   * @return true if the mandate is left out
+   */
+  private static boolean setToZeroInTime(MandateDocument mandate, CollectionStates states) {
+    Termination termination = mandate.termination();
+    BigDecimal sumAtCutoff = states.sumAtCutoff();
+    return termination != null
+        && Objects.equals(termination.zeroVersion(), states.versionNumber())
+        && (sumAtCutoff == null || sumAtCutoff.signum() == 0);
   }
 
   /**

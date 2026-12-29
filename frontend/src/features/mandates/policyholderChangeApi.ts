@@ -6,6 +6,7 @@ import { ApiProblem, apiRequest } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
 import type { HolderInput, Mandate } from './mandateFormValues';
 import { RESTORE_PROBLEMS } from './restoreProblem';
+import { ZEROED_PROBLEM } from './versionsApi';
 
 /** A change of the policyholder as stored. */
 export type PolicyholderChange = components['schemas']['PolicyholderChange'];
@@ -36,6 +37,7 @@ const PROBLEMS: Readonly<Record<string, string>> = {
     'Ein Wechsel ist erst möglich, wenn Version 1 des Versicherungsscheins abgeschlossen ist.',
   TERMINATED:
     'Der Erwerber hat gekündigt. Der Wechsel lässt sich erst wieder ändern, wenn die Kündigung zurückgenommen oder entfernt ist.',
+  ZEROED: ZEROED_PROBLEM,
   POLICYHOLDER_EDITED:
     'In der offenen Version steht schon ein anderer Name. Bitte dort zuerst wieder den bisherigen Versicherungsnehmer mit Adresse und Bankverbindung eintragen oder die Version abschließen, dann den Wechsel erfassen.',
   NO_POLICYHOLDER_CHANGE:
@@ -129,7 +131,8 @@ export function terminatedByAcquirer(mandate: Mandate): boolean {
 }
 
 /**
- * Tells whether the policyholder can be changed (042 FR-001, FR-016); the server checks it again.
+ * Tells whether the policyholder can be changed (042 FR-001, FR-016), not while the terminated
+ * mandate is set to 0,00 € (045 FR-007); the server checks it again.
  *
  * @param mandate the mandate
  * @returns true if so
@@ -138,6 +141,7 @@ export function policyholderChangeable(mandate: Mandate): boolean {
   return (
     mandate.status !== 'ARCHIVED' &&
     mandate.lastVersion !== undefined &&
+    mandate.zeroVersion === undefined &&
     !terminatedByAcquirer(mandate)
   );
 }

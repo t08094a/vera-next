@@ -177,6 +177,25 @@ class ExportFormatContractTest {
         .isEqualTo("WECHSEL_ZURUECKGENOMMEN");
   }
 
+  /** 045 FR-019: setting to 0,00 € and lifting are named in both exports. */
+  @Test
+  @DisplayName("045: Vorgang „auf null gesetzt“ und aufgehobene Version in beiden Exporten")
+  void zeroVersion() {
+    assertThat(ExportFormat.action("MANDATE_ZEROED")).isEqualTo("AUF_NULL_GESETZT");
+    assertThat(ExportFormat.liftedReason("REVOKED")).isEqualTo("RUECKNAHME");
+    assertThat(ExportFormat.liftedReason("RECORDED_IN_ERROR")).isEqualTo("IRRTUEMLICH_ERFASST");
+    for (ExportKind kind : ExportKind.values()) {
+      ExportFormat.Field field = ExportFormat.historyField("versionLifted", kind);
+      assertThat(field).isNotNull();
+      assertThat(field.name()).isEqualTo("version.aufgehoben");
+      assertThat(ExportFormat.fields(kind)).doesNotContain(field);
+      JsonNode version = ExportFormat.schema(JSON, kind).path("$defs").path("version");
+      assertThat(version.path("properties").has("aufgehobenAm")).isTrue();
+      assertThat(version.path("properties").path("aufhebungsgrund").path("enum")).hasSize(2);
+      assertThat(version.path("required").toString()).doesNotContain("aufgehobenAm");
+    }
+  }
+
   /** 042 FR-011, FR-012: both kinds of the acquirer; the former kind for death is ordinary. */
   @Test
   @DisplayName("042: Kündigungsarten des Erwerbers, frühere Art Todesfall ist die reguläre")

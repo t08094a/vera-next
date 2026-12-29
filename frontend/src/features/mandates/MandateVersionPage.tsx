@@ -18,7 +18,7 @@ import { VersionPositions } from './VersionPositions';
 import { VersionSummaryView } from './VersionSummaryView';
 import { Entry } from './DetailEntry';
 import { DocumentDownload } from './DocumentDownload';
-import { getVersion, KIND_NAMES, type VersionState } from './versionsApi';
+import { getVersion, KIND_NAMES, liftedText, type VersionState } from './versionsApi';
 import { policyholderName } from './policyholderName';
 
 /** Result of loading, remembered with its key. */
@@ -106,6 +106,11 @@ export function MandateVersionPage(): React.JSX.Element {
         {formatDate(version.validFrom)}, abgeschlossen am {formatDateTime(version.closedAt)}. Die
         Stammdaten zeigen den Stand beim Abschluss.
       </p>
+      {version.status === 'LIFTED' && (
+        <p role="note" className="notice">
+          <strong>Diese Version gilt nicht mehr</strong>: {liftedText(version)}.
+        </p>
+      )}
       {target.missing && <MissingPosition />}
       <PositionSearchForm
         key={key}

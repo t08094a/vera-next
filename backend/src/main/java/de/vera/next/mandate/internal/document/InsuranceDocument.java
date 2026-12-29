@@ -291,13 +291,30 @@ public class InsuranceDocument {
     kind.setSpacingAfter(GAP);
     document.add(kind);
     document.add(fields(input));
-    document.add(
-        paragraph("Alle Werte gerundet auf ganze Euro", font(regular, FINE_SIZE), GAP, SMALL_GAP));
+    document.add(notice(input));
     document.add(sums(input));
     document.add(
         paragraph(letterhead.taxNoticeText(), font(regular, SMALL_SIZE), TEXT_GAP, SMALL_GAP));
     document.add(paragraph(letterhead.receiptText(), font(regular, SMALL_SIZE), 0, 0));
     document.add(signatures());
+  }
+
+  /**
+   * The line above the sums: that they are rounded and, for a reduction to 0,00 €, from when there
+   * is no insurance cover (045 FR-008). Both share one line, so page 1 stays one page.
+   *
+   * @param input the input
+   * @return the line
+   */
+  private Paragraph notice(DocumentInput input) {
+    Paragraph line = paragraph("", font(regular, FINE_SIZE), GAP, SMALL_GAP);
+    if (input.endsCover()) {
+      String end =
+          "Ab dem " + PdfText.date(input.validFrom()) + " besteht kein Versicherungsschutz mehr.";
+      line.add(new Chunk(end + "    ", font(bold, TEXT_SIZE)));
+    }
+    line.add(new Chunk("Alle Werte gerundet auf ganze Euro", font(regular, FINE_SIZE)));
+    return line;
   }
 
   /**

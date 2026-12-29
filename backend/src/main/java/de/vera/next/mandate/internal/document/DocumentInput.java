@@ -49,6 +49,15 @@ public record DocumentInput(
     BigDecimal tractorLimit) {
 
   /**
+   * Whether the version takes away the insurance cover that existed before (045 FR-008).
+   *
+   * @return true for a reduction to 0,00 €
+   */
+  boolean endsCover() {
+    return kind == VersionKind.DECREASE && totalSumNew.signum() == 0;
+  }
+
+  /**
    * The same input without logo, for a logo that cannot be drawn (022 FR-010).
    *
    * @return the input without logo
