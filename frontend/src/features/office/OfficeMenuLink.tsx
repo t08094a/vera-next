@@ -41,7 +41,7 @@ export function OfficeMenuLink(): React.JSX.Element {
   }, [pathname]);
 
   return (
-    <MenuLink to="/geschaeftsstelle">
+    <MenuLink to="/geschaeftsstelle" except="/geschaeftsstelle/uebergaben">
       Meldungen{count > 0 ? ` (${count.toLocaleString('de-DE')})` : ''}
     </MenuLink>
   );

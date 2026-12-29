@@ -86,6 +86,14 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
           }),
         );
       }
+      if (url.startsWith('/api/mandates/transfers') || url.startsWith('/api/absence-transfers')) {
+        return Promise.resolve(
+          new Response('{"incoming":0,"transfers":[],"persons":[],"mandates":[],"recipients":[]}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
       if (url.startsWith('/api/mandates')) {
         return Promise.resolve(
           new Response(JSON.stringify(listPage([]).body), {
@@ -198,6 +206,10 @@ describe('Router', () => {
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/geschaeftsstelle', '/mandate'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/meldungen/a', '/verwaltung/freigaben'],
     ['AUTHENTICATED', ['EXPORT'], '/geschaeftsstelle', '/export'],
+    ['AUTHENTICATED', ['OFFICE_CLERK'], '/geschaeftsstelle/uebergaben', '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/uebergaben', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/verwaltung/uebergaben', '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/mandate/uebergaben', '/geschaeftsstelle'],
   ] as const)(
     'leitet im Schritt %s mit Rollen %j von %s nach %s um',
     async (step, roles, from, to) => {
@@ -227,6 +239,10 @@ describe('Router', () => {
     ['AUTHENTICATED', ['ADMINISTRATOR', 'EXPORT'], '/export'],
     ['AUTHENTICATED', ['OFFICE_MANAGER'], '/geschaeftsstelle'],
     ['AUTHENTICATED', ['OFFICE_CLERK'], '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/geschaeftsstelle/uebergaben'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/verwaltung/uebergaben'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/mandate/uebergaben'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/mandate/uebergaben/neu'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'OFFICE_CLERK'], '/geschaeftsstelle'],
   ] as const)('erlaubt im Schritt %s mit Rollen %j die Seite %s', async (step, roles, path) => {
     stubSession(step, roles);

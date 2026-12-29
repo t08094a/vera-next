@@ -2,7 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { notice, officeSession } from '../../test/officeNotices';
+import { notice, officeSession, TRANSFERRED } from '../../test/officeNotices';
 import { holdAnswer, renderPage, stubServer, type StubAnswer } from '../../test/session';
 import { NoticeListPage } from './NoticeListPage';
 import { OfficeMenuLink } from './OfficeMenuLink';
@@ -83,6 +83,16 @@ describe('NoticeListPage', () => {
       'href',
       '/geschaeftsstelle/meldungen/NNNNNNNNNNNNNNNNNNNNNN',
     );
+  });
+
+  it('nennt bei einer Übergabe die Zahl der Mandate und die neue Vertrauensperson (049)', async () => {
+    stubServer({ ...officeSession(), [OPEN]: list([notice(TRANSFERRED)]) });
+    await renderPage(<NoticeListPage />, 'Meldungen');
+    await screen.findByRole('table');
+
+    expect(rows()).toEqual([
+      ['29.11.2026, 10:00', 'Übergabe', '3 Mandate', '–', 'Nora Nachfolgerin', '–', 'neu'],
+    ]);
   });
 
   it('nennt nicht verfügbare und nicht lesbare Mandate ohne Daten', async () => {

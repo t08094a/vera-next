@@ -111,6 +111,7 @@ export function AdminNav({ attention: known, reviewed }: AdminNavProps): React.J
         <NavLink to="/verwaltung/freigaben">Freigaben</NavLink>{' '}
         <NavLink to="/verwaltung/einladungen">Einladungscodes</NavLink>{' '}
         <NavLink to="/verwaltung/konten">Konten und Rollen</NavLink>{' '}
+        <NavLink to="/verwaltung/uebergaben">Übergaben bei Ausfall</NavLink>{' '}
         <NavLink to="/verwaltung/aufbewahrung">
           Aufbewahrung
           {attention && <ActionMark />}

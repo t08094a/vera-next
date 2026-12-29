@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openPreviewDocument } from '../../shared/preview/previewDocument';
-import { details, NOTICE_ID, officeSession } from '../../test/officeNotices';
+import { details, NOTICE_ID, officeSession, TRANSFERRED } from '../../test/officeNotices';
 import { renderNotice } from '../../test/renderNotice';
 import { stubLayout, testDocument } from '../../test/preview';
 import { stubServer, type StubAnswer, type StubRequest } from '../../test/session';
@@ -321,6 +321,22 @@ describe('NoticePage: Bearbeitung', () => {
     expect(
       await screen.findByText('Das hat nicht geklappt. Bitte versuchen Sie es erneut.'),
     ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Als erledigt markieren' })).toBeEnabled();
+  });
+
+  it('zeigt eine Übergabe mit beiden Personen, Grund und Nummern, ohne Rückfrage (049)', async () => {
+    await open(details(TRANSFERRED, { version: null, certificate: false }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Übergabe, 3 Mandate' })).toBeVisible();
+    const main = document.body;
+    expect(main).toHaveTextContent('Bisherige VertrauenspersonVerena Vertrauen');
+    expect(main).toHaveTextContent('Neue VertrauenspersonNora Nachfolgerin');
+    expect(main).toHaveTextContent('GrundNachfolge');
+    expect(main).toHaveTextContent('3 Mandate: 10001, 10002, 10003');
+    expect(main).not.toHaveTextContent('nicht mehr verfügbar');
+    expect(screen.queryByRole('heading', { name: 'Rückfragen' })).toBeNull();
+    expect(screen.queryByLabelText('Rückfrage an die Vertrauensperson')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Versicherungsschein ansehen' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Als erledigt markieren' })).toBeEnabled();
   });
 

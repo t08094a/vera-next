@@ -48,6 +48,9 @@ import { MandateListPage } from '../features/mandates/MandateListPage';
 import { SumReviewListPage } from '../features/mandates/SumReviewListPage';
 import { NoticeListPage } from '../features/office/NoticeListPage';
 import { NoticePage } from '../features/office/NoticePage';
+import { AdminAbsencePage, OfficeAbsencePage } from '../features/transfers/AbsenceTransfersPage';
+import { TransferFormPage } from '../features/transfers/TransferFormPage';
+import { TransfersPage } from '../features/transfers/TransfersPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
@@ -161,6 +164,9 @@ const DIRECT_DEBITOR = { steps: ['AUTHENTICATED'], roles: ['DIRECT_DEBIT'] } as 
 /** Pages of an account of the office after a complete login (046). */
 const OFFICE = { steps: ['AUTHENTICATED'], roles: OFFICE_ROLES } as const;
 
+/** Pages of a „Geschäftsführer“ after a complete login (049). */
+const OFFICE_MANAGER = { steps: ['AUTHENTICATED'], roles: ['OFFICE_MANAGER'] } as const;
+
 /** All pages of contracts/ui.md. */
 const PAGES: readonly PageRoute[] = [
   { path: '/anmelden', steps: ['ANONYMOUS'], title: 'Anmelden', page: LoginPage },
@@ -238,6 +244,13 @@ const PAGES: readonly PageRoute[] = [
     title: 'Zur Überprüfung fällig',
     page: SumReviewListPage,
   },
+  { path: '/mandate/uebergaben', ...TRUSTED, title: 'Übergaben', page: TransfersPage },
+  {
+    path: '/mandate/uebergaben/neu',
+    ...TRUSTED,
+    title: 'Mandate übergeben',
+    page: TransferFormPage,
+  },
   { path: '/mandate/:id', ...TRUSTED, title: 'Mandat', page: MandateDetailPage },
   {
     path: '/mandate/:id/bearbeiten',
@@ -282,6 +295,12 @@ const PAGES: readonly PageRoute[] = [
   },
   { path: '/verwaltung/freigaben', ...ADMIN, title: 'Freigaben', page: ApprovalsPage },
   { path: '/verwaltung/konten', ...ADMIN, title: 'Konten und Rollen', page: AccountsPage },
+  {
+    path: '/verwaltung/uebergaben',
+    ...ADMIN,
+    title: 'Mandate bei Ausfall übergeben',
+    page: AdminAbsencePage,
+  },
   { path: '/verwaltung/aufbewahrung', ...ADMIN, title: 'Aufbewahrung', page: RetentionPage },
   {
     path: '/verwaltung/steuersaetze',
@@ -358,6 +377,12 @@ const PAGES: readonly PageRoute[] = [
     ...OFFICE,
     title: 'Meldung',
     page: NoticePage,
+  },
+  {
+    path: '/geschaeftsstelle/uebergaben',
+    ...OFFICE_MANAGER,
+    title: 'Mandate bei Ausfall übergeben',
+    page: OfficeAbsencePage,
   },
   { path: EXPORT_HOME, ...EXPORTER, title: 'Export', page: ExportPage },
   {

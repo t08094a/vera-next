@@ -15,7 +15,8 @@
   fragt nach. Annehmen: „Sie sind danach für diese Mandate zuständig und sehen alle Angaben.“
 - „Von mir“: je offenem Angebot Empfänger, Grund, Zeitpunkt, Nummern und „Zurückziehen“
 - „Abgeschlossen“: Tabelle mit Zeitpunkt, „von“, „an“, Grund, Stand, Nummern und den nicht übergegangenen mit Grund
-- Angebot durch die Geschäftsstelle oder Verwaltung: „angeboten durch die Geschäftsstelle, weil das Konto gesperrt ist“
+- Angebot durch die Geschäftsstelle oder Verwaltung: „angeboten durch die Geschäftsstelle oder Verwaltung, weil das Konto
+  gesperrt ist“
 
 | Fall | Text |
 |------|------|

@@ -110,6 +110,13 @@ export function Layout(): React.JSX.Element {
                     <OfficeMenuLink />{' '}
                   </>
                 )}
+                {state.step === 'AUTHENTICATED' && hasRole(state, 'OFFICE_MANAGER') && (
+                  <>
+                    <MenuLink to="/geschaeftsstelle/uebergaben">
+                      Übergaben bei Ausfall
+                    </MenuLink>{' '}
+                  </>
+                )}
                 {state.step === 'AUTHENTICATED' && hasRole(state, 'EXPORT') && (
                   <>
                     <MenuLink to="/export">Export</MenuLink>{' '}

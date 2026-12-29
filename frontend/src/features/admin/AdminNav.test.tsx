@@ -100,6 +100,21 @@ describe('AdminNav', () => {
     ).toHaveAttribute('href', '/verwaltung/beitragseinzug');
   });
 
+  it('führt zu den Übergaben bei Ausfall (049)', () => {
+    stubServer({});
+
+    render(
+      <MemoryRouter>
+        <AdminNav />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Übergaben bei Ausfall' })).toHaveAttribute(
+      'href',
+      '/verwaltung/uebergaben',
+    );
+  });
+
   it('führt zuerst zur Organisation und markiert sie, solange sie fehlt', async () => {
     stubServer({ 'GET /api/organisation': { status: 204 } });
 

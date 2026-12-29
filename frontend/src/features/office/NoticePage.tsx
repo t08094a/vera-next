@@ -12,6 +12,8 @@ import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Entry } from '../mandates/DetailEntry';
+import { MandateNumbers } from '../transfers/MandateNumbers';
+import { mandateCount, TRANSFER_REASONS } from '../transfers/transferTexts';
 import { Certificates, TerminationState, VersionChanges } from './NoticeChanges';
 import { NoticeQueries } from './NoticeQueries';
 import {
@@ -172,11 +174,20 @@ function Notice({ id }: { readonly id: string }): React.JSX.Element {
       )}
       {details !== undefined && (
         <>
-          <NoticeContent details={details} />
-          <NoticeQueries
-            queries={details.queries}
-            onAsk={manager && mayAsk(details) ? ask : undefined}
-          />
+          {details.notice.transfer === null ? (
+            <>
+              <NoticeContent details={details} />
+              <NoticeQueries
+                queries={details.queries}
+                onAsk={manager && mayAsk(details) ? ask : undefined}
+              />
+            </>
+          ) : (
+            <TransferContent
+              occurredAt={details.notice.occurredAt}
+              transfer={details.notice.transfer}
+            />
+          )}
           <Handling progress={details.notice.progress} />
           {manager && (
             <NoticeAction
@@ -205,11 +216,14 @@ function Notice({ id }: { readonly id: string }): React.JSX.Element {
  * Heading of a notice.
  *
  * @param details the notice
- * @returns the kind and, if known, the mandate number
+ * @returns the kind and, if known, the mandate number or how many mandates changed hands
  */
 function heading(details: OfficeNoticeDetails): string {
   const { notice } = details;
   const kind = NOTICE_KINDS[notice.kind];
+  if (notice.transfer !== null) {
+    return `${kind}, ${mandateCount(notice.transfer.mandateNumbers.length)}`;
+  }
   return notice.mandateNumber === null ? kind : `${kind}, Mandat ${String(notice.mandateNumber)}`;
 }
 
@@ -223,6 +237,32 @@ function mayAsk(details: OfficeNoticeDetails): boolean {
   const { notice } = details;
   const { status, query } = notice.progress;
   return notice.mandateState === 'AVAILABLE' && status !== 'DONE' && query !== 'OPEN';
+}
+
+/**
+ * Who handed which mandates over to whom (049 FR-019).
+ *
+ * @param props the properties
+ * @param props.occurredAt when the new trusted person accepted
+ * @param props.transfer people, reason and mandates
+ * @returns the entries and the mandate numbers
+ */
+function TransferContent(props: {
+  readonly occurredAt: string;
+  readonly transfer: NonNullable<OfficeNoticeDetails['notice']['transfer']>;
+}): React.JSX.Element {
+  const { from, to, reason, mandateNumbers } = props.transfer;
+  return (
+    <>
+      <dl className="entries">
+        <Entry label="Eingang">{formatDateTime(props.occurredAt)}</Entry>
+        <Entry label="Bisherige Vertrauensperson">{from}</Entry>
+        <Entry label="Neue Vertrauensperson">{to}</Entry>
+        <Entry label="Grund">{TRANSFER_REASONS[reason]}</Entry>
+      </dl>
+      <MandateNumbers numbers={mandateNumbers} />
+    </>
+  );
 }
 
 /**

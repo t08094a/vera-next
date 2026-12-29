@@ -49,19 +49,30 @@ function renderFrame(withOrganisation = false): void {
   );
 }
 
+/** The roles of an account that has all of them. */
+const EVERY_ROLE = [
+  'TRUSTED_PERSON',
+  'ADMINISTRATOR',
+  'EXPORT',
+  'DIRECT_DEBIT',
+  'OFFICE_CLERK',
+  'OFFICE_MANAGER',
+] as const;
+
 /**
- * Renders the frame at an address for an account with every role.
+ * Renders the frame at an address.
  *
  * @param path the address
+ * @param roles the roles of the account; without them every role
  */
-function renderAt(path: string): void {
+function renderAt(path: string, roles: readonly string[] = EVERY_ROLE): void {
   stubServer({
     'GET /api/auth/session': {
       status: 200,
       body: {
         step: 'AUTHENTICATED',
         username: 'alle.rollen',
-        roles: ['TRUSTED_PERSON', 'ADMINISTRATOR', 'EXPORT', 'DIRECT_DEBIT', 'OFFICE_CLERK'],
+        roles,
       },
     },
   });
@@ -281,6 +292,8 @@ describe('Layout', () => {
       ['/verwaltung/beitragseinzug', 'Verwaltung'],
       ['/geschaeftsstelle', 'Meldungen'],
       ['/geschaeftsstelle/meldungen/ABC', 'Meldungen'],
+      ['/geschaeftsstelle/uebergaben', 'Übergaben bei Ausfall'],
+      ['/mandate/uebergaben', 'Meine Mandate'],
       ['/export', 'Export'],
       ['/beitragseinzug', 'Beitragseinzug'],
       ['/konto', 'Zugang verwalten'],
@@ -308,10 +321,19 @@ describe('Layout', () => {
         ['Häufige Fragen', '/haeufige-fragen'],
         ['Verwaltung', '/verwaltung/freigaben'],
         ['Meldungen', '/geschaeftsstelle'],
+        ['Übergaben bei Ausfall', '/geschaeftsstelle/uebergaben'],
         ['Export', '/export'],
         ['Beitragseinzug', '/beitragseinzug'],
         ['Zugang verwalten', '/konto'],
       ]);
+    });
+
+    it('bietet einer Schreibkraft keine Übergaben an (049)', async () => {
+      renderAt('/geschaeftsstelle', ['OFFICE_CLERK']);
+
+      const menu = await screen.findByRole('navigation', { name: 'Hauptmenü' });
+      expect(within(menu).getByRole('link', { name: 'Meldungen' })).toBeVisible();
+      expect(within(menu).queryByRole('link', { name: 'Übergaben bei Ausfall' })).toBeNull();
     });
 
     it('beginnt ohne Logo mit dem Titel, ohne Platzhalter', async () => {

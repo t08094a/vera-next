@@ -11,6 +11,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { TableScroll } from '../../shared/ui/TableScroll';
 import { ListPages } from '../mandates/ListPages';
 import { loadProblem, missingMandate, NOTICE_KINDS, NOTICE_STATES, queryMark } from './noticeTexts';
+import { mandateCount } from '../transfers/transferTexts';
 import {
   listNotices,
   type NoticeSelection,
@@ -171,11 +172,17 @@ function NoticeTable(props: {
                   {NOTICE_KINDS[notice.kind]}
                 </Link>
               </td>
-              <td>{notice.mandateNumber ?? '–'}</td>
-              <td className="policyholder">
-                {missingMandate(notice.mandateState) ?? notice.policyholderName}
+              <td>
+                {notice.transfer === null
+                  ? (notice.mandateNumber ?? '–')
+                  : mandateCount(notice.transfer.mandateNumbers.length)}
               </td>
-              <td>{notice.trustedPerson ?? '–'}</td>
+              <td className="policyholder">
+                {notice.transfer === null
+                  ? (missingMandate(notice.mandateState) ?? notice.policyholderName)
+                  : '–'}
+              </td>
+              <td>{notice.transfer?.to ?? notice.trustedPerson ?? '–'}</td>
               <td className="amount">
                 {notice.totalSum === null ? '–' : `${formatAmount(notice.totalSum)} €`}
               </td>

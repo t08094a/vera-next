@@ -641,6 +641,37 @@ describe('MandateDetailPage', () => {
     expect(screen.queryByRole('link', { name: 'Versicherungsnehmer wechseln' })).toBeNull();
   });
 
+  it.each([
+    ['laufend', {}],
+    ['archiviert', { lastVersion: CLOSED, status: 'ARCHIVED' }],
+  ])(
+    'führt zur Übergabe, ohne das Mandat in die Adresse zu schreiben: %s (049)',
+    async (_, change) => {
+      stubServer({ [`GET /api/mandates/${ID}`]: mandate(change) });
+      const router = createMemoryRouter(
+        [
+          { path: '/mandate/:id', element: <MandateDetailPage /> },
+          { path: '/mandate/uebergaben/neu', element: <h1>Formular</h1> },
+        ],
+        { initialEntries: [`/mandate/${ID}`] },
+      );
+      render(
+        <PageLockProvider>
+          <RouterProvider router={router} />
+        </PageLockProvider>,
+      );
+
+      await userEvent.click(await screen.findByRole('link', { name: 'Mandat übergeben' }));
+
+      expect(router.state.location).toMatchObject({
+        pathname: '/mandate/uebergaben/neu',
+        search: '',
+        hash: '',
+        state: { mandateId: ID },
+      });
+    },
+  );
+
   it('bietet nach einer Kündigung des Erwerbers keinen Ausschluss an (042 FR-016)', async () => {
     stubServer({
       [`GET /api/mandates/${ID}`]: mandate({
