@@ -3,6 +3,12 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Seitenzahl im Versicherungsschein
+
+- Füllten die Positionen eine Seite genau bis zum Ende, stand in der Fußzeile eine Seite zu viel, zum Beispiel „Seite 2 von 3“ auf
+  der letzten von zwei Seiten. Jetzt stimmt die Zahl. Es fehlte dabei nie eine Seite.
+- Keine Änderung an OpenAPI, Datenbankrollen und Umgebungsvariablen.
+
 ## Häufige Fragen – Nebenversicherung
 
 **Grundlage**: specs/038-faq (FR-012)

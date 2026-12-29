@@ -314,6 +314,24 @@ class InsuranceDocumentTest {
     }
   }
 
+  /** The number of pages is right wherever the contents end, also at the very end of a page. */
+  @Test
+  @DisplayName("Seitenzahl stimmt auch, wenn der Inhalt genau am Seitenende aufhört")
+  void pageCount() throws Exception {
+    for (int count = 30; count <= 100; count++) {
+      List<Position> positions = new ArrayList<>();
+      for (int i = 0; i < count; i++) {
+        positions.add(general("p" + i, "deadStock", "Gerät " + i, "100", null, null));
+      }
+      try (PDDocument document = Loader.loadPDF(builder.create(input(content(positions, null))))) {
+        int pages = document.getNumberOfPages();
+        assertThat(page(document, pages))
+            .as("%d positions", count)
+            .containsPattern("Seite " + pages + " von " + pages + "\\b");
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- data
 
   /** A head that does not fit is never shortened: the document is refused (FR-020). */

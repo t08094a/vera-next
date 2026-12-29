@@ -776,6 +776,9 @@ public class InsuranceDocument {
     private LogoDrawing.@Nullable PlacedLogo logo;
     private boolean contents;
 
+    /** The last page written; the page number of the writer may already count an empty one. */
+    private int lastPage;
+
     /**
      * Creates the frame.
      *
@@ -794,6 +797,7 @@ public class InsuranceDocument {
 
     @Override
     public void onEndPage(PdfWriter writer, Document document) {
+      lastPage = writer.getPageNumber();
       PdfContentByte canvas = writer.getDirectContent();
       header(canvas, document);
       if (contents) {
@@ -808,7 +812,7 @@ public class InsuranceDocument {
       PdfTemplate template = Objects.requireNonNull(total);
       template.beginText();
       template.setFontAndSize(regular, FINE_SIZE);
-      template.showText(Integer.toString(writer.getPageNumber() - 1));
+      template.showText(Integer.toString(lastPage));
       template.endText();
     }
 
