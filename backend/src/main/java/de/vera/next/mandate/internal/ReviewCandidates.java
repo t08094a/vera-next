@@ -81,8 +81,7 @@ public class ReviewCandidates {
     List<MandateDocument> group;
     do {
       group = mandates.after(owner, ListedStatus.RUNNING, firstDayOfYear, last, GROUP_SIZE);
-      Map<String, VersionClosing> closings =
-          versions.lastClosings(group.stream().map(MandateDocument::id).toList());
+      Map<String, VersionClosing> closings = versions.lastClosings(group);
       for (MandateDocument mandate : group) {
         last = mandate.mandateNumber();
         ReviewCandidate candidate = candidate(mandate, closings.get(mandate.id()), now);
@@ -160,7 +159,7 @@ public class ReviewCandidates {
    * @return the candidate
    */
   private ReviewCandidate candidate(MandateDocument mandate, Instant now) {
-    return candidate(mandate, versions.lastClosings(List.of(mandate.id())).get(mandate.id()), now);
+    return candidate(mandate, versions.lastClosings(List.of(mandate)).get(mandate.id()), now);
   }
 
   /**

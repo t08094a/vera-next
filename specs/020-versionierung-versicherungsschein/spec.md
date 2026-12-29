@@ -275,6 +275,8 @@ Abschluss ist die Zusammenfassung unverändert abrufbar.
   löschen dürfen sie nur Kürzung und Löschung nach 004. Eine Aufhebung (#94) wird als eigener,
   unveränderlicher Eintrag zur Version gespeichert (Zeitpunkt, Grund, Bezug); die Version selbst
   ändert sich nicht und wird dann als „aufgehoben“ angezeigt.
+  *(umgesetzt mit [045 FR-014 und FR-016](../045-mandat-auf-null-setzen/spec.md): Der Eintrag steht am Mandat; er
+  entfällt nur, wenn eine irrtümlich erfasste Rücknahme die Version wieder gelten lässt.)*
 - **FR-007**: Änderungen in einer offenen Version MÜSSEN netto gegen den Stand zu Beginn der
   Version bewertet werden: eine in derselben Version angelegte und wieder entfernte Position
   erscheint in keiner Historie und keiner Zusammenfassung; eine auf den Stand zu Beginn
@@ -336,6 +338,8 @@ Abschluss ist die Zusammenfassung unverändert abrufbar.
   Beitrag: Tag der Erzeugung, seit 027 der gewählte Bezugstag (027 FR-001), Export: Tag des Exports, Abschreibung: heute), nie eine offene
   Version. Gibt es keine solche Version, zählt das Mandat für diesen Stichtag nicht als bestehender
   Vertrag; das gilt auch für ein Mandat ohne abgeschlossene Version 1.
+  *(ergänzt durch [045 FR-013 und FR-014](../045-mandat-auf-null-setzen/spec.md): Eine aufgehobene Version zählt für
+  keinen Stichtag.)*
 - **FR-019**: Administratoren MÜSSEN in den Einstellungen festlegen können, wie weit „gültig ab“
   einer Version höchstens in der Zukunft liegen darf (in Monaten, 1 bis 36, Voreinstellung 12),
   mit Änderungsverlauf, erneuter Anmeldung und Sicherheitsereignis wie die übrigen Einstellungen
@@ -405,4 +409,5 @@ Abschluss ist die Zusammenfassung unverändert abrufbar.
 - Benachrichtigung der Geschäftsführung (#62) und Meldung an die Geschäftsstelle (#78).
 - Beitrag nach „gültig ab“ (#93), „auf 0,00 € setzen“ und Rücknahme der Kündigung (#94) – nur das
   Datenmodell sieht „aufgehoben“ vor.
+  *(„Auf 0,00 € setzen“ gibt es seit [045](../045-mandat-auf-null-setzen/spec.md).)*
 - Suche (#57), Prüfcode (#73), Übergabe (#75), Import aus dem Altsystem (#76).

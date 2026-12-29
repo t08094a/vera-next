@@ -71,3 +71,10 @@ entscheidet nie selbst, wer zahlt. Nach einer Kündigung des Erwerbers ist ein M
 wenn sein Vertrag im Wirtschaftsjahr vor dem Bezugstag endete (042 FR-013 bis FR-015).
 
 **Tests zusätzlich**: `ContributionPayerIT`.
+
+## Ergänzung Feature 045
+
+Ein gekündigtes Mandat, das spätestens am Stichtag auf 0,00 € gesetzt war, liefert `mandate` für dieses Wirtschaftsjahr nicht; es steht
+weder in der Datei noch auf der Liste. Hier gibt es dafür keine eigene Regel (045 FR-010 bis FR-012).
+
+**Tests zusätzlich**: `ContributionZeroVersionIT`.

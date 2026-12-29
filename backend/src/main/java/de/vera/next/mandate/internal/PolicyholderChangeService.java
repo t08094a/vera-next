@@ -61,7 +61,8 @@ public class PolicyholderChangeService {
    * @throws de.vera.next.shared.ResourceNotAccessibleException if the mandate is not an own one
    * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION}, {@code FIRST_VERSION}
    *     while version 1 is not closed, {@code TERMINATED} after a termination by the acquirer,
-   *     {@code POLICYHOLDER_EDITED} if the open version already names somebody else
+   *     {@code POLICYHOLDER_EDITED} if the open version already names somebody else, {@code ZEROED}
+   *     after setting the terminated mandate to 0,00 € (045 FR-007)
    * @throws de.vera.next.shared.ValidationFailedException if the input is invalid
    * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
    */
@@ -136,13 +137,16 @@ public class PolicyholderChangeService {
    * @param current the mandate without open version
    * @param now the time of the step
    * @return the next version
-   * @throws StateConflictException {@code FIRST_VERSION} without a closed version
+   * @throws StateConflictException {@code FIRST_VERSION} without a closed version, {@code ZEROED}
+   *     while a termination with a version of 0,00 € counts (045 FR-007)
    */
   private OpenVersion next(MandateDocument current, Instant now) {
-    return versions
-        .latest(current.id())
-        .map(latest -> new OpenVersion(latest.number() + 1, now))
-        .orElseThrow(() -> new StateConflictException("FIRST_VERSION"));
+    ZeroVersions.requireNotZeroed(current);
+    return new OpenVersion(
+        versions
+            .nextNumber(current.id())
+            .orElseThrow(() -> new StateConflictException("FIRST_VERSION")),
+        now);
   }
 
   /**
@@ -157,7 +161,7 @@ public class PolicyholderChangeService {
   private void requireSameName(MandateDocument current, MandateContent before) {
     Policyholder named = before.policyholder().withContact(null);
     versions
-        .latest(current.id())
+        .latest(current)
         .map(latest -> protection.decryptVersion(latest, current.dataKey()).content())
         .filter(closed -> !closed.policyholder().withContact(null).equals(named))
         .ifPresent(closed -> {

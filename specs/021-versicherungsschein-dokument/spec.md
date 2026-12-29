@@ -218,6 +218,8 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
   (1. Vorsitzender, Geschäftsführer, Geschäftsstelle, Bankverbindung des Vereins). Seite 1 MUSS
   immer genau eine Seite sein und alle Angaben vollständig zeigen, auch bei den längsten zulässigen
   Eingaben (Bemerkung 2.000 Zeichen); nichts wird gekürzt.
+  *(ergänzt durch [045 FR-008](../045-mandat-auf-null-setzen/spec.md): Eine Version über 0,00 € nennt auf Seite 1, ab wann kein
+  Versicherungsschutz mehr besteht.)*
 - <a id="fr-004"></a>**FR-004**: Die Zeilen „darunter“ MÜSSEN „1. Vorräte aus alter Ernte“ und „1.
   Aufräumungsarbeiten“ (aus den Erntewert-Positionen nach 014) sowie „davon Mähdrescher“ und „davon
   Schlepper über 50.000 €“ (Betrag laut Einstellung) zeigen: Mähdrescher sind die Positionen in 2a

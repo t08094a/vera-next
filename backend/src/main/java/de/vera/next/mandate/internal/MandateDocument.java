@@ -36,6 +36,8 @@ import org.jspecify.annotations.Nullable;
  *     without one
  * @param sumsReviewedOn day of the last review of the insured sums without a change (040 FR-008),
  *     {@code null} without one
+ * @param liftedVersions closed versions of 0,00 € that no longer count (045 FR-014), in the order
+ *     of their lifting
  */
 // The ciphertext is copied in and out; equals and hashCode are overridden below.
 @SuppressWarnings("ArrayRecordComponent")
@@ -55,14 +57,19 @@ public record MandateDocument(
     byte[] content,
     @Nullable RetentionMarks retention,
     @Nullable OpenVersion openVersion,
-    @Nullable LocalDate sumsReviewedOn) {
+    @Nullable LocalDate sumsReviewedOn,
+    List<LiftedVersion> liftedVersions) {
+
+  /** Field of the versions that no longer count (045). */
+  static final String LIFTED_VERSIONS = "liftedVersions";
 
   /** Field of the day of the last review without a change, also in the change log (040). */
   static final String SUMS_REVIEWED_ON = "sumsReviewedOn";
 
-  /** Copies the ciphertext and the list so the record cannot be changed from outside. */
+  /** Copies the ciphertext and the lists so the record cannot be changed from outside. */
   public MandateDocument {
     pastTerminations = List.copyOf(pastTerminations);
+    liftedVersions = List.copyOf(liftedVersions);
     content = content.clone();
   }
 
@@ -85,6 +92,7 @@ public record MandateDocument(
    * @param content encrypted content
    * @param openVersion the version in progress, if any (spec 020)
    * @param sumsReviewedOn day of the last review without a change, if any (spec 040)
+   * @param liftedVersions closed versions that no longer count (spec 045)
    */
   public MandateDocument(
       String id,
@@ -101,7 +109,8 @@ public record MandateDocument(
       Instant updatedAt,
       byte[] content,
       @Nullable OpenVersion openVersion,
-      @Nullable LocalDate sumsReviewedOn) {
+      @Nullable LocalDate sumsReviewedOn,
+      List<LiftedVersion> liftedVersions) {
     this(
         id,
         mandateNumber,
@@ -118,7 +127,8 @@ public record MandateDocument(
         content,
         null,
         openVersion,
-        sumsReviewedOn);
+        sumsReviewedOn,
+        liftedVersions);
   }
 
   /**
@@ -144,20 +154,50 @@ public record MandateDocument(
         content,
         retention,
         version,
-        sumsReviewedOn);
+        sumsReviewedOn,
+        liftedVersions);
   }
 
   /**
-   * Returns this mandate with other terminations and the next version; content and marks of the
-   * retention run stay (030).
+   * The lifting of a closed version (045 FR-014).
+   *
+   * @param number the number of the version
+   * @return the lifting, or null if the version counts
+   */
+  public @Nullable LiftedVersion lifted(int number) {
+    return liftedVersions.stream()
+        .filter(lifted -> lifted.number() == number)
+        .findFirst()
+        .orElse(null);
+  }
+
+  /**
+   * Whether a closed version no longer counts (045 FR-014).
+   *
+   * @param number the number of the version
+   * @return true if it was lifted
+   */
+  public boolean isLifted(int number) {
+    return lifted(number) != null;
+  }
+
+  /**
+   * Returns this mandate with other terminations and the next version; marks of the retention run
+   * stay, and the content too unless a version of 0,00 € is lifted or applies again (030, 045).
    *
    * @param newStatus the new stored status
    * @param terminations the new terminations
+   * @param lifted the versions that no longer count
+   * @param encrypted the new encrypted content, or {@code null} to keep the stored one
    * @param now the time of the change
    * @return the changed mandate
    */
   MandateDocument withTerminations(
-      MandateStatus newStatus, TerminationHistory terminations, Instant now) {
+      MandateStatus newStatus,
+      TerminationHistory terminations,
+      List<LiftedVersion> lifted,
+      byte @Nullable [] encrypted,
+      Instant now) {
     return new MandateDocument(
         id,
         mandateNumber,
@@ -171,10 +211,11 @@ public record MandateDocument(
         creationRequestId,
         createdAt,
         now,
-        content,
+        encrypted == null ? content : encrypted,
         retention,
         openVersion,
-        sumsReviewedOn);
+        sumsReviewedOn,
+        lifted);
   }
 
   /**
@@ -202,7 +243,8 @@ public record MandateDocument(
         encrypted,
         retention,
         openVersion,
-        sumsReviewedOn);
+        sumsReviewedOn,
+        liftedVersions);
   }
 
   /**
@@ -230,7 +272,8 @@ public record MandateDocument(
         content,
         retention,
         openVersion,
-        sumsReviewedOn);
+        sumsReviewedOn,
+        liftedVersions);
   }
 
   /**
@@ -258,7 +301,8 @@ public record MandateDocument(
         content,
         retention,
         openVersion,
-        reviewedOn);
+        reviewedOn,
+        liftedVersions);
   }
 
   /**
@@ -307,6 +351,9 @@ public record MandateDocument(
     if (sumsReviewedOn != null) {
       document.append(SUMS_REVIEWED_ON, sumsReviewedOn.toString());
     }
+    if (!liftedVersions.isEmpty()) {
+      document.append(LIFTED_VERSIONS, liftedVersions.stream().map(LiftedVersion::toBson).toList());
+    }
     return document;
   }
 
@@ -337,7 +384,10 @@ public record MandateDocument(
         document.get("content", Binary.class).getData(),
         RetentionMarks.fromBson(document.get("retention", Document.class)),
         OpenVersion.fromBson(document.get("openVersion", Document.class)),
-        reviewed == null ? null : LocalDate.parse(reviewed));
+        reviewed == null ? null : LocalDate.parse(reviewed),
+        document.getList(LIFTED_VERSIONS, Document.class, List.of()).stream()
+            .map(LiftedVersion::fromBson)
+            .toList());
   }
 
   /**

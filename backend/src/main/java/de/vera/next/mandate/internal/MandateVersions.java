@@ -11,6 +11,7 @@ import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -92,8 +93,9 @@ public class MandateVersions {
    * @param id the mandate
    * @param version the version of the mandate the step is based on
    * @return the mandate after the step
-   * @throws StateConflictException {@code VERSION_ALREADY_OPEN}, {@code ARCHIVED} or {@code
-   *     STALE_VERSION}
+   * @throws StateConflictException {@code VERSION_ALREADY_OPEN}, {@code ARCHIVED}, {@code
+   *     STALE_VERSION} or {@code ZEROED} while a termination with a version of 0,00 € counts (045
+   *     FR-007)
    */
   public MandateView open(String id, long version) {
     return mandates.versionStep(
@@ -103,14 +105,13 @@ public class MandateVersions {
           if (current.openVersion() != null) {
             throw new StateConflictException("VERSION_ALREADY_OPEN");
           }
+          ZeroVersions.requireNotZeroed(current);
           // A mandate without any version predates the versioning; the start of the application
           // gives it version 1 first (research R8). Until then it cannot be opened.
           int number =
               versions
-                      .latest(current.id())
-                      .orElseThrow(() -> new StateConflictException("STALE_VERSION"))
-                      .number()
-                  + 1;
+                  .nextNumber(current.id())
+                  .orElseThrow(() -> new StateConflictException("STALE_VERSION"));
           return new VersionStepResult(
               stored.content(),
               new OpenVersion(number, now),
@@ -154,7 +155,7 @@ public class MandateVersions {
           OpenVersion open = requireOpen(current);
           LocalDate handover = handover(open, documentsHandedOverOn, draft.content());
           StoredContent stored = withHandover(open, handover, draft);
-          Optional<MandateVersion> previous = versions.latest(current.id());
+          Optional<MandateVersion> previous = versions.latest(current);
           MandateContent base = previous.map(p -> snapshot(current, p).content()).orElse(null);
           VersionSummary summary = VersionChanges.between(base, stored.content());
           LocalDate from =
@@ -164,22 +165,7 @@ public class MandateVersions {
           if (open.number() > 1 && summary.isEmpty()) {
             throw new ValidationFailedException(List.of(new FieldError("version", "NO_CHANGES")));
           }
-          MandateVersion closed =
-              new MandateVersion(
-                  newId(),
-                  current.id(),
-                  open.number(),
-                  open.startedAt(),
-                  now,
-                  from,
-                  VersionKind.of(
-                      open.number(), summary.totals().before(), summary.totals().after()),
-                  summary.totals().after(),
-                  summary.totals().before(),
-                  protection.encryptVersion(stored, current.dataKey(), current.id(), open.number()),
-                  protection.encryptSummary(
-                      summary, current.dataKey(), current.id(), open.number()),
-                  null);
+          MandateVersion closed = closed(current, open, now, from, summary, stored);
           // The PDF is created before the transaction and stored with the version (021 FR-002).
           VersionDocument document = documents.create(current, closed, stored);
           return new VersionStepResult(
@@ -194,6 +180,41 @@ public class MandateVersions {
               document,
               open.number() == 1 && handover != null ? handover : current.documentsHandedOverOn());
         });
+  }
+
+  /**
+   * Builds the snapshot of a version that is closed now, encrypted for its mandate and number.
+   *
+   * @param current the mandate
+   * @param open number and start of the version
+   * @param now the time of the closing
+   * @param from from when the version applies
+   * @param summary the changes against the previous version
+   * @param stored the state to keep
+   * @return the closed version
+   */
+  @SuppressWarnings("TooManyParameters") // the parts of one version
+  MandateVersion closed(
+      MandateDocument current,
+      OpenVersion open,
+      Instant now,
+      LocalDate from,
+      VersionSummary summary,
+      StoredContent stored) {
+    int number = open.number();
+    return new MandateVersion(
+        newId(),
+        current.id(),
+        number,
+        open.startedAt(),
+        now,
+        from,
+        VersionKind.of(number, summary.totals().before(), summary.totals().after()),
+        summary.totals().after(),
+        summary.totals().before(),
+        protection.encryptVersion(stored, current.dataKey(), current.id(), number),
+        protection.encryptSummary(summary, current.dataKey(), current.id(), number),
+        null);
   }
 
   /**
@@ -218,7 +239,7 @@ public class MandateVersions {
               OpenVersion open = requireOpen(current);
               MandateVersion previous =
                   versions
-                      .latest(current.id())
+                      .latest(current)
                       .orElseThrow(() -> new StateConflictException("FIRST_VERSION"));
               if (stored.content().policyholderChangedIn(open.number())
                   && AcquirerTerminations.terminated(current)) {
@@ -275,10 +296,7 @@ public class MandateVersions {
             (current, stored, now) -> {
               OpenVersion open = requireOpen(current);
               MandateContent base =
-                  versions
-                      .latest(current.id())
-                      .map(p -> snapshot(current, p).content())
-                      .orElse(null);
+                  versions.latest(current).map(p -> snapshot(current, p).content()).orElse(null);
               MandateContent content =
                   withExistingPhotos(
                       current, VersionReset.apply(base, stored.content(), resetKind, itemId));
@@ -338,20 +356,20 @@ public class MandateVersions {
     }
     MandateContent base =
         versions
-            .latest(view.document().id())
+            .latest(view.document())
             .map(p -> snapshot(view.document(), p).content())
             .orElse(null);
     return Optional.of(VersionChanges.between(base, view.stored().content()));
   }
 
   /**
-   * The last closed version of a mandate, for the mandate page (FR-012).
+   * The last closed version of a mandate that counts, for the mandate page (FR-012).
    *
-   * @param mandateId the mandate
+   * @param mandate the mandate
    * @return the version without decrypted parts, if any
    */
-  public Optional<MandateVersion> latest(String mandateId) {
-    return versions.latest(mandateId);
+  public Optional<MandateVersion> latest(MandateDocument mandate) {
+    return versions.latest(mandate);
   }
 
   /**
@@ -369,7 +387,8 @@ public class MandateVersions {
               view.document().mandateNumber(),
               version,
               protection.decryptSummary(version, view.document().dataKey()),
-              null));
+              null,
+              view.document().lifted(version.number())));
     }
     return closed;
   }
@@ -390,7 +409,8 @@ public class MandateVersions {
                 view.document().mandateNumber(),
                 version,
                 protection.decryptSummary(version, view.document().dataKey()),
-                snapshot(view.document(), version)));
+                snapshot(view.document(), version),
+                view.document().lifted(version.number())));
   }
 
   /**
@@ -449,13 +469,14 @@ public class MandateVersions {
 
   /**
    * The history of every position, group, room and building of an own mandate (FR-008); the read is
-   * recorded.
+   * recorded. Lifted versions are left out, because nothing stayed removed (045 FR-014).
    *
    * @param id the mandate
    * @return the entries
    */
   public List<VersionHistory.Item> history(String id) {
-    return VersionHistory.of(list(id));
+    return VersionHistory.of(
+        list(id).stream().filter(version -> version.lifted() == null).toList());
   }
 
   /**
@@ -470,7 +491,7 @@ public class MandateVersions {
    */
   public Optional<StoredContent> effective(
       MandateDocument document, StoredContent current, LocalDate day) {
-    return ApplyingVersion.on(versions.all(document.id()), day)
+    return ApplyingVersion.on(versions.counting(document), day)
         .map(version -> stateOf(document, current, version));
   }
 
@@ -504,7 +525,7 @@ public class MandateVersions {
    */
   Optional<CollectionStates> collectionStates(
       MandateDocument document, LocalDate referenceDate, @Nullable LocalDate cutoff) {
-    List<MandateVersion> closed = versions.all(document.id());
+    List<MandateVersion> closed = versions.counting(document);
     Optional<MandateVersion> applying = ApplyingVersion.on(closed, referenceDate);
     if (applying.isEmpty()) {
       return Optional.empty();
@@ -534,7 +555,7 @@ public class MandateVersions {
    * @return the total per day; a day on which no version applies is missing
    */
   Map<LocalDate, BigDecimal> totalsOn(MandateDocument document, List<LocalDate> days) {
-    List<MandateVersion> closed = versions.all(document.id());
+    List<MandateVersion> closed = versions.counting(document);
     Map<Integer, BigDecimal> decrypted = new HashMap<>();
     Map<LocalDate, BigDecimal> totals = new HashMap<>();
     for (LocalDate day : days) {
@@ -609,7 +630,7 @@ public class MandateVersions {
     if (content.policyholderChanges().isEmpty()) {
       return new PayerState(name(states.onReferenceDate()), content.validFrom());
     }
-    List<MandateVersion> closed = versions.all(document.id());
+    List<MandateVersion> closed = versions.counting(document);
     int named = payer.versionOfName(states.versionNumber(), closed.getLast().number());
     String name =
         named == states.versionNumber()
@@ -656,7 +677,7 @@ public class MandateVersions {
    * @return the state, or empty without closed version
    */
   public Optional<StoredContent> latestState(MandateDocument document, StoredContent current) {
-    return versions.latest(document.id()).map(version -> stateOf(document, current, version));
+    return versions.latest(document).map(version -> stateOf(document, current, version));
   }
 
   /**
@@ -675,12 +696,14 @@ public class MandateVersions {
    * @param version the stored version
    * @param summary its summary
    * @param snapshot its snapshot, or {@code null} in lists
+   * @param lifted why and since when it no longer counts (045 FR-014), or {@code null} if it does
    */
   public record ClosedVersion(
       int mandateNumber,
       MandateVersion version,
       VersionSummary summary,
-      @Nullable StoredContent snapshot) {
+      @Nullable StoredContent snapshot,
+      @Nullable LiftedVersion lifted) {
 
     @Override
     public String toString() {
@@ -797,7 +820,7 @@ public class MandateVersions {
    * @param version the version
    * @return the decrypted snapshot
    */
-  private StoredContent snapshot(MandateDocument document, MandateVersion version) {
+  StoredContent snapshot(MandateDocument document, MandateVersion version) {
     return protection.decryptVersion(version, document.dataKey());
   }
 
@@ -809,7 +832,7 @@ public class MandateVersions {
    * @param content the content after the step
    * @return the content with existing photos only
    */
-  private MandateContent withExistingPhotos(MandateDocument document, MandateContent content) {
+  MandateContent withExistingPhotos(MandateDocument document, MandateContent content) {
     if (content.positions().stream().allMatch(position -> position.photoId() == null)) {
       return content;
     }

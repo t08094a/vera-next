@@ -421,6 +421,8 @@ public class MandateService {
    * @param document the PDF of the closed version, stored with it (021 FR-002), or {@code null}
    * @param documentsHandedOverOn the handover of the documents after the step (033 FR-006); every
    *     step except the closing of version 1 passes on the stored one
+   * @param zeroes whether the closed version sets the terminated mandate to 0,00 €; its number is
+   *     then stored with the termination (045 FR-003)
    */
   record VersionStepResult(
       MandateContent content,
@@ -430,7 +432,43 @@ public class MandateService {
       List<FieldChange> details,
       UsageKind usage,
       @Nullable VersionDocument document,
-      @Nullable LocalDate documentsHandedOverOn) {}
+      @Nullable LocalDate documentsHandedOverOn,
+      boolean zeroes) {
+
+    /**
+     * A step that does not set the mandate to 0,00 €.
+     *
+     * @param content the content after the step
+     * @param openVersion the version in progress after the step
+     * @param closed the version closed by the step
+     * @param action the action in the change log
+     * @param details fields of the step for the change log
+     * @param usage the usage limit
+     * @param document the PDF of the closed version
+     * @param documentsHandedOverOn the handover of the documents after the step
+     */
+    @SuppressWarnings("TooManyParameters") // the parts of one step
+    VersionStepResult(
+        MandateContent content,
+        @Nullable OpenVersion openVersion,
+        @Nullable MandateVersion closed,
+        ChangeAction action,
+        List<FieldChange> details,
+        UsageKind usage,
+        @Nullable VersionDocument document,
+        @Nullable LocalDate documentsHandedOverOn) {
+      this(
+          content,
+          openVersion,
+          closed,
+          action,
+          details,
+          usage,
+          document,
+          documentsHandedOverOn,
+          false);
+    }
+  }
 
   /**
    * Performs a step of the versioning of an own active mandate (020 FR-002, FR-005, FR-010,
@@ -492,6 +530,8 @@ public class MandateService {
       List<FieldChange> changes,
       Instant now) {
     limiter.consume(owner, result.usage());
+    MandateVersion closed = result.closed();
+    Termination termination = current.termination();
     MandateDocument updated =
         new MandateDocument(
             current.id(),
@@ -499,7 +539,9 @@ public class MandateService {
             current.ownerId(),
             current.status(),
             result.documentsHandedOverOn(),
-            current.termination(),
+            result.zeroes() && termination != null && closed != null
+                ? termination.withZeroVersion(closed.number())
+                : termination,
             current.pastTerminations(),
             current.dataKey(),
             current.version() + 1,
@@ -508,11 +550,11 @@ public class MandateService {
             now,
             protection.encrypt(after, current.dataKey(), current.id()),
             result.openVersion(),
-            current.sumsReviewedOn());
+            current.sumsReviewedOn(),
+            current.liftedVersions());
     if (!mandates.replaceIfCurrent(updated, current.version())) {
       throw new StateConflictException("STALE_VERSION");
     }
-    MandateVersion closed = result.closed();
     if (closed != null) {
       versions.insert(closed);
     }
@@ -773,6 +815,7 @@ public class MandateService {
    * @param changes the changed values
    * @param usage the usage limit the change counts against, or null if already counted
    * @param letter a new letter the terminations refer to, or null
+   * @param certificate the insurance certificate that applies again, or null if it stays (045)
    */
   record TerminationChange(
       MandateStatus status,
@@ -780,7 +823,40 @@ public class MandateService {
       ChangeAction action,
       List<FieldChange> changes,
       @Nullable UsageKind usage,
-      @Nullable CheckedLetter letter) {}
+      @Nullable CheckedLetter letter,
+      @Nullable CertificateChange certificate) {
+
+    /**
+     * A change that leaves the insurance certificate as it is.
+     *
+     * @param status the stored status after the change
+     * @param after the terminations after the change
+     * @param action the action in the change log
+     * @param changes the changed values
+     * @param usage the usage limit, or null
+     * @param letter a new letter, or null
+     */
+    TerminationChange(
+        MandateStatus status,
+        TerminationHistory after,
+        ChangeAction action,
+        List<FieldChange> changes,
+        @Nullable UsageKind usage,
+        @Nullable CheckedLetter letter) {
+      this(status, after, action, changes, usage, letter, null);
+    }
+  }
+
+  /**
+   * The insurance certificate after a version of 0,00 € was lifted or applies again (045 FR-013,
+   * FR-016).
+   *
+   * @param content the content of the mandate with its totals
+   * @param liftedVersions the versions that no longer count
+   * @param changes the changed values, for the change log
+   */
+  record CertificateChange(
+      StoredContent content, List<LiftedVersion> liftedVersions, List<FieldChange> changes) {}
 
   /**
    * Checks that a change of the terminations is allowed, before a file is processed for it; {@link
@@ -802,7 +878,8 @@ public class MandateService {
   /**
    * Changes the terminations of an own mandate (001 FR-063 to FR-069, 030): same checks, version
    * and change log as every change. Terminations, letters, counted use and change log entry are
-   * stored in one transaction or not at all; content and marks of the retention run stay.
+   * stored in one transaction or not at all; marks of the retention run stay, and so does the
+   * content unless a version of 0,00 € is lifted or applies again (045 FR-013).
    *
    * @param id the public ID
    * @param version the version the change is based on
@@ -820,7 +897,16 @@ public class MandateService {
     MandateDocument current = findOwnOrReject(owner, id, now);
     requireChangeable(owner, current, version, now, guard.allowsArchived(current, now));
     TerminationChange change = step.apply(current, now);
-    MandateDocument updated = current.withTerminations(change.status(), change.after(), now);
+    CertificateChange certificate = change.certificate();
+    MandateDocument updated =
+        current.withTerminations(
+            change.status(),
+            change.after(),
+            certificate == null ? current.liftedVersions() : certificate.liftedVersions(),
+            certificate == null
+                ? null
+                : protection.encrypt(certificate.content(), current.dataKey(), current.id()),
+            now);
     TransactionRetries.run(
         () -> transactions.executeWithoutResult(tx -> storeTerminations(current, updated, change)));
     return readBack(owner, updated, now);
@@ -850,13 +936,18 @@ public class MandateService {
     Set<String> unused = new HashSet<>(TerminationHistory.of(current).letterIds());
     unused.removeAll(change.after().letterIds());
     letters.remove(unused);
+    List<FieldChange> changes = new ArrayList<>(change.changes());
+    CertificateChange certificate = change.certificate();
+    if (certificate != null) {
+      changes.addAll(certificate.changes());
+    }
     changeLog.record(
         new ChangeRecord(
             ChangeActor.user(current.ownerId()),
             SUBJECT_TYPE,
             current.id(),
             change.action(),
-            change.changes(),
+            changes,
             current.dataKey(),
             Map.of(),
             updated.updatedAt()));
@@ -1374,7 +1465,8 @@ public class MandateService {
             now,
             protection.encrypt(after, current.dataKey(), current.id()),
             current.openVersion(),
-            current.sumsReviewedOn());
+            current.sumsReviewedOn(),
+            current.liftedVersions());
     if (!mandates.replaceIfCurrent(updated, current.version())) {
       throw new StateConflictException("STALE_VERSION");
     }
@@ -1451,7 +1543,8 @@ public class MandateService {
             now,
             protection.encrypt(stored, key, id),
             new OpenVersion(1, now),
-            null);
+            null,
+            List.of());
     mandates.insert(document);
     changeLog.record(
         new ChangeRecord(
