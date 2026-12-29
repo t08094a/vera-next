@@ -19,6 +19,9 @@ import de.vera.next.organisation.internal.SingleItemRulesInput;
 import de.vera.next.organisation.internal.SingleItemRulesPeriod;
 import de.vera.next.organisation.internal.SingleItemRulesValidation;
 import de.vera.next.organisation.internal.SumLimitsInput;
+import de.vera.next.organisation.internal.SumReviewRulesInput;
+import de.vera.next.organisation.internal.SumReviewRulesPeriod;
+import de.vera.next.organisation.internal.SumReviewRulesValidation;
 import de.vera.next.organisation.internal.VatRateKind;
 import de.vera.next.organisation.internal.VatRateValidation;
 import de.vera.next.organisation.internal.VatRatesInput;
@@ -247,6 +250,33 @@ class AdminOrganisationController {
     long version = Objects.requireNonNull(input.version());
     return OrganisationViews.adminHandoverRules(
         service.changeHandoverRules(periods, version, request));
+  }
+
+  /**
+   * Returns the rule for the review of the insured sums with all entries, version and last change
+   * (040 FR-010).
+   *
+   * @return 200 with the rule; 3 years and 20 percent with version 0 until it is changed
+   */
+  @GetMapping("/review-rules")
+  Map<String, Object> sumReviewRules() {
+    return OrganisationViews.adminSumReviewRules(store.sumReviewRules());
+  }
+
+  /**
+   * Replaces the rule for the review of the insured sums (040 FR-010).
+   *
+   * @param input the entries with the version read before
+   * @param request the request
+   * @return 200 with the stored rule
+   */
+  @PutMapping(path = "/review-rules", consumes = MediaType.APPLICATION_JSON_VALUE)
+  Map<String, Object> changeSumReviewRules(
+      @RequestBody SumReviewRulesInput input, HttpServletRequest request) {
+    List<SumReviewRulesPeriod> periods = SumReviewRulesValidation.forChange(input);
+    long version = Objects.requireNonNull(input.version());
+    return OrganisationViews.adminSumReviewRules(
+        service.changeSumReviewRules(periods, version, request));
   }
 
   /**

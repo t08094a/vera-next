@@ -158,3 +158,17 @@ mit erneuter Anmeldung). Der `FaqService` liest sein Dokument selbst; gespeicher
 davon unberührt.
 
 **Tests**: `FaqValidationTest`, `FaqDefaultsTest`, `FaqIT`.
+
+## Ergänzung Feature 040
+
+**Veröffentlicht zusätzlich**: `SumReviewRules` (`on(day)`) mit `SumReviewRule` (Jahre nach einer Version, Jahre nach
+einer Überprüfung ohne Änderung, Abweichung des Erntewerts in Prozent),
+genutzt von `mandate` für die Erinnerung an die Überprüfung der Summen.
+
+**Eigene Daten zusätzlich**: Dokument `_id: "review_rules"` in `organisation` mit Einträgen „ab Tag X“ mit diesen drei
+Werten, `version` und letzter Änderung; vorher gelten 5 Jahre, 1 Jahr und 20 % mit Version 0. Verlaufsfeld `REVIEW_RULES`.
+
+**Klassen**: `SumReviewRulesPeriod`, `SumReviewRulesInput`, `SumReviewRulesValidation` (je 1 bis 10 Jahre, 5 bis 100 Prozent),
+`SumReviewRulesService`. Endpunkte `GET`/`PUT /api/admin/organisation/review-rules`, Ändern mit erneuter Anmeldung.
+
+**Tests**: `SumReviewRulesPeriodTest`, `SumReviewRulesValidationTest`, `SumReviewRulesIT`.

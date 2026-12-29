@@ -58,5 +58,8 @@ public enum ChangeAction {
   VERSION_ITEM_RESET,
 
   /** A wrongly recorded handover was corrected; both dates and the reason (039 FR-006). */
-  HANDOVER_CORRECTED
+  HANDOVER_CORRECTED,
+
+  /** The insured sums were reviewed without a change; the day and the note (040 FR-008). */
+  SUMS_REVIEWED
 }

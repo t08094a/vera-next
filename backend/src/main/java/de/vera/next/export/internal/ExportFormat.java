@@ -168,7 +168,12 @@ final class ExportFormat {
               "unterlagenAusgehaendigtAm",
               "documentsHandedOverOn",
               Type.DATE,
-              "Unterlagen ausgehändigt am"));
+              "Unterlagen ausgehändigt am"),
+          full(
+              "summenUeberprueftAm",
+              "sumsReviewedOn",
+              Type.DATE,
+              "Versicherungssummen zuletzt ohne Änderung überprüft am"));
 
   /**
    * Fields of the change log that are no column of a mandate but belong to the history (field paths
@@ -215,7 +220,15 @@ final class ExportFormat {
               Type.TEXT,
               false,
               true,
-              "Begründung der Berichtigung des Datums der Aushändigung"));
+              "Begründung der Berichtigung des Datums der Aushändigung"),
+          // Feature 040 (FR-015): the note of a review, like its day only in the full export.
+          new Field(
+              "summenUeberprueftVermerk",
+              "sumsReviewNote",
+              Type.TEXT,
+              false,
+              true,
+              "Vermerk zur Überprüfung der Versicherungssummen ohne Änderung"));
 
   /** Actions of the change log to the constant of the file. */
   private static final Map<String, String> ACTIONS =
@@ -228,6 +241,7 @@ final class ExportFormat {
           Map.entry("TERMINATION_RECORDED_IN_ERROR", "KUENDIGUNG_IRRTUEMLICH_ERFASST"),
           Map.entry("REVOCATION_RECORDED_IN_ERROR", "RUECKNAHME_IRRTUEMLICH_ERFASST"),
           Map.entry("HANDOVER_CORRECTED", "AUSHAENDIGUNG_BERICHTIGT"),
+          Map.entry("SUMS_REVIEWED", "SUMMEN_UEBERPRUEFT"),
           Map.entry("ARCHIVED", "ARCHIVIERT"),
           Map.entry("DELETED", "GELOESCHT"),
           Map.entry("OBJECTED", "WIDERSPROCHEN"),
@@ -665,7 +679,8 @@ final class ExportFormat {
             "description",
             "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN,"
                 + " KUENDIGUNG_IRRTUEMLICH_ERFASST, RUECKNAHME_IRRTUEMLICH_ERFASST,"
-                + " AUSHAENDIGUNG_BERICHTIGT, ARCHIVIERT, GELOESCHT oder WIDERSPROCHEN");
+                + " AUSHAENDIGUNG_BERICHTIGT, SUMMEN_UEBERPRUEFT, ARCHIVIERT, GELOESCHT oder"
+                + " WIDERSPROCHEN");
     ObjectNode name = properties.putObject("feld");
     name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");
     ArrayNode names = name.putArray("enum");

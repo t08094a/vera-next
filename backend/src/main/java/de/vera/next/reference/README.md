@@ -15,4 +15,7 @@ Die Werte werden nie in ein Mandat übernommen (FR-014, FR-020).
 - Endpunkte: `GET /api/reference-values` (Vertrauenspersonen), `GET /api/admin/reference-values`
   (Administratoren, mit Status und Verlauf).
 - Abhängigkeiten: `shared` (u. a. `DownloadMonitor`: Ergebnis jedes Abrufs, 035), `audit` (Sicherheitsereignisse `REFERENCE_VALUES_ADOPTED`,
-  `REFERENCE_VALUES_REJECTED`). Kein anderes Modul hängt von `reference` ab.
+  `REFERENCE_VALUES_REJECTED`).
+- Veröffentlicht: `GrainPrices` mit den übernommenen Ausgaben (Monat, Tag der Übernahme, Preise für
+  B-Weizen, Braugerste, Futtergerste und Körnermais). `mandate` vergleicht damit, ob ein Erntewert zu
+  überprüfen ist (040, ADR 0035). Nur in der Webanwendung vorhanden; ohne Abruf ist die Liste leer.

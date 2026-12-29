@@ -28,6 +28,7 @@ const PAGES = [
   'Einzelstücke',
   'Positionsvorlagen',
   'Aushändigung der Unterlagen',
+  'Überprüfung der Summen',
   'Häufige Fragen',
   'Beitragseinzug',
 ] as const;
@@ -50,6 +51,7 @@ const PARTS = {
     '/verwaltung/einzelstuecke': 'Regeln speichern',
     '/verwaltung/positionsvorlagen': 'Melkroboter',
     '/verwaltung/aushaendigung': 'Regeln speichern',
+    '/verwaltung/ueberpruefung': 'Regeln speichern',
     '/verwaltung/haeufige-fragen': 'Fragen speichern',
     '/verwaltung/beitragseinzug': 'Einstellungen speichern',
   },
@@ -705,6 +707,15 @@ test.describe.serial('Verwaltung', () => {
         'admin/organisation/handover-rules',
         'Regeln speichern',
         [['periods[0].days', 'OUT_OF_RANGE']],
+      ],
+      [
+        '/verwaltung/ueberpruefung',
+        'admin/organisation/review-rules',
+        'Regeln speichern',
+        [
+          ['periods[0].years', 'OUT_OF_RANGE'],
+          ['periods[1].harvestDeviationPercent', 'OUT_OF_RANGE'],
+        ],
       ],
       [
         '/verwaltung/haeufige-fragen',

@@ -16,6 +16,7 @@ import { VatRatesPage } from '../features/admin/VatRatesPage';
 import { PositionTemplatesPage } from '../features/admin/PositionTemplatesPage';
 import { FaqAdminPage } from '../features/admin/FaqAdminPage';
 import { HandoverRulesPage } from '../features/admin/HandoverRulesPage';
+import { SumReviewRulesPage } from '../features/admin/SumReviewRulesPage';
 import { SingleItemRulesPage } from '../features/admin/SingleItemRulesPage';
 import { SumLimitsPage } from '../features/admin/SumLimitsPage';
 import { ExportPage } from '../features/export/ExportPage';
@@ -41,6 +42,7 @@ import { MandateDetailPage } from '../features/mandates/MandateDetailPage';
 import { MandateEditPage } from '../features/mandates/MandateEditPage';
 import { MandateVersionPage } from '../features/mandates/MandateVersionPage';
 import { MandateListPage } from '../features/mandates/MandateListPage';
+import { SumReviewListPage } from '../features/mandates/SumReviewListPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
@@ -203,6 +205,12 @@ const PAGES: readonly PageRoute[] = [
     title: 'Übernahme aus dem Altsystem',
     page: LegacyImportPage,
   },
+  {
+    path: '/mandate/ueberpruefung',
+    ...TRUSTED,
+    title: 'Zur Überprüfung fällig',
+    page: SumReviewListPage,
+  },
   { path: '/mandate/:id', ...TRUSTED, title: 'Mandat', page: MandateDetailPage },
   {
     path: '/mandate/:id/bearbeiten',
@@ -273,6 +281,13 @@ const PAGES: readonly PageRoute[] = [
     ...ADMIN,
     title: 'Aushändigung der Unterlagen',
     page: HandoverRulesPage,
+    guarded: true,
+  },
+  {
+    path: '/verwaltung/ueberpruefung',
+    ...ADMIN,
+    title: 'Überprüfung der Summen',
+    page: SumReviewRulesPage,
     guarded: true,
   },
   {

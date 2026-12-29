@@ -45,6 +45,7 @@ class MandateRetentionService implements MandateRetention {
           "termination",
           "pastTerminations",
           "documentsHandedOverOn",
+          MandateDocument.SUMS_REVIEWED_ON,
           RetentionMarks.FIELD,
           "createdAt",
           "updatedAt",
@@ -152,6 +153,7 @@ class MandateRetentionService implements MandateRetention {
         new Update()
             .set("content", new Binary(ciphertext))
             .unset("documentsHandedOverOn")
+            .unset(MandateDocument.SUMS_REVIEWED_ON)
             .set(RetentionMarks.REDUCED_AT, Date.from(now))
             .inc(VERSION, 1L);
     if (mongo.updateFirst(selection, update, MandateRepository.COLLECTION).getModifiedCount()
@@ -367,7 +369,8 @@ class MandateRetentionService implements MandateRetention {
         mandate.updatedAt(),
         ciphertext,
         mandate.retention(),
-        mandate.openVersion());
+        mandate.openVersion(),
+        mandate.sumsReviewedOn());
   }
 
   /**

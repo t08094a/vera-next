@@ -92,6 +92,10 @@ class MandateModuleTest {
   @MockitoBean private de.vera.next.organisation.VersionRules versionRules;
   @MockitoBean private de.vera.next.organisation.HandoverRules handoverRules;
 
+  // 040: period and threshold of the review, and the prices for grain.
+  @MockitoBean private de.vera.next.organisation.SumReviewRules sumReviewRules;
+  @MockitoBean private de.vera.next.reference.GrainPrices grainPrices;
+
   // Started at ApplicationReadyEvent, the bootstrap of the documents reads the letterhead.
   @MockitoBean(answers = org.mockito.Answers.RETURNS_MOCKS)
   private de.vera.next.organisation.Letterhead letterhead;

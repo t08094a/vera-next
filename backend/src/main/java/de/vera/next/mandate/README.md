@@ -353,3 +353,25 @@ nicht aufbewahrungspflichtig (`RetentionFields`). Die Dauer der Widerspruchsfris
 
 **Tests zusätzlich**: `HandoverDatesTest`, `HandoverCorrectionIT`, `ReduceIT.reducesCorrection`,
 `MandateExportIT.correctionInFullHistoryOnly`, `MarkerValueLeakIT.correctionMarkersNowhere`.
+
+## Ergänzung Feature 040
+
+**Erinnerung an die Überprüfung der Versicherungssummen** (specs/040-erinnerung-ueberpruefung, ADR 0035):
+`SumReviewController` mit `GET /api/mandates/reviews`, `GET /api/mandates/reviews/count` und `GET` und
+`POST /api/mandates/{id}/review`. Die Fälligkeit wird bei jedem Abruf berechnet, nie gespeichert.
+
+- `ReviewCandidates` ist wie `ListedMandates` die einzige Klasse der Überprüfung mit Datenbank und Schlüssel.
+- `internal.review`: `DueCheck` (beide Gründe), `PriceChange` und `HarvestDeviation` (Erntewert), `SumReviews` (Dienst, nur in
+  der Webanwendung).
+- Der Inhalt der letzten abgeschlossenen Version wird nur entschlüsselt, wenn die Preise die Schwelle überhaupt erreichen.
+  Die Liste entschlüsselt außerdem die Namen der fälligen Mandate, die Zahl nicht.
+- Beginn der Frist ist der spätere Tag aus dem Abschluss der letzten Version und `sumsReviewedOn`; nach
+  einer Überprüfung ohne Änderung gilt die eigene, kürzere Frist der Einstellung (`yearsAfterReview`).
+
+`MandateService` speichert `sumsReviewedOn` und den Eintrag `SUMS_REVIEWED` in einer Transaktion. Der Vermerk (`sumsReviewNote`)
+steht nur im Änderungsprotokoll. Beide sind nicht aufbewahrungspflichtig (`RetentionFields`). Jeder Konstruktor von
+`MandateDocument` verlangt den Tag, damit ihn keine Kopie verliert.
+
+**Tests zusätzlich**: `DueCheckTest`, `HarvestDeviationTest`, `DueReviewPageTest`, `MandateDocumentTest`, `SumReviewIT`,
+`ReduceIT.reducesReview`, `MandateExportIT.reviewInFullHistoryOnly`, `MarkerValueLeakIT.reviewMarkersNowhere`; Leistung:
+`SumReviewPerformanceTest`.

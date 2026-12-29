@@ -3,6 +3,23 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 040 – Erinnerung an die Überprüfung der Versicherungssummen
+
+**Grundlage**: specs/040-erinnerung-ueberpruefung, ADR 0035, Issue #82
+
+- „Meine Mandate“ nennt die Zahl der Mandate, deren Versicherungssummen zu überprüfen sind, und führt zu einer Liste mit dem
+  Grund. Auf der Mandatsseite steht derselbe Hinweis. Von dort legt die Vertrauensperson eine neue Version an oder hält mit
+  einem Vermerk fest, dass die Summen überprüft sind und bleiben.
+- VERA erinnert 5 Jahre nach dem Abschluss der letzten Version und 1 Jahr nach „Überprüft, keine Änderung“. Administratoren
+  ändern beide Fristen und die Abweichung des Erntewerts (20 %) unter Verwaltung → „Überprüfung der Summen“.
+- **Nach dem Einspielen können viele Mandate zugleich fällig sein**, weil die Frist auch für vorhandene Versionen gilt. Wer das
+  nicht möchte, stellt vorher eine längere Frist ein.
+- Der Hinweis wegen veränderter Getreidepreise wirkt erst, wenn der Abruf der LfL-Preise eingeschaltet ist und mindestens zwei
+  Ausgaben übernommen sind (R-21).
+- Tag und Vermerk stehen im Änderungsprotokoll und im Vollexport (neuer Vorgang `SUMMEN_UEBERPRUEFT`, neue Felder
+  `summenUeberprueftAm` und `summenUeberprueftVermerk`). Der Export an die Finanzbehörde bleibt gleich.
+- OpenAPI 1.41.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+
 ## Fehlerbehebung – Serverfehler bei gleichzeitigem Speichern
 
 - Trafen zwei Speichervorgänge auf dieselben Daten und dauerte der erste länger als etwa eine Zehntelsekunde, bekam der

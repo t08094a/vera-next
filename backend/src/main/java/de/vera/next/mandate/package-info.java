@@ -15,7 +15,8 @@
       "banking",
       "organisation",
       "identity",
-      "trustedperson"
+      "trustedperson",
+      "reference"
     })
 @NullMarked
 package de.vera.next.mandate;

@@ -24,11 +24,21 @@ export interface StubRequest {
   readonly body: unknown;
 }
 
+/** Review of a mandate whose insured sums need none (040). */
+const NOT_DUE = {
+  due: false,
+  lastReviewedOn: null,
+  deferredOn: null,
+  openVersion: null,
+  reasons: { overdueAfterYears: null, harvestValue: null },
+  yearsAfterReview: 1,
+};
+
 /**
- * Tells whether a request concerns the drafts (025) or the catalog of templates (037) and is not
- * stubbed: then the stub answers like a server without drafts and templates and does not record it,
- * so tests of other features keep their exact request lists. Tests of drafts and templates stub these
- * requests and see them.
+ * Tells whether a request concerns the drafts (025), the catalog of templates (037) or the review of
+ * the insured sums (040) and is not stubbed: then the stub answers like a server without drafts,
+ * templates and due reviews and does not record it, so tests of other features keep their exact
+ * request lists. Tests of these features stub the requests and see them.
  *
  * @param call method and path
  * @param answers the stubbed answers
@@ -40,6 +50,12 @@ function silentAnswer(
 ): StubAnswer | undefined {
   if (call === 'GET /api/position-templates' && !(call in answers)) {
     return { status: 200, body: { templates: [] } };
+  }
+  if (call === 'GET /api/mandates/reviews/count' && !(call in answers)) {
+    return { status: 200, body: { dueItems: 0 } };
+  }
+  if (/^GET \/api\/mandates\/[^/]+\/review$/.test(call) && !(call in answers)) {
+    return { status: 200, body: NOT_DUE };
   }
   const path = call.slice(call.indexOf(' ') + 1);
   if (!path.startsWith('/api/drafts') || call in answers) {
@@ -61,7 +77,7 @@ function silentAnswer(
  * Replaces fetch with a server that answers per `METHOD path`.
  *
  * @param answers answers per `METHOD path`; unknown requests get 404, unstubbed requests of the
- *     drafts and templates are answered silently like a server without them
+ *     drafts, templates and reviews are answered silently like a server without them
  * @returns the recorded requests
  */
 export function stubServer(answers: Readonly<Record<string, StubAnswer>>): StubRequest[] {

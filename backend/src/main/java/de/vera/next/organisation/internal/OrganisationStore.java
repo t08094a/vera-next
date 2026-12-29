@@ -8,6 +8,7 @@ import de.vera.next.organisation.LogoImage;
 import de.vera.next.organisation.OrganisationDirectory;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.SingleItemRuleValues;
+import de.vera.next.organisation.SumReviewRule;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -346,6 +347,36 @@ public class OrganisationStore implements OrganisationDirectory {
   }
 
   /**
+   * Reads the rule for the review of the insured sums with its entries (040 FR-010). Until an
+   * administrator changes it, 3 years and 20 percent apply from 01.01.1900 with version 0.
+   *
+   * @return the rule with version and last change
+   */
+  public StoredSumReviewRules sumReviewRules() {
+    Document document =
+        mongo.findById(
+            OrganisationCollections.REVIEW_RULES_ID,
+            Document.class,
+            OrganisationCollections.ORGANISATION);
+    if (document == null) {
+      return new StoredSumReviewRules(SumReviewRulesPeriod.DEFAULTS, 0L, null, null);
+    }
+    return new StoredSumReviewRules(
+        document.getList("periods", Document.class).stream()
+            .map(period ->
+                new SumReviewRulesPeriod(
+                    LocalDate.parse(period.getString("validFrom")),
+                    new SumReviewRule(
+                        period.getInteger("years"),
+                        period.getInteger("yearsAfterReview"),
+                        period.getInteger("harvestDeviationPercent"))))
+            .toList(),
+        document.get("version", Number.class).longValue(),
+        document.getDate("lastChangedAt"),
+        document.getString("lastChangedByName"));
+  }
+
+  /**
    * Maps the stored document.
    *
    * @param document the document
@@ -506,6 +537,20 @@ public class OrganisationStore implements OrganisationDirectory {
    */
   public record StoredHandoverRules(
       List<HandoverRulesPeriod> periods,
+      long version,
+      @Nullable Date lastChangedAt,
+      @Nullable String lastChangedByName) {}
+
+  /**
+   * The rule for the review of the insured sums with version and last change (040 FR-010).
+   *
+   * @param periods the entries by first day, the first from 01.01.1900
+   * @param version version for changes; 0 while the default applies
+   * @param lastChangedAt time of the last change, or {@code null} for the default
+   * @param lastChangedByName user name of the administrator of the last change, or {@code null}
+   */
+  public record StoredSumReviewRules(
+      List<SumReviewRulesPeriod> periods,
       long version,
       @Nullable Date lastChangedAt,
       @Nullable String lastChangedByName) {}
