@@ -54,3 +54,10 @@ und in den Zusammenfassungen der Versionen; die Aushändigung nur im Vollexport.
 Erwerbers statt `KUENDIGUNG_TOD`.
 
 **Tests zusätzlich**: `ExportFormatContractTest.policyholderChangeInHistoryOnly`, `.terminationKinds`.
+
+## Ergänzung Feature 045
+
+Neuer Vorgang `AUF_NULL_GESETZT` und das Feld `version.aufgehoben` im Verlauf. Eine aufgehobene Version steht wie jede in `versionen`, mit
+`aufgehobenAm` und `aufhebungsgrund`.
+
+**Tests zusätzlich**: `ExportFormatContractTest`, `ZeroVersionRevocationIT`.

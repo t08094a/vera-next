@@ -100,7 +100,8 @@ class OfficeNoticesIT extends OfficeIntegrationTest {
                 {"number":2,"validFrom":"2026-11-29","totalSumBefore":"3400.00",
                  "totalSumAfter":"4400.00",
                  "sums":[{"field":"deadStock","before":"0.00","after":"1000.00"}],
-                 "positions":{"added":1,"changed":0,"removed":0},"policyholderChanged":false}
+                 "positions":{"added":1,"changed":0,"removed":0},"policyholderChanged":false,
+                 "liftedAt":null}
                 """));
     JsonNode transferred = open(manager, items.get(0).path("id").asString()).path("version");
     assertThat(transferred.path("policyholderChanged").asBoolean()).isTrue();

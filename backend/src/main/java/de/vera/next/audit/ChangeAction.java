@@ -67,5 +67,8 @@ public enum ChangeAction {
   POLICYHOLDER_CHANGED,
 
   /** The change of the policyholder in the open version was taken back (042 FR-019). */
-  POLICYHOLDER_CHANGE_WITHDRAWN
+  POLICYHOLDER_CHANGE_WITHDRAWN,
+
+  /** A terminated mandate was set to 0,00 € with a new closed version (045 FR-018). */
+  MANDATE_ZEROED
 }

@@ -11,6 +11,7 @@ import { Entry } from '../mandates/DetailEntry';
 import { documentFileName, documentProblemText } from '../mandates/documentFile';
 import { TERMINATION_KINDS } from '../mandates/mandateStatus';
 import { sumLabel } from '../mandates/sumGroups';
+import { berlinDate } from '../mandates/versionsApi';
 import { downloadCertificate, type OfficeNoticeDetails } from './officeApi';
 
 /** The reported version. */
@@ -39,6 +40,11 @@ export function VersionChanges(props: { readonly version: ReportedVersion }): Re
   return (
     <section>
       <h2>Änderungen</h2>
+      {version.liftedAt !== null && (
+        <p className="notice">
+          Diese Version ist am {berlinDate(version.liftedAt)} aufgehoben worden und gilt nicht mehr.
+        </p>
+      )}
       <dl className="entries">
         <Entry label="Version">
           {version.number}, gültig ab {formatDate(version.validFrom)}

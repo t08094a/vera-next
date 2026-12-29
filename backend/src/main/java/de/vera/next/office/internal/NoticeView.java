@@ -140,6 +140,7 @@ public record NoticeView(
    * @param sums the changed sums
    * @param positions the counts of changed positions
    * @param policyholderChanged whether the policyholder changed
+   * @param liftedAt when the version was lifted; {@code null} if it counts
    */
   public record Version(
       int number,
@@ -148,7 +149,8 @@ public record NoticeView(
       @Nullable String totalSumAfter,
       List<Sum> sums,
       ReportedVersion.PositionCounts positions,
-      boolean policyholderChanged) {
+      boolean policyholderChanged,
+      @Nullable Instant liftedAt) {
 
     /**
      * Converts a reported version.
@@ -167,7 +169,8 @@ public record NoticeView(
               .map(sum -> new Sum(sum.field(), amount(sum.before()), amount(sum.after())))
               .toList(),
           reported.positions(),
-          reported.policyholderChanged());
+          reported.policyholderChanged(),
+          reported.liftedAt());
     }
 
     @Override

@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.BinaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -59,7 +60,7 @@ class MandateVersionStore {
   }
 
   /**
-   * All closed versions of a mandate by number.
+   * All closed versions of a mandate by number, also those that no longer count (045 FR-014).
    *
    * @param mandateId the mandate
    * @return the versions, oldest first
@@ -77,15 +78,28 @@ class MandateVersionStore {
   }
 
   /**
-   * Numbers and valid-from dates of the closed versions of several mandates, without any content
-   * (026 research R2).
+   * The closed versions of a mandate that count, by number; lifted ones never do (045 FR-014).
    *
-   * @param mandateIds the mandates
+   * @param mandate the mandate
+   * @return the versions, oldest first
+   */
+  List<MandateVersion> counting(MandateDocument mandate) {
+    return all(mandate.id()).stream()
+        .filter(version -> !mandate.isLifted(version.number()))
+        .toList();
+  }
+
+  /**
+   * Numbers and valid-from dates of the closed versions of several mandates that count, without any
+   * content (026 research R2; 045 FR-013).
+   *
+   * @param mandates the mandates
    * @return the heads by mandate and descending number
    */
-  List<VersionHead> heads(Collection<String> mandateIds) {
+  List<VersionHead> heads(Collection<MandateDocument> mandates) {
+    Map<String, MandateDocument> byId = byId(mandates);
     Query query =
-        Query.query(where("mandateId").in(mandateIds))
+        Query.query(where("mandateId").in(byId.keySet()))
             .with(
                 Sort.by(Sort.Direction.ASC, "mandateId")
                     .and(Sort.by(Sort.Direction.DESC, "number")));
@@ -96,19 +110,51 @@ class MandateVersionStore {
                 document.getString("mandateId"),
                 document.get("number", Number.class).intValue(),
                 LocalDate.parse(document.getString("validFrom"))))
+        .filter(head -> counts(byId, head.mandateId(), head.number()))
         .toList();
   }
 
   /**
-   * When the last version of each mandate was closed, without any content (040 research R1).
+   * Mandates by their ID.
    *
-   * @param mandateIds the mandates
+   * @param mandates the mandates
+   * @return ID to mandate
+   */
+  private static Map<String, MandateDocument> byId(Collection<MandateDocument> mandates) {
+    return mandates.stream().collect(Collectors.toMap(MandateDocument::id, mandate -> mandate));
+  }
+
+  /**
+   * Whether a version read for one of several mandates counts.
+   *
+   * @param mandates the mandates by ID
+   * @param mandateId the mandate of the version
+   * @param number the number of the version
+   * @return false for a lifted version
+   */
+  private static boolean counts(
+      Map<String, MandateDocument> mandates, String mandateId, int number) {
+    MandateDocument mandate = mandates.get(mandateId);
+    return mandate != null && !mandate.isLifted(number);
+  }
+
+  /**
+   * When the last version of each mandate that counts was closed, without any content (040 research
+   * R1; 045 FR-013).
+   *
+   * @param mandates the mandates
    * @return the closings by mandate; mandates without a closed version are missing
    */
-  Map<String, VersionClosing> lastClosings(Collection<String> mandateIds) {
-    Query query = Query.query(where("mandateId").in(mandateIds));
+  Map<String, VersionClosing> lastClosings(Collection<MandateDocument> mandates) {
+    Map<String, MandateDocument> byId = byId(mandates);
+    Query query = Query.query(where("mandateId").in(byId.keySet()));
     query.fields().include("mandateId", "number", "closedAt");
     return mongo.find(query, Document.class, COLLECTION).stream()
+        .filter(document ->
+            counts(
+                byId,
+                document.getString("mandateId"),
+                document.get("number", Number.class).intValue()))
         .collect(
             Collectors.toMap(
                 document -> document.getString("mandateId"),
@@ -183,20 +229,40 @@ class MandateVersionStore {
   }
 
   /**
-   * The closed version with the highest number.
+   * The closed version with the highest number that counts (045 FR-013).
    *
-   * @param mandateId the mandate
+   * @param mandate the mandate
    * @return the latest version, if any
    */
-  Optional<MandateVersion> latest(String mandateId) {
+  Optional<MandateVersion> latest(MandateDocument mandate) {
+    List<Integer> lifted = mandate.liftedVersions().stream().map(LiftedVersion::number).toList();
     return Optional.ofNullable(
             mongo.findOne(
-                Query.query(where("mandateId").is(mandateId))
+                Query.query(where("mandateId").is(mandate.id()).and("number").nin(lifted))
                     .with(Sort.by(Sort.Direction.DESC, "number"))
                     .limit(1),
                 Document.class,
                 COLLECTION))
         .map(MandateVersion::fromBson);
+  }
+
+  /**
+   * The number for the next version: no number is ever given again, not even that of a lifted
+   * version (045 FR-014).
+   *
+   * @param mandateId the mandate
+   * @return the number after the highest one, or empty without closed version
+   */
+  OptionalInt nextNumber(String mandateId) {
+    Query query =
+        Query.query(where("mandateId").is(mandateId))
+            .with(Sort.by(Sort.Direction.DESC, "number"))
+            .limit(1);
+    query.fields().include("number");
+    Document highest = mongo.findOne(query, Document.class, COLLECTION);
+    return highest == null
+        ? OptionalInt.empty()
+        : OptionalInt.of(highest.get("number", Number.class).intValue() + 1);
   }
 
   /**

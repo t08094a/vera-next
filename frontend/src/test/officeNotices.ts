@@ -47,6 +47,7 @@ export function details(
       sums: [{ field: 'harvestValue', before: '1000.00', after: '1400.00' }],
       positions: { added: 1, changed: 2, removed: 0 },
       policyholderChanged: false,
+      liftedAt: null,
     },
     certificate: true,
     termination: null,

@@ -109,6 +109,27 @@ class InsuranceDocumentTest {
   @Test
   @DisplayName("Seite 1 bleibt eine Seite mit 2.000 Zeichen Bemerkung und 200 Zeichen Name")
   void firstPageWithLongestInputs() throws Exception {
+    try (PDDocument document = Loader.loadPDF(builder.create(longestInput()))) {
+      String first = page(document, 1);
+      assertThat(first).contains("Ende").contains("Datum, Unterschrift (Versicherungsnehmer)");
+      // 028: company and name together, 200 characters with the separators, complete.
+      assertThat(first.chars().filter(c -> c == 'G').count()).isGreaterThanOrEqualTo(100);
+      assertThat(first.chars().filter(c -> c == 'N').count()).isGreaterThanOrEqualTo(96);
+      // 023: the longest details of the trusted person complete and without cut (FR-003).
+      // The extraction mixes the columns line by line, so count the characters of name and e-mail.
+      assertThat(first.chars().filter(c -> c == 'Q').count()).isEqualTo(200);
+      assertThat(first.chars().filter(c -> c == 'q').count()).isEqualTo(242);
+      assertThat(first).contains("Mobil Vertrauensperson").contains("@example.org");
+      assertThat(page(document, 2)).startsWith("Beispielverein").contains("Inhalt");
+    }
+  }
+
+  /**
+   * The input with the longest allowed remark, names and details of the trusted person.
+   *
+   * @return the input
+   */
+  private static DocumentInput longestInput() {
     MandateContent content = content(positions(), "Langer Text ".repeat(166) + "Ende");
     MandateContent longName =
         new MandateContent(
@@ -130,19 +151,49 @@ class InsuranceDocumentTest {
     TrustedPersonLine longest =
         new TrustedPersonLine(
             "Q".repeat(200), "1".repeat(30), "2".repeat(30), "q".repeat(242) + "@example.org");
-    try (PDDocument document = Loader.loadPDF(builder.create(input(longName, longest)))) {
-      String first = page(document, 1);
-      assertThat(first).contains("Ende").contains("Datum, Unterschrift (Versicherungsnehmer)");
-      // 028: company and name together, 200 characters with the separators, complete.
-      assertThat(first.chars().filter(c -> c == 'G').count()).isGreaterThanOrEqualTo(100);
-      assertThat(first.chars().filter(c -> c == 'N').count()).isGreaterThanOrEqualTo(96);
-      // 023: the longest details of the trusted person complete and without cut (FR-003).
-      // The extraction mixes the columns line by line, so count the characters of name and e-mail.
-      assertThat(first.chars().filter(c -> c == 'Q').count()).isEqualTo(200);
-      assertThat(first.chars().filter(c -> c == 'q').count()).isEqualTo(242);
-      assertThat(first).contains("Mobil Vertrauensperson").contains("@example.org");
-      assertThat(page(document, 2)).startsWith("Beispielverein").contains("Inhalt");
+    return input(longName, longest);
+  }
+
+  /** 045 FR-008: a reduction to 0,00 € says from when there is no cover, a usual version never. */
+  @Test
+  @DisplayName("045: Satz zum Ende des Versicherungsschutzes, auch mit den längsten Eingaben")
+  void endOfCover() throws Exception {
+    DocumentInput usual = longestInput();
+
+    try (PDDocument document = Loader.loadPDF(builder.create(reducedToZero(usual)))) {
+      // The extraction puts spaces into words that start with a capital, so compare without them.
+      assertThat(page(document, 1).replace(" ", ""))
+          .contains("Abdem01.01.2026bestehtkeinVersicherungsschutzmehr.")
+          .contains("AlleWertegerundetaufganzeEuro")
+          .contains("Datum,Unterschrift(Versicherungsnehmer)");
+      assertThat(page(document, 2)).contains("Inhalt");
     }
+    assertThat(firstPage(usual)).doesNotContain("kein Versicherungsschutz");
+  }
+
+  /**
+   * The input as version 2 that reduces the mandate to 0,00 €.
+   *
+   * @param input the input
+   * @return the changed input
+   */
+  private static DocumentInput reducedToZero(DocumentInput input) {
+    return new DocumentInput(
+        input.organisationName(),
+        input.letterhead(),
+        input.logo(),
+        input.mandateNumber(),
+        2,
+        VersionKind.DECREASE,
+        input.validFrom(),
+        input.closedAt(),
+        input.content().withoutInsuredValues(),
+        ZERO,
+        input.totalSumNew(),
+        input.trustedPerson(),
+        input.bankName(),
+        input.bic(),
+        input.tractorLimit());
   }
 
   /**

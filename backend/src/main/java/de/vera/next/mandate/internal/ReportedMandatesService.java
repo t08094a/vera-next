@@ -18,6 +18,7 @@ import de.vera.next.trustedperson.OutputProfile;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -208,6 +209,7 @@ class ReportedMandatesService implements ReportedMandates {
     VersionSummary summary = protection.decryptSummary(version, mandate.dataKey());
     boolean first = version.number() == 1;
     Termination termination = mandate.termination();
+    LiftedVersion lifted = mandate.lifted(version.number());
     return new ReportedVersion(
         head(mandate, version, content),
         version.validFrom(),
@@ -219,11 +221,12 @@ class ReportedMandatesService implements ReportedMandates {
         termination == null
             ? null
             : new ReportedTermination(
-                termination.kind().name(), termination.receivedOn(), termination.endsOn()));
+                termination.kind().name(), termination.receivedOn(), termination.endsOn()),
+        lifted == null ? null : lifted.liftedAt());
   }
 
   /**
-   * The insured sums of the version before.
+   * The insured sums of the version before; a lifted one does not count (045 FR-013).
    *
    * @param mandate the mandate
    * @param number the number of the version
@@ -231,8 +234,9 @@ class ReportedMandatesService implements ReportedMandates {
    */
   private MandateContent.InsuredSums previousSums(MandateDocument mandate, int number) {
     MandateVersion previous =
-        versions
-            .find(mandate.id(), number - 1)
+        versions.counting(mandate).stream()
+            .filter(version -> version.number() < number)
+            .max(Comparator.comparingInt(MandateVersion::number))
             .orElseThrow(() -> new IllegalStateException("Previous version missing"));
     return protection.decryptVersion(previous, mandate.dataKey()).content().insuredSums();
   }

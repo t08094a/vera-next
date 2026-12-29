@@ -77,7 +77,8 @@ nennt keine Person.
 eine Kündigung, heißt die Meldung `TERMINATED`, fällt sie weg, `TERMINATION_LIFTED`. Ein nur abgelegtes Schreiben meldet nichts.
 
 **Begründung**: eine Stelle für Kündigung, Ausschluss, Rücknahme und „irrtümlich erfasst“. Die Meldung verweist auf die letzte
-abgeschlossene Version; ohne eine gibt es nichts zu melden.
+abgeschlossene Version, die gilt; ohne eine gibt es nichts zu melden. Eine mit der Kündigung aufgehobene Version über 0,00 € (045) zählt
+dabei nicht. Ihre eigene Meldung bleibt und nennt beim Öffnen die Aufhebung, weil sie den Stand am Mandat (`liftedVersions`) liest.
 
 ## R9 Grenzen
 

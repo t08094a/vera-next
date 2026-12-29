@@ -193,6 +193,8 @@ nicht ersetzen und nur in den ersten 24 Stunden entfernen lässt.
   Grenztage sind erlaubt. Tage gelten nach Europe/Berlin. Eine Ablehnung MUSS den Grund am Feld nennen.
 - <a id="fr-003"></a>**FR-003**: Die Frist bleibt die aus 001 FR-064: bis zur Archivierung, ohne weitere Frist. Vor der
   Rücknahme MUSS VERA nachfragen und darauf hinweisen, dass sie nur schriftlich gilt und das Vertragsende entfällt.
+  *(ergänzt durch [045 FR-013 und FR-017](../045-mandat-auf-null-setzen/spec.md): Eine Version über 0,00 € wird dabei aufgehoben; die
+  Nachfrage nennt es.)*
 - <a id="fr-004"></a>**FR-004**: Eine zurückgenommene Kündigung MUSS mit Eingang, Art, damaligem Vertragsende, Termin der
   Rücknahme und den Schreiben am Mandat sichtbar bleiben, auch nach weiteren Kündigungen oder einem Ausschluss. Für
   Status, Liste, Suche, Beitrag und Fristen zählt nur die geltende Kündigung.
@@ -207,12 +209,15 @@ nicht ersetzen und nur in den ersten 24 Stunden entfernen lässt.
 - <a id="fr-007"></a>**FR-007**: Danach DARF das Mandat diese Kündigung nicht mehr zeigen; ihr Schreiben MUSS gelöscht
   sein. Der Vorgang MUSS im Änderungsprotokoll eine eigene Art haben. Eine zurückgenommene Kündigung lässt sich so nicht
   entfernen; dafür ist zuerst ihre Rücknahme nach FR-008 aufzuheben.
+  *(ergänzt durch [045 FR-015](../045-mandat-auf-null-setzen/spec.md): Eine Version über 0,00 € wird ebenso aufgehoben.)*
 - <a id="fr-008"></a>**FR-008**: Die zuständige Vertrauensperson MUSS die letzte Rücknahme eines nicht archivierten Mandats
   als irrtümlich erfasst aufheben können, solange keine neue Kündigung erfasst ist. Danach MUSS die Kündigung wieder mit
   ihrem Eingang, ihrer Art, ihrem Vertragsende und ihrem Schreiben gelten, und das Rücknahmeschreiben MUSS gelöscht sein.
   Die Nachfrage MUSS Mandatsnummer, Versicherungsnehmer und Vertragsende nennen. Läge die Archivierung (001 FR-065) schon
   zurück, MUSS sie davor warnen; mit der Bestätigung ist das Mandat dann archiviert. Der Vorgang MUSS im
   Änderungsprotokoll eine eigene Art haben.
+  *(ergänzt durch [045 FR-016](../045-mandat-auf-null-setzen/spec.md): Eine dabei aufgehobene Version über 0,00 € gilt wieder, wenn es
+  seither keine offene oder abgeschlossene Version gibt.)*
 
 #### Schreiben
 

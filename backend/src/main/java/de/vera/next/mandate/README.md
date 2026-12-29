@@ -414,6 +414,26 @@ bisherigen Versicherungsnehmers (`Holder`) in `MandateContent.policyholderChange
 **Tests zusätzlich**: `PolicyholderChangeIT`, `PolicyholderChangesTest`, `AcquirerTerminationIT`, `TerminationTest`,
 `HandoverCorrectionIT.handoverOfPolicyholderChange`, `ReduceIT`, `MarkerValueLeakIT.policyholderChangeMarkersNowhere`.
 
+## Ergänzung Feature 045
+
+**Gekündigtes Mandat auf 0,00 € setzen** (specs/045-mandat-auf-null-setzen, ADR 0040): `ZeroVersionController`
+(`GET` und `POST /api/mandates/{id}/zero-version`) und `ZeroVersions` schließen in einem Schritt eine Version ohne Positionen und mit neun
+Summen 0,00 € ab. Ihre Nummer steht als `zeroVersion` an der Kündigung; ein Ausschluss wegen Nichtzahlung übernimmt sie.
+
+- **Geltende Versionen**: `MandateVersionStore` nimmt für `latest`, `heads` und `lastClosings` das Mandat und lässt aufgehobene weg
+  (`MandateDocument.liftedVersions`). Wer Versionen für einen Stichtag liest, nutzt nur diese Wege. Die nächste Nummer zählt auch aufgehobene.
+- **Aufheben**: `MandateTerminations` hebt die Version bei Rücknahme und „irrtümlich erfasst“ in derselben Transaktion auf und setzt den
+  Versicherungsschein der vorigen Version in den aktuellen Inhalt ein; Stammdaten bleiben. „Rücknahme irrtümlich erfasst“ lässt sie wieder
+  gelten, wenn es seither keine Version gibt.
+- **Sperren**: Solange das Mandat auf 0,00 € gesetzt ist, ergeben eine neue Version und ein Wechsel des Versicherungsnehmers 409 `ZEROED`.
+- **Beitrag**: `ContributionMandatesService` gibt das Mandat nicht weiter, wenn am Bezugstag die 0-€-Version gilt und die Summe am Stichtag
+  0,00 € ist oder fehlt. `contribution` weiß davon nichts.
+- **Fotos**: `OrphanPhotoCleanup` zählt die Fotos der vorigen Version als verwendet.
+- **Dokument**: Seite 1 nennt, ab wann kein Versicherungsschutz mehr besteht (`DocumentInput.endsCover`), bei jeder Reduzierung auf 0,00 €.
+
+**Tests zusätzlich**: `ZeroVersionIT`, `ZeroVersionRevocationIT`, `MandateVersionStoreIT.liftedVersions`, `InsuranceDocumentTest.endOfCover`,
+`ForeignMandateAccessIT`, `AuthorizationMatrixIT`, `MarkerValueLeakIT.zeroVersionMarkersNowhere`.
+
 ## Ergänzung Feature 046
 
 **Meldungen an die Geschäftsstelle** (specs/046-geschaeftsstelle-meldungen, ADR 0041). Dieses Modul kennt `office` nicht.
@@ -424,7 +444,8 @@ bisherigen Versicherungsnehmers (`Holder`) in `MandateContent.policyholderChange
   `MandateService` veröffentlicht die ersten drei. Der Startlauf der Versionen (`VersionBootstrap`) meldet nichts. Eine Kündigung wird
   nur gemeldet, wenn sich Art, Eingang oder Ende ändern und schon eine Version abgeschlossen ist.
 - `ReportedMandates` mit `ReportedVersion`, `ReportedHead` und `ReportedCertificate`: feste Felder ohne Positionen, Bemerkungen und
-  Fotos und nur die Seite „Versicherungsschein“. Eingeschränkte und gelöschte Mandate sind `UNAVAILABLE`. Zugriff und Lesezugriff
+  Fotos und nur die Seite „Versicherungsschein“. Eine aufgehobene Version (045) nennt `liftedAt` und zählt nicht als Vorgängerin.
+  Eingeschränkte und gelöschte Mandate sind `UNAVAILABLE`. Zugriff und Lesezugriff
   prüft und protokolliert `office`.
 - `OfficeQueries` und `OfficeQuery`: Rückfragen stellen, schließen und lesen, ändernd nur in der Transaktion von `office`.
 

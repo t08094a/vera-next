@@ -104,6 +104,14 @@ dem Text (`AnnexTextsIT`).
 
 **Tests zusätzlich**: `PolicyholderChangeIT`.
 
+## Ergänzung Feature 045
+
+**Veröffentlicht zusätzlich**: `ChangeAction.MANDATE_ZEROED` (gekündigtes Mandat auf 0,00 € gesetzt) mit Nummer, „gültig ab“ und allen
+geänderten Werten. Rücknahme und Berichtigungen der Kündigung nennen in `versionLifted` die aufgehobene oder wieder geltende Version. Kein
+neuer Ereignistyp.
+
+**Tests zusätzlich**: `ZeroVersionIT`, `ZeroVersionRevocationIT`.
+
 ## Ergänzung Feature 046
 
 Neue Ereignistypen `OFFICE_NOTICES_READ`, `OFFICE_NOTICE_READ`, `OFFICE_CERTIFICATE_READ`, `OFFICE_NOTICE_CHANGED` (mit `action`

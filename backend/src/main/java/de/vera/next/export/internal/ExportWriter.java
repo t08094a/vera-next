@@ -152,6 +152,12 @@ final class ExportWriter implements AutoCloseable {
       entry.put("art", ExportFormat.versionKind(version.kind()));
       entry.put("gesamtsummeNeu", version.totalSumNew());
       entry.put("gesamtsummeAlt", version.totalSumPrevious());
+      Instant liftedAt = version.liftedAt();
+      String liftedReason = version.liftedReason();
+      if (liftedAt != null && liftedReason != null) {
+        entry.put("aufgehobenAm", liftedAt.toString());
+        entry.put("aufhebungsgrund", ExportFormat.liftedReason(liftedReason));
+      }
       List<Map<String, Object>> summary = new java.util.ArrayList<>();
       for (ExportedVersion.Entry change : version.summary()) {
         Map<String, Object> item = new LinkedHashMap<>();

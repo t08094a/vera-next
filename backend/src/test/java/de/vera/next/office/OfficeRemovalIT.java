@@ -68,6 +68,65 @@ class OfficeRemovalIT extends OfficeIntegrationTest {
                 """));
   }
 
+  /**
+   * Setting a terminated mandate to 0,00 € closes a version; revoking the termination lifts it (045
+   * FR-013). The next version is compared with the one that counts, not with the lifted one.
+   */
+  @Test
+  @DisplayName("Mandat auf 0,00 €: Reduzierung; nach der Rücknahme gilt die Version als aufgehoben")
+  void setToZeroAndLifted() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    terminate(person, id, "2026-11-20");
+    accepted(
+        postJson(
+            person,
+            "/api/mandates/" + id + "/zero-version",
+            "{\"version\":%d,\"confirmed\":true,\"validFrom\":\"%s\"}"
+                .formatted(versionOf(person, id), berlinToday())));
+    TrustedPerson manager = manager();
+    String zeroed = stored().getLast().getString("_id");
+
+    assertThat(kinds()).containsExactlyInAnyOrder("NEW_MANDATE", "TERMINATED", "DECREASE");
+    JsonNode version = open(manager, zeroed).path("version");
+    assertThat(version.path("number").asInt()).isEqualTo(2);
+    assertThat(version.path("totalSumAfter").asString()).isEqualTo("0.00");
+    assertThat(version.path("liftedAt").isNull()).isTrue();
+    String totalBefore = version.path("totalSumBefore").asString();
+
+    clock.advance(Duration.ofMinutes(1));
+    Instant revoked = clock.instant();
+    accepted(
+        postJson(
+            person,
+            "/api/mandates/" + id + "/termination/revocation",
+            "{\"version\":%d,\"receivedOn\":\"%s\"}"
+                .formatted(versionOf(person, id), berlinToday())));
+
+    Document lifting = stored().getLast();
+    assertThat(lifting.getString("kind")).isEqualTo("TERMINATION_LIFTED");
+    assertThat(lifting.getInteger("versionNumber")).isEqualTo(1);
+    JsonNode lifted = open(manager, zeroed);
+    assertThat(Instant.parse(lifted.path("version").path("liftedAt").asString()))
+        .isEqualTo(revoked);
+    assertThat(lifted.path("termination").isNull()).isTrue();
+    assertThat(lifted.path("certificate").asBoolean()).isTrue();
+
+    clock.advance(Duration.ofMinutes(1));
+    openVersion(person, id);
+    addGeneralPosition(person, id, versionOf(person, id), "deadStock", "600.00");
+    closeVersion(person, id);
+    JsonNode next = open(manager, stored().getLast().getString("_id")).path("version");
+    assertThat(next.path("number").asInt()).isEqualTo(3);
+    assertThat(next.path("totalSumBefore").asString()).isEqualTo(totalBefore);
+    assertThat(next.path("sums"))
+        .isEqualTo(
+            JSON.readTree(
+                """
+                [{"field":"deadStock","before":"0.00","after":"600.00"}]
+                """));
+  }
+
   /** Without a closed version there is nothing to report. */
   @Test
   @DisplayName("Kündigung und Löschung ohne abgeschlossene Version melden nichts")

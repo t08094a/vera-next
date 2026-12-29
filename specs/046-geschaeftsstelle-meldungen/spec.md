@@ -119,6 +119,8 @@ erfassen. Die Meldungen erscheinen, der gelöschte Inhalt nirgends mehr.
 3. **Given** ein gemeldetes Mandat, **When** es nach Widerspruch oder als Fehlanlage gelöscht wird, **Then** verschwinden alle seine
    Meldungen, und eine neue nennt nur noch die Mandatsnummer und dass es gelöscht wurde.
 4. **Given** ein nie gemeldetes Mandat, **When** es gelöscht wird, **Then** entsteht keine Meldung.
+5. **Given** ein gekündigtes Mandat, das auf 0,00 € gesetzt und als Reduzierung gemeldet ist, **When** die Kündigung wegfällt, **Then**
+   sagt die Meldung zur Reduzierung, dass ihre Version aufgehoben ist, und „Kündigung aufgehoben“ nennt die wieder geltende Version.
 
 ---
 
@@ -196,7 +198,8 @@ als neu, mit der Antwort.
   zuerst, seitenweise. Jede Zeile nennt Zeitpunkt, Art, Mandatsnummer, Versicherungsnehmer, Vertrauensperson, Gesamtsumme und Status.
 - **FR-010**: Eine geöffnete Meldung MUSS zusätzlich zeigen: Nummer und „gültig ab“ der Version, Gesamtsumme vorher und nachher, die
   geänderten Versicherungssummen, die Anzahl neuer, geänderter und entfernter Positionen, einen Wechsel des Versicherungsnehmers sowie
-  eine Kündigung mit Art, Eingang und Vertragsende. Einzelne Positionen, Bemerkungen und Schreiben DARF sie nicht zeigen.
+  eine Kündigung mit Art, Eingang und Vertragsende. Bei einer aufgehobenen Version über 0,00 € (045) MUSS sie Tag und Aufhebung
+  nennen; eine spätere Version vergleicht sie mit der, die davor galt. Einzelne Positionen, Bemerkungen und Schreiben DARF sie nicht zeigen.
 - **FR-011**: Aus einer Meldung zu einer Version MUSS sich die Seite „Versicherungsschein“ genau dieser Version ansehen, drucken und
   herunterladen lassen. Die Seiten mit dem Inhalt DARF der Server nicht ausliefern.
 
@@ -266,7 +269,7 @@ als neu, mit der Antwort.
 - Die Meldung entsteht beim Abschluss der Version. Unterschreiben in VERA (#59) gibt es noch nicht.
 - VERA hat noch keine echten Mandate; frühere Abschlüsse werden nicht nachgemeldet.
 - #94 (gekündigtes Mandat auf 0,00 €) schließt eine Version ab und hebt sie bei einer Rücknahme wieder auf. Die Meldung zur Version
-  entsteht damit von selbst; ob eine aufgehobene Version einen eigenen Hinweis braucht, wird nach dessen Merge ergänzt.
+  entsteht damit von selbst. Eine eigene Meldung zur Aufhebung gibt es nicht, weil „Kündigung aufgehoben“ im selben Moment entsteht.
 - #60 (unterschriebene Dokumente) ergänzt nach dem Merge den unterschriebenen Versicherungsschein in der Meldung.
 
 ## Out of Scope

@@ -219,6 +219,14 @@ final class ExportFormat {
               false,
               false,
               "Eingang der Rücknahme der Kündigung"),
+          // Feature 045 (FR-019): the number of a version that no longer counts, or counts again.
+          new Field(
+              "version.aufgehoben",
+              "versionLifted",
+              Type.TEXT,
+              false,
+              false,
+              "Nummer der aufgehobenen Version; als alter Wert, wenn sie wieder gilt"),
           // Feature 039 (FR-013): like the date itself only in the full export.
           new Field(
               "unterlagenAusgehaendigtBegruendung",
@@ -296,6 +304,8 @@ final class ExportFormat {
           Map.entry("VERSION_CLOSED", "VERSION_ABGESCHLOSSEN"),
           Map.entry("VERSION_DISCARDED", "VERSION_VERWORFEN"),
           Map.entry("VERSION_ITEM_RESET", "ZURUECKGESETZT"),
+          // Feature 045: a terminated mandate set to 0,00 €.
+          Map.entry("MANDATE_ZEROED", "AUF_NULL_GESETZT"),
           // Feature 024: a mandate created from a file of the old system.
           Map.entry("IMPORTED", "UEBERNOMMEN"));
 
@@ -306,6 +316,10 @@ final class ExportFormat {
           "INCREASE", "ERHOEHUNG",
           "DECREASE", "REDUZIERUNG",
           "DATA_CHANGE", "DATENAENDERUNG");
+
+  /** Why a version was lifted to the constant of the file (045 FR-019). */
+  private static final Map<String, String> LIFTED_REASONS =
+      Map.of("REVOKED", "RUECKNAHME", "RECORDED_IN_ERROR", "IRRTUEMLICH_ERFASST");
 
   /** Element of a summary to the constant of the file (020 FR-011). */
   private static final Map<String, String> VERSION_ELEMENTS =
@@ -391,6 +405,16 @@ final class ExportFormat {
    */
   static String versionKind(String kind) {
     return VERSION_KINDS.getOrDefault(kind, kind);
+  }
+
+  /**
+   * Converts why a version was lifted (045 FR-019).
+   *
+   * @param reason {@code REVOKED} or {@code RECORDED_IN_ERROR}
+   * @return the constant of the file
+   */
+  static String liftedReason(String reason) {
+    return LIFTED_REASONS.getOrDefault(reason, reason);
   }
 
   /**
@@ -692,6 +716,14 @@ final class ExportFormat {
         .add("DATENAENDERUNG");
     pattern(properties, "gesamtsummeNeu", AMOUNT_PATTERN, "Gesamtsumme dieser Version");
     pattern(properties, "gesamtsummeAlt", AMOUNT_PATTERN, "Gesamtsumme der Vorversion");
+    pattern(
+        properties,
+        "aufgehobenAm",
+        INSTANT_PATTERN,
+        "Zeitpunkt der Aufhebung (UTC); die Version zählt nicht mehr (045)");
+    ObjectNode reason = properties.putObject("aufhebungsgrund");
+    reason.put("type", "string").put("description", "Warum die Version nicht mehr zählt (045)");
+    reason.putArray("enum").add("RUECKNAHME").add("IRRTUEMLICH_ERFASST");
     ObjectNode entry = object(mapper, "Ein Eintrag der Zusammenfassung");
     ObjectNode entryProperties = (ObjectNode) entry.get("properties");
     ObjectNode element = entryProperties.putObject("element");
@@ -747,7 +779,7 @@ final class ExportFormat {
             "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN,"
                 + " KUENDIGUNG_IRRTUEMLICH_ERFASST, RUECKNAHME_IRRTUEMLICH_ERFASST,"
                 + " AUSHAENDIGUNG_BERICHTIGT, SUMMEN_UEBERPRUEFT, VERSICHERUNGSNEHMER_GEWECHSELT,"
-                + " WECHSEL_ZURUECKGENOMMEN, ARCHIVIERT, GELOESCHT oder WIDERSPROCHEN");
+                + " WECHSEL_ZURUECKGENOMMEN, AUF_NULL_GESETZT, ARCHIVIERT, GELOESCHT oder WIDERSPROCHEN");
     ObjectNode name = properties.putObject("feld");
     name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");
     ArrayNode names = name.putArray("enum");

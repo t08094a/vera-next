@@ -10,6 +10,7 @@ import { withLetter, type Recorded } from './lettersApi';
 import type { Mandate } from './mandateFormValues';
 import { policyholderName } from './policyholderName';
 import { isIsoDate, revocationProblemText, revokeTermination } from './terminationApi';
+import { liftConsequences } from './zeroVersionApi';
 
 /** Properties of the dialog. */
 export interface RevocationDialogProps {
@@ -91,6 +92,11 @@ export function RevocationDialog(props: RevocationDialogProps): React.JSX.Elemen
       </p>
       <p>Eine Rücknahme gilt nur schriftlich.</p>
       <p>Das Vertragsende entfällt; das Mandat bleibt aktiv.</p>
+      {liftConsequences(mandate).map((consequence) => (
+        <p key={consequence} role="note" className="notice">
+          {consequence}
+        </p>
+      ))}
       <label htmlFor={receiptId}>Eingang der Rücknahme</label>
       <input
         id={receiptId}

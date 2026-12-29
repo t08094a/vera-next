@@ -156,7 +156,7 @@ export function LetterActions(props: LetterActionsProps): React.JSX.Element {
               setDialog('store');
             }}
           >
-            {stored ? 'Ersetzen' : 'Schreiben hinzufügen'}
+            {stored ? 'Ersetzen' : 'Hinzufügen'}
           </button>
         )}
         {stored && (!archived || removableUntil !== undefined) && (

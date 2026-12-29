@@ -1,7 +1,8 @@
 /**
  * Section „Kündigung“ of the mandate page (030 FR-004 to FR-008, contracts/ui.md): the termination
  * that counts and all earlier ones, newest first, with their letters, and the corrections of a
- * termination or revocation recorded by mistake.
+ * termination or revocation recorded by mistake; at a terminated mandate also setting it to 0,00 €
+ * before the contract ends (045 FR-001).
  */
 import { useState } from 'react';
 import type { components } from '../../shared/api/schema';
@@ -13,6 +14,9 @@ import type { Mandate } from './mandateFormValues';
 import { policyholderName } from './policyholderName';
 import { TERMINATION_KINDS } from './mandateStatus';
 import { problemText, removeErroneousTermination, undoErroneousRevocation } from './terminationApi';
+import { isoDay } from './CloseVersionDialog';
+import { ZeroVersionDialog } from './ZeroVersionDialog';
+import { liftConsequences, reapplyConsequences, zeroVersionOffer } from './zeroVersionApi';
 
 /** An earlier termination. */
 type PastTermination = components['schemas']['PastTermination'];
@@ -21,6 +25,8 @@ type PastTermination = components['schemas']['PastTermination'];
 export interface TerminationSectionProps {
   /** The mandate. */
   readonly mandate: Mandate;
+  /** Today; the current day if missing. */
+  readonly today?: Date;
   /**
    * Called with the mandate after a change.
    *
@@ -38,6 +44,7 @@ export interface TerminationSectionProps {
 export function TerminationSection(props: TerminationSectionProps): React.JSX.Element | null {
   const { mandate, onChanged } = props;
   const [dialog, setDialog] = useState<Correction | undefined>(undefined);
+  const [zeroing, setZeroing] = useState(false);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const { termination } = mandate;
   const past = [...mandate.pastTerminations].reverse();
@@ -60,6 +67,7 @@ export function TerminationSection(props: TerminationSectionProps): React.JSX.El
     }
   }
 
+  const offer = zeroVersionOffer(mandate, isoDay(props.today ?? new Date()));
   const undoable = mandate.revocationUndo !== null && mandate.revocationUndo !== undefined;
   return (
     <section aria-label="Kündigung" className="termination-section box">
@@ -67,6 +75,21 @@ export function TerminationSection(props: TerminationSectionProps): React.JSX.El
       {problem !== undefined && <p role="alert">{problem}</p>}
       {termination !== null && termination !== undefined && (
         <CurrentTermination mandate={mandate} termination={termination} onChanged={onChanged}>
+          {offer === 'possible' && (
+            <button
+              type="button"
+              onClick={() => {
+                setZeroing(true);
+              }}
+            >
+              Auf 0,00 € setzen …
+            </button>
+          )}
+          {offer === 'versionOpen' && (
+            <p className="hint">
+              Zum Setzen auf 0,00 € zuerst die offene Version abschließen oder verwerfen.
+            </p>
+          )}
           {mandate.status !== 'ARCHIVED' && (
             <button
               type="button"
@@ -98,6 +121,19 @@ export function TerminationSection(props: TerminationSectionProps): React.JSX.El
           )}
         </EarlierTermination>
       ))}
+      {zeroing && (
+        <ZeroVersionDialog
+          mandate={mandate}
+          onDone={(zeroed) => {
+            setZeroing(false);
+            setProblem(undefined);
+            onChanged(zeroed);
+          }}
+          onCancel={() => {
+            setZeroing(false);
+          }}
+        />
+      )}
       {dialog !== undefined && (
         <ConfirmDialog
           title={CORRECTIONS[dialog].title}
@@ -145,11 +181,13 @@ const CORRECTIONS: Readonly<Record<Correction, CorrectionTexts>> = {
 /**
  * Consequences of removing a termination.
  *
+ * @param mandate the mandate
  * @returns the sentences
  */
-function removalConsequences(): readonly string[] {
+function removalConsequences(mandate: Mandate): readonly string[] {
   return [
     'Die Kündigung und ihr Schreiben werden aus dem Mandat entfernt.',
+    ...liftConsequences(mandate),
     'Hat das Mitglied die Kündigung schriftlich zurückgenommen, bitte „Kündigung zurücknehmen“ verwenden.',
   ];
 }
@@ -167,6 +205,7 @@ function undoConsequences(mandate: Mandate): readonly string[] {
   }
   return [
     `Die Kündigung gilt wieder, mit Vertragsende ${formatDate(undone.endsOn)}.`,
+    ...reapplyConsequences(mandate),
     ...(undone.revocationLetter === null || undone.revocationLetter === undefined
       ? []
       : ['Das Rücknahmeschreiben wird gelöscht.']),
@@ -204,6 +243,11 @@ function CurrentTermination(
           <Entry label="Eingegangen am">{formatDate(termination.receivedOn)}</Entry>
         )}
         <Entry label="Vertragsende">{formatDate(termination.endsOn)}</Entry>
+        {mandate.zeroVersion !== undefined && (
+          <Entry label="Auf 0,00 € gesetzt">
+            ab {formatDate(mandate.zeroVersion.validFrom)} (Version {mandate.zeroVersion.number})
+          </Entry>
+        )}
         {termination.kind !== 'NON_PAYMENT' && (
           <Entry label="Schreiben">
             <LetterActions

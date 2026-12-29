@@ -9,7 +9,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 
 - Schließt eine Vertrauensperson eine Version ab, steht sie bei der Geschäftsstelle unter „Meldungen“: neues Mandat, Übernahme aus dem
   Altsystem, Erhöhung, Reduzierung oder Datenänderung, mit Summen vorher und nachher und dem Versicherungsschein dieser Version. Auch
-  Kündigung, Ausschluss, ihre Aufhebung und gelöschte Mandate werden gemeldet. Einzelne Positionen, Bemerkungen, Fotos und Schreiben
+  Kündigung, Ausschluss, ihre Aufhebung und gelöschte Mandate werden gemeldet; ein Mandat, das auf 0,00 € gesetzt wurde, erscheint als
+  Reduzierung und nach einer Rücknahme mit dem Hinweis, dass diese Version aufgehoben ist. Einzelne Positionen, Bemerkungen, Fotos und Schreiben
   sieht die Geschäftsstelle nicht.
 - **Zwei neue Rollen**: „Geschäftsführer“ liest, erledigt Meldungen und stellt Rückfragen; „Schreibkraft“ liest nur. Beide lassen sich
   mit jeder anderen Rolle verbinden, auch mit „Administrator“. Niemand kann sie sich selbst geben.
@@ -24,6 +25,24 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md) und entscheidet über R-36.
 - Behoben: Einem Konto ließen sich nicht mehr als drei Rollen zugleich geben.
 - OpenAPI 1.47.0. Keine neuen Umgebungsvariablen und Abhängigkeiten.
+
+## Feature 045 – Gekündigtes Mandat vorzeitig auf 0,00 € setzen
+
+**Grundlage**: specs/045-mandat-auf-null-setzen, ADR 0040, Issue #94
+
+- Bei einem gekündigten Mandat gibt es im Abschnitt „Kündigung“ die Schaltfläche „Auf 0,00 € setzen …“. Sie schließt in einem Schritt eine
+  neue Version ohne Positionen ab. Der Dialog und der Versicherungsschein nennen, ab wann kein Versicherungsschutz mehr besteht.
+  Unterschrieben wird auf Papier; VERA prüft die Unterschrift nicht.
+- **Beitragseinzug**: Gilt die Version spätestens am Stichtag für Reduzierungen (Voreinstellung Ende Februar), steht das Mandat für dieses
+  Jahr weder in der Einzugsdatei noch auf der Liste der Mandate ohne Lastschrift. Gilt sie erst danach, ist der Beitrag trotzdem fällig;
+  der Dialog sagt es vorher. Das gilt auch nach einer Kündigung durch den Erwerber.
+- **Rücknahme der Kündigung**: Die vorige Version gilt wieder ab ihrem ursprünglichen „gültig ab“, mit allen Positionen und Fotos, und der
+  volle Beitrag ist fällig. Die Version über 0,00 € bleibt als „aufgehoben“ sichtbar. „Kündigung irrtümlich erfasst“ wirkt ebenso.
+- Bis zu einer Rücknahme lassen sich weder eine neue Version noch ein Wechsel des Versicherungsnehmers beginnen; Stammdaten bleiben änderbar.
+- Auch wenn ein Mandat auf dem bisherigen Weg auf 0,00 € reduziert wird, nennt der neue Versicherungsschein das Ende des Schutzes. Solche
+  Mandate stehen weiter auf der Liste.
+- Der Export kennt zusätzlich `AUF_NULL_GESETZT`, `version.aufgehoben`, `aufgehobenAm` und `aufhebungsgrund`.
+- OpenAPI 1.46.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen, Abhängigkeiten und Content-Security-Policy.
 
 ## Feature 043 – Informationsblatt im EU-Layout
 

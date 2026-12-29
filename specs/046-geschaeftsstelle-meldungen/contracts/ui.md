@@ -25,7 +25,8 @@ gelesen. Startseite eines Kontos, das weder Vertrauensperson noch Administrator 
 
 - Überschrift: Art und Mandatsnummer, darunter Eingang, Vertrauensperson, Versicherungsnehmer
 - „Änderungen“: Version und „gültig ab“, Gesamtsumme vorher und nachher, geänderte Summen als Tabelle, „1 Position neu, 2 geändert, 0
-  entfernt“, gegebenenfalls „Wechsel des Versicherungsnehmers“
+  entfernt“, gegebenenfalls „Wechsel des Versicherungsnehmers“; bei einer aufgehobenen Version (045) zuerst der Hinweis „Diese Version
+  ist am TT.MM.JJJJ aufgehoben worden und gilt nicht mehr.“
 - „Kündigung“: Art, Eingang, Vertragsende, falls eine gilt; bei „Kündigung aufgehoben“ ohne geltende Kündigung: „Es gilt keine
   Kündigung.“
 - „Versicherungsschein“: „Versicherungsschein ansehen“ öffnet die Vorschau (032) mit Drucken und Herunterladen

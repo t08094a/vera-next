@@ -23,6 +23,10 @@ class MandateDocumentTest {
   /** An invented time. */
   private static final Instant NOW = Instant.parse("2026-11-29T09:00:00Z");
 
+  /** A lifted version (045). */
+  private static final LiftedVersion LIFTED =
+      new LiftedVersion(1, NOW, LiftedVersion.Reason.REVOKED);
+
   /**
    * A stored mandate that was reviewed.
    *
@@ -44,7 +48,8 @@ class MandateDocumentTest {
         NOW,
         new byte[] {1},
         new OpenVersion(2, NOW),
-        REVIEWED);
+        REVIEWED,
+        List.of(LIFTED));
   }
 
   /**
@@ -57,7 +62,11 @@ class MandateDocumentTest {
     return Stream.of(
         mandate.withOpenVersion(null),
         mandate.withTerminations(
-            MandateStatus.ARCHIVED, new TerminationHistory(null, List.of()), NOW),
+            MandateStatus.ARCHIVED,
+            new TerminationHistory(null, List.of()),
+            mandate.liftedVersions(),
+            null,
+            NOW),
         mandate.withContent(new byte[] {2}, NOW),
         mandate.withHandover(LocalDate.of(2025, 12, 2), NOW),
         MandateDocument.fromBson(mandate.toBson()));
@@ -73,6 +82,54 @@ class MandateDocumentTest {
   @DisplayName("Tag der Überprüfung bleibt bei jeder Änderung und beim Speichern")
   void keepsDay(MandateDocument changed) {
     assertThat(changed.sumsReviewedOn()).isEqualTo(REVIEWED);
+  }
+
+  /**
+   * No change besides a change of the terminations loses the lifted versions (045 FR-014).
+   *
+   * @param changed the changed mandate
+   */
+  @ParameterizedTest
+  @MethodSource("changed")
+  @DisplayName("aufgehobene Versionen bleiben bei jeder Änderung und beim Speichern")
+  void keepsLiftedVersions(MandateDocument changed) {
+    assertThat(changed.liftedVersions()).containsExactly(LIFTED);
+    assertThat(changed.isLifted(1)).isTrue();
+    assertThat(changed.isLifted(2)).isFalse();
+  }
+
+  /** A change of the terminations may lift a version and bring back another content (045). */
+  @Test
+  @DisplayName("Rücknahme speichert Aufhebung und Inhalt, sonst bleibt der Inhalt")
+  void liftsWithTerminations() {
+    LiftedVersion second = new LiftedVersion(2, NOW, LiftedVersion.Reason.RECORDED_IN_ERROR);
+    TerminationHistory none = TerminationHistory.EMPTY;
+
+    MandateDocument lifted =
+        reviewed()
+            .withTerminations(
+                MandateStatus.ACTIVE, none, List.of(LIFTED, second), new byte[] {9}, NOW);
+
+    assertThat(lifted.liftedVersions()).containsExactly(LIFTED, second);
+    assertThat(lifted.content()).containsExactly(9);
+    assertThat(reviewed().withTerminations(MandateStatus.ACTIVE, none, List.of(), null, NOW))
+        .satisfies(kept -> {
+          assertThat(kept.content()).containsExactly(1);
+          assertThat(kept.toBson()).doesNotContainKey("liftedVersions");
+        });
+  }
+
+  /** Mandates stored before 045 have no lifted version. */
+  @Test
+  @DisplayName("ohne Aufhebung kein Feld, alter Bestand bleibt lesbar")
+  void withoutLiftedVersions() {
+    org.bson.Document stored = reviewed().toBson();
+    stored.remove("liftedVersions");
+
+    MandateDocument read = MandateDocument.fromBson(stored);
+
+    assertThat(read.liftedVersions()).isEmpty();
+    assertThat(read.toBson()).doesNotContainKey("liftedVersions");
   }
 
   /** A review changes the day, the version and the time, nothing else. */

@@ -354,6 +354,18 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0,\"confirmed\":true}",
               TRUSTED),
           new Operation(
+              "getZeroVersionOptions",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/zero-version",
+              null,
+              TRUSTED),
+          new Operation(
+              "setMandateToZero",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/zero-version",
+              "{\"version\":0,\"confirmed\":true,\"validFrom\":\"2026-12-01\"}",
+              TRUSTED),
+          new Operation(
               "getHandoverCorrection",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/handover/correction",

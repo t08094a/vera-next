@@ -98,7 +98,11 @@ public class SearchMandates {
     if (found.isEmpty()) {
       return false;
     }
-    List<VersionHead> closed = versions.heads(List.of(mandateId));
+    if (openedVersion != null && found.get().isLifted(openedVersion)) {
+      // A lifted version of 0,00 € has no positions and is no state of the mandate (045 FR-013).
+      return true;
+    }
+    List<VersionHead> closed = versions.heads(List.of(found.get()));
     if (openedVersion != null
         && closed.stream().noneMatch(head -> head.number() == openedVersion)) {
       throw new ResourceNotAccessibleException();
@@ -119,8 +123,7 @@ public class SearchMandates {
    */
   private boolean visitAll(List<MandateDocument> found, Scope scope, Visitor visitor) {
     Map<String, List<VersionHead>> closed =
-        versions.heads(found.stream().map(MandateDocument::id).toList()).stream()
-            .collect(Collectors.groupingBy(VersionHead::mandateId));
+        versions.heads(found).stream().collect(Collectors.groupingBy(VersionHead::mandateId));
     for (MandateDocument mandate : found) {
       if (!visitor.proceed()) {
         return false;

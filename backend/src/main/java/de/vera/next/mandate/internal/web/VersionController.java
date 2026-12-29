@@ -1,7 +1,9 @@
 package de.vera.next.mandate.internal.web;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import de.vera.next.mandate.internal.ContributionFloors;
 import de.vera.next.mandate.internal.ContributionFloors.Floor;
+import de.vera.next.mandate.internal.LiftedVersion;
 import de.vera.next.mandate.internal.MandateContent;
 import de.vera.next.mandate.internal.MandateDepreciation;
 import de.vera.next.mandate.internal.MandateVersion;
@@ -305,7 +307,9 @@ class VersionController {
    * A closed version (contracts/api.md: VersionListEntry).
    *
    * @param number the number
-   * @param status always {@code CLOSED} until #94
+   * @param status {@code LIFTED} if it no longer counts (045 FR-014), else {@code CLOSED}
+   * @param liftedAt when it was lifted, if so
+   * @param liftedReason why it was lifted, if so
    * @param startedAt when it was opened
    * @param closedAt when it was closed
    * @param validFrom from when it applies
@@ -317,6 +321,8 @@ class VersionController {
   record VersionEntry(
       int number,
       String status,
+      @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Instant liftedAt,
+      @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String liftedReason,
       Instant startedAt,
       Instant closedAt,
       LocalDate validFrom,
@@ -333,9 +339,12 @@ class VersionController {
      */
     static VersionEntry of(ClosedVersion closed) {
       MandateVersion version = closed.version();
+      LiftedVersion lifted = closed.lifted();
       return new VersionEntry(
           version.number(),
-          "CLOSED",
+          lifted == null ? "CLOSED" : "LIFTED",
+          lifted == null ? null : lifted.liftedAt(),
+          lifted == null ? null : lifted.reason().name(),
           version.startedAt(),
           version.closedAt(),
           version.validFrom(),

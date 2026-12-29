@@ -127,6 +127,15 @@ describe('NoticePage: Inhalt', () => {
     expect(changes).toHaveTextContent('Wechsel des Versicherungsnehmers');
   });
 
+  it('sagt bei einer aufgehobenen Version, dass sie nicht mehr gilt', async () => {
+    const { version } = details();
+    const text = 'Diese Version ist am 05.12.2026 aufgehoben worden und gilt nicht mehr.';
+    const lifted = version === null ? null : { ...version, liftedAt: '2026-12-04T23:30:00Z' };
+    await open(details({ kind: 'DECREASE' }, { version: lifted }));
+
+    expect(section('Änderungen')).toHaveTextContent(text);
+  });
+
   it('sagt, wenn keine Summe geändert ist', async () => {
     const { version } = details();
     await open(

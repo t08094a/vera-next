@@ -1,6 +1,7 @@
 package de.vera.next.mandate;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -17,6 +18,8 @@ import org.jspecify.annotations.Nullable;
  * @param policyholderChanged whether the policyholder changed with this version (042)
  * @param certificate whether a document is stored for the version
  * @param termination the termination or exclusion that applies today, if any
+ * @param liftedAt when the version was lifted with its termination, so it no longer counts (045
+ *     FR-013); {@code null} if it counts
  */
 public record ReportedVersion(
     ReportedHead head,
@@ -26,7 +29,8 @@ public record ReportedVersion(
     PositionCounts positions,
     boolean policyholderChanged,
     boolean certificate,
-    @Nullable ReportedTermination termination) {
+    @Nullable ReportedTermination termination,
+    @Nullable Instant liftedAt) {
 
   /**
    * Copies the list.
@@ -39,6 +43,7 @@ public record ReportedVersion(
    * @param policyholderChanged the change
    * @param certificate the document
    * @param termination the termination
+   * @param liftedAt the lifting
    */
   public ReportedVersion {
     sums = List.copyOf(sums);

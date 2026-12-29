@@ -188,7 +188,7 @@ Jedes Feld eines Mandats gehört genau einer Klasse an (`RetentionFields`, gepr�
 
 | Klasse | Felder |
 |--------|--------|
-| pflichtig (bis X+11) | Name des Versicherungsnehmers (seit 028 Firma, Vorname und Nachname einzeln), Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, optierend (seit 018), gewerblich und Einzelstück-Angaben (seit 019), Mandatsnummer, Angaben zur Beendigung, Status, seit 042 Grund, Übergang und Kenntnis eines Wechsels des Versicherungsnehmers sowie Name, Anschrift, Lastschrift und Konto des bisherigen |
+| pflichtig (bis X+11) | Name des Versicherungsnehmers (seit 028 Firma, Vorname und Nachname einzeln), Straße, Hausnummer, Postleitzahl, Ort, Lastschrift ja/nein, Kontoinhaber, IBAN, gültig ab, Versicherungssummen, optierend (seit 018), gewerblich und Einzelstück-Angaben (seit 019), Mandatsnummer, Angaben zur Beendigung, Status, seit 042 Grund, Übergang und Kenntnis eines Wechsels des Versicherungsnehmers sowie Name, Anschrift, Lastschrift und Konto des bisherigen, seit 045 Nummer der 0-€-Version und aufgehobene Versionen |
 | nicht pflichtig (bis X+4) | Telefon, Mobiltelefon, E-Mail, Mitglied seit, öffentliche und interne Bemerkung, Aushändigung der Unterlagen, Begründung ihrer Berichtigung (seit 039, nur im Änderungsprotokoll), Tag der letzten Überprüfung der Summen und Vermerk dazu (seit 040, Vermerk nur im Änderungsprotokoll), seit 042 Aushändigung bei einem Wechsel und Kontaktdaten des bisherigen Versicherungsnehmers |
 
 Die Zuordnung von „gültig ab“, Lastschrift und Angaben zur Beendigung zur Klasse „pflichtig“
@@ -486,6 +486,15 @@ Eine Anlage zeigt nur Angaben, die im Mandat und in der Version noch gespeichert
 
 Die Angaben des bisherigen Versicherungsnehmers bleiben so lange, weil sie die Beiträge und Versicherungsscheine seiner Jahre belegen;
 sie stehen auch in den abgeschlossenen Versionen (020).
+
+## Ergänzung Feature 045 (Gekündigtes Mandat auf 0,00 €)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Nummer der 0-€-Version an der Kündigung (`zeroVersion`) und aufgehobene Versionen (`liftedVersions`: Nummer, Zeitpunkt, Grund) | aufbewahrungspflichtig, wie die Angaben zur Beendigung bis 1.1. X+11 | 045 FR-019 |
+| Fotos der Positionen, die das Setzen auf 0,00 € entfernt hat | solange das Mandat auf 0,00 € gesetzt ist, damit eine Rücknahme sie wieder zeigt; danach wie die übrigen Fotos des Mandats | 045 FR-009 |
+
+Die Positionen selbst stehen in der vorigen abgeschlossenen Version (020) und folgen ihrer Frist.
 
 ## Ergänzung Feature 046 (Meldungen an die Geschäftsstelle)
 
