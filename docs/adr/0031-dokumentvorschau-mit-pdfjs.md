@@ -65,7 +65,7 @@ Installationsskripte sind abgeschaltet.
   Geschäftsstelle den unterschriebenen Versicherungsschein. Ablegen kann ihn nur eine angemeldete Vertrauensperson am eigenen Mandat, mit
   Eintrag im Änderungsprotokoll. Prüfung, Auslieferung und Darstellung als bloßes Bild bleiben gleich. Eine Lücke in pdf.js träfe aber eine
   Sitzung, die alle gemeldeten Mandate liest. Ein abgeschottetes `<iframe>` würde das mindern, verlangt aber weiter eine gelockerte CSP.
-  Die Entscheidung bleibt; das Restrisiko steht als R-28 zur Annahme an.
+  Die Entscheidung bleibt; das Restrisiko R-28 hat Jochen am 2026-12-29 mit Auflage akzeptiert.
 
 ## Verworfen
 

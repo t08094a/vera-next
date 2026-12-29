@@ -23,11 +23,11 @@
 
 ## Weitere Punkte
 
-- **Restrisiko R-36** steht in docs/risk-acceptance.md. Über die Annahme entscheidet Jochen.
+- **Restrisiko R-36** steht in docs/risk-acceptance.md. Jochen hat es am 2026-12-29 mit Auflage akzeptiert.
 - **R-26 und R-28** (Dateien anderer Personen öffnen): Mit den unterschriebenen Versicherungsscheinen (FR-026) öffnet die Geschäftsstelle
   erstmals Dateien, die eine andere Person hochgeladen hat. ADR 0031 und beide Risiken sind dafür neu bewertet: Prüfung beim Ablegen,
   Auslieferung als Anhang und Vorschau als bloßes Bild gelten unverändert; größer ist, was in der Sitzung der Geschäftsstelle auf dem
-  Spiel steht. Über die Annahme entscheidet Jochen.
+  Spiel steht. Jochen hat beide am 2026-12-29 mit Auflage akzeptiert.
 - **Unterschriebene Versicherungsscheine** gibt nur die Meldung ihrer Version heraus; `OfficeNotices.signedCertificate` prüft das vor dem
   Lesen (`OfficeCertificateIT.signedCertificates`, `.signedImageAndRestricted`). Was die Vertrauensperson eingescannt hat, kann VERA
   nicht prüfen; scannt sie alle Seiten, sieht die Geschäftsstelle auch die Positionen.

@@ -24,7 +24,8 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   löschen), `veraRetention` um `mandate_queries` (lesen, löschen), siehe docs/operations/atlas-rolle-veraapp.md. Ohne die Rechte startet
   VERA nicht.
 - **Nach dem Einspielen**: Ein Administrator vergibt die Rollen unter „Verwaltung“ → „Konten und Rollen“.
-- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md) und entscheidet über R-36, R-26 und R-28.
+- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md). Auflage aus R-36:
+  die Rollen nur an Personen der Geschäftsstelle geben und jährlich prüfen.
 - Behoben: Einem Konto ließen sich nicht mehr als drei Rollen zugleich geben.
 - OpenAPI 1.48.0. Keine neuen Umgebungsvariablen und Abhängigkeiten.
 

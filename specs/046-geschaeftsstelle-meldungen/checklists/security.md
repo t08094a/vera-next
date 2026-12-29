@@ -15,7 +15,7 @@
 - [x] CHK002 Ist festgelegt, was die Rollen ausdrücklich nicht eröffnen (Mandate, Inhalt, Fotos, Schreiben, Verwaltung)? [Clarity, Spec §FR-002, §FR-010, §FR-011]
   - Regelung: FR-002 (abschließende Aufzählung), FR-010 (keine Positionen, Bemerkungen, Schreiben), FR-011 (Seiten mit dem Inhalt liefert der Server nicht aus)
 - [x] CHK003 Ist die Verbindung mit „Administrator“ widerspruchsfrei zu 001 FR-015 geregelt, und ist das Restrisiko benannt? [Consistency, Spec §FR-004, Plan R-36]
-  - Regelung: FR-004 ergänzt 001 FR-015 ausdrücklich (dort jetzt mit Verweis); Restrisiko R-36 in docs/risk-acceptance.md, Entscheidung offen
+  - Regelung: FR-004 ergänzt 001 FR-015 ausdrücklich (dort jetzt mit Verweis); Restrisiko R-36 in docs/risk-acceptance.md, am 2026-12-29 akzeptiert
 - [x] CHK004 Ist festgelegt, dass sich niemand eine der Rollen selbst gibt, auch bei gleichzeitigen Änderungen? [Coverage, Spec §FR-004]
   - Regelung: FR-004 (nicht an sich selbst, auch nicht bei gleichzeitigen Änderungen), research R5 (Prüfung in der Transaktion)
 - [x] CHK005 Ist beziffert, ab wann ein Entzug der Rolle wirkt? [Measurability, Spec §FR-003]
@@ -68,4 +68,4 @@
 - Die Prüfpunkte bewerten die Qualität der Anforderungen, nicht die Umsetzung.
 - Die Marker setzt der Prüfer; `/speckit-implement` liest sie und ändert sie nicht.
 - Geprüft am 2026-12-29 von Claude im Auftrag von Jochen („Claude prüft und hakt ab“). Drei Lücken wurden dabei in der Spezifikation
-  geschlossen: Zahlen der Grenzen (FR-017), Ende offener Meldungen (FR-019), Verweis in 001 FR-015. Über R-36 entscheidet Jochen.
+  geschlossen: Zahlen der Grenzen (FR-017), Ende offener Meldungen (FR-019), Verweis in 001 FR-015. R-36 hat Jochen am 2026-12-29 mit Auflage akzeptiert.

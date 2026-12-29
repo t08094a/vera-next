@@ -73,7 +73,7 @@ Browser zu Server, Modul `office` zu `mandate` und Anwendung zu Datenbank.
 
 **Restrisiko**: T-G4 bleibt teilweise bestehen: Wer ein Konto der Geschäftsstelle mit beiden Faktoren übernimmt, kann nach und nach
 Name, Anschrift, IBAN und Summen aller gemeldeten Mitglieder lesen. Seit Jochens Entscheidung gilt das auch für einen Administrator,
-dem ein zweiter die Rolle gibt (T-G3). Neuer Eintrag **R-36** in docs/risk-acceptance.md; die Annahme entscheidet Jochen.
+dem ein zweiter die Rolle gibt (T-G3). Neuer Eintrag **R-36** in docs/risk-acceptance.md; am 2026-12-29 mit Auflage akzeptiert (Jochen).
 
 ## Constitution Check
 

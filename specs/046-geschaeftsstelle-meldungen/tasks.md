@@ -91,13 +91,13 @@ zuerst fehlschlagen.
 - [X] T027 BT/security/MarkerValueLeakIT.java um Meldung und Rückfrage ergänzen (FR-018, T-G10); specs/046-geschaeftsstelle-meldungen/security-review.md: Threat Model gegen Umsetzung prüfen.
 - [X] T028 Nach dem Merge von #60: main übernehmen, unterschriebenen Versicherungsschein an der Meldung zeigen (spec.md, Assumptions), mit Test.
 - [X] T029 Nach dem Merge von #94: main übernehmen, Version auf 0,00 € und ihre Aufhebung melden (spec.md, Assumptions), mit Test in OfficeRemovalIT.
-- [ ] T030 `./gradlew -p backend check`, `npm run check` in frontend, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, us66 und berührte E2E-Tests lokal nach quickstart.md.
+- [X] T030 `./gradlew -p backend check`, `npm run check` in frontend, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, us66 und berührte E2E-Tests lokal nach quickstart.md.
 
 ## Dependencies
 
 - T001 bis T005 vor allem anderen. US2 vor US1, US1 vor US3 und US4.
 - US3 und US4 sind voneinander unabhängig; T022 berührt die Löschung aus T017.
-- T028 und T029 warten auf fremde Pull Requests; T030 zuletzt.
+- T028 und T029 brauchten #60 und #94, beide sind gemergt; T030 zuletzt.
 
 ## Parallel Example
 
