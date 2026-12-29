@@ -85,7 +85,7 @@ Kurzformen: `BE` = backend/src/main/java/de/vera/next, `BT` = backend/src/test/j
 - [X] T025 [P] „Geändert durch 042“ in specs/001, 009, 020, 027, 030, 033 und 039
 - [X] T026 [P] README von mandate, contribution, organisation, audit und export, docs/data-retention.md, docs/risk-acceptance.md (R-33), docs/operations/security-inventory.md, docs/release-notes.md, docs/adr/0037-wechsel-des-versicherungsnehmers.md
 - [X] T027 security-review.md mit Nachweis je Bedrohung (plan.md T-W1 bis T-W10)
-- [ ] T028 `./gradlew -p backend check`, `cd frontend && npm run check`, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py
+- [X] T028 `./gradlew -p backend check`, `cd frontend && npm run check`, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py
 
 ## Phase 8: Convergence
 
