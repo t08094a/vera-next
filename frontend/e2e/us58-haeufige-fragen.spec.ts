@@ -51,6 +51,7 @@ test('US1 und US2: Fragen lesen, ändern und die Änderung sehen', async ({ page
     await expect(person).toHaveURL(/\/haeufige-fragen$/);
     await expect(person.getByRole('heading', { level: 2 })).toHaveText([
       'Umsatzsteuer',
+      'Versicherungsumfang',
       'Erntewerte und Referenzwerte',
       'Versicherungsschein und Versionen',
       'Sitzung und Entwürfe',
@@ -78,8 +79,8 @@ test('US1 und US2: Fragen lesen, ändern und die Änderung sehen', async ({ page
     expect.soft(await appearanceProblems(page, 'Häufige Fragen abgewiesen')).toEqual([]);
 
     await added.getByLabel('Antwort').fill(ANSWER);
-    await page.getByRole('button', { name: 'Frage 17 nach oben' }).click();
-    await expect(page.locator('details').nth(15)).toContainText(QUESTION);
+    await page.getByRole('button', { name: 'Frage 18 nach oben' }).click();
+    await expect(page.locator('details').nth(16)).toContainText(QUESTION);
     await save(page);
     await expect(page.getByText(/Zuletzt geändert am .* von e2eadmin\.28\./)).toBeVisible();
     await page.goto('/verwaltung/organisation');
