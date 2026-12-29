@@ -1,6 +1,7 @@
 package de.vera.next.mandate.internal;
 
 import de.vera.next.mandate.internal.draft.DraftStore;
+import de.vera.next.mandate.internal.transfer.TransferStore;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -99,6 +100,8 @@ class MandateIndexes implements SmartLifecycle {
                 .unique());
     // Feature 025 (data-model.md: mandate_drafts): one draft per account and form target.
     DraftStore.createIndexes(mongo);
+    // Feature 049 (data-model.md: mandate_transfers): one open transfer per mandate.
+    TransferStore.createIndexes(mongo);
     if (!mongo.collectionExists(MandateNumberAllocator.COLLECTION)) {
       mongo.createCollection(MandateNumberAllocator.COLLECTION);
     }

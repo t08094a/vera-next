@@ -234,6 +234,34 @@ class RestoreIT extends RetentionWebTest {
   }
 
   /**
+   * While the restore lasts, transfers answer 503, also those after an absence: they name mandates
+   * whose deletion may be due (049, 004 FR-016).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("049: Übergaben gesperrt bis zum Abschluss")
+  void transfersBlocked() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    provisioning.grantRole(username, de.vera.next.identity.AccountRole.OFFICE_MANAGER);
+    LoginBrowser manager = new LoginBrowser(mvc);
+    assertThat(manager.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(manager.loginWithPasskey(passkey, true, false)).isEqualTo(200);
+
+    restored();
+    clock.advance(CACHE);
+
+    for (String path : java.util.List.of("/api/absence-transfers", "/api/mandates/transfers")) {
+      assertThat(status(manager, path)).as(path).isEqualTo(503);
+    }
+
+    unsetRestore();
+    clock.advance(CACHE);
+    assertThat(status(manager, "/api/absence-transfers")).isEqualTo(200);
+  }
+
+  /**
    * Without a restore there is nothing to confirm.
    *
    * @throws Exception if a request fails

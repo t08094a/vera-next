@@ -11,9 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.bson.Document;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +29,9 @@ class MongoAccountDirectory implements AccountDirectory {
   /** States of approved accounts that may hold mandates; locks are a separate field. */
   private static final List<String> APPROVED =
       List.of(AccountStatus.ACTIVE.name(), AccountStatus.RESET_PENDING.name());
+
+  /** The lock of an account; missing without one. */
+  private static final String LOCK = "lock";
 
   private final MongoTemplate mongo;
 
@@ -72,5 +77,57 @@ class MongoAccountDirectory implements AccountDirectory {
       names.put(UserId.of(account.get("_id", UUID.class)), account.getString("username"));
     }
     return names;
+  }
+
+  /**
+   * Returns the active accounts with the role trusted person and without a lock.
+   *
+   * @return their IDs
+   */
+  @Override
+  public Set<UserId> availableTrustedPersons() {
+    return ids(
+        where("roles")
+            .is(AccountRole.TRUSTED_PERSON.name())
+            .and("status")
+            .is(AccountStatus.ACTIVE.name())
+            .and(LOCK)
+            .isNull());
+  }
+
+  /**
+   * Returns the locked accounts.
+   *
+   * @return their IDs
+   */
+  @Override
+  public Set<UserId> lockedAccounts() {
+    return ids(where(LOCK).ne(null));
+  }
+
+  /**
+   * Tells whether an account is locked.
+   *
+   * @param id the account
+   * @return whether it exists and has a lock
+   */
+  @Override
+  public boolean locked(UserId id) {
+    return mongo.exists(
+        Query.query(where("_id").is(id.value()).and(LOCK).ne(null)), AccountRepository.COLLECTION);
+  }
+
+  /**
+   * Reads the IDs of accounts and nothing else.
+   *
+   * @param selected which accounts
+   * @return the IDs
+   */
+  private Set<UserId> ids(Criteria selected) {
+    Query query = Query.query(selected);
+    query.fields().include("_id");
+    return mongo.find(query, Document.class, AccountRepository.COLLECTION).stream()
+        .map(account -> UserId.of(account.get("_id", UUID.class)))
+        .collect(Collectors.toUnmodifiableSet());
   }
 }

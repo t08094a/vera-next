@@ -364,5 +364,18 @@ public enum SecurityEventType {
   OFFICE_QUERIES_READ,
 
   /** A trusted person answered a query (046 FR-022): query and mandate as subjects; no text. */
-  OFFICE_QUERY_ANSWERED
+  OFFICE_QUERY_ANSWERED,
+
+  /**
+   * Numbers or names of mandates were read to hand them over (049 FR-020): the shown transfers and
+   * mandates as subjects.
+   */
+  MANDATE_TRANSFERS_READ,
+
+  /**
+   * A transfer of mandates was offered or decided (049 FR-020): transfer and mandates as subjects,
+   * the action {@code OFFERED}, {@code ACCEPTED}, {@code REFUSED} or {@code WITHDRAWN} and the
+   * number of mandates; after {@code ACCEPTED} only those that changed hands.
+   */
+  MANDATE_TRANSFER_CHANGED
 }

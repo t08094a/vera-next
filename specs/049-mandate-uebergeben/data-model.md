@@ -22,7 +22,7 @@ Indizes: eindeutig `mandates.id` bei `status` = `OPEN`; `from` + `offeredAt`; `t
 **Gründe**: `MEMBER_REQUEST` „Wunsch des Mitglieds“, `MEMBER_MOVED` „Umzug des Mitglieds“, `SUCCESSION` „Nachfolge“, `ABSENCE` „Ausfall der
 Vertrauensperson“, `OTHER` „Anderer Grund“.
 
-**Hinderungsgründe**: `OPEN_VERSION`, `DRAFT`, `OFFERED` (steht in einem offenen Angebot), `NOT_AVAILABLE` (nur nach der Annahme).
+**Hinderungsgründe**: `OPEN_VERSION`, `DRAFT` (Entwurf mit `state` = `OPEN`), `OFFERED` (steht in einem offenen Angebot), `NOT_AVAILABLE` (nur nach der Annahme).
 
 ### Übergänge
 

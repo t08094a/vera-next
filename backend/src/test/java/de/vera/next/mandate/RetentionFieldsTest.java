@@ -54,7 +54,10 @@ class RetentionFieldsTest {
           "termination.endsOn",
           "termination.receivedOn",
           "versionLifted",
-          "receivedOn");
+          "receivedOn",
+          "ownerId",
+          "transferReason",
+          "transferredBy");
 
   /** Jedes Feld des Inhalts gehört genau einer Klasse an. */
   @Test

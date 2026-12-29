@@ -76,5 +76,8 @@ public enum ChangeAction {
   POLICYHOLDER_CHANGE_WITHDRAWN,
 
   /** A terminated mandate was set to 0,00 € with a new closed version (045 FR-018). */
-  MANDATE_ZEROED
+  MANDATE_ZEROED,
+
+  /** Another trusted person became responsible; both, the reason and who offered it (049). */
+  TRANSFERRED
 }

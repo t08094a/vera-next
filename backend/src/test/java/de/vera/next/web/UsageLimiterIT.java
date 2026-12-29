@@ -237,6 +237,23 @@ class UsageLimiterIT {
         .isInstanceOf(UsageLimitExceededException.class);
   }
 
+  /** 50 changes of transfers per day and 300 reads per 10 minutes (049 FR-021). */
+  @Test
+  @DisplayName("049: 50 Änderungen an Übergaben je Tag und 300 Abrufe je 10 Minuten")
+  void limitsTransfers() {
+    consumeCommitted(UsageKind.TRANSFER_CHANGE, 50);
+    consumeCommitted(UsageKind.TRANSFER_READ, 300);
+
+    for (UsageKind kind : java.util.List.of(UsageKind.TRANSFER_CHANGE, UsageKind.TRANSFER_READ)) {
+      assertThatThrownBy(() -> consumeCommitted(kind, 1))
+          .isInstanceOf(UsageLimitExceededException.class);
+    }
+    clock.advance(Duration.ofMinutes(10));
+    consumeCommitted(UsageKind.TRANSFER_READ, 1);
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.TRANSFER_CHANGE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

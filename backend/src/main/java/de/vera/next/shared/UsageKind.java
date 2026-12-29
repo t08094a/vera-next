@@ -87,5 +87,11 @@ public enum UsageKind {
   OFFICE_CHANGE,
 
   /** Answer of a trusted person to a query of the office, per calendar day, fixed (046 FR-017). */
-  QUERY_ANSWER
+  QUERY_ANSWER,
+
+  /** Offering or deciding a transfer of mandates, per calendar day, fixed (049 FR-021). */
+  TRANSFER_CHANGE,
+
+  /** Any read of transfers and of what can be handed over, per 10 minutes, fixed (049 FR-021). */
+  TRANSFER_READ
 }

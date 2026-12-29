@@ -31,12 +31,12 @@ Verbindlich ist `specs/001-mandatsverwaltung/contracts/openapi.yaml`, Version 1.
 
 | Fall | Antwort |
 |------|---------|
-| Feld fehlt, leer, zu viele, doppelt, Form falsch | 400 `VALIDATION_FAILED` mit Feld `to`, `from`, `reason` oder `mandateIds` |
-| Empfänger nicht wählbar (unbekannt, gesperrt, ohne Rolle, unvollständig, die bisherige oder handelnde Person) | 400, Feld `to`, `NOT_ALLOWED`, ohne weitere Angabe |
-| `from` nicht gesperrt oder unbekannt | 409 `PERSON_NOT_LOCKED` |
+| Feld fehlt, leer, zu viele, doppelt, unbekannter Grund | 422 `VALIDATION_FAILED` mit Feld `to`, `from`, `reason` oder `mandateIds` |
+| Empfänger nicht wählbar (unbekannt, gesperrt, ohne Rolle, unvollständig, die bisherige oder handelnde Person, Form falsch) | 422, Feld `to`, `NOT_ALLOWED`, ohne weitere Angabe |
+| `from` nicht gesperrt, unbekannt oder Form falsch | 409 `PERSON_NOT_LOCKED` |
 | erneute Anmeldung fehlt | 403 `REAUTHENTICATION_REQUIRED` |
-| fremdes, unbekanntes, eingeschränktes Mandat | 404 |
-| Mandat mit offener Version oder Entwurf (nur eigenes Angebot) | 409 `MANDATE_UNSETTLED` |
+| fremdes, unbekanntes, eingeschränktes Mandat, Kennung mit falscher Form | 404 |
+| Mandat mit offener Version oder offenem Entwurf (nur eigenes Angebot) | 409 `MANDATE_UNSETTLED` |
 | Mandat in offenem Angebot | 409 `ALREADY_OFFERED` |
 | 51. Änderung des Tages, 301. Abruf in 10 Minuten | 429 `USAGE_LIMIT_EXCEEDED` |
 

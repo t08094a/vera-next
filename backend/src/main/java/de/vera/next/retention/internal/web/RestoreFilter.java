@@ -56,6 +56,9 @@ class RestoreFilter extends OncePerRequestFilter {
   /** The notices of the office show contents of mandates (046 FR-019). */
   private static final String OFFICE = "/api/office";
 
+  /** Transfers after an absence name mandates (049); the others lie below the mandates. */
+  private static final String ABSENCE_TRANSFERS = "/api/absence-transfers";
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final RestoreState state;
@@ -74,7 +77,7 @@ class RestoreFilter extends OncePerRequestFilter {
   }
 
   /**
-   * Filters only the mandate, export, contribution and office endpoints.
+   * Filters only the mandate, export, contribution, office and transfer endpoints.
    *
    * @param request the request
    * @return whether the request belongs to none of them
@@ -85,7 +88,8 @@ class RestoreFilter extends OncePerRequestFilter {
     return !(within(path, MANDATES)
         || within(path, EXPORTS)
         || within(path, CONTRIBUTION)
-        || within(path, OFFICE));
+        || within(path, OFFICE)
+        || within(path, ABSENCE_TRANSFERS));
   }
 
   /**

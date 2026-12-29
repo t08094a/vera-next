@@ -1,6 +1,7 @@
 package de.vera.next.office.internal;
 
 import de.vera.next.mandate.MandateRemoved;
+import de.vera.next.mandate.MandatesTransferred;
 import de.vera.next.mandate.QueryAnswered;
 import de.vera.next.mandate.TerminationChanged;
 import de.vera.next.mandate.VersionClosed;
@@ -79,6 +80,26 @@ class NoticeRecorder {
           Notice.ofRemoval(
               newId(), removed.mandateId(), removed.mandateNumber(), removed.removedAt()));
     }
+  }
+
+  /**
+   * Reports mandates that were handed over, with one notice for all of them (049 FR-019).
+   *
+   * @param transferred the event
+   */
+  @EventListener
+  void on(MandatesTransferred transferred) {
+    notices.insert(
+        Notice.ofTransfer(
+            newId(),
+            new Notice.Transfer(
+                transferred.from(),
+                transferred.to(),
+                transferred.reason(),
+                transferred.mandates().stream()
+                    .map(mandate -> new Notice.TransferredMandate(mandate.id(), mandate.number()))
+                    .toList()),
+            transferred.transferredAt()));
   }
 
   /**

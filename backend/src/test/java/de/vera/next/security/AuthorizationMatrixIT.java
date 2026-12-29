@@ -73,6 +73,10 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   private static final Set<String> STEP_DENIALS =
       Set.of("UNAUTHORIZED", "FORBIDDEN", "WRONG_LOGIN_STEP");
 
+  /** An offer whose recipient does not exist, so an allowed request changes nothing (049). */
+  private static final String OFFER_BODY =
+      "{\"to\":\"" + UUID.randomUUID() + "\",\"reason\":\"OTHER\",\"mandateIds\":[]}";
+
   /** An invented mandate ID. */
   private static final String MANDATE = "AAAAAAAAAAAAAAAAAAAAAA";
 
@@ -164,6 +168,10 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
 
   /** Complete logins that may process notices (046 FR-001); the clerk only reads. */
   private static final Set<Step> OFFICE_MANAGERS = EnumSet.of(Step.OFFICE_MANAGER);
+
+  /** Who hands over the mandates of a locked account (049 FR-013, FR-014). */
+  private static final Set<Step> ABSENCE_STAFF =
+      EnumSet.of(Step.OFFICE_MANAGER, Step.ADMINISTRATOR, Step.BOTH_ROLES);
 
   /** Complete logins of any role and pending accounts: management of the own access. */
   private static final Set<Step> OWN_ACCESS =
@@ -1077,6 +1085,59 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/mandates/" + MANDATE + "/queries/" + MANDATE + "/answer",
               "{\"text\":\"Bitte prüfen\"}",
               TRUSTED),
+          new Operation("listTransfers", HttpMethod.GET, "/api/mandates/transfers", null, TRUSTED),
+          new Operation(
+              "countTransfers", HttpMethod.GET, "/api/mandates/transfers/count", null, TRUSTED),
+          new Operation(
+              "listTransferCandidates",
+              HttpMethod.GET,
+              "/api/mandates/transfers/candidates",
+              null,
+              TRUSTED),
+          new Operation(
+              "offerTransfer", HttpMethod.POST, "/api/mandates/transfers", OFFER_BODY, TRUSTED),
+          new Operation(
+              "acceptTransfer",
+              HttpMethod.POST,
+              "/api/mandates/transfers/" + MANDATE + "/acceptance",
+              null,
+              TRUSTED),
+          new Operation(
+              "refuseTransfer",
+              HttpMethod.POST,
+              "/api/mandates/transfers/" + MANDATE + "/refusal",
+              null,
+              TRUSTED),
+          new Operation(
+              "withdrawTransfer",
+              HttpMethod.POST,
+              "/api/mandates/transfers/" + MANDATE + "/withdrawal",
+              null,
+              TRUSTED),
+          new Operation(
+              "listAbsenceTransfers",
+              HttpMethod.GET,
+              "/api/absence-transfers",
+              null,
+              ABSENCE_STAFF),
+          new Operation(
+              "listAbsenceTransferCandidates",
+              HttpMethod.GET,
+              "/api/absence-transfers/candidates?from=" + UUID.randomUUID(),
+              null,
+              ABSENCE_STAFF),
+          new Operation(
+              "offerAbsenceTransfer",
+              HttpMethod.POST,
+              "/api/absence-transfers",
+              OFFER_BODY,
+              ABSENCE_STAFF),
+          new Operation(
+              "withdrawAbsenceTransfer",
+              HttpMethod.POST,
+              "/api/absence-transfers/" + MANDATE + "/withdrawal",
+              null,
+              ABSENCE_STAFF),
           new Operation("listOfficeNotices", HttpMethod.GET, "/api/office/notices", null, OFFICE),
           new Operation(
               "countOfficeNotices", HttpMethod.GET, "/api/office/notices/count", null, OFFICE),

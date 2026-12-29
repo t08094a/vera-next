@@ -19,7 +19,9 @@ public enum NoticeKind {
   /** A termination was revoked or recorded by mistake. */
   TERMINATION_LIFTED,
   /** The mandate was deleted after an objection or as an erroneous creation. */
-  MANDATE_REMOVED;
+  MANDATE_REMOVED,
+  /** Mandates were handed over to another trusted person (049 FR-019). */
+  TRANSFERRED;
 
   /**
    * The kind of a closed version.

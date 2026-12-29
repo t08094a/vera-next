@@ -108,6 +108,9 @@ const collections = {
   // Feature 046 (research R10): queries of the office to a mandate, encrypted like its content; the
   // key maintenance, which inherits this role, encrypts them anew.
   mandate_queries: full,
+  // Feature 049 (data-model.md): transfers of mandates are offered and decided, never removed by
+  // the application; a TTL index ends decided ones.
+  mandate_transfers: noRemove,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

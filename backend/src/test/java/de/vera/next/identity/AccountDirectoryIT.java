@@ -6,6 +6,7 @@ import de.vera.next.shared.UserId;
 import de.vera.next.support.LoginBrowser;
 import de.vera.next.support.SoftwarePasskey;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -56,6 +57,69 @@ class AccountDirectoryIT extends IdentityIntegrationTest {
         .containsExactlyElementsOf(java.util.stream.Stream.of(active, locked).sorted().toList())
         .doesNotContain(admin, unfinished);
     assertThat(listed.getFirst().id()).isNotNull();
+  }
+
+  /**
+   * Who can take over mandates, and whose mandates others may hand over (049 FR-002, FR-013): a
+   * lock counts whatever the role, waiting after failed logins does not.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("049: wählbar nur freigeschaltet und ohne Sperre; gesperrt nur durch die Sperre")
+  void availableAndLocked() throws Exception {
+    String active = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    String locked = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    String waiting = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    String admin = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    String reset = activeAccount(new SoftwarePasskey(LoginBrowser.ORIGIN));
+    newAccount();
+    provisioning.grantRole(admin, AccountRole.ADMINISTRATOR);
+    provisioning.revokeRole(admin, AccountRole.TRUSTED_PERSON);
+    set(reset, "status", "RESET_PENDING");
+    set(
+        locked,
+        "lock",
+        new Document("lockedAt", Date.from(clock.instant()))
+            .append("lockedBy", UUID.randomUUID().toString())
+            .append("note", "Verstorben"));
+    for (int attempt = 0; attempt < 6; attempt++) {
+      new LoginBrowser(mvc).login(waiting, "falsches Passwort 4711");
+    }
+
+    assertThat(directory.availableTrustedPersons())
+        .containsExactlyInAnyOrder(id(active), id(waiting));
+    assertThat(directory.lockedAccounts()).containsExactly(id(locked));
+    assertThat(directory.locked(id(locked))).isTrue();
+    assertThat(directory.locked(id(waiting))).isFalse();
+    assertThat(directory.locked(UserId.random())).isFalse();
+
+    set(locked, "roles", List.of(AccountRole.ADMINISTRATOR.name()));
+    assertThat(directory.locked(id(locked))).isTrue();
+  }
+
+  /**
+   * Sets a field of an account.
+   *
+   * @param username the account
+   * @param field the field
+   * @param value the value
+   */
+  private void set(String username, String field, Object value) {
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("username", username), new Document("$set", new Document(field, value)));
+  }
+
+  /**
+   * The ID of an account.
+   *
+   * @param username the account
+   * @return the ID
+   */
+  private UserId id(String username) {
+    return UserId.of(account(username).get("_id", UUID.class));
   }
 
   /**

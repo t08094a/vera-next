@@ -18,8 +18,8 @@ Geschäftsführer oder Administrator an (R6).
 
 **Primary Dependencies**: keine neuen
 
-**Storage**: neue Sammlung `mandate_transfers` ([data-model.md](data-model.md)). `veraApp` braucht Lesen, Einfügen, Ändern und Löschen;
-`veraRetention` nichts
+**Storage**: neue Sammlung `mandate_transfers` ([data-model.md](data-model.md)). `veraApp` braucht Lesen, Einfügen und Ändern, kein
+Löschen: Das erledigt der TTL-Index. `veraRetention` braucht nichts
 
 **Security Standard**: OWASP ASVS 5.0 Stufe 2. Berührt sind V2 (Eingabeprüfung, Grenzen), V4 (API), V7 (erneute Anmeldung), V8 (Rechte), V14
 (keine Mandatsdaten in Adressen und Speicher) und V16 (Ereignisse)

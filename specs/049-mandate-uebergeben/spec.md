@@ -63,7 +63,7 @@ und Dokumenten, das erste sieht nur noch das dritte.
 
 ### User Story 2 - Ungeklärte Mandate zurückhalten (Priority: P1)
 
-Ein Mandat mit offener Version oder mit einem gespeicherten Entwurf lässt sich erst übergeben, wenn die Vertrauensperson das geklärt hat.
+Ein Mandat mit offener Version oder mit einem offenen Entwurf lässt sich erst übergeben, wenn die Vertrauensperson das geklärt hat.
 VERA sagt bei der Auswahl, welche Mandate das betrifft und was zu tun ist.
 
 **Why this priority**: Sonst übernimmt jemand halbfertige Angaben, oder Eingaben gehen verloren.
@@ -74,7 +74,7 @@ anbieten.
 **Acceptance Scenarios**:
 
 1. **Given** ein Mandat mit offener Version, **When** die Auswahl geöffnet wird, **Then** ist es nicht wählbar und trägt den Hinweis
-   „offene Version“ mit Verweis auf das Mandat; ein Mandat mit Entwurf entsprechend „gespeicherter Entwurf“.
+   „offene Version“ mit Verweis auf das Mandat; ein Mandat mit Entwurf entsprechend „offener Entwurf“.
 2. **Given** „alle Mandate“ mit ungeklärten darunter, **Then** werden die übrigen gewählt, und VERA nennt die Zahl der zurückgehaltenen.
 3. **Given** ein offenes Angebot, **When** die bisherige Person danach in einem der Mandate eine Version öffnet und die neue annimmt,
    **Then** gehen die übrigen über, dieses bleibt bei der bisherigen Person, und beide sehen, welche Nummern nicht übergegangen sind.
@@ -116,7 +116,7 @@ nehmen an.
 2. **Given** ein nicht gesperrtes Konto, **Then** steht es nicht zur Auswahl, und der Server weist den
    Versuch ab.
 3. **Given** ein Mandat der ausgefallenen Person mit offener Version, **When** es übergeht, **Then** bleibt die Version offen, und die
-   neue Person schließt sie ab oder verwirft sie; gespeicherte Entwürfe der bisherigen Person sind gelöscht.
+   neue Person schließt sie ab oder verwirft sie; Entwürfe der bisherigen Person sind gelöscht.
 4. **Given** der Geschäftsführer oder Administrator ist selbst Vertrauensperson, **Then** kann er sich auf diesem Weg keine Mandate geben.
 5. **Given** die Schreibkraft oder eine Vertrauensperson ohne weitere Rolle, **Then** gibt es die Funktion nicht, und der Server weist den
    Versuch ab.
@@ -172,7 +172,8 @@ und den Mandatsnummern.
   Angaben (023) stehen, nie die bisherige Person selbst. Angezeigt werden Name und Telefon, keine Benutzerkennung.
 - **FR-003**: Ein Angebot MUSS einen Grund aus einer festen Liste tragen: „Wunsch des Mitglieds“, „Umzug des Mitglieds“, „Nachfolge“,
   „Ausfall der Vertrauensperson“ oder „Anderer Grund“. Freitext gibt es nicht, damit keine Angaben zu Personen im Angebot stehen.
-- **FR-004**: Ein Mandat mit offener Version oder mit gespeichertem Entwurf der bisherigen Person DARF sie nicht anbieten können. VERA
+- **FR-004**: Ein Mandat mit offener Version oder mit einem Entwurf der bisherigen Person im Zustand „offen“ (025 FR-007) DARF sie nicht
+  anbieten können. Ein Entwurf im Zustand „gespeichert“ hindert nicht, weil seine Eingaben schon im Mandat stehen. VERA
   MUSS zu jedem solchen Mandat den Hinderungsgrund nennen.
 - **FR-005**: Ein Mandat DARF zu jeder Zeit in höchstens einem offenen Angebot stehen.
 - **FR-006**: Anbieten MUSS eine erneute Anmeldung mit beiden Faktoren verlangen, höchstens 5 Minuten alt.

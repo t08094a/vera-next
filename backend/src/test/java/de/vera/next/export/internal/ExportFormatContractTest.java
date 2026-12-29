@@ -127,6 +127,29 @@ class ExportFormatContractTest {
     assertThat(ExportFormat.action("HANDOVER_CORRECTED")).isEqualTo("AUSHAENDIGUNG_BERICHTIGT");
   }
 
+  /** 049 FR-018: a transfer with its reason belongs to the history of the full export only. */
+  @Test
+  @DisplayName("049: Übergabe mit Grund nur im Verlauf des Vollexports, ohne Kennungen")
+  void transferInFullHistoryOnly() {
+    ExportFormat.Field field = ExportFormat.historyField("transferReason", ExportKind.FULL);
+
+    assertThat(field).isNotNull();
+    assertThat(field.name()).isEqualTo("uebergabe.grund");
+    assertThat(ExportFormat.fields(ExportKind.FULL)).doesNotContain(field);
+    assertThat(ExportFormat.historyNames(ExportKind.FULL)).contains(field.name());
+    assertThat(ExportFormat.historyField("transferReason", ExportKind.TAX_AUDIT)).isNull();
+    for (ExportKind kind : ExportKind.values()) {
+      assertThat(ExportFormat.historyField("ownerId", kind)).isNull();
+      assertThat(ExportFormat.historyField("transferredBy", kind)).isNull();
+    }
+    assertThat(ExportFormat.action("TRANSFERRED")).isEqualTo("UEBERGEBEN");
+    assertThat(
+            java.util.Arrays.stream(de.vera.next.mandate.TransferReason.values())
+                .map(reason -> ExportFormat.transferReason(reason.name())))
+        .containsExactly(
+            "WUNSCH_DES_MITGLIEDS", "UMZUG_DES_MITGLIEDS", "NACHFOLGE", "AUSFALL", "ANDERER_GRUND");
+  }
+
   /** 040 FR-015: day and note of a review belong to the full export only. */
   @Test
   @DisplayName("040: Tag der Überprüfung und Vermerk nur im Vollexport, Vermerk nur im Verlauf")

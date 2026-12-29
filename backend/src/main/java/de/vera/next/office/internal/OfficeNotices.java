@@ -28,6 +28,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.stereotype.Service;
@@ -129,7 +130,7 @@ public class OfficeNotices {
         event(
             reader,
             SecurityEventType.OFFICE_NOTICES_READ,
-            found.stream().map(Notice::mandateId).distinct().toList(),
+            found.stream().map(Notice::mandateIds).flatMap(List::stream).distinct().toList(),
             null));
     return new NoticeView.Page(views.rows(found), shown, PAGE_SIZE, total);
   }
@@ -223,7 +224,7 @@ public class OfficeNotices {
         event(
             reader,
             SecurityEventType.OFFICE_CERTIFICATE_READ,
-            List.of(id, notice.mandateId(), documentId),
+            List.of(id, reference.mandateId(), documentId),
             null));
     SignedCertificateFile file =
         signed
@@ -329,9 +330,12 @@ public class OfficeNotices {
             throw new StateConflictException(
                 notice.status() == NoticeStatus.NEW ? UNREAD : "NOTICE_DONE");
           }
-          queries.ask(
-              new OfficeQueries.Question(
-                  notice.mandateId(), id, checked, manager, clock.instant()));
+          String mandateId = notice.mandateId();
+          if (mandateId == null) {
+            // A transfer is about several mandates, so there is none to ask about (049 FR-019).
+            throw new StateConflictException("MANDATE_NOT_AVAILABLE");
+          }
+          queries.ask(new OfficeQueries.Question(mandateId, id, checked, manager, clock.instant()));
           notices.asked(id);
         });
   }
@@ -359,10 +363,7 @@ public class OfficeNotices {
               step.accept(notice, manager);
               events.recordInTransaction(
                   event(
-                      manager,
-                      SecurityEventType.OFFICE_NOTICE_CHANGED,
-                      List.of(id, notice.mandateId()),
-                      action));
+                      manager, SecurityEventType.OFFICE_NOTICE_CHANGED, subjects(notice), action));
               return require(id);
             }));
     return views.progress(Objects.requireNonNull(changed));
@@ -401,7 +402,17 @@ public class OfficeNotices {
    * @param notice the notice
    */
   private void recordRead(UserId reader, SecurityEventType type, Notice notice) {
-    events.record(event(reader, type, List.of(notice.id(), notice.mandateId()), null));
+    events.record(event(reader, type, subjects(notice), null));
+  }
+
+  /**
+   * What an event about one notice names.
+   *
+   * @param notice the notice
+   * @return the notice and its mandates
+   */
+  private static List<String> subjects(Notice notice) {
+    return Stream.concat(Stream.of(notice.id()), notice.mandateIds().stream()).toList();
   }
 
   /**

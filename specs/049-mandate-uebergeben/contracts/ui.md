@@ -25,7 +25,7 @@
 | abgelehnt | „Die Übergabe ist abgelehnt.“ |
 | zurückgezogen | „Die Übergabe ist zurückgezogen.“ |
 | `TRANSFER_CLOSED` | „Über diese Übergabe ist inzwischen entschieden.“ und neu laden |
-| `NOTHING_TRANSFERABLE` | „Keines der Mandate kann zurzeit übergehen. Die bisherige Vertrauensperson muss zuerst offene Versionen und Entwürfe klären.“ |
+| `NOTHING_TRANSFERABLE` | „Keines der Mandate kann zurzeit übergehen. Die bisherige Vertrauensperson muss zuerst offene Versionen und offene Entwürfe klären.“ |
 | `PERSON_NOT_LOCKED` | „Das Konto der bisherigen Vertrauensperson ist nicht mehr gesperrt. Sie muss die Mandate selbst übergeben.“ |
 
 ## Formular (`/mandate/uebergaben/neu`)
@@ -49,7 +49,7 @@ Mandate.“
 - Erklärung: „Ist eine Vertrauensperson verstorben oder kann sie nicht mehr handeln, sperrt ein Administrator ihr Konto. Danach lassen sich ihre
   Mandate hier übergeben.“
 - Auswahl der gesperrten Person mit Zahl ihrer Mandate, danach dasselbe Formular. Offene Versionen und Entwürfe sind Hinweise: „offene Version
-  geht mit über“, „gespeicherter Entwurf wird gelöscht“. Gesperrt sind nur Mandate in einem offenen Angebot.
+  geht mit über“, „offener Entwurf wird gelöscht“. Gesperrt sind nur Mandate in einem offenen Angebot.
 - Administrator ohne die Rolle „Geschäftsführer“: keine Spalte „Versicherungsnehmer“
 - Liste der Übergaben mit Stand und „Zurückziehen“
 - Niemand gesperrt: „Zurzeit gibt es kein gesperrtes Konto mit Mandaten.“

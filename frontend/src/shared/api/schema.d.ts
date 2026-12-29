@@ -1046,6 +1046,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eigene Übergaben, offene zuerst, dann neueste (049 FR-008, FR-012)
+         * @description Höchstens 200. Nennt Mandatsnummern, nie Namen oder andere Inhalte der Mandate. Der Lesezugriff ist
+         *     vor der Antwort protokolliert (049 FR-020).
+         */
+        get: operations["listTransfers"];
+        put?: never;
+        /**
+         * Eigene Mandate einer anderen Vertrauensperson anbieten (049 FR-001 bis FR-006)
+         * @description Ändert keine Zuständigkeit; das tut erst acceptTransfer. Verlangt eine Anmeldung mit beiden Faktoren, die
+         *     höchstens 5 Minuten zurückliegt.
+         */
+        post: operations["offerTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/transfers/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zahl der Angebote, die auf die eigene Entscheidung warten (049 FR-008)
+         * @description Nennt kein Mandat und wird nicht als Lesezugriff protokolliert.
+         */
+        get: operations["countTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/transfers/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eigene Mandate und mögliche neue Vertrauenspersonen (049 FR-001, FR-002, FR-004)
+         * @description Alle eigenen Mandate nach Nummer, auch gekündigte und archivierte. Der Lesezugriff ist vor der Antwort
+         *     protokolliert.
+         */
+        get: operations["listTransferCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/transfers/{transferId}/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Übergabe von Mandaten (049) */
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Angebot annehmen, nur die neue Vertrauensperson (049 FR-007, FR-009, FR-010)
+         * @description Übergibt alle Mandate, die noch übergehen können, zusammen oder keines; die übrigen stehen in keptBack.
+         */
+        post: operations["acceptTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/transfers/{transferId}/refusal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Übergabe von Mandaten (049) */
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Angebot ablehnen, nur die neue Vertrauensperson (049 FR-011) */
+        post: operations["refuseTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/transfers/{transferId}/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Übergabe von Mandaten (049) */
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Angebot zurückziehen, nur die bisherige Vertrauensperson (049 FR-011) */
+        post: operations["withdrawTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/queries": {
         parameters: {
             query?: never;
@@ -2648,6 +2778,75 @@ export interface paths {
         put?: never;
         /** Prüfung der Angaben nach der Änderung durch einen anderen Administrator bestätigen (Hinweis zu R-19) */
         post: operations["reviewOrganisation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/absence-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gesperrte Konten mit Mandaten und Übergaben dazu (049 FR-013, FR-016)
+         * @description Offene Übergaben gesperrter Personen und alle nach Ausfall angebotenen, höchstens 200, offene zuerst. Der
+         *     Lesezugriff ist vor der Antwort protokolliert.
+         */
+        get: operations["listAbsenceTransfers"];
+        put?: never;
+        /**
+         * Mandate eines gesperrten Kontos anbieten (049 FR-013 bis FR-015)
+         * @description Auch Mandate mit offener Version oder Entwurf. Die handelnde Person kann sich nicht selbst wählen. Verlangt eine
+         *     Anmeldung mit beiden Faktoren, die höchstens 5 Minuten zurückliegt.
+         */
+        post: operations["offerAbsenceTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/absence-transfers/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mandate eines gesperrten Kontos und mögliche neue Vertrauenspersonen (049 FR-014)
+         * @description policyholderName ist nur für die Rolle OFFICE_MANAGER gefüllt. Der Lesezugriff ist vor der Antwort protokolliert.
+         */
+        get: operations["listAbsenceTransferCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/absence-transfers/{transferId}/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Übergabe von Mandaten (049) */
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Angebot zurückziehen (049 FR-016)
+         * @description Nach Ausfall angebotene und offene eigene Angebote eines gesperrten Kontos; andere ergeben 404.
+         */
+        post: operations["withdrawAbsenceTransfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4689,6 +4888,134 @@ export interface components {
                 answeredAt: string | null;
             }[];
         };
+        /**
+         * @description Wunsch des Mitglieds, Umzug des Mitglieds, Nachfolge, Ausfall der Vertrauensperson, anderer Grund
+         * @enum {string}
+         */
+        TransferReason: "MEMBER_REQUEST" | "MEMBER_MOVED" | "SUCCESSION" | "ABSENCE" | "OTHER";
+        /** @enum {string} */
+        TransferStatus: "OPEN" | "ACCEPTED" | "REFUSED" | "WITHDRAWN";
+        /**
+         * @description OPEN_VERSION: offene Version; DRAFT: offener Entwurf; OFFERED: steht in einem offenen Angebot; NOT_AVAILABLE: bei der Annahme gelöscht, eingeschränkt oder nicht mehr bei der bisherigen Person
+         * @enum {string}
+         */
+        TransferObstacle: "OPEN_VERSION" | "DRAFT" | "OFFERED" | "NOT_AVAILABLE";
+        TransferOffer: {
+            /**
+             * Format: uuid
+             * @description Die neue Vertrauensperson aus recipients
+             */
+            to: string;
+            reason: components["schemas"]["TransferReason"];
+            mandateIds: components["schemas"]["RandomId"][];
+        };
+        AbsenceTransferOffer: {
+            /**
+             * Format: uuid
+             * @description Die gesperrte Person
+             */
+            from: string;
+            /**
+             * Format: uuid
+             * @description Die neue Vertrauensperson aus recipients
+             */
+            to: string;
+            reason: components["schemas"]["TransferReason"];
+            mandateIds: components["schemas"]["RandomId"][];
+        };
+        MandateTransfer: {
+            id: components["schemas"]["RandomId"];
+            /**
+             * @description Aus Sicht des angemeldeten Kontos
+             * @enum {string}
+             */
+            direction: "INCOMING" | "OUTGOING";
+            /** @description Name der bisherigen Vertrauensperson */
+            from: string;
+            /** @description Name der neuen Vertrauensperson */
+            to: string;
+            /** @description Nach Ausfall angeboten durch Geschäftsführer oder Administrator */
+            byStaff: boolean;
+            reason: components["schemas"]["TransferReason"];
+            status: components["schemas"]["TransferStatus"];
+            /** Format: date-time */
+            offeredAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description Alle angebotenen Mandate */
+            mandateNumbers: number[];
+            /** @description Bei ACCEPTED, was nicht übergegangen ist */
+            keptBack: {
+                number: number;
+                obstacle: components["schemas"]["TransferObstacle"];
+            }[];
+        };
+        AbsenceTransfer: {
+            id: components["schemas"]["RandomId"];
+            /** @description Name der bisherigen Vertrauensperson */
+            from: string;
+            /** @description Name der neuen Vertrauensperson */
+            to: string;
+            /** @description Nach Ausfall angeboten durch Geschäftsführer oder Administrator */
+            byStaff: boolean;
+            reason: components["schemas"]["TransferReason"];
+            status: components["schemas"]["TransferStatus"];
+            /** Format: date-time */
+            offeredAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description Alle angebotenen Mandate */
+            mandateNumbers: number[];
+            /** @description Bei ACCEPTED, was nicht übergegangen ist */
+            keptBack: {
+                number: number;
+                obstacle: components["schemas"]["TransferObstacle"];
+            }[];
+        };
+        MandateTransfers: {
+            transfers: components["schemas"]["MandateTransfer"][];
+        };
+        TransferCount: {
+            incoming: number;
+        };
+        TransferCandidates: {
+            mandates: {
+                id: components["schemas"]["RandomId"];
+                number: number;
+                /** @description null, wenn das Mandat nicht lesbar ist oder der Leser den Namen nicht sehen darf */
+                policyholderName: string | null;
+                /** @enum {string} */
+                status: "RUNNING" | "TERMINATED" | "ARCHIVED";
+                obstacles: components["schemas"]["TransferObstacle"][];
+            }[];
+            /** @description Freigeschaltete, nicht gesperrte Vertrauenspersonen mit Name und Telefon, nach Name */
+            recipients: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                phone: string;
+            }[];
+        };
+        AbsenceTransfers: {
+            /** @description Gesperrte Konten mit mindestens einem Mandat, nach Name */
+            persons: {
+                /** Format: uuid */
+                id: string;
+                /** @description Name oder Benutzerkennung */
+                name: string;
+                mandateCount: number;
+            }[];
+            transfers: components["schemas"]["AbsenceTransfer"][];
+        };
+        OfficeNoticeTransfer: {
+            /** @description Name oder Benutzerkennung der bisherigen Vertrauensperson */
+            from: string;
+            /** @description Name oder Benutzerkennung der neuen Vertrauensperson */
+            to: string;
+            reason: components["schemas"]["TransferReason"];
+            /** @description Die übergegangenen Mandate */
+            mandateNumbers: number[];
+        };
         OfficeNoticeCount: {
             newItems: number;
         };
@@ -4712,7 +5039,7 @@ export interface components {
         OfficeNotice: {
             id: components["schemas"]["RandomId"];
             /** @enum {string} */
-            kind: "NEW_MANDATE" | "TAKEN_OVER" | "INCREASE" | "DECREASE" | "DATA_CHANGE" | "TERMINATED" | "TERMINATION_LIFTED" | "MANDATE_REMOVED";
+            kind: "NEW_MANDATE" | "TAKEN_OVER" | "INCREASE" | "DECREASE" | "DATA_CHANGE" | "TERMINATED" | "TERMINATION_LIFTED" | "MANDATE_REMOVED" | "TRANSFERRED";
             /** Format: date-time */
             occurredAt: string;
             progress: components["schemas"]["OfficeNoticeProgress"];
@@ -4729,6 +5056,8 @@ export interface components {
             trustedPerson: string | null;
             /** @description Gesamtsumme der gemeldeten Version; nur bei AVAILABLE */
             totalSum: string | null;
+            /** @description Nur bei TRANSFERRED (049); mandateState ist dann UNAVAILABLE, weil die Meldung kein einzelnes Mandat zeigt */
+            transfer: components["schemas"]["OfficeNoticeTransfer"] | null;
         };
         OfficeNoticePage: {
             items: components["schemas"]["OfficeNotice"][];
@@ -5965,6 +6294,8 @@ export interface components {
         MandateId: components["schemas"]["RandomId"];
         /** @description ID einer Meldung an die Geschäftsstelle (046) */
         NoticeId: components["schemas"]["RandomId"];
+        /** @description ID einer Übergabe von Mandaten (049) */
+        TransferId: components["schemas"]["RandomId"];
         PositionId: components["schemas"]["RandomId"];
         /** @description ID einer Positionsvorlage (037) */
         TemplateId: components["schemas"]["RandomId"];
@@ -8023,6 +8354,253 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             /** @description Feldfehler: query (TOO_SHORT, TOO_LONG, INVALID_CHARACTERS); page und size (OUT_OF_RANGE) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    listTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Übergaben */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateTransfers"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    offerTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferOffer"];
+            };
+        };
+        responses: {
+            /** @description Das offene Angebot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateTransfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED, wenn die Anmeldung mit beiden Faktoren länger als 5 Minuten zurückliegt; sonst fehlt Rolle oder Faktor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Mindestens ein Mandat ist kein eigenes oder nicht verfügbar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description MANDATE_UNSETTLED (offene Version oder offener Entwurf) oder ALREADY_OFFERED (steht in einem offenen Angebot) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: mandateIds (REQUIRED, TOO_MANY, DUPLICATE), to (REQUIRED, NOT_ALLOWED), reason (REQUIRED, NOT_ALLOWED) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    countTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Zahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    listTransferCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Auswahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferCandidates"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    acceptTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Übergabe von Mandaten (049) */
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Übergabe mit ihrem neuen Stand */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description TRANSFER_CLOSED, PERSON_NOT_LOCKED (Angebot nach Ausfall, Konto inzwischen entsperrt) oder NOTHING_TRANSFERABLE (kein Mandat kann übergehen; das Angebot bleibt offen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    refuseTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Übergabe von Mandaten (049) */
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Übergabe mit ihrem neuen Stand */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description TRANSFER_CLOSED, wenn schon entschieden ist */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    withdrawTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Übergabe von Mandaten (049) */
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Übergabe mit ihrem neuen Stand */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description TRANSFER_CLOSED, wenn schon entschieden ist */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11659,6 +12237,168 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+        };
+    };
+    listAbsenceTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Personen und Übergaben */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceTransfers"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    offerAbsenceTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceTransferOffer"];
+            };
+        };
+        responses: {
+            /** @description Das offene Angebot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceTransfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED, wenn die Anmeldung mit beiden Faktoren länger als 5 Minuten zurückliegt; sonst fehlt Rolle oder Faktor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Mindestens ein Mandat gehört nicht der Person oder ist nicht verfügbar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description PERSON_NOT_LOCKED oder ALREADY_OFFERED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler wie bei offerTransfer, dazu from (REQUIRED) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    listAbsenceTransferCandidates: {
+        parameters: {
+            query: {
+                /** @description Die gesperrte Person */
+                from: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Auswahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferCandidates"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description PERSON_NOT_LOCKED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    withdrawAbsenceTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Übergabe von Mandaten (049) */
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Übergabe mit ihrem neuen Stand */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description TRANSFER_CLOSED, wenn schon entschieden ist */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
         };
     };
     listOfficeNotices: {

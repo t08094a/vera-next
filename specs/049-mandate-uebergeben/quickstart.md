@@ -10,8 +10,8 @@ npx playwright test us69-mandate-uebergeben --trace off   # laufende Anwendung, 
 
 ## Von Hand
 
-1. Als Vertrauensperson A drei Mandate anlegen und abschließen, zu einem vierten einen Entwurf speichern.
-2. „Übergaben“, „Mandate übergeben“: Das vierte ist gesperrt mit „gespeicherter Entwurf“. Zwei wählen, Person B und Grund wählen, erneut anmelden,
+1. Als Vertrauensperson A drei Mandate anlegen und abschließen, zu einem vierten einen Entwurf anfangen und nicht speichern.
+2. „Übergaben“, „Mandate übergeben“: Das vierte ist gesperrt mit „offener Entwurf“. Zwei wählen, Person B und Grund wählen, erneut anmelden,
    anbieten. Die Mandate bleiben in der Liste von A.
 3. Als B: Der Hinweis steht über der Mandatsliste. Das Angebot zeigt nur Nummern. Annehmen: Beide Mandate stehen in der Liste, samt Versionen und
    Dokumenten.
