@@ -83,6 +83,7 @@ class SecurityConfiguration {
     "/beitragseinzug",
     "/geschaeftsstelle",
     "/geschaeftsstelle/**",
+    "/pruefung",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/**"
   };
@@ -238,6 +239,11 @@ class SecurityConfiguration {
                 // 009 FR-001: the contribution file only with the role DIRECT_DEBIT.
                 .requestMatchers("/api/contribution", "/api/contribution/**")
                 .access(authenticatedWithRole(steps, Authorities.DIRECT_DEBIT_ROLE))
+                // 047 FR-006: checking changes nothing, so both roles of the office may.
+                .requestMatchers(HttpMethod.POST, "/api/office/checks", "/api/office/legacy-checks")
+                .access(
+                    authenticatedWithRole(
+                        steps, Authorities.OFFICE_MANAGER_ROLE, Authorities.OFFICE_CLERK_ROLE))
                 // 046 FR-001, FR-002: both roles of the office read, only the manager changes.
                 .requestMatchers(HttpMethod.GET, "/api/office/**")
                 .access(

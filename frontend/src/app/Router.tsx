@@ -22,6 +22,8 @@ import { AcquirerTerminationRulesPage } from '../features/admin/AcquirerTerminat
 import { SingleItemRulesPage } from '../features/admin/SingleItemRulesPage';
 import { SumLimitsPage } from '../features/admin/SumLimitsPage';
 import { ExportPage } from '../features/export/ExportPage';
+import { CHECK_PAGE, hasPendingCheck } from '../features/check/checkLink';
+import { CheckPage } from '../features/check/CheckPage';
 import { ContributionPage } from '../features/contribution/ContributionPage';
 import { ContributionSettingsPage } from '../features/admin/ContributionSettingsPage';
 import { ApprovalsPage } from '../features/admin/ApprovalsPage';
@@ -109,12 +111,16 @@ export function isOffice(state: AuthState): boolean {
 }
 
 /**
- * Returns the start page of a session.
+ * Returns the start page of a session; after a complete login a scanned certificate comes first
+ * (047 FR-007).
  *
  * @param state the session state
  * @returns the path of its start page
  */
 export function homeOf(state: AuthState): string {
+  if (state.step === 'AUTHENTICATED' && hasPendingCheck()) {
+    return CHECK_PAGE;
+  }
   if (state.step === 'AUTHENTICATED' && !hasRole(state, 'TRUSTED_PERSON')) {
     if (hasRole(state, 'ADMINISTRATOR')) {
       return ADMINISTRATION_HOME;
@@ -358,6 +364,13 @@ const PAGES: readonly PageRoute[] = [
     ...OFFICE,
     title: 'Meldung',
     page: NoticePage,
+  },
+  {
+    // For every account: the page itself says that only the office checks (047 FR-007).
+    path: CHECK_PAGE,
+    steps: ['AUTHENTICATED'],
+    title: 'Versicherungsschein prüfen',
+    page: CheckPage,
   },
   { path: EXPORT_HOME, ...EXPORTER, title: 'Export', page: ExportPage },
   {

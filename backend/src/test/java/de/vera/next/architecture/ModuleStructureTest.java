@@ -468,11 +468,12 @@ class ModuleStructureTest {
   }
 
   /**
-   * Only the office reads mandates of other people through {@code ReportedMandates} and {@code
-   * OfficeQueries}, after it checked its role (046 research R3, R10; plan T-G1).
+   * Only the office reads mandates of other people through {@code ReportedMandates}, {@code
+   * OfficeQueries} and {@code CertificateChecks}, after it checked its role (046 research R3, R10;
+   * 047 research R8).
    */
   @Test
-  @DisplayName("046: Schnittstellen für die Geschäftsstelle nur für den vorgesehenen Nutzer")
+  @DisplayName("046, 047: Schnittstellen für die Geschäftsstelle nur für den vorgesehenen Nutzer")
   void officeInterfacesHaveOneUser() {
     JavaClasses classes =
         new ClassFileImporter()
@@ -488,6 +489,9 @@ class ModuleStructureTest {
         .orShould()
         .dependOnClassesThat()
         .haveFullyQualifiedName("de.vera.next.mandate.OfficeQueries")
+        .orShould()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("de.vera.next.mandate.CertificateChecks")
         .check(classes);
   }
 }

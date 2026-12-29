@@ -330,6 +330,19 @@ class WebHardeningIT {
   }
 
   /**
+   * Only the pages of VERA may ask for the camera, no API answer and no embedded page (047 FR-011).
+   */
+  @Test
+  @DisplayName("047: Kamera nur für eigene Seiten, Mikrofon und Ort weiter gesperrt")
+  void allowsCameraForOwnPagesOnly() throws Exception {
+    String others = ", microphone=(), geolocation=(), payment=(), usb=()";
+    mvc.perform(get("/seite"))
+        .andExpect(header().string("Permissions-Policy", "camera=(self)" + others));
+    mvc.perform(get("/api/unbekannt"))
+        .andExpect(header().string("Permissions-Policy", "camera=()" + others));
+  }
+
+  /**
    * The preview of documents must not loosen the policy, for example for {@code blob:} (032
    * FR-022).
    */

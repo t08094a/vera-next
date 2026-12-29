@@ -61,6 +61,19 @@ vera:
     # Key of the old system VERA (024 FR-001), exactly 16 characters; an operating secret, never in
     # the repository, a ticket or a log. Empty: no import. Remove it after the change of system.
     key: ${VERA_LEGACY_IMPORT_KEY:}
+  check-code:
+    # Secret key that signs the QR code on every insurance certificate (047 FR-003, Base64, at least
+    # 256 bits). Kept apart from the database; without it the application does not start. Whoever
+    # knows it can forge certificates, and if it is lost, printed codes can no longer be checked.
+    key: ${VERA_CHECK_CODE_KEY:}
+    # Former keys, comma-separated, only to check codes printed before a change of the key.
+    previous-keys: ${VERA_CHECK_CODE_PREVIOUS_KEYS:}
+    # The QR code links to the check page of this instance.
+    origin: ${vera.identity.public-origin}
+  legacy-check:
+    # Secret of the check codes of the old system (047 FR-015); an operating secret, never in the
+    # repository, a ticket or a log. Empty: old check codes cannot be checked.
+    secret: ${VERA_LEGACY_CHECK_SECRET:}
   monitoring:
     # Token of the metrics endpoint (035 FR-007), a secret with at least 32 characters. Needed as
     # soon as VERA_MONITORING_PORT is set, otherwise the application does not start.

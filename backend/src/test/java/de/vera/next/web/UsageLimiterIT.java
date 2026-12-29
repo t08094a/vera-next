@@ -237,6 +237,23 @@ class UsageLimiterIT {
         .isInstanceOf(UsageLimitExceededException.class);
   }
 
+  /** 300 checks of certificates and 20 failed ones per 10 minutes (047 FR-017). */
+  @Test
+  @DisplayName("047: 300 Prüfungen und 20 nicht passende je 10 Minuten")
+  void limitsCertificateChecks() {
+    consumeCommitted(UsageKind.CERTIFICATE_CHECK, 300);
+    consumeCommitted(UsageKind.CERTIFICATE_CHECK_FAILED, 20);
+
+    for (UsageKind kind :
+        java.util.List.of(UsageKind.CERTIFICATE_CHECK, UsageKind.CERTIFICATE_CHECK_FAILED)) {
+      assertThatThrownBy(() -> consumeCommitted(kind, 1))
+          .isInstanceOf(UsageLimitExceededException.class);
+    }
+    clock.advance(Duration.ofMinutes(10));
+    consumeCommitted(UsageKind.CERTIFICATE_CHECK, 1);
+    consumeCommitted(UsageKind.CERTIFICATE_CHECK_FAILED, 1);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

@@ -16,3 +16,12 @@ Seitenpfade an die Oberfläche; Mengengrenzen 10 Anlagen und 20 Änderungen je T
 10 Minuten.
 
 **Tests**: `WebHardeningIT`, `UsageLimiterIT`, `RequestSizeLimitFilterTest`, `RestrictedMultipartResolverTest`.
+
+## Ergänzung Feature 047
+
+- `Permissions-Policy`: Seiten erlauben sich selbst die Kamera (`camera=(self)`), Antworten der Schnittstelle nichts. Jede Seite kann die
+  zuerst geladene sein, deshalb gilt das nicht nur für `/pruefung`.
+- Neue Grenzen je 10 Minuten: 300 Prüfungen (`CERTIFICATE_CHECK`) und 20 nicht passende Codes (`CERTIFICATE_CHECK_FAILED`).
+- Neue Seite `/pruefung` in `FrontendRoutes`.
+
+**Tests zusätzlich**: `WebHardeningIT`, `UsageLimiterIT`, `HttpSurfaceIT`.

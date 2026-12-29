@@ -43,6 +43,7 @@ class VersionDocuments {
   private final BankDirectory banks;
   private final VersionRules rules;
   private final OrganisationLogo logos;
+  private final CheckCodes checkCodes;
 
   /**
    * Creates the component.
@@ -56,6 +57,7 @@ class VersionDocuments {
    * @param rules the limit of „Schlepper über …“
    * @param logos the logo of the certificate (022); none where the module organisation has no web
    *     layer
+   * @param checkCodes signs the check code (047)
    */
   VersionDocuments(
       InsuranceDocument builder,
@@ -65,7 +67,8 @@ class VersionDocuments {
       TrustedPersonContact trustedPersons,
       ObjectProvider<BankDirectory> banks,
       VersionRules rules,
-      ObjectProvider<OrganisationLogo> logos) {
+      ObjectProvider<OrganisationLogo> logos,
+      CheckCodes checkCodes) {
     this.builder = builder;
     this.protection = protection;
     this.organisation = organisation;
@@ -74,6 +77,7 @@ class VersionDocuments {
     this.banks = banks.getIfAvailable(() -> bankCode -> Optional.empty());
     this.rules = rules;
     this.logos = logos.getIfAvailable(() -> Optional::empty);
+    this.checkCodes = checkCodes;
   }
 
   /**
@@ -211,7 +215,8 @@ class VersionDocuments {
         trustedPerson,
         bank.map(Bank::name).orElse(null),
         bank.map(Bank::bic).orElse(null),
-        rules.tractorValueLimit());
+        rules.tractorValueLimit(),
+        checkCodes.link(CheckCodes.SignedValues.of(mandate.mandateNumber(), version, content)));
   }
 
   /**

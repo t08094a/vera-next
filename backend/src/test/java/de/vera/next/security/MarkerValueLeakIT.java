@@ -11,6 +11,7 @@ import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
+import de.vera.next.mandate.internal.document.QrCodes;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
 import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
@@ -451,6 +452,65 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     outside.add(output.getAll());
 
     assertThat(String.join("\n", outside)).doesNotContain("MarkerMeldung9x", question, answer);
+  }
+
+  /**
+   * 047 FR-019, T-P7: neither the signature of a check code, an old check code nor the total and
+   * the name behind it appears in logs, events, counters or refusals.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("047: Prüfcode, Summe und Name in keinem Log, Ereignis, Zähler oder Fehler")
+  void checkMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson owner = loggedIn();
+    TrustedPerson office = loggedIn();
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("_id", office.id().value()),
+            new Document("$set", new Document("roles", List.of("OFFICE_CLERK"))));
+    String mandate = createClosedMandate(owner, marked("MarkerPruefung9x", IBAN));
+    String link =
+        QrCodes.read(
+            get(owner, "/api/mandates/" + mandate + "/versions/1/document")
+                .getResponse()
+                .getContentAsByteArray(),
+            1);
+    String code = link.substring(link.indexOf('#') + 1);
+    String signature = code.substring(code.lastIndexOf('.') + 1);
+    String forged = "0F1E2D3C4B5A69788796A5B4C3D2E1F0";
+    String legacyCode = "0A1B2C3D4E5F60718293";
+    List<String> outside = new ArrayList<>();
+
+    MvcResult genuine = postJson(office, "/api/office/checks", "{\"code\":\"" + code + "\"}");
+    assertThat(body(genuine)).contains("MarkerPruefung9x").doesNotContain(signature, mandate);
+    outside.add(headers(genuine));
+    for (String refused :
+        List.of(code.replace(signature, forged), code + "0", "https://example.org/" + code)) {
+      MvcResult answer = postJson(office, "/api/office/checks", "{\"code\":\"" + refused + "\"}");
+      outside.add(headers(answer) + body(answer));
+    }
+    for (String positions : List.of("37", "0")) {
+      MvcResult answer =
+          postJson(
+              office,
+              "/api/office/legacy-checks",
+              "{\"totalSum\":987654321,\"positionCount\":%s,\"code\":\"%s\"}"
+                  .formatted(positions, legacyCode));
+      outside.add(headers(answer) + body(answer));
+    }
+    for (String collection : List.of("security_events", "change_log", "usage_limits")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+      }
+    }
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside))
+        .contains("OFFICE_CERTIFICATE_CHECKED")
+        .doesNotContain("MarkerPruefung9x", signature, forged, legacyCode, "987654321");
   }
 
   /**
