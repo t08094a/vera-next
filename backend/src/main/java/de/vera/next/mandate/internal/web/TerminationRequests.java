@@ -2,6 +2,7 @@ package de.vera.next.mandate.internal.web;
 
 import de.vera.next.mandate.internal.Termination;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -14,6 +15,9 @@ final class TerminationRequests {
 
   /** Format of dates in requests; checked at the boundary before any business rule. */
   static final String ISO_DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}";
+
+  /** Highest accepted number of a version, a technical limit. */
+  private static final int MAX_VERSION_NUMBER = 100_000;
 
   /** Holder of the request types. */
   private TerminationRequests() {}
@@ -86,9 +90,13 @@ final class TerminationRequests {
    *
    * @param version the version the revocation is based on
    * @param confirmed must be {@code true}
+   * @param versionNumber the version of the change that replaced the policyholder who revokes (042
+   *     FR-014); missing for the current policyholder
    */
   record DirectDebitRevocation(
-      @NotNull @Min(0) Long version, @NotNull @AssertTrue Boolean confirmed) {}
+      @NotNull @Min(0) Long version,
+      @NotNull @AssertTrue Boolean confirmed,
+      @Nullable @Min(2) @Max(MAX_VERSION_NUMBER) Integer versionNumber) {}
 
   /**
    * Body of {@code deleteErroneousMandate}; the confirmation must be given explicitly (FR-072).

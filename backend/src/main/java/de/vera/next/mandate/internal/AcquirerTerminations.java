@@ -33,8 +33,9 @@ public class AcquirerTerminations {
    *
    * @param from the day of the transfer
    * @param until the last day of the period
+   * @param changeVersion the version of the change of the policyholder
    */
-  public record Period(LocalDate from, LocalDate until) {
+  public record Period(LocalDate from, LocalDate until, int changeVersion) {
 
     /**
      * Whether a day is in the period.
@@ -60,7 +61,8 @@ public class AcquirerTerminations {
     }
     LocalDate start = change.periodStart();
     // The same day of the month, else the last day of a shorter month (§ 188 Abs. 2, 3 BGB).
-    return new Period(change.effectiveOn(), start.plusMonths(rules.months(start)));
+    return new Period(
+        change.effectiveOn(), start.plusMonths(rules.months(start)), change.versionNumber());
   }
 
   /**
@@ -75,12 +77,12 @@ public class AcquirerTerminations {
   }
 
   /**
-   * Whether a termination can still rest on the last change; the change may have been withdrawn or
-   * replaced since the termination was revoked (042 FR-016).
+   * Whether a termination can still rest on the last change; since the termination was revoked, the
+   * change may have been withdrawn or replaced, or another acquirer may have followed (042 FR-016).
    *
    * @param content the content of the mandate
    * @param termination the termination
-   * @return true for other kinds and for a receipt within the period
+   * @return true for other kinds, and for the same change with the receipt within its period
    */
   public boolean stillFounded(MandateContent content, Termination termination) {
     if (!termination.kind().byAcquirer()) {
@@ -88,7 +90,12 @@ public class AcquirerTerminations {
     }
     Period period = period(content);
     LocalDate receivedOn = termination.receivedOn();
-    return period != null && receivedOn != null && period.contains(receivedOn);
+    Integer changeVersion = termination.changeVersion();
+    return period != null
+        && receivedOn != null
+        && changeVersion != null
+        && changeVersion == period.changeVersion()
+        && period.contains(receivedOn);
   }
 
   /**

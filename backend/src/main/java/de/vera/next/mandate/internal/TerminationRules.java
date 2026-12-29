@@ -136,8 +136,11 @@ public final class TerminationRules {
       return null;
     }
     LocalDate receivedOn = termination == null ? null : termination.receivedOn();
-    if (receivedOn == null || period.contains(receivedOn)) {
+    if (termination == null || receivedOn == null) {
       return termination;
+    }
+    if (period.contains(receivedOn)) {
+      return termination.restingOn(period.changeVersion());
     }
     errors.add(
         new FieldError(

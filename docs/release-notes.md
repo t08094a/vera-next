@@ -17,7 +17,9 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   Jahresende, innerhalb der Frist. **Die Kündigung „wegen Todesfalls“ entfällt**: Erben treten in den Vertrag ein und kündigen regulär.
 - **Beitragseinzug**: Das Jahr des Wechsels zahlt der neue Versicherungsnehmer, frühere Jahre der bisherige. Kündigt der Erwerber
   außerordentlich, zahlt der bisherige den vollen Jahresbeitrag. Der neue erteilt ein eigenes SEPA-Lastschriftmandat; Referenz bleibt
-  die Mandatsnummer, Unterschriftsdatum ist der Tag des Abschlusses.
+  die Mandatsnummer, Unterschriftsdatum ist der Tag des Abschlusses. Die Einzugsermächtigung des bisherigen lässt sich beim Wechsel
+  auf der Mandatsseite widerrufen.
+- Solange eine Kündigung des Erwerbers gilt, ist kein Ausschluss wegen Nichtzahlung möglich, weil sonst der Falsche zahlte.
 - Neu unter Verwaltung: „Sonderkündigung“ legt fest, wie viele Monate der Erwerber hat (Voreinstellung und Mindestmaß 1 Monat).
 - Export: neue Vorgänge `VERSICHERUNGSNEHMER_GEWECHSELT` und `WECHSEL_ZURUECKGENOMMEN`, neue Felder `versicherungsnehmerwechsel.*` im
   Verlauf, neue Werte von `beendigung.art` statt `KUENDIGUNG_TOD`.

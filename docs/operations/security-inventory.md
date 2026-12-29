@@ -154,7 +154,8 @@ mitzupflegen (Constitution V).
   `MANDATE_READ`, ohne Protokoll keine Antwort (`ContributionFloorsIT`).
 - Widerruf der Einzugsermächtigung (027): `POST /api/mandates/{id}/direct-debit/revocation`, nur eigenes
   archiviertes Mandat, nur mit ausdrücklicher Bestätigung und Versionsbedingung, die einzige Änderung an
-  einem archivierten Mandat; im Änderungsprotokoll und im Tageslimit (`DirectDebitRevocationIT`).
+  einem archivierten Mandat; im Änderungsprotokoll und im Tageslimit (`DirectDebitRevocationIT`). Seit 042 mit `versionNumber`
+  auch für den bisherigen Versicherungsnehmer eines Wechsels, bei aktivem Mandat (`AcquirerTerminationIT`).
 - Organisation (006): `GET /api/organisation` ohne Anmeldung, nur öffentliche Angaben,
   `Cache-Control: no-cache`; `/api/admin/organisation/**` nur Administratoren mit beiden Faktoren
   (`AuthorizationMatrixIT`); Anlage und Änderung mit erneuter Anmeldung (5 Minuten) und

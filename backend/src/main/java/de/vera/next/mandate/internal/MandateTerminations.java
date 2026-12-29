@@ -94,9 +94,10 @@ public class MandateTerminations {
    * Records a termination or an exclusion after explicit confirmation.
    *
    * <p>A termination keeps the mandate active until the turn of the year after its end, unless that
-   * already lies in the past; an exclusion archives at once and replaces an earlier termination,
-   * which stays visible (030 FR-004). Archiving is final, so it happens only if the person was
-   * warned: the turn of the year may lie between the preview and the confirmation.
+   * already lies in the past; an exclusion archives at once and replaces an earlier termination
+   * unless the acquirer gave it (042 FR-016); the earlier one stays visible (030 FR-004). Archiving
+   * is final, so it happens only if the person was warned: the turn of the year may lie between the
+   * preview and the confirmation.
    *
    * @param id the public ID
    * @param version the version the termination is based on
@@ -270,14 +271,16 @@ public class MandateTerminations {
   }
 
   /**
-   * Allows a second termination only as exclusion, which replaces the first (001 FR-069).
+   * Allows a second termination only as exclusion, which replaces the first (001 FR-069). A
+   * termination by the acquirer stays, because it decides who pays the contribution (042 FR-016).
    *
    * @param current the stored mandate
    * @param kind the kind of the new termination
    * @throws StateConflictException {@code ALREADY_TERMINATED}
    */
   private static void requireNotTerminated(MandateDocument current, Termination.Kind kind) {
-    if (current.termination() != null && kind != Termination.Kind.NON_PAYMENT) {
+    if (current.termination() != null
+        && (kind != Termination.Kind.NON_PAYMENT || AcquirerTerminations.terminated(current))) {
       throw new StateConflictException("ALREADY_TERMINATED");
     }
   }

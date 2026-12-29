@@ -3,8 +3,8 @@
 ## Neu
 
 - `PUT /api/mandates/{mandateId}/policyholder-change` (`changePolicyholder`): Rolle Vertrauensperson. Body `PolicyholderChangeInput`. 200
-  `Mandate`; 400; 401; 403; 404; 409 `ARCHIVED`, `STALE_VERSION`, `FIRST_VERSION` (Version 1 nicht abgeschlossen), `TERMINATED` (der
-  Erwerber hat gekündigt); 422; 429.
+  `Mandate`; 400; 401; 403; 404; 409 `ARCHIVED`, `STALE_VERSION`, `FIRST_VERSION` (Version 1 nicht abgeschlossen),
+  `POLICYHOLDER_EDITED` (in der offenen Version steht schon ein anderer Name), `TERMINATED` (der Erwerber hat gekündigt); 422; 429.
 - `POST /api/mandates/{mandateId}/policyholder-change/withdrawal` (`withdrawPolicyholderChange`): Body `version`, `confirmed`. 200
   `Mandate`; 409 zusätzlich `NO_POLICYHOLDER_CHANGE`.
 - `GET` und `PUT /api/admin/organisation/acquirer-termination-rules`: wie `handover-rules`, mit `months` statt `days`; die Änderung
@@ -29,8 +29,9 @@ PolicyholderChange: { required: [versionNumber, reason, effectiveOn, closed, pre
 - Abschluss einer Version: `documentsHandedOverOn` auch bei einer Version mit Wechsel Pflicht.
 - Verwerfen einer Version: 409 `TERMINATED`, solange die Kündigung des Erwerbers auf ihrem Wechsel beruht.
 - `getHandoverCorrection` (Abfrageparameter) und `correctHandover` (Body): optional `versionNumber`, ohne Angabe 1.
-- Widerruf der Einzugsermächtigung (027 FR-024): nach einer Kündigung des Erwerbers auch bei aktiven Mandaten; betrifft dann die des
-  bisherigen Versicherungsnehmers (`previousDirectDebit`).
+- Widerruf der Einzugsermächtigung (027 FR-024): optional `versionNumber`; dann die des bisherigen Versicherungsnehmers dieses
+  Wechsels (`previousDirectDebit`), auch bei aktiven Mandaten.
+- Ausschluss wegen Nichtzahlung: 409 `ALREADY_TERMINATED`, solange eine Kündigung des Erwerbers gilt.
 
 ## Exportdatei (005 contracts/export-format.md)
 

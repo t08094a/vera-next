@@ -1296,7 +1296,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Kündigung oder Ausschluss erfassen (FR-027, FR-065, FR-069). 409 ARCHIVED, STALE_VERSION, ALREADY_TERMINATED, WOULD_ARCHIVE (das Mandat würde sofort archiviert, ohne dass davor gewarnt wurde; nichts geändert). */
+        /** @description Kündigung oder Ausschluss erfassen (FR-027, FR-065, FR-069). 409 ARCHIVED, STALE_VERSION, ALREADY_TERMINATED (auch für einen Ausschluss, solange eine Kündigung des Erwerbers gilt, 042 FR-016), WOULD_ARCHIVE (das Mandat würde sofort archiviert, ohne dass davor gewarnt wurde; nichts geändert). */
         post: operations["terminateMandate"];
         delete?: never;
         options?: never;
@@ -1406,7 +1406,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. Gilt eine Kündigung des Erwerbers, betrifft der Widerruf den bisherigen Versicherungsnehmer, der weiter zahlt, auch am aktiven Mandat (042 FR-014). 409 NOT_ARCHIVED (sonst: aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
+        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. Mit versionNumber betrifft der Widerruf den bisherigen Versicherungsnehmer eines Wechsels, auch am aktiven Mandat, weil er für frühere Jahre, bis zum Abschluss des Wechsels und nach einer Kündigung des Erwerbers weiter zahlt (042 FR-014). 409 NOT_ARCHIVED (ohne versionNumber; aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
         post: operations["revokeDirectDebit"];
         delete?: never;
         options?: never;
@@ -1444,7 +1444,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Erfasst oder ersetzt den Wechsel des Versicherungsnehmers in der offenen Version ab Version 2; ohne offene Version öffnet das Speichern die nächste (042 FR-001 bis FR-006). Bis zum Abschluss gilt der bisherige für Einzug und Export. 409 FIRST_VERSION (Version 1 nicht abgeschlossen), TERMINATED (der Erwerber hat gekündigt, FR-016), ARCHIVED, STALE_VERSION; 422 reason mit REQUIRED; effectiveOn mit REQUIRED, FORMAT oder DATE_RANGE; knownOn mit FORMAT, DATE_RANGE oder NOT_ALLOWED; Angaben zur Person wie bei updateMandate */
+        /** @description Erfasst oder ersetzt den Wechsel des Versicherungsnehmers in der offenen Version ab Version 2; ohne offene Version öffnet das Speichern die nächste (042 FR-001 bis FR-006). Bis zum Abschluss gilt der bisherige für Einzug und Export. 409 FIRST_VERSION (Version 1 nicht abgeschlossen), POLICYHOLDER_EDITED (in der offenen Version steht schon ein anderer Name), TERMINATED (der Erwerber hat gekündigt, FR-016), ARCHIVED, STALE_VERSION; 422 reason mit REQUIRED; effectiveOn mit REQUIRED, FORMAT oder DATE_RANGE; knownOn mit FORMAT, DATE_RANGE oder NOT_ALLOWED; Angaben zur Person wie bei updateMandate */
         put: operations["changePolicyholder"];
         post?: never;
         delete?: never;
@@ -3909,7 +3909,7 @@ export interface components {
             documentsHandedOverOn?: string | null;
             /** @description Name des bisherigen Versicherungsnehmers */
             previousPolicyholder: string;
-            /** @description Ob eine Einzugsermächtigung des bisherigen gespeichert ist; nach einer Kündigung des Erwerbers zahlt er weiter (042 FR-014) */
+            /** @description Ob eine Einzugsermächtigung des bisherigen gespeichert ist; sie lässt sich mit revokeDirectDebit widerrufen (042 FR-014) */
             previousDirectDebit: boolean;
         };
         HandoverCorrectionRange: {
@@ -7948,6 +7948,8 @@ export interface operations {
                      * @constant
                      */
                     confirmed: true;
+                    /** @description Version des Wechsels, dessen bisheriger Versicherungsnehmer widerruft (042 FR-014); ohne Angabe der aktuelle */
+                    versionNumber?: number;
                 };
             };
         };

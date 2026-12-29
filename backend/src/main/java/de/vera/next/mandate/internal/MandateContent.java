@@ -592,20 +592,21 @@ public record MandateContent(
   }
 
   /**
-   * Returns this content after the previous policyholder revoked their direct debit authorisation
+   * Returns this content after a previous policyholder revoked their direct debit authorisation
    * (042 FR-014).
    *
-   * @return the content without bank account of the previous policyholder of the last change
+   * @param versionNumber the version of the change that replaced this policyholder
+   * @return the content without their bank account; equal to this one if there was none
    */
-  public MandateContent withoutDirectDebitOfPrevious() {
-    PolicyholderChange last = lastPolicyholderChange();
-    if (last == null) {
-      return this;
-    }
-    List<PolicyholderChange> changes =
-        new ArrayList<>(policyholderChanges().subList(0, policyholderChanges().size() - 1));
-    changes.add(last.withPrevious(last.previous().withoutDirectDebit()));
-    return withHolder(holder(), changes);
+  public MandateContent withoutDirectDebitBefore(int versionNumber) {
+    return withHolder(
+        holder(),
+        policyholderChanges().stream()
+            .map(change ->
+                change.versionNumber() == versionNumber
+                    ? change.withPrevious(change.previous().withoutDirectDebit())
+                    : change)
+            .toList());
   }
 
   /**

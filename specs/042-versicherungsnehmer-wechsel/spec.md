@@ -170,7 +170,9 @@ gilt.
   nicht vor und weist auf ein neues SEPA-Lastschriftmandat hin.
 - **FR-006**: Bis zum Abschluss MUSS der bisherige Versicherungsnehmer mit allen seinen Angaben für Beitragseinzug und Export
   gelten. Der Wechsel MUSS sich bis dahin zurücknehmen lassen; Zurücknehmen und Verwerfen der Version stellen Name, Anschrift,
-  Kontakt, Einzugsermächtigung und Bankverbindung wieder her.
+  Kontakt, Einzugsermächtigung und Bankverbindung wieder her. Steht in der offenen Version schon ein anderer Name als in der
+  letzten abgeschlossenen, MUSS der Server den Wechsel abweisen, bis der bisherige wieder eingetragen oder die Version abgeschlossen
+  ist; sonst gälte der Nachfolger als bisheriger.
 
 #### Version, Aushändigung und Widerspruch
 
@@ -193,7 +195,8 @@ gilt.
 - **FR-012**: Die Kündigungsart „außerordentlich wegen Todesfalls“ MUSS in Oberfläche, Schnittstelle und Export entfallen. Schon
   gespeicherte Kündigungen dieser Art gelten mit ihrem Vertragsende als reguläre. Ändert 001 FR-027 und FR-063 sowie 030.
 - **FR-016**: Solange eine Kündigung des Erwerbers gilt, DÜRFEN der letzte Wechsel weder geändert noch zurückgenommen und eine offene
-  Version mit ihm nicht verworfen werden, und kein weiterer Wechsel DARF erfasst werden. Abschließen bleibt möglich.
+  Version mit ihm nicht verworfen werden, und weder ein weiterer Wechsel noch ein Ausschluss wegen Nichtzahlung DARF erfasst werden. Abschließen bleibt
+  möglich. Eine zurückgenommene Kündigung DARF nur für denselben Wechsel wieder aufleben. Ändert 001 FR-069.
 
 #### Beitrag
 
@@ -201,8 +204,9 @@ gilt.
   dieses Jahres Versicherungsnehmer ist. Name, Anschrift und Bankverbindung in Datei und Liste MÜSSEN von derselben Person sein.
   Ändert 027 FR-020.
 - **FR-014**: Gilt eine außerordentliche Kündigung des Erwerbers, MUSS der bisherige Versicherungsnehmer Zahler bleiben, für das
-  Jahr des Wechsels und jedes spätere bis zum Vertragsende. Der Widerruf einer Einzugsermächtigung (027 FR-024) MUSS dann ab der
-  Kündigung möglich sein und die des bisherigen treffen.
+  Jahr des Wechsels und jedes spätere bis zum Vertragsende. Die Einzugsermächtigung des bisherigen MUSS sich ab dem Erfassen des
+  Wechsels jederzeit widerrufen lassen, auch bei aktivem Mandat, weil er auch für frühere Jahre und bis zum Abschluss zahlt
+  (ergänzt 027 FR-024).
 - **FR-015**: Endete der Vertrag durch eine außerordentliche Kündigung des Erwerbers im Wirtschaftsjahr vor dem Bezugstag, MUSS das
   Mandat trotzdem mit dem vollen Jahresbeitrag enthalten sein; statt des Bezugstags zählt der Tag des Vertragsendes.
 - **FR-017**: Das SEPA-Lastschriftmandat des neuen Versicherungsnehmers behält als Mandatsreferenz die Mandatsnummer (009

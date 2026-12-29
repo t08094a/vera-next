@@ -368,7 +368,11 @@ bisherigen Versicherungsnehmers (`Holder`) in `MandateContent.policyholderChange
   Mandatsreferenz bleibt die Mandatsnummer.
 - **Kündigung des Erwerbers**: `Termination.Kind.ACQUIRER_IMMEDIATE` und `ACQUIRER_YEAR_END`; Frist und Sperren in
   `AcquirerTerminations`, Dauer aus `organisation.AcquirerTerminationRules`. `DEATH` gibt es nicht mehr, gespeicherte Werte werden
-  als `ORDINARY` gelesen. Solange eine solche Kündigung gilt, trifft der Widerruf der Einzugsermächtigung die des bisherigen.
+  als `ORDINARY` gelesen. `Termination.changeVersion` nennt den Wechsel, auf dem sie beruht; nur für ihn lebt sie nach einer
+  Rücknahme wieder auf. Solange sie gilt, gibt es keinen Ausschluss wegen Nichtzahlung.
+- **Widerruf der Einzugsermächtigung**: mit `versionNumber` die des bisherigen Versicherungsnehmers dieses Wechsels, jederzeit.
+- **Name schon geändert**: Trägt die offene Version einen anderen Namen als die letzte abgeschlossene, gibt es 409
+  `POLICYHOLDER_EDITED`; sonst gälte der Nachfolger als bisheriger.
 - **Aushändigung**: Der Abschluss einer Version mit Wechsel verlangt `documentsHandedOverOn`; `HandoverCorrections` berichtigt es
   mit `versionNumber`.
 

@@ -24,4 +24,14 @@ class TerminationTest {
             new Termination(
                 Termination.Kind.ORDINARY, LocalDate.of(2026, 12, 31), LocalDate.of(2026, 11, 15)));
   }
+
+  @Test
+  @DisplayName("Bezug auf den Wechsel übersteht Speichern und Lesen")
+  void changeVersion() {
+    LocalDate receivedOn = LocalDate.of(2026, 11, 15);
+    Termination termination =
+        new Termination(Termination.Kind.ACQUIRER_IMMEDIATE, receivedOn, receivedOn).restingOn(2);
+
+    assertThat(Termination.read(termination.toBson())).isEqualTo(termination);
+  }
 }

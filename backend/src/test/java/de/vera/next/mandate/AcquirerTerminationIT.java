@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -25,6 +26,9 @@ class AcquirerTerminationIT extends MandateIntegrationTest {
   private static final String IMMEDIATE = "ACQUIRER_IMMEDIATE";
 
   private static final String YEAR_END = "ACQUIRER_YEAR_END";
+
+  /** Path of the revocation of a direct debit authorisation. */
+  private static final String REVOCATION = "/direct-debit/revocation";
 
   /**
    * The period of one month includes both limits (SC-004).
@@ -177,18 +181,29 @@ class AcquirerTerminationIT extends MandateIntegrationTest {
     assertThat((Boolean) JsonPath.read(body(closed), "$.policyholderChanges[0].closed")).isTrue();
   }
 
-  /** The former holder can revoke the debit although the mandate is active (FR-014). */
-  @Test
-  @DisplayName("Einzugsermächtigung des bisherigen nach Kündigung des Erwerbers widerrufbar")
-  void revokesDirectDebitOfPrevious() throws Exception {
+  /**
+   * The former holder pays the years before the change and while its version is open, so the
+   * authorisation can be revoked at the active mandate, also without termination (FR-014).
+   *
+   * @param closed whether the version of the change is closed
+   * @throws Exception if a request fails
+   */
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  @DisplayName("Einzugsermächtigung des bisherigen am aktiven Mandat widerrufbar")
+  void revokesDirectDebitOfPrevious(boolean closed) throws Exception {
     TrustedPerson person = loggedIn();
     String id = createHandedOver(person, "2026-11-20");
-    transfer(person, id, "FARM_TRANSFER", "2026-11-15");
-    assertThat(conflict(step(person, id, "/direct-debit/revocation", true)))
-        .isEqualTo("NOT_ARCHIVED");
-    terminate(person, id, YEAR_END, "2026-11-20");
+    if (closed) {
+      transfer(person, id, "FARM_TRANSFER", "2026-11-15");
+    } else {
+      changeTo(person, id, "FARM_TRANSFER");
+    }
+    assertThat(conflict(step(person, id, REVOCATION, true))).isEqualTo("NOT_ARCHIVED");
+    assertThat(conflict(revokeBefore(person, id, 3))).isEqualTo("NO_DIRECT_DEBIT");
+    assertThat(revokeBefore(person, id, 1).getResponse().getStatus()).isEqualTo(400);
 
-    MvcResult revoked = step(person, id, "/direct-debit/revocation", true);
+    MvcResult revoked = revokeBefore(person, id, 2);
 
     assertThat(revoked.getResponse().getStatus()).as(body(revoked)).isEqualTo(200);
     assertThat((Boolean) JsonPath.read(body(revoked), "$.content.directDebit")).isTrue();
@@ -196,8 +211,77 @@ class AcquirerTerminationIT extends MandateIntegrationTest {
             (Boolean) JsonPath.read(body(revoked), "$.policyholderChanges[0].previousDirectDebit"))
         .isFalse();
     clock.advance(Duration.ofSeconds(1));
-    assertThat(conflict(step(person, id, "/direct-debit/revocation", true)))
-        .isEqualTo("NO_DIRECT_DEBIT");
+    assertThat(conflict(revokeBefore(person, id, 2))).isEqualTo("NO_DIRECT_DEBIT");
+  }
+
+  /** An exclusion would make the acquirer or nobody pay, so the termination stays (FR-016). */
+  @Test
+  @DisplayName("kein Ausschluss, solange die Kündigung des Erwerbers gilt")
+  void noExclusionAfterTermination() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createHandedOver(person, "2026-11-20");
+    transfer(person, id, "FARM_TRANSFER", "2026-11-15");
+    terminate(person, id, YEAR_END, "2026-11-20");
+
+    MvcResult excluded =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/termination",
+            JSON.createObjectNode()
+                .put("version", versionOf(person, id))
+                .put("confirmed", true)
+                .put("kind", "NON_PAYMENT")
+                .put("endsOn", "2026-11-28")
+                .put("archivesImmediately", true)
+                .toString());
+
+    assertThat(conflict(excluded)).isEqualTo("ALREADY_TERMINATED");
+    assertThat((String) JsonPath.read(mandate(person, id), "$.termination.kind"))
+        .isEqualTo(YEAR_END);
+  }
+
+  /** A termination of the first acquirer never becomes one of the second (FR-016). */
+  @Test
+  @DisplayName("zurückgenommene Kündigung lebt nach einer weiteren Hofübergabe nicht wieder auf")
+  void notFoundedOnLaterTransfer() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createHandedOver(person, "2026-11-20");
+    transfer(person, id, "FARM_TRANSFER", "2026-11-15");
+    terminate(person, id, YEAR_END, "2026-11-20");
+    postJson(
+        person,
+        "/api/mandates/" + id + "/termination/revocation",
+        "{\"version\":" + versionOf(person, id) + ",\"receivedOn\":\"2026-11-25\"}");
+    Object before = JsonPath.read(mandate(person, id), "$.revocationUndo");
+    assertThat(before).isNotNull();
+
+    // The receipt of 20 November lies in the period of the second transfer, too.
+    MvcResult second = changeResult(person, id, "FARM_TRANSFER");
+
+    assertThat(second.getResponse().getStatus()).as(body(second)).isEqualTo(200);
+    Object after = JsonPath.read(body(second), "$.revocationUndo");
+    assertThat(after).isNull();
+  }
+
+  /**
+   * Revokes the authorisation of a previous policyholder.
+   *
+   * @param person the owner
+   * @param id the mandate
+   * @param versionNumber the version of the change that replaced this policyholder
+   * @return the result
+   * @throws Exception if a request fails
+   */
+  private MvcResult revokeBefore(TrustedPerson person, String id, int versionNumber)
+      throws Exception {
+    return postJson(
+        person,
+        "/api/mandates/" + id + REVOCATION,
+        JSON.createObjectNode()
+            .put("version", versionOf(person, id))
+            .put("confirmed", true)
+            .put("versionNumber", versionNumber)
+            .toString());
   }
 
   /**

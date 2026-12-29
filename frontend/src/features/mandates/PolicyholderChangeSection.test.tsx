@@ -2,7 +2,7 @@
  * Tests of the section „Wechsel des Versicherungsnehmers“ (042 US1, US2, US3; FR-006, FR-010,
  * FR-011, FR-016; contracts/ui.md).
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CLOSED_VERSION, MANDATE_ID, testChange, testMandate } from '../../test/mandates';
@@ -13,6 +13,9 @@ import { PolicyholderChangeSection } from './PolicyholderChangeSection';
 /** Request that withdraws the change. */
 const WITHDRAW = `POST /api/mandates/${MANDATE_ID}/policyholder-change/withdrawal`;
 
+/** Request that revokes a direct debit authorisation. */
+const REVOKE = `POST /api/mandates/${MANDATE_ID}/direct-debit/revocation`;
+
 /** Path of the correction of the handover. */
 const CORRECTION = `/api/mandates/${MANDATE_ID}/handover/correction`;
 
@@ -22,6 +25,12 @@ const TRANSFERRED = testMandate({
   policyholderChanges: [testChange({ documentsHandedOverOn: '2026-11-20' })],
   acquirerTerminationUntil: '2026-11-01',
 });
+
+/** The same mandate while the previous policyholder still has an authorisation. */
+const DEBITED = {
+  ...TRANSFERRED,
+  policyholderChanges: [testChange({ previousDirectDebit: true })],
+};
 
 /** A mandate with an open farm transfer in version 2. */
 const OPEN = testMandate({
@@ -175,6 +184,46 @@ describe('PolicyholderChangeSection (042)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Schließen' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('widerruft die Einzugsermächtigung des bisherigen erst nach der Nachfrage (FR-014)', async () => {
+    const revoked = { ...TRANSFERRED, version: 3 };
+    const requests = stubServer({ [REVOKE]: { status: 200, body: revoked } });
+    const onChanged = renderSection(DEBITED);
+    const button = {
+      name: 'Einzugsermächtigung des bisherigen widerrufen: Altbauer Hof GbR',
+    };
+
+    await userEvent.click(screen.getByRole('button', button));
+    const question = screen.getByRole('alertdialog');
+    expect(question).toHaveTextContent('Altbauer Hof GbR');
+    expect(question).toHaveTextContent('auch nicht für die Jahre, für die er noch zahlt');
+    await userEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(requests).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('button', button));
+    await userEvent.click(screen.getByRole('button', { name: 'Einzugsermächtigung widerrufen' }));
+
+    await waitFor(() => {
+      expect(onChanged).toHaveBeenCalledExactlyOnceWith(revoked);
+    });
+    expect(requests).toEqual([
+      { call: REVOKE, body: { version: 2, confirmed: true, versionNumber: 2 } },
+    ]);
+  });
+
+  it('nennt den Grund, wenn der Widerruf scheitert, und bietet ihn nach der Kürzung nicht an', async () => {
+    stubServer({ [REVOKE]: { status: 409, body: { code: 'NO_DIRECT_DEBIT' } } });
+    const onChanged = renderSection(DEBITED);
+    await userEvent.click(screen.getByRole('button', { name: /des bisherigen widerrufen/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Einzugsermächtigung widerrufen' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('keine Einzugsermächtigung mehr');
+    expect(onChanged).not.toHaveBeenCalled();
+
+    cleanup();
+    renderSection({ ...DEBITED, status: 'ARCHIVED', retentionReduced: true });
+    expect(screen.queryByRole('button', { name: /des bisherigen widerrufen/ })).toBeNull();
   });
 
   it('zeigt nach Ablauf der Aufbewahrungsfrist keine Aushändigung', () => {

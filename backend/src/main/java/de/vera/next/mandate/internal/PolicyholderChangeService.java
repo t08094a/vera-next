@@ -2,6 +2,7 @@ package de.vera.next.mandate.internal;
 
 import de.vera.next.audit.ChangeAction;
 import de.vera.next.audit.FieldChange;
+import de.vera.next.mandate.internal.MandateContent.Policyholder;
 import de.vera.next.mandate.internal.MandateService.VersionStepResult;
 import de.vera.next.mandate.internal.PolicyholderChange.Holder;
 import de.vera.next.mandate.internal.validation.MandateInputValidator;
@@ -27,6 +28,7 @@ public class PolicyholderChangeService {
   private final MandateService mandates;
   private final MandateVersionStore versions;
   private final MandateInputValidator validator;
+  private final ContentProtection protection;
 
   /**
    * Creates the service.
@@ -34,12 +36,17 @@ public class PolicyholderChangeService {
    * @param mandates checks and storage of the steps
    * @param versions the closed versions, for the next number
    * @param validator check of the input
+   * @param protection the encryption, for the name of the last closed version
    */
   PolicyholderChangeService(
-      MandateService mandates, MandateVersionStore versions, MandateInputValidator validator) {
+      MandateService mandates,
+      MandateVersionStore versions,
+      MandateInputValidator validator,
+      ContentProtection protection) {
     this.mandates = mandates;
     this.versions = versions;
     this.validator = validator;
+    this.protection = protection;
   }
 
   /**
@@ -53,7 +60,8 @@ public class PolicyholderChangeService {
    * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
    * @throws de.vera.next.shared.ResourceNotAccessibleException if the mandate is not an own one
    * @throws StateConflictException {@code ARCHIVED}, {@code STALE_VERSION}, {@code FIRST_VERSION}
-   *     while version 1 is not closed, {@code TERMINATED} after a termination by the acquirer
+   *     while version 1 is not closed, {@code TERMINATED} after a termination by the acquirer,
+   *     {@code POLICYHOLDER_EDITED} if the open version already names somebody else
    * @throws de.vera.next.shared.ValidationFailedException if the input is invalid
    * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
    */
@@ -70,6 +78,9 @@ public class PolicyholderChangeService {
           }
           // Without the change of this version, if one is replaced.
           MandateContent before = stored.content().asOfVersion(target.number() - 1);
+          if (open != null) {
+            requireSameName(current, before);
+          }
           CheckedChange checked = validator.validateChange(input, earliest(before));
           return new VersionStepResult(
               with(before, target.number(), checked),
@@ -132,6 +143,26 @@ public class PolicyholderChangeService {
         .latest(current.id())
         .map(latest -> new OpenVersion(latest.number() + 1, now))
         .orElseThrow(() -> new StateConflictException("FIRST_VERSION"));
+  }
+
+  /**
+   * Refuses a change if the open version already names somebody else than the last closed one:
+   * address and bank account may then belong to the successor, and a direct debit would mix two
+   * persons (SC-003).
+   *
+   * @param current the mandate
+   * @param before the content without the change
+   * @throws StateConflictException {@code POLICYHOLDER_EDITED}
+   */
+  private void requireSameName(MandateDocument current, MandateContent before) {
+    Policyholder named = before.policyholder().withContact(null);
+    versions
+        .latest(current.id())
+        .map(latest -> protection.decryptVersion(latest, current.dataKey()).content())
+        .filter(closed -> !closed.policyholder().withContact(null).equals(named))
+        .ifPresent(closed -> {
+          throw new StateConflictException("POLICYHOLDER_EDITED");
+        });
   }
 
   /**

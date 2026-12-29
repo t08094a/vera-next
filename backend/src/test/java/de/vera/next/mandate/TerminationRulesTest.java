@@ -132,12 +132,16 @@ class TerminationRulesTest {
   @CsvSource({"2026-10-20", "2026-11-05", "2026-11-20"})
   @DisplayName("Erwerber innerhalb der Frist: Ende am Tag des Eingangs oder am 31.12. des Jahres")
   void acquirer(String receivedOn) {
-    Period period = new Period(LocalDate.of(2026, 10, 20), LocalDate.of(2026, 11, 20));
+    Period period = new Period(LocalDate.of(2026, 10, 20), LocalDate.of(2026, 11, 20), 2);
 
     assertThat(decide(Kind.ACQUIRER_IMMEDIATE, receivedOn, null, period).termination())
         .isEqualTo(
             new Termination(
-                Kind.ACQUIRER_IMMEDIATE, LocalDate.parse(receivedOn), LocalDate.parse(receivedOn)));
+                Kind.ACQUIRER_IMMEDIATE,
+                LocalDate.parse(receivedOn),
+                LocalDate.parse(receivedOn),
+                null,
+                2));
     Decision atYearEnd = decide(Kind.ACQUIRER_YEAR_END, receivedOn, null, period);
     assertThat(atYearEnd.termination().endsOn()).isEqualTo(LocalDate.of(2026, 12, 31));
     assertThat(atYearEnd.archivesImmediately()).isFalse();
@@ -158,7 +162,7 @@ class TerminationRulesTest {
   })
   @DisplayName("Erwerber: vor dem Übergang, nach der Frist, in der Zukunft oder ohne Eingang")
   void acquirerOutsidePeriod(@Nullable String receivedOn, String code) {
-    Period period = new Period(LocalDate.of(2026, 10, 20), LocalDate.of(2026, 11, 20));
+    Period period = new Period(LocalDate.of(2026, 10, 20), LocalDate.of(2026, 11, 20), 2);
     for (Kind kind : List.of(Kind.ACQUIRER_IMMEDIATE, Kind.ACQUIRER_YEAR_END)) {
       assertThatThrownBy(() -> decide(kind, receivedOn, null, period))
           .isInstanceOfSatisfying(

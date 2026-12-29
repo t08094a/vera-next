@@ -36,6 +36,8 @@ const PROBLEMS: Readonly<Record<string, string>> = {
     'Ein Wechsel ist erst möglich, wenn Version 1 des Versicherungsscheins abgeschlossen ist.',
   TERMINATED:
     'Der Erwerber hat gekündigt. Der Wechsel lässt sich erst wieder ändern, wenn die Kündigung zurückgenommen oder entfernt ist.',
+  POLICYHOLDER_EDITED:
+    'In der offenen Version steht schon ein anderer Name. Bitte dort zuerst wieder den bisherigen Versicherungsnehmer mit Adresse und Bankverbindung eintragen oder die Version abschließen, dann den Wechsel erfassen.',
   NO_POLICYHOLDER_CHANGE:
     'In der offenen Version gibt es keinen Wechsel des Versicherungsnehmers. Bitte die Seite neu laden.',
   STALE_VERSION: 'Das Mandat wurde inzwischen geändert. Bitte die Seite neu laden.',

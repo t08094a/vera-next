@@ -142,7 +142,13 @@ test('US1 bis US3: Hofübergabe, Aushändigung, Kündigung des Erwerbers', async
     await expect(page.getByText(`gekündigt zum ${shown(TODAY)}`)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Versicherungsnehmer wechseln' })).toHaveCount(0);
 
-    const revoke = page.getByRole('button', { name: 'Einzugsermächtigung widerrufen' });
+    await expect(page.getByRole('button', { name: 'Ausschluss wegen Nichtzahlung' })).toHaveCount(
+      0,
+    );
+
+    const revoke = section.getByRole('button', {
+      name: /^Einzugsermächtigung des bisherigen widerrufen/,
+    });
     await revoke.click();
     const question = page.getByRole('alertdialog');
     await expect(question).toContainText('Altbauer Testhof');

@@ -83,6 +83,9 @@ public class MandateService {
   /** Subject type in the change log. */
   private static final String SUBJECT_TYPE = "MANDATE";
 
+  /** Change log field of the direct debit authorisation of a previous policyholder (042). */
+  private static final String PREVIOUS_DIRECT_DEBIT = "policyholderChange.previousDirectDebit";
+
   private final TrustedPersons trustedPersons;
   private final MandateInputValidator validator;
   private final MandateRepository mandates;
@@ -864,24 +867,26 @@ public class MandateService {
    * letter (030 FR-014) and a corrected handover (039 FR-009) it is the only change an archived
    * mandate allows; an active one is changed with {@link #update(String, long, MandateInput)}.
    *
-   * <p>After a termination by the acquirer the previous policyholder keeps paying (042 FR-014), so
-   * their authorisation is revoked, also at an active mandate.
+   * <p>A previous policyholder still pays the years before the change, every year until its version
+   * is closed, and after a termination by the acquirer (042 FR-013, FR-014). Their authorisation
+   * can therefore be revoked at any time, also at an active mandate.
    *
    * @param id the public ID
    * @param version the version the revocation is based on
-   * @return the mandate without direct debit authorisation and bank account
+   * @param changeVersion the version of the change that replaced the policyholder who revokes; null
+   *     for the current policyholder
+   * @return the mandate without this direct debit authorisation and bank account
    * @throws org.springframework.security.access.AccessDeniedException if not a trusted person
    * @throws ResourceNotAccessibleException if the mandate is not an own one
    * @throws StateConflictException {@code NOT_ARCHIVED}, {@code ARCHIVED} after the deletion of
    *     data without retention duty, {@code STALE_VERSION} or {@code NO_DIRECT_DEBIT}
    * @throws de.vera.next.shared.UsageLimitExceededException after 20 changes of the day
    */
-  public MandateView revokeDirectDebit(String id, long version) {
+  public MandateView revokeDirectDebit(String id, long version, @Nullable Integer changeVersion) {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
-    boolean archived = EffectiveStatus.of(current, now) != MandateStatus.ACTIVE;
-    if (!archived && !AcquirerTerminations.terminated(current)) {
+    if (changeVersion == null && EffectiveStatus.of(current, now) == MandateStatus.ACTIVE) {
       throw new StateConflictException("NOT_ARCHIVED");
     }
     RetentionMarks marks = current.retention();
@@ -893,10 +898,10 @@ public class MandateService {
       throw new StateConflictException("STALE_VERSION");
     }
     StoredContent before = protection.decrypt(current);
-    MandateContent content = archived ? before.content().withoutDirectDebit() : before.content();
-    if (AcquirerTerminations.terminated(current)) {
-      content = content.withoutDirectDebitOfPrevious();
-    }
+    MandateContent content =
+        changeVersion == null
+            ? before.content().withoutDirectDebit()
+            : before.content().withoutDirectDebitBefore(changeVersion);
     if (content.equals(before.content())) {
       throw new StateConflictException("NO_DIRECT_DEBIT");
     }
@@ -911,7 +916,9 @@ public class MandateService {
             SUBJECT_TYPE,
             id,
             ChangeAction.UPDATED,
-            MandateChanges.between(before.content().values(), after.content().values()),
+            changeVersion == null
+                ? MandateChanges.between(before.content().values(), after.content().values())
+                : List.of(new FieldChange(PREVIOUS_DIRECT_DEBIT, "true", "false")),
             current.dataKey(),
             Map.of(),
             now));

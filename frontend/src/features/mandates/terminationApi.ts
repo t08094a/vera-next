@@ -218,17 +218,23 @@ export function undoErroneousRevocation(mandate: Mandate): Promise<Mandate> {
 }
 
 /**
- * Revokes the direct debit authorisation of an archived mandate, or of the previous policyholder
- * after a termination by the acquirer, with the explicit confirmation (027 FR-024, 042 FR-014).
+ * Revokes the direct debit authorisation of an archived mandate, or of a previous policyholder,
+ * with the explicit confirmation (027 FR-024, 042 FR-014).
  *
  * @param mandate the mandate
- * @returns the mandate without direct debit authorisation
+ * @param versionNumber the version of the change that replaced the policyholder who revokes; none
+ *   for the current policyholder
+ * @returns the mandate without this direct debit authorisation
  */
-export function revokeDirectDebit(mandate: Mandate): Promise<Mandate> {
+export function revokeDirectDebit(mandate: Mandate, versionNumber?: number): Promise<Mandate> {
   return apiRequest<Mandate>(
     'POST',
     `/api/mandates/${encodeURIComponent(mandate.id)}/direct-debit/revocation`,
-    { version: mandate.version, confirmed: true },
+    {
+      version: mandate.version,
+      confirmed: true,
+      ...(versionNumber === undefined ? {} : { versionNumber }),
+    },
   );
 }
 

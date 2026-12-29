@@ -18,7 +18,7 @@ Fehlt die Liste (Inhalt vor 042), gibt es keinen Wechsel.
 Im Änderungsprotokoll und in der Zusammenfassung der Version heißen die Felder `policyholderChange.reason`, `.effectiveOn`, `.knownOn`
 und `.documentsHandedOverOn`; sie nennen den jüngsten Wechsel. `previous` steht nicht im Protokoll, weil die Einträge zu Name,
 Anschrift und Konto alten und neuen Wert schon enthalten. `policyholderChange.previousDirectDebit` hält fest, dass die
-Einzugsermächtigung des bisherigen nach einer Kündigung des Erwerbers widerrufen wurde (FR-014).
+Einzugsermächtigung eines bisherigen widerrufen wurde (FR-014).
 
 ### Zustände
 
@@ -34,6 +34,9 @@ Einzugsermächtigung des bisherigen nach einer Kündigung des Erwerbers widerruf
 |--------|----------|--------------|
 | `ACQUIRER_IMMEDIATE` | gleich `receivedOn` | vom Übergang bis zum Ende der Frist, nicht nach heute |
 | `ACQUIRER_YEAR_END` | 31.12. des Jahres von `receivedOn` | wie oben |
+
+`changeVersion` (nur bei `ACQUIRER_*`): Nummer der Version mit dem Wechsel, auf dem die Kündigung beruht. Nur für ihn lebt sie nach
+einer irrtümlich erfassten Rücknahme wieder auf (FR-016).
 
 `DEATH` entfällt; gespeicherte Werte werden als `ORDINARY` gelesen.
 

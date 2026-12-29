@@ -306,8 +306,8 @@ unter den Stand am Stichtag sinkt. So kann sie es dem Mitglied gleich erklären.
   zählt zum Tageslimit. Sind Angaben nach 004 FR-003 schon gelöscht oder ist das Mandat nach 004 FR-010
   eingeschränkt, ist er nicht mehr möglich. Der bisherige Wert bleibt im Änderungsprotokoll, so lange 004
   es vorsieht. Bei aktiven Mandaten geschieht der Widerruf wie bisher über „Bearbeiten“.
-  *(ergänzt durch [042 FR-014](../042-versicherungsnehmer-wechsel/spec.md): nach einer Kündigung des Erwerbers schon ab der Kündigung,
-  weil der bisherige Versicherungsnehmer zahlt.)*
+  *(ergänzt durch [042 FR-014](../042-versicherungsnehmer-wechsel/spec.md): für den bisherigen
+  Versicherungsnehmer jederzeit ab dem Erfassen des Wechsels, auch bei aktiven Mandaten.)*
 - <a id="fr-021"></a>**FR-021**: Weichen bei der Erzeugung Anzahl oder Summe der Lastschriften oder der
   Liste von der zuletzt gezeigten Vorschau ab, weil sich inzwischen Mandate oder Einstellungen geändert
   haben, DARF keine Datei entstehen; VERA sagt das und verlangt eine neue Vorschau. Sonst zählt, was bei

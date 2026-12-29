@@ -292,6 +292,32 @@ class PolicyholderChangeIT extends MandateIntegrationTest {
     assertThat(stored(id)).isEqualTo(before);
   }
 
+  /**
+   * Somebody else typed into the open version would count as the former holder with a foreign
+   * account, so the change is refused until the name is back (SC-003).
+   */
+  @Test
+  @DisplayName("Name in offener Version schon geändert → 409, nach dem Zurückstellen möglich")
+  void editedName() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createHandedOver(person, "2026-11-20");
+    openVersion(person, id);
+    updateMandate(person, id, versionOf(person, id), MandateTestData.named("Nachfolger-Testhof"));
+
+    assertThat(conflict(change(person, id, FARM, "2026-11-15"))).isEqualTo("POLICYHOLDER_EDITED");
+
+    updateMandate(person, id, versionOf(person, id), MandateTestData.named(MandateTestData.NAME));
+    MvcResult changed = change(person, id, FARM, "2026-11-15");
+    assertThat(changed.getResponse().getStatus()).as(body(changed)).isEqualTo(200);
+    assertThat(
+            JSON.readTree(body(changed))
+                .path("policyholderChanges")
+                .get(0)
+                .path("previousPolicyholder")
+                .asString())
+        .isEqualTo(MandateTestData.NAME);
+  }
+
   /** Changing the mandate afterwards keeps the change and its former holder (FR-006). */
   @Test
   @DisplayName("spätere Änderung am Mandat behält Wechsel und bisherigen Versicherungsnehmer")

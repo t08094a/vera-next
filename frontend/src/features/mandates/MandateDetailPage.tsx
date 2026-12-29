@@ -3,8 +3,7 @@
  *
  * Foreign, deleted and unknown mandates show the same message (FR-013). Archived mandates are
  * marked clearly and offer no editing (FR-028), only the correction of the handover (039 FR-009) and
- * the revocation of the direct debit authorisation (027 FR-024), which is also possible for the
- * previous policyholder after a termination by the acquirer (042 FR-014). Active mandates offer termination, exclusion and,
+ * the revocation of the direct debit authorisation (027 FR-024). Active mandates offer termination, exclusion and,
  * once terminated, the revocation of the termination (US5, FR-027, FR-064, FR-069).
  */
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
@@ -263,7 +262,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
     setActionProblem(recorded.problem);
   }
 
-  /** Revokes the direct debit authorisation after the confirmation. */
+  /** Revokes the direct debit authorisation of an archived mandate after the confirmation. */
   async function endDirectDebit(): Promise<void> {
     try {
       changed(await revokeDirectDebit(current), 'directDebit');
@@ -275,26 +274,16 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
 
   const archived = mandate.status === 'ARCHIVED';
   // Possible at an archived mandate (027 FR-024) until data were deleted (004 FR-003).
-  // After a termination by the acquirer the previous policyholder keeps paying (042 FR-014).
-  const lastChange = mandate.policyholderChanges.at(-1);
-  const previousPays = terminatedByAcquirer(mandate) && lastChange?.previousDirectDebit === true;
-  const directDebitRevocable = !reduced && ((archived && content.directDebit) || previousPays);
+  // After a termination by the acquirer only the previous policyholder pays; their authorisation
+  // is revoked at the change (042 FR-014).
+  const directDebitRevocable =
+    archived && !reduced && content.directDebit && !terminatedByAcquirer(mandate);
   // A stored date can be corrected once version 1 is closed, also at an archived mandate (039).
   const handoverCorrectable =
     !reduced &&
     mandate.lastVersion !== undefined &&
     mandate.documentsHandedOverOn !== null &&
     mandate.documentsHandedOverOn !== undefined;
-  const revokeDirectDebitButton = directDebitRevocable && (
-    <button
-      type="button"
-      onClick={() => {
-        setDialog('directDebit');
-      }}
-    >
-      Einzugsermächtigung widerrufen
-    </button>
-  );
   const correctHandoverButton = handoverCorrectable && (
     <button
       type="button"
@@ -402,14 +391,16 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
                 Kündigung zurücknehmen
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setDialog('exclusion');
-              }}
-            >
-              Ausschluss wegen Nichtzahlung
-            </button>
+            {!terminatedByAcquirer(mandate) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('exclusion');
+                }}
+              >
+                Ausschluss wegen Nichtzahlung
+              </button>
+            )}
             {mandate.deletableUntil !== null && mandate.deletableUntil !== undefined && (
               <button
                 type="button"
@@ -431,13 +422,21 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
                   Widerspruch erfassen
                 </button>
               )}
-            {revokeDirectDebitButton}
             {correctHandoverButton}
           </div>
         )}
         {archived && (directDebitRevocable || handoverCorrectable) && (
           <div className="actions">
-            {revokeDirectDebitButton}
+            {directDebitRevocable && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('directDebit');
+                }}
+              >
+                Einzugsermächtigung widerrufen
+              </button>
+            )}
             {correctHandoverButton}
           </div>
         )}
@@ -445,22 +444,9 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
           <ConfirmDialog
             title="Einzugsermächtigung widerrufen"
             mandateNumber={String(mandate.mandateNumber)}
-            policyholder={
-              previousPays
-                ? lastChange.previousPolicyholder
-                : policyholderName(content.policyholder)
-            }
+            policyholder={policyholderName(content.policyholder)}
             consequences={[
-              ...(previousPays
-                ? [
-                    'Nach der Kündigung durch den Erwerber zahlt der bisherige Versicherungsnehmer den Beitrag. Von ihm wird nicht mehr eingezogen.',
-                  ]
-                : []),
-              ...(archived
-                ? [
-                    'Das Mandat wird auf Barzahler umgestellt. Es wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.',
-                  ]
-                : []),
+              'Das Mandat wird auf Barzahler umgestellt. Es wird nicht mehr eingezogen, auch nicht rückwirkend für das vorige Jahr.',
               'Die Bankverbindung wird aus dem Mandat entfernt. Das lässt sich nicht rückgängig machen.',
             ]}
             confirmLabel="Einzugsermächtigung widerrufen"

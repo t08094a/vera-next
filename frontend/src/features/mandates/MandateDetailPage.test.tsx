@@ -590,39 +590,19 @@ describe('MandateDetailPage', () => {
     expect(screen.queryByRole('link', { name: 'Versicherungsnehmer wechseln' })).toBeNull();
   });
 
-  it('widerruft nach einer Kündigung des Erwerbers die Einzugsermächtigung des bisherigen (042)', async () => {
-    const before = {
-      lastVersion: CLOSED,
-      termination: { ...TERMINATED, kind: 'ACQUIRER_IMMEDIATE' },
-    };
-    const revoke = `POST /api/mandates/${ID}/direct-debit/revocation`;
-    const requests = stubServer({
+  it('bietet nach einer Kündigung des Erwerbers keinen Ausschluss an (042 FR-016)', async () => {
+    stubServer({
       [`GET /api/mandates/${ID}`]: mandate({
-        ...before,
-        policyholderChanges: [testChange({ previousDirectDebit: true })],
+        lastVersion: CLOSED,
+        termination: { ...TERMINATED, kind: 'ACQUIRER_YEAR_END' },
+        policyholderChanges: [testChange()],
       }),
-      [revoke]: mandate({ ...before, version: 4, policyholderChanges: [testChange()] }),
     });
+
     renderView();
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Einzugsermächtigung widerrufen' }),
-    );
-    const question = screen.getByRole('alertdialog');
-    expect(question).toHaveTextContent('Altbauer Hof GbR');
-    expect(question).toHaveTextContent('Von ihm wird nicht mehr eingezogen.');
-    expect(question).not.toHaveTextContent('Barzahler');
 
-    await userEvent.click(
-      within(question).getByRole('button', { name: 'Einzugsermächtigung widerrufen' }),
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Einzugsermächtigung widerrufen' })).toBeNull();
-    });
-    expect(requests.find(({ call }) => call === revoke)?.body).toEqual({
-      version: 3,
-      confirmed: true,
-    });
+    expect(await screen.findByRole('button', { name: 'Kündigung zurücknehmen' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Ausschluss wegen Nichtzahlung' })).toBeNull();
   });
 
   it('nennt nach Ablauf der Frist gelöschte Angaben und zeigt diese Felder nicht', async () => {

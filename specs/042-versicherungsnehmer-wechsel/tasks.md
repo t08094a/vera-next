@@ -87,6 +87,13 @@ Kurzformen: `BE` = backend/src/main/java/de/vera/next, `BT` = backend/src/test/j
 - [X] T027 security-review.md mit Nachweis je Bedrohung (plan.md T-W1 bis T-W10)
 - [ ] T028 `./gradlew -p backend check`, `cd frontend && npm run check`, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py
 
+## Phase 8: Convergence
+
+- [X] T029 Ausschluss wegen Nichtzahlung ablehnen, solange eine Kündigung des Erwerbers gilt, in BE/mandate/internal/MandateTerminations.java und FE/mandates/MandateDetailPage.tsx per FR-014, FR-016 (contradicts)
+- [X] T030 Einzugsermächtigung jedes bisherigen Versicherungsnehmers auch am aktiven Mandat widerrufbar machen in BE/mandate/internal/MandateService.java und FE/mandates/PolicyholderChangeSection.tsx per FR-014 (partial)
+- [X] T031 Kündigung des Erwerbers an ihren Wechsel binden (data-model.md: `termination.changeVersion`) in BE/mandate/internal/Termination.java und AcquirerTerminations.java per FR-016 (partial)
+- [X] T032 Wechsel ablehnen, wenn die offene Version schon einen anderen Namen trägt, in BE/mandate/internal/PolicyholderChangeService.java per FR-006, SC-003 (contradicts)
+
 ## Dependencies
 
 - T001 vor allen Aufgaben der Oberfläche. T002 bis T005 vor US1.

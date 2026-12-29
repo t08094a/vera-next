@@ -1,7 +1,8 @@
 /**
  * Section „Wechsel des Versicherungsnehmers“ of the mandate page (042 US1, US2; contracts/ui.md):
  * every change, newest first, with its handover, the end of the period for a termination by the
- * acquirer, and the withdrawal of a change that is still open.
+ * acquirer, the withdrawal of a change that is still open, and the revocation of the direct debit
+ * authorisation of the previous policyholder, who may still pay (FR-014).
  */
 import { useState } from 'react';
 import { formatDate } from '../../shared/format/date';
@@ -17,6 +18,7 @@ import {
   type PolicyholderChange,
 } from './policyholderChangeApi';
 import { policyholderName } from './policyholderName';
+import { problemText, revokeDirectDebit } from './terminationApi';
 
 /** Properties of {@link PolicyholderChangeSection}. */
 export interface PolicyholderChangeSectionProps {
@@ -30,8 +32,11 @@ export interface PolicyholderChangeSectionProps {
   readonly onChanged: (mandate: Mandate) => void;
 }
 
-/** Open dialog: the withdrawal, or the correction of the handover of a change. */
-type Dialog = 'withdrawal' | PolicyholderChange | undefined;
+/** Open dialog with the change it is about. */
+interface Dialog {
+  readonly kind: 'withdrawal' | 'handover' | 'directDebit';
+  readonly change: PolicyholderChange;
+}
 
 /**
  * The section; nothing without any change.
@@ -43,7 +48,7 @@ export function PolicyholderChangeSection(
   props: PolicyholderChangeSectionProps,
 ): React.JSX.Element | null {
   const { mandate, onChanged } = props;
-  const [dialog, setDialog] = useState<Dialog>(undefined);
+  const [dialog, setDialog] = useState<Dialog | undefined>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const changes = [...mandate.policyholderChanges].reverse();
   if (changes.length === 0) {
@@ -58,6 +63,21 @@ export function PolicyholderChangeSection(
       onChanged(await withdrawPolicyholderChange(mandate));
     } catch (error: unknown) {
       setProblem(policyholderChangeProblem(error));
+    }
+  }
+
+  /**
+   * Revokes the direct debit authorisation of a previous policyholder after the confirmation.
+   *
+   * @param change the change that replaced this policyholder
+   */
+  async function endDirectDebit(change: PolicyholderChange): Promise<void> {
+    setDialog(undefined);
+    setProblem(undefined);
+    try {
+      onChanged(await revokeDirectDebit(mandate, change.versionNumber));
+    } catch (error: unknown) {
+      setProblem(problemText(error));
     }
   }
 
@@ -77,7 +97,7 @@ export function PolicyholderChangeSection(
             <button
               type="button"
               onClick={() => {
-                setDialog('withdrawal');
+                setDialog({ kind: 'withdrawal', change });
               }}
             >
               Wechsel zurücknehmen …
@@ -91,21 +111,32 @@ export function PolicyholderChangeSection(
                 type="button"
                 aria-label={`Aushändigung von Version ${String(change.versionNumber)} berichtigen`}
                 onClick={() => {
-                  setDialog(change);
+                  setDialog({ kind: 'handover', change });
                 }}
               >
                 Aushändigung berichtigen
               </button>
             )}
+          {change.previousDirectDebit && mandate.retentionReduced !== true && (
+            <button
+              type="button"
+              aria-label={`Einzugsermächtigung des bisherigen widerrufen: ${change.previousPolicyholder}`}
+              onClick={() => {
+                setDialog({ kind: 'directDebit', change });
+              }}
+            >
+              Einzugsermächtigung des bisherigen widerrufen
+            </button>
+          )}
         </ShownChange>
       ))}
-      {dialog === 'withdrawal' && (
+      {dialog?.kind === 'withdrawal' && (
         <ConfirmDialog
           title="Wechsel zurücknehmen"
           mandateNumber={String(mandate.mandateNumber)}
           policyholder={policyholderName(mandate.content.policyholder)}
           consequences={[
-            `Der bisherige Versicherungsnehmer ${changes[0]?.previousPolicyholder ?? ''} steht wieder im Mandat, mit Adresse und Einzugsermächtigung.`,
+            `Der bisherige Versicherungsnehmer ${dialog.change.previousPolicyholder} steht wieder im Mandat, mit Adresse und Einzugsermächtigung.`,
             'Die Angaben des neuen Versicherungsnehmers werden aus dem Mandat entfernt. Die übrigen Änderungen der Version bleiben.',
           ]}
           confirmLabel="Wechsel zurücknehmen"
@@ -115,14 +146,30 @@ export function PolicyholderChangeSection(
           }}
         />
       )}
-      {dialog !== undefined && dialog !== 'withdrawal' && (
+      {dialog?.kind === 'handover' && (
         <HandoverCorrectionDialog
           mandate={mandate}
-          change={dialog}
+          change={dialog.change}
           onDone={(corrected) => {
             setDialog(undefined);
             onChanged(corrected);
           }}
+          onCancel={() => {
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {dialog?.kind === 'directDebit' && (
+        <ConfirmDialog
+          title="Einzugsermächtigung des bisherigen widerrufen"
+          mandateNumber={String(mandate.mandateNumber)}
+          policyholder={dialog.change.previousPolicyholder}
+          consequences={[
+            'Vom bisherigen Versicherungsnehmer wird nicht mehr eingezogen, auch nicht für die Jahre, für die er noch zahlt.',
+            'Seine Bankverbindung wird aus dem Mandat entfernt. Das lässt sich nicht rückgängig machen.',
+          ]}
+          confirmLabel="Einzugsermächtigung widerrufen"
+          onConfirm={() => void endDirectDebit(dialog.change)}
           onCancel={() => {
             setDialog(undefined);
           }}
