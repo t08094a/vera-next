@@ -198,6 +198,38 @@ export function changeSumReviewRules(
   return apiRequest<AdminSumReviewRules>('PUT', '/api/admin/organisation/review-rules', change);
 }
 
+/** Period of a termination by the acquirer with all entries (AdminAcquirerTerminationRules, 042). */
+export type AdminAcquirerTerminationRules = components['schemas']['AdminAcquirerTerminationRules'];
+
+/**
+ * Loads the period of a termination by the acquirer (042 FR-018).
+ *
+ * @returns the rule; version 0 means the default of one month was never changed
+ */
+export function getAdminAcquirerTerminationRules(): Promise<AdminAcquirerTerminationRules> {
+  return apiRequest<AdminAcquirerTerminationRules>(
+    'GET',
+    '/api/admin/organisation/acquirer-termination-rules',
+  );
+}
+
+/**
+ * Replaces the period of a termination by the acquirer (042 FR-018); needs a renewed login and
+ * fails with `STALE_VERSION` if someone changed it in the meantime.
+ *
+ * @param change the entries and the version read before
+ * @returns the stored rule
+ */
+export function changeAcquirerTerminationRules(
+  change: components['schemas']['AcquirerTerminationRulesChange'],
+): Promise<AdminAcquirerTerminationRules> {
+  return apiRequest<AdminAcquirerTerminationRules>(
+    'PUT',
+    '/api/admin/organisation/acquirer-termination-rules',
+    change,
+  );
+}
+
 /** Frequently asked questions with version and last change (AdminFaq, 038). */
 export type AdminFaq = components['schemas']['AdminFaq'];
 

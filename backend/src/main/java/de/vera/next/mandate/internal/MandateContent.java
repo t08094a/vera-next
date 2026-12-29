@@ -39,6 +39,8 @@ import org.jspecify.annotations.Nullable;
  *     one after construction; missing in content stored before 016
  * @param commercialOperation whether the insured farm is commercial (019 FR-003); {@code null} and
  *     {@code false} mean no
+ * @param policyholderChanges the changes of the policyholder (042), oldest first; missing in
+ *     content stored before 042
  */
 public record MandateContent(
     Policyholder policyholder,
@@ -54,7 +56,8 @@ public record MandateContent(
     @Nullable List<Position> positions,
     @Nullable List<PositionGroup> groups,
     @Nullable List<Building> buildings,
-    @Nullable Boolean commercialOperation) {
+    @Nullable Boolean commercialOperation,
+    @Nullable List<PolicyholderChange> policyholderChanges) {
 
   /**
    * Checks the bank account rule, keeps the lists unmodifiable and normalizes the household
@@ -78,6 +81,60 @@ public record MandateContent(
     positions = structure.positions();
     groups = structure.groups();
     buildings = structure.buildings();
+    policyholderChanges =
+        policyholderChanges == null ? List.of() : List.copyOf(policyholderChanges);
+  }
+
+  /**
+   * Content without change of the policyholder, as entered or stored before 042.
+   *
+   * @param policyholder the insured person
+   * @param address the address of the policyholder
+   * @param directDebit whether a direct debit mandate exists
+   * @param bankAccount the bank account, exactly when {@code directDebit}
+   * @param validFrom start of the insurance
+   * @param memberSince membership date, optional
+   * @param publicNote public remark, optional
+   * @param internalNote internal remark, optional
+   * @param vatDeductible whether VAT is deductible; {@code null} means no statement
+   * @param insuredSums the nine insured sums
+   * @param positions the positions
+   * @param groups the groups
+   * @param buildings the buildings
+   * @param commercialOperation whether the insured farm is commercial
+   */
+  @SuppressWarnings("TooManyParameters") // the fields of the mandate
+  public MandateContent(
+      Policyholder policyholder,
+      Address address,
+      boolean directDebit,
+      @Nullable BankAccount bankAccount,
+      LocalDate validFrom,
+      @Nullable LocalDate memberSince,
+      @Nullable String publicNote,
+      @Nullable String internalNote,
+      @Nullable Boolean vatDeductible,
+      InsuredSums insuredSums,
+      @Nullable List<Position> positions,
+      @Nullable List<PositionGroup> groups,
+      @Nullable List<Building> buildings,
+      @Nullable Boolean commercialOperation) {
+    this(
+        policyholder,
+        address,
+        directDebit,
+        bankAccount,
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        insuredSums,
+        positions,
+        groups,
+        buildings,
+        commercialOperation,
+        List.of());
   }
 
   /**
@@ -334,7 +391,8 @@ public record MandateContent(
         newPositions,
         newGroups,
         newBuildings,
-        commercialOperation);
+        commercialOperation,
+        policyholderChanges);
   }
 
   /**
@@ -402,10 +460,114 @@ public record MandateContent(
           "insuredSums.clearanceAndSalvageCosts");
 
   /**
+   * The changes of the policyholder; never null after construction.
+   *
+   * @return the changes, oldest first, possibly empty
+   */
+  @Override
+  public List<PolicyholderChange> policyholderChanges() {
+    return policyholderChanges == null ? List.of() : policyholderChanges;
+  }
+
+  /**
+   * Everything that belongs to the policyholder and changes with them (042 FR-006).
+   *
+   * @return name, contact, address and bank account
+   */
+  public PolicyholderChange.Holder holder() {
+    return new PolicyholderChange.Holder(policyholder, address, directDebit, bankAccount);
+  }
+
+  /**
+   * Returns this content with another policyholder and list of changes (042); everything else
+   * stays.
+   *
+   * @param holder the data of the policyholder
+   * @param changes the changes, oldest first
+   * @return the changed content
+   */
+  public MandateContent withHolder(
+      PolicyholderChange.Holder holder, List<PolicyholderChange> changes) {
+    return new MandateContent(
+        holder.policyholder(),
+        holder.address(),
+        holder.directDebit(),
+        holder.bankAccount(),
+        validFrom,
+        memberSince,
+        publicNote,
+        internalNote,
+        vatDeductible,
+        insuredSums,
+        positions,
+        groups,
+        buildings,
+        commercialOperation,
+        changes);
+  }
+
+  /**
+   * Returns this content with the policyholder of a version (042 FR-006; research R2): a later
+   * change is left out, and the data of the previous policyholder it kept count again. Called
+   * before the certificate of an earlier version is taken, so that data of two persons never mix.
+   *
+   * @param versionNumber the version
+   * @return this content without the changes of later versions
+   */
+  public MandateContent asOfVersion(int versionNumber) {
+    List<PolicyholderChange> kept =
+        policyholderChanges().stream()
+            .filter(change -> change.versionNumber() <= versionNumber)
+            .toList();
+    return kept.size() == policyholderChanges().size()
+        ? this
+        : withHolder(policyholderChanges().get(kept.size()).previous(), kept);
+  }
+
+  /**
+   * The last change of the policyholder.
+   *
+   * @return the change, or null without any
+   */
+  public @Nullable PolicyholderChange lastPolicyholderChange() {
+    List<PolicyholderChange> changes = policyholderChanges();
+    return changes.isEmpty() ? null : changes.getLast();
+  }
+
+  /**
+   * Whether a version of the insurance certificate names a new policyholder (042 FR-007).
+   *
+   * @param versionNumber the version
+   * @return true if a change belongs to it
+   */
+  public boolean policyholderChangedIn(int versionNumber) {
+    return policyholderChanges().stream()
+        .anyMatch(change -> change.versionNumber() == versionNumber);
+  }
+
+  /**
+   * Returns this content with the handover of a version whose policyholder changed (042 FR-008,
+   * FR-010).
+   *
+   * @param versionNumber the version
+   * @param handover the handover
+   * @return the changed content
+   */
+  public MandateContent withPolicyholderHandover(int versionNumber, LocalDate handover) {
+    return withHolder(
+        holder(),
+        policyholderChanges().stream()
+            .map(change ->
+                change.versionNumber() == versionNumber ? change.withHandover(handover) : change)
+            .toList());
+  }
+
+  /**
    * Returns this content with the insurance certificate of another one (020 FR-003, FR-004): the
    * master data of this content stay, positions, groups, rooms, buildings, the sums, name of the
    * policyholder, public note, „optierend“ and „gewerblich“ come from the other. Used to discard a
-   * version and to compose the effective state (FR-017, FR-018).
+   * version and to compose the effective state (FR-017, FR-018). Address and bank account of this
+   * content must belong to the policyholder of the other; {@link #asOfVersion} sees to that.
    *
    * @param certificate the content whose certificate is taken
    * @return the combined content
@@ -425,7 +587,26 @@ public record MandateContent(
         certificate.positions(),
         certificate.groups(),
         certificate.buildings(),
-        certificate.commercialOperation());
+        certificate.commercialOperation(),
+        policyholderChanges);
+  }
+
+  /**
+   * Returns this content after a previous policyholder revoked their direct debit authorisation
+   * (042 FR-014).
+   *
+   * @param versionNumber the version of the change that replaced this policyholder
+   * @return the content without their bank account; equal to this one if there was none
+   */
+  public MandateContent withoutDirectDebitBefore(int versionNumber) {
+    return withHolder(
+        holder(),
+        policyholderChanges().stream()
+            .map(change ->
+                change.versionNumber() == versionNumber
+                    ? change.withPrevious(change.previous().withoutDirectDebit())
+                    : change)
+            .toList());
   }
 
   /**
@@ -449,7 +630,8 @@ public record MandateContent(
         positions,
         groups,
         buildings,
-        commercialOperation);
+        commercialOperation,
+        policyholderChanges);
   }
 
   /**
@@ -473,7 +655,8 @@ public record MandateContent(
         newPositions,
         groups,
         buildings,
-        commercialOperation);
+        commercialOperation,
+        policyholderChanges);
   }
 
   /**
@@ -515,6 +698,26 @@ public record MandateContent(
     positions().forEach(position -> position.putValues(values));
     groups().forEach(group -> group.putValues(values));
     new HouseholdStructure(buildings(), groups(), positions()).putValues(values);
+    PolicyholderChange change = lastPolicyholderChange();
+    if (change != null) {
+      // Only the last one: name, address and bank account before and after are in the entries of
+      // these fields.
+      values.put("policyholderChange.reason", change.reason().name());
+      values.put("policyholderChange.effectiveOn", change.effectiveOn().toString());
+      putIfPresent(
+          values,
+          "policyholderChange.knownOn",
+          change.knownOn() == null ? null : change.knownOn().toString());
+      putIfPresent(
+          values,
+          "policyholderChange.documentsHandedOverOn",
+          change.documentsHandedOverOn() == null
+              ? null
+              : change.documentsHandedOverOn().toString());
+      values.put(
+          "policyholderChange.previousDirectDebit",
+          Boolean.toString(change.previous().directDebit()));
+    }
     return values;
   }
 

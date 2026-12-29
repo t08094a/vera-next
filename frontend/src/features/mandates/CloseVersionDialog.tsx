@@ -1,8 +1,9 @@
 /**
  * Dialog „Version abschließen“ (spec 020 FR-005, FR-011, contracts/ui.md): the preview of the
  * summary with the derived kind, for version 1 the day the documents were handed over (033 FR-006),
- * except for a mandate of the old system (033 FR-013), from version 2 the valid-from date, and the
- * explicit confirmation. A version without change cannot be closed. A reduction that comes too late
+ * except for a mandate of the old system (033 FR-013), from version 2 the valid-from date, with a
+ * change of the policyholder also the handover to the new one (042 FR-008), and the explicit
+ * confirmation. A version without change cannot be closed. A reduction that comes too late
  * for the contribution of the year gets a note (027 FR-013), which never prevents closing.
  */
 import { useEffect, useId, useState } from 'react';
@@ -28,6 +29,7 @@ import {
   type ContributionFloor,
   type VersionKind,
 } from './versionsApi';
+import { openChange, REASON_NAMES } from './policyholderChangeApi';
 import { policyholderName } from './policyholderName';
 
 /** Properties of the dialog. */
@@ -92,7 +94,8 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
   const dateId = useId();
   const open = mandate.openVersion;
   const number = open?.number ?? 1;
-  const asksHandover = number === 1 && open?.takenOver !== true;
+  const change = openChange(mandate);
+  const asksHandover = number === 1 ? open?.takenOver !== true : change !== undefined;
   const [validFrom, setValidFrom] = useState(isoDay(props.today ?? new Date()));
   const [handedOver, setHandedOver] = useState('');
   const [handoverError, setHandoverError] = useState<string | undefined>(undefined);
@@ -113,14 +116,14 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
   /**
    * The date the version closes with.
    *
-   * @returns the valid-from date from version 2, the handover for version 1, or nothing for version
-   *   1 of a mandate of the old system
+   * @returns the valid-from date from version 2, the handover for version 1 or a new policyholder,
+   *   or nothing for version 1 of a mandate of the old system
    */
   function closingDate(): ClosingDate {
-    if (number > 1) {
-      return { validFrom };
-    }
-    return asksHandover ? { documentsHandedOverOn: handedOver } : {};
+    return {
+      ...(number > 1 ? { validFrom } : {}),
+      ...(asksHandover ? { documentsHandedOverOn: handedOver } : {}),
+    };
   }
 
   /** Closes the version after the confirmation. */
@@ -152,6 +155,14 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
     }
   }
 
+  const handoverField = asksHandover && (
+    <HandoverField
+      value={handedOver}
+      hint={closingHint(handoverDays)}
+      error={handoverError}
+      onChange={setHandedOver}
+    />
+  );
   return (
     <Modal title={`Version ${String(number)} abschließen`}>
       <p>
@@ -164,6 +175,7 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
             Art:{' '}
             <strong>
               {KIND_NAMES[derivedKind(number, preview.totals.before, preview.totals.after)]}
+              {change !== undefined && ', Wechsel des Versicherungsnehmers'}
             </strong>
           </p>
           <h3>Zusammenfassung</h3>
@@ -190,6 +202,16 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
               : `, höchstens ${String(maxMonths)} Monate in der Zukunft`}
             , nicht vor „gültig ab“ der vorigen Version
           </p>
+          {change !== undefined && (
+            <>
+              <p role="note" className="notice">
+                {REASON_NAMES[change.reason]} zum {formatDate(change.effectiveOn)}: Mit dem
+                Abschluss löst der neue Versicherungsnehmer {change.previousPolicyholder} ab. Bitte
+                ihm Versicherungsschein und Satzung aushändigen.
+              </p>
+              {handoverField}
+            </>
+          )}
           <div aria-live="polite">
             {preview !== undefined && (
               <LateReductionNote
@@ -206,14 +228,7 @@ export function CloseVersionDialog(props: CloseVersionDialogProps): React.JSX.El
             Version 1 gilt ab dem „gültig ab“ des Mandats. Erst nach dem Abschluss zählt das Mandat
             für Beitrag und Export.
           </p>
-          {asksHandover && (
-            <HandoverField
-              value={handedOver}
-              hint={closingHint(handoverDays)}
-              error={handoverError}
-              onChange={setHandedOver}
-            />
-          )}
+          {handoverField}
         </>
       )}
       <p>Nach dem Abschluss ist die Version unveränderlich.</p>

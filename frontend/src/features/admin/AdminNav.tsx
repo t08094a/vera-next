@@ -122,6 +122,7 @@ export function AdminNav({ attention: known, reviewed }: AdminNavProps): React.J
         <NavLink to="/verwaltung/aushaendigung">Aushändigung der Unterlagen</NavLink>{' '}
         <NavLink to="/verwaltung/ueberpruefung">Überprüfung der Summen</NavLink>{' '}
         <NavLink to="/verwaltung/anlagen">Anlagen zum Antrag</NavLink>{' '}
+        <NavLink to="/verwaltung/sonderkuendigung">Sonderkündigung</NavLink>{' '}
         <NavLink to="/verwaltung/haeufige-fragen">Häufige Fragen</NavLink>{' '}
         <NavLink to="/verwaltung/beitragseinzug">
           Beitragseinzug

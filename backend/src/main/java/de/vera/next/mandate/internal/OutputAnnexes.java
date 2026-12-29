@@ -62,7 +62,8 @@ class OutputAnnexes {
 
   /**
    * Creates the annexes among some documents: with the text and the member as at closing, the SEPA
-   * form as of today and only with direct debit.
+   * form as of today and only with direct debit. After a change of the policyholder the form shows
+   * the last details of the policyholder of the version, never those of another one (042 FR-006).
    *
    * @param documents the documents asked for
    * @param view the mandate as of today
@@ -73,7 +74,8 @@ class OutputAnnexes {
    */
   Map<OutputDocument, byte[]> create(
       Set<OutputDocument> documents, MandateView view, MandateVersion version) {
-    MandateContent.BankAccount account = view.stored().content().bankAccount();
+    MandateContent holder = view.stored().content().asOfVersion(version.number());
+    MandateContent.BankAccount account = holder.bankAccount();
     if (account == null && documents.equals(Set.of(OutputDocument.SEPA_MANDATE))) {
       throw new StateConflictException(NO_DIRECT_DEBIT);
     }
@@ -84,7 +86,7 @@ class OutputAnnexes {
       AnnexKind kind = kind(document).orElse(null);
       if (kind == AnnexKind.SEPA_MANDATE) {
         if (account != null) {
-          AnnexSubject today = subject(view.stored().content(), mandateNumber);
+          AnnexSubject today = subject(holder, mandateNumber);
           created.put(document, annexes.directDebitMandate(today, debitAccount(account)));
         }
       } else if (kind != null) {

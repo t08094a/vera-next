@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal.web;
 
+import de.vera.next.mandate.internal.AcquirerTerminations;
 import de.vera.next.mandate.internal.MandateStatus;
 import de.vera.next.mandate.internal.MandateView;
 import de.vera.next.mandate.internal.PastTermination;
@@ -19,11 +20,15 @@ public record RevocationUndoResponse(boolean archivesImmediately) {
    * Builds the answer.
    *
    * @param view the mandate
+   * @param acquirers whether a termination by the acquirer still rests on the last change of the
+   *     policyholder (042 FR-016)
    * @return the answer, or null if there is no such revocation or the mandate is archived
    */
-  static @Nullable RevocationUndoResponse of(MandateView view) {
+  static @Nullable RevocationUndoResponse of(MandateView view, AcquirerTerminations acquirers) {
     PastTermination last = TerminationHistory.of(view.document()).undoableRevocation();
-    if (last == null || view.status() != MandateStatus.ACTIVE) {
+    if (last == null
+        || view.status() != MandateStatus.ACTIVE
+        || !acquirers.stillFounded(view.stored().content(), last.termination())) {
       return null;
     }
     return new RevocationUndoResponse(TerminationRules.archives(last.termination(), view.asOf()));

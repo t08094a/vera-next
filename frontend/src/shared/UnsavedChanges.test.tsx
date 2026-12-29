@@ -112,6 +112,20 @@ describe('UnsavedChanges', () => {
     expect(await screen.findByRole('heading', { name: 'Anderswo' })).toBeVisible();
   });
 
+  it('lässt die Seite unmittelbar nach der erfolgreichen Antwort weitergehen (042)', async () => {
+    const router = renderGuarded();
+    await userEvent.type(screen.getByLabelText('Name'), 'Neu');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    await act(async () => {
+      window.dispatchEvent(new Event(REQUEST_SUCCEEDED_EVENT));
+      await router.navigate('/anderswo');
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Anderswo' })).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
   it('fragt nach einem abgewiesenen Speichern weiterhin', async () => {
     renderGuarded();
     await userEvent.type(screen.getByLabelText('Name'), 'Neu');

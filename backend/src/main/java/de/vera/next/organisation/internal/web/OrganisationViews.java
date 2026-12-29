@@ -4,6 +4,7 @@ import de.vera.next.organisation.AccessContact;
 import de.vera.next.organisation.LetterheadValues;
 import de.vera.next.organisation.PublicOrganisation;
 import de.vera.next.organisation.SingleItemRuleValues;
+import de.vera.next.organisation.internal.OrganisationStore.StoredAcquirerTerminationRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredHandoverRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
@@ -292,6 +293,33 @@ final class OrganisationViews {
               entry.put("years", period.rule().years());
               entry.put("yearsAfterReview", period.rule().yearsAfterReview());
               entry.put("harvestDeviationPercent", period.rule().harvestDeviationPercent());
+              return entry;
+            })
+            .toList());
+    view.put("version", stored.version());
+    if (stored.lastChangedAt() != null) {
+      view.put("lastChangedAt", stored.lastChangedAt().toInstant().toString());
+      view.put("lastChangedBy", stored.lastChangedByName());
+    }
+    return view;
+  }
+
+  /**
+   * Builds the answer for administrators with all entries of the period for the termination by the
+   * acquirer, version and last change (AdminAcquirerTerminationRules, 042).
+   *
+   * @param stored the rule
+   * @return the answer
+   */
+  static Map<String, Object> adminAcquirerTerminationRules(StoredAcquirerTerminationRules stored) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put(
+        "periods",
+        stored.periods().stream()
+            .map(period -> {
+              Map<String, Object> entry = new LinkedHashMap<>();
+              entry.put("validFrom", period.validFrom().toString());
+              entry.put("months", period.months());
               return entry;
             })
             .toList());

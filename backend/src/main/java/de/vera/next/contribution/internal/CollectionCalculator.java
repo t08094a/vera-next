@@ -8,6 +8,7 @@ import de.vera.next.contribution.internal.CollectionResult.Payment;
 import de.vera.next.contribution.internal.CollectionResult.RaisedEntry;
 import de.vera.next.contribution.internal.CollectionResult.Reason;
 import de.vera.next.contribution.internal.Pain008Writer.Debit;
+import de.vera.next.mandate.CollectionPeriod;
 import de.vera.next.mandate.ContributionMandates;
 import de.vera.next.mandate.RunningMandate;
 import java.time.LocalDate;
@@ -70,7 +71,10 @@ class CollectionCalculator {
    */
   CollectionResult compute(Terms terms) {
     Collecting collecting = new Collecting(terms);
-    mandates.forEachRunning(terms.referenceDate(), terms.cutoffDate(), collecting::add);
+    mandates.forEachRunning(
+        new CollectionPeriod(
+            terms.referenceDate(), terms.cutoffDate(), terms.year().start(), terms.year().end()),
+        collecting::add);
     return collecting.result();
   }
 
@@ -139,7 +143,7 @@ class CollectionCalculator {
           "B" + terms.year().label().replace("/", "") + "-" + number,
           cents,
           number,
-          mandate.validFrom(),
+          mandate.signedOn(),
           holder,
           iban,
           banks.findForIban(iban).map(Bank::bic).orElse(null),

@@ -130,22 +130,23 @@ export function UnsavedChanges(props: UnsavedChangesProps): React.JSX.Element {
       }}
     >
       {props.children}
-      {dataRouter !== null && <LeaveBlocker dirty={dirty} />}
+      {dataRouter !== null && <LeaveBlocker isDirty={() => dirtyForms.current.size > 0} />}
     </div>
   );
 }
 
 /**
- * Asks before leaving the page with unsaved inputs.
+ * Asks before leaving the page with unsaved inputs. It asks for the state at the moment of leaving,
+ * so a page may navigate right after its successful save (042).
  *
  * @param props the properties
- * @param props.dirty whether inputs are unsaved
+ * @param props.isDirty tells whether inputs are unsaved
  * @returns the question, or nothing
  */
-function LeaveBlocker({ dirty }: { readonly dirty: boolean }): React.JSX.Element | null {
+function LeaveBlocker({ isDirty }: { readonly isDirty: () => boolean }): React.JSX.Element | null {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && currentLocation.pathname !== nextLocation.pathname,
+      isDirty() && currentLocation.pathname !== nextLocation.pathname,
   );
   if (blocker.state !== 'blocked') {
     return null;

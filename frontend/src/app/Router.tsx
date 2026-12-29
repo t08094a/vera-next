@@ -18,6 +18,7 @@ import { AnnexesPage } from '../features/admin/AnnexesPage';
 import { FaqAdminPage } from '../features/admin/FaqAdminPage';
 import { HandoverRulesPage } from '../features/admin/HandoverRulesPage';
 import { SumReviewRulesPage } from '../features/admin/SumReviewRulesPage';
+import { AcquirerTerminationRulesPage } from '../features/admin/AcquirerTerminationRulesPage';
 import { SingleItemRulesPage } from '../features/admin/SingleItemRulesPage';
 import { SumLimitsPage } from '../features/admin/SumLimitsPage';
 import { ExportPage } from '../features/export/ExportPage';
@@ -41,6 +42,7 @@ import { LegacyImportPage } from '../features/mandates/LegacyImportPage';
 import { MandateCreatePage } from '../features/mandates/MandateCreatePage';
 import { MandateDetailPage } from '../features/mandates/MandateDetailPage';
 import { MandateEditPage } from '../features/mandates/MandateEditPage';
+import { PolicyholderChangePage } from '../features/mandates/PolicyholderChangePage';
 import { MandateVersionPage } from '../features/mandates/MandateVersionPage';
 import { MandateListPage } from '../features/mandates/MandateListPage';
 import { SumReviewListPage } from '../features/mandates/SumReviewListPage';
@@ -220,6 +222,13 @@ const PAGES: readonly PageRoute[] = [
     page: MandateEditPage,
   },
   {
+    path: '/mandate/:id/wechsel',
+    ...TRUSTED,
+    title: 'Versicherungsnehmer wechseln',
+    page: PolicyholderChangePage,
+    guarded: true,
+  },
+  {
     path: '/mandate/:id/version/:number',
     ...TRUSTED,
     title: 'Version des Versicherungsscheins',
@@ -296,6 +305,13 @@ const PAGES: readonly PageRoute[] = [
     ...ADMIN,
     title: 'Anlagen zum Antrag',
     page: AnnexesPage,
+    guarded: true,
+  },
+  {
+    path: '/verwaltung/sonderkuendigung',
+    ...ADMIN,
+    title: 'Sonderkündigung',
+    page: AcquirerTerminationRulesPage,
     guarded: true,
   },
   {

@@ -9,6 +9,7 @@ import de.vera.next.mandate.internal.HarvestDetails;
 import de.vera.next.mandate.internal.MachineDetails;
 import de.vera.next.mandate.internal.MachineType;
 import de.vera.next.mandate.internal.MandateContent;
+import de.vera.next.mandate.internal.PolicyholderChange;
 import de.vera.next.mandate.internal.Position;
 import de.vera.next.mandate.internal.PositionGroup;
 import de.vera.next.mandate.internal.PositionKind;
@@ -219,6 +220,34 @@ class InsuranceDocumentTest {
   private String firstPage(DocumentInput input) throws Exception {
     try (PDDocument document = Loader.loadPDF(builder.create(input))) {
       return page(document, 1);
+    }
+  }
+
+  /** 042 FR-007: the version with a change of policyholder says so, without reason or old name. */
+  @Test
+  @DisplayName("042: Hinweis auf den Wechsel nur auf der Version mit dem Wechsel")
+  void policyholderChange() throws Exception {
+    MandateContent content = content(List.of(), "Hinweis");
+    for (int changedIn : List.of(1, 2)) {
+      PolicyholderChange change =
+          new PolicyholderChange(
+              changedIn,
+              PolicyholderChange.Reason.INHERITANCE,
+              LocalDate.of(2026, 1, 1),
+              null,
+              null,
+              new PolicyholderChange.Holder(
+                  new MandateContent.Policyholder(null, null, "Altbauer-Testhof", null),
+                  content.address(),
+                  false,
+                  null));
+
+      String text = firstPage(input(content.withHolder(content.holder(), List.of(change))));
+
+      assertThat(text.contains("Neuaufnahme, Wechsel des Versicherungsnehmers"))
+          .as("Version " + changedIn)
+          .isEqualTo(changedIn == 1);
+      assertThat(text).doesNotContain("Altbauer").doesNotContain("Erbfall");
     }
   }
 

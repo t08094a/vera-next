@@ -387,3 +387,29 @@ steht nur im Änderungsprotokoll. Beide sind nicht aufbewahrungspflichtig (`Rete
 **Tests zusätzlich**: `DueCheckTest`, `HarvestDeviationTest`, `DueReviewPageTest`, `MandateDocumentTest`, `SumReviewIT`,
 `ReduceIT.reducesReview`, `MandateExportIT.reviewInFullHistoryOnly`, `MarkerValueLeakIT.reviewMarkersNowhere`; Leistung:
 `SumReviewPerformanceTest`.
+
+## Ergänzung Feature 042
+
+**Wechsel des Versicherungsnehmers** (specs/042-versicherungsnehmer-wechsel, ADR 0037): `PolicyholderChangeController`
+(`PUT /api/mandates/{id}/policyholder-change`, `POST …/policyholder-change/withdrawal`) und `PolicyholderChangeService`
+erfassen, ersetzen und entfernen den Wechsel der offenen Version. Er liegt als `PolicyholderChange` mit den letzten Angaben des
+bisherigen Versicherungsnehmers (`Holder`) in `MandateContent.policyholderChanges`, verschlüsselt.
+
+- **Früherer Stand**: Name, Anschrift, Kontakt und Konto des aktuellen Inhalts gelten nur für den heutigen Versicherungsnehmer. Wer
+  daraus eine frühere Version zusammensetzt, ruft zuerst `MandateContent.asOfVersion` auf. So nennt auch das
+  SEPA-Lastschriftmandat (`OutputAnnexes`) das Konto des Versicherungsnehmers der gewählten Version.
+- **Zahler**: Wer ein Wirtschaftsjahr zahlt, entscheidet nur `PolicyholderChanges.payer`. `ContributionMandates.forEachRunning`
+  bekommt dafür eine `CollectionPeriod`; `RunningMandate` enthält Angaben genau einer Person und ihr Unterschriftsdatum. Die
+  Mandatsreferenz bleibt die Mandatsnummer.
+- **Kündigung des Erwerbers**: `Termination.Kind.ACQUIRER_IMMEDIATE` und `ACQUIRER_YEAR_END`; Frist und Sperren in
+  `AcquirerTerminations`, Dauer aus `organisation.AcquirerTerminationRules`. `DEATH` gibt es nicht mehr, gespeicherte Werte werden
+  als `ORDINARY` gelesen. `Termination.changeVersion` nennt den Wechsel, auf dem sie beruht; nur für ihn lebt sie nach einer
+  Rücknahme wieder auf. Solange sie gilt, gibt es keinen Ausschluss wegen Nichtzahlung.
+- **Widerruf der Einzugsermächtigung**: mit `versionNumber` die des bisherigen Versicherungsnehmers dieses Wechsels, jederzeit.
+- **Name schon geändert**: Trägt die offene Version einen anderen Namen als die letzte abgeschlossene, gibt es 409
+  `POLICYHOLDER_EDITED`; sonst gälte der Nachfolger als bisheriger.
+- **Aushändigung**: Der Abschluss einer Version mit Wechsel verlangt `documentsHandedOverOn`; `HandoverCorrections` berichtigt es
+  mit `versionNumber`.
+
+**Tests zusätzlich**: `PolicyholderChangeIT`, `PolicyholderChangesTest`, `AcquirerTerminationIT`, `TerminationTest`,
+`HandoverCorrectionIT.handoverOfPolicyholderChange`, `ReduceIT`, `MarkerValueLeakIT.policyholderChangeMarkersNowhere`.

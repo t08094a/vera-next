@@ -38,7 +38,7 @@ Schlüssel der Organisation verschlüsselt ist (research R20). FR-Nummern verwei
 | `ownerId` | UUID | genau eine Vertrauensperson, unveränderlich (FR-011, FR-012) |
 | `status` | `ACTIVE` \| `ARCHIVED` \| `DELETED` | gespeicherter Stand |
 | `deletedAt` | Instant? | nur bei `DELETED` |
-| `termination` | Objekt? | `kind` (`ORDINARY` \| `DEATH` \| `NON_PAYMENT`), `endsOn` (Datum), `receivedOn` (fehlt bei `NON_PAYMENT`); `endsOn` vom System (FR-063), nur beim Ausschluss erfasst (FR-069); beim Ausschluss zugleich `status = ARCHIVED`; Fristbeginn für die spätere Löschung |
+| `termination` | Objekt? | `kind` (`ORDINARY` \| `ACQUIRER_IMMEDIATE` \| `ACQUIRER_YEAR_END` \| `NON_PAYMENT`; bis 042 auch `DEATH`, gelesen als `ORDINARY`), `endsOn` (Datum), `receivedOn` (fehlt bei `NON_PAYMENT`); `endsOn` vom System (FR-063), nur beim Ausschluss erfasst (FR-069); beim Ausschluss zugleich `status = ARCHIVED`; Fristbeginn für die spätere Löschung |
 | `documentsHandedOverOn` | Datum? | nur beim Abschluss von Version 1 gesetzt ([033](../033-mandatsanlage-aushaendigung/data-model.md), ersetzt FR-071), danach nur mit Begründung berichtigt ([039](../039-aushaendigung-berichtigen/data-model.md)) |
 | `sumsReviewedOn` | Datum? | Tag der letzten Überprüfung der Summen ohne Änderung; nur vom Server gesetzt ([040](../040-erinnerung-ueberpruefung/data-model.md)) |
 | `dataKey` | Binär? | Schlüssel des Mandats, mit dem Schlüssel der Organisation verschlüsselt (R20); entfernt bei `DELETED` |

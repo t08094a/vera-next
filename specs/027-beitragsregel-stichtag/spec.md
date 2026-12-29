@@ -297,6 +297,8 @@ unter den Stand am Stichtag sinkt. So kann sie es dem Mitglied gleich erklären.
   Bezugstag in der Datei stehen, auch wenn die Ermächtigung erst nach dem Bezugstag widerrufen wurde,
   und MUSS mit seinem Beitrag auf der Liste stehen (009 FR-016). Archivierte Mandate DÜRFEN hier nur für
   den Einzug eines Tages gelesen werden, an dem ihr Vertrag noch lief, für keinen anderen Zweck.
+  *(geändert durch [042 FR-013 bis FR-015](../042-versicherungsnehmer-wechsel/spec.md): Zahler ist je Wirtschaftsjahr genau eine
+  Person; nach einer Kündigung des Erwerbers zahlt der bisherige den vollen Jahresbeitrag.)*
 - <a id="fr-024"></a>**FR-024**: Die zuständige Vertrauensperson MUSS bei einem eigenen archivierten
   Mandat die Einzugsermächtigung nach ausdrücklicher Bestätigung widerrufen können; eine andere Änderung
   bleibt ausgeschlossen (Ausnahme zu 001 FR-028). Dabei entfallen Einzugsermächtigung und Bankverbindung,
@@ -304,6 +306,8 @@ unter den Stand am Stichtag sinkt. So kann sie es dem Mitglied gleich erklären.
   zählt zum Tageslimit. Sind Angaben nach 004 FR-003 schon gelöscht oder ist das Mandat nach 004 FR-010
   eingeschränkt, ist er nicht mehr möglich. Der bisherige Wert bleibt im Änderungsprotokoll, so lange 004
   es vorsieht. Bei aktiven Mandaten geschieht der Widerruf wie bisher über „Bearbeiten“.
+  *(ergänzt durch [042 FR-014](../042-versicherungsnehmer-wechsel/spec.md): für den bisherigen
+  Versicherungsnehmer jederzeit ab dem Erfassen des Wechsels, auch bei aktiven Mandaten.)*
 - <a id="fr-021"></a>**FR-021**: Weichen bei der Erzeugung Anzahl oder Summe der Lastschriften oder der
   Liste von der zuletzt gezeigten Vorschau ab, weil sich inzwischen Mandate oder Einstellungen geändert
   haben, DARF keine Datei entstehen; VERA sagt das und verlangt eine neue Vorschau. Sonst zählt, was bei

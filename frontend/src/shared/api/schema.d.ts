@@ -1198,7 +1198,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Verwirft die offene Version ab Version 2 (020 FR-017): Versicherungsschein wie in der letzten abgeschlossenen Version, Stammdaten bleiben */
+        /** @description Verwirft die offene Version ab Version 2 (020 FR-017): Versicherungsschein wie in der letzten abgeschlossenen Version, Stammdaten bleiben; ein Wechsel des Versicherungsnehmers wird mit verworfen, alle Angaben des bisherigen gelten wieder (042 FR-006). 409 TERMINATED, solange die Kündigung des Erwerbers auf diesem Wechsel beruht (042 FR-016) */
         post: operations["discardVersion"];
         delete?: never;
         options?: never;
@@ -1359,7 +1359,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Kündigung oder Ausschluss erfassen (FR-027, FR-065, FR-069). 409 ARCHIVED, STALE_VERSION, ALREADY_TERMINATED, WOULD_ARCHIVE (das Mandat würde sofort archiviert, ohne dass davor gewarnt wurde; nichts geändert). */
+        /** @description Kündigung oder Ausschluss erfassen (FR-027, FR-065, FR-069). 409 ARCHIVED, STALE_VERSION, ALREADY_TERMINATED (auch für einen Ausschluss, solange eine Kündigung des Erwerbers gilt, 042 FR-016), WOULD_ARCHIVE (das Mandat würde sofort archiviert, ohne dass davor gewarnt wurde; nichts geändert). */
         post: operations["terminateMandate"];
         delete?: never;
         options?: never;
@@ -1469,7 +1469,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. 409 NOT_ARCHIVED (aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
+        /** @description Widerruf der Einzugsermächtigung eines archivierten Mandats (027 FR-024), neben dem Nachreichen eines Schreibens (030 FR-014) und der Berichtigung der Aushändigung (039 FR-009) die einzige Änderung an einem archivierten Mandat; das Mandat ist danach Barzahler. Mit versionNumber betrifft der Widerruf den bisherigen Versicherungsnehmer eines Wechsels, auch am aktiven Mandat, weil er für frühere Jahre, bis zum Abschluss des Wechsels und nach einer Kündigung des Erwerbers weiter zahlt (042 FR-014). 409 NOT_ARCHIVED (ohne versionNumber; aktive Mandate über updateMandate), NO_DIRECT_DEBIT, STALE_VERSION, ARCHIVED nach Löschung von Angaben gemäß 004 */
         post: operations["revokeDirectDebit"];
         delete?: never;
         options?: never;
@@ -1486,7 +1486,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Angaben für den Dialog „Aushändigung berichtigen“ (039 FR-004); ändert nichts. 409 HANDOVER_NOT_CORRECTABLE, wenn kein Datum gespeichert oder Version 1 nicht abgeschlossen ist (039 FR-010) */
+        /** @description Angaben für den Dialog „Aushändigung berichtigen“ (039 FR-004); ändert nichts. 409 HANDOVER_NOT_CORRECTABLE, wenn kein Datum gespeichert oder die Version nicht abgeschlossen ist (039 FR-010) */
         get: operations["getHandoverCorrection"];
         put?: never;
         /** @description Berichtigt das Datum der Aushändigung (039, Art. 16 DSGVO), auch bei gekündigten und archivierten Mandaten; altes und neues Datum und die Begründung stehen im Änderungsprotokoll. 409 HANDOVER_NOT_CORRECTABLE, STALE_VERSION; 422 documentsHandedOverOn mit REQUIRED, FORMAT, DATE_RANGE oder NOT_CHANGED, reason mit REQUIRED, LENGTH oder INVALID_CHARACTERS */
@@ -1516,6 +1516,44 @@ export interface paths {
          *     gekündigt); 422 note mit REQUIRED, LENGTH oder INVALID_CHARACTERS.
          */
         post: operations["confirmSumReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/policyholder-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Erfasst oder ersetzt den Wechsel des Versicherungsnehmers in der offenen Version ab Version 2; ohne offene Version öffnet das Speichern die nächste (042 FR-001 bis FR-006). Bis zum Abschluss gilt der bisherige für Einzug und Export. 409 FIRST_VERSION (Version 1 nicht abgeschlossen), POLICYHOLDER_EDITED (in der offenen Version steht schon ein anderer Name), TERMINATED (der Erwerber hat gekündigt, FR-016), ARCHIVED, STALE_VERSION; 422 reason mit REQUIRED; effectiveOn mit REQUIRED, FORMAT oder DATE_RANGE; knownOn mit FORMAT, DATE_RANGE oder NOT_ALLOWED; Angaben zur Person wie bei updateMandate */
+        put: operations["changePolicyholder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/policyholder-change/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Nimmt den Wechsel der offenen Version zurück: Name, Anschrift, Kontakt, Einzugsermächtigung und Bankverbindung des bisherigen gelten wieder; die Version bleibt offen (042 FR-006). 409 NO_POLICYHOLDER_CHANGE, TERMINATED (FR-016), ARCHIVED, STALE_VERSION */
+        post: operations["withdrawPolicyholderChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2246,6 +2284,31 @@ export interface paths {
          *     OUT_OF_RANGE.
          */
         put: operations["changeSumReviewRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/acquirer-termination-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Frist der Kündigung durch den Erwerber mit allen Einträgen, Version und letzter Änderung (042 FR-018) */
+        get: operations["getAdminAcquirerTerminationRules"];
+        /**
+         * Frist der Kündigung durch den Erwerber ändern (erneute Anmeldung ≤ 5 min; 042 FR-018)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld ACQUIRER_TERMINATION_RULES, alter
+         *     und neuer Stand) und Sicherheitsereignis ORGANISATION_CHANGED. Fehlercodes: periods REQUIRED,
+         *     TOO_MANY; an periods[i].validFrom REQUIRED, INVALID_FORMAT, INVALID_DATE, FIRST_FROM (frühester
+         *     Eintrag nicht ab 1900-01-01), OVERLAP (Tag doppelt); an periods[i].months REQUIRED, OUT_OF_RANGE
+         *     (1 bis 12; kürzer verbietet § 98 VVG); version REQUIRED, OUT_OF_RANGE.
+         */
+        put: operations["changeAcquirerTerminationRules"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3276,6 +3339,30 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @description Beginnt die Frist des Erwerbers ab validFrom und vor dem nächsten Eintrag, dauert sie months Monate (042 FR-018) */
+        AcquirerTerminationRulesPeriod: {
+            /** Format: date */
+            validFrom: string;
+            months: number;
+        };
+        AdminAcquirerTerminationRules: {
+            /** @description aufsteigend, der erste ab 1900-01-01 */
+            periods: components["schemas"]["AcquirerTerminationRulesPeriod"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        AcquirerTerminationRulesPeriodInput: {
+            validFrom?: string | null;
+            months?: number | null;
+        };
+        AcquirerTerminationRulesChange: {
+            periods: components["schemas"]["AcquirerTerminationRulesPeriodInput"][];
+            /** Format: int64 */
+            version: number;
+        };
         /** @description Häufige Frage mit Antwort; reiner Text (038 FR-003, FR-006) */
         FaqEntry: {
             topic: string;
@@ -3735,7 +3822,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "REVIEW_RULES" | "FAQ" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "REVIEW_RULES" | "ACQUIRER_TERMINATION_RULES" | "FAQ" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -4037,10 +4124,55 @@ export interface components {
             removableUntil?: string | null;
         };
         /**
-         * @description DEATH nur bei Eingang ab dem 1.10. (FR-063); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)
+         * @description ORDINARY regulär (FR-063); ACQUIRER_IMMEDIATE und ACQUIRER_YEAR_END außerordentlich durch den Erwerber nach einer Hofübergabe, zum Tag des Eingangs oder zum 31.12. seines Jahres (042 FR-011; 422 kind NO_FARM_TRANSFER ohne Hofübergabe als letztem Wechsel, receivedOn BEFORE_TRANSFER oder PERIOD_EXPIRED); NON_PAYMENT ist der Ausschluss und archiviert sofort (FR-069)
          * @enum {string}
          */
-        TerminationKind: "ORDINARY" | "DEATH" | "NON_PAYMENT";
+        TerminationKind: "ORDINARY" | "ACQUIRER_IMMEDIATE" | "ACQUIRER_YEAR_END" | "NON_PAYMENT";
+        /**
+         * @description FARM_TRANSFER Hofübergabe, INHERITANCE Erbfall (042 FR-001)
+         * @enum {string}
+         */
+        PolicyholderChangeReason: "FARM_TRANSFER" | "INHERITANCE";
+        PolicyholderChangeInput: {
+            version: number;
+            reason: components["schemas"]["PolicyholderChangeReason"];
+            /**
+             * Format: date
+             * @description Tag des Übergangs: nicht in der Zukunft, nicht vor „gültig ab“ des Mandats oder dem vorigen Wechsel (042 FR-002)
+             */
+            effectiveOn: string;
+            /**
+             * Format: date
+             * @description Tag, an dem der Erwerber von der Versicherung erfuhr; nur bei FARM_TRANSFER, vom Übergang bis heute
+             */
+            knownOn?: string | null;
+            policyholder: components["schemas"]["NewMandateInput"]["policyholder"];
+            address: components["schemas"]["NewMandateInput"]["address"];
+            /** @description Neue Einzugsermächtigung; die des bisherigen geht nicht über (042 FR-005) */
+            directDebit: boolean;
+            bankAccount?: components["schemas"]["NewMandateInput"]["bankAccount"];
+        };
+        /** @description Wechsel des Versicherungsnehmers (042) */
+        PolicyholderChange: {
+            /** @description Version */
+            versionNumber: number;
+            reason: components["schemas"]["PolicyholderChangeReason"];
+            /** Format: date */
+            effectiveOn: string;
+            /** Format: date */
+            knownOn?: string | null;
+            /** @description Ob die Version abgeschlossen ist; bis dahin gilt der bisherige */
+            closed: boolean;
+            /**
+             * Format: date
+             * @description Aushändigung an den neuen Versicherungsnehmer; gesetzt beim Abschluss, danach nur mit correctHandover änderbar
+             */
+            documentsHandedOverOn?: string | null;
+            /** @description Name des bisherigen Versicherungsnehmers */
+            previousPolicyholder: string;
+            /** @description Ob eine Einzugsermächtigung des bisherigen gespeichert ist; sie lässt sich mit revokeDirectDebit widerrufen (042 FR-014) */
+            previousDirectDebit: boolean;
+        };
         /** @description Gründe für eine Überprüfung (040 FR-002, FR-003); null, wenn der Grund nicht zutrifft */
         SumReviewReasons: {
             /** @description Abgelaufene Frist in Jahren seit der letzten Überprüfung */
@@ -4104,7 +4236,7 @@ export interface components {
             earliest: string;
             /**
              * Format: date
-             * @description Spätester erlaubter Tag, eingeschlossen: der Tag des Abschlusses von Version 1
+             * @description Spätester erlaubter Tag, eingeschlossen: der Tag des Abschlusses der Version
              */
             latest: string;
             /**
@@ -4223,6 +4355,13 @@ export interface components {
              * @description Aushändigung von Versicherungsschein und Satzung; gesetzt beim Abschluss von Version 1 (033 FR-006), danach nur mit correctHandover änderbar (039)
              */
             documentsHandedOverOn?: string | null;
+            /** @description Wechsel des Versicherungsnehmers, der älteste zuerst (042) */
+            policyholderChanges: components["schemas"]["PolicyholderChange"][];
+            /**
+             * Format: date
+             * @description Letzter Tag für den Eingang einer außerordentlichen Kündigung des Erwerbers; fehlt, wenn der letzte Wechsel keine Hofübergabe ist (042 FR-011)
+             */
+            acquirerTerminationUntil?: string | null;
             /** @description true, wenn die nicht pflichtigen Angaben nach Ablauf der Frist gelöscht sind (004 FR-003); diese Felder fehlen dann */
             retentionReduced?: boolean;
             version: number;
@@ -4274,7 +4413,7 @@ export interface components {
             positions: components["schemas"]["VersionItemChange"][];
             groups: components["schemas"]["VersionNamedChange"][];
             buildings: components["schemas"]["VersionNamedChange"][];
-            /** @description Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.company, policyholder.firstName, policyholder.lastName, publicNote */
+            /** @description Einzelwerte 5 bis 7, vatDeductible, commercialOperation, policyholder.company, policyholder.firstName, policyholder.lastName, publicNote; bei einem Wechsel des Versicherungsnehmers policyholderChange.reason, policyholderChange.effectiveOn und policyholderChange.knownOn (042 FR-007) */
             values: components["schemas"]["VersionFieldChange"][];
             totals: {
                 before: components["schemas"]["TotalAmount"];
@@ -7469,7 +7608,7 @@ export interface operations {
                 "application/json": {
                     /**
                      * Format: date
-                     * @description Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig
+                     * @description Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht außer bei NON_PAYMENT, dort unzulässig; bei ACQUIRER_IMMEDIATE und ACQUIRER_YEAR_END vom Übergang bis acquirerTerminationUntil (042 FR-011)
                      */
                     receivedOn?: string;
                     /**
@@ -7582,7 +7721,7 @@ export interface operations {
                     validFrom?: string;
                     /**
                      * Format: date
-                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach nur mit correctHandover änderbar (039); ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)
+                     * @description Aushändigung von Versicherungsschein und Satzung (033 FR-006 bis FR-008): bei Version 1 Pflicht, nicht nach dem Tag des Abschlusses und höchstens documentsHandoverDays Tage davor (Europe/Berlin), danach nur mit correctHandover änderbar (039); dieselbe Regel gilt für eine Version mit Wechsel des Versicherungsnehmers (042 FR-008); sonst ab Version 2 und bei Version 1 eines übernommenen Mandats (openVersion.takenOver) unzulässig (FR-013)
                      */
                     documentsHandedOverOn?: string;
                 };
@@ -7603,7 +7742,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1, NOT_ALLOWED ab Version 2 und bei übernommenen Mandaten (033 FR-006 bis FR-008, FR-013); version mit NO_CHANGES (Version ohne Änderung) */
+            /** @description validFrom mit REQUIRED, FORMAT oder DATE_RANGE; documentsHandedOverOn mit REQUIRED, FORMAT oder DATE_RANGE bei Version 1 und bei einer Version mit Wechsel des Versicherungsnehmers (042 FR-008), sonst NOT_ALLOWED ab Version 2 und bei übernommenen Mandaten (033 FR-006 bis FR-008, FR-013); version mit NO_CHANGES (Version ohne Änderung) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7929,7 +8068,7 @@ export interface operations {
                     confirmed: true;
                     /**
                      * Format: date
-                     * @description Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht bei ORDINARY und DEATH, sonst unzulässig
+                     * @description Frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle; Pflicht außer bei NON_PAYMENT, dort unzulässig; bei ACQUIRER_IMMEDIATE und ACQUIRER_YEAR_END vom Übergang bis acquirerTerminationUntil (042 FR-011)
                      */
                     receivedOn?: string;
                     /**
@@ -8225,6 +8364,8 @@ export interface operations {
                      * @constant
                      */
                     confirmed: true;
+                    /** @description Version des Wechsels, dessen bisheriger Versicherungsnehmer widerruft (042 FR-014); ohne Angabe der aktuelle */
+                    versionNumber?: number;
                 };
             };
         };
@@ -8249,7 +8390,10 @@ export interface operations {
     };
     getHandoverCorrection: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Version, deren Aushändigung berichtigt wird: 1 (Voreinstellung) oder eine Version mit Wechsel des Versicherungsnehmers (042 FR-010) */
+                versionNumber?: number;
+            };
             header?: never;
             path: {
                 mandateId: components["parameters"]["MandateId"];
@@ -8293,8 +8437,13 @@ export interface operations {
                      */
                     confirmed: true;
                     /**
+                     * @description 1 oder die Version mit Wechsel des Versicherungsnehmers (042 FR-010)
+                     * @default 1
+                     */
+                    versionNumber?: number;
+                    /**
                      * Format: date
-                     * @description Richtiges Datum: vom Tag des Abschlusses von Version 1 minus Höchstzahl der Tage bis zu diesem Tag (Europe/Berlin)
+                     * @description Richtiges Datum: vom Tag des Abschlusses der Version minus Höchstzahl der Tage bis zu diesem Tag (Europe/Berlin)
                      */
                     documentsHandedOverOn: string;
                     /** @description Begründung, ohne Leerraum am Rand; mehrzeilig */
@@ -8388,6 +8537,80 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    changePolicyholder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyholderChangeInput"];
+            };
+        };
+        responses: {
+            /** @description Mandat mit dem neuen Versicherungsnehmer als Entwurf */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    withdrawPolicyholderChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * @description Ausdrückliche Bestätigung nach Nachfrage mit Folgen
+                     * @constant
+                     */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Mandat mit dem bisherigen Versicherungsnehmer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
         };
@@ -10025,6 +10248,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminSumReviewRules"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminAcquirerTerminationRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und ohne lastChangedAt, solange die Voreinstellung von 1 Monat gilt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAcquirerTerminationRules"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeAcquirerTerminationRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcquirerTerminationRulesChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAcquirerTerminationRules"];
                 };
             };
             400: components["responses"]["BadRequest"];

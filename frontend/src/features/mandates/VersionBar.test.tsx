@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { CLOSED_VERSION, MANDATE_ID, testChange, testMandate } from '../../test/mandates';
 import { holdAnswer, stubServer } from '../../test/session';
 import { derivedKind } from './CloseVersionDialog';
 import type { Mandate } from './mandateFormValues';
@@ -181,6 +181,27 @@ describe('VersionBar', () => {
       expect(onChanged).toHaveBeenCalled();
     });
     expect(requests.some((r) => r.call === `POST ${BASE}/versions/open/discard`)).toBe(true);
+  });
+
+  it('nennt beim Verwerfen den Wechsel des Versicherungsnehmers und warum es nicht geht (042)', async () => {
+    stubServer({
+      [`POST ${BASE}/versions/open/discard`]: { status: 409, body: { code: 'TERMINATED' } },
+    });
+    renderBar(
+      testMandate({
+        lastVersion: CLOSED_VERSION,
+        openVersion: { number: 2, startedAt: '2026-11-29T09:00:00Z', preview: PREVIEW },
+        policyholderChanges: [testChange({ closed: false })],
+      }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Version verwerfen …' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Auch der Wechsel des Versicherungsnehmers wird verworfen: Altbauer Hof GbR steht wieder im Mandat',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Version verwerfen' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Der Erwerber hat gekündigt/);
   });
 
   it('zeigt bei Version 1 den Hinweis auf Beitrag und Export, ohne Verwerfen', () => {

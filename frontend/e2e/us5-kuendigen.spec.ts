@@ -43,15 +43,11 @@ function day(monthDay: string): string {
  * @param page the page
  * @param id the mandate
  * @param receivedOn the receipt
- * @param death whether it is a termination for death
  */
-async function terminate(page: Page, id: string, receivedOn: string, death = false): Promise<void> {
+async function terminate(page: Page, id: string, receivedOn: string): Promise<void> {
   await page.goto(`/mandate/${id}`);
   await page.getByRole('button', { name: 'Kündigen' }).click();
   await page.getByLabel('Eingang der Kündigung').fill(receivedOn);
-  if (death) {
-    await page.getByLabel('außerordentlich wegen Todesfalls').check();
-  }
   await expect(page.getByText(/^Vertragsende:/)).toBeVisible();
   await page.getByRole('button', { name: 'Kündigung erfassen' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -78,42 +74,48 @@ test('1 und 3: Kündigung zum Jahresende, weiter änderbar, Rücknahme', async (
   await expect(page.getByText('Damaliges Vertragsende')).toBeVisible();
 });
 
-test('2, 8 und 9: Folgejahr ab 1.10., Todesfall zum Jahresende, Todesfall vor 1.10. unzulässig', async ({
+test('2, 8 und 9: Folgejahr ab 1.10., ohne Hofübergabe nur reguläre Kündigung', async ({
   browser,
 }) => {
   const page = await personPage(browser, 'e2e.36');
   const late = await createMandate(page, 'Bruno Spät');
-  const death = await createMandate(page, 'Clara Todesfall');
   const early = await createMandate(page, 'Dora Früh');
 
   await terminate(page, late, day('10-01'));
   await expect(page.getByText(`gekündigt zum 31.12.${String(YEAR + 1)}`)).toBeVisible();
-  await terminate(page, death, day('11-15'), true);
-  await expect(page.getByText(`gekündigt zum 31.12.${String(YEAR)}`)).toBeVisible();
 
   await page.goto(`/mandate/${early}`);
   await page.getByRole('button', { name: 'Kündigen' }).click();
-  await page.getByLabel('Eingang der Kündigung').fill(day('09-30'));
-  await expect(page.getByLabel('außerordentlich wegen Todesfalls')).toHaveCount(0);
-  const status = await page.evaluate(
+  await page.getByLabel('Eingang der Kündigung').fill(day('11-15'));
+  await expect(page.getByText(/^Vertragsende:/)).toBeVisible();
+  // The special termination for death is gone, the one of an acquirer needs a farm transfer (042).
+  await expect(page.getByLabel(/außerordentlich/)).toHaveCount(0);
+  const statuses = await page.evaluate(
     async ([id, receivedOn]) => {
       const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '';
-      const response = await fetch(`/api/mandates/${id}/termination`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
-        body: JSON.stringify({
-          version: 0,
-          confirmed: true,
-          kind: 'DEATH',
-          receivedOn,
-          archivesImmediately: false,
-        }),
-      });
-      return response.status;
+      const found: number[] = [];
+      for (const kind of ['DEATH', 'ACQUIRER_IMMEDIATE', 'ACQUIRER_YEAR_END']) {
+        const response = await fetch(`/api/mandates/${id}/termination`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': decodeURIComponent(token),
+          },
+          body: JSON.stringify({
+            version: 0,
+            confirmed: true,
+            kind,
+            receivedOn,
+            archivesImmediately: false,
+          }),
+        });
+        found.push(response.status);
+      }
+      return found;
     },
-    [early, day('09-30')] as const,
+    [early, day('11-15')] as const,
   );
-  expect(status).toBe(422);
+  expect(statuses).toEqual([400, 422, 422]);
 });
 
 test('5, 6, 7, 10 und 11: Ausschluss mit Nachfrage, sofort archiviert, nicht mehr änderbar', async ({

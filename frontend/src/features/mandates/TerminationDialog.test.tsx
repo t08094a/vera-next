@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
-import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { MANDATE_ID, testChange, testMandate } from '../../test/mandates';
 import { holdAnswer, stubServer, type StubAnswer } from '../../test/session';
 import { TerminationDialog } from './TerminationDialog';
 
@@ -14,6 +14,12 @@ const PREVIEW = `POST /api/mandates/${MANDATE_ID}/termination/preview`;
 
 /** Path of the termination. */
 const TERMINATE = `POST /api/mandates/${MANDATE_ID}/termination`;
+
+/** A mandate after a farm transfer; the acquirer can terminate until 1 November. */
+const TRANSFERRED = testMandate({
+  policyholderChanges: [testChange()],
+  acquirerTerminationUntil: '2026-11-01',
+});
 
 /**
  * Enters the receipt.
@@ -42,20 +48,42 @@ describe('TerminationDialog', () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it('bietet „außerordentlich wegen Todesfalls“ nur bei Eingang ab dem 1.10.', () => {
+  it('bietet Kündigungen des Erwerbers nur nach einer Hofübergabe innerhalb der Frist (042)', () => {
     stubServer({
       [PREVIEW]: { status: 200, body: { endsOn: '2026-12-31', archivesImmediately: false } },
     });
-    render(<TerminationDialog mandate={testMandate()} onDone={vi.fn()} onCancel={vi.fn()} />);
+    render(<TerminationDialog mandate={TRANSFERRED} onDone={vi.fn()} onCancel={vi.fn()} />);
 
+    expect(screen.queryByRole('group', { name: 'Art der Kündigung' })).toBeNull();
     receipt('2026-09-30');
-    expect(screen.queryByLabelText('außerordentlich wegen Todesfalls')).toBeNull();
-    receipt('2026-10-01');
+    expect(screen.queryByRole('group', { name: 'Art der Kündigung' })).toBeNull();
+    receipt('2026-11-02');
+    expect(screen.queryByRole('group', { name: 'Art der Kündigung' })).toBeNull();
+    receipt('2026-11-01');
 
-    expect(screen.getByLabelText('außerordentlich wegen Todesfalls')).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Art der Kündigung' })).toBeVisible();
+    expect(screen.getByLabelText('regulär')).toBeChecked();
     expect(screen.getByLabelText('Eingang der Kündigung')).toHaveAccessibleDescription(
       /frühester Eingang bei der Vertrauensperson oder bei der Geschäftsstelle/,
     );
+  });
+
+  it('bietet ohne Hofübergabe nur die reguläre Kündigung (042 FR-012)', () => {
+    stubServer({
+      [PREVIEW]: { status: 200, body: { endsOn: '2026-12-31', archivesImmediately: false } },
+    });
+    render(
+      <TerminationDialog
+        mandate={testMandate({ policyholderChanges: [testChange({ reason: 'INHERITANCE' })] })}
+        onDone={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    receipt('2026-10-15');
+
+    expect(screen.queryByRole('group', { name: 'Art der Kündigung' })).toBeNull();
+    expect(screen.queryByText(/Todesfall/)).toBeNull();
   });
 
   it('zeigt das Vertragsende vom Server vor der Bestätigung und sendet die Bestätigung', async () => {
@@ -87,21 +115,49 @@ describe('TerminationDialog', () => {
     });
   });
 
-  it('fragt beim Todesfall die außerordentliche Kündigung an', async () => {
+  it.each([
+    ['außerordentlich durch den Erwerber, mit sofortiger Wirkung', 'ACQUIRER_IMMEDIATE'],
+    ['außerordentlich durch den Erwerber, zum Ende des Jahres', 'ACQUIRER_YEAR_END'],
+  ])('erfasst „%s“ und nennt den Zahler (042)', async (label, kind) => {
+    const done = vi.fn();
+    const requests = stubServer({
+      [PREVIEW]: { status: 200, body: { endsOn: '2026-12-31', archivesImmediately: false } },
+      [TERMINATE]: { status: 200, body: testMandate({ version: 3 }) },
+    });
+    render(<TerminationDialog mandate={TRANSFERRED} onDone={done} onCancel={vi.fn()} />);
+    receipt('2026-10-15');
+    expect(screen.queryByRole('note')).toBeNull();
+
+    await userEvent.click(screen.getByLabelText(label));
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Den vollen Beitrag des laufenden Jahres zahlt der bisherige Versicherungsnehmer Altbauer Hof GbR, nicht der Erwerber.',
+    );
+    await screen.findByText('31.12.2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Kündigung erfassen' }));
+    await waitFor(() => {
+      expect(done).toHaveBeenCalledOnce();
+    });
+    expect(requests.find((r) => r.call === TERMINATE)?.body).toMatchObject({
+      kind,
+      receivedOn: '2026-10-15',
+    });
+  });
+
+  it('kehrt zur regulären Kündigung zurück, wenn der Eingang nicht mehr in der Frist liegt', async () => {
     const requests = stubServer({
       [PREVIEW]: { status: 200, body: { endsOn: '2026-12-31', archivesImmediately: false } },
     });
-    render(<TerminationDialog mandate={testMandate()} onDone={vi.fn()} onCancel={vi.fn()} />);
-    receipt('2026-11-15');
+    render(<TerminationDialog mandate={TRANSFERRED} onDone={vi.fn()} onCancel={vi.fn()} />);
+    receipt('2026-10-15');
+    await userEvent.click(screen.getByLabelText(/mit sofortiger Wirkung/));
 
-    await userEvent.click(screen.getByLabelText('außerordentlich wegen Todesfalls'));
+    receipt('2026-11-02');
 
     await waitFor(() => {
-      expect(requests.map((r) => r.body)).toContainEqual({
-        kind: 'DEATH',
-        receivedOn: '2026-11-15',
-      });
+      expect(requests.at(-1)?.body).toEqual({ kind: 'ORDINARY', receivedOn: '2026-11-02' });
     });
+    expect(screen.queryByRole('note')).toBeNull();
   });
 
   it('weist bei sofortiger Archivierung ausdrücklich darauf hin', async () => {
