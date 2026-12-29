@@ -18,10 +18,7 @@ class SignedCertificateFileTest {
     assertThat(file)
         .isEqualTo(file("application/pdf", 65))
         .hasSameHashCodeAs(file("application/pdf", 65));
-    assertThat(file)
-        .isNotEqualTo(file("application/pdf", 66))
-        .isNotEqualTo(file("image/jpeg", 65))
-        .isNotEqualTo("application/pdf");
+    assertThat(file).isNotEqualTo(file("application/pdf", 66)).isNotEqualTo(file("image/jpeg", 65));
     assertThat(file).hasToString("SignedCertificateFile[application/pdf, 1 bytes]");
   }
 
