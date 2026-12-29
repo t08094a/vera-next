@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.44.0
+  version: 1.47.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -26,6 +26,9 @@ info:
     Alle Endpunkte unter /api/contribution verlangen die Rolle DIRECT_DEBIT („Lastschrift“) und
     beide Faktoren; die Rolle ADMINISTRATOR allein genügt nicht (009). Nach einer
     Wiederherstellung antworten sie wie /api/mandates mit 503 RESTORE_IN_PROGRESS.
+    Alle Endpunkte unter /api/office verlangen die Rolle OFFICE_MANAGER („Geschäftsführer“) oder
+    OFFICE_CLERK („Schreibkraft“) und beide Faktoren, POST und DELETE die Rolle OFFICE_MANAGER
+    (046). Nach einer Wiederherstellung antworten sie ebenfalls mit 503 RESTORE_IN_PROGRESS.
 servers:
   - url: /
 security:
@@ -73,6 +76,11 @@ tags:
       Fremde und nicht vorhandene Entwürfe antworten gleich mit 404 (Ereignis DRAFT_NOT_ACCESSIBLE).
       Werte erscheinen nie in Fehlern, Logs oder Ereignissen. Entwürfe ändern kein Mandat und
       erscheinen weder im Änderungsprotokoll noch im Export.
+  - name: office
+    description: |
+      Meldungen an die Geschäftsstelle (046) mit Versicherungsschein und Rückfragen. Unbekannte und
+      falsch geformte Kennungen antworten gleich mit 404. Eine Antwort nennt nie Positionen,
+      Bemerkungen, Fotos oder Schreiben eines Mandats.
 
 paths:
   /api/auth/session:
@@ -1030,9 +1038,9 @@ paths:
                 roles:
                   type: array
                   minItems: 1
-                  maxItems: 3
+                  maxItems: 6
                   uniqueItems: true
-                  items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT] }
+                  items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT, OFFICE_MANAGER, OFFICE_CLERK] }
       responses:
         "204": { description: Geändert; wirkt mit der nächsten Anfrage des Kontos }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1335,6 +1343,21 @@ paths:
         "422":
           description: "Feldfehler: query (TOO_SHORT, TOO_LONG, INVALID_CHARACTERS); page und size (OUT_OF_RANGE)"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/mandates/queries:
+    get:
+      tags: [office]
+      operationId: listOpenQueries
+      summary: Eigene Mandate mit offener Rückfrage der Geschäftsstelle, älteste zuerst (046 FR-021)
+      description: Nur Rolle TRUSTED_PERSON. Der Lesezugriff ist vor der Antwort protokolliert (046 FR-016).
+      responses:
+        "200":
+          description: Höchstens 100 Mandate
+          content: { application/json: { schema: { $ref: "#/components/schemas/OpenQueries" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
         "503": { $ref: "#/components/responses/ReadNotLogged" }
 
@@ -2057,6 +2080,54 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/queries:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    get:
+      tags: [office]
+      operationId: listMandateQueries
+      summary: Rückfragen der Geschäftsstelle zu einem eigenen Mandat, neueste zuerst (046 FR-021)
+      responses:
+        "200":
+          description: Alle Rückfragen; der Lesezugriff ist protokolliert
+          content: { application/json: { schema: { $ref: "#/components/schemas/MandateQueries" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/mandates/{mandateId}/queries/{queryId}/answer:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - { name: queryId, in: path, required: true, schema: { $ref: "#/components/schemas/RandomId" } }
+    post:
+      tags: [office]
+      operationId: answerMandateQuery
+      summary: Offene Rückfrage beantworten; danach unveränderlich (046 FR-022)
+      description: Setzt die Meldung der Geschäftsstelle in derselben Änderung wieder auf „neu“.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueryText" }
+      responses:
+        "200":
+          description: Alle Rückfragen nach der Antwort
+          content: { application/json: { schema: { $ref: "#/components/schemas/MandateQueries" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "QUERY_NOT_OPEN (beantwortet oder geschlossen)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: text (REQUIRED, LENGTH, INVALID_CHARACTERS)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
 
   /api/mandates/{mandateId}/review:
     parameters:
@@ -3474,6 +3545,153 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/office/notices:
+    get:
+      tags: [office]
+      operationId: listOfficeNotices
+      summary: Meldungen der Geschäftsstelle (046 FR-009)
+      description: |
+        OPEN zeigt neue und gesehene, neueste zuerst; DONE erledigte, zuletzt erledigte zuerst. Seiten
+        zu 50. Der Lesezugriff ist vor der Antwort mit den Mandaten der Seite protokolliert (046 FR-016).
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, DONE], default: OPEN } }
+        - name: page
+          in: query
+          description: Seite ab 0; liegt sie hinter dem Ende, die letzte vorhandene
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        "200":
+          description: Seite der Meldungen
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeNoticePage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: "Feldfehler: page (OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/notices/count:
+    get:
+      tags: [office]
+      operationId: countOfficeNotices
+      summary: Zahl der neuen Meldungen für das Menü (046 FR-015)
+      description: Nennt kein Mandat und wird nicht als Lesezugriff protokolliert; zählt zur selben Grenze wie listOfficeNotices.
+      responses:
+        "200":
+          description: Die Zahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeNoticeCount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/notices/{noticeId}:
+    parameters:
+      - { $ref: "#/components/parameters/NoticeId" }
+    get:
+      tags: [office]
+      operationId: getOfficeNotice
+      summary: Eine Meldung mit Änderungen, Kündigung und Rückfragen (046 FR-010)
+      description: Öffnet ein OFFICE_MANAGER eine neue Meldung, ist sie danach gesehen (046 FR-012). Der Lesezugriff ist vor der Antwort protokolliert.
+      responses:
+        "200":
+          description: Die Meldung
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeNoticeDetails" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/notices/{noticeId}/completion:
+    parameters:
+      - { $ref: "#/components/parameters/NoticeId" }
+    post:
+      tags: [office]
+      operationId: completeOfficeNotice
+      summary: Gesehene Meldung erledigen, nur OFFICE_MANAGER (046 FR-012, FR-023)
+      description: Schließt eine offene Rückfrage ohne Antwort. Ist die Meldung schon erledigt, antwortet der gespeicherte Stand.
+      responses:
+        "200":
+          description: Stand der Meldung
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeNoticeProgress" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "NOTICE_UNREAD: noch nicht geöffnet oder neue Antwort"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+    delete:
+      tags: [office]
+      operationId: reopenOfficeNotice
+      summary: Erledigte Meldung wieder öffnen, nur OFFICE_MANAGER (046 FR-012)
+      description: Ist die Meldung nicht erledigt, bleibt sie unverändert.
+      responses:
+        "200":
+          description: Stand der Meldung
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeNoticeProgress" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/notices/{noticeId}/queries:
+    parameters:
+      - { $ref: "#/components/parameters/NoticeId" }
+    post:
+      tags: [office]
+      operationId: askOfficeQuery
+      summary: Rückfrage an die zuständige Vertrauensperson, nur OFFICE_MANAGER (046 FR-020)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueryText" }
+      responses:
+        "200":
+          description: Stand der Meldung mit offener Rückfrage
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeNoticeProgress" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "NOTICE_UNREAD, NOTICE_DONE, QUERY_OPEN, TOO_MANY_QUERIES (20 je Meldung) oder MANDATE_NOT_AVAILABLE"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: text (REQUIRED, LENGTH, INVALID_CHARACTERS)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/notices/{noticeId}/certificate:
+    parameters:
+      - { $ref: "#/components/parameters/NoticeId" }
+    get:
+      tags: [office]
+      operationId: getOfficeCertificate
+      summary: Seite „Versicherungsschein“ der gemeldeten Version (046 FR-011)
+      description: "Nur diese Seite des beim Abschluss gespeicherten PDF: Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store; der Lesezugriff ist vorher protokolliert. Stimmt die Prüfsumme nicht, 409 DOCUMENT_DAMAGED und Sicherheitsereignis DOCUMENT_INTEGRITY_FAILED."
+      responses:
+        "200":
+          description: Das PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Meldung unbekannt, ohne Version oder Dokument, oder Mandat nicht mehr verfügbar
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: "DOCUMENT_DAMAGED"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
   /api/exports:
     get:
       tags: [export]
@@ -3943,6 +4161,12 @@ components:
       name: mandateId
       in: path
       required: true
+      schema: { $ref: "#/components/schemas/RandomId" }
+    NoticeId:
+      name: noticeId
+      in: path
+      required: true
+      description: ID einer Meldung an die Geschäftsstelle (046)
       schema: { $ref: "#/components/schemas/RandomId" }
     PositionId:
       name: positionId
@@ -5273,7 +5497,7 @@ components:
         roles:
           type: array
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT, OFFICE_MANAGER, OFFICE_CLERK] }
           description: Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer
         username: { type: string }
         registrationExpiresAt:
@@ -5331,7 +5555,7 @@ components:
           type: array
           minItems: 1
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT, OFFICE_MANAGER, OFFICE_CLERK] }
 
     AccessHistory:
       type: object
@@ -5358,7 +5582,7 @@ components:
           type: array
           minItems: 1
           uniqueItems: true
-          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT] }
+          items: { type: string, enum: [TRUSTED_PERSON, ADMINISTRATOR, EXPORT, DIRECT_DEBIT, OFFICE_MANAGER, OFFICE_CLERK] }
         status: { type: string, enum: [ACTIVE, RESET_PENDING] }
         locked: { type: boolean }
         lockedAt: { type: [string, "null"], format: date-time }
@@ -5759,6 +5983,188 @@ components:
         size: { type: integer, minimum: 1 }
         totalItems: { type: integer, minimum: 0, description: Zahl aller fälligen Mandate }
         unreadableItems: { type: integer, minimum: 0, description: Eigene Mandate, die sich nicht lesen lassen und hier fehlen }
+
+    QueryText:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 2000, description: "Ohne Leerraum am Rand; mehrzeilig" }
+    QueryStatus:
+      type: string
+      enum: [OPEN, ANSWERED, CLOSED]
+      description: "CLOSED: mit dem Erledigen der Meldung ohne Antwort geschlossen"
+    OpenQueries:
+      type: object
+      additionalProperties: false
+      required: [mandates]
+      properties:
+        mandates:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [mandateId, mandateNumber, policyholderName, askedAt]
+            properties:
+              mandateId: { $ref: "#/components/schemas/RandomId" }
+              mandateNumber: { type: integer }
+              policyholderName: { type: string }
+              askedAt: { type: string, format: date-time, description: Älteste offene Rückfrage }
+    MandateQueries:
+      type: object
+      additionalProperties: false
+      required: [queries]
+      properties:
+        queries:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, question, askedAt, status, answer, answeredAt]
+            properties:
+              id: { $ref: "#/components/schemas/RandomId" }
+              question: { type: string }
+              askedAt: { type: string, format: date-time }
+              status: { $ref: "#/components/schemas/QueryStatus" }
+              answer: { type: [string, "null"] }
+              answeredAt: { type: [string, "null"], format: date-time }
+    OfficeNoticeCount:
+      type: object
+      additionalProperties: false
+      required: [newItems]
+      properties:
+        newItems: { type: integer, minimum: 0 }
+    OfficeNoticeStatus:
+      type: string
+      enum: [NEW, SEEN, DONE]
+    OfficeNoticeMark:
+      type: object
+      additionalProperties: false
+      required: [by, at]
+      properties:
+        by: { type: [string, "null"], description: "Benutzerkennung; null, wenn es das Konto nicht mehr gibt" }
+        at: { type: string, format: date-time }
+    OfficeNoticeProgress:
+      type: object
+      additionalProperties: false
+      required: [status, query, seen, done]
+      properties:
+        status: { $ref: "#/components/schemas/OfficeNoticeStatus" }
+        query:
+          description: Stand der letzten Rückfrage
+          oneOf:
+            - { $ref: "#/components/schemas/QueryStatus" }
+            - { type: "null" }
+        seen:
+          description: Wer die Meldung zuerst gesehen hat
+          oneOf:
+            - { $ref: "#/components/schemas/OfficeNoticeMark" }
+            - { type: "null" }
+        done:
+          description: Wer sie zuletzt erledigt hat; nur bei DONE
+          oneOf:
+            - { $ref: "#/components/schemas/OfficeNoticeMark" }
+            - { type: "null" }
+    OfficeNotice:
+      type: object
+      additionalProperties: false
+      required: [id, kind, occurredAt, progress, mandateState, mandateNumber, policyholderName, trustedPerson, totalSum]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        kind:
+          type: string
+          enum: [NEW_MANDATE, TAKEN_OVER, INCREASE, DECREASE, DATA_CHANGE, TERMINATED, TERMINATION_LIFTED, MANDATE_REMOVED]
+        occurredAt: { type: string, format: date-time }
+        progress: { $ref: "#/components/schemas/OfficeNoticeProgress" }
+        mandateState:
+          type: string
+          enum: [AVAILABLE, UNAVAILABLE, UNREADABLE]
+          description: "UNAVAILABLE: gelöscht oder eingeschränkt (004); UNREADABLE: lässt sich nicht entschlüsseln"
+        mandateNumber: { type: [integer, "null"], description: "Nur bei AVAILABLE und MANDATE_REMOVED" }
+        policyholderName: { type: [string, "null"], description: "Laut gemeldeter Version; nur bei AVAILABLE" }
+        trustedPerson: { type: [string, "null"], description: "Name oder Benutzerkennung; nur bei AVAILABLE" }
+        totalSum: { type: [string, "null"], description: "Gesamtsumme der gemeldeten Version; nur bei AVAILABLE" }
+    OfficeNoticePage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/OfficeNotice" }
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        totalItems: { type: integer, minimum: 0 }
+    OfficeNoticeVersion:
+      type: object
+      additionalProperties: false
+      required: [number, validFrom, totalSumBefore, totalSumAfter, sums, positions, policyholderChanged]
+      properties:
+        number: { type: integer, minimum: 1 }
+        validFrom: { type: string, format: date }
+        totalSumBefore: { type: [string, "null"], description: "null bei Version 1" }
+        totalSumAfter: { $ref: "#/components/schemas/TotalAmount" }
+        sums:
+          type: array
+          description: Geänderte Versicherungssummen gegenüber der Vorgängerversion; bei Version 1 alle Summen über 0
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, before, after]
+            properties:
+              field: { type: string, enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents, precautionaryCover, fireBrigadeCosts, clearanceAndSalvageCosts] }
+              before: { type: [string, "null"] }
+              after: { type: string }
+        positions:
+          type: object
+          additionalProperties: false
+          required: [added, changed, removed]
+          properties:
+            added: { type: integer, minimum: 0 }
+            changed: { type: integer, minimum: 0 }
+            removed: { type: integer, minimum: 0 }
+        policyholderChanged: { type: boolean, description: Wechsel des Versicherungsnehmers mit dieser Version (042) }
+    OfficeNoticeTermination:
+      type: object
+      additionalProperties: false
+      required: [kind, receivedOn, endsOn]
+      properties:
+        kind: { $ref: "#/components/schemas/TerminationKind" }
+        receivedOn: { type: [string, "null"], format: date }
+        endsOn: { type: string, format: date }
+    OfficeNoticeQuery:
+      type: object
+      additionalProperties: false
+      required: [question, askedBy, askedAt, status, answer, answeredAt]
+      properties:
+        question: { type: string }
+        askedBy: { type: [string, "null"], description: "Benutzerkennung; null, wenn es das Konto nicht mehr gibt" }
+        askedAt: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/QueryStatus" }
+        answer: { type: [string, "null"] }
+        answeredAt: { type: [string, "null"], format: date-time }
+    OfficeNoticeDetails:
+      type: object
+      additionalProperties: false
+      required: [notice, version, certificate, termination, queries]
+      properties:
+        notice: { $ref: "#/components/schemas/OfficeNotice" }
+        version:
+          oneOf:
+            - { $ref: "#/components/schemas/OfficeNoticeVersion" }
+            - { type: "null" }
+        certificate: { type: boolean, description: Ob es zur Version einen gespeicherten Versicherungsschein gibt }
+        termination:
+          description: Heute geltende Kündigung oder Ausschluss
+          oneOf:
+            - { $ref: "#/components/schemas/OfficeNoticeTermination" }
+            - { type: "null" }
+        queries:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/OfficeNoticeQuery" }
 
     HandoverCorrectionRange:
       type: object

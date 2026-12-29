@@ -125,6 +125,37 @@ class SecurityEventLogIT {
     assertThat(stored.getList("subjectIds", String.class)).containsExactly("m-1", "m-2");
   }
 
+  /** Events of the office name notice, mandate and action, never contents (046 FR-016, FR-018). */
+  @Test
+  @DisplayName("046: Ereignisse der Geschäftsstelle nur mit Kennungen und Aktion")
+  void recordsOfficeEvents() {
+    for (SecurityEventType type :
+        List.of(
+            SecurityEventType.OFFICE_NOTICES_READ,
+            SecurityEventType.OFFICE_NOTICE_READ,
+            SecurityEventType.OFFICE_CERTIFICATE_READ,
+            SecurityEventType.OFFICE_NOTICE_CHANGED,
+            SecurityEventType.OFFICE_QUERIES_READ,
+            SecurityEventType.OFFICE_QUERY_ANSWERED)) {
+      events.record(
+          new SecurityEvent(
+              NOW,
+              type,
+              UserId.random(),
+              "203.0.113.7",
+              "corr-1",
+              List.of("n-1", "m-1"),
+              null,
+              Map.of(SecurityEvent.DETAIL_ACTION, "QUERY_ASKED"),
+              null));
+      Document stored =
+          mongo.getCollection("security_events").find(new Document("type", type.name())).first();
+      assertThat(stored).isNotNull();
+      assertThat(ALLOWED_FIELDS).containsAll(stored.keySet());
+      assertThat(stored.getList("subjectIds", String.class)).containsExactly("n-1", "m-1");
+    }
+  }
+
   /** A list with a term is marked as such, without the term (028 FR-016). */
   @Test
   @DisplayName("028: gefilterte Liste nur mit scope=FILTERED und den IDs der Seite")
@@ -404,7 +435,13 @@ class SecurityEventLogIT {
             "LEGACY_IMPORT_REJECTED",
             "DRAFT_NOT_ACCESSIBLE",
             "POSITION_TEMPLATES_CHANGED",
-            "ANNEX_TEXT_PUBLISHED");
+            "ANNEX_TEXT_PUBLISHED",
+            "OFFICE_NOTICES_READ",
+            "OFFICE_NOTICE_READ",
+            "OFFICE_CERTIFICATE_READ",
+            "OFFICE_NOTICE_CHANGED",
+            "OFFICE_QUERIES_READ",
+            "OFFICE_QUERY_ANSWERED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");

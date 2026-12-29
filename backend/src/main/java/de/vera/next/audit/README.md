@@ -103,3 +103,9 @@ dem Text (`AnnexTextsIT`).
 `VERSICHERUNGSNEHMER_GEWECHSELT` und `WECHSEL_ZURUECKGENOMMEN`. Kein neuer Ereignistyp.
 
 **Tests zusätzlich**: `PolicyholderChangeIT`.
+
+## Ergänzung Feature 046
+
+Neue Ereignistypen `OFFICE_NOTICES_READ`, `OFFICE_NOTICE_READ`, `OFFICE_CERTIFICATE_READ`, `OFFICE_NOTICE_CHANGED` (mit `action`
+`DONE`, `REOPENED` oder `QUERY_ASKED`), `OFFICE_QUERIES_READ` und `OFFICE_QUERY_ANSWERED`, nur mit Kennungen, nie mit Namen, Summen
+oder Texten (`SecurityEventLogIT`, `OfficeNoticesIT`, `OfficeQueriesIT`).

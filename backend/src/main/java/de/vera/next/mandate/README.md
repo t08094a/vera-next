@@ -413,3 +413,28 @@ bisherigen Versicherungsnehmers (`Holder`) in `MandateContent.policyholderChange
 
 **Tests zusätzlich**: `PolicyholderChangeIT`, `PolicyholderChangesTest`, `AcquirerTerminationIT`, `TerminationTest`,
 `HandoverCorrectionIT.handoverOfPolicyholderChange`, `ReduceIT`, `MarkerValueLeakIT.policyholderChangeMarkersNowhere`.
+
+## Ergänzung Feature 046
+
+**Meldungen an die Geschäftsstelle** (specs/046-geschaeftsstelle-meldungen, ADR 0041). Dieses Modul kennt `office` nicht.
+
+**Veröffentlicht zusätzlich**, nur für `office`:
+
+- Ereignisse `VersionClosed`, `TerminationChanged`, `MandateRemoved` und `QueryAnswered`, immer in der Transaktion der Änderung;
+  `MandateService` veröffentlicht die ersten drei. Der Startlauf der Versionen (`VersionBootstrap`) meldet nichts. Eine Kündigung wird
+  nur gemeldet, wenn sich Art, Eingang oder Ende ändern und schon eine Version abgeschlossen ist.
+- `ReportedMandates` mit `ReportedVersion`, `ReportedHead` und `ReportedCertificate`: feste Felder ohne Positionen, Bemerkungen und
+  Fotos und nur die Seite „Versicherungsschein“. Eingeschränkte und gelöschte Mandate sind `UNAVAILABLE`. Zugriff und Lesezugriff
+  prüft und protokolliert `office`.
+- `OfficeQueries` und `OfficeQuery`: Rückfragen stellen, schließen und lesen, ändernd nur in der Transaktion von `office`.
+
+**HTTP zusätzlich** (`MandateQueryController`, `MandateQueries`): `GET /api/mandates/queries`, `GET /api/mandates/{id}/queries` und
+`POST /api/mandates/{id}/queries/{rückfrage}/answer`, nur für die zuständige Vertrauensperson, auch bei archivierten Mandaten.
+
+**Daten zusätzlich**: `mandate_queries` (`MandateQueryStore`), Texte mit dem Datenschlüssel des Mandats verschlüsselt und an die
+Kennung gebunden. Kürzung, Löschung, Fehlanlage und Widerspruch entfernen sie; `KeyMaintenance` verschlüsselt sie neu. `queryAskedAt`
+am Mandat ändert dessen Version nicht: Es lässt eine Rückfrage mit einer gleichzeitigen Löschung, Kürzung oder Neuverschlüsselung
+kollidieren, damit kein Text zurückbleibt.
+
+**Tests zusätzlich** (im Modul `office`, weil sie eine Meldung brauchen): `OfficeQueriesIT`, `QueryKeyMaintenanceIT`,
+`OfficeCertificateIT`, `OfficeRemovalIT`; außerdem `ReduceIT.removesQueries`, `MarkerValueLeakIT.officeMarkersNowhere`.

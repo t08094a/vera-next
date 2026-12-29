@@ -1046,6 +1046,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eigene Mandate mit offener Rückfrage der Geschäftsstelle, älteste zuerst (046 FR-021)
+         * @description Nur Rolle TRUSTED_PERSON. Der Lesezugriff ist vor der Antwort protokolliert (046 FR-016).
+         */
+        get: operations["listOpenQueries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/reviews": {
         parameters: {
             query?: never;
@@ -1491,6 +1511,48 @@ export interface paths {
         put?: never;
         /** @description Berichtigt das Datum der Aushändigung (039, Art. 16 DSGVO), auch bei gekündigten und archivierten Mandaten; altes und neues Datum und die Begründung stehen im Änderungsprotokoll. 409 HANDOVER_NOT_CORRECTABLE, STALE_VERSION; 422 documentsHandedOverOn mit REQUIRED, FORMAT, DATE_RANGE oder NOT_CHANGED, reason mit REQUIRED, LENGTH oder INVALID_CHARACTERS */
         post: operations["correctHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** Rückfragen der Geschäftsstelle zu einem eigenen Mandat, neueste zuerst (046 FR-021) */
+        get: operations["listMandateQueries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/queries/{queryId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                queryId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offene Rückfrage beantworten; danach unveränderlich (046 FR-022)
+         * @description Setzt die Meldung der Geschäftsstelle in derselben Änderung wieder auf „neu“.
+         */
+        post: operations["answerMandateQuery"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2512,6 +2574,140 @@ export interface paths {
         put?: never;
         /** Prüfung der Angaben nach der Änderung durch einen anderen Administrator bestätigen (Hinweis zu R-19) */
         post: operations["reviewOrganisation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meldungen der Geschäftsstelle (046 FR-009)
+         * @description OPEN zeigt neue und gesehene, neueste zuerst; DONE erledigte, zuletzt erledigte zuerst. Seiten
+         *     zu 50. Der Lesezugriff ist vor der Antwort mit den Mandaten der Seite protokolliert (046 FR-016).
+         */
+        get: operations["listOfficeNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/notices/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zahl der neuen Meldungen für das Menü (046 FR-015)
+         * @description Nennt kein Mandat und wird nicht als Lesezugriff protokolliert; zählt zur selben Grenze wie listOfficeNotices.
+         */
+        get: operations["countOfficeNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/notices/{noticeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Eine Meldung mit Änderungen, Kündigung und Rückfragen (046 FR-010)
+         * @description Öffnet ein OFFICE_MANAGER eine neue Meldung, ist sie danach gesehen (046 FR-012). Der Lesezugriff ist vor der Antwort protokolliert.
+         */
+        get: operations["getOfficeNotice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/notices/{noticeId}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gesehene Meldung erledigen, nur OFFICE_MANAGER (046 FR-012, FR-023)
+         * @description Schließt eine offene Rückfrage ohne Antwort. Ist die Meldung schon erledigt, antwortet der gespeicherte Stand.
+         */
+        post: operations["completeOfficeNotice"];
+        /**
+         * Erledigte Meldung wieder öffnen, nur OFFICE_MANAGER (046 FR-012)
+         * @description Ist die Meldung nicht erledigt, bleibt sie unverändert.
+         */
+        delete: operations["reopenOfficeNotice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/notices/{noticeId}/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rückfrage an die zuständige Vertrauensperson, nur OFFICE_MANAGER (046 FR-020) */
+        post: operations["askOfficeQuery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/notices/{noticeId}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Seite „Versicherungsschein“ der gemeldeten Version (046 FR-011)
+         * @description Nur diese Seite des beim Abschluss gespeicherten PDF: Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store; der Lesezugriff ist vorher protokolliert. Stimmt die Prüfsumme nicht, 409 DOCUMENT_DAMAGED und Sicherheitsereignis DOCUMENT_INTEGRITY_FAILED.
+         */
+        get: operations["getOfficeCertificate"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3916,7 +4112,7 @@ export interface components {
             /** @enum {string} */
             step: "ANONYMOUS" | "PASSWORD_CHANGE" | "PASSKEY_ENROLLMENT" | "SECOND_FACTOR" | "REGISTRATION_PASSWORD" | "REGISTRATION_PASSKEY" | "RESET_PASSWORD" | "RESET_PASSKEY" | "AWAITING_APPROVAL" | "AUTHENTICATED";
             /** @description Nur in AWAITING_APPROVAL und AUTHENTICATED; sonst leer */
-            roles?: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT")[];
+            roles?: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT" | "OFFICE_MANAGER" | "OFFICE_CLERK")[];
             username?: string;
             /**
              * Format: date-time
@@ -3967,7 +4163,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             username: string;
-            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT")[];
+            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT" | "OFFICE_MANAGER" | "OFFICE_CLERK")[];
         };
         /** @description Ohne Vermerk und ohne handelnden Administrator (FR-020) */
         AccessHistory: {
@@ -3984,7 +4180,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             username: string;
-            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT")[];
+            roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT" | "OFFICE_MANAGER" | "OFFICE_CLERK")[];
             /** @enum {string} */
             status: "ACTIVE" | "RESET_PENDING";
             locked: boolean;
@@ -4311,6 +4507,135 @@ export interface components {
             totalItems: number;
             /** @description Eigene Mandate */
             unreadableItems: number;
+        };
+        QueryText: {
+            /** @description Ohne Leerraum am Rand; mehrzeilig */
+            text: string;
+        };
+        /**
+         * @description CLOSED: mit dem Erledigen der Meldung ohne Antwort geschlossen
+         * @enum {string}
+         */
+        QueryStatus: "OPEN" | "ANSWERED" | "CLOSED";
+        OpenQueries: {
+            mandates: {
+                mandateId: components["schemas"]["RandomId"];
+                mandateNumber: number;
+                policyholderName: string;
+                /**
+                 * Format: date-time
+                 * @description Älteste offene Rückfrage
+                 */
+                askedAt: string;
+            }[];
+        };
+        MandateQueries: {
+            queries: {
+                id: components["schemas"]["RandomId"];
+                question: string;
+                /** Format: date-time */
+                askedAt: string;
+                status: components["schemas"]["QueryStatus"];
+                answer: string | null;
+                /** Format: date-time */
+                answeredAt: string | null;
+            }[];
+        };
+        OfficeNoticeCount: {
+            newItems: number;
+        };
+        /** @enum {string} */
+        OfficeNoticeStatus: "NEW" | "SEEN" | "DONE";
+        OfficeNoticeMark: {
+            /** @description Benutzerkennung; null, wenn es das Konto nicht mehr gibt */
+            by: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        OfficeNoticeProgress: {
+            status: components["schemas"]["OfficeNoticeStatus"];
+            /** @description Stand der letzten Rückfrage */
+            query: components["schemas"]["QueryStatus"] | null;
+            /** @description Wer die Meldung zuerst gesehen hat */
+            seen: components["schemas"]["OfficeNoticeMark"] | null;
+            /** @description Wer sie zuletzt erledigt hat; nur bei DONE */
+            done: components["schemas"]["OfficeNoticeMark"] | null;
+        };
+        OfficeNotice: {
+            id: components["schemas"]["RandomId"];
+            /** @enum {string} */
+            kind: "NEW_MANDATE" | "TAKEN_OVER" | "INCREASE" | "DECREASE" | "DATA_CHANGE" | "TERMINATED" | "TERMINATION_LIFTED" | "MANDATE_REMOVED";
+            /** Format: date-time */
+            occurredAt: string;
+            progress: components["schemas"]["OfficeNoticeProgress"];
+            /**
+             * @description UNAVAILABLE: gelöscht oder eingeschränkt (004); UNREADABLE: lässt sich nicht entschlüsseln
+             * @enum {string}
+             */
+            mandateState: "AVAILABLE" | "UNAVAILABLE" | "UNREADABLE";
+            /** @description Nur bei AVAILABLE und MANDATE_REMOVED */
+            mandateNumber: number | null;
+            /** @description Laut gemeldeter Version; nur bei AVAILABLE */
+            policyholderName: string | null;
+            /** @description Name oder Benutzerkennung; nur bei AVAILABLE */
+            trustedPerson: string | null;
+            /** @description Gesamtsumme der gemeldeten Version; nur bei AVAILABLE */
+            totalSum: string | null;
+        };
+        OfficeNoticePage: {
+            items: components["schemas"]["OfficeNotice"][];
+            page: number;
+            size: number;
+            totalItems: number;
+        };
+        OfficeNoticeVersion: {
+            number: number;
+            /** Format: date */
+            validFrom: string;
+            /** @description null bei Version 1 */
+            totalSumBefore: string | null;
+            totalSumAfter: components["schemas"]["TotalAmount"];
+            /** @description Geänderte Versicherungssummen gegenüber der Vorgängerversion; bei Version 1 alle Summen über 0 */
+            sums: {
+                /** @enum {string} */
+                field: "harvestValue" | "deadStock" | "deadStockCommercial" | "deadStockSingleItems" | "livestock" | "householdContents" | "precautionaryCover" | "fireBrigadeCosts" | "clearanceAndSalvageCosts";
+                before: string | null;
+                after: string;
+            }[];
+            positions: {
+                added: number;
+                changed: number;
+                removed: number;
+            };
+            /** @description Wechsel des Versicherungsnehmers mit dieser Version (042) */
+            policyholderChanged: boolean;
+        };
+        OfficeNoticeTermination: {
+            kind: components["schemas"]["TerminationKind"];
+            /** Format: date */
+            receivedOn: string | null;
+            /** Format: date */
+            endsOn: string;
+        };
+        OfficeNoticeQuery: {
+            question: string;
+            /** @description Benutzerkennung; null, wenn es das Konto nicht mehr gibt */
+            askedBy: string | null;
+            /** Format: date-time */
+            askedAt: string;
+            status: components["schemas"]["QueryStatus"];
+            answer: string | null;
+            /** Format: date-time */
+            answeredAt: string | null;
+        };
+        OfficeNoticeDetails: {
+            notice: components["schemas"]["OfficeNotice"];
+            version: components["schemas"]["OfficeNoticeVersion"] | null;
+            /** @description Ob es zur Version einen gespeicherten Versicherungsschein gibt */
+            certificate: boolean;
+            /** @description Heute geltende Kündigung oder Ausschluss */
+            termination: components["schemas"]["OfficeNoticeTermination"] | null;
+            queries: components["schemas"]["OfficeNoticeQuery"][];
         };
         HandoverCorrectionRange: {
             /**
@@ -5417,6 +5742,8 @@ export interface components {
         /** @description INSTANCE oder M-<Mandatsnummer> */
         HoldId: string;
         MandateId: components["schemas"]["RandomId"];
+        /** @description ID einer Meldung an die Geschäftsstelle (046) */
+        NoticeId: components["schemas"]["RandomId"];
         PositionId: components["schemas"]["RandomId"];
         /** @description ID einer Positionsvorlage (037) */
         TemplateId: components["schemas"]["RandomId"];
@@ -6910,7 +7237,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT")[];
+                    roles: ("TRUSTED_PERSON" | "ADMINISTRATOR" | "EXPORT" | "DIRECT_DEBIT" | "OFFICE_MANAGER" | "OFFICE_CLERK")[];
                 };
             };
         };
@@ -7482,6 +7809,30 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    listOpenQueries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Höchstens 100 Mandate */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenQueries"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["ReadNotLogged"];
         };
@@ -8553,6 +8904,84 @@ export interface operations {
             422: components["responses"]["Invalid"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    listMandateQueries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alle Rückfragen; der Lesezugriff ist protokolliert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateQueries"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    answerMandateQuery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                queryId: components["schemas"]["RandomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryText"];
+            };
+        };
+        responses: {
+            /** @description Alle Rückfragen nach der Antwort */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MandateQueries"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description QUERY_NOT_OPEN (beantwortet oder geschlossen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: text (REQUIRED, LENGTH, INVALID_CHARACTERS) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
         };
     };
     getSumReview: {
@@ -10807,6 +11236,257 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+        };
+    };
+    listOfficeNotices: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "DONE";
+                /** @description Seite ab 0; liegt sie hinter dem Ende, die letzte vorhandene */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seite der Meldungen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoticePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Feldfehler: page (OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    countOfficeNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Zahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoticeCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getOfficeNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Meldung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoticeDetails"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    completeOfficeNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stand der Meldung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoticeProgress"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description NOTICE_UNREAD: noch nicht geöffnet oder neue Antwort */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    reopenOfficeNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stand der Meldung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoticeProgress"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    askOfficeQuery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryText"];
+            };
+        };
+        responses: {
+            /** @description Stand der Meldung mit offener Rückfrage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeNoticeProgress"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description NOTICE_UNREAD, NOTICE_DONE, QUERY_OPEN, TOO_MANY_QUERIES (20 je Meldung) oder MANDATE_NOT_AVAILABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: text (REQUIRED, LENGTH, INVALID_CHARACTERS) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    getOfficeCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Meldung unbekannt, ohne Version oder Dokument, oder Mandat nicht mehr verfügbar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description DOCUMENT_DAMAGED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
         };
     };
     listExports: {

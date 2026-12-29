@@ -38,6 +38,8 @@ const retentionCollections = {
   mandate_letters: ['find', 'remove'],
   // Feature 025 (FR-011): drafts are removed when their mandate is reduced, restricted or erased.
   mandate_drafts: ['find', 'remove'],
+  // Feature 046 (FR-024): queries of the office are removed when their mandate is reduced or erased.
+  mandate_queries: ['find', 'remove'],
 };
 
 // The retention process starts the same application context as the web application without web

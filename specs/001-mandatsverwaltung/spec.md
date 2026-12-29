@@ -289,7 +289,7 @@ Eine Vertrauensperson löscht ein Mandat, das sie versehentlich angelegt hat, od
 - **FR-012**: Bei der Anlage MUSS das System die anlegende Vertrauensperson automatisch als zuständig setzen. Die Zuständigkeit DARF durch Benutzereingaben weder gesetzt noch geändert werden können.
 - **FR-013**: Zugriffe auf fremde Mandate MÜSSEN für den Anfragenden nicht von Zugriffen auf nicht existierende Mandate unterscheidbar sein: gleicher Status und gleicher Inhalt (abgesehen von einer je Anfrage vergebenen Vorgangskennung) und gleicher Verarbeitungsweg.
 - **FR-014**: In Links verwendete Mandatskennungen MÜSSEN nicht erratbar sein (zufällig, mindestens 128 Bit) und DÜRFEN keine Mandatsnummer, personenbezogenen oder Bankdaten enthalten. Der Zugriffsschutz DARF sich nicht auf diese Nichterratbarkeit verlassen.
-- **FR-015**: Administratoren DÜRFEN über die Oberfläche keine Mandatsinhalte sehen oder ändern, auch nicht indirekt über Protokolle, Fehlermeldungen oder Übersichten.
+- **FR-015**: Administratoren DÜRFEN über die Oberfläche keine Mandatsinhalte sehen oder ändern, auch nicht indirekt über Protokolle, Fehlermeldungen oder Übersichten. Seit 046 gilt das für die Rolle „Administrator“ allein: Gibt ihnen ein anderer Administrator eine Rolle der Geschäftsstelle, sehen sie Meldungen und Versicherungsscheine (046 FR-004).
 
 #### Mandate anlegen, auflisten, bearbeiten
 
@@ -433,5 +433,5 @@ Begriffe: **Mandatsdaten** sind alle zu einem Mandat erfassten Felder einschlie�
 - Das künftige Feature zur Kontoverwaltung MUSS vor einem Zurücksetzen die Identität prüfen, Startpasswörter sicher und getrennt von der Benutzerkennung übergeben und jede Kontoänderung protokollieren. Benutzerkennungen DÜRFEN nicht aus Namen abgeleitet werden; Konten werden erst kurz vor der Nutzung angelegt. Die Anlage neuer Konten regelt `002-kontofreigabe` (Einladungscode, Kontoanlage durch die Vertrauensperson, Freigabe durch den Administrator); Sperren und Zurücksetzen bleiben einem eigenen Feature vorbehalten.
 - Vertrauenspersonen werden angewiesen, Passwort, Passkey und Ersatzcodes getrennt aufzubewahren, ihr Anbieterkonto mit einem zweiten Faktor zu schützen, einen zweiten Passkey anzulegen, Ersatzcodes nur bei Ausfall des Passkeys zu nutzen und Auffälligkeiten sofort zu melden.
 - Wer Laufzeitumgebung und Schlüssel verwaltet, kann technisch auf Daten zugreifen; der Schutz davor ist dort organisatorisch zu regeln. Der Ausschluss des Administrators in FR-015 bezieht sich auf die Oberfläche.
-- Ein künftiger lesender Zugriff der Geschäftsstelle (zumindest auf Deckblätter) wird in einem eigenen Feature festgelegt, einschließlich der Frage, was ein Deckblatt enthält. In diesem Feature hat die Geschäftsstelle keinen Zugriff.
+- Ein künftiger lesender Zugriff der Geschäftsstelle (zumindest auf Deckblätter) wird in einem eigenen Feature festgelegt, einschließlich der Frage, was ein Deckblatt enthält. In diesem Feature hat die Geschäftsstelle keinen Zugriff. Umgesetzt mit 046 (Rollen „Geschäftsführer“ und „Schreibkraft“).
 - Suche, Export und Import von Mandaten sowie die Übernahme eines Altbestands sind nicht Teil dieses Features.

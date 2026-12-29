@@ -149,3 +149,13 @@ Anfrage, die vorher geladen hat, den gerade gelungenen Passwortschritt der erneu
 der Passkey-Schritt endete mit `WRONG_LOGIN_STEP`. Ändern zwei Anfragen dasselbe Merkmal, gilt die
 spätere. Eine beendete oder abgelaufene Sitzung wird nie wieder angelegt. Tests:
 `SessionRevivalIT`, `SessionLifetimeIT.parallelRequestKeepsAttributes`.
+
+## Ergänzung Feature 046
+
+**Rollen zusätzlich**: `AccountRole.OFFICE_MANAGER` („Geschäftsführer“) und `OFFICE_CLERK` („Schreibkraft“), mit jeder anderen
+verbindbar. Beide stehen nicht in `SELF_GRANTABLE`: Ein Administrator gibt sie sich nicht selbst, geprüft in der Transaktion.
+
+**Zugriffsregeln zusätzlich**: `/api/office/**` mit beiden Faktoren und einer der Rollen, jede andere Methode als `GET` nur
+`OFFICE_MANAGER`; die Seiten unter `/geschaeftsstelle` sind erreichbar wie alle übrigen.
+
+**Tests zusätzlich**: `RoleManagementIT`, `AuthorizationMatrixIT`, `HttpSurfaceIT`.

@@ -486,3 +486,18 @@ Eine Anlage zeigt nur Angaben, die im Mandat und in der Version noch gespeichert
 
 Die Angaben des bisherigen Versicherungsnehmers bleiben so lange, weil sie die Beiträge und Versicherungsscheine seiner Jahre belegen;
 sie stehen auch in den abgeschlossenen Versionen (020).
+
+## Ergänzung Feature 046 (Meldungen an die Geschäftsstelle)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Meldungen `office_notices` (Verweis auf Mandat und Version, Art, Zeitpunkt, wer sie wann gesehen und erledigt hat; keine Mandatsinhalte) | 731 Tage nach dem Erledigen (TTL `expiresAt`); offene, bis sie erledigt sind | 046 FR-019, wie Lesezugriffe (D5) |
+| Meldung „Mandat gelöscht“ (nur Mandatsnummer); ersetzt nach Fehlanlage oder Widerspruch alle Meldungen des Mandats | wie andere Meldungen | 046 FR-007; die Nummer bleibt auch im Grabstein (004) |
+| Rückfragen und Antworten `mandate_queries` (Texte verschlüsselt mit dem Datenschlüssel des Mandats) | mit der Meldung, längstens bis zur Kürzung des Mandats (1.1. X+4); bei Fehlanlage und Widerspruch sofort | 046 FR-024; keine Aufbewahrungspflicht |
+| Sicherheitsereignisse `OFFICE_*` (Kennungen, keine Namen, Summen oder Texte) | 731 Tage wie alle Sicherheitsereignisse | 046 FR-016 |
+| Abgetrennte Seite „Versicherungsschein“ | nicht gespeichert | 046 FR-011 |
+
+**Neue Empfänger im Verein**: Geschäftsführer und Schreibkraft sehen Name, Anschrift, IBAN und Versicherungssummen aller gemeldeten
+Mitglieder. Zweck ist die Führung der Versicherungsscheine durch den Verein (Art. 6 Abs. 1 lit. b DSGVO); bisher bekamen sie den
+Versicherungsschein auf Papier. Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten. Eine Auskunft nach Art. 15
+DSGVO über ein Mandat umfasst auch dessen Rückfragen und Antworten; sie stehen am Mandat und nicht im Export (005).

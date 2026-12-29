@@ -312,6 +312,32 @@ class DatabaseRoleIT {
     assertThat(letters.countDocuments(new Document("_id", "letter-1"))).isZero();
   }
 
+  /**
+   * 046: notices of the office and queries to a mandate are stored, changed and removed by the
+   * application; the retention run only removes queries and knows no notices (046 data-model.md).
+   */
+  @Test
+  @DisplayName("046: Meldungen und Rückfragen anlegen, ändern, entfernen; Löschlauf nur Rückfragen")
+  void applicationOnOfficeNotices() {
+    for (String name : java.util.List.of("office_notices", "mandate_queries")) {
+      MongoCollection<Document> collection = database.getCollection(name);
+      collection.insertOne(new Document("_id", "n-1").append("mandateId", "m-1"));
+      collection.updateOne(
+          new Document("_id", "n-1"), new Document("$set", new Document("status", "X")));
+      assertThat(collection.find(new Document("_id", "n-1")).first()).containsEntry("status", "X");
+      collection.deleteOne(new Document("_id", "n-1"));
+      assertThat(collection.countDocuments()).isZero();
+    }
+    seedAsAdministrator("mandate_queries", new Document("_id", "q-1"));
+    MongoCollection<Document> asRun = asRetention.getCollection("mandate_queries");
+    assertThat(asRun.find().first()).isNotNull();
+    assertUnauthorized(() -> asRun.insertOne(new Document("_id", "q-2")));
+    assertUnauthorized(() ->
+        asRun.updateOne(new Document("_id", "q-1"), new Document("$set", new Document("v", 1))));
+    asRun.deleteOne(new Document("_id", "q-1"));
+    assertUnauthorized(() -> asRetention.getCollection("office_notices").find().first());
+  }
+
   /** 037: templates are never removed, their history is append-only (data-model.md 037). */
   @Test
   @DisplayName("037: Vorlagen anlegen und ändern ja, entfernen nein; Verlauf nur anhängen")

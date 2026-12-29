@@ -3,6 +3,28 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 046 – Meldungen an die Geschäftsstelle
+
+**Grundlage**: specs/046-geschaeftsstelle-meldungen, ADR 0041, Issues #78 und #62
+
+- Schließt eine Vertrauensperson eine Version ab, steht sie bei der Geschäftsstelle unter „Meldungen“: neues Mandat, Übernahme aus dem
+  Altsystem, Erhöhung, Reduzierung oder Datenänderung, mit Summen vorher und nachher und dem Versicherungsschein dieser Version. Auch
+  Kündigung, Ausschluss, ihre Aufhebung und gelöschte Mandate werden gemeldet. Einzelne Positionen, Bemerkungen, Fotos und Schreiben
+  sieht die Geschäftsstelle nicht.
+- **Zwei neue Rollen**: „Geschäftsführer“ liest, erledigt Meldungen und stellt Rückfragen; „Schreibkraft“ liest nur. Beide lassen sich
+  mit jeder anderen Rolle verbinden, auch mit „Administrator“. Niemand kann sie sich selbst geben.
+- **Rückfragen**: Der Geschäftsführer schreibt eine Rückfrage zu einer Meldung. Die Vertrauensperson sieht über ihrer Mandatsliste einen
+  Hinweis und antwortet am Mandat; danach ist die Meldung wieder „neu“.
+- Benachrichtigt wird nur in VERA: Das Menü zeigt die Zahl der neuen Meldungen. E-Mails gibt es nicht. Abschlüsse vor dem Einspielen
+  werden nicht nachgemeldet.
+- **Vor dem Einspielen**: Datenbankrolle `veraApp` um `office_notices` und `mandate_queries` ergänzen (lesen, einfügen, ändern,
+  löschen), `veraRetention` um `mandate_queries` (lesen, löschen), siehe docs/operations/atlas-rolle-veraapp.md. Ohne die Rechte startet
+  VERA nicht.
+- **Nach dem Einspielen**: Ein Administrator vergibt die Rollen unter „Verwaltung“ → „Konten und Rollen“.
+- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md) und entscheidet über R-36.
+- Behoben: Einem Konto ließen sich nicht mehr als drei Rollen zugleich geben.
+- OpenAPI 1.47.0. Keine neuen Umgebungsvariablen und Abhängigkeiten.
+
 ## Feature 043 – Informationsblatt im EU-Layout
 
 **Grundlage**: specs/043-informationsblatt-eu, ADR 0038

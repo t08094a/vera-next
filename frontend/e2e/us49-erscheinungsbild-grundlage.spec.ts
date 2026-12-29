@@ -687,7 +687,17 @@ test('US4-5, US4-6: Kontrast, Bewegung und dunkles Betriebssystem', async ({ pag
 
 test('031 Grenzfälle: sehr lange Namen und ein Konto mit allen Rollen', async ({ page }) => {
   test.slow();
-  const roles = ['TRUSTED_PERSON', 'ADMINISTRATOR', 'EXPORT', 'DIRECT_DEBIT'];
+  const roles = [
+    'TRUSTED_PERSON',
+    'ADMINISTRATOR',
+    'EXPORT',
+    'DIRECT_DEBIT',
+    'OFFICE_MANAGER',
+    'OFFICE_CLERK',
+  ];
+  await page.route('**/api/office/notices/count', (route) =>
+    route.fulfill({ json: { newItems: 1234 } }),
+  );
   const company = 'Landwirtschaftsgesellschaft '.repeat(4);
   await showMandateList(page, {
     roles,
@@ -711,7 +721,7 @@ test('031 Grenzfälle: sehr lange Namen und ein Konto mit allen Rollen', async (
   );
   await page.goto('/mandate');
   await expect(page.locator('.mandate-list tbody tr')).toHaveCount(3);
-  await expect(page.locator('header nav a')).toHaveCount(8);
+  await expect(page.locator('header nav a')).toHaveCount(9);
   expect(await appearanceProblems(page, 'Lange Namen, alle Rollen')).toEqual([]);
   await page.setViewportSize({ width: 1024, height: 768 });
   const { scrollWidth, clientWidth } = await page.evaluate(() => {

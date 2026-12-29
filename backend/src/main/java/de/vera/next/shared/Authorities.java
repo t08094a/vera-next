@@ -32,6 +32,18 @@ public final class Authorities {
   /** Granted authority of the role „Lastschrift“. */
   public static final String DIRECT_DEBIT_ROLE = "ROLE_" + DIRECT_DEBIT;
 
+  /** Role name of the managing director of the office, without prefix (046 FR-001). */
+  public static final String OFFICE_MANAGER = "OFFICE_MANAGER";
+
+  /** Granted authority of the role „Geschäftsführer“. */
+  public static final String OFFICE_MANAGER_ROLE = "ROLE_" + OFFICE_MANAGER;
+
+  /** Role name of a clerk of the office, without prefix (046 FR-001). */
+  public static final String OFFICE_CLERK = "OFFICE_CLERK";
+
+  /** Granted authority of the role „Schreibkraft“. */
+  public static final String OFFICE_CLERK_ROLE = "ROLE_" + OFFICE_CLERK;
+
   /** Granted authority of an accepted password (first factor). */
   public static final String PASSWORD_FACTOR = "FACTOR_PASSWORD";
 

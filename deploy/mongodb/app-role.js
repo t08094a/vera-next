@@ -99,6 +99,12 @@ const collections = {
   // Feature 041 (research R2): published texts of the annexes prove which one a member received;
   // they are kept and can be neither changed nor removed.
   annex_texts: appendOnly,
+  // Feature 046 (data-model.md): notices to the office refer to a mandate without its contents;
+  // they change their state and end with the deletion of the mandate or by a TTL index.
+  office_notices: full,
+  // Feature 046 (research R10): queries of the office to a mandate, encrypted like its content; the
+  // key maintenance, which inherits this role, encrypts them anew.
+  mandate_queries: full,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

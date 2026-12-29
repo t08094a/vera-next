@@ -93,6 +93,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
     BOTH_ROLES("AUTHENTICATED"),
     EXPORTER("AUTHENTICATED"),
     DIRECT_DEBITOR("AUTHENTICATED"),
+    OFFICE_MANAGER("AUTHENTICATED"),
+    OFFICE_CLERK("AUTHENTICATED"),
     RESET_PASSWORD("RESET_PASSWORD"),
     RESET_PASSKEY("RESET_PASSKEY"),
     LOCKED_SECOND_FACTOR("SECOND_FACTOR"),
@@ -136,7 +138,9 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
           Step.ADMINISTRATOR,
           Step.BOTH_ROLES,
           Step.EXPORTER,
-          Step.DIRECT_DEBITOR);
+          Step.DIRECT_DEBITOR,
+          Step.OFFICE_MANAGER,
+          Step.OFFICE_CLERK);
 
   /** Both steps of a reset of the own access (003 research R6). */
   private static final Set<Step> RESET = EnumSet.of(Step.RESET_PASSWORD, Step.RESET_PASSKEY);
@@ -155,6 +159,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
    */
   private static final Set<Step> DIRECT_DEBITORS = EnumSet.of(Step.DIRECT_DEBITOR);
 
+  /** Complete logins with a role of the office (046 FR-002); administrators are not enough. */
+  private static final Set<Step> OFFICE = EnumSet.of(Step.OFFICE_MANAGER, Step.OFFICE_CLERK);
+
+  /** Complete logins that may process notices (046 FR-001); the clerk only reads. */
+  private static final Set<Step> OFFICE_MANAGERS = EnumSet.of(Step.OFFICE_MANAGER);
+
   /** Complete logins of any role and pending accounts: management of the own access. */
   private static final Set<Step> OWN_ACCESS =
       EnumSet.of(
@@ -163,6 +173,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
           Step.BOTH_ROLES,
           Step.EXPORTER,
           Step.DIRECT_DEBITOR,
+          Step.OFFICE_MANAGER,
+          Step.OFFICE_CLERK,
           Step.AWAITING_APPROVAL);
 
   /** Passkey and recovery codes of the initial setup, the account creation and a reset. */
@@ -1016,6 +1028,52 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
           // 037: templates of positions; read by trusted persons, maintained by administrators.
           new Operation(
               "getPositionTemplates", HttpMethod.GET, "/api/position-templates", null, TRUSTED),
+          new Operation("listOpenQueries", HttpMethod.GET, "/api/mandates/queries", null, TRUSTED),
+          new Operation(
+              "listMandateQueries",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/queries",
+              null,
+              TRUSTED),
+          new Operation(
+              "answerMandateQuery",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/queries/" + MANDATE + "/answer",
+              "{\"text\":\"Bitte prüfen\"}",
+              TRUSTED),
+          new Operation("listOfficeNotices", HttpMethod.GET, "/api/office/notices", null, OFFICE),
+          new Operation(
+              "countOfficeNotices", HttpMethod.GET, "/api/office/notices/count", null, OFFICE),
+          new Operation(
+              "getOfficeNotice",
+              HttpMethod.GET,
+              "/api/office/notices/AAAAAAAAAAAAAAAAAAAAAA",
+              null,
+              OFFICE),
+          new Operation(
+              "completeOfficeNotice",
+              HttpMethod.POST,
+              "/api/office/notices/AAAAAAAAAAAAAAAAAAAAAA/completion",
+              null,
+              OFFICE_MANAGERS),
+          new Operation(
+              "reopenOfficeNotice",
+              HttpMethod.DELETE,
+              "/api/office/notices/AAAAAAAAAAAAAAAAAAAAAA/completion",
+              null,
+              OFFICE_MANAGERS),
+          new Operation(
+              "askOfficeQuery",
+              HttpMethod.POST,
+              "/api/office/notices/AAAAAAAAAAAAAAAAAAAAAA/queries",
+              "{\"text\":\"Bitte prüfen\"}",
+              OFFICE_MANAGERS),
+          new Operation(
+              "getOfficeCertificate",
+              HttpMethod.GET,
+              "/api/office/notices/AAAAAAAAAAAAAAAAAAAAAA/certificate",
+              null,
+              OFFICE),
           new Operation(
               "getAdminPositionTemplates",
               HttpMethod.GET,
@@ -1101,6 +1159,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
         || step == Step.BOTH_ROLES
         || step == Step.EXPORTER
         || step == Step.DIRECT_DEBITOR
+        || OFFICE.contains(step)
         || step == Step.AWAITING_APPROVAL) {
       TrustedPerson person = loggedIn();
       Document change =
@@ -1109,6 +1168,8 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
             case BOTH_ROLES -> new Document("roles", List.of("ADMINISTRATOR", "TRUSTED_PERSON"));
             case EXPORTER -> new Document("roles", List.of("EXPORT"));
             case DIRECT_DEBITOR -> new Document("roles", List.of("DIRECT_DEBIT"));
+            case OFFICE_MANAGER -> new Document("roles", List.of("OFFICE_MANAGER"));
+            case OFFICE_CLERK -> new Document("roles", List.of("OFFICE_CLERK"));
             default -> new Document("status", "PENDING_APPROVAL");
           };
       // Roles and status are read at every request, so the session reflects the change at once.

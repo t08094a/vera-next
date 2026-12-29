@@ -49,6 +49,7 @@ import { getSingleItemRules, type SingleItemRules } from './singleItemRulesApi';
 import { MissingPosition } from '../search/MissingPosition';
 import { PositionSearchForm } from '../search/PositionSearchForm';
 import { useTargetPosition } from '../search/useTargetPosition';
+import { OfficeQuerySection } from './OfficeQuerySection';
 import { SumReviewHint } from './SumReviewHint';
 import { VersionBar } from './VersionBar';
 import { VersionHistory } from './VersionHistory';
@@ -535,6 +536,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
             nach Ablauf der Aufbewahrungsfrist gelöscht.
           </p>
         )}
+        {!reduced && <OfficeQuerySection key={mandate.id} mandateId={mandate.id} />}
         {!archived && !reduced && <SumReviewHint mandate={mandate} onChanged={changed} />}
         <VersionBar
           mandate={mandate}

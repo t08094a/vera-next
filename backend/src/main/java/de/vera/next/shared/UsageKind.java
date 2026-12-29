@@ -72,5 +72,14 @@ public enum UsageKind {
   ANNEX_TEXT_PUBLISH,
 
   /** Storage of the own profiles for printing and PDF, per hour, fixed (036 FR-033). */
-  OUTPUT_PROFILES_SAVE
+  OUTPUT_PROFILES_SAVE,
+
+  /** Any read of the notices of the office, per 10 minutes, fixed (046 FR-017). */
+  OFFICE_READ,
+
+  /** Completing or reopening a notice or asking a query, per calendar day, fixed (046 FR-017). */
+  OFFICE_CHANGE,
+
+  /** Answer of a trusted person to a query of the office, per calendar day, fixed (046 FR-017). */
+  QUERY_ANSWER
 }

@@ -202,6 +202,25 @@ class UsageLimiterIT {
     consumeCommitted(UsageKind.MANDATE_LIST, 1);
   }
 
+  /** 600 reads of the office per 10 minutes, 500 changes and 100 answers per day (046 FR-017). */
+  @Test
+  @DisplayName("046: 600 Abrufe je 10 Minuten, 500 Änderungen und 100 Antworten je Tag")
+  void limitsOffice() {
+    consumeCommitted(UsageKind.OFFICE_READ, 600);
+    consumeCommitted(UsageKind.OFFICE_CHANGE, 500);
+    consumeCommitted(UsageKind.QUERY_ANSWER, 100);
+
+    for (UsageKind kind :
+        java.util.List.of(UsageKind.OFFICE_READ, UsageKind.OFFICE_CHANGE, UsageKind.QUERY_ANSWER)) {
+      assertThatThrownBy(() -> consumeCommitted(kind, 1))
+          .isInstanceOf(UsageLimitExceededException.class);
+    }
+    clock.advance(Duration.ofMinutes(10));
+    consumeCommitted(UsageKind.OFFICE_READ, 1);
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.OFFICE_CHANGE, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

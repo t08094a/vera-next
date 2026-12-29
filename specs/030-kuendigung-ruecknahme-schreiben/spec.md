@@ -311,7 +311,7 @@ nicht ersetzen und nur in den ersten 24 Stunden entfernen lässt.
 
 ## Assumptions
 
-- Ein Hinweis an die Geschäftsstelle folgt mit #78; dieses Feature benachrichtigt niemanden.
+- Ein Hinweis an die Geschäftsstelle folgt mit #78; dieses Feature benachrichtigt niemanden. Umgesetzt mit 046 (FR-006).
 - VERA prüft nicht, ob das Schreiben inhaltlich zum Mandat passt oder unterschrieben ist.
 - Ein Virenscanner ist nicht vorgesehen. Dateien sieht nur, wer sie hochgeladen hat; aktive Inhalte werden abgewiesen
   (FR-012). Der Plan bewertet das im Bedrohungsmodell. Sobald andere die Dateien öffnen können, durch Übergabe (#75) oder

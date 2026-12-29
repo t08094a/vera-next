@@ -141,6 +141,18 @@ class MongoUsageLimiter implements UsageLimiter {
    */
   private static final int LISTS_PER_WINDOW = 300;
 
+  /**
+   * Reads of the office per 10 minutes (046 FR-017): the menu reads the number of new notices with
+   * every page; fixed, a technical protection limit.
+   */
+  private static final int OFFICE_READS_PER_WINDOW = 600;
+
+  /** Changes of notices per day and person (046 FR-017); fixed, a technical protection limit. */
+  private static final int OFFICE_CHANGES_PER_DAY = 500;
+
+  /** Answers to queries per day and trusted person (046 FR-017); fixed, likewise. */
+  private static final int QUERY_ANSWERS_PER_DAY = 100;
+
   private static final Logger LOG = LoggerFactory.getLogger(MongoUsageLimiter.class);
 
   private final MongoTemplate mongo;
@@ -253,6 +265,9 @@ class MongoUsageLimiter implements UsageLimiter {
       case TEMPLATE_CHANGE -> TEMPLATE_CHANGES_PER_DAY;
       case ANNEX_TEXT_PUBLISH -> ANNEX_TEXTS_PER_DAY;
       case OUTPUT_PROFILES_SAVE -> OUTPUT_PROFILE_SAVES_PER_HOUR;
+      case OFFICE_READ -> OFFICE_READS_PER_WINDOW;
+      case OFFICE_CHANGE -> OFFICE_CHANGES_PER_DAY;
+      case QUERY_ANSWER -> QUERY_ANSWERS_PER_DAY;
     };
   }
 
@@ -296,7 +311,8 @@ class MongoUsageLimiter implements UsageLimiter {
   private static Window window(UsageKind kind, Instant now) {
     if (kind == UsageKind.MANDATE_READ
         || kind == UsageKind.POSITION_SEARCH
-        || kind == UsageKind.MANDATE_LIST) {
+        || kind == UsageKind.MANDATE_LIST
+        || kind == UsageKind.OFFICE_READ) {
       long index = now.getEpochSecond() / READ_WINDOW.toSeconds();
       return new Window("T" + index, Instant.ofEpochSecond((index + 1) * READ_WINDOW.toSeconds()));
     }

@@ -118,7 +118,44 @@ const ROLES: readonly (readonly [Role, string])[] = [
   ['ADMINISTRATOR', 'Administrator'],
   ['EXPORT', 'Export'],
   ['DIRECT_DEBIT', 'Lastschrift'],
+  ['OFFICE_MANAGER', 'Geschäftsführer'],
+  ['OFFICE_CLERK', 'Schreibkraft'],
 ];
+
+/**
+ * What an account can do with a role that reaches mandates of others, before it is granted.
+ *
+ * @param role the role
+ * @param username the account
+ * @returns the question, or undefined for a role that does not reach them
+ */
+function grantText(role: Role, username: string): string | undefined {
+  switch (role) {
+    case 'EXPORT':
+      return `Mit der Rolle Export kann ${username} alle Mandatsdaten exportieren. Vergeben?`;
+    case 'DIRECT_DEBIT':
+      return `Mit der Rolle Lastschrift kann ${username} die SEPA-Lastschriftdatei für den Jahresbeitrag mit Namen, IBAN und Beträgen aller Mandate erzeugen. Vergeben?`;
+    case 'OFFICE_MANAGER':
+      return `Mit der Rolle Geschäftsführer sieht ${username} Meldungen und Versicherungsscheine aller Mandate, erledigt die Meldungen und stellt Rückfragen. Vergeben?`;
+    case 'OFFICE_CLERK':
+      return `Mit der Rolle Schreibkraft sieht ${username} Meldungen und Versicherungsscheine aller Mandate. Vergeben?`;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * What the newly chosen roles allow (005 FR-018, 009 FR-003, 046 FR-003).
+ *
+ * @param account the account with its roles until now
+ * @param chosen the chosen roles
+ * @returns one text per new role that reaches mandates of others
+ */
+function grantTexts(account: ManagedAccount, chosen: readonly Role[]): string[] {
+  return chosen
+    .filter((role) => !account.roles.includes(role))
+    .flatMap((role) => grantText(role, account.username) ?? []);
+}
 
 /** Roles an administrator may add or remove at the own account (005 FR-018, 009 FR-003). */
 const SELF_GRANTABLE: readonly Role[] = ['EXPORT', 'DIRECT_DEBIT'];
@@ -646,18 +683,7 @@ export function AccountsPage(): React.JSX.Element {
           consequences={[
             'Die Änderung wirkt mit der nächsten Anfrage des Kontos.',
             'Die Rolle Administrator erlaubt Codes, Freigaben und Rollen, aber keinen Zugriff auf fremde Mandate.',
-            ...((drafts[confirming.id] ?? []).includes('EXPORT') &&
-            !confirming.roles.includes('EXPORT')
-              ? [
-                  `Mit der Rolle Export kann ${confirming.username} alle Mandatsdaten exportieren. Vergeben?`,
-                ]
-              : []),
-            ...((drafts[confirming.id] ?? []).includes('DIRECT_DEBIT') &&
-            !confirming.roles.includes('DIRECT_DEBIT')
-              ? [
-                  `Mit der Rolle Lastschrift kann ${confirming.username} die SEPA-Lastschriftdatei für den Jahresbeitrag mit Namen, IBAN und Beträgen aller Mandate erzeugen. Vergeben?`,
-                ]
-              : []),
+            ...grantTexts(confirming, drafts[confirming.id] ?? []),
           ]}
           confirmLabel="Rollen speichern"
           reversible

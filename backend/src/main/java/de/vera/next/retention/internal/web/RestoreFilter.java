@@ -24,7 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Blocks the mandate endpoints while a restore is not completed (spec 004 FR-016, SC-006; research
  * R12): {@code 503 RESTORE_IN_PROGRESS} for {@code /api/mandates/**} and {@code /api/exports/**}
- * (005 FR-015). Login and administration stay reachable.
+ * (005 FR-015), {@code /api/contribution/**} (009) and {@code /api/office/**} (046). Login and
+ * administration stay reachable.
  *
  * <p>The path is compared decoded and without path parameters, as the dispatcher matches it;
  * otherwise {@code /api/%6Dandates} would pass the filter and still reach the mandates.
@@ -52,6 +53,9 @@ class RestoreFilter extends OncePerRequestFilter {
   /** The contribution reads every running mandate, like an export (009). */
   private static final String CONTRIBUTION = "/api/contribution";
 
+  /** The notices of the office show contents of mandates (046 FR-019). */
+  private static final String OFFICE = "/api/office";
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final RestoreState state;
@@ -70,15 +74,18 @@ class RestoreFilter extends OncePerRequestFilter {
   }
 
   /**
-   * Filters only the mandate, export and contribution endpoints.
+   * Filters only the mandate, export, contribution and office endpoints.
    *
    * @param request the request
-   * @return whether the request is neither a mandate nor an export request
+   * @return whether the request belongs to none of them
    */
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
-    return !(within(path, MANDATES) || within(path, EXPORTS) || within(path, CONTRIBUTION));
+    return !(within(path, MANDATES)
+        || within(path, EXPORTS)
+        || within(path, CONTRIBUTION)
+        || within(path, OFFICE));
   }
 
   /**

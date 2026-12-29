@@ -11,6 +11,14 @@ export type MandateStatus = components['schemas']['MandateStatus'];
 /** Kind of a termination. */
 export type TerminationKind = components['schemas']['TerminationKind'];
 
+/** Names of the kinds of a termination. */
+export const TERMINATION_KINDS: Readonly<Record<TerminationKind, string>> = {
+  ORDINARY: 'Kündigung',
+  ACQUIRER_IMMEDIATE: 'Kündigung durch den Erwerber mit sofortiger Wirkung',
+  ACQUIRER_YEAR_END: 'Kündigung durch den Erwerber zum Jahresende',
+  NON_PAYMENT: 'Ausschluss wegen Nichtzahlung',
+};
+
 /**
  * Describes the status of a mandate.
  *

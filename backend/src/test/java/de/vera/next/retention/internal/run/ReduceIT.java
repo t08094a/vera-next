@@ -232,6 +232,29 @@ class ReduceIT extends RetentionProcessTest {
     assertThat(find("mandate_drafts", "e-2")).isNotNull();
   }
 
+  /** 046 FR-024: the queries of the office go at the reduction; those of other mandates stay. */
+  @Test
+  @DisplayName("046: Rückfragen der Geschäftsstelle werden beim Reduzieren gelöscht")
+  void removesQueries() {
+    firstApprovalDone();
+    archived("m-1", 10001, "2030-12-31");
+    archived("m-2", 10002, "2031-12-31");
+    asAdministrator(db ->
+        db.getCollection("mandate_queries")
+            .insertMany(
+                java.util.List.of(
+                    new Document("_id", "q-1").append("mandateId", "m-1").append("noticeId", "n-1"),
+                    new Document("_id", "q-2")
+                        .append("mandateId", "m-2")
+                        .append("noticeId", "n-2"))));
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+
+    assertThat(run.execute().reduced()).isEqualTo(1);
+
+    assertThat(find("mandate_queries", "q-1")).isNull();
+    assertThat(find("mandate_queries", "q-2")).isNotNull();
+  }
+
   /** US3 scenario 5: a hold keeps all values; after it is gone the next run reduces. */
   @Test
   @DisplayName("Löschsperre: nichts entfernt; ohne Sperre beim nächsten Lauf")

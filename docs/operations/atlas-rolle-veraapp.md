@@ -1,6 +1,6 @@
 # Datenbankrolle `veraApp` in MongoDB Atlas aktualisieren
 
-**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) 010 (Versicherungspositionen mit Fotos) 014 (Referenzwerte für Erntewerte), 036 (Druck- und PDF-Profile), 037 (Positionsvorlagen) und 041 (Anlagen zum Antrag) brauchen Rechte auf neue
+**Anlass**: Features 006 (Organisation), 007 (IBAN-Prüfung, mit Hinweis zu R-20) und 009 (SEPA-Beitragseinzug) 010 (Versicherungspositionen mit Fotos) 014 (Referenzwerte für Erntewerte), 036 (Druck- und PDF-Profile), 037 (Positionsvorlagen), 041 (Anlagen zum Antrag) und 046 (Meldungen an die Geschäftsstelle) brauchen Rechte auf neue
 Sammlungen (docs/release-notes.md). **Grundlage**: `deploy/mongodb/app-role.js`.
 
 > **Wichtig**: In Atlas lässt sich `app-role.js` **nicht** mit `mongosh` einspielen. Atlas
@@ -41,6 +41,8 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 | `position_templates` | find, insert, update | 037 |
 | `position_template_history` | find, insert | 037 |
 | `annex_texts` | find, insert | 041 |
+| `office_notices` | find, insert, update, **remove** | 046 |
+| `mandate_queries` | find, insert, update, **remove** | 046 |
 
 `veraMaintenance` erbt `veraApp` und bekommt die neuen Rechte automatisch mit.
 
@@ -69,9 +71,9 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
    - Aktionen `find`, `insert`, `update`, `remove`, `createCollection`, `createIndex`,
      `listIndexes`
    - *Database* `vera` · *Collection* `mandate_photos`
-   - ebenso für `mandate_letters`
+   - ebenso für `mandate_letters`, `office_notices` und `mandate_queries`
    - Hinweis: die Rolle `veraRetention` (Löschlauf) braucht zusätzlich `find`, `remove` auf
-     `mandate_photos` und `mandate_letters`; sie wird genauso unter *Custom Roles* geändert.
+     `mandate_photos`, `mandate_letters` und `mandate_queries`; sie wird genauso unter *Custom Roles* geändert.
 9. Nichts auf *Apply to any database/collection* stellen; kein `remove` bei Zeile A oder B.
 10. **Update Custom Role** tippen.
 
@@ -109,7 +111,10 @@ Jede Zeile bekommt zusätzlich immer `createCollection`, `createIndex`, `listInd
 10. **Anlagen zum Antrag (041)**: „Verwaltung“ → „Anlagen zum Antrag“ öffnet sich ohne Fehler; fehlt das
    Leserecht, meldet die Seite, dass die Aktion nicht möglich war. Nach der ersten Veröffentlichung hat
    `annex_texts` einen Eintrag. VERA startet auch ohne das Recht.
-11. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
+11. **Meldungen an die Geschäftsstelle (046)**: VERA legt beim Start die Indizes von `office_notices` und
+   `mandate_queries` an; fehlen die Rechte, startet VERA nicht. Nach dem nächsten Abschluss einer Version hat
+   `office_notices` einen Eintrag ohne Namen und Summen.
+12. **Fehlerbild bei fehlenden Rechten**: Im Betriebsprotokoll von VERA stehen dann Meldungen
    `not authorized on vera to execute command` mit der betroffenen Sammlung. Dann die Zeile
    für diese Sammlung in Schritt 5–8 prüfen.
 
@@ -123,7 +128,7 @@ unter **Database Actions and Roles**).
 |----------|------------|
 | find, insert | `change_log`, `security_events`, `organisation_history`, `contribution_history`, `contribution_runs`, `position_template_history`, `annex_texts` |
 | find, insert, update | `mandates`, `accounts`, `sequences`, `invitations`, `invitation_counter`, `invitation_attempts`, `deletion_holds`, `retention_state`, `exports`, `organisation`, `organisation_reviews`, `bank_directory_notices`, `bank_directory_reviews`, `contribution_settings`, `contribution_reviews`, `reference_yields`, `reference_price_issues`, `reference_status`, `trusted_person_output_profiles`, `position_templates` |
-| find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`, `mandate_photos`, `mandate_letters` |
+| find, insert, update, remove | `passkeys`, `login_throttles`, `known_devices`, `usage_limits`, `sessions`, `mandate_photos`, `mandate_letters`, `office_notices`, `mandate_queries` |
 | find, update | `retention_approvals` |
 | find | `retention_runs` |
 | find, insert, remove | `bank_directory_versions` |

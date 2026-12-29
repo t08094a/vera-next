@@ -13,6 +13,7 @@ alles unter `internal` ist privat. `ApplicationModules.verify()` prüft das in d
 | `identity` | `shared`, `audit` | Konten, Anmeldung, Passkeys, Sitzungen, Zugriffsregeln | `accounts`, `passkeys`, `login_throttles`, `known_devices`, `sessions` |
 | `mandate` | `shared`, `protection`, `audit` | Mandate | `mandates`, `sequences` |
 | `web` | `shared`, `audit` | Fehlerantworten, Sicherheitsheader, Korrelations-ID, Mengenbegrenzung | `usage_limits` |
+| `office` | `shared`, `audit`, `identity`, `mandate`, `trustedperson` | Meldungen an die Geschäftsstelle und ihr Bearbeitungsstand (046) | `office_notices` |
 | `monitoring` | `shared` | Messwerte für den Betrieb am eigenen Anschluss (035) | – |
 | `maintenance` | `shared`, `identity`, `mandate`, `audit` | Wartungswerkzeug des Betreibers ohne Web-Server (FR-046, FR-055) | – |
 
@@ -243,3 +244,16 @@ veröffentlicht:
 Neue Abhängigkeiten: `mandate` → `annex`, `contribution` → `annex`. Neuer Ereignistyp `ANNEX_TEXT_PUBLISHED` in `audit`, neue
 Nutzungsart `ANNEX_TEXT_PUBLISH` in `shared`. `/api/admin/annexes/**` nur für Administratoren. Einzelheiten:
 [041 contracts/api.md](../../041-anlagen-antrag/contracts/api.md).
+
+## Ergänzung Feature 046
+
+Neues Modul `office` (nutzt `shared`, `audit`, `identity`, `mandate`, `trustedperson`); es veröffentlicht nichts, und `mandate` kennt es
+nicht. `mandate` veröffentlicht dafür:
+
+- Ereignisse `VersionClosed`, `TerminationChanged`, `MandateRemoved` und `QueryAnswered`, synchron in der Transaktion der Änderung.
+- `ReportedMandates`: Angaben einer abgeschlossenen Version ohne Positionen und die Seite „Versicherungsschein“.
+- `OfficeQueries`: Rückfragen der Geschäftsstelle. Die Sammlung `mandate_queries` gehört `mandate`.
+
+`identity` kennt zusätzlich die Rollen `OFFICE_MANAGER` und `OFFICE_CLERK`. Neue Ereignistypen `OFFICE_*` in `audit`, neue
+Nutzungsarten `OFFICE_READ`, `OFFICE_CHANGE` und `QUERY_ANSWER` in `shared`. `/api/office/**` nur für diese Rollen, ändernd nur
+`OFFICE_MANAGER`. Einzelheiten: [046 contracts/api.md](../../046-geschaeftsstelle-meldungen/contracts/api.md).
