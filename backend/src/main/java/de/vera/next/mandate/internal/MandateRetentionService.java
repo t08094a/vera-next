@@ -49,6 +49,7 @@ class MandateRetentionService implements MandateRetention {
           MandateRepository.DOCUMENTS_REVISION,
           MandateDocument.LIFTED_VERSIONS,
           RetentionMarks.FIELD,
+          MandateRepository.QUERY_ASKED_AT,
           "createdAt",
           "updatedAt",
           "deletedAt");
@@ -62,6 +63,7 @@ class MandateRetentionService implements MandateRetention {
   private final MandateLetterStore letters;
   private final SignedDocumentStore signedDocuments;
   private final DraftStore drafts;
+  private final MandateQueryStore queries;
 
   /**
    * Creates the service.
@@ -76,6 +78,7 @@ class MandateRetentionService implements MandateRetention {
    * @param signedDocuments the signed documents, removed by kind and with the mandate (spec 044
    *     FR-040, FR-041)
    * @param drafts the drafts of the mandate forms, removed with the mandate (spec 025 FR-011)
+   * @param queries the queries of the office, removed at the reduction (spec 046 FR-024)
    */
   MandateRetentionService(
       MongoTemplate mongo,
@@ -86,7 +89,8 @@ class MandateRetentionService implements MandateRetention {
       MandateVersionDocumentStore documents,
       MandateLetterStore letters,
       SignedDocumentStore signedDocuments,
-      DraftStore drafts) {
+      DraftStore drafts,
+      MandateQueryStore queries) {
     this.mongo = mongo;
     this.changeLog = changeLog;
     this.protection = protection;
@@ -96,6 +100,7 @@ class MandateRetentionService implements MandateRetention {
     this.letters = letters;
     this.signedDocuments = signedDocuments;
     this.drafts = drafts;
+    this.queries = queries;
   }
 
   @Override
@@ -174,6 +179,8 @@ class MandateRetentionService implements MandateRetention {
     signedDocuments.removeAllOf(mandateId, SignedDocumentKind.removedAtReduction());
     // 025 FR-011: drafts hold values without retention duty and go at the reduction.
     drafts.removeAllOf(mandateId);
+    // 046 FR-024: so do the queries of the office and their answers.
+    queries.removeAllOf(mandateId);
     return true;
   }
 
@@ -247,6 +254,7 @@ class MandateRetentionService implements MandateRetention {
     if (restricted) {
       // 025 FR-011: a restricted mandate counts as not existing; its drafts go.
       drafts.removeAllOf(mandateId);
+      queries.removeAllOf(mandateId);
     }
     return restricted;
   }
@@ -413,6 +421,7 @@ class MandateRetentionService implements MandateRetention {
     letters.removeAllOf(mandateId);
     signedDocuments.removeAllOf(mandateId);
     drafts.removeAllOf(mandateId);
+    queries.removeAllOf(mandateId);
     return true;
   }
 

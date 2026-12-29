@@ -61,6 +61,11 @@ Installationsskripte sind abgeschaltet.
 - Können andere als die hochladende Person Dateien öffnen (#75, #78, #80), ist die Trennung neu zu bewerten.
 - **Neubewertung für #60 (2026-12-29, Feature 044)**: Die Vorschau zeigt auch unterschriebene Dokumente. Ablegen und öffnen kann sie nur die
   zuständige Vertrauensperson, Prüfung und Darstellung sind dieselben wie bei Schreiben. Die Entscheidung gilt unverändert.
+- **Neubewertung für #78 (2026-12-29, Feature 046)**: Erstmals öffnen andere als die ablegende Person hochgeladene Dateien: die
+  Geschäftsstelle den unterschriebenen Versicherungsschein. Ablegen kann ihn nur eine angemeldete Vertrauensperson am eigenen Mandat, mit
+  Eintrag im Änderungsprotokoll. Prüfung, Auslieferung und Darstellung als bloßes Bild bleiben gleich. Eine Lücke in pdf.js träfe aber eine
+  Sitzung, die alle gemeldeten Mandate liest. Ein abgeschottetes `<iframe>` würde das mindern, verlangt aber weiter eine gelockerte CSP.
+  Die Entscheidung bleibt; das Restrisiko R-28 hat Jochen am 2026-12-29 mit Auflage akzeptiert.
 
 ## Verworfen
 

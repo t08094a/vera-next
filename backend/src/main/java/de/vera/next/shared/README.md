@@ -25,3 +25,8 @@ Tag (`UsageLimiterIT`).
 
 `UsageKind.ANNEX_TEXT_PUBLISH`: höchstens 50 Veröffentlichungen von Texten der Anlagen je Administrator und Tag
 (`UsageLimiterIT`).
+
+## Ergänzung Feature 046
+
+`Authorities` für die Rollen `OFFICE_MANAGER` und `OFFICE_CLERK`. `UsageKind.OFFICE_READ` (600 Lesezugriffe der Geschäftsstelle je 10
+Minuten), `OFFICE_CHANGE` (500 Änderungen je Tag) und `QUERY_ANSWER` (100 Antworten je Vertrauensperson und Tag) (`UsageLimiterIT`).

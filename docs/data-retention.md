@@ -515,3 +515,18 @@ An der Dateiauswahl steht, dass keine Ausweise und keine Gesundheitsangaben hoch
 | Fotos der Positionen, die das Setzen auf 0,00 € entfernt hat | solange das Mandat auf 0,00 € gesetzt ist, damit eine Rücknahme sie wieder zeigt; danach wie die übrigen Fotos des Mandats | 045 FR-009 |
 
 Die Positionen selbst stehen in der vorigen abgeschlossenen Version (020) und folgen ihrer Frist.
+
+## Ergänzung Feature 046 (Meldungen an die Geschäftsstelle)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Meldungen `office_notices` (Verweis auf Mandat und Version, Art, Zeitpunkt, wer sie wann gesehen und erledigt hat; keine Mandatsinhalte) | 731 Tage nach dem Erledigen (TTL `expiresAt`); offene, bis sie erledigt sind | 046 FR-019, wie Lesezugriffe (D5) |
+| Meldung „Mandat gelöscht“ (nur Mandatsnummer); ersetzt nach Fehlanlage oder Widerspruch alle Meldungen des Mandats | wie andere Meldungen | 046 FR-007; die Nummer bleibt auch im Grabstein (004) |
+| Rückfragen und Antworten `mandate_queries` (Texte verschlüsselt mit dem Datenschlüssel des Mandats) | mit der Meldung, längstens bis zur Kürzung des Mandats (1.1. X+4); bei Fehlanlage und Widerspruch sofort | 046 FR-024; keine Aufbewahrungspflicht |
+| Sicherheitsereignisse `OFFICE_*` (Kennungen, keine Namen, Summen oder Texte) | 731 Tage wie alle Sicherheitsereignisse | 046 FR-016 |
+| Abgetrennte Seite „Versicherungsschein“ | nicht gespeichert | 046 FR-011 |
+
+**Neue Empfänger im Verein**: Geschäftsführer und Schreibkraft sehen Name, Anschrift, IBAN und Versicherungssummen aller gemeldeten
+Mitglieder. Zweck ist die Führung der Versicherungsscheine durch den Verein (Art. 6 Abs. 1 lit. b DSGVO); bisher bekamen sie den
+Versicherungsschein auf Papier. Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten. Eine Auskunft nach Art. 15
+DSGVO über ein Mandat umfasst auch dessen Rückfragen und Antworten; sie stehen am Mandat und nicht im Export (005).

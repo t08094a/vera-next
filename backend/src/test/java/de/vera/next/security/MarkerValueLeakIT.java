@@ -395,6 +395,91 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 046 FR-018, T-G10: neither the name of the member nor the text of a query or its answer appears
+   * in logs, events, notices, headers or refusals; the stored texts are encrypted.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("046: Name, Rückfrage und Antwort in keinem Log, Ereignis, Fehler oder Header")
+  void officeMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson owner = loggedIn();
+    TrustedPerson office = loggedIn();
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("_id", office.id().value()),
+            new Document("$set", new Document("roles", List.of("OFFICE_MANAGER"))));
+    String mandate = createClosedMandate(owner, marked("MarkerMeldung9x", IBAN));
+    String question = "MarkerRueckfrage5q";
+    String answer = "MarkerAntwort8w";
+    List<String> outside = new ArrayList<>();
+
+    MvcResult list = get(office, "/api/office/notices?status=OPEN&page=0");
+    String notice = "/api/office/notices/" + JsonPath.read(body(list), "$.items[0].id");
+    assertThat(body(list)).contains("MarkerMeldung9x").doesNotContain(mandate);
+    outside.add(headers(list) + headers(get(office, notice)));
+    outside.add(headers(get(office, notice + "/certificate")));
+    outside.addAll(refusedTexts(office, notice + "/queries", question));
+    outside.add(headers(postJson(office, notice + "/queries", "{\"text\":\"" + question + "\"}")));
+    MvcResult asked = get(owner, "/api/mandates/" + mandate + "/queries");
+    assertThat(body(asked)).contains(question);
+    String path =
+        "/api/mandates/"
+            + mandate
+            + "/queries/"
+            + JsonPath.read(body(asked), "$.queries[0].id")
+            + "/answer";
+    outside.addAll(refusedTexts(owner, path, answer));
+    MvcResult answered = postJson(owner, path, "{\"text\":\"" + answer + "\"}");
+    assertThat(body(answered)).contains(answer);
+    outside.add(headers(asked) + headers(answered));
+    outside.add(headers(get(owner, "/api/mandates/queries")));
+    for (String collection :
+        List.of(
+            "security_events",
+            "change_log",
+            "usage_limits",
+            "mandates",
+            "office_notices",
+            "mandate_queries")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+      }
+    }
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside)).doesNotContain("MarkerMeldung9x", question, answer);
+  }
+
+  /**
+   * Sends a text in refused forms: too long, far too long, with a control character, with an
+   * unknown field.
+   *
+   * @param person who sends
+   * @param path the path
+   * @param text the text
+   * @return bodies and headers of the refusals
+   * @throws Exception if a request fails
+   */
+  private List<String> refusedTexts(TrustedPerson person, String path, String text)
+      throws Exception {
+    List<String> answers = new ArrayList<>();
+    for (String refused :
+        List.of(
+            "{\"text\":\"" + text.repeat(200) + "\"}",
+            "{\"text\":\"" + text.repeat(1_000) + "\"}",
+            "{\"text\":\"" + text + "\\u0000\"}",
+            "{\"text\":\"" + text + "\",\"" + text + "\":1}")) {
+      MvcResult result = postJson(person, path, refused);
+      assertThat(result.getResponse().getStatus()).isBetween(400, 422);
+      answers.add(body(result) + headers(result));
+    }
+    return answers;
+  }
+
+  /**
    * 039 FR-007, SC-005: date and reason of a correction leave only in the body of the mandate and
    * encrypted in the change log, also not after refused corrections.
    *

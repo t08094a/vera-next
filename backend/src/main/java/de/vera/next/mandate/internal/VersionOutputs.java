@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 public class VersionOutputs {
 
   /** Beginning of the file name of a profile and of the stored documents (036 FR-013). */
-  private static final String CERTIFICATE_FILE = "Versicherungsschein";
+  static final String CERTIFICATE_FILE = "Versicherungsschein";
 
   private final MandateService mandates;
   private final MandateVersionStore versions;
@@ -110,9 +110,19 @@ public class VersionOutputs {
     boolean needsStored =
         wanted.contains(OutputDocument.CERTIFICATE) || wanted.contains(OutputDocument.CONTENTS);
     byte @Nullable [] stored = needsStored ? stored(mandate, number) : null;
-    return new Output(
-        file + "-" + mandate.mandateNumber() + "-V" + number + ".pdf",
-        composer.compose(stored, created, profile));
+    return new Output(fileName(file, mandate, number), composer.compose(stored, created, profile));
+  }
+
+  /**
+   * The file name of an output: document, mandate number and version, no personal data.
+   *
+   * @param file the beginning of the file name
+   * @param mandate the mandate
+   * @param number the version number
+   * @return ASCII characters only
+   */
+  static String fileName(String file, MandateDocument mandate, int number) {
+    return file + "-" + mandate.mandateNumber() + "-V" + number + ".pdf";
   }
 
   /**

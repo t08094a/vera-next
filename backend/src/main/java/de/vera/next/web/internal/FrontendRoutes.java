@@ -53,6 +53,8 @@ class FrontendRoutes {
     "/verwaltung/beitragseinzug",
     "/export",
     "/beitragseinzug",
+    "/geschaeftsstelle",
+    "/geschaeftsstelle/meldungen/{id}",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/passwort",
     "/zugang-zuruecksetzen/passkey"

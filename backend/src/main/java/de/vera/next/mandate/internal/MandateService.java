@@ -8,6 +8,10 @@ import de.vera.next.audit.FieldChange;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
+import de.vera.next.mandate.MandateRemoved;
+import de.vera.next.mandate.TerminationChanged;
+import de.vera.next.mandate.VersionClosed;
+import de.vera.next.mandate.internal.MandateVersionStore.VersionClosing;
 import de.vera.next.mandate.internal.draft.DraftStore;
 import de.vera.next.mandate.internal.validation.MandateInputValidator;
 import de.vera.next.mandate.internal.web.MandateInput;
@@ -35,12 +39,14 @@ import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -101,10 +107,12 @@ public class MandateService {
   private final DraftStore drafts;
   private final MandateLetterStore letters;
   private final SignedDocumentStore signedDocuments;
+  private final MandateQueryStore queries;
   private final TodayVatRates vatRates;
   private final ClearanceCostLimit clearanceLimit;
   private final Letterhead letterhead;
   private final TrustedPersonContact details;
+  private final ApplicationEventPublisher publisher;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
@@ -127,11 +135,14 @@ public class MandateService {
    * @param letters the letters of the terminations, removed with their place or the mandate (spec
    *     030 FR-007, FR-031)
    * @param signedDocuments the signed documents, removed with the mandate (spec 044 FR-041)
+   * @param queries the queries of the office, removed with the mandate (spec 046 FR-024)
    * @param vatRates the VAT rates of today, for converting positions (spec 010 FR-030)
    * @param clearanceLimit the highest share of the clearance costs (spec 013 FR-012)
    * @param letterhead the letterhead; without it no mandate is created (spec 021 FR-021)
    * @param details name and phone of the trusted person; without them no mandate is created (spec
    *     023 FR-007)
+   * @param publisher publishes closed versions, terminations and deletions in their transaction
+   *     (046 research R1)
    * @param clock time source
    */
   @SuppressWarnings("TooManyParameters") // each dependency is one concern of the operation
@@ -151,10 +162,12 @@ public class MandateService {
       DraftStore drafts,
       MandateLetterStore letters,
       SignedDocumentStore signedDocuments,
+      MandateQueryStore queries,
       TodayVatRates vatRates,
       ClearanceCostLimit clearanceLimit,
       Letterhead letterhead,
       TrustedPersonContact details,
+      ApplicationEventPublisher publisher,
       Clock clock) {
     this.trustedPersons = trustedPersons;
     this.validator = validator;
@@ -171,10 +184,12 @@ public class MandateService {
     this.drafts = drafts;
     this.letters = letters;
     this.signedDocuments = signedDocuments;
+    this.queries = queries;
     this.vatRates = vatRates;
     this.clearanceLimit = clearanceLimit;
     this.letterhead = letterhead;
     this.details = details;
+    this.publisher = publisher;
     this.clock = clock;
   }
 
@@ -576,7 +591,32 @@ public class MandateService {
             current.dataKey(),
             Map.of(),
             now));
+    if (closed != null) {
+      publisher.publishEvent(
+          new VersionClosed(
+              current.id(), closed.number(), reportedKind(current, closed), closed.closedAt()));
+    }
     return updated;
+  }
+
+  /**
+   * What a closed version means for the office (046 FR-005).
+   *
+   * @param before the mandate before the closing, with the version in progress
+   * @param closed the closed version
+   * @return the kind
+   */
+  private static VersionClosed.Kind reportedKind(MandateDocument before, MandateVersion closed) {
+    OpenVersion open = before.openVersion();
+    return switch (closed.kind()) {
+      case NEW ->
+          open != null && open.takenOver()
+              ? VersionClosed.Kind.TAKEN_OVER
+              : VersionClosed.Kind.NEW_MANDATE;
+      case INCREASE -> VersionClosed.Kind.INCREASE;
+      case DECREASE -> VersionClosed.Kind.DECREASE;
+      case DATA_CHANGE -> VersionClosed.Kind.DATA_CHANGE;
+    };
   }
 
   /**
@@ -585,11 +625,22 @@ public class MandateService {
    * @param mandateId the mandate
    */
   void recordDocumentIntegrityFailure(String mandateId) {
+    recordDocumentIntegrityFailure(mandateId, trustedPersons.current());
+  }
+
+  /**
+   * Records that a stored PDF is damaged that another account than the trusted person reads (046
+   * FR-011).
+   *
+   * @param mandateId the mandate
+   * @param reader the account
+   */
+  void recordDocumentIntegrityFailure(String mandateId, UserId reader) {
     events.record(
         new SecurityEvent(
             clock.instant(),
             SecurityEventType.DOCUMENT_INTEGRITY_FAILED,
-            trustedPersons.current(),
+            reader,
             sourceAddress(),
             CorrelationIds.current(),
             List.of(mandateId),
@@ -955,6 +1006,42 @@ public class MandateService {
             current.dataKey(),
             Map.of(),
             updated.updatedAt()));
+    publishTermination(current, updated);
+  }
+
+  /**
+   * Publishes that a termination was recorded, changed or lifted (046 FR-006); not without a closed
+   * version and not if only a letter was added.
+   *
+   * @param before the mandate before the change
+   * @param after the mandate after the change
+   */
+  private void publishTermination(MandateDocument before, MandateDocument after) {
+    if (sameEnd(before.termination(), after.termination())) {
+      return;
+    }
+    VersionClosing last = versions.lastClosings(List.of(after)).get(after.id());
+    if (last != null) {
+      publisher.publishEvent(
+          new TerminationChanged(
+              after.id(), last.number(), after.termination() != null, after.updatedAt()));
+    }
+  }
+
+  /**
+   * Whether two terminations end the contract alike.
+   *
+   * @param before the termination before, if any
+   * @param after the termination after, if any
+   * @return true with the same kind, receipt and end, or without both
+   */
+  private static boolean sameEnd(@Nullable Termination before, @Nullable Termination after) {
+    if (before == null || after == null) {
+      return before == null && after == null;
+    }
+    return before.kind() == after.kind()
+        && before.endsOn().equals(after.endsOn())
+        && Objects.equals(before.receivedOn(), after.receivedOn());
   }
 
   /**
@@ -1362,6 +1449,7 @@ public class MandateService {
           drafts.removeAllOf(current.id());
           letters.removeAllOf(current.id());
           signedDocuments.removeAllOf(current.id());
+          queries.removeAllOf(current.id());
           changeLog.record(
               new ChangeRecord(
                   ChangeActor.user(owner),
@@ -1372,6 +1460,7 @@ public class MandateService {
                   null,
                   details,
                   now));
+          publisher.publishEvent(new MandateRemoved(current.id(), current.mandateNumber(), now));
         }));
   }
 

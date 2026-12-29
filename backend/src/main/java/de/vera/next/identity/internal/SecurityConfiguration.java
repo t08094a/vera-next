@@ -81,6 +81,8 @@ class SecurityConfiguration {
     "/verwaltung/**",
     "/export",
     "/beitragseinzug",
+    "/geschaeftsstelle",
+    "/geschaeftsstelle/**",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/**"
   };
@@ -236,6 +238,13 @@ class SecurityConfiguration {
                 // 009 FR-001: the contribution file only with the role DIRECT_DEBIT.
                 .requestMatchers("/api/contribution", "/api/contribution/**")
                 .access(authenticatedWithRole(steps, Authorities.DIRECT_DEBIT_ROLE))
+                // 046 FR-001, FR-002: both roles of the office read, only the manager changes.
+                .requestMatchers(HttpMethod.GET, "/api/office/**")
+                .access(
+                    authenticatedWithRole(
+                        steps, Authorities.OFFICE_MANAGER_ROLE, Authorities.OFFICE_CLERK_ROLE))
+                .requestMatchers("/api/office", "/api/office/**")
+                .access(authenticatedWithRole(steps, Authorities.OFFICE_MANAGER_ROLE))
                 .requestMatchers("/api/**")
                 .access(authenticatedWithRole(steps, Authorities.TRUSTED_PERSON_ROLE))
                 .requestMatchers(HttpMethod.GET, PAGES)
@@ -332,20 +341,21 @@ class SecurityConfiguration {
   }
 
   /**
-   * Rule: an approved account with both factors and the given role (contracts/modules.md; 002
-   * FR-020, FR-023). Roles come from the account at every request (SessionPolicyFilter).
+   * Rule: an approved account with both factors and one of the given roles (contracts/modules.md;
+   * 002 FR-020, FR-023). Roles come from the account at every request (SessionPolicyFilter).
    *
    * @param steps the login steps
-   * @param role the required role authority
+   * @param roles the role authorities, one of which is required
    * @return the rule
    */
   private static AuthorizationManager<RequestAuthorizationContext> authenticatedWithRole(
-      LoginSteps steps, String role) {
+      LoginSteps steps, String... roles) {
+    Set<String> allowed = Set.of(roles);
     return (authentication, context) -> {
       Authentication current = current(authentication);
       return decide(
           steps.step(current) == LoginStep.AUTHENTICATED
-              && LoginSteps.factors(current).contains(role));
+              && LoginSteps.factors(current).stream().anyMatch(allowed::contains));
     };
   }
 

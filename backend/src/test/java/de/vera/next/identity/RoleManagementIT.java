@@ -224,6 +224,76 @@ class RoleManagementIT extends RegistrationIntegrationTest {
   }
 
   /**
+   * The roles of the office: given by an administrator and effective at once, also without any
+   * other role; they open {@code /api/office} and nothing else (046 FR-002, FR-003).
+   */
+  @Test
+  @DisplayName("046: Geschäftsführer und Schreibkraft vergeben und entziehen, Wirkung sofort")
+  void officeRoles() throws Exception {
+    admin.reauthenticate();
+    for (String role : List.of("OFFICE_MANAGER", "OFFICE_CLERK")) {
+      Person person = person();
+      assertThat(status(person, "/api/office/notices/count")).isEqualTo(403);
+
+      assertThat(change(person.id(), "[\"" + role + "\"]").getResponse().getStatus())
+          .isEqualTo(204);
+      assertThat(roleEvents("ROLE_GRANTED", role)).isEqualTo(1);
+      assertThat(status(person, "/api/office/notices/count")).isNotIn(401, 403);
+      assertThat(person.browser().listMandates()).isEqualTo(403);
+      for (String closed : List.of("/api/exports", "/api/contribution", "/api/admin/accounts")) {
+        assertThat(status(person, closed)).as(role + " " + closed).isEqualTo(403);
+      }
+
+      assertThat(change(person.id(), "[\"TRUSTED_PERSON\"]").getResponse().getStatus())
+          .isEqualTo(204);
+      assertThat(roleEvents("ROLE_REVOKED", role)).isEqualTo(1);
+      assertThat(status(person, "/api/office/notices/count")).isEqualTo(403);
+    }
+  }
+
+  /**
+   * An administrator neither gives a role of the office to the own account nor takes it, but
+   * another administrator may, together with every other role (046 FR-004, T-G3).
+   */
+  @Test
+  @DisplayName("046: Rollen der Geschäftsstelle nie am eigenen Konto, sonst mit jeder verbunden")
+  void officeRolesOfAdministrator() throws Exception {
+    admin.reauthenticate();
+    String adminId = account(admin.username()).get("_id").toString();
+    for (String role : List.of("OFFICE_MANAGER", "OFFICE_CLERK")) {
+      MvcResult own = change(adminId, "[\"ADMINISTRATOR\",\"" + role + "\"]");
+      assertThat(own.getResponse().getStatus()).isEqualTo(403);
+      assertThat(json(own).path("code").asString()).isEqualTo("OWN_ACCOUNT");
+    }
+    assertThat(admin.browser().send(get("/api/office/notices")).getResponse().getStatus())
+        .isEqualTo(403);
+
+    Person other = person();
+    assertThat(
+            change(
+                    other.id(),
+                    "[\"TRUSTED_PERSON\",\"ADMINISTRATOR\",\"EXPORT\",\"DIRECT_DEBIT\","
+                        + "\"OFFICE_MANAGER\",\"OFFICE_CLERK\"]")
+                .getResponse()
+                .getStatus())
+        .isEqualTo(204);
+    assertThat(status(other, "/api/office/notices/count")).isNotIn(401, 403);
+    assertThat(status(other, "/api/admin/accounts")).isEqualTo(200);
+  }
+
+  /**
+   * The status of a read by a person.
+   *
+   * @param person the person
+   * @param path the path
+   * @return the HTTP status
+   * @throws Exception if the request fails
+   */
+  private static int status(Person person, String path) throws Exception {
+    return person.browser().send(get(path)).getResponse().getStatus();
+  }
+
+  /**
    * Counts granted or taken roles of one kind.
    *
    * @param type {@code ROLE_GRANTED} or {@code ROLE_REVOKED}

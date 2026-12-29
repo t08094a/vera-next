@@ -12,7 +12,7 @@ import { Entry } from './DetailEntry';
 import { LetterActions } from './LetterActions';
 import type { Mandate } from './mandateFormValues';
 import { policyholderName } from './policyholderName';
-import type { TerminationKind } from './mandateStatus';
+import { TERMINATION_KINDS } from './mandateStatus';
 import { problemText, removeErroneousTermination, undoErroneousRevocation } from './terminationApi';
 import { isoDay } from './CloseVersionDialog';
 import { ZeroVersionDialog } from './ZeroVersionDialog';
@@ -20,14 +20,6 @@ import { liftConsequences, reapplyConsequences, zeroVersionOffer } from './zeroV
 
 /** An earlier termination. */
 type PastTermination = components['schemas']['PastTermination'];
-
-/** Names of the kinds. */
-const KIND_NAMES: Readonly<Record<TerminationKind, string>> = {
-  ORDINARY: 'Kündigung',
-  ACQUIRER_IMMEDIATE: 'Kündigung durch den Erwerber mit sofortiger Wirkung',
-  ACQUIRER_YEAR_END: 'Kündigung durch den Erwerber zum Jahresende',
-  NON_PAYMENT: 'Ausschluss wegen Nichtzahlung',
-};
 
 /** Properties of {@link TerminationSection}. */
 export interface TerminationSectionProps {
@@ -245,7 +237,7 @@ function CurrentTermination(
   const { mandate, termination, onChanged, children } = props;
   return (
     <>
-      <h3>{KIND_NAMES[termination.kind]}</h3>
+      <h3>{TERMINATION_KINDS[termination.kind]}</h3>
       <dl className="entries">
         {termination.receivedOn !== null && termination.receivedOn !== undefined && (
           <Entry label="Eingegangen am">{formatDate(termination.receivedOn)}</Entry>
@@ -285,7 +277,7 @@ function EarlierTermination(props: ShownProps<PastTermination>): React.JSX.Eleme
   return (
     <>
       <h3>
-        {KIND_NAMES[termination.kind]},{' '}
+        {TERMINATION_KINDS[termination.kind]},{' '}
         {termination.end === 'REVOKED' ? 'zurückgenommen' : 'durch Ausschluss ersetzt'}
       </h3>
       <dl className="entries">

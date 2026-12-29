@@ -46,3 +46,11 @@ ausgegeben werden (FR-045). Anlass ist der künftige Lesezugriff der Geschäftss
 
 Ereignis je Listenzeile (bis zu 100 Schreiboperationen je Abruf), asynchrones Schreiben (Daten
 ohne Nachweis möglich).
+
+## Nachtrag 2026-12-29 (Feature 046)
+
+Der angekündigte Lesezugriff der Geschäftsstelle ist da (ADR 0041). Eigene Ereignisse trennen ihn von dem der Vertrauenspersonen:
+`OFFICE_NOTICES_READ` (Seite der Liste, ein Ereignis mit allen Mandaten), `OFFICE_NOTICE_READ` und `OFFICE_CERTIFICATE_READ`
+(je Abruf mit Meldung und Mandat). Die Vertrauensperson erzeugt `OFFICE_QUERIES_READ`, wenn der Hinweis über ihrer Liste Mandate
+nennt. Es bleibt bei der Regel: erst das Ereignis, dann die Daten. Die Zahl neuer Meldungen nennt kein Mandat und wird nicht
+protokolliert. Nachweise: `OfficeNoticesIT.recordsReads`, `OfficeNoticesIT.noDataWithoutReadEvent`, `OfficeQueriesIT`.

@@ -528,6 +528,44 @@ describe('AccountsPage', () => {
     });
   });
 
+  it.each([
+    [
+      'Geschäftsführer',
+      'OFFICE_MANAGER',
+      'Mit der Rolle Geschäftsführer sieht vp-abcdefgh Meldungen und Versicherungsscheine aller Mandate, erledigt die Meldungen und stellt Rückfragen. Vergeben?',
+    ],
+    [
+      'Schreibkraft',
+      'OFFICE_CLERK',
+      'Mit der Rolle Schreibkraft sieht vp-abcdefgh Meldungen und Versicherungsscheine aller Mandate. Vergeben?',
+    ],
+  ])(
+    'vergibt „%s“ mit Hinweis, nie am eigenen Konto (046 FR-003, FR-004)',
+    async (label, role, text) => {
+      const requests = stubServer({
+        ...server('2099-01-01T09:05:00Z'),
+        'PUT /api/admin/accounts/id-vp/roles': { status: 204 },
+      });
+
+      await renderPage(<AccountsPage />, 'Konten und Rollen');
+      expect(within(await row('admin.a')).getByRole('checkbox', { name: label })).toBeDisabled();
+      const other = await row('vp-abcdefgh');
+      await userEvent.click(within(other).getByRole('checkbox', { name: label }));
+      await userEvent.click(within(other).getByRole('button', { name: 'Rollen ändern' }));
+      const dialog = screen.getByRole('alertdialog');
+      expect(within(dialog).getByText(text)).toBeVisible();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Rollen speichern' }));
+
+      await waitFor(() => {
+        expect(
+          requests.find((r) => r.call === 'PUT /api/admin/accounts/id-vp/roles')?.body,
+        ).toEqual({
+          roles: ['TRUSTED_PERSON', role],
+        });
+      });
+    },
+  );
+
   it('gibt dem eigenen Konto die Rolle „Export“', async () => {
     const requests = stubServer({
       ...server('2099-01-01T09:05:00Z'),

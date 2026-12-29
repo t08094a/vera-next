@@ -36,8 +36,8 @@ const NOT_DUE = {
 
 /**
  * Tells whether a request concerns the drafts (025), the catalog of templates (037), the review of
- * the insured sums (040) or the list of signed documents (044) and is not stubbed: then the stub
- * answers like a server without drafts, templates, due reviews and documents and does not record it, so tests of other features keep their exact
+ * the insured sums (040), the list of signed documents (044) or notices and queries of the office (046) and
+ * is not stubbed: then the stub answers like a server without any of them and does not record it, so tests of other features keep their exact
  * request lists. Tests of these features stub the requests and see them.
  *
  * @param call method and path
@@ -53,6 +53,15 @@ function silentAnswer(
   }
   if (call === 'GET /api/mandates/reviews/count' && !(call in answers)) {
     return { status: 200, body: { dueItems: 0 } };
+  }
+  if (call === 'GET /api/office/notices/count' && !(call in answers)) {
+    return { status: 200, body: { newItems: 0 } };
+  }
+  if (call === 'GET /api/mandates/queries' && !(call in answers)) {
+    return { status: 200, body: { mandates: [] } };
+  }
+  if (/^GET \/api\/mandates\/[^/]+\/queries$/.test(call) && !(call in answers)) {
+    return { status: 200, body: { queries: [] } };
   }
   if (/^GET \/api\/mandates\/[^/]+\/review$/.test(call) && !(call in answers)) {
     return { status: 200, body: NOT_DUE };

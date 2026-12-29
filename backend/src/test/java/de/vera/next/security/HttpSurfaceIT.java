@@ -166,6 +166,22 @@ class HttpSurfaceIT extends MandateIntegrationTest {
     assertThat(result.getResponse().getForwardedUrl()).isEqualTo("/index.html");
   }
 
+  /**
+   * The notices of the office (046) open the application on a reload or a bookmark.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("046: Liste und Meldung öffnen die Anwendung auch beim direkten Aufruf")
+  void servesOfficePages() throws Exception {
+    for (String path :
+        List.of("/geschaeftsstelle", "/geschaeftsstelle/meldungen/AAAAAAAAAAAAAAAAAAAAAA")) {
+      MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
+      assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);
+      assertThat(result.getResponse().getForwardedUrl()).as(path).isEqualTo("/index.html");
+    }
+  }
+
   /** TRACE is rejected and echoes nothing, not even the session cookie. */
   @Test
   @DisplayName("TRACE wird abgewiesen")

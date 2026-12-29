@@ -16,7 +16,13 @@ import { SessionProvider } from './SessionContext';
 type Step = keyof typeof HOME_BY_STEP;
 
 /** Role of an account as used by the session endpoint. */
-type Role = 'TRUSTED_PERSON' | 'ADMINISTRATOR' | 'EXPORT' | 'DIRECT_DEBIT';
+type Role =
+  | 'TRUSTED_PERSON'
+  | 'ADMINISTRATOR'
+  | 'EXPORT'
+  | 'DIRECT_DEBIT'
+  | 'OFFICE_MANAGER'
+  | 'OFFICE_CLERK';
 
 /**
  * Lets the session endpoint answer with the given step and records all requests.
@@ -70,6 +76,14 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
       ) {
         return Promise.resolve(
           new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+        );
+      }
+      if (url.startsWith('/api/office/notices?') || url === '/api/mandates/queries') {
+        return Promise.resolve(
+          new Response('{"items":[],"page":0,"size":50,"totalItems":0,"mandates":[]}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
         );
       }
       if (url.startsWith('/api/mandates')) {
@@ -176,6 +190,14 @@ describe('Router', () => {
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/beitragseinzug', '/mandate'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/beitragseinzug', '/verwaltung/freigaben'],
     ['AUTHENTICATED', ['DIRECT_DEBIT'], '/verwaltung/beitragseinzug', '/beitragseinzug'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/anmelden', '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_CLERK'], '/mandate', '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_CLERK', 'EXPORT'], '/anmelden', '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['ADMINISTRATOR', 'OFFICE_MANAGER'], '/anmelden', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON', 'OFFICE_MANAGER'], '/anmelden', '/mandate'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/geschaeftsstelle', '/mandate'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/meldungen/a', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['EXPORT'], '/geschaeftsstelle', '/export'],
   ] as const)(
     'leitet im Schritt %s mit Rollen %j von %s nach %s um',
     async (step, roles, from, to) => {
@@ -203,6 +225,9 @@ describe('Router', () => {
     ['AUTHENTICATED', ['EXPORT'], '/export'],
     ['AUTHENTICATED', ['EXPORT'], '/konto'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'EXPORT'], '/export'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_CLERK'], '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['ADMINISTRATOR', 'OFFICE_CLERK'], '/geschaeftsstelle'],
   ] as const)('erlaubt im Schritt %s mit Rollen %j die Seite %s', async (step, roles, path) => {
     stubSession(step, roles);
 
@@ -233,6 +258,20 @@ describe('Router', () => {
     expect(screen.queryByRole('link', { name: 'Meine Mandate' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Verwaltung' })).toBeNull();
   });
+
+  it.each([['OFFICE_MANAGER'], ['OFFICE_CLERK']] as const)(
+    'zeigt Konten mit der Rolle %s nur „Meldungen“ und das Konto (046 FR-002)',
+    async (role) => {
+      stubSession('AUTHENTICATED', [role]);
+
+      renderAt('/geschaeftsstelle');
+
+      expect(await screen.findByRole('link', { name: 'Meldungen' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Zugang verwalten' })).toBeVisible();
+      expect(screen.queryByRole('link', { name: 'Meine Mandate' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Verwaltung' })).toBeNull();
+    },
+  );
 
   it('zeigt Konten mit beiden Rollen Mandate und Verwaltung', async () => {
     stubSession('AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON']);

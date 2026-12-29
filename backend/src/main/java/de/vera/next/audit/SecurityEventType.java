@@ -343,5 +343,26 @@ public enum SecurityEventType {
    * An administrator published a text of the annexes (041 FR-031): the version among the subjects
    * ({@code PRIVACY_NOTICE:3}) and the annex as kind; never the text.
    */
-  ANNEX_TEXT_PUBLISHED
+  ANNEX_TEXT_PUBLISHED,
+
+  /** The office read a page of its notices (046 FR-016): the shown mandates as subjects. */
+  OFFICE_NOTICES_READ,
+
+  /** The office opened a notice (046 FR-016): notice and mandate as subjects. */
+  OFFICE_NOTICE_READ,
+
+  /** The office read the certificate of a notice (046 FR-016): notice and mandate as subjects. */
+  OFFICE_CERTIFICATE_READ,
+
+  /**
+   * The managing director changed a notice (046 FR-013): notice and mandate as subjects, the action
+   * {@code DONE}, {@code REOPENED} or {@code QUERY_ASKED}; never the text of a query.
+   */
+  OFFICE_NOTICE_CHANGED,
+
+  /** A trusted person read queries of the office (046 FR-016): the mandates as subjects. */
+  OFFICE_QUERIES_READ,
+
+  /** A trusted person answered a query (046 FR-022): query and mandate as subjects; no text. */
+  OFFICE_QUERY_ANSWERED
 }

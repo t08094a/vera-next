@@ -46,3 +46,8 @@ Ereignissen, Logs oder der Übersicht des Betreibers.
 
 Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/exports/**` mit
 `503 RESTORE_IN_PROGRESS` (`RestoreIT.exportsBlocked`).
+
+## Ergänzung Feature 046
+
+Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/office/**` (`RestoreIT`). `veraRetention` darf
+`mandate_queries` lesen und löschen; Kürzung und Löschung entfernen die Rückfragen über `MandateRetention` (`ReduceIT`).

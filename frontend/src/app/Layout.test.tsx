@@ -61,7 +61,7 @@ function renderAt(path: string): void {
       body: {
         step: 'AUTHENTICATED',
         username: 'alle.rollen',
-        roles: ['TRUSTED_PERSON', 'ADMINISTRATOR', 'EXPORT', 'DIRECT_DEBIT'],
+        roles: ['TRUSTED_PERSON', 'ADMINISTRATOR', 'EXPORT', 'DIRECT_DEBIT', 'OFFICE_CLERK'],
       },
     },
   });
@@ -279,6 +279,8 @@ describe('Layout', () => {
       ['/haeufige-fragen', 'Häufige Fragen'],
       ['/verwaltung/freigaben', 'Verwaltung'],
       ['/verwaltung/beitragseinzug', 'Verwaltung'],
+      ['/geschaeftsstelle', 'Meldungen'],
+      ['/geschaeftsstelle/meldungen/ABC', 'Meldungen'],
       ['/export', 'Export'],
       ['/beitragseinzug', 'Beitragseinzug'],
       ['/konto', 'Zugang verwalten'],
@@ -305,6 +307,7 @@ describe('Layout', () => {
         ['Einstellungen', '/einstellungen'],
         ['Häufige Fragen', '/haeufige-fragen'],
         ['Verwaltung', '/verwaltung/freigaben'],
+        ['Meldungen', '/geschaeftsstelle'],
         ['Export', '/export'],
         ['Beitragseinzug', '/beitragseinzug'],
         ['Zugang verwalten', '/konto'],

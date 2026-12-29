@@ -5,9 +5,9 @@ import de.vera.next.shared.Authorities;
 /**
  * Roles of an account (002 FR-023, data-model.md: accounts.roles).
  *
- * <p>An account has at least one role and may have both. The role of an administrator grants no
- * access to mandate contents; mandate functions check the role of a trusted person and the
- * responsibility (001 FR-010).
+ * <p>An account has at least one role and may have several. The role of an administrator alone
+ * grants no access to mandate contents; mandate functions check the role of a trusted person and
+ * the responsibility (001 FR-010), the notices of the office their own roles (046 FR-004).
  */
 public enum AccountRole {
 
@@ -23,7 +23,16 @@ public enum AccountRole {
   /**
    * Creation of the SEPA direct debit file of the yearly contribution; nothing else (009 FR-001).
    */
-  DIRECT_DEBIT(Authorities.DIRECT_DEBIT_ROLE);
+  DIRECT_DEBIT(Authorities.DIRECT_DEBIT_ROLE),
+
+  /**
+   * „Geschäftsführer“: reads and processes the notices of the office with the insurance
+   * certificates and asks the trusted persons; nothing else (046 FR-001).
+   */
+  OFFICE_MANAGER(Authorities.OFFICE_MANAGER_ROLE),
+
+  /** „Schreibkraft“: reads the same notices and changes nothing (046 FR-001). */
+  OFFICE_CLERK(Authorities.OFFICE_CLERK_ROLE);
 
   private final String authority;
 

@@ -46,6 +46,8 @@ import { PolicyholderChangePage } from '../features/mandates/PolicyholderChangeP
 import { MandateVersionPage } from '../features/mandates/MandateVersionPage';
 import { MandateListPage } from '../features/mandates/MandateListPage';
 import { SumReviewListPage } from '../features/mandates/SumReviewListPage';
+import { NoticeListPage } from '../features/office/NoticeListPage';
+import { NoticePage } from '../features/office/NoticePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
@@ -79,6 +81,12 @@ const EXPORT_HOME = '/export';
 /** Start page of an account with the role „Lastschrift“ only (009 contracts/ui.md). */
 const CONTRIBUTION_HOME = '/beitragseinzug';
 
+/** Start page of an account of the office (046 contracts/ui.md). */
+const OFFICE_HOME = '/geschaeftsstelle';
+
+/** The roles of the office, „Geschäftsführer“ and „Schreibkraft“ (046 FR-001). */
+const OFFICE_ROLES: readonly Role[] = ['OFFICE_MANAGER', 'OFFICE_CLERK'];
+
 /**
  * Tells whether the session has a role.
  *
@@ -91,6 +99,16 @@ export function hasRole(state: AuthState, role: Role): boolean {
 }
 
 /**
+ * Tells whether the session belongs to the office.
+ *
+ * @param state the session state
+ * @returns true if the account has one of the roles of the office
+ */
+export function isOffice(state: AuthState): boolean {
+  return OFFICE_ROLES.some((role) => hasRole(state, role));
+}
+
+/**
  * Returns the start page of a session.
  *
  * @param state the session state
@@ -100,6 +118,9 @@ export function homeOf(state: AuthState): string {
   if (state.step === 'AUTHENTICATED' && !hasRole(state, 'TRUSTED_PERSON')) {
     if (hasRole(state, 'ADMINISTRATOR')) {
       return ADMINISTRATION_HOME;
+    }
+    if (isOffice(state)) {
+      return OFFICE_HOME;
     }
     if (hasRole(state, 'EXPORT')) {
       return EXPORT_HOME;
@@ -115,8 +136,8 @@ interface PageRoute {
   readonly path: string;
   /** Login steps in which the page may be shown. */
   readonly steps: readonly Step[];
-  /** Role the account needs after a complete login, if any. */
-  readonly role?: Role;
+  /** Roles of which the account needs one after a complete login; none for every account. */
+  readonly roles?: readonly Role[];
   /** Title shown until the page of the user story exists. */
   readonly title: string;
   /** The page, once its user story is implemented. */
@@ -126,16 +147,19 @@ interface PageRoute {
 }
 
 /** Pages of a trusted person after a complete login. */
-const TRUSTED = { steps: ['AUTHENTICATED'], role: 'TRUSTED_PERSON' } as const;
+const TRUSTED = { steps: ['AUTHENTICATED'], roles: ['TRUSTED_PERSON'] } as const;
 
 /** Pages of an administrator after a complete login. */
-const ADMIN = { steps: ['AUTHENTICATED'], role: 'ADMINISTRATOR' } as const;
+const ADMIN = { steps: ['AUTHENTICATED'], roles: ['ADMINISTRATOR'] } as const;
 
 /** Pages of an account with the role „Export“ after a complete login (005). */
-const EXPORTER = { steps: ['AUTHENTICATED'], role: 'EXPORT' } as const;
+const EXPORTER = { steps: ['AUTHENTICATED'], roles: ['EXPORT'] } as const;
 
 /** Pages of an account with the role „Lastschrift“ after a complete login (009). */
-const DIRECT_DEBITOR = { steps: ['AUTHENTICATED'], role: 'DIRECT_DEBIT' } as const;
+const DIRECT_DEBITOR = { steps: ['AUTHENTICATED'], roles: ['DIRECT_DEBIT'] } as const;
+
+/** Pages of an account of the office after a complete login (046). */
+const OFFICE = { steps: ['AUTHENTICATED'], roles: OFFICE_ROLES } as const;
 
 /** All pages of contracts/ui.md. */
 const PAGES: readonly PageRoute[] = [
@@ -328,6 +352,13 @@ const PAGES: readonly PageRoute[] = [
     page: ContributionSettingsPage,
     guarded: true,
   },
+  { path: OFFICE_HOME, ...OFFICE, title: 'Meldungen', page: NoticeListPage },
+  {
+    path: '/geschaeftsstelle/meldungen/:id',
+    ...OFFICE,
+    title: 'Meldung',
+    page: NoticePage,
+  },
   { path: EXPORT_HOME, ...EXPORTER, title: 'Export', page: ExportPage },
   {
     path: CONTRIBUTION_HOME,
@@ -338,28 +369,31 @@ const PAGES: readonly PageRoute[] = [
 ];
 
 /**
- * Shows the page if the session is in one of its steps and has its role, otherwise redirects.
+ * Shows the page if the session is in one of its steps and has one of its roles, otherwise redirects.
  *
  * @param props the properties
  * @param props.steps login steps of the page
- * @param props.role role the page needs, if any
+ * @param props.roles roles of which the page needs one, if any
  * @param props.children the page
  * @returns the page, a redirect or nothing while the state is loading
  */
 function StepGuard({
   steps,
-  role,
+  roles,
   children,
 }: {
   readonly steps: readonly Step[];
-  readonly role: Role | undefined;
+  readonly roles: readonly Role[] | undefined;
   readonly children: ReactNode;
 }): React.JSX.Element | null {
   const { state } = useSession();
   if (state === undefined) {
     return null;
   }
-  if (!steps.includes(state.step) || (role !== undefined && !hasRole(state, role))) {
+  if (
+    !steps.includes(state.step) ||
+    (roles !== undefined && !roles.some((role) => hasRole(state, role)))
+  ) {
     return <Navigate to={homeOf(state)} replace />;
   }
   return <>{children}</>;
@@ -394,7 +428,7 @@ export const routes: RouteObject[] = [
       ...PAGES.map((page) => ({
         path: page.path,
         element: (
-          <StepGuard steps={page.steps} role={page.role}>
+          <StepGuard steps={page.steps} roles={page.roles}>
             {page.page === undefined ? (
               <PageTitle title={page.title} />
             ) : page.guarded === true ? (

@@ -56,6 +56,9 @@ mitzupflegen (Constitution V).
 | Zulassungsnummer des Versicherers (043) | `organisation/licence`, Verlauf in `organisation_history` | niedrig (steht auf jedem Informationsblatt) | Pflege nur Administratoren mit erneuter Anmeldung, Positivliste der Zeichen (`LicenceNumberIT`, `AuthorizationMatrixIT`); nie in Ereignissen oder Logs | solange die Instanz besteht, Verlauf 731 Tage |
 | Vorlagen für Versicherungspositionen (037) | `position_templates` (Summe, Gruppe, Titel, Art, Eigenschaften), `position_template_history` (alte und neue Werte, Administrator, Zeitpunkt) | niedrig (keine Mandatsdaten; Titel für alle Vertrauenspersonen sichtbar) | Pflege nur Administratoren mit beiden Faktoren, Rolle im Dienst erneut geprüft, 500 Änderungen je Tag (`TemplateAdministrationIT`, `AuthorizationMatrixIT`); `veraApp` ohne Entfernen (`DatabaseRoleIT`); Titel nie in Ereignissen oder Logs | Vorlagen solange die Instanz besteht, Verlauf 731 Tage (TTL) |
 | Texte der Anlagen zum Antrag (041, 043) | `annex_texts` (Art, Nummer, Text oder 14 Felder des Informationsblatts, Zeitpunkt) | niedrig (gehen an alle Mitglieder), Unversehrtheit mittel (Nachweis der Fassung) | Pflege nur Administratoren mit beiden Faktoren und erneuter Anmeldung, 50 Veröffentlichungen je Tag (`AnnexTextsIT`, `AuthorizationMatrixIT`); `veraApp` nur lesen und einfügen (`DatabaseRoleIT`); nur druckbare Zeichen, keine aktiven Inhalte (`AnnexTextValidationTest`, `AnnexDocumentTest`, `ProductSheetValidationTest`, `SheetDocumentTest`); Text nie in Ereignissen oder Logs | solange die Instanz besteht |
+| Meldungen an die Geschäftsstelle (046) | `office_notices` (Verweis auf Mandat und Version, Art, Zeitpunkt, Stand mit Konto; bei gelöschten Mandaten die Nummer) | mittel | ohne Mandatsinhalte, deshalb unverschlüsselt (`OfficeNoticeCreationIT.noContents`); nur die Rollen der Geschäftsstelle, Kennung des Mandats nie in Antworten (`OfficeNoticesIT`) | 731 Tage nach dem Erledigen (TTL `expiresAt`, 046 FR-019) |
+| Rückfragen und Antworten (046) | `mandate_queries.question` und `.answer` (Datenschlüssel des Mandats, Kontext Sammlung, ID und Feld) | sehr hoch (freier Text zu einem Mitglied) | Tink AES-256-GCM wie Mandate; nur Geschäftsstelle und zuständige Vertrauensperson, fremd = nicht vorhanden (`OfficeQueriesIT`); nur als Text ausgegeben | mit der Meldung, längstens bis zur Kürzung des Mandats (046 FR-024) |
+| Angaben und Seite „Versicherungsschein“ für die Geschäftsstelle (046): Name, Anschrift, IBAN, Summen | nur Arbeitsspeicher während der Anfrage | sehr hoch | feste Felder, Seite vom Server abgetrennt (`OfficeCertificateIT`); `no-store`, Lesezugriff vor der Ausgabe, 600 Abrufe je 10 Minuten | keine Aufbewahrung |
 | Ausgegebene Anlagen (041): Name, Anschrift, Mandatsnummer, beim SEPA-Lastschriftmandat Konto | nur Arbeitsspeicher während der Anfrage | sehr hoch (IBAN) | nur die zuständige Vertrauensperson, fremd = nicht vorhanden (`VersionAnnexesIT`, `ForeignMandateAccessIT`); `no-store`, ein Lesezugriff je Ausgabe | keine Aufbewahrung |
 | Messwerte (035) | Arbeitsspeicher von VERA, Prometheus | niedrig | nur Zahlen und feste Bezeichnungen nach Positivliste, nie Benutzer, Adressen, Mandate oder Eingaben (`MetricsEndpointIT`); eigener Anschluss mit Token, ohne Einstellung aus | Prometheus 90 Tage |
 | Technisches Log in Loki (035, nur lokaler Aufbau) | Volume `loki-data` | niedrig | Inhalt wie „Technisches Log“ unten; kein Anschluss nach außen, Lesen nur über Grafana mit Kennwort | 90 Tage |
@@ -93,6 +96,8 @@ mitzupflegen (Constitution V).
 | Entwürfe der Mandatsformulare (025) | Tink AES-256-GCM, eigener Datenschlüssel je Entwurf, mit dem Schlüssel der Organisation verschlüsselt; Kontext `mandate_drafts` und Entwurfs-ID | Schlüssel der Organisation; `reencrypt` verschlüsselt auch Entwürfe neu | `mandate.internal.draft` (025 research R2) |
 | Kündigungs- und Rücknahmeschreiben (030) | Tink AES-256-GCM mit dem Datenschlüssel des Mandats; Kontext `mandate_letters` und Kennung der Datei | Schlüssel des Mandats; `reencrypt` verschlüsselt auch Schreiben neu (`LetterKeyMaintenanceIT`) | `mandate.internal` (030 research R1) |
 | Unterschriebene Dokumente und ihre Bezeichnung (044) | Tink AES-256-GCM mit dem Datenschlüssel des Mandats; Kontext `signed_documents.content` oder `signed_documents.label` und Kennung | Schlüssel des Mandats; `reencrypt` verschlüsselt beides neu (`SignedDocumentKeyMaintenanceIT`) | `mandate.internal` (044 research R1) |
+| Rückfragen und Antworten (046) | Tink AES-256-GCM mit dem Datenschlüssel des Mandats; Kontext `mandate_queries`, Kennung und Feld | Schlüssel des Mandats; `reencrypt` verschlüsselt auch Rückfragen neu (`QueryKeyMaintenanceIT`) | `mandate.internal` (046 research R10) |
+| Kennung einer Meldung oder Rückfrage (046) | 128 Bit Zufall, `SecureRandom` | – | `office`, `mandate.internal` |
 | Token der Messwerte (035) | Vergleich der SHA-256-Werte in gleicher Zeit | `VERA_MONITORING_TOKEN`, mindestens 32 Zeichen | `monitoring` (035 research R3) |
 | Zufall | `SecureRandom` | – | alle Module |
 
@@ -119,7 +124,7 @@ mitzupflegen (Constitution V).
 - Änderungen an Passwort, Passkeys und Ersatzcodes verlangen eine erneute Anmeldung mit beiden
   Faktoren (5 Minuten), das Beenden von Sitzungen das erneute Passwort (5 Minuten).
 - Administratoren verwalten Codes, Freigaben, Rollen und Konten (002, 003), sehen aber weder
-  Mandatsinhalte noch Faktoren (FR-015; 002 FR-020; 003 FR-003; `AccountOverviewIT`,
+  Mandatsinhalte noch Faktoren, solange ihnen niemand eine Rolle der Geschäftsstelle gibt (FR-015; 046 FR-004; 002 FR-020; 003 FR-003; `AccountOverviewIT`,
   `ModuleStructureTest`).
 - Sperren, Entsperren und Rücksetzcodes (003) verlangen die erneute Anmeldung (5 Minuten), nie
   für das eigene Konto; immer bleibt ein handlungsfähiger Administrator (FR-001, FR-008).
@@ -175,6 +180,11 @@ mitzupflegen (Constitution V).
   `/api/admin/position-templates/**` nur Administratoren mit beiden Faktoren, mit Versionsbedingung, aber
   bewusst ohne erneute Anmeldung (ADR 0034), weil eine Vorlage keinen Betrag und keine bestehende Position
   ändert (`AuthorizationMatrixIT`, `TemplateAdministrationIT`).
+- Geschäftsstelle (046): `/api/office/**` nur mit beiden Faktoren und der Rolle „Geschäftsführer“ oder „Schreibkraft“, ändernd nur
+  „Geschäftsführer“; der Dienst prüft die Rolle erneut (`AuthorizationMatrixIT`, `OfficeNoticesIT.roles`). Die Rollen öffnen weder
+  Mandate noch Inhalt, Fotos, Schreiben, Verwaltung, Export und Beitragseinzug. Sie sind mit jeder anderen verbindbar, auch mit
+  „Administrator“; niemand gibt sie sich selbst (`RoleManagementIT`). Rückfragen liest und beantwortet am Mandat nur die zuständige
+  Vertrauensperson (`OfficeQueriesIT.foreign`). Während einer Wiederherstellung 503 (`RestoreIT`).
 - Datenbankrollen: `veraApp`, `veraMaintenance` und `veraRetention` (ADR 0006,
   deploy/mongodb/README.md). Nur `veraRetention` darf Mandate, Änderungsprotokolle und
   Löschnachweise entfernen; die Webanwendung kennt ihre Zugangsdaten nicht (004 research R1, R2;

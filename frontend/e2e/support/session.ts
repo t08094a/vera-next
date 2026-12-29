@@ -140,11 +140,13 @@ export async function createMandate(
 /**
  * Closes the open version of the insurance certificate over the API of the logged in page (spec
  * 020): only closed versions count for contribution and export (FR-018). Version 1 takes the
- * valid-from date of the mandate and needs the day the documents were handed over (033 FR-006).
+ * valid-from date of the mandate and needs the day the documents were handed over (033 FR-006); every
+ * later version applies from this day.
  *
  * @param page the logged in page of the owner
  * @param id the mandate
- * @param handedOver the day of the handover for version 1, today if missing
+ * @param handedOver the day of the handover for version 1 or the valid-from date of a later version,
+ *     today if missing
  */
 export async function closeVersion(
   page: Page,
@@ -165,7 +167,9 @@ export async function closeVersion(
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
         body: JSON.stringify(
-          openVersion?.number === 1 ? { version, documentsHandedOverOn } : { version },
+          openVersion?.number === 1
+            ? { version, documentsHandedOverOn }
+            : { version, validFrom: documentsHandedOverOn },
         ),
       });
       if (response.status !== 200) {

@@ -66,6 +66,7 @@ class ModuleStructureTest {
           Map.entry("reference", Set.of("shared", "audit")),
           Map.entry("catalog", Set.of("shared", "audit", "mandate")),
           Map.entry("monitoring", Set.of("shared")),
+          Map.entry("office", Set.of("shared", "audit", "identity", "mandate", "trustedperson")),
           Map.entry(
               "trustedperson", Set.of("shared", "audit", "protection", "identity", "banking")));
 
@@ -81,8 +82,9 @@ class ModuleStructureTest {
   private static final String MANDATE_EXPORT = "de.vera.next.mandate.MandateExport";
 
   /**
-   * Published interface of {@code identity} for {@code export} (005 contracts/modules.md); since
-   * 023 the insurance certificate no longer needs the user name (021 FR-009, 023 FR-003).
+   * Published interface of {@code identity} for {@code export} (005 contracts/modules.md) and, for
+   * the names of the people who processed a notice, for {@code office} (046 plan); since 023 the
+   * insurance certificate no longer needs the user name (021 FR-009, 023 FR-003).
    */
   private static final String ACCOUNT_DIRECTORY = "de.vera.next.identity.AccountDirectory";
 
@@ -435,7 +437,8 @@ class ModuleStructureTest {
         .check(classes);
     ArchRuleDefinition.noClasses()
         .that()
-        .resideOutsideOfPackages("de.vera.next.export..", "de.vera.next.identity..")
+        .resideOutsideOfPackages(
+            "de.vera.next.export..", "de.vera.next.identity..", "de.vera.next.office..")
         .should()
         .dependOnClassesThat()
         .haveFullyQualifiedName(ACCOUNT_DIRECTORY)
@@ -461,6 +464,30 @@ class ModuleStructureTest {
         .should()
         .dependOnClassesThat()
         .resideInAPackage("net.lingala.zip4j..")
+        .check(classes);
+  }
+
+  /**
+   * Only the office reads mandates of other people through {@code ReportedMandates} and {@code
+   * OfficeQueries}, after it checked its role (046 research R3, R10; plan T-G1).
+   */
+  @Test
+  @DisplayName("046: Schnittstellen für die Geschäftsstelle nur für den vorgesehenen Nutzer")
+  void officeInterfacesHaveOneUser() {
+    JavaClasses classes =
+        new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("de.vera.next");
+
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackages("de.vera.next.office..", "de.vera.next.mandate..")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("de.vera.next.mandate.ReportedMandates")
+        .orShould()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("de.vera.next.mandate.OfficeQueries")
         .check(classes);
   }
 }

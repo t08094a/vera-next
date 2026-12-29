@@ -180,6 +180,8 @@ public final class RetentionFields {
           // Feature 020: the version in progress, and the version steps in the change log
           // (number, valid-from date, reset element); no personal data.
           "openVersion",
+          // Feature 046: when the office asked last, only against concurrent changes.
+          "queryAskedAt",
           "versionNumber",
           "versionValidFrom",
           "versionResetItem");

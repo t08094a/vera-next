@@ -265,7 +265,7 @@ gilt.
 
 ## Out of Scope
 
-- Unterschrift der neuen Unterlagen (#59), Erzeugen der Anlagen (#72) und Meldung an die Geschäftsstelle (#78).
+- Unterschrift der neuen Unterlagen (#59), Erzeugen der Anlagen (#72) und Meldung an die Geschäftsstelle (#78, umgesetzt mit 046).
 - Kündigung durch den Verein nach einer Hofübergabe (docs/data-retention.md, K3).
 - Teilung eines Hofs auf mehrere Mandate und Wechsel der Vertrauensperson (#75).
 - Anteiliger Beitrag bei Vertragsende im Jahr (Hinweis zu § 39 VVG im Issue).

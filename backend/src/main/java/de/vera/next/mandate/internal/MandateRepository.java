@@ -4,7 +4,10 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.protection.WrappedDataKey;
 import de.vera.next.shared.UserId;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -380,6 +384,59 @@ class MandateRepository {
             Document.class,
             COLLECTION);
     return Optional.ofNullable(found).map(MandateDocument::fromBson);
+  }
+
+  /**
+   * Finds mandates that may be shown, whoever is responsible for them; only for the notices to the
+   * office, which checks its own role (046 research R3).
+   *
+   * @param ids the public IDs
+   * @return the mandates that are neither deleted nor restricted (004 FR-010)
+   */
+  List<MandateDocument> available(Collection<String> ids) {
+    return mongo.find(availableById(where("_id").in(ids)), Document.class, COLLECTION).stream()
+        .map(MandateDocument::fromBson)
+        .toList();
+  }
+
+  /** Technical field: when the office asked last; see {@link #markQueried}. */
+  static final String QUERY_ASKED_AT = "queryAskedAt";
+
+  /**
+   * Marks that the office asks a query, so the transaction collides with a concurrent change of the
+   * mandate; the version stays, because nothing a person sees changes (046 T-G14).
+   *
+   * @param id the public ID
+   * @param at the time of the query
+   * @return the mandate; empty if it is deleted, restricted or already reduced, after which no text
+   *     without retention duty is stored any more
+   */
+  Optional<MandateDocument> markQueried(String id, Instant at) {
+    Query selected =
+        availableById(where("_id").is(id))
+            .addCriteria(where(RetentionMarks.REDUCED_AT).exists(false));
+    return Optional.ofNullable(
+            mongo.findAndModify(
+                selected,
+                new Update().set(QUERY_ASKED_AT, Date.from(at)),
+                Document.class,
+                COLLECTION))
+        .map(MandateDocument::fromBson);
+  }
+
+  /**
+   * Restricts a selection to mandates that may be shown.
+   *
+   * @param selected the selection
+   * @return the query
+   */
+  private static Query availableById(Criteria selected) {
+    return Query.query(
+        selected
+            .and("status")
+            .ne(MandateStatus.DELETED.name())
+            .and(RetentionMarks.RESTRICTED_AT)
+            .exists(false));
   }
 
   /**

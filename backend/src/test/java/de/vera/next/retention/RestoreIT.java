@@ -206,6 +206,34 @@ class RestoreIT extends RetentionWebTest {
   }
 
   /**
+   * While the restore lasts, the notices of the office answer 503: they show mandates whose
+   * deletion may be due (046, 004 FR-016).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("046: Meldungen der Geschäftsstelle gesperrt bis zum Abschluss")
+  void officeBlocked() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    provisioning.grantRole(username, de.vera.next.identity.AccountRole.OFFICE_MANAGER);
+    LoginBrowser manager = new LoginBrowser(mvc);
+    assertThat(manager.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(manager.loginWithPasskey(passkey, true, false)).isEqualTo(200);
+
+    restored();
+    clock.advance(CACHE);
+
+    MvcResult blocked = manager.send(get("/api/office/notices"));
+    assertThat(blocked.getResponse().getStatus()).isEqualTo(503);
+    assertThat(json(blocked).path("code").asString()).isEqualTo("RESTORE_IN_PROGRESS");
+
+    unsetRestore();
+    clock.advance(CACHE);
+    assertThat(status(manager, "/api/office/notices")).isNotEqualTo(503);
+  }
+
+  /**
    * Without a restore there is nothing to confirm.
    *
    * @throws Exception if a request fails
