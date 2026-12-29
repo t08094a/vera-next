@@ -178,7 +178,8 @@ Das Mitglied erteilt eine Einzugsermächtigung. Die Vertrauensperson druckt das 
 - **FR-020**: Für eine abgeschlossene Version MUSS die Fassung gelten, die beim Abschluss gültig war; gab es noch keine, Fassung 1.
   Name und Anschrift MÜSSEN denen im Versicherungsschein dieser Version entsprechen.
 - **FR-021**: Für das SEPA-Lastschriftmandat MÜSSEN dagegen heutige Fassung, heutige Gläubigerdaten und die heute gespeicherten
-  Angaben des Mandats gelten.
+  Angaben des Mandats gelten. Seit 042 sind das nach einem Wechsel die zuletzt gespeicherten Angaben des Versicherungsnehmers der
+  gewählten Version, damit niemand das Konto des anderen erhält.
 - **FR-022**: Das SEPA-Lastschriftmandat DARF nur erscheinen, wenn heute eine Einzugsermächtigung vorliegt. In einem Profil entfällt
   es sonst; Auswahl und Einstellungen MÜSSEN darauf hinweisen. Bleibt nichts übrig, MUSS VERA das sagen.
 - **FR-023**: Alle Dokumente MÜSSEN sich in Druck- und PDF-Profile aufnehmen und bei jedem Drucken und Herunterladen einzeln

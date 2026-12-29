@@ -92,6 +92,32 @@ class SepaMandateIT extends ContributionTestSupport {
   }
 
   /**
+   * After a change of the policyholder each version shows the account of its own policyholder, so
+   * that nobody gets the data of the other (042 FR-006).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("nach einem Wechsel: jede Version mit dem Konto ihres Versicherungsnehmers")
+  void policyholderChanged() throws Exception {
+    configure(administrator());
+    TrustedPerson owner = loggedIn();
+    String id = createClosedMandate(owner);
+    publish(1, "Ermächtigung", clock.instant());
+
+    transfer(owner, id, "FARM_TRANSFER", berlinToday());
+
+    assertThat(text(form(owner, id)).replace(" ", ""))
+        .contains(MandateTestData.IBAN, "Mustermann")
+        .doesNotContain(MandateTestData.NEW_IBAN, "Nachfolger");
+    assertThat(
+            text(get(owner, "/api/mandates/" + id + "/versions/2/output/SEPA_MANDATE"))
+                .replace(" ", ""))
+        .contains(MandateTestData.NEW_IBAN, "Nachfolger")
+        .doesNotContain(MandateTestData.IBAN, "Mustermann");
+  }
+
+  /**
    * Without direct debit the form disappears from a profile; alone it is refused (FR-022).
    *
    * @throws Exception if a request fails

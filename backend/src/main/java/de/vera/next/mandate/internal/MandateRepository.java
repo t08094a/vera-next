@@ -199,16 +199,16 @@ class MandateRepository {
   }
 
   /**
-   * Stores the content of a mandate after the revocation of its direct debit authorisation, also of
-   * an archived one (027 FR-024). Sets content, version and time only, so status, termination and
-   * everything else stay as stored. As soon as the retention run marked the mandate, nothing is
-   * changed.
+   * Stores the content of a mandate after the revocation of a direct debit authorisation (027
+   * FR-024) or the correction of the handover of a change of policyholder (042 FR-010), also of an
+   * archived one. Sets content, version and time only, so status, termination and everything else
+   * stay as stored. As soon as the retention run marked the mandate, nothing is changed.
    *
    * @param updated the new state, with the version increased by one and the data key as read
    * @param expectedVersion the version the change is based on
    * @return true if stored, false if changed or marked concurrently
    */
-  boolean storeRevokedDirectDebit(MandateDocument updated, long expectedVersion) {
+  boolean storeCorrectedContent(MandateDocument updated, long expectedVersion) {
     return mongo
             .updateFirst(
                 Query.query(unmarked(updated, expectedVersion)),

@@ -3,6 +3,7 @@ package de.vera.next.mandate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.vera.next.mandate.internal.AcquirerTerminations.Period;
 import de.vera.next.mandate.internal.Termination;
 import de.vera.next.mandate.internal.Termination.Kind;
 import de.vera.next.mandate.internal.TerminationRules;
@@ -22,7 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Tests of the deadlines of terminations and exclusions (tasks.md T083; data-model.md:
- * mandates.termination; FR-027, FR-063, FR-065, FR-069; SC-016).
+ * mandates.termination; FR-027, FR-063, FR-065, FR-069; SC-016; 042 FR-011, SC-004).
  *
  * <p>Today is 2026-11-29 in Berlin unless a test sets another time.
  */
@@ -57,11 +58,26 @@ class TerminationRulesTest {
    * @return the decision
    */
   private static Decision decide(Kind kind, @Nullable String receivedOn, @Nullable String endsOn) {
+    return decide(kind, receivedOn, endsOn, null);
+  }
+
+  /**
+   * Decides a termination now with a period for the acquirer.
+   *
+   * @param kind the kind
+   * @param receivedOn the receipt
+   * @param endsOn the end for an exclusion
+   * @param period the period, or null without transfer of the farm
+   * @return the decision
+   */
+  private static Decision decide(
+      Kind kind, @Nullable String receivedOn, @Nullable String endsOn, @Nullable Period period) {
     return TerminationRules.decide(
         kind,
         receivedOn == null ? null : LocalDate.parse(receivedOn),
         endsOn == null ? null : LocalDate.parse(endsOn),
-        NOW);
+        NOW,
+        period);
   }
 
   /**
@@ -106,16 +122,62 @@ class TerminationRulesTest {
             new Termination(Kind.ORDINARY, LocalDate.parse(endsOn), LocalDate.parse(receivedOn)));
   }
 
-  /** A termination for death is possible from 1 October only and ends with the year of receipt. */
+  /**
+   * The acquirer terminates within the period, both limits included; the contract ends at once or
+   * with the year of the receipt, also after 1 October (042 FR-011).
+   *
+   * @param receivedOn the receipt
+   */
+  @ParameterizedTest
+  @CsvSource({"2026-10-20", "2026-11-05", "2026-11-20"})
+  @DisplayName("Erwerber innerhalb der Frist: Ende am Tag des Eingangs oder am 31.12. des Jahres")
+  void acquirer(String receivedOn) {
+    Period period = new Period(LocalDate.of(2026, 10, 20), LocalDate.of(2026, 11, 20), 2);
+
+    assertThat(decide(Kind.ACQUIRER_IMMEDIATE, receivedOn, null, period).termination())
+        .isEqualTo(
+            new Termination(
+                Kind.ACQUIRER_IMMEDIATE,
+                LocalDate.parse(receivedOn),
+                LocalDate.parse(receivedOn),
+                null,
+                2));
+    Decision atYearEnd = decide(Kind.ACQUIRER_YEAR_END, receivedOn, null, period);
+    assertThat(atYearEnd.termination().endsOn()).isEqualTo(LocalDate.of(2026, 12, 31));
+    assertThat(atYearEnd.archivesImmediately()).isFalse();
+  }
+
+  /**
+   * One day outside the period is refused at the receipt (042 SC-004).
+   *
+   * @param receivedOn the receipt
+   * @param code the expected code
+   */
+  @ParameterizedTest
+  @CsvSource({
+    "2026-10-19, BEFORE_TRANSFER",
+    "2026-11-21, PERIOD_EXPIRED",
+    "2026-11-30, DATE_RANGE",
+    ", REQUIRED"
+  })
+  @DisplayName("Erwerber: vor dem Übergang, nach der Frist, in der Zukunft oder ohne Eingang")
+  void acquirerOutsidePeriod(@Nullable String receivedOn, String code) {
+    Period period = new Period(LocalDate.of(2026, 10, 20), LocalDate.of(2026, 11, 20), 2);
+    for (Kind kind : List.of(Kind.ACQUIRER_IMMEDIATE, Kind.ACQUIRER_YEAR_END)) {
+      assertThatThrownBy(() -> decide(kind, receivedOn, null, period))
+          .isInstanceOfSatisfying(
+              ValidationFailedException.class,
+              failure ->
+                  assertThat(failure.errors()).containsExactly(new FieldError("receivedOn", code)));
+    }
+  }
+
+  /** Without transfer of the farm there is no termination by the acquirer (042 FR-011). */
   @Test
-  @DisplayName("Todesfall nur ab 01.10., Ende am 31.12. desselben Jahres")
-  void death() {
-    assertThat(decide(Kind.DEATH, "2026-11-15", null).termination().endsOn())
-        .isEqualTo(LocalDate.of(2026, 12, 31));
-    assertThat(decide(Kind.DEATH, "2026-10-01", null).termination().endsOn())
-        .isEqualTo(LocalDate.of(2026, 12, 31));
-    assertThat(errors(Kind.DEATH, "2026-09-30", null))
-        .containsExactly(new FieldError("kind", "DEATH_ONLY_FROM_OCTOBER"));
+  @DisplayName("Erwerber ohne Hofübergabe → NO_FARM_TRANSFER")
+  void acquirerWithoutTransfer() {
+    assertThat(errors(Kind.ACQUIRER_IMMEDIATE, "2026-11-20", null))
+        .containsExactly(new FieldError("kind", "NO_FARM_TRANSFER"));
   }
 
   /**
@@ -191,16 +253,18 @@ class TerminationRulesTest {
     Instant justAfterMidnight = at(2027, 1, 1, 0, 10);
 
     Decision lastDay =
-        TerminationRules.decide(Kind.ORDINARY, LocalDate.of(2026, 12, 31), null, lateOnNewYearsEve);
+        TerminationRules.decide(
+            Kind.ORDINARY, LocalDate.of(2026, 12, 31), null, lateOnNewYearsEve, null);
     Decision nextYear =
-        TerminationRules.decide(Kind.ORDINARY, LocalDate.of(2026, 3, 1), null, justAfterMidnight);
+        TerminationRules.decide(
+            Kind.ORDINARY, LocalDate.of(2026, 3, 1), null, justAfterMidnight, null);
 
     assertThat(lastDay.termination().endsOn()).isEqualTo(LocalDate.of(2027, 12, 31));
     assertThat(lastDay.archivesImmediately()).isFalse();
     assertThat(nextYear.archivesImmediately()).isTrue();
     assertThatThrownBy(() ->
             TerminationRules.decide(
-                Kind.ORDINARY, LocalDate.of(2027, 1, 1), null, lateOnNewYearsEve))
+                Kind.ORDINARY, LocalDate.of(2027, 1, 1), null, lateOnNewYearsEve, null))
         .isInstanceOf(ValidationFailedException.class);
   }
 

@@ -72,8 +72,8 @@ Passwörter werden unverändert gesendet. „Passwort anzeigen“ ist möglich.
   des Sendens gesperrt.
 - `STALE_VERSION`: Hinweis auf zwischenzeitliche Änderung und Angebot, neu zu laden; die
   eigenen Eingaben werden nicht automatisch gespeichert.
-- Kündigen: Eingangsdatum erfassen (bei Eingang ab 1.10. zusätzlich Auswahl
-  „außerordentlich wegen Todesfalls“), Vertragsende vom Server anzeigen, dann bestätigen. Wird
+- Kündigen: Eingangsdatum erfassen (nach einer Hofübergabe zusätzlich die Arten
+  des Erwerbers, 042), Vertragsende vom Server anzeigen, dann bestätigen. Wird
   sofort archiviert, sagt der Dialog das ausdrücklich und nennt es endgültig. Liegt der Jahreswechsel
   zwischen Anzeige und Bestätigung (`WOULD_ARCHIVE`), ändert VERA nichts; der Dialog behält die Eingaben,
   zeigt die Warnung und verlangt eine erneute Bestätigung (#139).

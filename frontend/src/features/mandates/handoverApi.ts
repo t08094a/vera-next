@@ -33,6 +33,13 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   NOT_FOUND: 'Dieses Mandat gibt es nicht oder es gehört nicht zu Ihren Mandaten.',
 };
 
+/** The handover to correct: of version 1 or of a version that changed the policyholder (042 FR-010). */
+export interface HandoverTarget {
+  readonly versionNumber: number;
+  /** The day stored so far as ISO date. */
+  readonly storedOn: string;
+}
+
 /**
  * Path of both requests.
  *
@@ -47,26 +54,36 @@ function path(mandate: Mandate): string {
  * Asks the server for the allowed days; changes nothing.
  *
  * @param mandate the mandate
+ * @param versionNumber the version of the handover
  * @returns the days
  */
-export function getHandoverCorrection(mandate: Mandate): Promise<HandoverCorrectionRange> {
-  return apiRequest<HandoverCorrectionRange>('GET', path(mandate));
+export function getHandoverCorrection(
+  mandate: Mandate,
+  versionNumber: number,
+): Promise<HandoverCorrectionRange> {
+  return apiRequest<HandoverCorrectionRange>(
+    'GET',
+    `${path(mandate)}?versionNumber=${String(versionNumber)}`,
+  );
 }
 
 /**
  * Corrects the date with the explicit confirmation (039 FR-004).
  *
  * @param mandate the mandate
+ * @param versionNumber the version of the handover
  * @param correction the correct date and the reason
  * @returns the mandate with the correct date
  */
 export function correctHandover(
   mandate: Mandate,
+  versionNumber: number,
   correction: HandoverCorrection,
 ): Promise<Mandate> {
   return apiRequest<Mandate>('POST', path(mandate), {
     version: mandate.version,
     confirmed: true,
+    versionNumber,
     documentsHandedOverOn: correction.date,
     reason: correction.reason,
   });
@@ -122,13 +139,13 @@ function reasonMessage(code: string): string {
 /**
  * Checks the entries before the confirmation, only as a help; the server decides.
  *
- * @param mandate the mandate
+ * @param storedOn the day stored so far
  * @param correction the entries
  * @param range the allowed days
  * @returns the messages, empty if nothing is wrong
  */
 export function checkHandoverCorrection(
-  mandate: Mandate,
+  storedOn: string,
   correction: HandoverCorrection,
   range: HandoverCorrectionRange,
 ): HandoverCorrectionErrors {
@@ -139,7 +156,7 @@ export function checkHandoverCorrection(
     dateCode = 'REQUIRED';
   } else if (date < range.earliest || date > range.latest) {
     dateCode = 'DATE_RANGE';
-  } else if (date === mandate.documentsHandedOverOn) {
+  } else if (date === storedOn) {
     dateCode = 'NOT_CHANGED';
   }
   let reasonCode: string | undefined;
@@ -203,7 +220,8 @@ function lastObjectionDay(handedOver: string, days: number): string {
 }
 
 /**
- * What the correction means for an objection (039 FR-004).
+ * What the correction of the handover of version 1 means for an objection (039 FR-004). After a
+ * change of the policyholder there is none any more (042 FR-009).
  *
  * @param mandate the mandate with the date stored so far
  * @param date the new date as ISO date
@@ -221,6 +239,9 @@ export function objectionConsequence(
   }
   if (mandate.termination !== null && mandate.termination !== undefined) {
     return `${never} weil das Mandat gekündigt ist.`;
+  }
+  if (mandate.policyholderChanges.some((change) => change.closed)) {
+    return `${never} weil der Versicherungsnehmer gewechselt hat.`;
   }
   const { today, objectionPeriodDays: days } = range;
   const before = lastObjectionDay(mandate.documentsHandedOverOn ?? date, days);

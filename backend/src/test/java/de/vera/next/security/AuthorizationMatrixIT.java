@@ -330,6 +330,18 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0,\"confirmed\":true}",
               TRUSTED),
           new Operation(
+              "changePolicyholder",
+              HttpMethod.PUT,
+              "/api/mandates/" + MANDATE + "/policyholder-change",
+              "{\"version\":0}",
+              TRUSTED),
+          new Operation(
+              "withdrawPolicyholderChange",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/policyholder-change/withdrawal",
+              "{\"version\":0,\"confirmed\":true}",
+              TRUSTED),
+          new Operation(
               "getHandoverCorrection",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/handover/correction",
@@ -703,6 +715,18 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/admin/organisation/review-rules",
               "{\"version\":0,\"periods\":[{\"validFrom\":\"1900-01-01\",\"years\":5,\"yearsAfterReview\":1,"
                   + "\"harvestDeviationPercent\":20}]}",
+              ADMINS),
+          new Operation(
+              "getAdminAcquirerTerminationRules",
+              HttpMethod.GET,
+              "/api/admin/organisation/acquirer-termination-rules",
+              null,
+              ADMINS),
+          new Operation(
+              "changeAcquirerTerminationRules",
+              HttpMethod.PUT,
+              "/api/admin/organisation/acquirer-termination-rules",
+              "{\"version\":0,\"periods\":[{\"validFrom\":\"1900-01-01\",\"months\":2}]}",
               ADMINS),
           new Operation("getFaq", HttpMethod.GET, "/api/organisation/faq", null, TRUSTED),
           new Operation("getAdminFaq", HttpMethod.GET, "/api/admin/organisation/faq", null, ADMINS),

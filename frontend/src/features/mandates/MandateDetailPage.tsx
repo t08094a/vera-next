@@ -37,6 +37,8 @@ import { ObjectionDialog } from './ObjectionDialog';
 import { revokeDirectDebit, problemText } from './terminationApi';
 import { TerminationDialog } from './TerminationDialog';
 import { TerminationSection } from './TerminationSection';
+import { PolicyholderChangeSection } from './PolicyholderChangeSection';
+import { openChange, policyholderChangeable, terminatedByAcquirer } from './policyholderChangeApi';
 import { RevocationDialog } from './RevocationDialog';
 import type { Recorded } from './lettersApi';
 import { Entry } from './DetailEntry';
@@ -273,7 +275,10 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
 
   const archived = mandate.status === 'ARCHIVED';
   // Possible at an archived mandate (027 FR-024) until data were deleted (004 FR-003).
-  const directDebitRevocable = archived && !reduced && content.directDebit;
+  // After a termination by the acquirer only the previous policyholder pays; their authorisation
+  // is revoked at the change (042 FR-014).
+  const directDebitRevocable =
+    archived && !reduced && content.directDebit && !terminatedByAcquirer(mandate);
   // A stored date can be corrected once version 1 is closed, also at an archived mandate (039).
   const handoverCorrectable =
     !reduced &&
@@ -361,6 +366,13 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
         {!archived && (
           <div className="actions">
             <LockableLink to={`/mandate/${mandate.id}/bearbeiten`}>Bearbeiten</LockableLink>
+            {policyholderChangeable(mandate) && (
+              <LockableLink to={`/mandate/${mandate.id}/wechsel`}>
+                {openChange(mandate) === undefined
+                  ? 'Versicherungsnehmer wechseln'
+                  : 'Wechsel ändern'}
+              </LockableLink>
+            )}
             {mandate.termination === null || mandate.termination === undefined ? (
               <button
                 type="button"
@@ -380,14 +392,16 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
                 Kündigung zurücknehmen
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setDialog('exclusion');
-              }}
-            >
-              Ausschluss wegen Nichtzahlung
-            </button>
+            {!terminatedByAcquirer(mandate) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialog('exclusion');
+                }}
+              >
+                Ausschluss wegen Nichtzahlung
+              </button>
+            )}
             {mandate.deletableUntil !== null && mandate.deletableUntil !== undefined && (
               <button
                 type="button"
@@ -584,6 +598,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
             </>
           )}
         </Group>
+        <PolicyholderChangeSection mandate={mandate} onChanged={changed} />
         <TerminationSection mandate={mandate} onChanged={changed} />
         {/* „Optierend“ stays after the retention period: it says how the sums count (018 FR-009). */}
         <Group title={reduced ? 'Steuer' : 'Bemerkungen und Steuer'}>

@@ -5,13 +5,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectPageLocked, renderAbovePage } from '../../test/behindDialog';
-import { MANDATE_ID, testMandate } from '../../test/mandates';
+import { MANDATE_ID, testChange, testMandate } from '../../test/mandates';
 import { stubServer, type StubAnswer } from '../../test/session';
 import { HandoverCorrectionDialog } from './HandoverCorrectionDialog';
 import type { Mandate } from './mandateFormValues';
 
 /** Path of both requests. */
 const PATH = `/api/mandates/${MANDATE_ID}/handover/correction`;
+
+/** Request of the allowed days of version 1. */
+const GET_RANGE = `GET ${PATH}?versionNumber=1`;
 
 /** A mandate whose version 1 was closed on 29 November with a wrong date. */
 const MANDATE = testMandate({ documentsHandedOverOn: '2026-11-09' });
@@ -90,7 +93,7 @@ describe('HandoverCorrectionDialog', () => {
   });
 
   it('nennt Mandat, bisheriges Datum und erlaubten Zeitraum; die Felder sind leer', async () => {
-    stubServer({ [`GET ${PATH}`]: range() });
+    stubServer({ [GET_RANGE]: range() });
     renderDialog();
 
     const date = await screen.findByLabelText('Unterlagen ausgehändigt am');
@@ -113,7 +116,7 @@ describe('HandoverCorrectionDialog', () => {
   it('speichert erst nach der Nachfrage mit beiden Daten und der Folge', async () => {
     const corrected = testMandate({ documentsHandedOverOn: '2026-11-12', version: 3 });
     const requests = stubServer({
-      [`GET ${PATH}`]: range(),
+      [GET_RANGE]: range(),
       [`POST ${PATH}`]: { status: 200, body: corrected },
     });
     const { done } = renderDialog();
@@ -133,6 +136,7 @@ describe('HandoverCorrectionDialog', () => {
     expect(requests[1]?.body).toEqual({
       version: 2,
       confirmed: true,
+      versionNumber: 1,
       documentsHandedOverOn: '2026-11-12',
       reason: 'Tippfehler',
     });
@@ -177,6 +181,13 @@ describe('HandoverCorrectionDialog', () => {
       'Ein Widerspruch lässt sich weiterhin nicht erfassen, weil das Mandat gekündigt ist.',
     ],
     [
+      'Versicherungsnehmer gewechselt (042 FR-009)',
+      { policyholderChanges: [testChange()] },
+      '2026-11-29',
+      '2026-11-12',
+      'Ein Widerspruch lässt sich weiterhin nicht erfassen, weil der Versicherungsnehmer gewechselt hat.',
+    ],
+    [
       'archiviert',
       { status: 'ARCHIVED' as const, termination: TERMINATED },
       '2027-01-01',
@@ -184,7 +195,7 @@ describe('HandoverCorrectionDialog', () => {
       'Ein Widerspruch lässt sich weiterhin nicht erfassen, weil das Mandat archiviert ist.',
     ],
   ])('nennt die Folge für den Widerspruch: %s', async (_, change, today, date, sentence) => {
-    stubServer({ [`GET ${PATH}`]: range(today) });
+    stubServer({ [GET_RANGE]: range(today) });
     renderDialog({ ...MANDATE, ...change });
 
     await goOn(date);
@@ -220,7 +231,7 @@ describe('HandoverCorrectionDialog', () => {
       'Die Begründung darf höchstens 500 Zeichen lang sein.',
     ],
   ])('fragt nicht nach, solange etwas fehlt: %s %s', async (date, reason, field, message) => {
-    const requests = stubServer({ [`GET ${PATH}`]: range() });
+    const requests = stubServer({ [GET_RANGE]: range() });
     renderDialog();
 
     await goOn(date, reason);
@@ -234,7 +245,7 @@ describe('HandoverCorrectionDialog', () => {
   });
 
   it('meldet beide Felder zusammen und setzt den Fokus auf das erste', async () => {
-    stubServer({ [`GET ${PATH}`]: range() });
+    stubServer({ [GET_RANGE]: range() });
     renderDialog();
 
     await goOn('', '');
@@ -250,7 +261,7 @@ describe('HandoverCorrectionDialog', () => {
   ] as const)(
     'zeigt Meldungen des Servers am Feld und behält die Eingaben: %o',
     async (errors, message) => {
-      stubServer({ [`GET ${PATH}`]: range(), [`POST ${PATH}`]: refusal(...errors) });
+      stubServer({ [GET_RANGE]: range(), [`POST ${PATH}`]: refusal(...errors) });
       const { done } = renderDialog();
       await goOn('2026-11-12');
 
@@ -273,7 +284,7 @@ describe('HandoverCorrectionDialog', () => {
     [409, 'HANDOVER_NOT_CORRECTABLE', /kein Datum der Aushändigung gespeichert/],
     [429, 'USAGE_LIMIT_EXCEEDED', /bereits 20 Änderungen/],
   ])('nennt andere Ablehnungen und behält die Eingaben: %d %s', async (status, code, message) => {
-    stubServer({ [`GET ${PATH}`]: range(), [`POST ${PATH}`]: { status, body: { code } } });
+    stubServer({ [GET_RANGE]: range(), [`POST ${PATH}`]: { status, body: { code } } });
     renderDialog();
     await goOn('2026-11-12');
 
@@ -285,7 +296,7 @@ describe('HandoverCorrectionDialog', () => {
 
   it('zeigt ohne Zeitraum nur die Meldung und „Schließen“', async () => {
     stubServer({
-      [`GET ${PATH}`]: { status: 409, body: { code: 'HANDOVER_NOT_CORRECTABLE' } },
+      [GET_RANGE]: { status: 409, body: { code: 'HANDOVER_NOT_CORRECTABLE' } },
     });
     const { cancel } = renderDialog();
 
@@ -299,7 +310,7 @@ describe('HandoverCorrectionDialog', () => {
   });
 
   it('ändert beim Abbrechen nichts, auch nicht bei der Nachfrage', async () => {
-    const requests = stubServer({ [`GET ${PATH}`]: range() });
+    const requests = stubServer({ [GET_RANGE]: range() });
     const { cancel, done } = renderDialog();
     await goOn('2026-11-12');
 
@@ -311,7 +322,7 @@ describe('HandoverCorrectionDialog', () => {
   });
 
   it('sperrt die Seite in beiden Schritten; die Berichtigung ist nicht endgültig (031)', async () => {
-    stubServer({ [`GET ${PATH}`]: range() });
+    stubServer({ [GET_RANGE]: range() });
     renderAbovePage(
       <HandoverCorrectionDialog mandate={MANDATE} onDone={vi.fn()} onCancel={vi.fn()} />,
     );

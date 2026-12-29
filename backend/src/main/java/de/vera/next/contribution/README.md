@@ -63,3 +63,11 @@ der abweichenden und archivierten Mandate. Keine Namen, IBANs oder Beträge.
 leer, solange der Beitragseinzug nicht eingerichtet ist. IBAN und BIC des Vereins gibt der Port nicht heraus.
 
 **Tests**: `SepaMandateIT`, `ContributionModuleTest`.
+
+## Ergänzung Feature 042
+
+`CollectionCalculator` übernimmt Name, Anschrift, Konto und Unterschriftsdatum so, wie `mandate` sie je Zahler liefert, und
+entscheidet nie selbst, wer zahlt. Nach einer Kündigung des Erwerbers ist ein Mandat auch dann mit vollem Jahresbeitrag enthalten,
+wenn sein Vertrag im Wirtschaftsjahr vor dem Bezugstag endete (042 FR-013 bis FR-015).
+
+**Tests zusätzlich**: `ContributionPayerIT`.

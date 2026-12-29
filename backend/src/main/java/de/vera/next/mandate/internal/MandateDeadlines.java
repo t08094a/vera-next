@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Within 480 hours after the creation an active mandate without termination can be deleted as
  * mistaken creation. An objection to an active mandate without termination can be recorded until
- * the end of the 20th day after the handover.
+ * the end of the 20th day after the handover, unless the policyholder changed since (042 FR-009).
  */
 final class MandateDeadlines {
 
@@ -45,7 +45,9 @@ final class MandateDeadlines {
         stored,
         status,
         deletable && inCreationPeriod ? creationPeriodEnd : null,
-        objectionUntil(document, now, deletable),
+        PolicyholderChanges.anyClosed(stored.content(), document.openVersion())
+            ? null
+            : objectionUntil(document, now, deletable),
         now);
   }
 

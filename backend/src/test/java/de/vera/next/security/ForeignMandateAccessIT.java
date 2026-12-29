@@ -98,6 +98,14 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
             "Einzugsermächtigung widerrufen",
             json(post(path + "/direct-debit/revocation"), "{\"version\":0,\"confirmed\":true}")),
         new Named(
+            "Versicherungsnehmer wechseln",
+            json(MockMvcRequestBuilders.put(path + "/policyholder-change"), "{\"version\":0}")),
+        new Named(
+            "Wechsel zurücknehmen",
+            json(
+                post(path + "/policyholder-change/withdrawal"),
+                "{\"version\":0,\"confirmed\":true}")),
+        new Named(
             "Zeitraum der Berichtigung", MockMvcRequestBuilders.get(path + "/handover/correction")),
         new Named(
             "Aushändigung berichtigen",

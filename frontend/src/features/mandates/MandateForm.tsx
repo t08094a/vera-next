@@ -12,6 +12,9 @@
  *
  * Since 033 only the change of a stored mandate has insured sums; the handover of the documents
  * belongs to the closing of version 1 (033 FR-001, FR-005).
+ *
+ * Since 042 the change of the policyholder uses only the fields of person, address and direct debit
+ * (042 FR-003).
  */
 import {
   Fragment,
@@ -55,7 +58,9 @@ import {
   EMPTY_VALUES,
   SUM_FIELDS,
   toInput,
+  toHolderInput,
   toNewInput,
+  type HolderInput,
   type MandateFormValues,
   type MandateInput,
   type NewMandateInput,
@@ -92,6 +97,8 @@ interface CommonFormProps {
 interface CreationFormProps extends CommonFormProps {
   /** No stored mandate yet. */
   readonly stored?: undefined;
+  /** All fields of a mandate. */
+  readonly lead?: undefined;
   /**
    * Sends the input; the form is locked until the promise settles.
    *
@@ -102,6 +109,8 @@ interface CreationFormProps extends CommonFormProps {
 
 /** Properties of the form that changes a stored mandate. */
 interface ChangeFormProps extends CommonFormProps {
+  /** All fields of a mandate. */
+  readonly lead?: undefined;
   /** The stored mandate; enables the sums and the conversion preview (008 FR-004). */
   readonly stored: StoredMandate;
   /**
@@ -114,8 +123,22 @@ interface ChangeFormProps extends CommonFormProps {
   readonly onSubmit: (input: MandateInput, positionsVatRate?: string) => Promise<void>;
 }
 
+/** Properties of the form for a new policyholder: only person, address and direct debit (042). */
+interface HolderFormProps extends CommonFormProps {
+  /** The new policyholder is not stored yet. */
+  readonly stored?: undefined;
+  /** The fields of the change itself, shown first. */
+  readonly lead: Exclude<ReactNode, undefined>;
+  /**
+   * Sends the input; the form is locked until the promise settles.
+   *
+   * @param input the converted input
+   */
+  readonly onSubmit: (input: HolderInput) => Promise<void>;
+}
+
 /** Properties of the form. */
-export type MandateFormProps = CreationFormProps | ChangeFormProps;
+export type MandateFormProps = CreationFormProps | ChangeFormProps | HolderFormProps;
 
 /** Fields of the insurance certificate besides positions, groups and buildings (020 FR-003). */
 const CERTIFICATE_PATHS: readonly string[] = [
@@ -464,6 +487,11 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
       ibanInput.current?.focus();
       return;
     }
+    if (props.lead !== undefined) {
+      const { onSubmit } = props;
+      await locked(() => onSubmit(toHolderInput(values)));
+      return;
+    }
     if (props.stored === undefined) {
       const { onSubmit } = props;
       await locked(() => onSubmit(toNewInput(values)));
@@ -661,8 +689,11 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
           Kontakt, Bankverbindung und die übrigen Stammdaten lassen sich jederzeit ändern.
         </p>
       )}
+      {props.lead}
       <fieldset aria-describedby="policyholder-hint">
-        <legend>Versicherungsnehmer</legend>
+        <legend>
+          {props.lead === undefined ? 'Versicherungsnehmer' : 'Neuer Versicherungsnehmer'}
+        </legend>
         <p id="policyholder-hint" className="hint">
           Firma oder Nachname ist Pflicht.
         </p>
@@ -716,116 +747,120 @@ export function MandateForm(props: MandateFormProps): React.JSX.Element {
               </p>
             )}
       </fieldset>
-      <fieldset>
-        <legend>Daten</legend>
-        {DATES.map(text)}
-      </fieldset>
-      <fieldset>
-        <legend>Bemerkungen und Steuer</legend>
-        <Field
-          label="Bemerkung (öffentlich)"
-          error={errorOf(errors, 'publicNote')}
-          saved={hints.publicNote}
-        >
-          {(id, describedBy) => (
-            <textarea
-              id={id}
-              name="publicNote"
-              autoComplete="off"
-              maxLength={2000}
-              aria-invalid={describedBy.includes('error')}
-              aria-describedby={describedBy}
-              readOnly={certificateLocked}
-              value={values.publicNote}
-              onChange={(event) => {
-                setText('publicNote', event.target.value);
-              }}
-            />
-          )}
-        </Field>
-        <Field
-          label="Bemerkung (intern)"
-          error={errorOf(errors, 'internalNote')}
-          saved={hints.internalNote}
-        >
-          {(id, describedBy) => (
-            <textarea
-              id={id}
-              name="internalNote"
-              autoComplete="off"
-              maxLength={2000}
-              aria-invalid={describedBy.includes('error')}
-              aria-describedby={describedBy}
-              value={values.internalNote}
-              onChange={(event) => {
-                setText('internalNote', event.target.value);
-              }}
-            />
-          )}
-        </Field>
-        <Field
-          label="Optierend"
-          hint="Ja: Die Umsatzsteuer ist im Schadenfall als Vorsteuer abziehbar."
-          saved={vatHint(hints.vatDeductible)}
-          after={
-            <>
-              <VatExplanation />
-              {optionRevoked && (
-                <p className="hint" role="status">
-                  Nicht mehr optierend: Die Summen außer Häuslichem Inventar gelten wieder mit
-                  Umsatzsteuer. VERA rechnet sie nicht um; bitte prüfen und anpassen.
-                </p>
+      {props.lead === undefined && (
+        <>
+          <fieldset>
+            <legend>Daten</legend>
+            {DATES.map(text)}
+          </fieldset>
+          <fieldset>
+            <legend>Bemerkungen und Steuer</legend>
+            <Field
+              label="Bemerkung (öffentlich)"
+              error={errorOf(errors, 'publicNote')}
+              saved={hints.publicNote}
+            >
+              {(id, describedBy) => (
+                <textarea
+                  id={id}
+                  name="publicNote"
+                  autoComplete="off"
+                  maxLength={2000}
+                  aria-invalid={describedBy.includes('error')}
+                  aria-describedby={describedBy}
+                  readOnly={certificateLocked}
+                  value={values.publicNote}
+                  onChange={(event) => {
+                    setText('publicNote', event.target.value);
+                  }}
+                />
               )}
-            </>
-          }
-        >
-          {(id, describedBy) => (
-            <select
-              id={id}
-              name="vatDeductible"
-              autoComplete="off"
-              aria-describedby={describedBy}
-              disabled={certificateLocked}
-              value={values.vatDeductible}
-              onChange={(event) => {
-                setValues((current) => ({
-                  ...current,
-                  vatDeductible: event.target.value as VatChoice,
-                }));
-              }}
+            </Field>
+            <Field
+              label="Bemerkung (intern)"
+              error={errorOf(errors, 'internalNote')}
+              saved={hints.internalNote}
             >
-              <option value="">keine Angabe</option>
-              <option value="true">Ja</option>
-              <option value="false">Nein</option>
-            </select>
-          )}
-        </Field>
-        <Field
-          label="Versicherungsbetrieb ist gewerblich"
-          hint="Ja: Einzelstücke über der Wertgrenze in 2c werden jährlich abgeschrieben."
-          saved={hints.commercialOperation}
-        >
-          {(id, describedBy) => (
-            <select
-              id={id}
-              name="commercialOperation"
-              autoComplete="off"
-              aria-describedby={describedBy}
-              disabled={certificateLocked}
-              value={values.commercialOperation ? 'true' : 'false'}
-              onChange={(event) => {
-                setValues((current) => ({
-                  ...current,
-                  commercialOperation: event.target.value === 'true',
-                }));
-              }}
+              {(id, describedBy) => (
+                <textarea
+                  id={id}
+                  name="internalNote"
+                  autoComplete="off"
+                  maxLength={2000}
+                  aria-invalid={describedBy.includes('error')}
+                  aria-describedby={describedBy}
+                  value={values.internalNote}
+                  onChange={(event) => {
+                    setText('internalNote', event.target.value);
+                  }}
+                />
+              )}
+            </Field>
+            <Field
+              label="Optierend"
+              hint="Ja: Die Umsatzsteuer ist im Schadenfall als Vorsteuer abziehbar."
+              saved={vatHint(hints.vatDeductible)}
+              after={
+                <>
+                  <VatExplanation />
+                  {optionRevoked && (
+                    <p className="hint" role="status">
+                      Nicht mehr optierend: Die Summen außer Häuslichem Inventar gelten wieder mit
+                      Umsatzsteuer. VERA rechnet sie nicht um; bitte prüfen und anpassen.
+                    </p>
+                  )}
+                </>
+              }
             >
-              <option value="false">Nein</option>
-              <option value="true">Ja</option>
-            </select>
-          )}
-        </Field>
-      </fieldset>
+              {(id, describedBy) => (
+                <select
+                  id={id}
+                  name="vatDeductible"
+                  autoComplete="off"
+                  aria-describedby={describedBy}
+                  disabled={certificateLocked}
+                  value={values.vatDeductible}
+                  onChange={(event) => {
+                    setValues((current) => ({
+                      ...current,
+                      vatDeductible: event.target.value as VatChoice,
+                    }));
+                  }}
+                >
+                  <option value="">keine Angabe</option>
+                  <option value="true">Ja</option>
+                  <option value="false">Nein</option>
+                </select>
+              )}
+            </Field>
+            <Field
+              label="Versicherungsbetrieb ist gewerblich"
+              hint="Ja: Einzelstücke über der Wertgrenze in 2c werden jährlich abgeschrieben."
+              saved={hints.commercialOperation}
+            >
+              {(id, describedBy) => (
+                <select
+                  id={id}
+                  name="commercialOperation"
+                  autoComplete="off"
+                  aria-describedby={describedBy}
+                  disabled={certificateLocked}
+                  value={values.commercialOperation ? 'true' : 'false'}
+                  onChange={(event) => {
+                    setValues((current) => ({
+                      ...current,
+                      commercialOperation: event.target.value === 'true',
+                    }));
+                  }}
+                >
+                  <option value="false">Nein</option>
+                  <option value="true">Ja</option>
+                </select>
+              )}
+            </Field>
+          </fieldset>
+        </>
+      )}
       {conversionOffered && vatRates === undefined && (
         <p role={vatRatesFailed ? 'alert' : 'status'}>
           {vatRatesFailed

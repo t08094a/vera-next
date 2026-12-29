@@ -114,6 +114,37 @@ public final class MandateTestData {
         values[8]);
   }
 
+  /** Name of the invented new policyholder (042); used as marker too. */
+  public static final String NEW_NAME = "Jonas Nachfolger-Testhof";
+
+  /** The invented bank account of the new policyholder (042). */
+  public static final String NEW_IBAN = "DE70120300000000707070";
+
+  /**
+   * Body of {@code changePolicyholder} with an invented new policyholder with direct debit (042).
+   *
+   * @param version the version the change is based on
+   * @param reason {@code FARM_TRANSFER} or {@code INHERITANCE}
+   * @param effectiveOn the day of the transfer
+   * @return the body
+   */
+  public static ObjectNode policyholderChange(long version, String reason, String effectiveOn) {
+    ObjectNode body =
+        JSON.createObjectNode()
+            .put("version", version)
+            .put("reason", reason)
+            .put("effectiveOn", effectiveOn)
+            .put("directDebit", true);
+    body.putObject("policyholder").put("lastName", NEW_NAME).putObject("contact").put("phone", "1");
+    body.putObject("address")
+        .put("street", "Nachfolgerweg")
+        .put("houseNumber", "3")
+        .put("postalCode", "80331")
+        .put("city", "München");
+    body.putObject("bankAccount").put("accountHolder", "Jonas Nachfolger").put("iban", NEW_IBAN);
+    return body;
+  }
+
   /**
    * Body of {@code createMandate} as JSON tree.
    *

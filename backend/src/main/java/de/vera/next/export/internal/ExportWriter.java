@@ -367,6 +367,7 @@ final class ExportWriter implements AutoCloseable {
       case BOOLEAN -> Boolean.parseBoolean(raw);
       case AMOUNT -> amount(raw).toPlainString();
       case TERMINATION -> ExportFormat.termination(raw);
+      case CHANGE_REASON -> ExportFormat.changeReason(raw);
     };
   }
 
@@ -383,6 +384,7 @@ final class ExportWriter implements AutoCloseable {
       return switch (type) {
         case AMOUNT -> amount(raw).toPlainString();
         case TERMINATION -> ExportFormat.termination(raw);
+        case CHANGE_REASON -> ExportFormat.changeReason(raw);
         case TEXT, DATE, BOOLEAN -> raw;
       };
     } catch (ArithmeticException | IllegalArgumentException unexpected) {

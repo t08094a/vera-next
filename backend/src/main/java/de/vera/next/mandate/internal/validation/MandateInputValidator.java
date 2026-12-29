@@ -8,12 +8,15 @@ import de.vera.next.mandate.internal.MandateContent.BankAccount;
 import de.vera.next.mandate.internal.MandateContent.Contact;
 import de.vera.next.mandate.internal.MandateContent.InsuredSums;
 import de.vera.next.mandate.internal.MandateContent.Policyholder;
+import de.vera.next.mandate.internal.PolicyholderChange.Holder;
+import de.vera.next.mandate.internal.PolicyholderChange.Reason;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
 import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
 import de.vera.next.mandate.internal.web.MandateInput.ContactInput;
 import de.vera.next.mandate.internal.web.MandateInput.InsuredSumsInput;
 import de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput;
+import de.vera.next.mandate.internal.web.PolicyholderChangeInput;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.math.BigDecimal;
@@ -139,6 +142,94 @@ public class MandateInputValidator {
   }
 
   /**
+   * A checked change of the policyholder (042 data-model.md: Wechsel).
+   *
+   * @param reason transfer of the farm or succession
+   * @param effectiveOn the day of the transfer
+   * @param knownOn the day the acquirer learned of the insurance, or null
+   * @param holder the new policyholder with address and bank account
+   */
+  public record CheckedChange(
+      Reason reason, LocalDate effectiveOn, @Nullable LocalDate knownOn, Holder holder) {
+
+    /**
+     * Hides all values.
+     *
+     * @return the type name only
+     */
+    @Override
+    public String toString() {
+      return "CheckedChange[redacted]";
+    }
+  }
+
+  /**
+   * Checks a change of the policyholder (042 FR-001, FR-002); the new policyholder follows the same
+   * rules as at the creation of a mandate.
+   *
+   * @param input the unchecked input
+   * @param earliest the earliest day of the transfer
+   * @return the checked change
+   * @throws ValidationFailedException with every field error found
+   */
+  public CheckedChange validateChange(PolicyholderChangeInput input, LocalDate earliest) {
+    Errors errors = new Errors();
+    LocalDate today = LocalDate.ofInstant(clock.instant(), BERLIN);
+    Reason reason = input.reason();
+    if (reason == null) {
+      errors.add("reason", REQUIRED);
+    }
+    LocalDate effectiveOn = date("effectiveOn", input.effectiveOn(), true, earliest, today, errors);
+    LocalDate knownOn = null;
+    if (reason == Reason.INHERITANCE && strip(input.knownOn()) != null) {
+      errors.add("knownOn", "NOT_ALLOWED");
+    } else {
+      LocalDate first = effectiveOn == null ? earliest : effectiveOn;
+      knownOn = date("knownOn", input.knownOn(), false, first, today, errors);
+    }
+    Holder holder =
+        holder(
+            input.policyholder(),
+            input.address(),
+            input.directDebit(),
+            input.bankAccount(),
+            errors);
+    errors.throwIfAny();
+    return new CheckedChange(required(reason), required(effectiveOn), knownOn, required(holder));
+  }
+
+  /**
+   * Checks everything that belongs to the person of the policyholder.
+   *
+   * @param policyholder name and contact
+   * @param address the address
+   * @param directDebit whether a direct debit mandate exists
+   * @param bankAccount the bank account
+   * @param errors collected errors
+   * @return the policyholder, or null if anything is invalid
+   */
+  private static @Nullable Holder holder(
+      @Nullable PolicyholderInput policyholder,
+      @Nullable AddressInput address,
+      @Nullable Boolean directDebit,
+      @Nullable BankAccountInput bankAccount,
+      Errors errors) {
+    Policyholder checkedPolicyholder = policyholder(policyholder, errors);
+    Address checkedAddress = address(address, errors);
+    if (directDebit == null) {
+      errors.add("directDebit", REQUIRED);
+      return null;
+    }
+    BankAccount checkedAccount = bankAccount(directDebit, bankAccount, errors);
+    if (checkedPolicyholder == null
+        || checkedAddress == null
+        || directDebit != (checkedAccount != null)) {
+      return null;
+    }
+    return new Holder(checkedPolicyholder, checkedAddress, directDebit, checkedAccount);
+  }
+
+  /**
    * Checks the input with the given insured sums.
    *
    * @param input the unchecked input
@@ -150,14 +241,13 @@ public class MandateInputValidator {
     Errors errors = new Errors();
     LocalDate today = LocalDate.ofInstant(clock.instant(), BERLIN);
 
-    Policyholder policyholder = policyholder(input.policyholder(), errors);
-    Address address = address(input.address(), errors);
-    Boolean directDebit = input.directDebit();
-    if (directDebit == null) {
-      errors.add("directDebit", "REQUIRED");
-    }
-    BankAccount bankAccount =
-        directDebit == null ? null : bankAccount(directDebit, input.bankAccount(), errors);
+    Holder holder =
+        holder(
+            input.policyholder(),
+            input.address(),
+            input.directDebit(),
+            input.bankAccount(),
+            errors);
     LocalDate validFrom =
         date("validFrom", input.validFrom(), true, EARLIEST, LATEST_VALID_FROM, errors);
     LocalDate memberSince =
@@ -167,11 +257,12 @@ public class MandateInputValidator {
     InsuredSums sums = insuredSums(sumsInput, errors);
 
     errors.throwIfAny();
+    Holder checked = required(holder);
     return new MandateContent(
-        required(policyholder),
-        required(address),
-        required(directDebit),
-        bankAccount,
+        checked.policyholder(),
+        checked.address(),
+        checked.directDebit(),
+        checked.bankAccount(),
         required(validFrom),
         memberSince,
         publicNote,

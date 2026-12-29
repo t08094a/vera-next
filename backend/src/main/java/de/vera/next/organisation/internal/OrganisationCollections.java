@@ -36,6 +36,12 @@ public final class OrganisationCollections {
   /** ID of the document with the rule for the review of the insured sums (040 FR-010). */
   public static final String REVIEW_RULES_ID = "review_rules";
 
+  /**
+   * ID of the document with the period for the termination by the acquirer (042 FR-018), absent
+   * until a change.
+   */
+  public static final String ACQUIRER_TERMINATION_RULES_ID = "acquirer_termination_rules";
+
   /** ID of the document with the frequently asked questions (038), absent until a change. */
   public static final String FAQ_ID = "faq";
 

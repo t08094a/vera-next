@@ -277,6 +277,10 @@ public class InsuranceDocument {
     Paragraph kind = new Paragraph();
     kind.add(new Chunk("Art des Vertrages: ", font(regular, KIND_SIZE)));
     kind.add(new Chunk(kindName(input.kind()), font(bold, KIND_SIZE)));
+    if (input.content().policyholderChangedIn(input.versionNumber())) {
+      // Without the reason (042 FR-007).
+      kind.add(new Chunk(", Wechsel des Versicherungsnehmers", font(bold, KIND_SIZE)));
+    }
     kind.add(
         new Chunk(
             "    Version "

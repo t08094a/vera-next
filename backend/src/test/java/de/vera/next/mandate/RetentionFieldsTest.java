@@ -38,6 +38,11 @@ class RetentionFieldsTest {
           "documentsHandoverReason",
           "sumsReviewedOn",
           "sumsReviewNote",
+          "policyholderChange.reason",
+          "policyholderChange.effectiveOn",
+          "policyholderChange.knownOn",
+          "policyholderChange.documentsHandedOverOn",
+          "policyholderChange.previousDirectDebit",
           "totalSumNew",
           "totalSumPrevious",
           "status",
@@ -90,6 +95,8 @@ class RetentionFieldsTest {
             // Feature 040: day and note of a review without a change.
             "sumsReviewedOn",
             "sumsReviewNote",
+            // Feature 042: the handover of a change of policyholder like the first one.
+            "policyholderChange.documentsHandedOverOn",
             "positions.*.description",
             "positions.*.internalNote",
             "positions.*.publicNote",

@@ -81,6 +81,7 @@ const HISTORY_FIELDS: Readonly<
   SINGLE_ITEM_RULES: 'Regeln für Einzelstücke',
   HANDOVER_RULES: 'Aushändigung der Unterlagen',
   REVIEW_RULES: 'Überprüfung der Summen',
+  ACQUIRER_TERMINATION_RULES: 'Sonderkündigung',
   FAQ: 'Häufige Fragen',
   PROGRAM_LOGO: 'Logo für die Programmoberfläche',
   CERTIFICATE_LOGO: 'Logo für den Versicherungsschein',

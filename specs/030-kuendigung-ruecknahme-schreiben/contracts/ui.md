@@ -5,7 +5,7 @@
 Eigener Abschnitt, sichtbar sobald es eine geltende oder frühere Kündigung gibt; ersetzt „Vertragsende“ und „Kündigung
 eingegangen am“ in der bisherigen Gruppe. Neueste zuerst.
 
-- **Geltende:** „Kündigung“ bzw. „Kündigung wegen Todesfalls“, „eingegangen am 10.03.2026“, „Vertragsende 31.12.2026“,
+- **Geltende:** „Kündigung“ bzw. „Kündigung durch den Erwerber“, „eingegangen am 10.03.2026“, „Vertragsende 31.12.2026“,
   Schreiben.
 - **Zurückgenommen:** dieselben Angaben mit „damaliges Vertragsende“, „zurückgenommen, eingegangen am 02.05.2026“, beide
   Schreiben.

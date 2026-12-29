@@ -400,6 +400,53 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 042 FR-021: the data of the new policyholder, reason and dates leave only in the body of the
+   * mandate and encrypted in the change log, also not after refused changes.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("042: Angaben des neuen Versicherungsnehmers in keinem Log, Ereignis oder Fehler")
+  void policyholderChangeMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson b = loggedIn();
+    String id = createHandedOver(a, "2026-11-20");
+    List<String> outside = new ArrayList<>();
+    ObjectNode future = MandateTestData.policyholderChange(1, "INHERITANCE", "2027-02-13");
+    ObjectNode iban = MandateTestData.policyholderChange(1, "INHERITANCE", "2026-11-13");
+    iban.withObject("bankAccount").put("iban", "DE70120300000000707071");
+    ObjectNode unknown = MandateTestData.policyholderChange(1, "INHERITANCE", "2026-11-13");
+    unknown.put(MandateTestData.NEW_NAME, MandateTestData.NEW_NAME);
+    for (ObjectNode refused : List.of(future, iban, unknown)) {
+      MvcResult result = changePolicyholder(a, id, refused);
+      assertThat(result.getResponse().getStatus()).isBetween(400, 422);
+      outside.add(body(result) + headers(result));
+    }
+    ObjectNode valid = MandateTestData.policyholderChange(1, "INHERITANCE", "2026-11-13");
+    MvcResult foreign = changePolicyholder(b, id, valid);
+    assertThat(foreign.getResponse().getStatus()).isEqualTo(404);
+    outside.add(body(foreign) + headers(foreign));
+    MvcResult changed = changePolicyholder(a, id, valid);
+    assertThat(changed.getResponse().getStatus()).as(body(changed)).isEqualTo(200);
+    outside.add(headers(changed));
+    assertThat(body(changed)).contains(MandateTestData.NEW_NAME);
+    MvcResult stale = changePolicyholder(a, id, valid);
+    assertThat(stale.getResponse().getStatus()).isEqualTo(409);
+    outside.add(body(stale) + headers(stale));
+    outside.addAll(everythingStored());
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside))
+        .doesNotContain(MandateTestData.NEW_NAME)
+        .doesNotContain("Nachfolgerweg")
+        .doesNotContain(MandateTestData.NEW_IBAN)
+        .doesNotContain("INHERITANCE")
+        .doesNotContain("2027-02-13")
+        .doesNotContain("2026-11-13");
+  }
+
+  /**
    * 026 FR-016, FR-018, SC-005: neither the term nor the hits of a search appear outside the
    * answer, also not after refused searches, foreign mandates, the limit and an unreadable mandate;
    * the search changes no mandate and stores only counter and event.

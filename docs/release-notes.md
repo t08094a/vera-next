@@ -3,6 +3,30 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 042 – Wechsel des Versicherungsnehmers
+
+**Grundlage**: specs/042-versicherungsnehmer-wechsel, ADR 0037, Issue #83
+
+- Auf der Mandatsseite gibt es „Versicherungsnehmer wechseln“, sobald Version 1 abgeschlossen ist: für Hofübergabe und Erbfall, mit
+  Tag des Übergangs und den Angaben des neuen Versicherungsnehmers. Mandatsnummer, „Mitglied seit“, Positionen, Fotos und Historie
+  bleiben. Der Wechsel gehört zur nächsten Version und gilt erst mit ihrem Abschluss; bis dahin lässt er sich ändern oder
+  zurücknehmen.
+- Der Abschluss verlangt „Unterlagen ausgehändigt am“ für den neuen Versicherungsnehmer. Das Datum lässt sich wie das erste
+  berichtigen. Einen Widerspruch gibt es nach einem Wechsel nicht mehr.
+- Nach einer Hofübergabe lässt sich eine **außerordentliche Kündigung durch den Erwerber** erfassen, mit sofortiger Wirkung oder zum
+  Jahresende, innerhalb der Frist. **Die Kündigung „wegen Todesfalls“ entfällt**: Erben treten in den Vertrag ein und kündigen regulär.
+- **Beitragseinzug**: Das Jahr des Wechsels zahlt der neue Versicherungsnehmer, frühere Jahre der bisherige. Kündigt der Erwerber
+  außerordentlich, zahlt der bisherige den vollen Jahresbeitrag. Der neue erteilt ein eigenes SEPA-Lastschriftmandat; Referenz bleibt
+  die Mandatsnummer, Unterschriftsdatum ist der Tag des Abschlusses. Die Einzugsermächtigung des bisherigen lässt sich beim Wechsel
+  auf der Mandatsseite widerrufen.
+- Solange eine Kündigung des Erwerbers gilt, ist kein Ausschluss wegen Nichtzahlung möglich, weil sonst der Falsche zahlte.
+- Neu unter Verwaltung: „Sonderkündigung“ legt fest, wie viele Monate der Erwerber hat (Voreinstellung und Mindestmaß 1 Monat).
+- Export: neue Vorgänge `VERSICHERUNGSNEHMER_GEWECHSELT` und `WECHSEL_ZURUECKGENOMMEN`, neue Felder `versicherungsnehmerwechsel.*` im
+  Verlauf, neue Werte von `beendigung.art` statt `KUENDIGUNG_TOD`.
+- Die mitgelieferte Antwort zu „Was kann ich ohne neue Version ändern?“ nennt den Wechsel. **Wurden die häufigen Fragen schon
+  geändert**, passt ein Administrator sie unter Verwaltung → „Häufige Fragen“ selbst an.
+- OpenAPI 1.43.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen und Content-Security-Policy.
+
 ## Feature 041 – Anlagen zum Antrag
 
 **Grundlage**: specs/041-anlagen-antrag, ADR 0036, Issue #72

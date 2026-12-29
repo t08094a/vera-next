@@ -158,39 +158,34 @@ class TerminationIT extends MandateIntegrationTest {
 
   /** Scenarios 1, 2 and 8: the end follows from receipt and kind; the mandate stays active. */
   @Test
-  @DisplayName("Kündigung: 30.09. → 31.12., 01.10. → 31.12. Folgejahr, Todesfall 15.11. → 31.12.")
+  @DisplayName("Kündigung: 30.09. → 31.12., 01.10. → 31.12. Folgejahr")
   void terminations() throws Exception {
     TrustedPerson a = loggedIn();
     String early = createMandate(a);
     String late = createMandate(a);
-    String death = createMandate(a);
 
     MvcResult first = terminate(a, early, 0, kind("ORDINARY", "2026-09-30", null));
     MvcResult second = terminate(a, late, 0, kind("ORDINARY", "2026-10-01", null));
-    MvcResult third = terminate(a, death, 0, kind("DEATH", "2026-11-15", null));
 
     assertThat(text(first, "$.termination.endsOn")).isEqualTo("2026-12-31");
     assertThat(text(first, "$.status")).isEqualTo("ACTIVE");
     assertThat(text(second, "$.termination.endsOn")).isEqualTo("2027-12-31");
-    assertThat(text(third, "$.termination.endsOn")).isEqualTo("2026-12-31");
-    assertThat(text(third, "$.termination.kind")).isEqualTo("DEATH");
     Document entry = log(early, "TERMINATED").get(0);
     assertThat(entry.get("actorId")).isEqualTo(a.id().value());
     assertThat(entry.getList("fields", String.class))
         .containsExactly("termination.kind", "termination.endsOn", "termination.receivedOn");
   }
 
-  /** Scenario 9: a termination for death with receipt before 1 October is rejected. */
+  /** The former kind for death is unknown now (042 FR-012). */
   @Test
-  @DisplayName("Todesfall mit Eingang vor dem 1.10. wird abgewiesen")
-  void deathBeforeOctober() throws Exception {
+  @DisplayName("Kündigung wegen Todesfalls gibt es nicht mehr → 400")
+  void noTerminationForDeath() throws Exception {
     TrustedPerson a = loggedIn();
     String id = createMandate(a);
 
-    MvcResult result = terminate(a, id, 0, kind("DEATH", "2026-09-30", null));
+    MvcResult result = terminate(a, id, 0, kind("DEATH", "2026-11-15", null));
 
-    assertThat(result.getResponse().getStatus()).isEqualTo(422);
-    assertThat(text(result, "$.errors[0].code")).isEqualTo("DEATH_ONLY_FROM_OCTOBER");
+    assertThat(result.getResponse().getStatus()).isEqualTo(400);
     assertThat(log(id, "TERMINATED")).isEmpty();
   }
 

@@ -20,7 +20,8 @@ type PastTermination = components['schemas']['PastTermination'];
 /** Names of the kinds. */
 const KIND_NAMES: Readonly<Record<TerminationKind, string>> = {
   ORDINARY: 'Kündigung',
-  DEATH: 'Kündigung wegen Todesfalls',
+  ACQUIRER_IMMEDIATE: 'Kündigung durch den Erwerber mit sofortiger Wirkung',
+  ACQUIRER_YEAR_END: 'Kündigung durch den Erwerber zum Jahresende',
   NON_PAYMENT: 'Ausschluss wegen Nichtzahlung',
 };
 
