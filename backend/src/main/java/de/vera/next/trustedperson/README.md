@@ -33,8 +33,8 @@ Vorgegebene Profile stehen in `PredefinedProfiles`; gespeichert werden nur eigen
 die vorgegebenen mit Leerseiten, unverschlüsselt in `trusted_person_output_profiles` (ein Dokument je
 Konto mit `version`, ohne Löschen). `GET` und `PUT /api/trusted-person/output-profiles` nehmen keine
 Konto-ID an; höchstens 60 Speichervorgänge je Stunde (`OUTPUT_PROFILES_SAVE`, fest). Profile haben keinen
-Verlauf und lösen kein Ereignis aus. Neue Dokumentarten (Anlagen, #72) kommen als Wert von
-`OutputDocument` dazu.
+Verlauf und lösen kein Ereignis aus. `OutputDocument` nennt seit 041 auch die fünf Anlagen zum Antrag;
+gespeicherte Profile ändern sich dadurch nicht.
 
 **Tests**: `OutputProfilesIT`, `OutputProfilesValidationTest`, `PredefinedProfilesTest`, `TrustedPersonDetailsValidationTest`, `TrustedPersonDetailsIT`, `DetailsKeyMaintenanceIT`,
 `TrustedPersonModuleTest`, `StoredDataEncryptionIT`, `AuthorizationMatrixIT`, `AccountOverviewIT`.

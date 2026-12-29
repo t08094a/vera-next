@@ -4,7 +4,7 @@
  */
 import { ApiProblem, apiRequest } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
-import type { OutputKind } from '../settings/outputProfilesApi';
+import type { OutputDocument, OutputKind } from '../settings/outputProfilesApi';
 import type { Mandate } from './mandateFormValues';
 import { RESTORE_PROBLEMS } from './restoreProblem';
 
@@ -228,4 +228,20 @@ export function outputPath(
 ): string {
   const query = new URLSearchParams({ kind, profile: profileId });
   return `${base({ id: mandateId })}/versions/${String(number)}/output?${query.toString()}`;
+}
+
+/**
+ * The path of a single document of a version (041 contracts/api.md).
+ *
+ * @param mandateId the mandate
+ * @param number the version number
+ * @param document the document
+ * @returns the path
+ */
+export function singleOutputPath(
+  mandateId: string,
+  number: number,
+  document: OutputDocument,
+): string {
+  return `${base({ id: mandateId })}/versions/${String(number)}/output/${document}`;
 }

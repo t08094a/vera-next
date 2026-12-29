@@ -229,3 +229,17 @@ Administratoren. Einzelheiten: [037 contracts/api.md](../../037-auswahllisten-po
 `Grain`, nur lesend; `reference` kennt `mandate` nicht. `organisation` veröffentlicht `SumReviewRules` mit `SumReviewRule`.
 `audit` kennt zusätzlich die Vorgangsart `SUMS_REVIEWED`. Einzelheiten:
 [040 contracts/api.md](../../040-erinnerung-ueberpruefung/contracts/api.md).
+
+## Ergänzung Feature 041
+
+Neues Modul `annex` (nutzt `shared`, `audit`, `identity`, `organisation`); es kennt weder `mandate` noch `contribution`. Es
+veröffentlicht:
+
+- `Annexes`: erzeugt eine Anlage mit der Fassung zu einem Zeitpunkt oder das SEPA-Lastschriftmandat von heute. Genutzt von
+  `mandate`, das vorher das Recht am Mandat prüft.
+- `AnnexCreditor` (Port): Name und Gläubiger-ID des Zahlungsempfängers. `contribution` implementiert die Schnittstelle, `annex` nutzt
+  sie; ohne Implementierung fehlt der Zahlungsempfänger.
+
+Neue Abhängigkeiten: `mandate` → `annex`, `contribution` → `annex`. Neuer Ereignistyp `ANNEX_TEXT_PUBLISHED` in `audit`, neue
+Nutzungsart `ANNEX_TEXT_PUBLISH` in `shared`. `/api/admin/annexes/**` nur für Administratoren. Einzelheiten:
+[041 contracts/api.md](../../041-anlagen-antrag/contracts/api.md).

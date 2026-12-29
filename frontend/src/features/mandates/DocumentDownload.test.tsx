@@ -137,10 +137,12 @@ describe('DocumentDownload', () => {
     expect(within(preview).queryByRole('button', { name: 'Drucken' })).toBeNull();
 
     await userEvent.click(within(preview).getByRole('button', { name: 'Drucken …' }));
-    expect(await screen.findByRole('combobox', { name: 'Druckprofil' })).toBeVisible();
+    expect(
+      await screen.findByRole('combobox', { name: 'Druckprofil oder Dokument' }),
+    ).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(within(preview).getByRole('button', { name: 'Herunterladen …' }));
-    expect(await screen.findByRole('combobox', { name: 'PDF-Profil' })).toBeVisible();
+    expect(await screen.findByRole('combobox', { name: 'PDF-Profil oder Dokument' })).toBeVisible();
     await press('Abbrechen');
 
     expect(screen.getAllByRole('dialog')).toEqual([preview]);

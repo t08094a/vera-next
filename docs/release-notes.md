@@ -10,6 +10,40 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   Anfrage nur noch, was sie selbst an der Sitzung geändert hat.
 - Laufende Sitzungen bleiben beim Einspielen gültig. Keine Änderung an OpenAPI, Datenbankrollen und Umgebungsvariablen.
 
+## Feature 041 – Anlagen zum Antrag
+
+**Grundlage**: specs/041-anlagen-antrag, ADR 0036, Issue #72
+
+### Vor dem Einspielen
+
+- **Datenbankrolle `veraApp` ergänzen**: neue Sammlung `annex_texts` (find, insert; kein Ändern, kein Löschen). Ohne das Recht startet
+  VERA, aber die Seite „Anlagen zum Antrag“ und jede Ausgabe mit Anlage scheitern. Anleitung:
+  docs/operations/atlas-rolle-veraapp.md.
+- OpenAPI 1.42.0. Keine neue Abhängigkeit und keine neue Umgebungsvariable.
+
+### Nach dem Einspielen
+
+- **VERA bringt keine Texte mit.** Ein Administrator trägt die Texte des Vereins unter „Verwaltung“ → „Anlagen zum Antrag“ ein, sieht
+  sie als Probedokument an und veröffentlicht sie. Bis dahin meldet VERA beim Ausgeben, dass der Text fehlt.
+- Das SEPA-Lastschriftmandat braucht außerdem Name und Gläubiger-ID aus „Verwaltung“ → „Beitragseinzug“.
+- Für Verbraucher schreibt § 4 VVG-InfoV beim Produktinformationsblatt ein festes Format mit Bildzeichen vor (Durchführungsverordnung
+  (EU) 2017/1469). VERA gibt gegliederten Text aus. **Der Verein klärt, ob das für ihn genügt.**
+
+### Sichtbare Änderungen
+
+- „Drucken …“ und „Dokument herunterladen (PDF)“ bieten neben den Profilen jedes Dokument einzeln an: Versicherungsschein, Inhalt,
+  Produktinformationsblatt, Beratungsprotokoll, Empfangsbestätigung, Datenschutzinformation und SEPA-Lastschriftmandat.
+- Eigene Druck- und PDF-Profile können Anlagen enthalten. Die vorgegebenen Profile bleiben, wie sie sind.
+- VERA setzt Name, Anschrift und Mandatsnummer ein, beim SEPA-Lastschriftmandat auch Konto und Zahlungsempfänger. Es erscheint nur,
+  wenn eine Einzugsermächtigung vorliegt.
+- Jede Veröffentlichung ist eine neue Fassung. Zu einer Version erscheint die Fassung, die bei ihrem Abschluss galt; die Fußzeile nennt
+  sie. Das SEPA-Lastschriftmandat nimmt immer den heutigen Stand.
+- Das Formular „Zahlungsweise“ des Altsystems entfällt.
+
+### Für Entwickler
+
+- Neues Modul `annex`; E2E-Konten bis `e2e.139` und `e2eadmin.31`, neu `us61-anlagen-zum-antrag`.
+
 ## Feature 040 – Erinnerung an die Überprüfung der Versicherungssummen
 
 **Grundlage**: specs/040-erinnerung-ueberpruefung, ADR 0035, Issue #82

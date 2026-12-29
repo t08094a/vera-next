@@ -56,3 +56,10 @@ auf diese Sammlungen.
 `CREDITOR_CHANGE_CONFIRMED`, `CONTRIBUTION_PREVIEWED`, `CONTRIBUTION_FILE_CREATED` (Version,
 Anzahl, Zeitraum, SHA-256), `CONTRIBUTION_REJECTED` (Grund); seit 027 mit Bezugstag, Stichtag und Zahl
 der abweichenden und archivierten Mandate. Keine Namen, IBANs oder Beträge.
+
+## Ergänzung Feature 041
+
+`CreditorDirectory` setzt den Port `annex.AnnexCreditor` um: Name und Gläubiger-ID für das SEPA-Lastschriftmandat,
+leer, solange der Beitragseinzug nicht eingerichtet ist. IBAN und BIC des Vereins gibt der Port nicht heraus.
+
+**Tests**: `SepaMandateIT`, `ContributionModuleTest`.

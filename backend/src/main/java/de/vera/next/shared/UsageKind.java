@@ -66,6 +66,11 @@ public enum UsageKind {
    */
   TEMPLATE_CHANGE,
 
+  /**
+   * Publication of a text of the annexes by an administrator, per calendar day, fixed (041 FR-013).
+   */
+  ANNEX_TEXT_PUBLISH,
+
   /** Storage of the own profiles for printing and PDF, per hour, fixed (036 FR-033). */
   OUTPUT_PROFILES_SAVE
 }

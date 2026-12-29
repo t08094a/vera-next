@@ -166,7 +166,11 @@ test.describe('036: Druck- und PDF-Profile', () => {
     const dialog = outputDialog(page);
     await expect(dialog).toContainText('Version 1');
     await expect(
-      dialog.getByRole('combobox', { name: 'Druckprofil' }).locator('option'),
+      dialog
+        .getByRole('combobox', { name: 'Druckprofil oder Dokument' })
+        .locator('optgroup')
+        .first()
+        .locator('option'),
     ).toHaveText(['Gesamtausdruck (Favorit)', 'Einzeldruck', 'Mandant und Vertrauensperson']);
     await expect(dialog.getByText('3× Versicherungsschein, 2× Inhalt')).toBeVisible();
     expect(await appearanceProblems(page, 'Versicherungsschein drucken')).toEqual([]);
@@ -189,9 +193,9 @@ test.describe('036: Druck- und PDF-Profile', () => {
   test('US2: PDF nach Standard gleicht der gespeicherten Datei (FR-012)', async () => {
     const { page, mandate } = owner;
     await choose(owner, 'Dokument herunterladen (PDF)');
-    await expect(outputDialog(page).getByRole('combobox', { name: 'PDF-Profil' })).toHaveValue(
-      'certificate-and-contents',
-    );
+    await expect(
+      outputDialog(page).getByRole('combobox', { name: 'PDF-Profil oder Dokument' }),
+    ).toHaveValue('certificate-and-contents');
     expect(await appearanceProblems(page, 'Versicherungsschein als PDF')).toEqual([]);
     const saved = await savedFile(page, () => confirmOutput(page));
     const original = await page.request.get(`/api/mandates/${mandate}/versions/1/document`);

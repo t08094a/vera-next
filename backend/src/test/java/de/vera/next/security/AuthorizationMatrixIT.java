@@ -179,6 +179,9 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   /** An invented ID of an account or code. */
   private static final String SOME_ID = "6f1c2a52-8d0e-4b8f-9a8e-0c6e1f9b2d11";
 
+  /** More characters than any text field takes; the text of an annex takes 20,000 (041). */
+  private static final int OVERLONG = 20_001;
+
   /** The operations with a valid body and their contexts; null means every context. */
   private static final List<Operation> OPERATIONS =
       List.of(
@@ -400,6 +403,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "getVersionOutput",
               HttpMethod.GET,
               "/api/mandates/" + MANDATE + "/versions/1/output?kind=PRINT&profile=single",
+              null,
+              TRUSTED),
+          new Operation(
+              "getVersionOutputDocument",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/versions/1/output/PRIVACY_NOTICE",
               null,
               TRUSTED),
           new Operation(
@@ -702,6 +711,25 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.PUT,
               "/api/admin/organisation/faq",
               "{\"version\":0,\"entries\":[]}",
+              ADMINS),
+          new Operation("getAnnexTexts", HttpMethod.GET, "/api/admin/annexes", null, ADMINS),
+          new Operation(
+              "getAnnexTextVersion",
+              HttpMethod.GET,
+              "/api/admin/annexes/PRIVACY_NOTICE/versions/1",
+              null,
+              ADMINS),
+          new Operation(
+              "publishAnnexText",
+              HttpMethod.POST,
+              "/api/admin/annexes/PRIVACY_NOTICE/versions",
+              "{\"version\":0,\"text\":\"x\"}",
+              ADMINS),
+          new Operation(
+              "createAnnexSample",
+              HttpMethod.POST,
+              "/api/admin/annexes/PRIVACY_NOTICE/sample",
+              "{\"text\":\"x\"}",
               ADMINS),
           new Operation(
               "getSumLimits", HttpMethod.GET, "/api/organisation/sum-limits", null, TRUSTED),
@@ -1459,7 +1487,7 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
       wrongType.put(field, 4711);
       variants.add(JSON.writeValueAsString(wrongType));
       ObjectNode overlong = base.deepCopy();
-      overlong.put(field, "x".repeat(3000));
+      overlong.put(field, "x".repeat(OVERLONG));
       variants.add(JSON.writeValueAsString(overlong));
     }
     ObjectNode content = base.get("content") instanceof ObjectNode node ? node : null;

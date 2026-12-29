@@ -90,3 +90,8 @@ Vermerk; im Export `SUMMEN_UEBERPRUEFT`). Kein neuer Ereignistyp: Die Liste der 
 `MANDATE_LIST_READ` mit `scope` = `REVIEW_DUE` im Protokoll.
 
 **Tests zusätzlich**: `SumReviewIT`.
+
+## Ergänzung Feature 041
+
+Neuer Ereignistyp `ANNEX_TEXT_PUBLISHED` für eine neue Fassung einer Anlage zum Antrag, nur mit Art und Nummer, nie mit
+dem Text (`AnnexTextsIT`).
