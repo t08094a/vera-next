@@ -25,6 +25,7 @@ class TerminationTest {
                 Termination.Kind.ORDINARY, LocalDate.of(2026, 12, 31), LocalDate.of(2026, 11, 15)));
   }
 
+  /** A termination by the acquirer keeps the change it rests on (042 FR-016). */
   @Test
   @DisplayName("Bezug auf den Wechsel übersteht Speichern und Lesen")
   void changeVersion() {
