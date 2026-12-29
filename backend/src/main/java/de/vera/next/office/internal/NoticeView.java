@@ -3,6 +3,7 @@ package de.vera.next.office.internal;
 import de.vera.next.mandate.OfficeQuery;
 import de.vera.next.mandate.ReportedMandates;
 import de.vera.next.mandate.ReportedVersion;
+import de.vera.next.mandate.ReportedVersion.ReportedTermination;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -108,7 +109,7 @@ public record NoticeView(
       NoticeView notice,
       @Nullable Version version,
       boolean certificate,
-      ReportedVersion.@Nullable ReportedTermination termination,
+      @Nullable ReportedTermination termination,
       List<Query> queries) {
 
     /**

@@ -140,8 +140,9 @@ public class OfficeNotices {
   /**
    * Opens a notice (FR-010); a Geschäftsführer makes a new one seen (FR-012).
    *
-   * <p>It is marked before its answers are read: an answer that arrives in between makes it new
-   * again, so it cannot be completed unread (FR-023).
+   * <p>It is marked in the transaction that reads what is shown. If that fails, it stays new; an
+   * answer that arrives in between makes the transaction start again. So no answer is completed
+   * unread (FR-023).
    *
    * @param id the notice
    * @return the notice with changes, termination and queries
@@ -154,10 +155,14 @@ public class OfficeNotices {
     OfficeMembers.Member reader = readerWithinLimit();
     Notice notice = require(id);
     recordRead(reader.id(), SecurityEventType.OFFICE_NOTICE_READ, notice);
-    if (reader.manager()) {
-      notices.markSeen(id, reader.id(), clock.instant());
-    }
-    return views.details(require(id));
+    return Objects.requireNonNull(
+        TransactionRetries.run(() ->
+            transactions.execute(tx -> {
+              if (reader.manager()) {
+                notices.markSeen(id, reader.id(), clock.instant());
+              }
+              return views.details(require(id));
+            })));
   }
 
   /**

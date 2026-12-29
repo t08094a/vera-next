@@ -349,6 +349,75 @@ class OfficeQueriesIT extends OfficeIntegrationTest {
         .containsExactly("Text 2", "Text 1");
   }
 
+  /** Nothing may refuse a request whose answer is stored already. */
+  @Test
+  @DisplayName("Antwort trotz erreichter Lesegrenze: gespeichert und bestätigt")
+  void answerNeedsNoRead() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    String query = openQuery(person, id);
+    mongo
+        .getCollection("usage_limits")
+        .updateMany(
+            new Document("_id", new Document("$regex", "MANDATE_READ")),
+            new Document("$set", new Document("count", 1_000_000)));
+    assertRefused(get(person, "/api/mandates/" + id + "/queries"), 429, "USAGE_LIMIT_EXCEEDED");
+
+    JsonNode answered = json(answer(person, id, query, "Text")).path("queries").get(0);
+
+    assertThat(answered.path("status").asString()).isEqualTo("ANSWERED");
+    assertThat(answered.path("answer").asString()).isEqualTo("Text");
+  }
+
+  /** An unreadable version does not hide the answer that makes the notice new (FR-023). */
+  @Test
+  @DisplayName("Version unlesbar: Die Meldung zeigt die Antwort trotzdem")
+  void answerWithoutReadableVersion() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    json(answer(person, id, openQuery(person, id), "Die östliche."));
+    damage("mandate_versions", "content", id);
+
+    JsonNode details = open(manager(), onlyNotice());
+
+    assertThat(details.path("notice").path("mandateState").asString()).isEqualTo("UNREADABLE");
+    assertThat(details.path("queries").get(0).path("answer").asString()).isEqualTo("Die östliche.");
+  }
+
+  /** A notice whose answer could not be shown stays new (FR-023, SC-007). */
+  @Test
+  @DisplayName("Antwort unlesbar: Die Meldung bleibt neu und lässt sich nicht erledigen")
+  void unreadableAnswerStaysNew() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    json(answer(person, id, openQuery(person, id), "Text"));
+    damage("mandate_queries", "answer", id);
+    TrustedPerson manager = manager();
+    String notice = onlyNotice();
+
+    MvcResult result = get(manager, NOTICES + "/" + notice);
+
+    assertThat(result.getResponse().getStatus()).as(body(result)).isEqualTo(500);
+    assertThat(stored().getFirst().getString("status")).isEqualTo("NEW");
+    assertRefused(complete(manager, notice), 409, "NOTICE_UNREAD");
+  }
+
+  /**
+   * Makes an encrypted field of a mandate unreadable.
+   *
+   * @param collection the collection
+   * @param field the field
+   * @param mandateId the mandate
+   */
+  private void damage(String collection, String field, String mandateId) {
+    asAdministrator(
+        collection,
+        stored ->
+            stored.updateMany(
+                new Document("mandateId", mandateId),
+                new Document("$set", new Document(field, new Binary(new byte[64])))));
+  }
+
   /**
    * Opens the only notice and asks a query.
    *

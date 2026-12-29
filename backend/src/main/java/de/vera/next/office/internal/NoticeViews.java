@@ -102,8 +102,12 @@ class NoticeViews {
             version == null ? null : version.head(),
             names(List.of(notice)),
             new HashMap<>());
-    if (number == null || version == null) {
+    if (number == null) {
       return new NoticeView.Details(row, null, false, null, List.of());
+    }
+    if (version == null) {
+      // The version may be unreadable, but the answer that made the notice new is still shown.
+      return new NoticeView.Details(row, null, false, null, queries(notice));
     }
     return new NoticeView.Details(
         row,

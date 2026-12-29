@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -146,7 +147,8 @@ public class MandateQueries {
   }
 
   /**
-   * Answers an open query once (FR-022); the notice becomes new in the same transaction.
+   * Answers an open query once (FR-022); the notice becomes new in the same transaction, which also
+   * reads what is returned: once the answer is stored, nothing refuses the request any more.
    *
    * @param mandateId the public ID
    * @param queryId the query
@@ -164,9 +166,9 @@ public class MandateQueries {
     String checked = QueryTexts.checked(text);
     service.findOwnDocument(mandateId);
     MandateQueryStore.Answer answer = new MandateQueryStore.Answer(checked, owner, clock.instant());
-    TransactionRetries.run(
-        () -> transactions.executeWithoutResult(tx -> store(mandateId, queryId, answer)));
-    return of(mandateId);
+    return Objects.requireNonNull(
+        TransactionRetries.run(
+            () -> transactions.execute(tx -> store(mandateId, queryId, answer))));
   }
 
   /**
@@ -176,8 +178,10 @@ public class MandateQueries {
    * @param mandateId the mandate
    * @param queryId the query
    * @param answer the answer
+   * @return all queries of the mandate, newest first
    */
-  private void store(String mandateId, String queryId, MandateQueryStore.Answer answer) {
+  private List<OfficeQuery> store(
+      String mandateId, String queryId, MandateQueryStore.Answer answer) {
     MandateDocument mandate =
         mandates.findOwn(answer.by(), mandateId).orElseThrow(ResourceNotAccessibleException::new);
     String noticeId =
@@ -185,6 +189,7 @@ public class MandateQueries {
     publisher.publishEvent(new QueryAnswered(mandateId, noticeId, answer.at()));
     events.recordInTransaction(
         event(answer.by(), SecurityEventType.OFFICE_QUERY_ANSWERED, List.of(queryId, mandateId)));
+    return queries.ofMandate(mandate);
   }
 
   /**
