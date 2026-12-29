@@ -17,7 +17,7 @@ public record DueReviewPage(
     List<DueReview> items, int page, int size, int totalItems, int unreadableItems) {
 
   /** Entries per page. */
-  static final int SIZE = 50;
+  static final int PAGE_SIZE = 50;
 
   /**
    * Sorts the due mandates and cuts out a page.
@@ -28,16 +28,16 @@ public record DueReviewPage(
    * @return the page
    */
   static DueReviewPage of(List<DueReview> due, int requested, int unreadable) {
-    int last = due.isEmpty() ? 0 : (due.size() - 1) / SIZE;
+    int last = due.isEmpty() ? 0 : (due.size() - 1) / PAGE_SIZE;
     int page = Math.min(requested, last);
     List<DueReview> items =
         due.stream()
             .sorted(
                 Comparator.comparing(DueReview::lastReviewedOn)
                     .thenComparingInt(DueReview::mandateNumber))
-            .skip((long) page * SIZE)
-            .limit(SIZE)
+            .skip((long) page * PAGE_SIZE)
+            .limit(PAGE_SIZE)
             .toList();
-    return new DueReviewPage(items, page, SIZE, due.size(), unreadable);
+    return new DueReviewPage(items, page, PAGE_SIZE, due.size(), unreadable);
   }
 }
