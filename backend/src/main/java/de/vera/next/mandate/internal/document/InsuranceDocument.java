@@ -812,7 +812,7 @@ public class InsuranceDocument {
       PdfTemplate template = Objects.requireNonNull(total);
       template.beginText();
       template.setFontAndSize(regular, FINE_SIZE);
-      template.showText(Integer.toString(lastPage));
+      template.showText(Integer.toString(lastPage - CERTIFICATE_PAGES));
       template.endText();
     }
 
@@ -927,7 +927,7 @@ public class InsuranceDocument {
     }
 
     /**
-     * The footer of the contents with „Seite n von m“ (FR-007).
+     * The footer of the contents with „Seite n von m“; the certificate does not count (FR-007).
      *
      * @param canvas the page
      * @param document the document
@@ -942,7 +942,7 @@ public class InsuranceDocument {
               + input.mandateNumber()
               + " · Stand "
               + PdfText.dateTime(input.closedAt());
-      String page = "Seite " + writer.getPageNumber() + " von ";
+      String page = "Seite " + (writer.getPageNumber() - CERTIFICATE_PAGES) + " von ";
       float right = document.getPageSize().getWidth() - SIDE;
       float pageStart = right - PAGE_COUNT_WIDTH - regular.getWidthPoint(page, FINE_SIZE);
       // A long name wraps instead of being shortened (FR-007); the page number stays right.
