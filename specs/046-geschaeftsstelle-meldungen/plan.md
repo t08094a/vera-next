@@ -41,7 +41,7 @@ Mandatsdaten in Adressen und Speicher) und V16 (Ereignisse, Lesezugriffe)
 **Performance Goals**: SC-005: eine Seite der Liste bei 5.000 Meldungen in höchstens 2 s
 
 **Constraints**: `MandateVersions` und `MandateTerminations` bleiben unberührt, weil #94 sie ändert; die Ereignisse entstehen in
-`MandateService`. OpenAPI 1.47.0, ADR 0041, R-36. Merge nach #60 und #94
+`MandateService`. OpenAPI 1.48.0, ADR 0041, R-36. Merge nach #60 und #94
 
 **Scale/Scope**: 10 Endpunkte, 2 Sammlungen, 2 Seiten, 2 Rollen; wenige Konten, einige hundert Meldungen im Jahr
 

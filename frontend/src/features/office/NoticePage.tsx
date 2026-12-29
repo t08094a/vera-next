@@ -12,7 +12,7 @@ import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Entry } from '../mandates/DetailEntry';
-import { Certificate, TerminationState, VersionChanges } from './NoticeChanges';
+import { Certificates, TerminationState, VersionChanges } from './NoticeChanges';
 import { NoticeQueries } from './NoticeQueries';
 import {
   isUnread,
@@ -233,7 +233,7 @@ function mayAsk(details: OfficeNoticeDetails): boolean {
  * @returns the entries and sections
  */
 function NoticeContent(props: { readonly details: OfficeNoticeDetails }): React.JSX.Element {
-  const { notice, version, certificate, termination } = props.details;
+  const { notice, version, certificate, signedCertificates, termination } = props.details;
   const aboutTermination = notice.kind === 'TERMINATED' || notice.kind === 'TERMINATION_LIFTED';
   return (
     <>
@@ -251,11 +251,13 @@ function NoticeContent(props: { readonly details: OfficeNoticeDetails }): React.
       {notice.mandateState === 'AVAILABLE' && (aboutTermination || termination !== null) && (
         <TerminationState termination={termination} />
       )}
-      {certificate && version !== null && notice.mandateNumber !== null && (
-        <Certificate
+      {version !== null && notice.mandateNumber !== null && (
+        <Certificates
           noticeId={notice.id}
           mandateNumber={notice.mandateNumber}
           version={version.number}
+          certificate={certificate}
+          signed={signedCertificates}
         />
       )}
     </>

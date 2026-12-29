@@ -204,6 +204,44 @@ describe('NoticePage: Inhalt', () => {
     expect(requests.map(({ call }) => call)).toContain(certificate);
   });
 
+  it('zeigt unterschriebene Versicherungsscheine als fremde Datei in der Vorschau', async () => {
+    const signed = `${NOTICE}/signed-certificates/SSSSSSSSSSSSSSSSSSSSSS`;
+    const requests = await open(
+      details(
+        {},
+        {
+          signedCertificates: [
+            {
+              id: 'SSSSSSSSSSSSSSSSSSSSSS',
+              mediaType: 'application/pdf',
+              bytes: 2_500_000,
+              storedAt: '2026-12-04T23:30:00Z',
+            },
+          ],
+        },
+      ),
+    );
+    answers[signed] = { status: 200, body: {} };
+    expect(section('Versicherungsschein')).toHaveTextContent('abgelegt am 05.12.2026');
+
+    await press('Unterschriebener Versicherungsschein (PDF, 2,4 MB)');
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Unterschriebener Versicherungsschein',
+    });
+    expect(dialog).toHaveTextContent('Mandat 10001, Version 2');
+    expect(await within(dialog).findByRole('region', { name: 'Seiten' })).toBeVisible();
+    expect(requests.map(({ call }) => call)).toContain(signed);
+  });
+
+  it('nennt keinen unterschriebenen Versicherungsschein, solange keiner abgelegt ist', async () => {
+    await open(details());
+
+    expect(section('Versicherungsschein')).toHaveTextContent(
+      'Noch kein unterschriebener Versicherungsschein abgelegt.',
+    );
+  });
+
   it.each([
     [404, 'NOT_FOUND', 'Diese Meldung gibt es nicht.'],
     [

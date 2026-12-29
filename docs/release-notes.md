@@ -16,13 +16,15 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   mit jeder anderen Rolle verbinden, auch mit „Administrator“. Niemand kann sie sich selbst geben.
 - **Rückfragen**: Der Geschäftsführer schreibt eine Rückfrage zu einer Meldung. Die Vertrauensperson sieht über ihrer Mandatsliste einen
   Hinweis und antwortet am Mandat; danach ist die Meldung wieder „neu“.
+- **Unterschriebener Versicherungsschein**: Hat die Vertrauensperson ihn am Mandat abgelegt, steht er auch an der Meldung zu dieser Version,
+  mit allen eingescannten Seiten. Andere unterschriebene Dokumente sieht die Geschäftsstelle nicht. Das Ablegen meldet VERA nicht eigens.
 - Benachrichtigt wird nur in VERA: Das Menü zeigt die Zahl der neuen Meldungen. E-Mails gibt es nicht. Abschlüsse vor dem Einspielen
   werden nicht nachgemeldet.
 - **Vor dem Einspielen**: Datenbankrolle `veraApp` um `office_notices` und `mandate_queries` ergänzen (lesen, einfügen, ändern,
   löschen), `veraRetention` um `mandate_queries` (lesen, löschen), siehe docs/operations/atlas-rolle-veraapp.md. Ohne die Rechte startet
   VERA nicht.
 - **Nach dem Einspielen**: Ein Administrator vergibt die Rollen unter „Verwaltung“ → „Konten und Rollen“.
-- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md) und entscheidet über R-36.
+- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md) und entscheidet über R-36, R-26 und R-28.
 - Behoben: Einem Konto ließen sich nicht mehr als drei Rollen zugleich geben.
 - OpenAPI 1.48.0. Keine neuen Umgebungsvariablen und Abhängigkeiten.
 

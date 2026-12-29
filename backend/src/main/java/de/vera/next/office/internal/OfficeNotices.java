@@ -5,8 +5,12 @@ import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.OfficeQueries;
 import de.vera.next.mandate.ReportedCertificate;
+import de.vera.next.mandate.ReportedHead;
 import de.vera.next.mandate.ReportedMandates;
+import de.vera.next.mandate.ReportedMandates.Reading;
 import de.vera.next.mandate.ReportedMandates.Reference;
+import de.vera.next.mandate.SignedCertificates;
+import de.vera.next.mandate.SignedCertificates.SignedCertificateFile;
 import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
@@ -21,6 +25,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -56,6 +61,7 @@ public class OfficeNotices {
   private final NoticeStore notices;
   private final NoticeViews views;
   private final ReportedMandates mandates;
+  private final SignedCertificates signed;
   private final OfficeQueries queries;
   private final UsageLimiter limiter;
   private final SecurityEventLog events;
@@ -69,6 +75,7 @@ public class OfficeNotices {
    * @param notices the notices
    * @param views completes notices with names and changes
    * @param mandates reads the certificate
+   * @param signed reads the signed certificates
    * @param queries the queries to the trusted persons
    * @param limiter usage limits
    * @param events log of security events
@@ -81,6 +88,7 @@ public class OfficeNotices {
       NoticeStore notices,
       NoticeViews views,
       ReportedMandates mandates,
+      SignedCertificates signed,
       OfficeQueries queries,
       UsageLimiter limiter,
       SecurityEventLog events,
@@ -90,6 +98,7 @@ public class OfficeNotices {
     this.notices = notices;
     this.views = views;
     this.mandates = mandates;
+    this.signed = signed;
     this.queries = queries;
     this.limiter = limiter;
     this.events = events;
@@ -187,6 +196,67 @@ public class OfficeNotices {
     recordRead(reader, SecurityEventType.OFFICE_CERTIFICATE_READ, notice);
     return mandates.certificate(reference, reader).orElseThrow(ResourceNotAccessibleException::new);
   }
+
+  /**
+   * A signed certificate of the reported version as the trusted person stored it (FR-026). It must
+   * belong to this version, so a notice opens no other document of the mandate.
+   *
+   * @param id the notice
+   * @param documentId the document
+   * @return file name, format and bytes
+   * @throws org.springframework.security.access.AccessDeniedException without a role of the office
+   * @throws ResourceNotAccessibleException if there is no such notice or certificate, or the
+   *     mandate is unavailable
+   * @throws de.vera.next.shared.UsageLimitExceededException after 600 reads in 10 minutes
+   * @throws de.vera.next.audit.SecurityEventNotRecordedException if the read is not recorded
+   */
+  public SignedFile signedCertificate(String id, String documentId) {
+    UserId reader = readerWithinLimit().id();
+    Notice notice = require(id);
+    Reference reference = NoticeViews.reference(notice);
+    if (reference == null
+        || signed.ofVersion(reference.mandateId(), reference.number()).stream()
+            .noneMatch(certificate -> certificate.id().equals(documentId))) {
+      throw new ResourceNotAccessibleException();
+    }
+    events.record(
+        event(
+            reader,
+            SecurityEventType.OFFICE_CERTIFICATE_READ,
+            List.of(id, notice.mandateId(), documentId),
+            null));
+    SignedCertificateFile file =
+        signed
+            .read(reference.mandateId(), documentId)
+            .orElseThrow(ResourceNotAccessibleException::new);
+    return new SignedFile(signedFileName(reference, file), file);
+  }
+
+  /**
+   * The file name of a signed certificate: mandate number and version, no personal data.
+   *
+   * @param reference the version
+   * @param file the file
+   * @return the name; without the number if the version cannot be read
+   */
+  private String signedFileName(Reference reference, SignedCertificateFile file) {
+    Reading<ReportedHead> reading = mandates.heads(Set.of(reference)).get(reference);
+    ReportedHead head = reading == null ? null : reading.value();
+    return "Versicherungsschein-"
+        + (head == null ? "" : head.mandateNumber() + "-")
+        + "V"
+        + reference.number()
+        + "-unterschrieben"
+        + ("application/pdf".equals(file.mediaType()) ? ".pdf" : ".jpg");
+  }
+
+  /**
+   * A signed certificate to deliver.
+   *
+   * @param name the suggested file name
+   * @param file format and bytes
+   */
+  public record SignedFile(String name, SignedCertificateFile file) {}
 
   /**
    * Completes a seen notice; an open query is closed with it (FR-012, FR-023). If it is completed

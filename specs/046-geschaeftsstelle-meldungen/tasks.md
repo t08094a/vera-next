@@ -17,7 +17,7 @@ zuerst fehlschlagen.
 ## Phase 1: Setup
 
 - [X] T001 Zugänge `e2e.146`, `e2e.147`, `e2eadmin.33` und `e2eadmin.34` in .github/workflows/ci.yml: `VERA_SEED_EXTRA_ACCOUNTS` bis 147, `VERA_SEED_EXTRA_ADMINS` bis 34 (gemeinsame Endwerte mit #60 und #94).
-- [X] T002 Schnittstelle nach contracts/api.md in API (1.47.0) und `npm run generate:api` für FS/shared/api/schema.d.ts.
+- [X] T002 Schnittstelle nach contracts/api.md in API (1.48.0) und `npm run generate:api` für FS/shared/api/schema.d.ts.
 
 ## Phase 2: Foundational
 
@@ -89,7 +89,7 @@ zuerst fehlschlagen.
 - [X] T025 [P] docs/adr/0041-meldungen-an-die-geschaeftsstelle.md, Nachtrag in docs/adr/0007-read-access-log.md; README in BM/office, BM/mandate, BM/identity; specs/001 (FR-015), specs/030 und specs/042 (Verweise auf #78).
 - [X] T026 [P] docs/release-notes.md, docs/data-retention.md, docs/risk-acceptance.md (R-36), docs/operations/security-inventory.md, docs/operations/atlas-rolle-veraapp.md; Häufige Fragen, falls eine Antwort berührt ist.
 - [X] T027 BT/security/MarkerValueLeakIT.java um Meldung und Rückfrage ergänzen (FR-018, T-G10); specs/046-geschaeftsstelle-meldungen/security-review.md: Threat Model gegen Umsetzung prüfen.
-- [ ] T028 Nach dem Merge von #60: main übernehmen, unterschriebenen Versicherungsschein an der Meldung zeigen (spec.md, Assumptions), mit Test.
+- [X] T028 Nach dem Merge von #60: main übernehmen, unterschriebenen Versicherungsschein an der Meldung zeigen (spec.md, Assumptions), mit Test.
 - [X] T029 Nach dem Merge von #94: main übernehmen, Version auf 0,00 € und ihre Aufhebung melden (spec.md, Assumptions), mit Test in OfficeRemovalIT.
 - [ ] T030 `./gradlew -p backend check`, `npm run check` in frontend, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, us66 und berührte E2E-Tests lokal nach quickstart.md.
 

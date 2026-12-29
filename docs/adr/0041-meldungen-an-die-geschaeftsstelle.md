@@ -17,6 +17,8 @@ Positionen, stellt Rückfragen als Text, und nur der Geschäftsführer erledigt.
 - **Eine Meldung speichert keine Mandatsinhalte**, nur Verweis, Art, Zeitpunkt und Bearbeitungsstand. Namen und Summen liest `office`
   beim Anzeigen über die Schnittstelle `ReportedMandates` mit festen Feldern. Kürzung und Löschung nach 004 wirken damit von selbst.
 - **Der Server trennt die Seite „Versicherungsschein“ ab** (wie ADR 0033). Der Inhalt mit den Positionen verlässt ihn nicht.
+- **Unterschriebene Versicherungsscheine** (ADR 0039) zeigt die Meldung ihrer Version, wie sie abgelegt sind, über `SignedCertificates`.
+  `office` prüft vorher Rolle, Grenze und Zugehörigkeit zur Version und protokolliert.
 - **Zwei Rollen** `OFFICE_MANAGER` („Geschäftsführer“) und `OFFICE_CLERK` („Schreibkraft“), mit jeder anderen verbindbar, auch mit
   „Administrator“. Niemand gibt sie sich selbst; ein Administrator bekommt sie nur von einem anderen.
 - **Gemeinsamer Stand** neu, gesehen, erledigt. „Gesehen“ setzt nur der Geschäftsführer. Eine Antwort macht die Meldung wieder neu; so

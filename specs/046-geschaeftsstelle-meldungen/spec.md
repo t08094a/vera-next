@@ -202,6 +202,10 @@ als neu, mit der Antwort.
   nennen; eine spätere Version vergleicht sie mit der, die davor galt. Einzelne Positionen, Bemerkungen und Schreiben DARF sie nicht zeigen.
 - **FR-011**: Aus einer Meldung zu einer Version MUSS sich die Seite „Versicherungsschein“ genau dieser Version ansehen, drucken und
   herunterladen lassen. Die Seiten mit dem Inhalt DARF der Server nicht ausliefern.
+- **FR-026**: Hat die Vertrauensperson zu dieser Version unterschriebene Versicherungsscheine abgelegt (044), MUSS die Meldung sie mit
+  Zeitpunkt nennen und ansehen, drucken und herunterladen lassen, auch bei einer aufgehobenen Version. Es ist die Datei, wie sie
+  abgelegt wurde, mit allen Seiten. Andere unterschriebene Dokumente und andere Versionen DARF sie nicht zeigen. Jeder Abruf zählt und
+  steht im Protokoll wie beim Versicherungsschein. Das Ablegen selbst ergibt keine neue Meldung.
 
 #### Bearbeitungsstand
 
@@ -256,7 +260,8 @@ als neu, mit der Antwort.
   einer Minute.
 - **SC-003**: 100 % der geprüften Zugriffe ohne eine der Rollen und 100 % der geprüften Änderungen durch die Schreibkraft werden
   abgewiesen, auch von Administratoren.
-- **SC-004**: Keine der geprüften Antworten an die Geschäftsstelle enthält Positionen, Bemerkungen, Fotos oder Schreiben.
+- **SC-004**: Keine der geprüften Antworten an die Geschäftsstelle enthält Positionen, Bemerkungen, Fotos oder Schreiben. Ausgenommen ist,
+  was die Vertrauensperson selbst als unterschriebenen Versicherungsschein eingescannt hat (FR-026).
 - **SC-005**: Die Liste mit 5.000 Meldungen öffnet sich in höchstens 2 Sekunden.
 - **SC-006**: Zu jeder erledigten Meldung ist erkennbar, wer sie wann erledigt hat.
 - **SC-007**: Eine beantwortete Rückfrage ist beim nächsten Aufruf der Liste als neue Meldung sichtbar; keine Antwort bleibt ungelesen
@@ -270,7 +275,8 @@ als neu, mit der Antwort.
 - VERA hat noch keine echten Mandate; frühere Abschlüsse werden nicht nachgemeldet.
 - #94 (gekündigtes Mandat auf 0,00 €) schließt eine Version ab und hebt sie bei einer Rücknahme wieder auf. Die Meldung zur Version
   entsteht damit von selbst. Eine eigene Meldung zur Aufhebung gibt es nicht, weil „Kündigung aufgehoben“ im selben Moment entsteht.
-- #60 (unterschriebene Dokumente) ergänzt nach dem Merge den unterschriebenen Versicherungsschein in der Meldung.
+- Der unterschriebene Versicherungsschein aus #60 (044) wird meist erst nach dem Abschluss abgelegt. Er steht dann an der Meldung zu
+  seiner Version.
 
 ## Out of Scope
 

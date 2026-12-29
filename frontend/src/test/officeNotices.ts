@@ -50,6 +50,7 @@ export function details(
       liftedAt: null,
     },
     certificate: true,
+    signedCertificates: [],
     termination: null,
     queries: [],
     ...extra,

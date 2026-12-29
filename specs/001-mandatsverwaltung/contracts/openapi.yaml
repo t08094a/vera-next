@@ -3816,6 +3816,31 @@ paths:
         "429": { $ref: "#/components/responses/LimitExceeded" }
         "503": { $ref: "#/components/responses/ReadNotLogged" }
 
+  /api/office/notices/{noticeId}/signed-certificates/{documentId}:
+    parameters:
+      - { $ref: "#/components/parameters/NoticeId" }
+      - name: documentId
+        in: path
+        required: true
+        description: Kennung aus OfficeNoticeDetails.signedCertificates
+        schema: { type: string, pattern: "^[A-Za-z0-9_-]{22}$" }
+    get:
+      tags: [office]
+      operationId: getOfficeSignedCertificate
+      summary: Unterschriebener Versicherungsschein der gemeldeten Version (046 FR-026)
+      description: "Die Datei, wie die Vertrauensperson sie abgelegt hat (044): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>-unterschrieben, Cache-Control no-store; der Lesezugriff ist vorher protokolliert. Andere unterschriebene Dokumente und andere Versionen ergeben 404."
+      responses:
+        "200":
+          description: Die Datei
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
   /api/exports:
     get:
       tags: [export]
@@ -6323,7 +6348,7 @@ components:
     OfficeNoticeDetails:
       type: object
       additionalProperties: false
-      required: [notice, version, certificate, termination, queries]
+      required: [notice, version, certificate, signedCertificates, termination, queries]
       properties:
         notice: { $ref: "#/components/schemas/OfficeNotice" }
         version:
@@ -6331,6 +6356,19 @@ components:
             - { $ref: "#/components/schemas/OfficeNoticeVersion" }
             - { type: "null" }
         certificate: { type: boolean, description: Ob es zur Version einen gespeicherten Versicherungsschein gibt }
+        signedCertificates:
+          type: array
+          description: Zur Version abgelegte unterschriebene Versicherungsscheine (044), neueste zuerst
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, mediaType, bytes, storedAt]
+            properties:
+              id: { type: string, pattern: "^[A-Za-z0-9_-]{22}$" }
+              mediaType: { type: string, enum: [application/pdf, image/jpeg] }
+              bytes: { type: integer, minimum: 1 }
+              storedAt: { type: string, format: date-time }
         termination:
           description: Heute geltende Kündigung oder Ausschluss
           oneOf:

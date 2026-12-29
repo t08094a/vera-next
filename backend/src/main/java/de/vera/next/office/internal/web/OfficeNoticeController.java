@@ -137,6 +137,27 @@ class OfficeNoticeController {
   }
 
   /**
+   * Operation {@code getOfficeSignedCertificate}: always as attachment, so the browser never shows
+   * an uploaded file inside VERA (044 FR-011).
+   *
+   * @param noticeId the notice
+   * @param documentId the document
+   * @return the file as stored, never cached
+   */
+  @GetMapping(path = "/{noticeId}/signed-certificates/{documentId}", produces = MediaType.ALL_VALUE)
+  ResponseEntity<byte[]> getOfficeSignedCertificate(
+      @PathVariable String noticeId, @PathVariable String documentId) {
+    OfficeNotices.SignedFile signed = notices.signedCertificate(noticeId, documentId);
+    return ResponseEntity.ok()
+        .contentType(MediaType.parseMediaType(signed.file().mediaType()))
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment().filename(signed.name()).build().toString())
+        .cacheControl(CacheControl.noStore())
+        .body(signed.file().content());
+  }
+
+  /**
    * Answer of {@code countOfficeNotices} (contracts/openapi.yaml: OfficeNoticeCount).
    *
    * @param newItems the number of new notices

@@ -4,6 +4,7 @@ import de.vera.next.mandate.OfficeQuery;
 import de.vera.next.mandate.ReportedMandates;
 import de.vera.next.mandate.ReportedVersion;
 import de.vera.next.mandate.ReportedVersion.ReportedTermination;
+import de.vera.next.mandate.SignedCertificates.SignedCertificate;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -102,6 +103,7 @@ public record NoticeView(
    * @param notice the notice as in the list
    * @param version what the reported version changed, if it can be shown
    * @param certificate whether its certificate can be read
+   * @param signedCertificates the signed certificates stored for the version, newest first (FR-026)
    * @param termination the termination that applies today, if any
    * @param queries the queries with their answers, newest first
    */
@@ -109,19 +111,22 @@ public record NoticeView(
       NoticeView notice,
       @Nullable Version version,
       boolean certificate,
+      List<SignedCertificate> signedCertificates,
       @Nullable ReportedTermination termination,
       List<Query> queries) {
 
     /**
-     * Copies the list.
+     * Copies the lists.
      *
      * @param notice the notice
      * @param version the version
      * @param certificate the certificate
+     * @param signedCertificates the signed certificates
      * @param termination the termination
      * @param queries the queries
      */
     public Details {
+      signedCertificates = List.copyOf(signedCertificates);
       queries = List.copyOf(queries);
     }
 

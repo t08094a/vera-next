@@ -4,7 +4,7 @@ Meldungen an die Geschäftsstelle: neue und aktualisierte Mandate, Kündigungen 
 Bearbeitungsstand (Feature 046; ADR 0041; specs/046-geschaeftsstelle-meldungen).
 
 **Nutzt**: `mandate` (Ereignisse `VersionClosed`, `TerminationChanged`, `MandateRemoved`, `QueryAnswered`; lesend
-`ReportedMandates`; Rückfragen über `OfficeQueries`), `identity.AccountDirectory` und
+`ReportedMandates` und `SignedCertificates`; Rückfragen über `OfficeQueries`), `identity.AccountDirectory` und
 `trustedperson.TrustedPersonContact` für Namen, `audit.SecurityEventLog`, `shared`. `mandate` kennt dieses Modul nicht.
 
 **Veröffentlicht**: nichts.
@@ -29,6 +29,7 @@ Rückfragen liegen verschlüsselt bei `mandate`.
   dem Lesen erledigen (`NOTICE_UNREAD`).
 - Vor jeder Ausgabe steht das Sicherheitsereignis; ohne Protokoll keine Daten. Nur die Zahl für das Menü nennt kein Mandat und wird
   nicht protokolliert.
+- `SignedCertificates` prüft keine Person: `OfficeNotices` prüft vorher Rolle und Grenze und ob das Blatt zur gemeldeten Version gehört.
 - Unbekannte und falsch geformte Kennungen antworten gleich. Die Kennung des Mandats verlässt den Server nie.
 - Ein nicht lesbares Mandat verdeckt die übrigen Zeilen der Liste nicht (`UNREADABLE`).
 

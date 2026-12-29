@@ -1111,6 +1111,12 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               null,
               OFFICE),
           new Operation(
+              "getOfficeSignedCertificate",
+              HttpMethod.GET,
+              "/api/office/notices/AAAAAAAAAAAAAAAAAAAAAA/signed-certificates/AAAAAAAAAAAAAAAAAAAAAA",
+              null,
+              OFFICE),
+          new Operation(
               "getAdminPositionTemplates",
               HttpMethod.GET,
               "/api/admin/position-templates",

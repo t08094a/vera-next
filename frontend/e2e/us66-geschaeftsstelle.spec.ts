@@ -1,6 +1,6 @@
 /**
  * End-to-end tests of 046 „Meldungen an die Geschäftsstelle“: roles (US2), notices of two versions with
- * their certificate (US1), a query with its answer (US4) and the end of a mandate (US3).
+ * their certificate (US1), a signed one, a query with its answer (US4) and the end of a mandate (US3).
  *
  * Uses the fresh test accounts `e2e.146` (trusted person), `e2e.147` (becomes „Geschäftsführer“),
  * `e2eadmin.33` (grants the roles) and `e2eadmin.34` (administrator, becomes also „Schreibkraft“). All
@@ -23,6 +23,12 @@ const QUESTION = 'Stimmt der Bestand an Rindern?';
 
 /** The answer of the trusted person. */
 const ANSWER = 'Ja, der Bestand ist gezählt.';
+
+/** A PNG of one pixel. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 /**
  * Logs in a seeded account in its own browser context.
@@ -133,6 +139,28 @@ test('Rollen, Meldungen, Rückfrage und Löschung der Geschäftsstelle', async (
     await expect(preview(manager).getByRole('group', { name: 'Seite 1 von 1' })).toBeVisible();
     await manager.keyboard.press('Escape');
     await expect(preview(manager)).toHaveCount(0);
+  });
+
+  await test.step('FR-026: der unterschriebene Versicherungsschein steht an der Meldung', async () => {
+    await expect(
+      manager.getByText('Noch kein unterschriebener Versicherungsschein abgelegt.'),
+    ).toBeVisible();
+    await person.goto(`/mandate/${mandate}`);
+    await person.getByRole('button', { name: 'Dokument ablegen' }).click();
+    const dialog = person.getByRole('alertdialog', { name: 'Unterschriebenes Dokument ablegen' });
+    await expect(dialog.getByLabel('Version')).toHaveValue('2');
+    await dialog
+      .getByLabel('Datei', { exact: true })
+      .setInputFiles({ name: 'scan.png', mimeType: 'image/png', buffer: PNG });
+    await dialog.getByRole('button', { name: 'Dokument speichern' }).click();
+    await expect(person.getByText('Das Dokument ist abgelegt.')).toBeVisible();
+
+    await openNotice(manager, 'Erhöhung');
+    await manager.getByRole('button', { name: /^Unterschriebener Versicherungsschein/ }).click();
+    await expect(sheet(manager, 1)).toBeVisible();
+    await manager.keyboard.press('Escape');
+    await expect(preview(manager)).toHaveCount(0);
+    expect.soft(await appearanceProblems(manager, 'Meldung mit Unterschrift')).toEqual([]);
   });
 
   await test.step('US4: Rückfrage stellen, in der Mandatsliste finden und beantworten', async () => {

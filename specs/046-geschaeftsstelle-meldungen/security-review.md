@@ -24,9 +24,13 @@
 ## Weitere Punkte
 
 - **Restrisiko R-36** steht in docs/risk-acceptance.md. Über die Annahme entscheidet Jochen.
-- **R-26 und R-28** (Dateien anderer Personen öffnen): Die Geschäftsstelle öffnet hier nur Dokumente, die VERA selbst erzeugt hat. Mit
-  den unterschriebenen Versicherungsscheinen aus #60 (tasks.md T028) öffnet sie hochgeladene Dateien; dann sind beide Risiken und
-  ADR 0031 neu zu bewerten.
+- **R-26 und R-28** (Dateien anderer Personen öffnen): Mit den unterschriebenen Versicherungsscheinen (FR-026) öffnet die Geschäftsstelle
+  erstmals Dateien, die eine andere Person hochgeladen hat. ADR 0031 und beide Risiken sind dafür neu bewertet: Prüfung beim Ablegen,
+  Auslieferung als Anhang und Vorschau als bloßes Bild gelten unverändert; größer ist, was in der Sitzung der Geschäftsstelle auf dem
+  Spiel steht. Über die Annahme entscheidet Jochen.
+- **Unterschriebene Versicherungsscheine** gibt nur die Meldung ihrer Version heraus; `OfficeNotices.signedCertificate` prüft das vor dem
+  Lesen (`OfficeCertificateIT.signedCertificates`, `.signedImageAndRestricted`). Was die Vertrauensperson eingescannt hat, kann VERA
+  nicht prüfen; scannt sie alle Seiten, sieht die Geschäftsstelle auch die Positionen.
 - **Offene Meldungen enden nicht von selbst** (FR-019). Sie enthalten keine Mandatsinhalte.
 - **Neue Rechte in der Datenbank**: `veraApp` auf `office_notices` und `mandate_queries`, `veraRetention` auf `mandate_queries`
   (`DatabaseRoleIT`). Der Löschlauf hat keine Rechte auf Meldungen.

@@ -29,7 +29,9 @@ gelesen. Startseite eines Kontos, das weder Vertrauensperson noch Administrator 
   ist am TT.MM.JJJJ aufgehoben worden und gilt nicht mehr.“
 - „Kündigung“: Art, Eingang, Vertragsende, falls eine gilt; bei „Kündigung aufgehoben“ ohne geltende Kündigung: „Es gilt keine
   Kündigung.“
-- „Versicherungsschein“: „Versicherungsschein ansehen“ öffnet die Vorschau (032) mit Drucken und Herunterladen
+- „Versicherungsschein“: „Versicherungsschein ansehen“ öffnet die Vorschau (032) mit Drucken und Herunterladen; darunter je
+  abgelegtem Blatt (044) „Unterschriebener Versicherungsschein (PDF, 1,2 MB)“ und „abgelegt am …“, sonst „Noch kein unterschriebener
+  Versicherungsschein abgelegt.“ Die Vorschau behandelt sie als fremde Dateien.
 - „Bearbeitung“: „Gesehen am … von …“, „Erledigt am … von …“
 - „Rückfragen“: Frage und Antwort mit Person und Zeitpunkt; Feld „Rückfrage an die Vertrauensperson“ mit Zähler, Hinweis „Die
   zuständige Vertrauensperson liest diesen Text.“ und „Rückfrage senden“, solange keine offen ist

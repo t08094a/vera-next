@@ -1,6 +1,7 @@
 /**
  * Notices to the office (contracts/openapi.yaml: listOfficeNotices, countOfficeNotices, getOfficeNotice,
- * completeOfficeNotice, reopenOfficeNotice, askOfficeQuery, getOfficeCertificate; 046).
+ * completeOfficeNotice, reopenOfficeNotice, askOfficeQuery, getOfficeCertificate,
+ * getOfficeSignedCertificate; 046).
  */
 import { apiDownload, apiRequest, type DownloadedFile } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
@@ -120,4 +121,15 @@ export function askQuery(id: string, text: string): Promise<OfficeNoticeProgress
  */
 export function downloadCertificate(id: string): Promise<DownloadedFile> {
   return apiDownload(`${path(id)}/certificate`);
+}
+
+/**
+ * Fetches a signed certificate of the reported version (046 FR-026).
+ *
+ * @param id the notice
+ * @param documentId the signed certificate
+ * @returns the file
+ */
+export function downloadSignedCertificate(id: string, documentId: string): Promise<DownloadedFile> {
+  return apiDownload(`${path(id)}/signed-certificates/${encodeURIComponent(documentId)}`);
 }

@@ -9,6 +9,7 @@ import de.vera.next.mandate.ReportedMandates.Reading;
 import de.vera.next.mandate.ReportedMandates.Reference;
 import de.vera.next.mandate.ReportedMandates.State;
 import de.vera.next.mandate.ReportedVersion;
+import de.vera.next.mandate.SignedCertificates;
 import de.vera.next.shared.UserId;
 import de.vera.next.trustedperson.TrustedPersonContact;
 import de.vera.next.trustedperson.TrustedPersonLine;
@@ -33,6 +34,7 @@ import org.springframework.stereotype.Component;
 class NoticeViews {
 
   private final ReportedMandates mandates;
+  private final SignedCertificates signed;
   private final OfficeQueries queries;
   private final AccountDirectory accounts;
   private final TrustedPersonContact trustedPersons;
@@ -41,16 +43,19 @@ class NoticeViews {
    * Creates the component.
    *
    * @param mandates reads the reported versions
+   * @param signed lists the signed certificates
    * @param queries reads the queries
    * @param accounts user names
    * @param trustedPersons names of the trusted persons
    */
   NoticeViews(
       ReportedMandates mandates,
+      SignedCertificates signed,
       OfficeQueries queries,
       AccountDirectory accounts,
       TrustedPersonContact trustedPersons) {
     this.mandates = mandates;
+    this.signed = signed;
     this.queries = queries;
     this.accounts = accounts;
     this.trustedPersons = trustedPersons;
@@ -103,16 +108,17 @@ class NoticeViews {
             names(List.of(notice)),
             new HashMap<>());
     if (number == null) {
-      return new NoticeView.Details(row, null, false, null, List.of());
+      return new NoticeView.Details(row, null, false, List.of(), null, List.of());
     }
     if (version == null) {
       // The version may be unreadable, but the answer that made the notice new is still shown.
-      return new NoticeView.Details(row, null, false, null, queries(notice));
+      return new NoticeView.Details(row, null, false, List.of(), null, queries(notice));
     }
     return new NoticeView.Details(
         row,
         NoticeView.Version.of(number, version),
         version.certificate(),
+        signed.ofVersion(notice.mandateId(), number),
         version.termination(),
         queries(notice));
   }

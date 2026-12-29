@@ -2788,6 +2788,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/office/notices/{noticeId}/signed-certificates/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+                /** @description Kennung aus OfficeNoticeDetails.signedCertificates */
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Unterschriebener Versicherungsschein der gemeldeten Version (046 FR-026)
+         * @description Die Datei, wie die Vertrauensperson sie abgelegt hat (044): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>-unterschrieben, Cache-Control no-store; der Lesezugriff ist vorher protokolliert. Andere unterschriebene Dokumente und andere Versionen ergeben 404.
+         */
+        get: operations["getOfficeSignedCertificate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports": {
         parameters: {
             query?: never;
@@ -4761,6 +4786,15 @@ export interface components {
             version: components["schemas"]["OfficeNoticeVersion"] | null;
             /** @description Ob es zur Version einen gespeicherten Versicherungsschein gibt */
             certificate: boolean;
+            /** @description Zur Version abgelegte unterschriebene Versicherungsscheine (044), neueste zuerst */
+            signedCertificates: {
+                id: string;
+                /** @enum {string} */
+                mediaType: "application/pdf" | "image/jpeg";
+                bytes: number;
+                /** Format: date-time */
+                storedAt: string;
+            }[];
             /** @description Heute geltende Kündigung oder Ausschluss */
             termination: components["schemas"]["OfficeNoticeTermination"] | null;
             queries: components["schemas"]["OfficeNoticeQuery"][];
@@ -11874,6 +11908,37 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    getOfficeSignedCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Meldung an die Geschäftsstelle (046) */
+                noticeId: components["parameters"]["NoticeId"];
+                /** @description Kennung aus OfficeNoticeDetails.signedCertificates */
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Datei */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["ReadNotLogged"];
         };

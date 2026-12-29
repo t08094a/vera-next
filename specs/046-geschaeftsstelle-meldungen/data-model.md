@@ -92,7 +92,7 @@ Versicherungsnehmers ja/nein, heutige Kündigung (Art, Eingang, Ende) oder keine
 |-----|-------|--------------|---------|
 | `OFFICE_NOTICES_READ` | Leser | Mandate der Seite | – |
 | `OFFICE_NOTICE_READ` | Leser | Meldung, Mandat | – |
-| `OFFICE_CERTIFICATE_READ` | Leser | Meldung, Mandat | – |
+| `OFFICE_CERTIFICATE_READ` | Leser | Meldung, Mandat; beim unterschriebenen dazu das Dokument | – |
 | `OFFICE_NOTICE_CHANGED` | Handelnder | Meldung, Mandat | `action` = `DONE`, `REOPENED` oder `QUERY_ASKED` |
 | `OFFICE_QUERIES_READ` | Vertrauensperson | Mandate des Hinweises; ohne offene Rückfrage kein Ereignis | – |
 | `OFFICE_QUERY_ANSWERED` | Vertrauensperson | Rückfrage, Mandat | – |
