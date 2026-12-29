@@ -20,6 +20,7 @@ class FaqDefaultsTest {
     assertThat(entries.stream().map(FaqEntry::topic).distinct())
         .containsExactly(
             "Umsatzsteuer",
+            "Versicherungsumfang",
             "Erntewerte und Referenzwerte",
             "Versicherungsschein und Versionen",
             "Sitzung und Entwürfe");
@@ -29,6 +30,7 @@ class FaqDefaultsTest {
             "Welche Beträge trage ich netto ein, welche brutto?",
             "Was geschieht, wenn ich ein Mandat auf „optierend“ umstelle?",
             "Was geschieht, wenn ich „Optierend“ wieder zurücknehme?",
+            "Was ist eine Nebenversicherung?",
             "Wie entsteht der Betrag eines Erntewerts?",
             "Woher kommen die Referenzwerte, und übernimmt VERA sie?",
             "Warum ist ein Betrag auf volle 50 € aufgerundet?",
@@ -89,6 +91,9 @@ class FaqDefaultsTest {
       textBlock =
           """
           Was geschieht, wenn ich „Optierend“ wieder zurücknehme? | außer dem Häuslichen Inventar
+          Was ist eine Nebenversicherung? | bei einem anderen Versicherer versichert
+          Was ist eine Nebenversicherung? | § 33 der Satzung
+          Was ist eine Nebenversicherung? | VERA prüft diese Mindestsumme nicht
           Was bedeutet der Hinweis zu den Aufräumarbeiten? | Summe aller Erntewerte, sie selbst eingeschlossen
           Wie entsteht die erste Version eines Versicherungsscheins? | Export an die Finanzbehörde
           Was kann ich ohne neue Version ändern? | „Gültig ab“ des Mandats ist nur änderbar, solange Version 1 offen ist

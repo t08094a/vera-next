@@ -280,7 +280,7 @@ class InsuranceDocumentTest {
               "Gesamte Versicherungssumme neu",
               "Gesamte Versicherungssumme alt");
       assertThat(contents).doesNotContain("Leere Gruppe").doesNotContain("interne Notiz");
-      assertThat(text).contains("Seite 2 von 2");
+      assertThat(text).contains("Seite 1 von 1");
     }
   }
 
@@ -301,7 +301,7 @@ class InsuranceDocumentTest {
       assertThat(pages).isGreaterThan(3);
       for (int n = 2; n <= pages; n++) {
         String text = page(document, n);
-        assertThat(text).contains("Inhalt").contains("Seite " + n + " von " + pages);
+        assertThat(text).contains("Inhalt").contains("Seite " + (n - 1) + " von " + (pages - 1));
         assertThat(text).contains("Positionen: 200").contains("Mandat 10042");
       }
       for (int n = 2; n < pages; n++) {
@@ -310,6 +310,28 @@ class InsuranceDocumentTest {
         String last = body.substring(body.lastIndexOf('\n') + 1);
         // A position never ends a page without its comment line (FR-006).
         assertThat(last).as("Seite " + n).doesNotMatch("Gerät \\d+ 100 €");
+      }
+    }
+  }
+
+  /**
+   * Only the pages of the contents have a number and count (FR-007, Jochen 2026-12-29). It is right
+   * wherever the contents end, also at the very end of a page.
+   */
+  @Test
+  @DisplayName("Nur der Inhalt zählt Seiten, auch wenn er genau am Seitenende aufhört")
+  void pageCount() throws Exception {
+    for (int count = 30; count <= 100; count++) {
+      List<Position> positions = new ArrayList<>();
+      for (int i = 0; i < count; i++) {
+        positions.add(general("p" + i, "deadStock", "Gerät " + i, "100", null, null));
+      }
+      try (PDDocument document = Loader.loadPDF(builder.create(input(content(positions, null))))) {
+        int contents = document.getNumberOfPages() - 1;
+        assertThat(page(document, 1)).doesNotContainPattern("Seite \\d");
+        assertThat(page(document, contents + 1))
+            .as("%d positions", count)
+            .containsPattern("Seite " + contents + " von " + contents + "\\b");
       }
     }
   }

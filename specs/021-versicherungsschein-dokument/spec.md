@@ -127,7 +127,8 @@ alles in der Reihenfolge der Mandatsseite, die leere Gruppe nicht.
 5. **Given** ein langes Verzeichnis, **Then** steht keine Überschrift allein am Seitenende und
    keine Position wird von ihren Detailzeilen getrennt.
 6. **Given** jede Seite ab Seite 2, **Then** trägt sie Kopf mit Titel „Inhalt“ und Fußzeile mit
-   Versicherungsnehmer, Anzahl der Positionen, Mandatsnummer, Stand und „Seite n von m“.
+   Versicherungsnehmer, Anzahl der Positionen, Mandatsnummer, Stand und „Seite n von m“;
+   gezählt werden nur die Seiten des Inhalts.
 
 ---
 
@@ -236,6 +237,8 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
   eine Position mit ihren Detailzeilen zusammenhalten.
 - <a id="fr-007"></a>**FR-007**: Jede Seite ab Seite 2 MUSS den Kopf mit Titel „Inhalt“ und eine Fußzeile mit
   Versicherungsnehmer, Anzahl der Positionen, Mandatsnummer, Stand und „Seite n von m“ tragen.
+  Gezählt werden nur die Seiten des Inhalts, beginnend mit 1. Der Versicherungsschein (Seite 1) und
+  Leerseiten für beidseitigen Druck (036) haben keine Seitenzahl (Jochen 2026-12-29).
 - <a id="fr-008"></a>**FR-008**: Alle Beträge MÜSSEN kaufmännisch auf ganze Euro gerundet erscheinen; bei
   optierenden Mandaten mit Kennzeichnung netto/brutto wie auf der Mandatsseite (018). Zeichen, die
   die Schrift des Dokuments nicht darstellen kann, werden durch „?“ ersetzt.

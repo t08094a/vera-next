@@ -17,6 +17,24 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Den Inhalt verantwortet der Verein und lässt ihn rechtlich prüfen.
 - OpenAPI 1.44.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen, Abhängigkeiten und Content-Security-Policy.
 
+## Seitenzahl im Versicherungsschein
+
+- Die Fußzeile zählt nur noch die Seiten des Inhalts: Die erste heißt „Seite 1 von m“ statt „Seite 2 von m“. Der Versicherungsschein
+  selbst und Leerseiten für beidseitigen Druck haben wie bisher keine Seitenzahl.
+- Bereits gespeicherte Dokumente abgeschlossener Versionen bleiben unverändert und behalten ihre alte Zählung.
+- Füllten die Positionen eine Seite genau bis zum Ende, stand in der Fußzeile eine Seite zu viel, zum Beispiel „Seite 2 von 3“ auf
+  der letzten von zwei Seiten. Jetzt stimmt die Zahl. Es fehlte dabei nie eine Seite.
+- Keine Änderung an OpenAPI, Datenbankrollen und Umgebungsvariablen.
+
+## Häufige Fragen – Nebenversicherung
+
+**Grundlage**: specs/038-faq (FR-012)
+
+- Die mitgelieferten Fragen erklären jetzt unter „Versicherungsumfang“, was eine Nebenversicherung ist. Es sind damit 17.
+- **Wurden die häufigen Fragen schon geändert**, erscheint die neue Frage nicht von selbst; ein Administrator ergänzt sie dann
+  unter Verwaltung → „Häufige Fragen“.
+- Keine Änderung an OpenAPI, Datenbankrollen und Umgebungsvariablen.
+
 ## Fehlerbehebung – erneute Anmeldung scheiterte gelegentlich
 
 - Nach richtigem Passwort meldete „Mit Passkey bestätigen“ manchmal „Die Anmeldung war nicht möglich“, vor allem unter
