@@ -2342,6 +2342,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/organisation/licence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zulassungsnummer des Vereins als Versicherer (043 FR-020) */
+        get: operations["getLicenceNumber"];
+        /**
+         * Zulassungsnummer ändern oder entfernen (erneute Anmeldung ≤ 5 min; 043 FR-020 bis FR-022)
+         * @description Steht sofort im Kopf jedes ausgegebenen Informationsblatts. null oder leer entfernt sie. Ohne
+         *     Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld LICENCE_NUMBER) und
+         *     Sicherheitsereignis ORGANISATION_CHANGED ohne Nummer. Erlaubt sind Buchstaben, Ziffern,
+         *     Leerzeichen und . - / ( ), beginnend mit Buchstabe oder Ziffer. Fehlercodes: number TOO_LONG
+         *     (über 60 Zeichen), INVALID_CHARACTERS; version REQUIRED, OUT_OF_RANGE.
+         */
+        put: operations["changeLicenceNumber"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/annexes": {
         parameters: {
             query?: never;
@@ -2374,9 +2399,13 @@ export interface paths {
          * Neue Fassung einer Anlage veröffentlichen (erneute Anmeldung ≤ 5 min; 041 FR-011 bis FR-013)
          * @description Gilt sofort; frühere Fassungen bleiben unverändert. Ohne Unterschied zur neuesten Fassung bleibt
          *     alles unverändert. Sonst Sicherheitsereignis ANNEX_TEXT_PUBLISHED ohne Text. version ist die
-         *     Nummer der gelesenen Fassung, 0 ohne Fassung. Fehlercodes: text REQUIRED, TOO_LONG (über 20.000
-         *     Zeichen), TOO_MANY_LINES (über 1.000), INVALID_CHARACTERS; version REQUIRED, OUT_OF_RANGE. 429 ab
-         *     der 51. Veröffentlichung am Tag.
+         *     Nummer der gelesenen Fassung, 0 ohne Fassung. Das Produktinformationsblatt verlangt sheet, jede
+         *     andere Anlage text (043 FR-013). Fehlercodes: text REQUIRED, TOO_LONG (über 20.000 Zeichen),
+         *     TOO_MANY_LINES (über 1.000), INVALID_CHARACTERS, NOT_ALLOWED; sheet REQUIRED, NOT_ALLOWED, TOO_LONG
+         *     (zusammen über 20.000 Zeichen), TOO_MANY_PAGES (über drei Seiten); an jedem Feld von sheet, zum
+         *     Beispiel sheet.insured, REQUIRED, TOO_LONG, TOO_MANY_LINES, INVALID_CHARACTERS, ITEM_REQUIRED (keine
+         *     Zeile mit „- “, wo die Verordnung Zeichen verlangt); version REQUIRED, OUT_OF_RANGE. 429 ab der 51.
+         *     Veröffentlichung am Tag.
          */
         post: operations["publishAnnexText"];
         delete?: never;
@@ -2418,7 +2447,7 @@ export interface paths {
         put?: never;
         /**
          * Probedokument mit erfundenen Angaben und dem eingegebenen Text (041 FR-014)
-         * @description Speichert nichts. Fehlercodes an text wie bei publishAnnexText.
+         * @description Speichert nichts. Fehlercodes an text und sheet wie bei publishAnnexText, ohne TOO_MANY_PAGES.
          */
         post: operations["createAnnexSample"];
         delete?: never;
@@ -3402,11 +3431,13 @@ export interface components {
             /** Format: date-time */
             publishedAt: string;
         };
+        /** @description Genau eines von text und sheet; sheet nur beim Produktinformationsblatt (043 FR-013) */
         AnnexText: {
             number: number;
             /** Format: date-time */
             publishedAt: string;
-            text: string;
+            text?: string;
+            sheet?: components["schemas"]["ProductSheet"];
         };
         AnnexTextState: {
             kind: components["schemas"]["AnnexKind"];
@@ -3418,12 +3449,65 @@ export interface components {
         AnnexTexts: {
             annexes: components["schemas"]["AnnexTextState"][];
         };
+        /** @description Beim Produktinformationsblatt mit sheet, sonst mit text (043 FR-013) */
         AnnexTextChange: {
             version: number;
-            text: string;
+            text?: string;
+            sheet?: components["schemas"]["ProductSheet"];
         };
+        /** @description Beim Produktinformationsblatt mit sheet, sonst mit text (043 FR-013) */
         AnnexSample: {
-            text: string;
+            text?: string;
+            sheet?: components["schemas"]["ProductSheet"];
+        };
+        /**
+         * @description Informationsblatt zu Versicherungsprodukten nach der Durchführungsverordnung (EU) 2017/1469 (043
+         *     FR-010 bis FR-012). In den neun Abschnitten ab type: Leerzeile trennt Absätze, "# " beginnt eine
+         *     Zwischenüberschrift, "- " einen Punkt mit dem Zeichen des Abschnitts, "+ " eine wählbare
+         *     Zusatzleistung ohne Zeichen.
+         */
+        ProductSheet: {
+            /** @description Name, Sitz und Mitgliedstaat; einzeilig */
+            company: string;
+            /** @description Aufsichtsrechtlicher Status; einzeilig */
+            status: string;
+            /** @description Aufsichtsbehörde mit Anschrift; einzeilig */
+            authority: string;
+            /** @description einzeilig */
+            product: string;
+            /** @description Hinweis auf die vollständigen Informationen, höchstens 10 Zeilen */
+            notice: string;
+            /** @description Um welche Art von Versicherung handelt es sich? */
+            type: string;
+            /** @description Was ist versichert? Mindestens ein Punkt */
+            insured: string;
+            /** @description Was ist nicht versichert? Mindestens ein Punkt */
+            notInsured: string;
+            /** @description Gibt es Deckungsbeschränkungen? Mindestens ein Punkt */
+            restrictions: string;
+            /** @description Wo bin ich versichert? Mindestens ein Punkt */
+            area: string;
+            /** @description Welche Verpflichtungen habe ich? */
+            obligations: string;
+            /** @description Wann und wie zahle ich? */
+            payment: string;
+            /** @description Wann beginnt und endet die Deckung? */
+            term: string;
+            /** @description Wie kann ich den Vertrag kündigen? */
+            cancellation: string;
+        };
+        LicenceNumber: {
+            number: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        LicenceNumberChange: {
+            number: string | null;
+            /** Format: int64 */
+            version: number;
         };
         ReferenceYield: {
             /** @enum {string} */
@@ -3822,7 +3906,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "REVIEW_RULES" | "ACQUIRER_TERMINATION_RULES" | "FAQ" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "REVIEW_RULES" | "ACQUIRER_TERMINATION_RULES" | "FAQ" | "LICENCE_NUMBER" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -10407,6 +10491,73 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
+    getLicenceNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description number ist null ohne Nummer; Version 0 und ohne lastChangedAt vor der ersten Änderung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceNumber"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeLicenceNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceNumberChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceNumber"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
     getAnnexTexts: {
         parameters: {
             query?: never;
@@ -10489,7 +10640,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Die Fassung mit Text */
+            /** @description Die Fassung mit Text oder Blatt */
             200: {
                 headers: {
                     [name: string]: unknown;

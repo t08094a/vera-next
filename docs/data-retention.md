@@ -470,6 +470,14 @@ Verlauf steht er noch bis zum Ablauf der 731 Tage, sichtbar nur für Administrat
 Die Texte gehen an alle Mitglieder und dürfen keine Angaben zu einzelnen Personen enthalten; die Pflegeseite weist darauf hin.
 Eine Anlage zeigt nur Angaben, die im Mandat und in der Version noch gespeichert sind.
 
+## Ergänzung Feature 043 (Informationsblatt im EU-Layout)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Fassungen des Informationsblatts in `annex_texts` (14 Felder statt eines Textes; keine Person) | wie die übrigen Fassungen, siehe Feature 041 | 043 FR-014 |
+| Zulassungsnummer des Versicherers `organisation/licence` (dazu Benutzername und Zeitpunkt der letzten Änderung) | solange die Instanz besteht, wie die übrigen Einstellungen | 043 FR-020 |
+| Verlauf der Zulassungsnummer in `organisation_history` | 731 Tage wie der übrige Verlauf | 043 FR-022 |
+
 ## Ergänzung Feature 042 (Wechsel des Versicherungsnehmers)
 
 | Daten | Dauer | Grundlage |

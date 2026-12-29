@@ -29,8 +29,8 @@ Formular:
 | ohne Unterschied | „Der Text ist unverändert. Es gibt keine neue Fassung.“ |
 | `STALE_VERSION` | „Der Text wurde inzwischen von jemand anderem geändert. Ihre Eingabe steht noch im Feld. Die neue Fassung steht unter „Fassungen“.“ |
 | `REQUIRED` | „Bitte einen Text eingeben.“ |
-| `TOO_LONG` | „Der Text ist zu lang. Erlaubt sind 20.000 Zeichen.“ |
-| `TOO_MANY_LINES` | „Der Text hat zu viele Zeilen. Erlaubt sind 1.000.“ |
+| `TOO_LONG` | „Der Text ist zu lang. Die Grenze steht unter dem Feld.“ (seit 043) |
+| `TOO_MANY_LINES` | „Der Text hat zu viele Zeilen.“ (seit 043) |
 | `INVALID_CHARACTERS` | „Der Text enthält Zeichen, die sich nicht drucken lassen, zum Beispiel Emojis oder Tabulatoren.“ |
 | 429 | „Sie haben heute bereits 50-mal veröffentlicht. Bitte versuchen Sie es morgen erneut.“ |
 

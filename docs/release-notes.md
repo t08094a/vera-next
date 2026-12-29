@@ -3,6 +3,20 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 043 – Informationsblatt im EU-Layout
+
+**Grundlage**: specs/043-informationsblatt-eu, ADR 0038
+
+- Das Produktinformationsblatt erscheint im Standardformat der Durchführungsverordnung (EU) 2017/1469: Titel, neun feste
+  Überschriften, zwei Spalten, farbige Bildzeichen. Es ist auch in Schwarz-Weiß lesbar und nennt keine Angaben zum Mitglied.
+- **Nach dem Einspielen**: Ein Administrator füllt unter „Verwaltung“ → „Anlagen zum Antrag“ die 14 Felder des Blattes aus und
+  veröffentlicht es. VERA bringt keine Texte mit. Eine vorhandene Textfassung gilt bis dahin weiter, zu früher abgeschlossenen
+  Versionen auch danach.
+- Zwei Seiten sind die Regel. Ein Blatt mit mehr als drei Seiten lässt sich nicht veröffentlichen.
+- Neu unter „Verwaltung“ → „Organisation“: „Zulassungsnummer (freiwillig)“. Sie steht sofort im Kopf jedes ausgegebenen Blattes.
+- Den Inhalt verantwortet der Verein und lässt ihn rechtlich prüfen.
+- OpenAPI 1.44.0. Keine Änderung an Datenbankrollen, Umgebungsvariablen, Abhängigkeiten und Content-Security-Policy.
+
 ## Seitenzahl im Versicherungsschein
 
 - Die Fußzeile zählt nur noch die Seiten des Inhalts: Die erste heißt „Seite 1 von m“ statt „Seite 2 von m“. Der Versicherungsschein
@@ -69,7 +83,7 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
   sie als Probedokument an und veröffentlicht sie. Bis dahin meldet VERA beim Ausgeben, dass der Text fehlt.
 - Das SEPA-Lastschriftmandat braucht außerdem Name und Gläubiger-ID aus „Verwaltung“ → „Beitragseinzug“.
 - Für Verbraucher schreibt § 4 VVG-InfoV beim Produktinformationsblatt ein festes Format mit Bildzeichen vor (Durchführungsverordnung
-  (EU) 2017/1469). VERA gibt gegliederten Text aus. **Der Verein klärt, ob das für ihn genügt.**
+  (EU) 2017/1469). Dieses Format druckt VERA seit Feature 043, siehe oben.
 
 ### Sichtbare Änderungen
 

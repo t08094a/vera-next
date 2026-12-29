@@ -431,3 +431,33 @@ export function changeLegacyImportSetting(
     version,
   });
 }
+
+/** The licence number of the insurer with version and last change (LicenceNumber, 043). */
+export type LicenceNumber = components['schemas']['LicenceNumber'];
+
+/** Path of the licence number. */
+const LICENCE = '/api/admin/organisation/licence';
+
+/**
+ * Loads the licence number of the insurer (043 FR-020).
+ *
+ * @returns the number, `null` without one; version 0 means it was never changed
+ */
+export function getLicenceNumber(): Promise<LicenceNumber> {
+  return apiRequest<LicenceNumber>('GET', LICENCE);
+}
+
+/**
+ * Changes or removes the licence number (043 FR-020 to FR-022); needs a renewed login and fails
+ * with `STALE_VERSION` if someone changed it in the meantime.
+ *
+ * @param number the number, `null` to remove it
+ * @param version the version read before
+ * @returns the stored number
+ */
+export function changeLicenceNumber(
+  number: string | null,
+  version: number,
+): Promise<LicenceNumber> {
+  return apiRequest<LicenceNumber>('PUT', LICENCE, { number, version });
+}

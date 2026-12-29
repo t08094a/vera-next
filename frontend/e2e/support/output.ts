@@ -25,3 +25,13 @@ export async function confirmOutput(page: Page, profile?: string): Promise<void>
   }
   await dialog.getByRole('button', { name: /^(Drucken|Herunterladen)$/ }).click();
 }
+
+/**
+ * Counts the pages of a PDF of VERA, whose structure is not compressed.
+ *
+ * @param file the PDF
+ * @returns the number of pages
+ */
+export function documentPages(file: Buffer): number {
+  return [...file.toString('latin1').matchAll(/\/Type\s*\/Page\b(?!s)/g)].length;
+}

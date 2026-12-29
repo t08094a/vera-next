@@ -45,6 +45,9 @@ public final class OrganisationCollections {
   /** ID of the document with the frequently asked questions (038), absent until a change. */
   public static final String FAQ_ID = "faq";
 
+  /** ID of the document with the licence number (043 FR-020), absent until a change. */
+  public static final String LICENCE_ID = "licence";
+
   /** ID of the document with the maximum size of logos (022 FR-008), absent until a change. */
   public static final String LOGO_SETTINGS_ID = "logo_settings";
 

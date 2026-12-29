@@ -249,6 +249,12 @@ export const VALUE_STATES: Readonly<Record<string, unknown>> = {
     lastChangedAt: '2041-01-10T08:00:00Z',
     lastChangedBy: 'admin.muster',
   },
+  'admin/organisation/licence': {
+    number: 'ERFUNDENE-ZULASSUNGSNUMMER-MIT-SECHZIG-ZEICHEN-0123456789-01',
+    version: 1,
+    lastChangedAt: '2041-01-10T08:00:00Z',
+    lastChangedBy: 'admin.muster',
+  },
   'admin/annexes': {
     annexes: [
       {

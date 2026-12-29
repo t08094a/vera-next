@@ -255,8 +255,8 @@ describe('AnnexesPage (041 US1)', () => {
 
   it.each([
     ['REQUIRED', 'Bitte einen Text eingeben.'],
-    ['TOO_LONG', 'Der Text ist zu lang. Erlaubt sind 20.000 Zeichen.'],
-    ['TOO_MANY_LINES', 'Der Text hat zu viele Zeilen. Erlaubt sind 1.000.'],
+    ['TOO_LONG', 'Der Text ist zu lang. Die Grenze steht unter dem Feld.'],
+    ['TOO_MANY_LINES', 'Der Text hat zu viele Zeilen.'],
     [
       'INVALID_CHARACTERS',
       'Der Text enthält Zeichen, die sich nicht drucken lassen, zum Beispiel Emojis oder Tabulatoren.',

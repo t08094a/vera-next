@@ -27,6 +27,7 @@ import { adminProblemText, needsRenewal } from './problems';
 import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { LetterheadSection } from './LetterheadSection';
 import { LegacyImportSection } from './LegacyImportSection';
+import { LicenceSection } from './LicenceSection';
 import { LogoSection } from './LogoSection';
 import { TableScroll } from '../../shared/ui/TableScroll';
 
@@ -87,6 +88,7 @@ const HISTORY_FIELDS: Readonly<
   CERTIFICATE_LOGO: 'Logo für den Versicherungsschein',
   LOGO_MAX_BYTES: 'Höchstgröße für Logos (Byte)',
   LEGACY_IMPORT: 'Import aus dem Altsystem',
+  LICENCE_NUMBER: 'Zulassungsnummer',
   MAX_POSITIONS: 'Höchstzahl der Positionen je Mandat',
   FIRST_MANDATE_NUMBER: 'Erste Nummer neuer Mandate',
 };
@@ -437,6 +439,15 @@ export function OrganisationPage(): React.JSX.Element {
       )}
       {loaded !== null && loaded !== undefined && (
         <LogoSection
+          renewed={renewed}
+          onRenewalNeeded={() => {
+            setRenewal('none');
+            void refresh();
+          }}
+        />
+      )}
+      {loaded !== null && loaded !== undefined && (
+        <LicenceSection
           renewed={renewed}
           onRenewalNeeded={() => {
             setRenewal('none');

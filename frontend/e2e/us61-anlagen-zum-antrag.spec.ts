@@ -8,7 +8,7 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appearanceProblems, watchProtection } from './support/appearance';
-import { confirmOutput, outputDialog } from './support/output';
+import { confirmOutput, documentPages, outputDialog } from './support/output';
 import { pageSizes, press, preview, printedBy, savedFile, sheet } from './support/preview';
 import {
   closeVersion,
@@ -91,16 +91,6 @@ async function choose(page: Page, mandate: string, button: string): Promise<void
     .getByRole('button', { name: button })
     .click();
   await expect(outputDialog(page).getByRole('combobox')).toBeVisible();
-}
-
-/**
- * Counts the pages of a PDF of VERA, whose structure is not compressed.
- *
- * @param file the PDF
- * @returns the number of pages
- */
-function pageCount(file: Buffer): number {
-  return [...file.toString('latin1').matchAll(/\/Type\s*\/Page\b(?!s)/g)].length;
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -196,7 +186,7 @@ test.describe('041: Anlagen zum Antrag', () => {
     const saved = await savedFile(person, () => confirmOutput(person, 'Datenschutzinformation'));
     expect(saved.name).toMatch(/^Datenschutzinformation-\d+-V1\.pdf$/);
     expect(saved.content.subarray(0, 5).toString()).toBe('%PDF-');
-    expect(pageCount(saved.content)).toBe(1);
+    expect(documentPages(saved.content)).toBe(1);
 
     await choose(person, withDebit, 'Drucken …');
     const printed = await printedBy(person, () => confirmOutput(person, 'Empfangsbestätigung'));
@@ -225,10 +215,10 @@ test.describe('041: Anlagen zum Antrag', () => {
 
     await choose(person, withDebit, DOWNLOAD);
     const two = await savedFile(person, () => confirmOutput(person, COMPLETE));
-    expect(pageCount(two.content)).toBe(2);
+    expect(documentPages(two.content)).toBe(2);
     await choose(person, withoutDebit, DOWNLOAD);
     const one = await savedFile(person, () => confirmOutput(person, COMPLETE));
-    expect(pageCount(one.content)).toBe(1);
+    expect(documentPages(one.content)).toBe(1);
 
     await choose(person, withDebit, DOWNLOAD);
     const sepa = await savedFile(person, () => confirmOutput(person, 'SEPA-Lastschriftmandat'));

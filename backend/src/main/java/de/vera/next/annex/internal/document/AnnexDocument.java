@@ -9,7 +9,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
-import org.jspecify.annotations.Nullable;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
@@ -18,13 +17,10 @@ import org.openpdf.text.Paragraph;
 import org.openpdf.text.Phrase;
 import org.openpdf.text.Rectangle;
 import org.openpdf.text.pdf.BaseFont;
-import org.openpdf.text.pdf.PdfContentByte;
 import org.openpdf.text.pdf.PdfName;
 import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
-import org.openpdf.text.pdf.PdfPageEventHelper;
 import org.openpdf.text.pdf.PdfString;
-import org.openpdf.text.pdf.PdfTemplate;
 import org.openpdf.text.pdf.PdfWriter;
 import org.springframework.stereotype.Component;
 
@@ -54,7 +50,7 @@ public class AnnexDocument {
   /** Size of the text. */
   private static final float TEXT_SIZE = 10f;
 
-  /** Size of labels and footer. */
+  /** Size of labels. */
   private static final float SMALL_SIZE = 8f;
 
   /** Line spacing of the text as a multiple of its size. */
@@ -77,12 +73,6 @@ public class AnnexDocument {
 
   /** Width of thin lines. */
   private static final float LINE_WIDTH = 0.5f;
-
-  /** Lower edge of the first line of the footer. */
-  private static final float FOOTER_BOTTOM = 36f;
-
-  /** Width and height of the placeholder for the number of pages. */
-  private static final float PAGE_COUNT_WIDTH = 24f;
 
   /** Tables use the full width. */
   private static final float FULL_WIDTH = 100f;
@@ -119,7 +109,12 @@ public class AnnexDocument {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     Document document = new Document(PageSize.A4, SIDE, SIDE, TOP, BOTTOM);
     PdfWriter writer = PdfWriter.getInstance(document, out);
-    writer.setPageEvent(new Footer(content));
+    writer.setPageEvent(
+        new PageFooter(
+            regular,
+            SIDE,
+            content.kind().title() + ", " + content.edition(),
+            "Mandatsnummer " + content.subject().mandateNumber()));
     document.addTitle(content.kind().title() + " " + content.subject().mandateNumber());
     document.open();
     writer.getInfo().put(PdfName.CREATOR, new PdfString("VERA"));
@@ -172,7 +167,7 @@ public class AnnexDocument {
         yield heading;
       }
       case PARAGRAPH -> paragraph(block.text(), font(regular, TEXT_SIZE), GAP);
-      case ITEM -> item(block.text());
+      case ITEM, OPTION -> item(block.text());
       case WRITING_LINE -> writingLine();
     };
   }
@@ -357,68 +352,5 @@ public class AnnexDocument {
    */
   private static Font font(BaseFont base, float size) {
     return new Font(base, size);
-  }
-
-  /** The footer of every page: annex, edition, mandate number and number of pages (FR-002). */
-  private final class Footer extends PdfPageEventHelper {
-
-    private final AnnexContent content;
-    private @Nullable PdfTemplate total;
-
-    /** The last page written; the page number of the writer may already count an empty one. */
-    private int lastPage;
-
-    /**
-     * Creates the footer.
-     *
-     * @param content the content
-     */
-    Footer(AnnexContent content) {
-      this.content = content;
-    }
-
-    @Override
-    public void onOpenDocument(PdfWriter writer, Document document) {
-      total = writer.getDirectContent().createTemplate(PAGE_COUNT_WIDTH, SMALL_SIZE);
-    }
-
-    @Override
-    public void onEndPage(PdfWriter writer, Document document) {
-      lastPage = writer.getPageNumber();
-      PdfContentByte canvas = writer.getDirectContent();
-      float right = document.getPageSize().getWidth() - SIDE;
-      canvas.setLineWidth(LINE_WIDTH);
-      canvas.moveTo(SIDE, FOOTER_BOTTOM + SMALL_SIZE + 2);
-      canvas.lineTo(right, FOOTER_BOTTOM + SMALL_SIZE + 2);
-      canvas.stroke();
-      String page = "Seite " + lastPage + " von ";
-      float pageLeft = right - PAGE_COUNT_WIDTH - regular.getWidthPoint(page, SMALL_SIZE);
-      canvas.beginText();
-      canvas.setFontAndSize(regular, SMALL_SIZE);
-      canvas.showTextAligned(
-          Element.ALIGN_LEFT,
-          content.kind().title() + ", " + content.edition(),
-          SIDE,
-          FOOTER_BOTTOM,
-          0);
-      canvas.showTextAligned(
-          Element.ALIGN_RIGHT,
-          "Mandatsnummer " + content.subject().mandateNumber(),
-          pageLeft - WIDE_GAP,
-          FOOTER_BOTTOM,
-          0);
-      canvas.showTextAligned(Element.ALIGN_LEFT, page, pageLeft, FOOTER_BOTTOM, 0);
-      canvas.endText();
-      canvas.addTemplate(Objects.requireNonNull(total), right - PAGE_COUNT_WIDTH, FOOTER_BOTTOM);
-    }
-
-    @Override
-    public void onCloseDocument(PdfWriter writer, Document document) {
-      PdfTemplate template = Objects.requireNonNull(total);
-      template.beginText();
-      template.setFontAndSize(regular, SMALL_SIZE);
-      template.showText(Integer.toString(lastPage));
-      template.endText();
-    }
   }
 }

@@ -3,6 +3,7 @@ package de.vera.next.mandate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import de.vera.next.annex.internal.document.SampleSheets;
 import de.vera.next.mandate.internal.web.MandateInput;
 import java.time.Duration;
 import java.time.Instant;
@@ -143,6 +144,52 @@ class VersionAnnexesIT extends MandateIntegrationTest {
   }
 
   /**
+   * A sheet appears in the layout of the European Union without details of the member (043 US2;
+   * FR-007, FR-030).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Informationsblatt im EU-Layout ohne Angaben zum Mitglied, auch in der Bestätigung")
+  void productSheet() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    publish("PRODUCT_INFORMATION", 1, "Produkt A", clock.instant().minus(Duration.ofDays(2)));
+    publishSheet(2, clock.instant().minus(Duration.ofDays(1)));
+    publish("RECEIPT", 1, "Quittung", clock.instant());
+
+    MvcResult result = document(person, id, 1, "PRODUCT_INFORMATION");
+
+    int number = mandateNumber(id);
+    assertThat(result.getResponse().getHeader("Content-Disposition"))
+        .isEqualTo("attachment; filename=\"Produktinformationsblatt-" + number + "-V1.pdf\"");
+    assertThat(text(result))
+        .contains("Informationsblatt zu Versicherungsprodukten", "Was ist nicht versichert?")
+        .contains("Musterversicherung", "Fassung 2 vom ", "Seite 1 von 1")
+        .doesNotContain("Mustermann", "Musterweg", Integer.toString(number), "Zulassungsnummer");
+    assertThat(text(document(person, id, 1, "RECEIPT")))
+        .contains("Informationsblatt zu Versicherungsprodukten, Fassung 2 vom")
+        .doesNotContain("Produktinformationsblatt");
+  }
+
+  /**
+   * A version closed under a text keeps it, also after the first sheet (043 US2.2, FR-013).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Version mit Textfassung behält sie, auch wenn es danach ein Blatt gibt")
+  void textBeforeSheet() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    publish("PRODUCT_INFORMATION", 1, "Produkt A", clock.instant().minus(Duration.ofDays(1)));
+    publishSheet(2, clock.instant().plus(Duration.ofHours(1)));
+
+    assertThat(text(document(person, id, 1, "PRODUCT_INFORMATION")))
+        .contains("Produktinformationsblatt", "Produkt A", "Mustermann", "Fassung 1 vom");
+  }
+
+  /**
    * Name and address are those of the version, not of today (FR-020).
    *
    * @throws Exception if a request fails
@@ -236,6 +283,23 @@ class VersionAnnexesIT extends MandateIntegrationTest {
                 .append("kind", kind)
                 .append("number", number)
                 .append("text", text)
+                .append("publishedAt", Date.from(publishedAt)));
+  }
+
+  /**
+   * Stores a published product information sheet directly, to set its time.
+   *
+   * @param number the number
+   * @param publishedAt the time
+   */
+  private void publishSheet(int number, Instant publishedAt) {
+    mongo
+        .getCollection("annex_texts")
+        .insertOne(
+            new Document("_id", "PRODUCT_INFORMATION:" + number)
+                .append("kind", "PRODUCT_INFORMATION")
+                .append("number", number)
+                .append("sheet", new Document(SampleSheets.json(SampleSheets.fields())))
                 .append("publishedAt", Date.from(publishedAt)));
   }
 

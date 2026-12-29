@@ -1,6 +1,7 @@
 /** Requests of the page „Anlagen zum Antrag“ (041 contracts/api.md) and the names of the annexes. */
 import { apiDownload, apiRequest, type DownloadedFile } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
+import type { ProductSheet } from './productSheet';
 
 /** The five annexes. */
 export type AnnexKind = components['schemas']['AnnexKind'];
@@ -13,6 +14,9 @@ export type AnnexTextState = components['schemas']['AnnexTextState'];
 
 /** All annexes in their order. */
 export type AnnexTexts = components['schemas']['AnnexTexts'];
+
+/** What an administrator types: the sheet for the product information, a text otherwise (043). */
+export type AnnexContent = { readonly text: string } | { readonly sheet: ProductSheet };
 
 /** Path of the annexes. */
 const ANNEXES = '/api/admin/annexes';
@@ -47,29 +51,32 @@ export function getAnnexTextVersion(kind: AnnexKind, number: number): Promise<An
 }
 
 /**
- * Publishes a text as a new version (041 FR-011); needs a renewed login and fails with
- * `STALE_VERSION` if someone published in the meantime. The same text makes no new version.
+ * Publishes a content as a new version (041 FR-011); needs a renewed login and fails with
+ * `STALE_VERSION` if someone published in the meantime. The same content makes no new version.
  *
  * @param kind the annex
- * @param text the text
+ * @param content the content
  * @param version the number of the version read before, 0 without
  * @returns the annex afterwards
  */
 export function publishAnnexText(
   kind: AnnexKind,
-  text: string,
+  content: AnnexContent,
   version: number,
 ): Promise<AnnexTextState> {
-  return apiRequest<AnnexTextState>('POST', `${ANNEXES}/${kind}/versions`, { version, text });
+  return apiRequest<AnnexTextState>('POST', `${ANNEXES}/${kind}/versions`, {
+    version,
+    ...content,
+  });
 }
 
 /**
- * Creates a sample with invented details from a text; nothing is stored (041 FR-014).
+ * Creates a sample with invented details from a content; nothing is stored (041 FR-014).
  *
  * @param kind the annex
- * @param text the text
+ * @param content the content
  * @returns the PDF
  */
-export function sampleAnnex(kind: AnnexKind, text: string): Promise<DownloadedFile> {
-  return apiDownload(`${ANNEXES}/${kind}/sample`, { text });
+export function sampleAnnex(kind: AnnexKind, content: AnnexContent): Promise<DownloadedFile> {
+  return apiDownload(`${ANNEXES}/${kind}/sample`, content);
 }

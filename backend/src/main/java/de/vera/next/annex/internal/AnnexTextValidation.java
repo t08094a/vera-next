@@ -1,9 +1,7 @@
 package de.vera.next.annex.internal;
 
 import de.vera.next.annex.internal.document.WinAnsi;
-import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
-import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -12,7 +10,7 @@ import org.jspecify.annotations.Nullable;
  * input is refused, never changed; only blanks and empty lines at both ends are dropped. The limits
  * are technical: they keep the request below 64 KB and the document small (research R12).
  */
-public final class AnnexTextValidation {
+final class AnnexTextValidation {
 
   /** Most characters of a text. */
   static final int MAX_LENGTH = 20_000;
@@ -24,49 +22,17 @@ public final class AnnexTextValidation {
   private AnnexTextValidation() {}
 
   /**
-   * Checks the input of a publication.
-   *
-   * @param version the number of the version read before, 0 without
-   * @param text the text
-   * @return the text without blanks at both ends
-   * @throws ValidationFailedException with one code per invalid field
-   */
-  public static String forPublishing(@Nullable Long version, @Nullable String text) {
-    List<FieldError> errors = new ArrayList<>();
-    if (version == null) {
-      errors.add(new FieldError("version", "REQUIRED"));
-    } else if (version < 0) {
-      errors.add(new FieldError("version", "OUT_OF_RANGE"));
-    }
-    return check(text, errors);
-  }
-
-  /**
-   * Checks a text, for a sample.
-   *
-   * @param text the text
-   * @return the text without blanks at both ends
-   * @throws ValidationFailedException with the code of the field {@code text}
-   */
-  public static String text(@Nullable String text) {
-    return check(text, new ArrayList<>());
-  }
-
-  /**
    * Checks a text.
    *
    * @param text the text
-   * @param errors errors of other fields; gets the one of the text
+   * @param errors gets the code of the text, if it is invalid
    * @return the text without blanks at both ends
    */
-  private static String check(@Nullable String text, List<FieldError> errors) {
+  static String check(@Nullable String text, List<FieldError> errors) {
     String trimmed = text == null ? "" : trimmed(text);
-    String error = text == null ? "REQUIRED" : error(text, trimmed);
+    String error = text == null ? "REQUIRED" : error(text, trimmed, MAX_LENGTH, MAX_LINES);
     if (error != null) {
-      errors.add(new FieldError("text", error));
-    }
-    if (!errors.isEmpty()) {
-      throw new ValidationFailedException(errors);
+      errors.add(new FieldError(AnnexBodyValidation.TEXT, error));
     }
     return trimmed;
   }
@@ -77,16 +43,18 @@ public final class AnnexTextValidation {
    *
    * @param sent the text as sent
    * @param trimmed the text without blanks at both ends
+   * @param maxLength most characters
+   * @param maxLines most lines
    * @return the code, or {@code null}
    */
-  private static @Nullable String error(String sent, String trimmed) {
+  static @Nullable String error(String sent, String trimmed, int maxLength, int maxLines) {
     if (trimmed.isEmpty()) {
       return "REQUIRED";
     }
-    if (trimmed.length() > MAX_LENGTH) {
+    if (trimmed.length() > maxLength) {
       return "TOO_LONG";
     }
-    if (trimmed.lines().count() > MAX_LINES) {
+    if (trimmed.lines().count() > maxLines) {
       return "TOO_MANY_LINES";
     }
     return WinAnsi.printableOnly(sent) ? null : "INVALID_CHARACTERS";
@@ -98,7 +66,7 @@ public final class AnnexTextValidation {
    * @param text the text
    * @return the rest
    */
-  private static String trimmed(String text) {
+  static String trimmed(String text) {
     int start = 0;
     int end = text.length();
     while (start < end && blank(text.charAt(start))) {

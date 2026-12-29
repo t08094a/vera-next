@@ -186,3 +186,16 @@ bis 12 Monaten. Ohne Dokument gilt 1 Monat, das gesetzliche Mindestmaß (§§ 96
 Anmeldung.
 
 **Tests**: `AcquirerTerminationRulesPeriodTest`, `AcquirerTerminationRulesValidationTest`, `AcquirerTerminationRulesIT`.
+
+## Ergänzung Feature 043
+
+**Veröffentlicht zusätzlich**: `InsurerLicence` (`number()`), genutzt von `annex` für den Kopf des Informationsblatts.
+
+**Eigene Daten zusätzlich**: Dokument `_id: "licence"` in `organisation` mit der freiwilligen Zulassungsnummer, `version` und letzter
+Änderung. Ohne Dokument gibt es keine Nummer und Version 0. Verlaufsfeld `LICENCE_NUMBER`.
+
+**Klassen**: `LicenceNumberService` (setzt `InsurerLicence` um), `LicenceNumberValidation` (Positivliste, höchstens 60 Zeichen),
+`web.LicenceNumberController`. Endpunkte `GET`/`PUT /api/admin/organisation/licence`, Ändern mit erneuter Anmeldung; eine leere
+Eingabe entfernt die Nummer.
+
+**Tests**: `LicenceNumberIT`, `AuthorizationMatrixIT`.

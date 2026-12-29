@@ -6,6 +6,8 @@ import de.vera.next.annex.AnnexKind;
 import de.vera.next.annex.AnnexSubject;
 import de.vera.next.annex.Annexes;
 import de.vera.next.annex.DebitAccount;
+import de.vera.next.annex.internal.AnnexBody.PlainText;
+import de.vera.next.annex.internal.AnnexBody.Sheet;
 import de.vera.next.annex.internal.document.AnnexContent;
 import de.vera.next.annex.internal.document.AnnexContent.DirectDebit;
 import de.vera.next.annex.internal.document.AnnexDocument;
@@ -20,7 +22,7 @@ import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
-/** Creates the annexes with the text that applies (041 FR-020, FR-021; research R3). */
+/** Creates the annexes with the version that applies (041 FR-020, FR-021; research R3). */
 @Service
 class AnnexService implements Annexes {
 
@@ -35,6 +37,7 @@ class AnnexService implements Annexes {
 
   private final AnnexTextStore store;
   private final AnnexDocument document;
+  private final ProductSheets sheets;
   private final OrganisationDirectory organisation;
   private final AnnexCreditor creditor;
 
@@ -42,17 +45,20 @@ class AnnexService implements Annexes {
    * Creates the service.
    *
    * @param store the texts
-   * @param document the layout
+   * @param document the layout of the texts
+   * @param sheets the layout of the product information
    * @param organisation the name of the association
    * @param creditor the payee; only the web application has one
    */
   AnnexService(
       AnnexTextStore store,
       AnnexDocument document,
+      ProductSheets sheets,
       OrganisationDirectory organisation,
       ObjectProvider<AnnexCreditor> creditor) {
     this.store = store;
     this.document = document;
+    this.sheets = sheets;
     this.organisation = organisation;
     this.creditor = creditor.getIfAvailable(() -> Optional::empty);
   }
@@ -63,23 +69,35 @@ class AnnexService implements Annexes {
       throw new IllegalArgumentException("the SEPA form is always up to date");
     }
     AnnexText text = applying(kind, asOf).orElseThrow(AnnexService::textMissing);
-    List<String> documents = kind == AnnexKind.RECEIPT ? received(asOf) : List.of();
-    return document.create(
-        new AnnexContent(
-            kind, organisationName(), subject, edition(text), text.text(), documents, null));
+    return switch (text.body()) {
+      case Sheet sheet -> sheets.create(sheet.sheet(), edition(text));
+      case PlainText plain ->
+          document.create(
+              new AnnexContent(
+                  kind,
+                  organisationName(),
+                  subject,
+                  edition(text),
+                  plain.text(),
+                  kind == AnnexKind.RECEIPT ? received(asOf) : List.of(),
+                  null));
+    };
   }
 
   @Override
   public byte[] directDebitMandate(AnnexSubject subject, DebitAccount account) {
     AnnexText text = store.latest(AnnexKind.SEPA_MANDATE).orElseThrow(AnnexService::textMissing);
     Payee payee = creditor.payee().orElseThrow(() -> new StateConflictException(CREDITOR_MISSING));
+    if (!(text.body() instanceof PlainText plain)) {
+      throw new IllegalStateException("only the product information has a sheet");
+    }
     return document.create(
         new AnnexContent(
             AnnexKind.SEPA_MANDATE,
             organisationName(),
             subject,
             edition(text),
-            text.text(),
+            plain.text(),
             List.of(),
             new DirectDebit(payee, account)));
   }
@@ -104,7 +122,7 @@ class AnnexService implements Annexes {
   private List<String> received(Instant asOf) {
     return RECEIVED.stream()
         .flatMap(kind -> applying(kind, asOf).stream())
-        .map(text -> text.kind().title() + ", " + edition(text))
+        .map(text -> text.title() + ", " + edition(text))
         .toList();
   }
 
