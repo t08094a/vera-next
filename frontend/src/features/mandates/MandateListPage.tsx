@@ -1,6 +1,7 @@
 /**
- * Page `/mandate`: hint on the previous login (FR-053), the way to a new mandate, the search for
- * positions and the list of the own mandates (US3, FR-023, contracts/ui.md; 028 contracts/ui.md).
+ * Page `/mandate`: hint on the previous login (FR-053), the way to a new mandate, the notice of
+ * due reviews (040), the search for positions and the list of the own mandates (US3, FR-023,
+ * contracts/ui.md; 028 contracts/ui.md).
  *
  * Mandate data lives only in the state of this page, never in browser storage (FR-032).
  */
@@ -12,6 +13,7 @@ import { PositionSearchForm } from '../search/PositionSearchForm';
 import { DraftNotice } from '../drafts/DraftNotice';
 import { getLegacyImportStatus } from './legacyImportApi';
 import { MandateListSection } from './MandateListSection';
+import { SumReviewNotice } from './SumReviewNotice';
 
 /** The search of this page covers all own mandates (026 FR-001). */
 const ALL_MANDATES = { kind: 'all' } as const;
@@ -74,6 +76,7 @@ export function MandateListPage(): React.JSX.Element {
           </>
         )}
       </p>
+      <SumReviewNotice />
       <PositionSearchForm area={ALL_MANDATES} />
       <MandateListSection />
     </section>

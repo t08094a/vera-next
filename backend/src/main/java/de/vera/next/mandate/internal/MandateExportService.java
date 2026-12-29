@@ -206,6 +206,10 @@ class MandateExportService implements MandateExport {
     if (kind == ExportKind.FULL && handover != null) {
       values.put("documentsHandedOverOn", handover.toString());
     }
+    LocalDate reviewed = mandate.sumsReviewedOn();
+    if (kind == ExportKind.FULL && reviewed != null) {
+      values.put(MandateDocument.SUMS_REVIEWED_ON, reviewed.toString());
+    }
     RetentionMarks marks = mandate.retention();
     return new ExportedMandate(
         mandate.mandateNumber(),

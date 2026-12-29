@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.jayway.jsonpath.JsonPath;
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoCollection;
 import de.vera.next.VeraApplication;
 import de.vera.next.identity.AccountProvisioning;
 import de.vera.next.mandate.internal.web.MandateInput;
@@ -17,8 +19,11 @@ import de.vera.next.trustedperson.internal.TrustedPersonDetails;
 import de.vera.next.trustedperson.internal.TrustedPersonDetailsStore;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -414,6 +419,33 @@ public abstract class MandateIntegrationSupport {
    */
   protected void storeDirectly(String id, Document set) {
     mongo.getCollection("mandates").updateOne(new Document("_id", id), new Document("$set", set));
+  }
+
+  /**
+   * Changes data that the role of the application may not change.
+   *
+   * @param collection the collection
+   * @param change the change
+   */
+  protected void asAdministrator(String collection, Consumer<MongoCollection<Document>> change) {
+    try (MongoClient client = MongoTestSupport.openAdministratorClient()) {
+      change.accept(client.getDatabase(mongo.getDb().getName()).getCollection(collection));
+    }
+  }
+
+  /**
+   * Moves the closing of version 1 into the past, so a review of the insured sums is due (040).
+   *
+   * @param id the mandate
+   * @param instant when it was closed
+   */
+  protected void closedAt(String id, String instant) {
+    asAdministrator(
+        "mandate_versions",
+        versions ->
+            versions.updateOne(
+                new Document("mandateId", id).append("number", 1),
+                new Document("$set", new Document("closedAt", Date.from(Instant.parse(instant))))));
   }
 
   /**

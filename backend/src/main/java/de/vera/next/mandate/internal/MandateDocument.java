@@ -34,6 +34,8 @@ import org.jspecify.annotations.Nullable;
  * @param retention marks of the retention run (spec 004), {@code null} before any
  * @param openVersion the version of the insurance certificate in progress (spec 020), {@code null}
  *     without one
+ * @param sumsReviewedOn day of the last review of the insured sums without a change (040 FR-008),
+ *     {@code null} without one
  */
 // The ciphertext is copied in and out; equals and hashCode are overridden below.
 @SuppressWarnings("ArrayRecordComponent")
@@ -52,7 +54,11 @@ public record MandateDocument(
     Instant updatedAt,
     byte[] content,
     @Nullable RetentionMarks retention,
-    @Nullable OpenVersion openVersion) {
+    @Nullable OpenVersion openVersion,
+    @Nullable LocalDate sumsReviewedOn) {
+
+  /** Field of the day of the last review without a change, also in the change log (040). */
+  static final String SUMS_REVIEWED_ON = "sumsReviewedOn";
 
   /** Copies the ciphertext and the list so the record cannot be changed from outside. */
   public MandateDocument {
@@ -78,6 +84,7 @@ public record MandateDocument(
    * @param updatedAt last change
    * @param content encrypted content
    * @param openVersion the version in progress, if any (spec 020)
+   * @param sumsReviewedOn day of the last review without a change, if any (spec 040)
    */
   public MandateDocument(
       String id,
@@ -93,7 +100,8 @@ public record MandateDocument(
       Instant createdAt,
       Instant updatedAt,
       byte[] content,
-      @Nullable OpenVersion openVersion) {
+      @Nullable OpenVersion openVersion,
+      @Nullable LocalDate sumsReviewedOn) {
     this(
         id,
         mandateNumber,
@@ -109,7 +117,8 @@ public record MandateDocument(
         updatedAt,
         content,
         null,
-        openVersion);
+        openVersion,
+        sumsReviewedOn);
   }
 
   /**
@@ -134,7 +143,8 @@ public record MandateDocument(
         updatedAt,
         content,
         retention,
-        version);
+        version,
+        sumsReviewedOn);
   }
 
   /**
@@ -163,7 +173,8 @@ public record MandateDocument(
         now,
         content,
         retention,
-        openVersion);
+        openVersion,
+        sumsReviewedOn);
   }
 
   /**
@@ -190,7 +201,8 @@ public record MandateDocument(
         now,
         encrypted,
         retention,
-        openVersion);
+        openVersion,
+        sumsReviewedOn);
   }
 
   /**
@@ -217,7 +229,36 @@ public record MandateDocument(
         now,
         content,
         retention,
-        openVersion);
+        openVersion,
+        sumsReviewedOn);
+  }
+
+  /**
+   * Returns this mandate with the day of a review without a change and the next version; everything
+   * else stays (040 FR-008).
+   *
+   * @param reviewedOn the day of the review
+   * @param now the time of the review
+   * @return the changed mandate
+   */
+  MandateDocument withSumsReviewed(LocalDate reviewedOn, Instant now) {
+    return new MandateDocument(
+        id,
+        mandateNumber,
+        ownerId,
+        status,
+        documentsHandedOverOn,
+        termination,
+        pastTerminations,
+        dataKey,
+        version + 1,
+        creationRequestId,
+        createdAt,
+        now,
+        content,
+        retention,
+        openVersion,
+        reviewedOn);
   }
 
   /**
@@ -263,6 +304,9 @@ public record MandateDocument(
     if (openVersion != null) {
       document.append("openVersion", openVersion.toBson());
     }
+    if (sumsReviewedOn != null) {
+      document.append(SUMS_REVIEWED_ON, sumsReviewedOn.toString());
+    }
     return document;
   }
 
@@ -274,6 +318,7 @@ public record MandateDocument(
    */
   static MandateDocument fromBson(Document document) {
     String handover = document.getString("documentsHandedOverOn");
+    String reviewed = document.getString(SUMS_REVIEWED_ON);
     return new MandateDocument(
         document.getString("_id"),
         document.getInteger("mandateNumber"),
@@ -291,7 +336,8 @@ public record MandateDocument(
         document.getDate("updatedAt").toInstant(),
         document.get("content", Binary.class).getData(),
         RetentionMarks.fromBson(document.get("retention", Document.class)),
-        OpenVersion.fromBson(document.get("openVersion", Document.class)));
+        OpenVersion.fromBson(document.get("openVersion", Document.class)),
+        reviewed == null ? null : LocalDate.parse(reviewed));
   }
 
   /**

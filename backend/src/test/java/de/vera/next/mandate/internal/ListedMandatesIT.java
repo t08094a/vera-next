@@ -166,6 +166,7 @@ class ListedMandatesIT extends MandateIntegrationTest {
             template.createdAt(),
             template.updatedAt(),
             protection.encrypt(content, template.dataKey(), id),
+            null,
             null));
   }
 

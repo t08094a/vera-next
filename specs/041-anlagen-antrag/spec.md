@@ -159,7 +159,8 @@ Das Mitglied erteilt eine Einzugsermächtigung. Die Vertrauensperson druckt das 
 - **FR-010**: Administratoren MÜSSEN unter „Verwaltung → Anlagen zum Antrag“ den Text jeder Anlage pflegen können. Andere Rollen
   DÜRFEN das nicht. VERA liefert keine Texte mit und sagt, für welche Anlagen noch keiner vorliegt.
 - **FR-011**: Jede Veröffentlichung MUSS eine neue Fassung mit fortlaufender Nummer je Anlage und Zeitpunkt anlegen und sofort
-  gelten. Fassungen DÜRFEN weder geändert noch gelöscht werden; alle MÜSSEN Administratoren lesen können.
+  gelten. Fassungen DÜRFEN weder geändert noch gelöscht werden, auch nicht mit der Datenbankrolle der Anwendung; alle MÜSSEN
+  Administratoren lesen können.
 - **FR-012**: Ein Text hat 1 bis 20.000 Zeichen und höchstens 1.000 Zeilen. Erlaubt sind die Zeichen, die das Dokument darstellen
   kann, und Zeilenumbrüche; Steuer- und unsichtbare Formatzeichen nicht. Ungültiges MUSS der Server mit Grund abweisen, nie still
   ändern; nur Leerraum am Anfang und Ende entfällt. Das sind technische Grenzen.
@@ -167,6 +168,8 @@ Das Mitglied erteilt eine Einzugsermächtigung. Die Vertrauensperson druckt das 
   es inzwischen eine neuere, MUSS der Server ablehnen. Ein Konto DARF höchstens 50-mal je Tag veröffentlichen (feste
   Schutzgrenze).
 - **FR-014**: Vor dem Veröffentlichen MUSS sich der eingegebene Text als Probedokument mit erfundenen Angaben ansehen lassen.
+  Probedokumente haben keine eigene Grenze: Nur Administratoren fordern sie an, FR-012 begrenzt den Text, und nichts wird
+  gespeichert.
 - **FR-015**: Die Seite MUSS darauf hinweisen, dass die Texte an alle Mitglieder gehen und keine Angaben zu einzelnen Personen
   hineingehören, und welche Angaben VERA selbst einsetzt.
 

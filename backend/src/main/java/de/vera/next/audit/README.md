@@ -83,6 +83,14 @@ und Begründung; im Export `AUSHAENDIGUNG_BERICHTIGT`). Kein neuer Ereignistyp.
 
 **Tests zusätzlich**: `HandoverCorrectionIT`.
 
+## Ergänzung Feature 040
+
+**Veröffentlicht zusätzlich**: `ChangeAction.SUMS_REVIEWED` (Überprüfung der Summen ohne Änderung, mit altem und neuem Tag und
+Vermerk; im Export `SUMMEN_UEBERPRUEFT`). Kein neuer Ereignistyp: Die Liste der fälligen Mandate steht als
+`MANDATE_LIST_READ` mit `scope` = `REVIEW_DUE` im Protokoll.
+
+**Tests zusätzlich**: `SumReviewIT`.
+
 ## Ergänzung Feature 041
 
 Neuer Ereignistyp `ANNEX_TEXT_PUBLISHED` für eine neue Fassung einer Anlage zum Antrag, nur mit Art und Nummer, nie mit

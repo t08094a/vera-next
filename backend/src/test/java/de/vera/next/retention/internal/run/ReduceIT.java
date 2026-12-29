@@ -131,6 +131,43 @@ class ReduceIT extends RetentionProcessTest {
     }
   }
 
+  /** 040 FR-015: day and note of a review go, at the mandate and in the entry; the entry stays. */
+  @Test
+  @DisplayName("040: Überprüfung der Summen verliert Tag und Vermerk")
+  void reducesReview() {
+    firstApprovalDone();
+    archived("m-1", 10001, "2030-12-31");
+    asAdministrator(db -> {
+      db.getCollection("mandates")
+          .updateOne(
+              new Document("_id", "m-1"),
+              new Document("$set", new Document("sumsReviewedOn", "2028-03-04")));
+      db.getCollection("change_log")
+          .insertOne(
+              RetentionTestMandates.changeLogEntry(
+                      protector,
+                      find("mandates", "m-1"),
+                      java.util.Map.of(
+                          "sumsReviewedOn", List.of("", "2028-03-04"),
+                          "sumsReviewNote", List.of("", "Besprochen")))
+                  .append("action", "SUMS_REVIEWED"));
+    });
+    at(LocalDateTime.of(2034, 1, 1, 2, 30));
+
+    assertThat(run.execute().reduced()).isEqualTo(1);
+
+    assertThat(find("mandates", "m-1")).doesNotContainKey("sumsReviewedOn");
+    Document entry =
+        find("change_log", new Document("subjectId", "m-1").append("action", "SUMS_REVIEWED"));
+    assertThat(entry.getList("fields", String.class))
+        .containsExactlyInAnyOrder("sumsReviewedOn", "sumsReviewNote");
+    if (entry.containsKey("changes")) {
+      assertThat(RetentionTestMandates.changeLogValues(protector, find("mandates", "m-1"), entry))
+          .doesNotContain("2028-03-04")
+          .doesNotContain("Besprochen");
+    }
+  }
+
   /** Snapshots and summaries of closed versions are reduced with the mandate (020 FR-014). */
   @Test
   @DisplayName("020: Versionen werden mit gekürzt: Schnappschuss und Zusammenfassung")

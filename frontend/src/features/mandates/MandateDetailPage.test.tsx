@@ -525,6 +525,36 @@ describe('MandateDetailPage', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
+  it.each([
+    ['laufendes', {}, true],
+    ['archiviertes', { status: 'ARCHIVED' }, false],
+  ])('erinnert nur ein %s Mandat an die Überprüfung der Summen (040)', async (_, change, due) => {
+    stubServer({
+      [`GET /api/mandates/${ID}`]: mandate({ ...change, lastVersion: CLOSED }),
+      [`GET /api/mandates/${ID}/review`]: {
+        status: 200,
+        body: {
+          due: true,
+          lastReviewedOn: '2023-12-01',
+          deferredOn: null,
+          openVersion: null,
+          reasons: { overdueAfterYears: 3, harvestValue: null },
+          yearsAfterReview: 1,
+        },
+      },
+    });
+    renderView();
+
+    if (due) {
+      expect(
+        await screen.findByRole('region', { name: 'Versicherungssummen überprüfen' }),
+      ).toBeVisible();
+    } else {
+      expect(await screen.findByRole('heading', { level: 1, name: /Mandat 10042/ })).toBeVisible();
+      expect(screen.queryByRole('region', { name: 'Versicherungssummen überprüfen' })).toBeNull();
+    }
+  });
+
   it('ändert beim Abbrechen der Berichtigung nichts (039)', async () => {
     const requests = stubServer({
       [`GET /api/mandates/${ID}`]: mandate({ lastVersion: CLOSED }),

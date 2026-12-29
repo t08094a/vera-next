@@ -39,3 +39,10 @@ Der Verlauf kennt den Vorgang `AUSHAENDIGUNG_BERICHTIGT`. `ExportFormat.historyF
 (`unterlagenAusgehaendigtBegruendung`) steht nur im Vollexport, nie im Export für die Finanzbehörde.
 
 **Tests zusätzlich**: `ExportFormatContractTest.correctionInFullHistoryOnly`, `FullExportIT`.
+
+## Ergänzung Feature 040
+
+Der Vollexport nennt am Mandat `summenUeberprueftAm` und kennt den Vorgang `SUMMEN_UEBERPRUEFT` mit
+`summenUeberprueftVermerk` (nur im Verlauf). Im Export für die Finanzbehörde steht nichts davon.
+
+**Tests zusätzlich**: `ExportFormatContractTest.reviewInFullExportOnly`, `FullExportIT`.

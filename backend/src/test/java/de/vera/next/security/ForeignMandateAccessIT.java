@@ -105,6 +105,12 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
                 post(path + "/handover/correction"),
                 "{\"version\":1,\"confirmed\":true,\"documentsHandedOverOn\":\"2026-11-21\","
                     + "\"reason\":\"Tippfehler\"}")),
+        new Named("Überprüfung der Summen", MockMvcRequestBuilders.get(path + "/review")),
+        new Named(
+            "Überprüfung ohne Änderung",
+            json(
+                post(path + "/review"),
+                "{\"version\":1,\"confirmed\":true,\"note\":\"besprochen\"}")),
         new Named("löschen", json(post(path + "/deletion"), "{\"version\":0,\"confirmed\":true}")),
         new Named(
             "Widerspruch",

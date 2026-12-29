@@ -280,7 +280,8 @@ public class MandateImports {
                   current.createdAt(),
                   now,
                   protection.encrypt(after, current.dataKey(), current.id()),
-                  OpenVersion.takenOver(open.startedAt()));
+                  OpenVersion.takenOver(open.startedAt()),
+                  current.sumsReviewedOn());
           if (!mandates.replaceIfCurrent(updated, current.version())) {
             throw new StateConflictException("NOT_REPLACEABLE");
           }
@@ -324,7 +325,8 @@ public class MandateImports {
             now,
             now,
             protection.encrypt(stored, key, id),
-            OpenVersion.takenOver(now));
+            OpenVersion.takenOver(now),
+            null);
     mandates.insert(document);
     List<FieldChange> values = new ArrayList<>();
     values.add(new FieldChange("mandateNumber", null, Integer.toString(number)));

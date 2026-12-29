@@ -293,6 +293,7 @@ class SearchMandatesIT extends MandateIntegrationTest {
             template.createdAt(),
             template.updatedAt(),
             template.content(),
-            template.openVersion()));
+            template.openVersion(),
+            template.sumsReviewedOn()));
   }
 }

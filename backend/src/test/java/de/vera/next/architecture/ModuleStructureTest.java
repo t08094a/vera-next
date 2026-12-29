@@ -51,7 +51,8 @@ class ModuleStructureTest {
                   "banking",
                   "organisation",
                   "identity",
-                  "trustedperson")),
+                  "trustedperson",
+                  "reference")),
           Map.entry("banking", Set.of("shared", "audit")),
           Map.entry("web", Set.of("shared", "audit")),
           Map.entry(

@@ -6,6 +6,10 @@
 
 **Status**: Draft
 
+**Geändert durch 040**: Die übernommenen Preise (FR-017 bis FR-020) lösen zusätzlich einen Hinweis aus, wenn sich der Erntewert
+eines Mandats seit der letzten Überprüfung deutlich verändert hat ([040 FR-003](../040-erinnerung-ueberpruefung/spec.md),
+ADR 0035). Sie gelangen weiterhin nie von selbst in ein Mandat.
+
 **Input**: User description: "Erntewert-Berechnung aus Fläche, Ertrag und Preis (in 012
 ausgeklammert)"
 

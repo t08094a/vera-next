@@ -3,10 +3,15 @@ package de.vera.next.mandate.internal;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.protection.WrappedDataKey;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.BinaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.bson.Document;
 import org.bson.types.Binary;
@@ -95,6 +100,26 @@ class MandateVersionStore {
   }
 
   /**
+   * When the last version of each mandate was closed, without any content (040 research R1).
+   *
+   * @param mandateIds the mandates
+   * @return the closings by mandate; mandates without a closed version are missing
+   */
+  Map<String, VersionClosing> lastClosings(Collection<String> mandateIds) {
+    Query query = Query.query(where("mandateId").in(mandateIds));
+    query.fields().include("mandateId", "number", "closedAt");
+    return mongo.find(query, Document.class, COLLECTION).stream()
+        .collect(
+            Collectors.toMap(
+                document -> document.getString("mandateId"),
+                document ->
+                    new VersionClosing(
+                        document.get("number", Number.class).intValue(),
+                        document.getDate("closedAt").toInstant()),
+                BinaryOperator.maxBy(Comparator.comparingInt(VersionClosing::number))));
+  }
+
+  /**
    * The encrypted snapshots of chosen versions of a mandate, without their summaries (026 research
    * R2). They are read from the database batch by batch while the stream is used, so never all of
    * them are in memory because of this read.
@@ -124,6 +149,14 @@ class MandateVersionStore {
    * @param validFrom from when it applies
    */
   record VersionHead(String mandateId, int number, LocalDate validFrom) {}
+
+  /**
+   * Closing of a version.
+   *
+   * @param number the number
+   * @param closedAt when it was closed
+   */
+  record VersionClosing(int number, Instant closedAt) {}
 
   /**
    * Encrypted snapshot of a closed version.
@@ -236,7 +269,7 @@ class MandateVersionStore {
    * @param summary the reduced summary, encrypted
    * @param now the time of the reduction
    */
-  void storeReduced(MandateVersion version, byte[] content, byte[] summary, java.time.Instant now) {
+  void storeReduced(MandateVersion version, byte[] content, byte[] summary, Instant now) {
     mongo.updateFirst(
         Query.query(where("_id").is(version.id())),
         new Update()
