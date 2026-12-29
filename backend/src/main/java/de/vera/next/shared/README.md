@@ -20,3 +20,8 @@ auslöst, läuft über `TransactionRetries.run`; ein Versuch hat außerhalb sein
 
 `UsageKind.TEMPLATE_CHANGE`: höchstens 500 Änderungen am Katalog der Positionsvorlagen je Administrator und
 Tag (`UsageLimiterIT`).
+
+## Ergänzung Feature 041
+
+`UsageKind.ANNEX_TEXT_PUBLISH`: höchstens 50 Veröffentlichungen von Texten der Anlagen je Administrator und Tag
+(`UsageLimiterIT`).

@@ -228,6 +228,39 @@ describe('Formular', () => {
     expect(entry('Für das Büro')).toBeVisible();
   });
 
+  it('nimmt Anlagen in ein Profil auf und weist beim SEPA-Formular hin (041 FR-022, FR-023)', async () => {
+    const requests = await show(OWN_PROFILES);
+
+    await press('Bearbeiten, Für das Büro');
+    const dialog = screen.getByRole('dialog');
+    const second = within(dialog).getByLabelText('Dokument 2');
+    expect(within(second).getAllByRole('option')).toHaveLength(7);
+    await userEvent.selectOptions(second, 'Datenschutzinformation');
+    expect(within(dialog).queryByText(/nur bei Einzugsermächtigung/)).toBeNull();
+    await press('Dokument hinzufügen');
+    await userEvent.selectOptions(
+      within(dialog).getByLabelText('Dokument 3'),
+      'SEPA-Lastschriftmandat',
+    );
+    expect(within(dialog).getByText(/nur bei Einzugsermächtigung/)).toBeVisible();
+    await press('Speichern');
+
+    await screen.findByText('Das Profil ist gespeichert.');
+    expect(sent(requests)).toMatchObject({
+      print: {
+        own: [
+          {
+            parts: [
+              { document: 'CERTIFICATE', copies: 2 },
+              { document: 'PRIVACY_NOTICE', copies: 1 },
+              { document: 'SEPA_MANDATE', copies: 1 },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
   it('ändert ein eigenes Profil und entfernt einen Eintrag', async () => {
     const requests = await show(OWN_PROFILES);
 

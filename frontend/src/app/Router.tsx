@@ -14,6 +14,7 @@ import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { VatRatesPage } from '../features/admin/VatRatesPage';
 import { PositionTemplatesPage } from '../features/admin/PositionTemplatesPage';
+import { AnnexesPage } from '../features/admin/AnnexesPage';
 import { FaqAdminPage } from '../features/admin/FaqAdminPage';
 import { HandoverRulesPage } from '../features/admin/HandoverRulesPage';
 import { SumReviewRulesPage } from '../features/admin/SumReviewRulesPage';
@@ -297,6 +298,13 @@ const PAGES: readonly PageRoute[] = [
     ...ADMIN,
     title: 'Überprüfung der Summen',
     page: SumReviewRulesPage,
+    guarded: true,
+  },
+  {
+    path: '/verwaltung/anlagen',
+    ...ADMIN,
+    title: 'Anlagen zum Antrag',
+    page: AnnexesPage,
     guarded: true,
   },
   {

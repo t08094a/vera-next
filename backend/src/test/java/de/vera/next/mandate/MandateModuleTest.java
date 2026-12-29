@@ -116,6 +116,9 @@ class MandateModuleTest {
   // 036: profiles for printing and PDF, chosen by the trusted person.
   @MockitoBean private de.vera.next.trustedperson.OutputProfiles outputProfiles;
 
+  // 041: the annexes of an output.
+  @MockitoBean private de.vera.next.annex.Annexes annexes;
+
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();
 

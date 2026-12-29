@@ -2,9 +2,12 @@ package de.vera.next.mandate.internal.document;
 
 import static de.vera.next.trustedperson.OutputDocument.CERTIFICATE;
 import static de.vera.next.trustedperson.OutputDocument.CONTENTS;
+import static de.vera.next.trustedperson.OutputDocument.PRIVACY_NOTICE;
+import static de.vera.next.trustedperson.OutputDocument.RECEIPT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.vera.next.organisation.LetterheadValues;
+import de.vera.next.trustedperson.OutputDocument;
 import de.vera.next.trustedperson.OutputPart;
 import de.vera.next.trustedperson.OutputProfile;
 import java.awt.image.BufferedImage;
@@ -12,6 +15,7 @@ import java.io.ByteArrayOutputStream;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
@@ -46,7 +50,7 @@ class OutputComposerTest {
   void pagesAsStored() throws Exception {
     byte[] stored = certificate();
 
-    byte[] output = composer.compose(stored, COMPLETE);
+    byte[] output = composer.compose(stored, Map.of(), COMPLETE);
 
     try (PDDocument before = Loader.loadPDF(stored);
         PDDocument after = Loader.loadPDF(output)) {
@@ -69,7 +73,7 @@ class OutputComposerTest {
   @Test
   @DisplayName("Ausgabe ohne aktive Inhalte")
   void noActiveContent() throws Exception {
-    try (PDDocument output = Loader.loadPDF(composer.compose(certificate(), COMPLETE))) {
+    try (PDDocument output = Loader.loadPDF(composer.compose(certificate(), Map.of(), COMPLETE))) {
       assertThat(output.getDocumentCatalog().getOpenAction()).isNull();
       assertThat(output.getDocumentCatalog().getAcroForm()).isNull();
       assertThat(output.getDocumentCatalog().getNames()).isNull();
@@ -83,8 +87,8 @@ class OutputComposerTest {
     byte[] stored = certificate();
     byte[] copy = stored.clone();
 
-    assertThat(composer.compose(stored, ONCE)).isEqualTo(copy);
-    composer.compose(stored, COMPLETE);
+    assertThat(composer.compose(stored, Map.of(), ONCE)).isEqualTo(copy);
+    composer.compose(stored, Map.of(), COMPLETE);
     assertThat(stored).isEqualTo(copy);
   }
 
@@ -92,7 +96,8 @@ class OutputComposerTest {
   @Test
   @DisplayName("Leerseiten: leer, A4, nicht am Ende")
   void blankPages() throws Exception {
-    byte[] output = composer.compose(certificate(), new OutputProfile(COMPLETE.parts(), true));
+    byte[] output =
+        composer.compose(certificate(), Map.of(), new OutputProfile(COMPLETE.parts(), true));
 
     try (PDDocument document = Loader.loadPDF(output)) {
       List<Integer> blank = new ArrayList<>();
@@ -109,6 +114,48 @@ class OutputComposerTest {
     }
   }
 
+  /** Stored document and annexes come together in the order of the profile (041 FR-023). */
+  @Test
+  @DisplayName("Anlagen und gespeichertes Dokument in der Abfolge des Profils, auch mit Leerseiten")
+  void annexes() throws Exception {
+    byte[] stored = certificate();
+    Map<OutputDocument, byte[]> annexes = Map.of(PRIVACY_NOTICE, pages(3), RECEIPT, pages(1));
+    List<OutputPart> parts =
+        List.of(
+            new OutputPart(RECEIPT, 1),
+            new OutputPart(CERTIFICATE, 1),
+            new OutputPart(PRIVACY_NOTICE, 2));
+
+    try (PDDocument original = Loader.loadPDF(stored);
+        PDDocument plain =
+            Loader.loadPDF(composer.compose(stored, annexes, new OutputProfile(parts, false)));
+        PDDocument duplex =
+            Loader.loadPDF(composer.compose(stored, annexes, new OutputProfile(parts, true)))) {
+      assertThat(plain.getNumberOfPages()).isEqualTo(1 + 1 + 3 + 3);
+      assertThat(text(plain, 1)).contains("Seite 1, Zeile 0");
+      assertThat(text(plain, 2)).isEqualTo(text(original, 1));
+      assertThat(text(plain, 5)).contains("Seite 3, Zeile 0");
+      assertThat(text(plain, 6)).contains("Seite 1, Zeile 0");
+      assertThat(duplex.getNumberOfPages()).isEqualTo(2 + 2 + 4 + 3);
+      assertThat(text(duplex, 2)).isBlank();
+      assertThat(text(duplex, 3)).isEqualTo(text(original, 1));
+    }
+  }
+
+  /** A single annex needs neither the stored document nor a copy (041 research R11). */
+  @Test
+  @DisplayName("eine Anlage allein: Byte für Byte, ohne gespeichertes Dokument")
+  void singleAnnex() {
+    byte[] annex = pages(2);
+
+    assertThat(
+            composer.compose(
+                null,
+                Map.of(PRIVACY_NOTICE, annex),
+                new OutputProfile(List.of(new OutputPart(PRIVACY_NOTICE, 1)), true)))
+        .isSameAs(annex);
+  }
+
   /** The largest profile of a long document stays small and fast (SC-004). */
   @Test
   @DisplayName("20 Exemplare: höchstens 1 MB größer, höchstens 2 Sekunden")
@@ -123,7 +170,7 @@ class OutputComposerTest {
             true);
 
     long start = System.nanoTime();
-    byte[] output = composer.compose(stored, largest);
+    byte[] output = composer.compose(stored, Map.of(), largest);
 
     assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
     assertThat(output.length - stored.length).isLessThan(1_000_000);

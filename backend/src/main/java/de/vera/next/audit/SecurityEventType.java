@@ -337,5 +337,11 @@ public enum SecurityEventType {
    * WITHDRAWN}, {@code RESTORED} or {@code LEGACY_LIST_ADOPTED}) and, for the list of the old
    * system, the number of new templates; never titles.
    */
-  POSITION_TEMPLATES_CHANGED
+  POSITION_TEMPLATES_CHANGED,
+
+  /**
+   * An administrator published a text of the annexes (041 FR-031): the version among the subjects
+   * ({@code PRIVACY_NOTICE:3}) and the annex as kind; never the text.
+   */
+  ANNEX_TEXT_PUBLISHED
 }

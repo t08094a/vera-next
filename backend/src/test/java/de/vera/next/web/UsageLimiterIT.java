@@ -138,6 +138,17 @@ class UsageLimiterIT {
     consumeCommitted(UsageKind.POSITION_CHANGE, 1);
   }
 
+  /** 50 publications of texts of the annexes per calendar day (041 FR-013). */
+  @Test
+  @DisplayName("041: 50 Veröffentlichungen von Anlagentexten je Tag, die 51. abgewiesen")
+  void limitsAnnexTexts() {
+    consumeCommitted(UsageKind.ANNEX_TEXT_PUBLISH, 50);
+
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.ANNEX_TEXT_PUBLISH, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+    consumeCommitted(UsageKind.TEMPLATE_CHANGE, 1);
+  }
+
   /**
    * A hundred changes of letters per calendar day, counted apart from the changes of the mandate
    * (030 FR-025).

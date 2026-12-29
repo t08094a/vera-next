@@ -319,6 +319,18 @@ Nichts davon wird gespeichert. `InsuranceDocument.CERTIFICATE_PAGES` trennt Vers
 **Tests**: `OutputSequenceTest`, `OutputComposerTest`, `VersionOutputIT`, `ForeignMandateAccessIT`,
 `AuthorizationMatrixIT`.
 
+## Ergänzung Feature 041
+
+Anlagen zum Antrag (specs/041-anlagen-antrag, ADR 0036): `VersionOutputs` stellt gespeichertes PDF und Anlagen
+nach Profil oder einzeln zusammen (`GET …/versions/{nummer}/output/{dokument}`) und ersetzt dafür den Weg über
+`MandateVersions.document` aus 036. Es liest das Mandat genau einmal: Recht, Zählung und Lesezugriff gelten für die
+ganze Ausgabe. `OutputAnnexes` übergibt `annex.Annexes` die Angaben, für das SEPA-Lastschriftmandat vom heutigen
+Stand und nur mit Einzugsermächtigung (sonst entfällt es, allein verlangt 409 `NO_DIRECT_DEBIT`), für alle anderen
+Anlagen aus dem Stand der Version. `document.OutputComposer` kopiert Seiten aus mehreren Dateien; besteht die
+Ausgabe aus genau einer Datei, geht diese unverändert hinaus.
+
+**Tests**: `VersionAnnexesIT`, `OutputSequenceTest`, `OutputComposerTest`, `SepaMandateIT` (Modul `contribution`).
+
 ## Ergänzung Feature 037
 
 **Vorlagen für Positionen**: `Position.templateId` nennt die Vorlage, aus der eine Position stammt. Beim
@@ -384,7 +396,8 @@ erfassen, ersetzen und entfernen den Wechsel der offenen Version. Er liegt als `
 bisherigen Versicherungsnehmers (`Holder`) in `MandateContent.policyholderChanges`, verschlüsselt.
 
 - **Früherer Stand**: Name, Anschrift, Kontakt und Konto des aktuellen Inhalts gelten nur für den heutigen Versicherungsnehmer. Wer
-  daraus eine frühere Version zusammensetzt, ruft zuerst `MandateContent.asOfVersion` auf.
+  daraus eine frühere Version zusammensetzt, ruft zuerst `MandateContent.asOfVersion` auf. So nennt auch das
+  SEPA-Lastschriftmandat (`OutputAnnexes`) das Konto des Versicherungsnehmers der gewählten Version.
 - **Zahler**: Wer ein Wirtschaftsjahr zahlt, entscheidet nur `PolicyholderChanges.payer`. `ContributionMandates.forEachRunning`
   bekommt dafür eine `CollectionPeriod`; `RunningMandate` enthält Angaben genau einer Person und ihr Unterschriftsdatum. Die
   Mandatsreferenz bleibt die Mandatsnummer.

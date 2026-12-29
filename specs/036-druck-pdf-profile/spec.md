@@ -20,17 +20,16 @@ mehrseitigem Versicherungsschein. Anlagen (#72) lassen sich aufnehmen."
 
 ### Session 2026-12-28
 
-Jochen war bei dieser Klärung nicht erreichbar. Die Antworten sind deshalb **vorläufige Annahmen**, keine Entscheidungen von
-ihm; er bestätigt oder ändert sie im Review.
+Jochen hat die Antworten am 2026-12-28 bestätigt.
 
-- Q: Entsteht das Abschreibungsdokument je Einzelstück (Kommentar zu #71, 019 FR-017) mit diesem Feature? → A (vorläufig): Nein.
+- Q: Entsteht das Abschreibungsdokument je Einzelstück (Kommentar zu #71, 019 FR-017) mit diesem Feature? → A: Nein.
   Laut #92 fehlt noch seine Vorlage, und Dokumente einer abgeschlossenen Version bleiben danach unverändert. Sobald es das
   Dokument gibt, lässt es sich in Profile aufnehmen (FR-006, Out of Scope).
-- Q: Lassen sich die vorgegebenen Profile ändern? → A (vorläufig): Nur ihre Leerseiten. Für alles andere übernimmt man sie als
+- Q: Lassen sich die vorgegebenen Profile ändern? → A: Nur ihre Leerseiten. Für alles andere übernimmt man sie als
   Vorlage. So kann VERA sie später um Anlagen ergänzen (FR-003).
-- Q: Welches Profil ist zu Beginn Favorit? → A (vorläufig): „Gesamtausdruck“, das in #71 zuerst genannte. Vor jedem Druck steht
+- Q: Welches Profil ist zu Beginn Favorit? → A: „Gesamtausdruck“, das in #71 zuerst genannte. Vor jedem Druck steht
   die Zusammenstellung zur Bestätigung (FR-005, FR-020).
-- Q: Werden beim Drucken aus der Vorschau dieselben Profile angeboten? → A (vorläufig): Ja. Sonst gäbe es zwei Arten zu drucken,
+- Q: Werden beim Drucken aus der Vorschau dieselben Profile angeboten? → A: Ja. Sonst gäbe es zwei Arten zu drucken,
   eine davon ohne Favorit (FR-020, FR-023).
 
 ## Ausgangslage
@@ -163,9 +162,9 @@ Seitenzahl des Inhalts.
   zusammen höchstens 20 Exemplare. Das sind technische Schutzgrenzen und nicht einstellbar.
 - <a id="fr-005"></a>**FR-005**: In jeder Liste MUSS genau ein Profil als Favorit (Druck) oder Standard (PDF) gelten, zu Beginn das
   erste vorgegebene. Wird dieses eigene Profil gelöscht, gilt wieder das erste vorgegebene.
-- <a id="fr-006"></a>**FR-006**: Zur Wahl stehen die Dokumente „Versicherungsschein“ und „Inhalt“. Weitere Dokumente, etwa die
-  Anlagen aus #72, MÜSSEN sich später ergänzen lassen, ohne dass gespeicherte Profile ungültig werden oder umgestellt werden
-  müssen.
+- <a id="fr-006"></a>**FR-006**: Zur Wahl stehen die Dokumente „Versicherungsschein“ und „Inhalt“. Weitere Dokumente MÜSSEN
+  sich ergänzen lassen, ohne dass gespeicherte Profile ungültig werden oder umgestellt werden müssen; seit 041 sind es die fünf
+  [Anlagen zum Antrag](../041-anlagen-antrag/spec.md).
 
 #### Zusammenstellen
 
@@ -246,12 +245,11 @@ Seitenzahl des Inhalts.
 - „Duplex“ und „Leerseite nach dem Versicherungsschein“ aus #71 sind dieselbe Option. Maßgeblich ist das Akzeptanzkriterium,
   dass jedes Dokument auf einer Vorderseite beginnt.
 - Der Versicherungsschein ist nach 021 FR-003 immer genau eine Seite. Die Regel für Leerseiten hängt davon nicht ab.
-- Die Antworten unter „Clarifications“ gelten vorläufig, bis Jochen sie bestätigt.
 - Profile gehören zur Person und nicht zum Gerät oder Drucker.
 
 ## Out of Scope
 
-- Anlagen zum Antrag (#72): Die Dokumente gibt es noch nicht.
+- Anlagen zum Antrag (#72): seit 041, siehe [specs/041-anlagen-antrag](../041-anlagen-antrag/spec.md).
 - Abschreibungsdokument je Einzelstück (Kommentar zu #71, 019 FR-017): Die Vorlage fehlt noch, siehe #92.
 - Beidseitigen Druck, Papierfach oder Drucker aus VERA heraus einstellen.
 - Profile für Kündigungsschreiben, Fotos und Probedokument.

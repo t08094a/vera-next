@@ -147,6 +147,9 @@ gilt.
 - Die Frist beginnt am 31.01.: Sie endet am letzten Tag des Februars. Der letzte Tag zählt auch am Wochenende oder Feiertag.
 - Mehrere Erben: Die Erbengemeinschaft steht im Feld Firma.
 - Zwei Fenster ändern dasselbe Mandat: Nur die erste Änderung gelingt.
+- SEPA-Formular (041) nach einem Wechsel: Zu jeder Version zeigt es die zuletzt gespeicherten Angaben ihres Versicherungsnehmers,
+  nie das Konto des anderen. Hat dieser keine Einzugsermächtigung (mehr), entfällt es.
+- Überprüfung der Summen (040): Der Abschluss der Version mit dem Wechsel beginnt die Frist neu, wie jeder Abschluss.
 - Der Abschluss nennt einen späteren Tag bei „gültig ab“: Bis dahin gelten Schein und Angaben des bisherigen, den Beitrag des
   Jahres zahlt trotzdem der neue.
 

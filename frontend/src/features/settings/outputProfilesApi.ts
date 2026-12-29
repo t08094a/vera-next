@@ -29,11 +29,35 @@ export type ListName = 'print' | 'pdf';
 /** Path of the own profiles. */
 const PROFILES = '/api/trusted-person/output-profiles';
 
+/** A document a profile can contain: certificate, contents or an annex (041 FR-023). */
+export type OutputDocument = components['schemas']['OutputDocument'];
+
 /** Names of the documents. */
-export const DOCUMENT_NAMES: Readonly<Record<OutputPart['document'], string>> = {
+export const DOCUMENT_NAMES: Readonly<Record<OutputDocument, string>> = {
   CERTIFICATE: 'Versicherungsschein',
   CONTENTS: 'Inhalt',
+  PRODUCT_INFORMATION: 'Produktinformationsblatt',
+  CONSULTATION_RECORD: 'Beratungsprotokoll',
+  RECEIPT: 'Empfangsbestätigung',
+  PRIVACY_NOTICE: 'Datenschutzinformation',
+  SEPA_MANDATE: 'SEPA-Lastschriftmandat',
 };
+
+/** The documents in the order of the choices. */
+export const DOCUMENTS = Object.keys(DOCUMENT_NAMES) as readonly OutputDocument[];
+
+/** Hint beside every choice with the SEPA form (041 FR-022). */
+export const SEPA_HINT = 'Das SEPA-Lastschriftmandat erscheint nur bei Einzugsermächtigung.';
+
+/**
+ * Tells whether a choice contains the SEPA form, which not every mandate has.
+ *
+ * @param parts the documents of the choice
+ * @returns whether to show {@link SEPA_HINT}
+ */
+export function hasSepaForm(parts: readonly Pick<OutputPart, 'document'>[]): boolean {
+  return parts.some(({ document }) => document === 'SEPA_MANDATE');
+}
 
 /** The list of each kind. */
 export const LIST_NAMES: Readonly<Record<OutputKind, ListName>> = { PRINT: 'print', PDF: 'pdf' };

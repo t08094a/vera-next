@@ -49,6 +49,7 @@ class FrontendRoutes {
     "/verwaltung/ueberpruefung",
     "/verwaltung/sonderkuendigung",
     "/verwaltung/haeufige-fragen",
+    "/verwaltung/anlagen",
     "/verwaltung/beitragseinzug",
     "/export",
     "/beitragseinzug",

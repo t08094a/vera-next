@@ -1,12 +1,19 @@
-/** Fetches the document of a version by profile and prints or saves it (036 FR-010, FR-021). */
+/**
+ * Fetches the documents of a version, by profile or one alone, and prints or saves them (036 FR-010,
+ * FR-021; 041 FR-023).
+ */
 import { ApiProblem, apiDownload } from '../../shared/api/client';
 import { openPreviewDocument, PreviewError } from '../../shared/preview/previewDocument';
 import { PrintError, printDocument } from '../../shared/preview/printDocument';
 import { PREVIEW_PROBLEMS, PRINT_PROBLEMS } from '../../shared/preview/problemTexts';
 import { saveFile } from '../../shared/ui/saveFile';
-import type { OutputKind } from '../settings/outputProfilesApi';
+import {
+  DOCUMENT_NAMES,
+  type OutputDocument,
+  type OutputKind,
+} from '../settings/outputProfilesApi';
 import { documentFileName, documentProblemText } from './documentFile';
-import { outputPath } from './versionsApi';
+import { outputPath, singleOutputPath } from './versionsApi';
 
 /** The version whose document is printed or saved. */
 export interface OutputTarget {
@@ -18,12 +25,15 @@ export interface OutputTarget {
   readonly number: number;
 }
 
+/** What is put together: a profile or one document alone (041 FR-023). */
+export type OutputChoice = { readonly profileId: string } | { readonly document: OutputDocument };
+
 /** What is to be produced. */
 export interface OutputJob {
   /** For printing or as PDF. */
   readonly kind: OutputKind;
-  /** The chosen profile. */
-  readonly profileId: string;
+  /** The chosen profile or document. */
+  readonly choice: OutputChoice;
   /** Ends the work. */
   readonly signal: AbortSignal;
   /** Receives which page is prepared for printing. */
@@ -39,13 +49,18 @@ export interface OutputJob {
  */
 export async function produceOutput(target: OutputTarget, job: OutputJob): Promise<void> {
   const { mandateId, mandateNumber, number } = target;
-  const { kind, profileId, signal } = job;
-  const file = await apiDownload(outputPath(mandateId, number, kind, profileId));
+  const { kind, choice, signal } = job;
+  const file = await apiDownload(
+    'document' in choice
+      ? singleOutputPath(mandateId, number, choice.document)
+      : outputPath(mandateId, number, kind, choice.profileId),
+  );
   if (signal.aborted) {
     return;
   }
   if (kind === 'PDF') {
-    saveFile(file.blob, file.fileName ?? documentFileName(mandateNumber, number));
+    const name = 'document' in choice ? DOCUMENT_NAMES[choice.document] : undefined;
+    saveFile(file.blob, file.fileName ?? documentFileName(mandateNumber, number, name));
   } else {
     await print(file.blob, job);
   }
@@ -86,6 +101,15 @@ export function isProfileGone(error: unknown): boolean {
   return error instanceof ApiProblem && error.code === 'PROFILE_NOT_AVAILABLE';
 }
 
+/** Why an annex is missing (041 contracts/ui.md). */
+const ANNEX_PROBLEMS: Readonly<Record<string, string>> = {
+  ANNEX_TEXT_MISSING:
+    'Für eine gewählte Anlage ist noch kein Text hinterlegt. Bitte wenden Sie sich an die Administration.',
+  CREDITOR_MISSING:
+    'Für das SEPA-Lastschriftmandat fehlen die Angaben zum Zahlungsempfänger. Bitte wenden Sie sich an die Administration.',
+  NO_DIRECT_DEBIT: 'Für dieses Mandat liegt keine Einzugsermächtigung vor.',
+};
+
 /**
  * Describes why nothing was printed or saved (036 contracts/ui.md „Meldungen im Dialog“).
  *
@@ -95,6 +119,10 @@ export function isProfileGone(error: unknown): boolean {
 export function outputProblemText(error: unknown): string {
   if (isProfileGone(error)) {
     return 'Dieses Profil gibt es nicht mehr. Bitte ein anderes wählen.';
+  }
+  const annexProblem = error instanceof ApiProblem ? ANNEX_PROBLEMS[error.code] : undefined;
+  if (annexProblem !== undefined) {
+    return annexProblem;
   }
   if (error instanceof PrintError) {
     return PRINT_PROBLEMS[error.problem];

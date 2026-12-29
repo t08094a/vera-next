@@ -1,13 +1,17 @@
 /**
- * Asks for the profile and prints or saves the document of a version (036 FR-005, FR-020 to FR-022;
- * contracts/ui.md „Dialog“).
+ * Asks for the profile or a single document and prints or saves it (036 FR-005, FR-020 to FR-022;
+ * 041 FR-023, FR-025; contracts/ui.md „Dialog“).
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Modal } from '../../shared/ui/Modal';
 import {
   compositionText,
+  DOCUMENT_NAMES,
+  DOCUMENTS,
   getOutputProfiles,
+  hasSepaForm,
   LIST_NAMES,
+  SEPA_HINT,
   type OutputKind,
   type OutputProfile,
   type OutputProfiles,
@@ -16,6 +20,7 @@ import {
   isProfileGone,
   outputProblemText,
   produceOutput,
+  type OutputChoice,
   type OutputTarget,
 } from './produceOutput';
 
@@ -23,7 +28,7 @@ import {
 interface KindTexts {
   /** Title of the dialog. */
   readonly title: string;
-  /** Name of the field with the profiles. */
+  /** Name of the field with the profiles and documents. */
   readonly field: string;
   /** Mark of the preselected profile. */
   readonly mark: string;
@@ -35,17 +40,36 @@ interface KindTexts {
 const TEXTS: Readonly<Record<OutputKind, KindTexts>> = {
   PRINT: {
     title: 'Versicherungsschein drucken',
-    field: 'Druckprofil',
+    field: 'Druckprofil oder Dokument',
     mark: 'Favorit',
     action: 'Drucken',
   },
   PDF: {
     title: 'Versicherungsschein als PDF',
-    field: 'PDF-Profil',
+    field: 'PDF-Profil oder Dokument',
     mark: 'Standard',
     action: 'Herunterladen',
   },
 };
+
+/** Begins the value of a single document in the field; the ID of a profile is a word or a UUID. */
+const DOCUMENT_VALUE = 'document:';
+
+/** An entry of the field. */
+interface Option extends Pick<OutputProfile, 'blankPages' | 'parts'> {
+  /** Its value in the field. */
+  readonly value: string;
+  /** What to ask the server for. */
+  readonly choice: OutputChoice;
+}
+
+/** The single documents, each once and without blank pages (041 FR-023). */
+const SINGLE_DOCUMENTS: readonly Option[] = DOCUMENTS.map((document) => ({
+  value: DOCUMENT_VALUE + document,
+  choice: { document },
+  blankPages: false,
+  parts: [{ document, copies: 1 }],
+}));
 
 /** Properties of {@link OutputDialog}. */
 export interface OutputDialogProps {
@@ -71,15 +95,16 @@ export function OutputDialog(props: OutputDialogProps): React.JSX.Element {
   const { kind, target, begin, onCancel, onDone } = props;
   const texts = TEXTS[kind];
   const { profiles, failed, reload } = useOwnProfiles();
-  const [chosenId, setChosenId] = useState<string>();
+  const [chosen, setChosen] = useState<string>();
   /** What is being done; without it nothing is. */
   const [progress, setProgress] = useState<string>();
   const [problem, setProblem] = useState<string>();
   const cancelButton = useRef<HTMLButtonElement>(null);
   const list = profiles?.[LIST_NAMES[kind]];
-  const profile =
-    list?.profiles.find(({ id }) => id === chosenId) ??
-    list?.profiles.find(({ id }) => id === list.favouriteId);
+  const options = list === undefined ? [] : [...list.profiles.map(optionOf), ...SINGLE_DOCUMENTS];
+  const option =
+    options.find(({ value }) => value === chosen) ??
+    options.find(({ value }) => value === list?.favouriteId);
   const busy = progress !== undefined;
 
   // „Erneut versuchen“ disappears with its focus; without one the keys would no longer reach the dialog.
@@ -92,16 +117,16 @@ export function OutputDialog(props: OutputDialogProps): React.JSX.Element {
   /**
    * Prints or saves, or says why not.
    *
-   * @param profileId the chosen profile
+   * @param choice the chosen profile or document
    */
-  async function produce(profileId: string): Promise<void> {
+  async function produce(choice: OutputChoice): Promise<void> {
     const signal = begin();
     setProblem(undefined);
     setProgress('Wird geladen …');
     try {
       await produceOutput(target, {
         kind,
-        profileId,
+        choice,
         signal,
         /** @inheritdoc */
         onProgress: (page, pageCount) => {
@@ -118,7 +143,7 @@ export function OutputDialog(props: OutputDialogProps): React.JSX.Element {
         setProgress(undefined);
         setProblem(outputProblemText(error));
         if (isProfileGone(error)) {
-          setChosenId(undefined);
+          setChosen(undefined);
           reload();
         }
       }
@@ -139,17 +164,17 @@ export function OutputDialog(props: OutputDialogProps): React.JSX.Element {
       <p>
         Mandat {target.mandateNumber}, Version {target.number}
       </p>
-      {profile !== undefined && list !== undefined && (
-        <ProfileChoice
+      {option !== undefined && list !== undefined && (
+        <OutputField
           texts={texts}
           profiles={list.profiles}
           favouriteId={list.favouriteId}
-          profile={profile}
+          option={option}
           disabled={busy}
-          onChoose={setChosenId}
+          onChoose={setChosen}
         />
       )}
-      {profile?.blankPages === true && kind === 'PRINT' && (
+      {option?.blankPages === true && kind === 'PRINT' && (
         <p>Bitte im Druckdialog den beidseitigen Druck wählen.</p>
       )}
       <p role="status">{progress ?? (profiles === undefined && !failed ? 'Wird geladen …' : '')}</p>
@@ -170,14 +195,14 @@ export function OutputDialog(props: OutputDialogProps): React.JSX.Element {
         <button ref={cancelButton} type="button" onClick={onCancel}>
           Abbrechen
         </button>
-        {profile !== undefined && (
+        {option !== undefined && (
           <button
             type="button"
             className="primary"
             aria-disabled={busy}
             onClick={() => {
               if (!busy) {
-                void produce(profile.id);
+                void produce(option.choice);
               }
             }}
           >
@@ -189,51 +214,72 @@ export function OutputDialog(props: OutputDialogProps): React.JSX.Element {
   );
 }
 
-/** Properties of {@link ProfileChoice}. */
-interface ProfileChoiceProps {
+/**
+ * Turns a profile into an entry of the field.
+ *
+ * @param profile the profile
+ * @returns the entry
+ */
+function optionOf(profile: OutputProfile): Option {
+  const { id, blankPages, parts } = profile;
+  return { value: id, choice: { profileId: id }, blankPages, parts };
+}
+
+/** Properties of {@link OutputField}. */
+interface OutputFieldProps {
   /** Texts of the kind. */
   readonly texts: KindTexts;
   /** The profiles of the kind. */
   readonly profiles: readonly OutputProfile[];
   /** The marked profile. */
   readonly favouriteId: string;
-  /** The chosen profile. */
-  readonly profile: OutputProfile;
+  /** The chosen entry. */
+  readonly option: Option;
   /** Whether nothing can be chosen, while the document is prepared. */
   readonly disabled: boolean;
-  /** Receives the chosen profile. */
-  readonly onChoose: (id: string) => void;
+  /** Receives the value of the chosen entry. */
+  readonly onChoose: (value: string) => void;
 }
 
 /**
- * The field with the profiles and what the chosen one puts together.
+ * The field with the profiles and documents and what the chosen entry puts together.
  *
  * @param props the properties
  * @returns the field
  */
-function ProfileChoice(props: ProfileChoiceProps): React.JSX.Element {
-  const { texts, profiles, favouriteId, profile, disabled, onChoose } = props;
+function OutputField(props: OutputFieldProps): React.JSX.Element {
+  const { texts, profiles, favouriteId, option, disabled, onChoose } = props;
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{texts.field}</label>
       <select
         id={id}
-        value={profile.id}
+        value={option.value}
         disabled={disabled}
         aria-describedby={`${id}-parts`}
         onChange={(event) => {
           onChoose(event.target.value);
         }}
       >
-        {profiles.map((one) => (
-          <option key={one.id} value={one.id}>
-            {one.id === favouriteId ? `${one.name} (${texts.mark})` : one.name}
-          </option>
-        ))}
+        <optgroup label="Profile">
+          {profiles.map((one) => (
+            <option key={one.id} value={one.id}>
+              {one.id === favouriteId ? `${one.name} (${texts.mark})` : one.name}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Einzelnes Dokument">
+          {DOCUMENTS.map((document) => (
+            <option key={document} value={DOCUMENT_VALUE + document}>
+              {DOCUMENT_NAMES[document]}
+            </option>
+          ))}
+        </optgroup>
       </select>
       <p id={`${id}-parts`} className="hint">
-        {compositionText(profile)}
+        {compositionText(option)}
+        {hasSepaForm(option.parts) && `. ${SEPA_HINT}`}
       </p>
     </div>
   );

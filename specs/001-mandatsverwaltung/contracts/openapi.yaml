@@ -1713,7 +1713,7 @@ paths:
     get:
       tags: [mandates]
       operationId: getVersionOutput
-      description: "Zusammenstellung des beim Abschluss gespeicherten PDFs nach einem eigenen Profil (036 FR-010 bis FR-013, FR-031): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store, nicht gespeichert; Rechte, Prüfsumme und Lesezugriff wie getVersionDocument. 409 PROFILE_NOT_AVAILABLE ohne Lesezugriff, wenn es das Profil in dieser Liste nicht gibt."
+      description: "Zusammenstellung des beim Abschluss gespeicherten PDFs nach einem eigenen Profil (036 FR-010 bis FR-013, FR-031): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store, nicht gespeichert; Rechte, Prüfsumme und Lesezugriff wie getVersionDocument. 409 PROFILE_NOT_AVAILABLE ohne Lesezugriff, wenn es das Profil in dieser Liste nicht gibt. Anlagen entstehen je Abruf aus der beim Abschluss gültigen Fassung (041 FR-020), das SEPA-Lastschriftmandat vom heutigen Stand und nur bei Einzugsermächtigung (041 FR-021, FR-022). 409 ANNEX_TEXT_MISSING, CREDITOR_MISSING oder NO_DIRECT_DEBIT, wenn deshalb nichts entsteht."
       responses:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
@@ -1724,7 +1724,30 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: PROFILE_NOT_AVAILABLE oder DOCUMENT_DAMAGED
+          description: PROFILE_NOT_AVAILABLE, DOCUMENT_DAMAGED, ANNEX_TEXT_MISSING, CREDITOR_MISSING oder NO_DIRECT_DEBIT
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/versions/{number}/output/{document}:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - { name: number, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 100000 } }
+      - { name: document, in: path, required: true, schema: { $ref: "#/components/schemas/OutputDocument" } }
+    get:
+      tags: [mandates]
+      operationId: getVersionOutputDocument
+      description: "Ein einzelnes Dokument zu einer abgeschlossenen Version, einmal und ohne Leerseiten (041 FR-023, FR-025): Anhang <Anlage>-<Mandatsnummer>-V<Nummer>.pdf, bei CERTIFICATE und CONTENTS Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf; sonst wie getVersionOutput."
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Das PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: DOCUMENT_DAMAGED, ANNEX_TEXT_MISSING, CREDITOR_MISSING oder NO_DIRECT_DEBIT
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
@@ -3254,6 +3277,88 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/admin/annexes:
+    get:
+      tags: [organisation]
+      operationId: getAnnexTexts
+      summary: Texte der Anlagen zum Antrag mit allen Fassungen (041 FR-010, FR-011)
+      responses:
+        "200":
+          description: Immer alle fünf Arten; current ist null, solange es keinen Text gibt
+          content: { application/json: { schema: { $ref: "#/components/schemas/AnnexTexts" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/admin/annexes/{kind}/versions:
+    parameters:
+      - { name: kind, in: path, required: true, schema: { $ref: "#/components/schemas/AnnexKind" } }
+    post:
+      tags: [organisation]
+      operationId: publishAnnexText
+      summary: Neue Fassung einer Anlage veröffentlichen (erneute Anmeldung ≤ 5 min; 041 FR-011 bis FR-013)
+      description: |
+        Gilt sofort; frühere Fassungen bleiben unverändert. Ohne Unterschied zur neuesten Fassung bleibt
+        alles unverändert. Sonst Sicherheitsereignis ANNEX_TEXT_PUBLISHED ohne Text. version ist die
+        Nummer der gelesenen Fassung, 0 ohne Fassung. Fehlercodes: text REQUIRED, TOO_LONG (über 20.000
+        Zeichen), TOO_MANY_LINES (über 1.000), INVALID_CHARACTERS; version REQUIRED, OUT_OF_RANGE. 429 ab
+        der 51. Veröffentlichung am Tag.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AnnexTextChange" } } }
+      responses:
+        "200":
+          description: Stand der Anlage danach
+          content: { application/json: { schema: { $ref: "#/components/schemas/AnnexTextState" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/admin/annexes/{kind}/versions/{number}:
+    parameters:
+      - { name: kind, in: path, required: true, schema: { $ref: "#/components/schemas/AnnexKind" } }
+      - { name: number, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 100000 } }
+    get:
+      tags: [organisation]
+      operationId: getAnnexTextVersion
+      summary: Eine Fassung einer Anlage (041 FR-011)
+      responses:
+        "200":
+          description: Die Fassung mit Text
+          content: { application/json: { schema: { $ref: "#/components/schemas/AnnexText" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/admin/annexes/{kind}/sample:
+    parameters:
+      - { name: kind, in: path, required: true, schema: { $ref: "#/components/schemas/AnnexKind" } }
+    post:
+      tags: [organisation]
+      operationId: createAnnexSample
+      summary: Probedokument mit erfundenen Angaben und dem eingegebenen Text (041 FR-014)
+      description: Speichert nichts. Fehlercodes an text wie bei publishAnnexText.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AnnexSample" } } }
+      responses:
+        "200":
+          description: Probedokument als Anhang Probedokument-<Anlage>.pdf, Cache-Control no-store
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+
   /api/admin/organisation/single-item-rules:
     get:
       tags: [organisation]
@@ -4539,6 +4644,61 @@ components:
           maxItems: 50
           items: { $ref: "#/components/schemas/FaqEntryInput" }
         version: { type: integer, format: int64, minimum: 0 }
+    AnnexKind:
+      type: string
+      enum: [PRODUCT_INFORMATION, CONSULTATION_RECORD, RECEIPT, PRIVACY_NOTICE, SEPA_MANDATE]
+      description: Produktinformationsblatt, Beratungsprotokoll, Empfangsbestätigung, Datenschutzinformation, SEPA-Lastschriftmandat (041 FR-001)
+    AnnexTextVersion:
+      type: object
+      additionalProperties: false
+      required: [number, publishedAt]
+      properties:
+        number: { type: integer, minimum: 1 }
+        publishedAt: { type: string, format: date-time }
+    AnnexText:
+      type: object
+      additionalProperties: false
+      required: [number, publishedAt, text]
+      properties:
+        number: { type: integer, minimum: 1 }
+        publishedAt: { type: string, format: date-time }
+        text: { type: string, maxLength: 20000 }
+    AnnexTextState:
+      type: object
+      additionalProperties: false
+      required: [kind, current, versions]
+      properties:
+        kind: { $ref: "#/components/schemas/AnnexKind" }
+        current:
+          description: Die geltende Fassung oder null
+          oneOf:
+            - { $ref: "#/components/schemas/AnnexText" }
+            - { type: "null" }
+        versions:
+          type: array
+          description: Alle Fassungen ohne Text, neueste zuerst
+          items: { $ref: "#/components/schemas/AnnexTextVersion" }
+    AnnexTexts:
+      type: object
+      additionalProperties: false
+      required: [annexes]
+      properties:
+        annexes:
+          type: array
+          items: { $ref: "#/components/schemas/AnnexTextState" }
+    AnnexTextChange:
+      type: object
+      additionalProperties: false
+      required: [version, text]
+      properties:
+        version: { type: integer, minimum: 0 }
+        text: { type: string, maxLength: 20000 }
+    AnnexSample:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, maxLength: 20000 }
     ReferenceYield:
       type: object
       additionalProperties: false
@@ -5233,12 +5393,17 @@ components:
       enum: [PRINT, PDF]
       description: Druckprofile oder PDF-Profile (036 FR-001)
 
+    OutputDocument:
+      type: string
+      enum: [CERTIFICATE, CONTENTS, PRODUCT_INFORMATION, CONSULTATION_RECORD, RECEIPT, PRIVACY_NOTICE, SEPA_MANDATE]
+      description: Versicherungsschein, Inhalt (036 FR-006) oder eine Anlage (041 FR-001)
+
     OutputPart:
       type: object
       additionalProperties: false
       required: [document, copies]
       properties:
-        document: { type: string, enum: [CERTIFICATE, CONTENTS], description: Versicherungsschein oder Inhalt (036 FR-006) }
+        document: { $ref: "#/components/schemas/OutputDocument" }
         copies: { type: integer, minimum: 1, maximum: 9 }
 
     OutputProfile:
