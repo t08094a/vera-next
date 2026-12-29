@@ -1256,8 +1256,29 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Zusammenstellung des beim Abschluss gespeicherten PDFs nach einem eigenen Profil (036 FR-010 bis FR-013, FR-031): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store, nicht gespeichert; Rechte, Prüfsumme und Lesezugriff wie getVersionDocument. 409 PROFILE_NOT_AVAILABLE ohne Lesezugriff, wenn es das Profil in dieser Liste nicht gibt. */
+        /** @description Zusammenstellung des beim Abschluss gespeicherten PDFs nach einem eigenen Profil (036 FR-010 bis FR-013, FR-031): Anhang Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf, Cache-Control no-store, nicht gespeichert; Rechte, Prüfsumme und Lesezugriff wie getVersionDocument. 409 PROFILE_NOT_AVAILABLE ohne Lesezugriff, wenn es das Profil in dieser Liste nicht gibt. Anlagen entstehen je Abruf aus der beim Abschluss gültigen Fassung (041 FR-020), das SEPA-Lastschriftmandat vom heutigen Stand und nur bei Einzugsermächtigung (041 FR-021, FR-022). 409 ANNEX_TEXT_MISSING, CREDITOR_MISSING oder NO_DIRECT_DEBIT, wenn deshalb nichts entsteht. */
         get: operations["getVersionOutput"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/versions/{number}/output/{document}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                number: number;
+                document: components["schemas"]["OutputDocument"];
+            };
+            cookie?: never;
+        };
+        /** @description Ein einzelnes Dokument zu einer abgeschlossenen Version, einmal und ohne Leerseiten (041 FR-023, FR-025): Anhang <Anlage>-<Mandatsnummer>-V<Nummer>.pdf, bei CERTIFICATE und CONTENTS Versicherungsschein-<Mandatsnummer>-V<Nummer>.pdf; sonst wie getVersionOutput. */
+        get: operations["getVersionOutputDocument"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2159,6 +2180,91 @@ export interface paths {
          */
         put: operations["changeFaq"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annexes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Texte der Anlagen zum Antrag mit allen Fassungen (041 FR-010, FR-011) */
+        get: operations["getAnnexTexts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annexes/{kind}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["AnnexKind"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Neue Fassung einer Anlage veröffentlichen (erneute Anmeldung ≤ 5 min; 041 FR-011 bis FR-013)
+         * @description Gilt sofort; frühere Fassungen bleiben unverändert. Ohne Unterschied zur neuesten Fassung bleibt
+         *     alles unverändert. Sonst Sicherheitsereignis ANNEX_TEXT_PUBLISHED ohne Text. version ist die
+         *     Nummer der gelesenen Fassung, 0 ohne Fassung. Fehlercodes: text REQUIRED, TOO_LONG (über 20.000
+         *     Zeichen), TOO_MANY_LINES (über 1.000), INVALID_CHARACTERS; version REQUIRED, OUT_OF_RANGE. 429 ab
+         *     der 51. Veröffentlichung am Tag.
+         */
+        post: operations["publishAnnexText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annexes/{kind}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["AnnexKind"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        /** Eine Fassung einer Anlage (041 FR-011) */
+        get: operations["getAnnexTextVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annexes/{kind}/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["AnnexKind"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Probedokument mit erfundenen Angaben und dem eingegebenen Text (041 FR-014)
+         * @description Speichert nichts. Fehlercodes an text wie bei publishAnnexText.
+         */
+        post: operations["createAnnexSample"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3078,6 +3184,39 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /**
+         * @description Produktinformationsblatt, Beratungsprotokoll, Empfangsbestätigung, Datenschutzinformation, SEPA-Lastschriftmandat (041 FR-001)
+         * @enum {string}
+         */
+        AnnexKind: "PRODUCT_INFORMATION" | "CONSULTATION_RECORD" | "RECEIPT" | "PRIVACY_NOTICE" | "SEPA_MANDATE";
+        AnnexTextVersion: {
+            number: number;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        AnnexText: {
+            number: number;
+            /** Format: date-time */
+            publishedAt: string;
+            text: string;
+        };
+        AnnexTextState: {
+            kind: components["schemas"]["AnnexKind"];
+            /** @description Die geltende Fassung oder null */
+            current: components["schemas"]["AnnexText"] | null;
+            /** @description Alle Fassungen ohne Text, neueste zuerst */
+            versions: components["schemas"]["AnnexTextVersion"][];
+        };
+        AnnexTexts: {
+            annexes: components["schemas"]["AnnexTextState"][];
+        };
+        AnnexTextChange: {
+            version: number;
+            text: string;
+        };
+        AnnexSample: {
+            text: string;
+        };
         ReferenceYield: {
             /** @enum {string} */
             culture: "GRAIN" | "POTATOES" | "SUGAR_BEET" | "SILAGE_MAIZE" | "FORAGE";
@@ -3643,12 +3782,13 @@ export interface components {
          * @enum {string}
          */
         OutputKind: "PRINT" | "PDF";
+        /**
+         * @description Versicherungsschein, Inhalt (036 FR-006) oder eine Anlage (041 FR-001)
+         * @enum {string}
+         */
+        OutputDocument: "CERTIFICATE" | "CONTENTS" | "PRODUCT_INFORMATION" | "CONSULTATION_RECORD" | "RECEIPT" | "PRIVACY_NOTICE" | "SEPA_MANDATE";
         OutputPart: {
-            /**
-             * @description Versicherungsschein oder Inhalt (036 FR-006)
-             * @enum {string}
-             */
-            document: "CERTIFICATE" | "CONTENTS";
+            document: components["schemas"]["OutputDocument"];
             copies: number;
         };
         OutputProfile: {
@@ -7453,7 +7593,46 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description PROFILE_NOT_AVAILABLE oder DOCUMENT_DAMAGED */
+            /** @description PROFILE_NOT_AVAILABLE, DOCUMENT_DAMAGED, ANNEX_TEXT_MISSING, CREDITOR_MISSING oder NO_DIRECT_DEBIT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getVersionOutputDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+                number: number;
+                document: components["schemas"]["OutputDocument"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Das PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description DOCUMENT_DAMAGED, ANNEX_TEXT_MISSING, CREDITOR_MISSING oder NO_DIRECT_DEBIT */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9561,6 +9740,133 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getAnnexTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Immer alle fünf Arten; current ist null, solange es keinen Text gibt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnexTexts"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    publishAnnexText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["AnnexKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnexTextChange"];
+            };
+        };
+        responses: {
+            /** @description Stand der Anlage danach */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnexTextState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+        };
+    };
+    getAnnexTextVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["AnnexKind"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Fassung mit Text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnexText"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createAnnexSample: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["AnnexKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnexSample"];
+            };
+        };
+        responses: {
+            /** @description Probedokument als Anhang Probedokument-<Anlage>.pdf, Cache-Control no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["Invalid"];
         };
     };

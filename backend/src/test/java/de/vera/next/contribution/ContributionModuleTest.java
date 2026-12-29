@@ -13,9 +13,12 @@ class ContributionModuleTest {
 
   private static final ApplicationModules MODULES = ApplicationModules.of(VeraApplication.class);
 
-  /** contribution nutzt nur shared, audit, identity, mandate und banking; niemand nutzt es. */
+  /**
+   * contribution nutzt nur shared, audit, identity, mandate, banking und annex; niemand nutzt es.
+   */
   @Test
-  @DisplayName("contribution nutzt nur shared, audit, identity, mandate, banking; keiner nutzt es")
+  @DisplayName(
+      "contribution nutzt nur shared, audit, identity, mandate, banking, annex; keiner nutzt es")
   void dependencies() {
     ApplicationModule contribution = MODULES.getModuleByName("contribution").orElseThrow();
 
@@ -24,7 +27,7 @@ class ContributionModuleTest {
                 .getDirectDependencies(MODULES)
                 .uniqueModules()
                 .map(module -> module.getIdentifier().toString()))
-        .isSubsetOf("shared", "audit", "identity", "mandate", "banking");
+        .isSubsetOf("shared", "audit", "identity", "mandate", "banking", "annex");
     for (ApplicationModule other : MODULES) {
       if (!other.equals(contribution)) {
         assertThat(other.getDirectDependencies(MODULES).contains(contribution))

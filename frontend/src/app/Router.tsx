@@ -14,6 +14,7 @@ import { OrganisationPage } from '../features/admin/OrganisationPage';
 import { RetentionPage } from '../features/admin/RetentionPage';
 import { VatRatesPage } from '../features/admin/VatRatesPage';
 import { PositionTemplatesPage } from '../features/admin/PositionTemplatesPage';
+import { AnnexesPage } from '../features/admin/AnnexesPage';
 import { FaqAdminPage } from '../features/admin/FaqAdminPage';
 import { HandoverRulesPage } from '../features/admin/HandoverRulesPage';
 import { SingleItemRulesPage } from '../features/admin/SingleItemRulesPage';
@@ -273,6 +274,13 @@ const PAGES: readonly PageRoute[] = [
     ...ADMIN,
     title: 'Aushändigung der Unterlagen',
     page: HandoverRulesPage,
+    guarded: true,
+  },
+  {
+    path: '/verwaltung/anlagen',
+    ...ADMIN,
+    title: 'Anlagen zum Antrag',
+    page: AnnexesPage,
     guarded: true,
   },
   {

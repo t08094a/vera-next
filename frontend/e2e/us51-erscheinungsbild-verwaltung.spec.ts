@@ -28,6 +28,7 @@ const PAGES = [
   'Einzelstücke',
   'Positionsvorlagen',
   'Aushändigung der Unterlagen',
+  'Anlagen zum Antrag',
   'Häufige Fragen',
   'Beitragseinzug',
 ] as const;
@@ -50,6 +51,7 @@ const PARTS = {
     '/verwaltung/einzelstuecke': 'Regeln speichern',
     '/verwaltung/positionsvorlagen': 'Melkroboter',
     '/verwaltung/aushaendigung': 'Regeln speichern',
+    '/verwaltung/anlagen': 'Text eingeben',
     '/verwaltung/haeufige-fragen': 'Fragen speichern',
     '/verwaltung/beitragseinzug': 'Einstellungen speichern',
   },

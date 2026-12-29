@@ -333,6 +333,20 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> history.deleteOne(new Document("_id", "h-1")));
   }
 
+  /** 041: published texts of the annexes can neither be changed nor removed (T-A4). */
+  @Test
+  @DisplayName("041: Fassungen der Anlagen nur anhängen")
+  void applicationOnAnnexTexts() {
+    MongoCollection<Document> texts = database.getCollection("annex_texts");
+    texts.insertOne(new Document("_id", "RECEIPT:1").append("number", 1));
+    assertThat(texts.find(new Document("_id", "RECEIPT:1")).first()).isNotNull();
+    assertUnauthorized(() ->
+        texts.updateOne(
+            new Document("_id", "RECEIPT:1"), new Document("$set", new Document("number", 2))));
+    assertUnauthorized(() -> texts.deleteOne(new Document("_id", "RECEIPT:1")));
+    assertUnauthorized(texts::drop);
+  }
+
   /** 014: reference values are inserted and replaced, never removed (research R10). */
   @Test
   @DisplayName("014: Referenzwerte anlegen und ersetzen ja, entfernen nein")

@@ -240,6 +240,27 @@ export const VALUE_STATES: Readonly<Record<string, unknown>> = {
     lastChangedAt: '2041-01-10T08:00:00Z',
     lastChangedBy: 'admin.muster',
   },
+  'admin/annexes': {
+    annexes: [
+      {
+        kind: 'PRODUCT_INFORMATION',
+        current: {
+          number: 2,
+          publishedAt: '2041-01-10T08:00:00Z',
+          text: '# Umfang der Inhaltsversicherungsbedingungen\nEin erfundener Text.\n- Ein Punkt',
+        },
+        versions: [
+          { number: 2, publishedAt: '2041-01-10T08:00:00Z' },
+          { number: 1, publishedAt: '2040-01-10T08:00:00Z' },
+        ],
+      },
+      ...['CONSULTATION_RECORD', 'RECEIPT', 'PRIVACY_NOTICE', 'SEPA_MANDATE'].map((kind) => ({
+        kind,
+        current: null,
+        versions: [],
+      })),
+    ],
+  },
   'admin/organisation/faq': {
     entries: [
       {

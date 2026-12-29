@@ -1,6 +1,6 @@
 /**
  * State of an administration page for a setting with a list of entries (019 "Einzelstücke", 033
- * "Aushändigung der Unterlagen", 038 "Häufige Fragen"): loading, renewed login, saving with the version read before and the messages.
+ * "Aushändigung der Unterlagen", 038 "Häufige Fragen", 041 "Anlagen zum Antrag"): loading, renewed login, saving with the version read before and the messages.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from '../../app/SessionContext';
@@ -54,9 +54,20 @@ export interface RuleSetting<T> {
    * Saves the rules.
    *
    * @param change sends the change
-   * @param success the message after it
+   * @param success the message after it, also depending on what was stored
    */
-  readonly save: (change: () => Promise<T>, success: string) => Promise<void>;
+  readonly save: (
+    change: () => Promise<T>,
+    success: string | ((saved: T) => string),
+  ) => Promise<void>;
+  /**
+   * Does something that stores nothing, such as a sample, and shows why it failed like {@link save}.
+   *
+   * @param action the action
+   */
+  readonly attempt: (action: () => Promise<void>) => Promise<void>;
+  /** Removes the messages of an earlier action. */
+  readonly clear: () => void;
 }
 
 /**
@@ -150,21 +161,43 @@ export function useRuleSetting<T>(options: RuleSettingOptions<T>): RuleSetting<T
     setMessage(refused((options.problemMessages ?? OVERRIDES).VALIDATION_FAILED ?? ''));
   }
 
+  /** Removes the messages of an earlier action. */
+  function clear(): void {
+    setMessage(undefined);
+    setFieldErrors({});
+  }
+
+  /**
+   * Does something that stores nothing and shows why it failed.
+   *
+   * @param action the action
+   */
+  async function attempt(action: () => Promise<void>): Promise<void> {
+    clear();
+    try {
+      await action();
+    } catch (error: unknown) {
+      failed(error);
+    }
+  }
+
   /**
    * Saves the rules and shows the result.
    *
    * @param change sends the change
-   * @param success the message after it
+   * @param success the message after it, also depending on what was stored
    */
-  async function save(change: () => Promise<T>, success: string): Promise<void> {
-    setMessage(undefined);
-    setFieldErrors({});
+  async function save(
+    change: () => Promise<T>,
+    success: string | ((saved: T) => string),
+  ): Promise<void> {
+    clear();
     setSaving(true);
     try {
       const saved = await change();
       setLoaded(saved);
       options.onRules(saved);
-      setMessage(succeeded(success));
+      setMessage(succeeded(typeof success === 'string' ? success : success(saved)));
     } catch (error: unknown) {
       failed(error);
     } finally {
@@ -180,5 +213,7 @@ export function useRuleSetting<T>(options: RuleSettingOptions<T>): RuleSetting<T
     renewal: { renewal: progress, until, onPassword: passwordAccepted, onComplete: renewed },
     reject,
     save,
+    attempt,
+    clear,
   };
 }

@@ -11,6 +11,7 @@
     allowedDependencies = {
       "shared",
       "protection",
+      "annex",
       "audit",
       "banking",
       "organisation",

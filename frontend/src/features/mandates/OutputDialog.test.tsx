@@ -1,6 +1,6 @@
 /**
- * Tests of printing and saving a certificate by profile (036 US1, US2, US4; FR-005, FR-020 to FR-022;
- * contracts/ui.md „Dialog“ and „Meldungen im Dialog“).
+ * Tests of printing and saving a certificate by profile (036 US1, US2, US4; FR-005, FR-020 to FR-022)
+ * and of single documents and annexes (041 US2, US3; FR-022 to FR-025; contracts/ui.md „Dialog“ and „Meldungen im Dialog“).
  */
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -94,7 +94,7 @@ describe('Drucken nach Profil', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Versicherungsschein drucken' });
     expect(dialog).toHaveTextContent('Mandat 10042, Version 2');
-    expect(choice).toHaveAccessibleName('Druckprofil');
+    expect(choice).toHaveAccessibleName('Druckprofil oder Dokument');
     expect(choice).toHaveDisplayValue('Gesamtausdruck (Favorit)');
     expect(within(dialog).getByText('3× Versicherungsschein, 2× Inhalt')).toBeVisible();
     expect(within(dialog).queryByText(/beidseitigen Druck/)).toBeNull();
@@ -245,9 +245,11 @@ describe('Herunterladen nach Profil', () => {
     const choice = await openDialog(DOWNLOAD);
 
     expect(screen.getByRole('dialog', { name: 'Versicherungsschein als PDF' })).toBeVisible();
-    expect(choice).toHaveAccessibleName('PDF-Profil');
+    expect(choice).toHaveAccessibleName('PDF-Profil oder Dokument');
     expect(choice).toHaveDisplayValue('Versicherungsschein und Inhalt (Standard)');
-    expect(within(choice).getAllByRole('option')).toHaveLength(1);
+    expect(
+      within(within(choice).getByRole('group', { name: 'Profile' })).getAllByRole('option'),
+    ).toHaveLength(1);
 
     await press('Herunterladen');
 
@@ -320,5 +322,85 @@ describe('Profile im Dialog', () => {
     await waitFor(() => {
       expect(requests).toHaveLength(2);
     });
+  });
+});
+
+describe('Einzelnes Dokument und Anlagen (041)', () => {
+  it('bietet alle sieben Dokumente neben den Profilen an (FR-023)', async () => {
+    show();
+
+    const group = within(await openDialog(DOWNLOAD)).getByRole('group', {
+      name: 'Einzelnes Dokument',
+    });
+
+    expect(
+      within(group)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'Versicherungsschein',
+      'Inhalt',
+      'Produktinformationsblatt',
+      'Beratungsprotokoll',
+      'Empfangsbestätigung',
+      'Datenschutzinformation',
+      'SEPA-Lastschriftmandat',
+    ]);
+  });
+
+  it('speichert eine einzelne Anlage und benennt sie auch ohne Namen des Servers', async () => {
+    const requests = show({ [`${OUTPUT}/RECEIPT`]: FOUND });
+
+    await userEvent.selectOptions(await openDialog(DOWNLOAD), 'Empfangsbestätigung');
+    expect(screen.getByText('1× Empfangsbestätigung')).toBeVisible();
+    await press('Herunterladen');
+
+    await waitFor(() => {
+      expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'Empfangsbestätigung-10042-V2.pdf');
+    });
+    expect(requests.at(-1)?.call).toBe(`${OUTPUT}/RECEIPT`);
+  });
+
+  it('druckt eine einzelne Anlage', async () => {
+    show({ [`${OUTPUT}/PRIVACY_NOTICE`]: FOUND });
+
+    await userEvent.selectOptions(await openDialog('Drucken …'), 'Datenschutzinformation');
+    await press('Drucken');
+
+    await waitFor(() => {
+      expect(printDocument).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('weist nur beim SEPA-Lastschriftmandat auf die Einzugsermächtigung hin (FR-022)', async () => {
+    show();
+    const choice = await openDialog(DOWNLOAD);
+    const hint =
+      /1× SEPA-Lastschriftmandat\. Das SEPA-Lastschriftmandat erscheint nur bei Einzugsermächtigung\.$/;
+
+    expect(screen.queryByText(hint)).toBeNull();
+    await userEvent.selectOptions(choice, 'SEPA-Lastschriftmandat');
+
+    expect(choice).toHaveAccessibleDescription(hint);
+  });
+
+  it.each([
+    [
+      'ANNEX_TEXT_MISSING',
+      'Für eine gewählte Anlage ist noch kein Text hinterlegt. Bitte wenden Sie sich an die Administration.',
+    ],
+    [
+      'CREDITOR_MISSING',
+      'Für das SEPA-Lastschriftmandat fehlen die Angaben zum Zahlungsempfänger. Bitte wenden Sie sich an die Administration.',
+    ],
+    ['NO_DIRECT_DEBIT', 'Für dieses Mandat liegt keine Einzugsermächtigung vor.'],
+  ])('nennt, warum eine Anlage fehlt: %s (FR-024)', async (code, text) => {
+    show({ [`${OUTPUT}/SEPA_MANDATE`]: { status: 409, body: { status: 409, code } } });
+    await userEvent.selectOptions(await openDialog(DOWNLOAD), 'SEPA-Lastschriftmandat');
+
+    await press('Herunterladen');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(saveFile).not.toHaveBeenCalled();
   });
 });

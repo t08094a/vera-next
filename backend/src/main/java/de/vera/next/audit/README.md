@@ -82,3 +82,8 @@ Aktion und Anzahl, nie mit Titeln (`TemplateAdministrationIT`).
 und Begründung; im Export `AUSHAENDIGUNG_BERICHTIGT`). Kein neuer Ereignistyp.
 
 **Tests zusätzlich**: `HandoverCorrectionIT`.
+
+## Ergänzung Feature 041
+
+Neuer Ereignistyp `ANNEX_TEXT_PUBLISHED` für eine neue Fassung einer Anlage zum Antrag, nur mit Art und Nummer, nie mit
+dem Text (`AnnexTextsIT`).

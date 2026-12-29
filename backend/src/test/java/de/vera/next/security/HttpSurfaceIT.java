@@ -153,6 +153,19 @@ class HttpSurfaceIT extends MandateIntegrationTest {
     }
   }
 
+  /**
+   * The maintenance of the annexes (041) opens the application on a reload or a bookmark.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("041: „Anlagen zum Antrag“ öffnet die Anwendung auch beim direkten Aufruf")
+  void servesAnnexPage() throws Exception {
+    MvcResult result = mvc.perform(MockMvcRequestBuilders.get("/verwaltung/anlagen")).andReturn();
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    assertThat(result.getResponse().getForwardedUrl()).isEqualTo("/index.html");
+  }
+
   /** TRACE is rejected and echoes nothing, not even the session cookie. */
   @Test
   @DisplayName("TRACE wird abgewiesen")

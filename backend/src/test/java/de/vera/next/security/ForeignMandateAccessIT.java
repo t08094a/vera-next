@@ -76,6 +76,12 @@ class ForeignMandateAccessIT extends MandateIntegrationTest {
                 .param("kind", "PRINT")
                 .param("profile", "single")),
         new Named(
+            "Einzelne Anlage ohne hinterlegten Text",
+            MockMvcRequestBuilders.get(path + "/versions/1/output/PRIVACY_NOTICE")),
+        new Named(
+            "SEPA-Lastschriftmandat ohne Gläubigerdaten",
+            MockMvcRequestBuilders.get(path + "/versions/1/output/SEPA_MANDATE")),
+        new Named(
             "Schreiben öffnen",
             MockMvcRequestBuilders.get(path + "/terminations/1/letters/termination")),
         new Named(

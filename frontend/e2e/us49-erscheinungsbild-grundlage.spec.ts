@@ -842,6 +842,7 @@ test('031 FR-018, FR-019: Seiten von Verwaltung, Export und Beitragseinzug', asy
     ['/verwaltung/einzelstuecke', 'Einzelstücke'],
     ['/verwaltung/positionsvorlagen', 'Positionsvorlagen'],
     ['/verwaltung/aushaendigung', 'Aushändigung der Unterlagen'],
+    ['/verwaltung/anlagen', 'Anlagen zum Antrag'],
     ['/verwaltung/haeufige-fragen', 'Häufige Fragen'],
     ['/verwaltung/beitragseinzug', 'Beitragseinzug'],
   ]);

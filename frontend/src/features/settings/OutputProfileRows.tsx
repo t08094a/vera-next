@@ -1,7 +1,13 @@
 /** The sequence of documents in the form for a profile (036 FR-004; contracts/ui.md „Dokumente“). */
 import { useId, useRef } from 'react';
 import type { ProfileErrors } from './outputProfileProblems';
-import { DOCUMENT_NAMES, type OutputPart } from './outputProfilesApi';
+import {
+  DOCUMENT_NAMES,
+  DOCUMENTS,
+  hasSepaForm,
+  SEPA_HINT,
+  type OutputPart,
+} from './outputProfilesApi';
 
 /** The numbers of copies to choose from; the server checks them. */
 const COPIES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -68,6 +74,7 @@ export function DocumentRows(props: DocumentRowsProps): React.JSX.Element {
           }}
         />
       ))}
+      {hasSepaForm(rows) && <p className="hint">{SEPA_HINT}</p>}
       {errors.parts !== undefined && (
         <p role="alert" className="field-error">
           {errors.parts}
@@ -122,10 +129,13 @@ function DocumentRow(props: DocumentRowProps): React.JSX.Element {
       <SelectField
         label={`Dokument ${String(position)}`}
         value={row.document}
-        options={Object.entries(DOCUMENT_NAMES)}
+        options={DOCUMENTS.map((document) => [document, DOCUMENT_NAMES[document]])}
         error={error}
         onChange={(value) => {
-          onChange({ ...row, document: value === 'CONTENTS' ? 'CONTENTS' : 'CERTIFICATE' });
+          const document = DOCUMENTS.find((one) => one === value);
+          if (document !== undefined) {
+            onChange({ ...row, document });
+          }
         }}
       />
       <SelectField
