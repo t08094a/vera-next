@@ -102,7 +102,7 @@ test('US1 und US2: Fragen lesen, ändern und die Änderung sehen', async ({ page
     .click();
   await save(page);
   await person.reload();
-  await expect(person.locator('details')).toHaveCount(16);
+  await expect(person.locator('details')).toHaveCount(17);
   await expect(question(person, QUESTION)).toHaveCount(0);
   expect([...personBreaches, ...breaches]).toEqual([]);
   await person.context().close();

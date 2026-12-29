@@ -3,6 +3,15 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Häufige Fragen – Nebenversicherung
+
+**Grundlage**: specs/038-faq (FR-012)
+
+- Die mitgelieferten Fragen erklären jetzt unter „Versicherungsumfang“, was eine Nebenversicherung ist. Es sind damit 17.
+- **Wurden die häufigen Fragen schon geändert**, erscheint die neue Frage nicht von selbst; ein Administrator ergänzt sie dann
+  unter Verwaltung → „Häufige Fragen“.
+- Keine Änderung an OpenAPI, Datenbankrollen und Umgebungsvariablen.
+
 ## Feature 041 – Anlagen zum Antrag
 
 **Grundlage**: specs/041-anlagen-antrag, ADR 0036, Issue #72

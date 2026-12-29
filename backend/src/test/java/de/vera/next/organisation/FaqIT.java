@@ -68,7 +68,7 @@ class FaqIT extends IdentityIntegrationTest {
     JsonNode read = json(trustedPerson().send(get(TRUSTED)));
 
     assertThat(read.propertyNames()).containsExactly("entries");
-    assertThat(read.path("entries")).hasSize(16);
+    assertThat(read.path("entries")).hasSize(17);
     assertThat(read.path("entries").get(0).propertyNames())
         .containsExactlyInAnyOrder("topic", "question", "answer");
     JsonNode view = json(admin.browser().send(get(ADMIN)));

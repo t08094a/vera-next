@@ -140,6 +140,7 @@ als Vertrauensperson das Ergebnis ansehen; Verlauf auf „Organisation“ prüfe
 - **FR-012**: Solange niemand die Fragen geändert hat, MUSS VERA mitgelieferte zeigen. Sie beantworten mindestens:
   - **Umsatzsteuer**: Was heißt optierend, was pauschalierend? Welche Beträge gelten netto, welche brutto? Was geschieht
     beim Umstellen eines Mandats auf „optierend“ und zurück?
+  - **Versicherungsumfang** (Jochen 2026-12-29): Was ist eine Nebenversicherung?
   - **Erntewerte und Referenzwerte**: Wie entsteht der Betrag eines Erntewerts? Woher kommen die Referenzwerte, und
     übernimmt VERA sie? Warum ist ein Betrag auf volle 50 € aufgerundet? Was bedeutet der Hinweis zu den Aufräumarbeiten?
   - **Versicherungsschein und Versionen**: Wie entsteht die erste Version? Wie ändert man einen abgeschlossenen

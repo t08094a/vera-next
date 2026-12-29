@@ -75,18 +75,19 @@ mit den Seiten selbst.
 | 2 | netto, brutto | 008 FR-003, FR-006; 018 FR-001; Folgen: Erklärung am Feld (008 FR-002) |
 | 3 | auf „optierend“ umstellen | 008 FR-004, FR-006, FR-007, FR-009; 010 FR-030 und Research (je Stück, volle 50 €) |
 | 4 | „Optierend“ zurücknehmen | 008 FR-011, ohne Häusliches Inventar |
-| 5 | Betrag eines Erntewerts | 014 FR-002, FR-003, FR-005 |
-| 6 | Referenzwerte | 014 FR-014, FR-020 und Research (Nettopreise) |
-| 7 | volle 50 € | 014 FR-010, FR-011; 010 FR-030 |
-| 8 | Hinweis zu den Aufräumarbeiten | 014 FR-007 (Anteil an Summe 1 einschließlich der Aufräumarbeiten), FR-012 |
-| 9 | erste Version | 020 FR-002, FR-018; 033 FR-006, FR-013; 001 FR-017 (Versicherungsschein und Satzung); Export 020 FR-015 |
-| 10 | abgeschlossenen Schein ändern | 020 FR-002, FR-006, FR-011, FR-012 |
-| 11 | ohne neue Version ändern | 020 FR-003, FR-004 (Ausnahme „gültig ab“); 033 FR-005, FR-009 (Aushändigung) |
-| 12 | Beginn einer Version | 020 FR-005, FR-019 |
-| 13 | Änderungen zurücknehmen | 020 FR-004, FR-010, FR-017 |
-| 14 | Ende der Sitzung | 001 FR-004; 025 FR-013 |
-| 15 | nicht gespeicherte Eingaben | 025 FR-001, FR-002, FR-005, FR-017 |
-| 16 | meine Entwürfe | 025 FR-006, FR-009, FR-011 |
+| 5 | Nebenversicherung | Satzung § 33 Nr. 3 (Mindestsumme) und Nr. 4 (Abzug); § 77 VVG (Mitteilung an jeden Versicherer). Die Satzung erklärt den Begriff nicht; die Erklärung folgt dem üblichen Gebrauch im Versicherungsrecht. Die Mindestsumme bleibt ungenannt, weil sie eine fachliche Grenze ist (Stand 2026-12-29) |
+| 6 | Betrag eines Erntewerts | 014 FR-002, FR-003, FR-005 |
+| 7 | Referenzwerte | 014 FR-014, FR-020 und Research (Nettopreise) |
+| 8 | volle 50 € | 014 FR-010, FR-011; 010 FR-030 |
+| 9 | Hinweis zu den Aufräumarbeiten | 014 FR-007 (Anteil an Summe 1 einschließlich der Aufräumarbeiten), FR-012 |
+| 10 | erste Version | 020 FR-002, FR-018; 033 FR-006, FR-013; 001 FR-017 (Versicherungsschein und Satzung); Export 020 FR-015 |
+| 11 | abgeschlossenen Schein ändern | 020 FR-002, FR-006, FR-011, FR-012 |
+| 12 | ohne neue Version ändern | 020 FR-003, FR-004 (Ausnahme „gültig ab“); 033 FR-005, FR-009 (Aushändigung) |
+| 13 | Beginn einer Version | 020 FR-005, FR-019 |
+| 14 | Änderungen zurücknehmen | 020 FR-004, FR-010, FR-017 |
+| 15 | Ende der Sitzung | 001 FR-004; 025 FR-013 |
+| 16 | nicht gespeicherte Eingaben | 025 FR-001, FR-002, FR-005, FR-017 |
+| 17 | meine Entwürfe | 025 FR-006, FR-009, FR-011 |
 
 Die Zeiten der Sitzung sind technische Schutzgrenzen und keine Einstellungen; die Antworten dürfen sie nennen (FR-013).
 
