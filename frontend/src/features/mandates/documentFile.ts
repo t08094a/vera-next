@@ -9,10 +9,15 @@ const NOT_FOUND = 404;
  *
  * @param mandateNumber the mandate number
  * @param number the version
+ * @param document the document, if not the certificate
  * @returns the name
  */
-export function documentFileName(mandateNumber: number, number: number): string {
-  return `Versicherungsschein-${String(mandateNumber)}-V${String(number)}.pdf`;
+export function documentFileName(
+  mandateNumber: number,
+  number: number,
+  document = 'Versicherungsschein',
+): string {
+  return `${document}-${String(mandateNumber)}-V${String(number)}.pdf`;
 }
 
 /**

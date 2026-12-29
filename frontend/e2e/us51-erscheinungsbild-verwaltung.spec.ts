@@ -29,6 +29,7 @@ const PAGES = [
   'Positionsvorlagen',
   'Aushändigung der Unterlagen',
   'Überprüfung der Summen',
+  'Anlagen zum Antrag',
   'Häufige Fragen',
   'Beitragseinzug',
 ] as const;
@@ -52,6 +53,7 @@ const PARTS = {
     '/verwaltung/positionsvorlagen': 'Melkroboter',
     '/verwaltung/aushaendigung': 'Regeln speichern',
     '/verwaltung/ueberpruefung': 'Regeln speichern',
+    '/verwaltung/anlagen': 'Text eingeben',
     '/verwaltung/haeufige-fragen': 'Fragen speichern',
     '/verwaltung/beitragseinzug': 'Einstellungen speichern',
   },

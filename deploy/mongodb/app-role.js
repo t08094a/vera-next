@@ -96,6 +96,9 @@ const collections = {
   // removed, because positions refer to them; their history is append-only and ends by a TTL index.
   position_templates: noRemove,
   position_template_history: appendOnly,
+  // Feature 041 (research R2): published texts of the annexes prove which one a member received;
+  // they are kept and can be neither changed nor removed.
+  annex_texts: appendOnly,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

@@ -458,3 +458,14 @@ Zurückziehen genügt nicht. Der alte Titel bleibt bis zum Ablauf im Verlauf, de
 
 Trägt ein Administrator versehentlich Angaben zu einer Person ein, wird der Text in der Verwaltung sofort geändert. Im
 Verlauf steht er noch bis zum Ablauf der 731 Tage, sichtbar nur für Administratoren.
+
+## Ergänzung Feature 041 (Anlagen zum Antrag)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Fassungen der Texte `annex_texts` (Art, Nummer, Text, Zeitpunkt; keine Person) | solange die Instanz besteht, damit sich zu jeder Version nachweisen lässt, was das Mitglied erhalten hat | 041 FR-033 |
+| Sicherheitsereignis `ANNEX_TEXT_PUBLISHED` (Administrator, Art und Nummer, kein Text) | 731 Tage wie alle Sicherheitsereignisse | 041 FR-031 |
+| Ausgegebene Anlagen mit Name, Anschrift und IBAN | nicht gespeichert; je Abruf neu erzeugt | 041 FR-026 |
+
+Die Texte gehen an alle Mitglieder und dürfen keine Angaben zu einzelnen Personen enthalten; die Pflegeseite weist darauf hin.
+Eine Anlage zeigt nur Angaben, die im Mandat und in der Version noch gespeichert sind.

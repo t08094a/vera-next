@@ -47,6 +47,7 @@ class FrontendRoutes {
     "/verwaltung/aushaendigung",
     "/verwaltung/ueberpruefung",
     "/verwaltung/haeufige-fragen",
+    "/verwaltung/anlagen",
     "/verwaltung/beitragseinzug",
     "/export",
     "/beitragseinzug",
