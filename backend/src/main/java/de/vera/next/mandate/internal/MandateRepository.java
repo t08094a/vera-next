@@ -162,7 +162,8 @@ class MandateRepository {
                     .unset("content")
                     .unset("dataKey")
                     // 030 FR-030: earlier terminations go with the mandate.
-                    .unset("pastTerminations"),
+                    .unset("pastTerminations")
+                    .unset(MandateDocument.SUMS_REVIEWED_ON),
                 COLLECTION)
             .getModifiedCount()
         == 1;

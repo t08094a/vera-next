@@ -173,6 +173,31 @@ export function changeHandoverRules(
   return apiRequest<AdminHandoverRules>('PUT', '/api/admin/organisation/handover-rules', change);
 }
 
+/** Rules for the review of the insured sums with all entries (AdminSumReviewRules, 040). */
+export type AdminSumReviewRules = components['schemas']['AdminSumReviewRules'];
+
+/**
+ * Loads the rules for the review of the insured sums (040 FR-010).
+ *
+ * @returns the rules; version 0 means the default was never changed
+ */
+export function getAdminSumReviewRules(): Promise<AdminSumReviewRules> {
+  return apiRequest<AdminSumReviewRules>('GET', '/api/admin/organisation/review-rules');
+}
+
+/**
+ * Replaces the rules for the review of the insured sums (040 FR-010); needs a renewed login and
+ * fails with `STALE_VERSION` if someone changed them in the meantime.
+ *
+ * @param change the entries and the version read before
+ * @returns the stored rules
+ */
+export function changeSumReviewRules(
+  change: components['schemas']['SumReviewRulesChange'],
+): Promise<AdminSumReviewRules> {
+  return apiRequest<AdminSumReviewRules>('PUT', '/api/admin/organisation/review-rules', change);
+}
+
 /** Period of a termination by the acquirer with all entries (AdminAcquirerTerminationRules, 042). */
 export type AdminAcquirerTerminationRules = components['schemas']['AdminAcquirerTerminationRules'];
 

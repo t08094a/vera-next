@@ -92,6 +92,11 @@
     padding-inline: 0.375rem;
   }
 
+  /* Headings without a button: as far in as the text of the buttons and the cells below (040). */
+  .mandate-list thead th:not(:has(button)) {
+    padding-inline: 0.75rem;
+  }
+
   .mandate-list td {
     vertical-align: middle;
   }
@@ -110,6 +115,16 @@
 
   .mandate-list th.policyholder {
     overflow-wrap: break-word;
+  }
+
+  /* Reasons of a due review (040): one below the other, as wide as a sentence needs. */
+  .mandate-list td.reasons {
+    min-width: 16rem;
+    white-space: normal;
+  }
+
+  .mandate-list td.reasons > p {
+    margin-block: 0.25rem;
   }
 
   /* Below the amount, so the digits of all rows stand under each other. */

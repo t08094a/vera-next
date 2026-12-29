@@ -1046,6 +1046,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mandates/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eigene Mandate, deren Versicherungssummen zu überprüfen sind (040 FR-004)
+         * @description Ändert nichts und berechnet die Fälligkeit bei jedem Abruf (040 FR-001). Am längsten nicht
+         *     überprüfte zuerst, Seiten zu 50. Zählt zu den 300 Abrufen der Mandatsliste je 10 Minuten; der
+         *     Lesezugriff ist vor der Antwort protokolliert (040 FR-012, FR-013).
+         */
+        get: operations["listDueReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/reviews/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zahl der eigenen Mandate, deren Versicherungssummen zu überprüfen sind (040 FR-005)
+         * @description Nennt kein Mandat und wird nicht als Lesezugriff protokolliert; zählt zur selben Grenze wie listDueReviews.
+         */
+        get: operations["countDueReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mandates/position-search": {
         parameters: {
             query?: never;
@@ -1428,6 +1470,31 @@ export interface paths {
         put?: never;
         /** @description Berichtigt das Datum der Aushändigung (039, Art. 16 DSGVO), auch bei gekündigten und archivierten Mandaten; altes und neues Datum und die Begründung stehen im Änderungsprotokoll. 409 HANDOVER_NOT_CORRECTABLE, STALE_VERSION; 422 documentsHandedOverOn mit REQUIRED, FORMAT, DATE_RANGE oder NOT_CHANGED, reason mit REQUIRED, LENGTH oder INVALID_CHARACTERS */
         post: operations["correctHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mandates/{mandateId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        /** Ob und warum die Versicherungssummen eines eigenen Mandats zu überprüfen sind (040 FR-006) */
+        get: operations["getSumReview"];
+        put?: never;
+        /**
+         * Überprüfung ohne Änderung der Summen festhalten (040 FR-007)
+         * @description Die Frist beginnt am heutigen Tag neu; Tag und Vermerk stehen im Änderungsprotokoll. 409 ARCHIVED,
+         *     STALE_VERSION, VERSION_OPEN (Version in Bearbeitung) oder REVIEW_NOT_DUE (nicht fällig oder
+         *     gekündigt); 422 note mit REQUIRED, LENGTH oder INVALID_CHARACTERS.
+         */
+        post: operations["confirmSumReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2170,6 +2237,32 @@ export interface paths {
          *     (1 bis 365); version REQUIRED, OUT_OF_RANGE.
          */
         put: operations["changeHandoverRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/organisation/review-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Regel für die Überprüfung der Versicherungssummen mit allen Einträgen, Version und letzter Änderung (040 FR-010) */
+        get: operations["getAdminSumReviewRules"];
+        /**
+         * Regel für die Überprüfung der Versicherungssummen ändern (erneute Anmeldung ≤ 5 min; 040 FR-010)
+         * @description Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld REVIEW_RULES, alter und
+         *     neuer Stand) und Sicherheitsereignis ORGANISATION_CHANGED. Fehlercodes: periods REQUIRED,
+         *     TOO_MANY; an periods[i].validFrom REQUIRED, INVALID_FORMAT, INVALID_DATE, FIRST_FROM (frühester
+         *     Eintrag nicht ab 1900-01-01), OVERLAP (Tag doppelt); an periods[i].years und
+         *     periods[i].yearsAfterReview (je 1 bis 10) und periods[i].harvestDeviationPercent (5 bis 100) REQUIRED, OUT_OF_RANGE; version REQUIRED,
+         *     OUT_OF_RANGE.
+         */
+        put: operations["changeSumReviewRules"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3112,6 +3205,34 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @description Ab validFrom, bis der nächste Eintrag beginnt, sind Summen years Jahre nach dem Abschluss der letzten Version, yearsAfterReview Jahre nach einer Überprüfung ohne Änderung oder ab einer Abweichung des Erntewerts von harvestDeviationPercent zu überprüfen (040 FR-010) */
+        SumReviewRulesPeriod: {
+            /** Format: date */
+            validFrom: string;
+            years: number;
+            yearsAfterReview: number;
+            harvestDeviationPercent: number;
+        };
+        AdminSumReviewRules: {
+            /** @description aufsteigend, der erste ab 1900-01-01 */
+            periods: components["schemas"]["SumReviewRulesPeriod"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            lastChangedAt?: string;
+            lastChangedBy?: string;
+        };
+        SumReviewRulesPeriodInput: {
+            validFrom?: string | null;
+            years?: number | null;
+            yearsAfterReview?: number | null;
+            harvestDeviationPercent?: number | null;
+        };
+        SumReviewRulesChange: {
+            periods: components["schemas"]["SumReviewRulesPeriodInput"][];
+            /** Format: int64 */
+            version: number;
+        };
         /** @description Beginnt die Frist des Erwerbers ab validFrom und vor dem nächsten Eintrag, dauert sie months Monate (042 FR-018) */
         AcquirerTerminationRulesPeriod: {
             /** Format: date */
@@ -3562,7 +3683,7 @@ export interface components {
             action: "CREATED" | "CHANGED";
             changes: {
                 /** @enum {string} */
-                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "ACQUIRER_TERMINATION_RULES" | "FAQ" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
+                field: "NAME" | "SHORT_NAME" | "ACCESS_CONTACT_LABEL" | "ACCESS_CONTACT_EMAIL" | "ACCESS_CONTACT_PHONE" | "VAT_RATES" | "CLEARANCE_LIMIT" | "HARVEST_CLEARANCE_RANGE" | "SINGLE_ITEM_RULES" | "HANDOVER_RULES" | "REVIEW_RULES" | "ACQUIRER_TERMINATION_RULES" | "FAQ" | "VERSION_VALID_FROM_MONTHS" | "TRACTOR_VALUE_LIMIT" | "LETTERHEAD" | "DOCUMENT_TEXTS" | "PROGRAM_LOGO" | "CERTIFICATE_LOGO" | "LOGO_MAX_BYTES" | "LEGACY_IMPORT" | "MAX_POSITIONS" | "FIRST_MANDATE_NUMBER";
                 before?: string | null;
                 after?: string | null;
             }[];
@@ -3911,6 +4032,61 @@ export interface components {
             previousPolicyholder: string;
             /** @description Ob eine Einzugsermächtigung des bisherigen gespeichert ist; sie lässt sich mit revokeDirectDebit widerrufen (042 FR-014) */
             previousDirectDebit: boolean;
+        };
+        /** @description Gründe für eine Überprüfung (040 FR-002, FR-003); null, wenn der Grund nicht zutrifft */
+        SumReviewReasons: {
+            /** @description Abgelaufene Frist in Jahren seit der letzten Überprüfung */
+            overdueAfterYears: number | null;
+            harvestValue: components["schemas"]["HarvestValueDeviation"] | null;
+        };
+        /** @description Abweichung des Erntewerts durch veränderte Getreidepreise (LfL-Preistelegramm, nur Orientierung; 040 FR-016) */
+        HarvestValueDeviation: {
+            /** @description Gerundet; positiv, wenn der Erntewert heute höher wäre */
+            deviationPercent: number;
+            /** @description Monat der Preise bei der letzten Überprüfung */
+            pricesBefore: string;
+            /** @description Monat der neuesten Preise */
+            pricesNow: string;
+        };
+        SumReview: {
+            due: boolean;
+            /**
+             * Format: date
+             * @description Späterer Tag aus Abschluss der letzten Version und letzter Überprüfung ohne Änderung (Europe/Berlin); null ohne abgeschlossene Version
+             */
+            lastReviewedOn: string | null;
+            /**
+             * Format: date
+             * @description Tag der letzten Überprüfung ohne Änderung, solange danach keine Version abgeschlossen wurde
+             */
+            deferredOn: string | null;
+            /** @description Nummer der Version in Bearbeitung */
+            openVersion: number | null;
+            reasons: components["schemas"]["SumReviewReasons"];
+            /** @description So viele Jahre ruht der Hinweis, wenn die Überprüfung heute ohne Änderung bestätigt wird */
+            yearsAfterReview: number;
+        };
+        DueReviewCount: {
+            dueItems: number;
+        };
+        DueReview: {
+            mandateId: string;
+            mandateNumber: number;
+            policyholderName: string;
+            /** Format: date */
+            lastReviewedOn: string;
+            /** @description Nummer der Version in Bearbeitung */
+            openVersion: number | null;
+            reasons: components["schemas"]["SumReviewReasons"];
+        };
+        DueReviewPage: {
+            items: components["schemas"]["DueReview"][];
+            page: number;
+            size: number;
+            /** @description Zahl aller fälligen Mandate */
+            totalItems: number;
+            /** @description Eigene Mandate */
+            unreadableItems: number;
         };
         HandoverCorrectionRange: {
             /**
@@ -7086,6 +7262,67 @@ export interface operations {
             503: components["responses"]["ReadNotLogged"];
         };
     };
+    listDueReviews: {
+        parameters: {
+            query?: {
+                /** @description Seite ab 0; liegt sie hinter dem Ende, die letzte vorhandene */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seite ohne Beträge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueReviewPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Feldfehler: page (OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    countDueReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Zahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueReviewCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
     searchPositions: {
         parameters: {
             query?: never;
@@ -8037,6 +8274,76 @@ export interface operations {
         };
         responses: {
             /** @description Datum berichtigt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mandate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getSumReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stand der Überprüfung; der Lesezugriff ist protokolliert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SumReview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    confirmSumReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mandateId: components["parameters"]["MandateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    /**
+                     * @description Ausdrückliche Bestätigung im Dialog mit den Folgen
+                     * @constant
+                     */
+                    confirmed: true;
+                    /** @description Vermerk, ohne Leerraum am Rand; mehrzeilig */
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Überprüfung festgehalten */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9695,6 +10002,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminHandoverRules"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description REAUTHENTICATION_REQUIRED oder fehlende Rolle */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getAdminSumReviewRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version 0 und ohne lastChangedAt, solange die Voreinstellung gilt (5 Jahre, 1 Jahr nach einer Überprüfung ohne Änderung, 20 %) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSumReviewRules"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeSumReviewRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SumReviewRulesChange"];
+            };
+        };
+        responses: {
+            /** @description Gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSumReviewRules"];
                 };
             };
             400: components["responses"]["BadRequest"];

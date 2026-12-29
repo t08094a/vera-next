@@ -174,7 +174,12 @@ final class ExportFormat {
               "unterlagenAusgehaendigtAm",
               "documentsHandedOverOn",
               Type.DATE,
-              "Unterlagen ausgehändigt am"));
+              "Unterlagen ausgehändigt am"),
+          full(
+              "summenUeberprueftAm",
+              "sumsReviewedOn",
+              Type.DATE,
+              "Versicherungssummen zuletzt ohne Änderung überprüft am"));
 
   /**
    * Fields of the change log that are no column of a mandate but belong to the history (field paths
@@ -222,6 +227,14 @@ final class ExportFormat {
               false,
               true,
               "Begründung der Berichtigung des Datums der Aushändigung"),
+          // Feature 040 (FR-015): the note of a review, like its day only in the full export.
+          new Field(
+              "summenUeberprueftVermerk",
+              "sumsReviewNote",
+              Type.TEXT,
+              false,
+              true,
+              "Vermerk zur Überprüfung der Versicherungssummen ohne Änderung"),
           // Feature 042 (FR-019): the last change of the policyholder; the handover to the new one
           // is only part of the full export, like the first handover.
           new Field(
@@ -271,6 +284,7 @@ final class ExportFormat {
           Map.entry("TERMINATION_RECORDED_IN_ERROR", "KUENDIGUNG_IRRTUEMLICH_ERFASST"),
           Map.entry("REVOCATION_RECORDED_IN_ERROR", "RUECKNAHME_IRRTUEMLICH_ERFASST"),
           Map.entry("HANDOVER_CORRECTED", "AUSHAENDIGUNG_BERICHTIGT"),
+          Map.entry("SUMS_REVIEWED", "SUMMEN_UEBERPRUEFT"),
           // Feature 042: change of the policyholder.
           Map.entry("POLICYHOLDER_CHANGED", "VERSICHERUNGSNEHMER_GEWECHSELT"),
           Map.entry("POLICYHOLDER_CHANGE_WITHDRAWN", "WECHSEL_ZURUECKGENOMMEN"),
@@ -732,7 +746,7 @@ final class ExportFormat {
             "description",
             "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN,"
                 + " KUENDIGUNG_IRRTUEMLICH_ERFASST, RUECKNAHME_IRRTUEMLICH_ERFASST,"
-                + " AUSHAENDIGUNG_BERICHTIGT, VERSICHERUNGSNEHMER_GEWECHSELT,"
+                + " AUSHAENDIGUNG_BERICHTIGT, SUMMEN_UEBERPRUEFT, VERSICHERUNGSNEHMER_GEWECHSELT,"
                 + " WECHSEL_ZURUECKGENOMMEN, ARCHIVIERT, GELOESCHT oder WIDERSPROCHEN");
     ObjectNode name = properties.putObject("feld");
     name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");

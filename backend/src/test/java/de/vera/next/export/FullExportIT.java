@@ -80,6 +80,13 @@ class FullExportIT extends ExportWebTest {
             "{\"version\":1,\"confirmed\":true,\"documentsHandedOverOn\":\"2026-11-21\","
                 + "\"reason\":\"Tippfehler <b>\"}");
     assertThat(corrected.getResponse().getStatus()).isEqualTo(200);
+    closedAt(id, "2020-01-01T09:00:00Z");
+    MvcResult reviewed =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/review",
+            "{\"version\":2,\"confirmed\":true,\"note\":\"besprochen <i>\"}");
+    assertThat(reviewed.getResponse().getStatus()).isEqualTo(200);
 
     Finished finished = export(person, FULL);
 
@@ -99,6 +106,7 @@ class FullExportIT extends ExportWebTest {
         .isEqualTo("interne Bemerkung\nzweite Zeile");
     assertThat(mandate.path("mitgliedSeit").asString()).isEqualTo("2010-05-01");
     assertThat(mandate.path("unterlagenAusgehaendigtAm").asString()).isEqualTo("2026-11-21");
+    assertThat(mandate.path("summenUeberprueftAm").asString()).isEqualTo("2026-11-29");
     assertThat(entries.get("export.json"))
         .doesNotContain(person.id().value().toString())
         .doesNotContain("TRUSTED_PERSON")
@@ -108,7 +116,10 @@ class FullExportIT extends ExportWebTest {
         // 039 FR-013: the correction with its reason, as text.
         .contains("AUSHAENDIGUNG_BERICHTIGT")
         .contains(
-            "\"feld\":\"unterlagenAusgehaendigtBegruendung\",\"neuerWert\":\"Tippfehler <b>\"");
+            "\"feld\":\"unterlagenAusgehaendigtBegruendung\",\"neuerWert\":\"Tippfehler <b>\"")
+        // 040 FR-015: the review with its note, as text.
+        .contains("SUMMEN_UEBERPRUEFT")
+        .contains("\"feld\":\"summenUeberprueftVermerk\",\"neuerWert\":\"besprochen <i>\"");
     Document event =
         mongo.getCollection("security_events").find(new Document("type", "EXPORT_CREATED")).first();
     assertThat(event).isNotNull();

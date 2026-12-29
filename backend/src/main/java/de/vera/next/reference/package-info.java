@@ -4,7 +4,9 @@
  * checked and stored by VERA itself. The values are only shown as orientation and never stored in
  * mandates (014 FR-014, FR-020).
  *
- * <p>Nothing is published: the frontend reads the values over the endpoints of this module.
+ * <p>The frontend reads the values over the endpoints of this module. Published are only the
+ * adopted prices for grain ({@link de.vera.next.reference.GrainPrices}), so that {@code mandate}
+ * can tell when a harvest value needs a review (040, docs/adr/0035).
  */
 @ApplicationModule(
     displayName = "Referenzwerte",

@@ -222,3 +222,10 @@ veröffentlicht dafür:
 Neuer Ereignistyp `POSITION_TEMPLATES_CHANGED` in `audit`, neue Nutzungsart `TEMPLATE_CHANGE` in `shared`.
 `GET /api/position-templates` nur für Vertrauenspersonen, `/api/admin/position-templates/**` nur für
 Administratoren. Einzelheiten: [037 contracts/api.md](../../037-auswahllisten-positionen/contracts/api.md).
+
+## Ergänzung Feature 040
+
+`mandate` nutzt zusätzlich `reference` (ADR 0035). `reference` veröffentlicht dafür `GrainPrices` mit `GrainPriceIssue` und
+`Grain`, nur lesend; `reference` kennt `mandate` nicht. `organisation` veröffentlicht `SumReviewRules` mit `SumReviewRule`.
+`audit` kennt zusätzlich die Vorgangsart `SUMS_REVIEWED`. Einzelheiten:
+[040 contracts/api.md](../../040-erinnerung-ueberpruefung/contracts/api.md).

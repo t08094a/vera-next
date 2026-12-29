@@ -137,6 +137,10 @@ public final class RetentionFields {
           "documentsHandedOverOn",
           // Feature 039 (FR-013): the reason of a correction, in the change log only.
           "documentsHandoverReason",
+          // Feature 040 (FR-015): day of the last review without a change; the note is in the
+          // change log only.
+          "sumsReviewedOn",
+          "sumsReviewNote",
           // Feature 042 (FR-020): the handover to a new policyholder, like the first one.
           "policyholderChange.documentsHandedOverOn",
           // Feature 010 (FR-031): descriptions, remarks, order and photo of the positions.

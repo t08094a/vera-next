@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  * FR-012).
  */
 @Component
-class MandateResponses {
+public class MandateResponses {
 
   private final BankDirectory banks;
   private final MandateDepreciation depreciation;
@@ -52,7 +52,7 @@ class MandateResponses {
    * @param view the decrypted mandate
    * @return the answer
    */
-  MandateResponse of(MandateView view) {
+  public MandateResponse of(MandateView view) {
     boolean incomplete = view.document().openVersion() != null && letterhead.current().incomplete();
     return MandateResponse.of(view, banks, depreciation, versions, acquirers, incomplete);
   }

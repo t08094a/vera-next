@@ -40,6 +40,13 @@ Der Verlauf kennt den Vorgang `AUSHAENDIGUNG_BERICHTIGT`. `ExportFormat.historyF
 
 **Tests zusätzlich**: `ExportFormatContractTest.correctionInFullHistoryOnly`, `FullExportIT`.
 
+## Ergänzung Feature 040
+
+Der Vollexport nennt am Mandat `summenUeberprueftAm` und kennt den Vorgang `SUMMEN_UEBERPRUEFT` mit
+`summenUeberprueftVermerk` (nur im Verlauf). Im Export für die Finanzbehörde steht nichts davon.
+
+**Tests zusätzlich**: `ExportFormatContractTest.reviewInFullExportOnly`, `FullExportIT`.
+
 ## Ergänzung Feature 042
 
 Neue Vorgänge `VERSICHERUNGSNEHMER_GEWECHSELT` und `WECHSEL_ZURUECKGENOMMEN` und Felder `versicherungsnehmerwechsel.*`, nur im Verlauf

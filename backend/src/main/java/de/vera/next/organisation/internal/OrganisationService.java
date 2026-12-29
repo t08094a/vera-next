@@ -19,6 +19,7 @@ import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
+import de.vera.next.organisation.internal.OrganisationStore.StoredSumReviewRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.OrganisationValidation.ValidDetails;
 import de.vera.next.organisation.internal.logo.LogoRejectedException;
@@ -111,6 +112,9 @@ public class OrganisationService {
 
   /** History field of the rule for the handover of the documents (033 FR-010). */
   static final String HANDOVER_RULES = "HANDOVER_RULES";
+
+  /** History field of the rule for the review of the insured sums (040 FR-010). */
+  static final String REVIEW_RULES = "REVIEW_RULES";
 
   /** History field of the period for the termination by the acquirer (042 FR-018). */
   static final String ACQUIRER_TERMINATION_RULES = "ACQUIRER_TERMINATION_RULES";
@@ -382,6 +386,54 @@ public class OrganisationService {
         HANDOVER_RULES,
         changes);
     return store.handoverRules();
+  }
+
+  /**
+   * Replaces the rule for the review of the insured sums (040 FR-010), like the rule for the
+   * handover: renewed login, the version read before, document, history entry and security event in
+   * one transaction; without a difference nothing is written.
+   *
+   * @param periods the checked entries by first day
+   * @param version the version the change is based on; 0 while the default applies
+   * @param request the request, for the renewed login and the source address
+   * @return the stored rule
+   * @throws ReauthenticationRequiredException without renewed login
+   * @throws StateConflictException {@code STALE_VERSION} if the version is outdated
+   */
+  public StoredSumReviewRules changeSumReviewRules(
+      List<SumReviewRulesPeriod> periods, long version, HttpServletRequest request) {
+    Administrator admin = Administrator.current();
+    requireReauthentication(admin, request);
+    StoredSumReviewRules current = store.sumReviewRules();
+    if (current.version() != version) {
+      throw new StateConflictException(STALE_VERSION);
+    }
+    if (current.periods().equals(periods)) {
+      return current;
+    }
+    List<Document> entries =
+        periods.stream()
+            .map(period ->
+                new Document("validFrom", period.validFrom().toString())
+                    .append("years", period.rule().years())
+                    .append("yearsAfterReview", period.rule().yearsAfterReview())
+                    .append("harvestDeviationPercent", period.rule().harvestDeviationPercent()))
+            .toList();
+    List<Document> changes = new ArrayList<>();
+    addChange(
+        changes,
+        REVIEW_RULES,
+        SumReviewRulesPeriod.summary(current.periods()),
+        SumReviewRulesPeriod.summary(periods));
+    replaceSetting(
+        OrganisationCollections.REVIEW_RULES_ID,
+        version,
+        "periods",
+        entries,
+        admin,
+        REVIEW_RULES,
+        changes);
+    return store.sumReviewRules();
   }
 
   /**

@@ -317,6 +317,34 @@ class MandateExportIT extends MandateIntegrationTest {
         .doesNotContain("HANDOVER_CORRECTED");
   }
 
+  /** 040 FR-015: a review is part of the full export, with its note, never of the other. */
+  @Test
+  @DisplayName("040: Überprüfung der Summen im Vollexport, nicht für die Finanzbehörde")
+  void reviewInFullHistoryOnly() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    closedAt(id, "2020-01-01T09:00:00Z");
+    org.springframework.test.web.servlet.MvcResult reviewed =
+        postJson(
+            person,
+            "/api/mandates/" + id + "/review",
+            "{\"version\":1,\"confirmed\":true,\"note\":\"besprochen\"}");
+    assertThat(reviewed.getResponse().getStatus()).isEqualTo(200);
+
+    ExportedMandate full = exported(ExportScope.all(), ExportKind.FULL).getFirst();
+    ExportedMandate audit = exported(ExportScope.all(), ExportKind.TAX_AUDIT).getFirst();
+
+    assertThat(full.values()).containsEntry("sumsReviewedOn", "2026-11-29");
+    assertThat(full.history())
+        .filteredOn(change -> change.action().equals("SUMS_REVIEWED"))
+        .extracting(ExportedChange::field, ExportedChange::oldValue, ExportedChange::newValue)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple("sumsReviewedOn", null, "2026-11-29"),
+            org.assertj.core.groups.Tuple.tuple("sumsReviewNote", null, "besprochen"));
+    assertThat(audit.values()).doesNotContainKey("sumsReviewedOn");
+    assertThat(audit.history()).extracting(ExportedChange::action).doesNotContain("SUMS_REVIEWED");
+  }
+
   /**
    * The valid input with another phone and precautionary cover; the sums 1 to 4 have no positions
    * and so stay 0.00 (017 FR-002).

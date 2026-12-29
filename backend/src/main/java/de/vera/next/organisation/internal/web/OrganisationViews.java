@@ -10,6 +10,7 @@ import de.vera.next.organisation.internal.OrganisationStore.StoredLetterhead;
 import de.vera.next.organisation.internal.OrganisationStore.StoredOrganisation;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSingleItemRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredSumLimits;
+import de.vera.next.organisation.internal.OrganisationStore.StoredSumReviewRules;
 import de.vera.next.organisation.internal.OrganisationStore.StoredVatRates;
 import de.vera.next.organisation.internal.VatRate;
 import de.vera.next.organisation.internal.VatRateKind;
@@ -263,6 +264,35 @@ final class OrganisationViews {
               Map<String, Object> entry = new LinkedHashMap<>();
               entry.put("validFrom", period.validFrom().toString());
               entry.put("days", period.days());
+              return entry;
+            })
+            .toList());
+    view.put("version", stored.version());
+    if (stored.lastChangedAt() != null) {
+      view.put("lastChangedAt", stored.lastChangedAt().toInstant().toString());
+      view.put("lastChangedBy", stored.lastChangedByName());
+    }
+    return view;
+  }
+
+  /**
+   * Builds the answer for administrators with all entries of the rule for the review of the insured
+   * sums, version and last change (AdminSumReviewRules, 040).
+   *
+   * @param stored the rule
+   * @return the answer
+   */
+  static Map<String, Object> adminSumReviewRules(StoredSumReviewRules stored) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put(
+        "periods",
+        stored.periods().stream()
+            .map(period -> {
+              Map<String, Object> entry = new LinkedHashMap<>();
+              entry.put("validFrom", period.validFrom().toString());
+              entry.put("years", period.rule().years());
+              entry.put("yearsAfterReview", period.rule().yearsAfterReview());
+              entry.put("harvestDeviationPercent", period.rule().harvestDeviationPercent());
               return entry;
             })
             .toList());

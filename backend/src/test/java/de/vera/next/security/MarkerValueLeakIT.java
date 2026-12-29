@@ -299,6 +299,53 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 040 FR-014, SC-006: the note of a review leaves only encrypted in the change log, also not
+   * after refused requests; list and hint show no note.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("040: Vermerk der Überprüfung in keinem Log, Ereignis, Fehler oder Header")
+  void reviewMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson a = loggedIn();
+    TrustedPerson b = loggedIn();
+    String id = createClosedMandate(a);
+    closedAt(id, "2020-01-01T09:00:00Z");
+    String path = "/api/mandates/" + id + "/review";
+    String note = "MarkerVermerk4k";
+    String common = "{\"version\":1,\"confirmed\":true,\"note\":\"";
+    List<String> outside = new ArrayList<>();
+
+    for (String refused :
+        List.of(
+            common + note.repeat(50) + "\"}",
+            common + note.repeat(500) + "\"}",
+            common + note + "\\u0000\"}",
+            common + note + "\",\"" + note + "\":1}")) {
+      MvcResult result = postJson(a, path, refused);
+      assertThat(result.getResponse().getStatus()).isBetween(400, 422);
+      outside.add(body(result) + headers(result));
+    }
+    MvcResult foreign = postJson(b, path, common + note + "\"}");
+    assertThat(foreign.getResponse().getStatus()).isEqualTo(404);
+    outside.add(body(foreign) + headers(foreign));
+    outside.add(body(get(a, "/api/mandates/reviews")));
+    MvcResult reviewed = postJson(a, path, common + note + "\"}");
+    assertThat(reviewed.getResponse().getStatus()).isEqualTo(200);
+    outside.add(body(reviewed) + headers(reviewed));
+    outside.add(body(get(a, path)));
+    for (String collection : List.of("security_events", "change_log", "usage_limits", "mandates")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+      }
+    }
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside)).doesNotContain(note);
+  }
+
+  /**
    * 039 FR-007, SC-005: date and reason of a correction leave only in the body of the mandate and
    * encrypted in the change log, also not after refused corrections.
    *

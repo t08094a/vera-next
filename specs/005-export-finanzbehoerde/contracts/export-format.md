@@ -65,6 +65,7 @@ stehen einzeln; Version 1 hatte dafür ein Feld `versicherungsnehmer.name`.
 | `bemerkungOeffentlich`, `bemerkungIntern` | Text? | |
 | `optierend` | Wahrheitswert? | |
 | `unterlagenAusgehaendigtAm` | Datum? | |
+| `summenUeberprueftAm` | Datum? | seit 040: Tag, an dem die Versicherungssummen zuletzt ohne Änderung überprüft wurden |
 
 Fehlt eine Angabe, weil sie nach 004 gelöscht ist, wird das Feld weggelassen, nicht mit `null`
 gefüllt (FR-022).
@@ -150,14 +151,15 @@ ohne geltende Version; der Vollexport enthält sie mit `entwurf: true`.
 |------|-----|-----------|
 | `mandatsnummer` | Ganzzahl | |
 | `zeitpunkt` | Zeitpunkt | ISO 8601, UTC |
-| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, seit 030 `KUENDIGUNG_IRRTUEMLICH_ERFASST`, `RUECKNAHME_IRRTUEMLICH_ERFASST`, seit 039 `AUSHAENDIGUNG_BERICHTIGT`, seit 042 `VERSICHERUNGSNEHMER_GEWECHSELT`, `WECHSEL_ZURUECKGENOMMEN`, … wie im Änderungsprotokoll |
+| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, seit 030 `KUENDIGUNG_IRRTUEMLICH_ERFASST`, `RUECKNAHME_IRRTUEMLICH_ERFASST`, seit 039 `AUSHAENDIGUNG_BERICHTIGT`, seit 040 `SUMMEN_UEBERPRUEFT`, seit 042 `VERSICHERUNGSNEHMER_GEWECHSELT`, `WECHSEL_ZURUECKGENOMMEN`, … wie im Änderungsprotokoll |
 | `feld` | Text | Feldname wie in `mandate` (Punktschreibweise) |
 | `alterWert`, `neuerWert` | Text? | Werte als Text; Beträge mit zwei Nachkommastellen |
 
 Bei `FINANZBEHOERDE` nur Einträge zu Feldern der Tabelle „Mandat (beide Arten)“ und zu Feldern, die nur im
 Verlauf vorkommen, darunter seit 030 `beendigung.ruecknahmeEingegangenAm` (Datum, Eingang der Rücknahme einer
 Kündigung). Die Berichtigung der Aushändigung steht nur im Verlauf des Vollexports, mit `unterlagenAusgehaendigtAm`
-und seit 039 `unterlagenAusgehaendigtBegruendung` (Text, nur im Verlauf). Seit 042 kommen
+und seit 039 `unterlagenAusgehaendigtBegruendung` (Text, nur im Verlauf). Ebenso steht die Überprüfung der Summen nur im Verlauf des
+Vollexports, mit `summenUeberprueftAm` und seit 040 `summenUeberprueftVermerk` (Text, nur im Verlauf). Seit 042 kommen
 `versicherungsnehmerwechsel.grund` (`HOFUEBERGABE`, `ERBFALL`), `.uebergangAm`, `.kenntnisAm` und `.lastschriftBisheriger` (nur beim Widerruf nach einer
 Kündigung des Erwerbers) dazu, im Vollexport auch `.unterlagenAusgehaendigtAm`. Eingescannte Schreiben sowie ihr Ablegen, Ersetzen und Entfernen stehen in keinem Export (030 FR-032).
 

@@ -1338,6 +1338,48 @@ paths:
         "429": { $ref: "#/components/responses/LimitExceeded" }
         "503": { $ref: "#/components/responses/ReadNotLogged" }
 
+  /api/mandates/reviews:
+    get:
+      tags: [mandates]
+      operationId: listDueReviews
+      summary: Eigene Mandate, deren Versicherungssummen zu überprüfen sind (040 FR-004)
+      description: |
+        Ändert nichts und berechnet die Fälligkeit bei jedem Abruf (040 FR-001). Am längsten nicht
+        überprüfte zuerst, Seiten zu 50. Zählt zu den 300 Abrufen der Mandatsliste je 10 Minuten; der
+        Lesezugriff ist vor der Antwort protokolliert (040 FR-012, FR-013).
+      parameters:
+        - name: page
+          in: query
+          description: Seite ab 0; liegt sie hinter dem Ende, die letzte vorhandene
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        "200":
+          description: Seite ohne Beträge
+          content: { application/json: { schema: { $ref: "#/components/schemas/DueReviewPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: "Feldfehler: page (OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/mandates/reviews/count:
+    get:
+      tags: [mandates]
+      operationId: countDueReviews
+      summary: Zahl der eigenen Mandate, deren Versicherungssummen zu überprüfen sind (040 FR-005)
+      description: Nennt kein Mandat und wird nicht als Lesezugriff protokolliert; zählt zur selben Grenze wie listDueReviews.
+      responses:
+        "200":
+          description: Die Zahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/DueReviewCount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
   /api/mandates/position-search:
     post:
       tags: [mandates]
@@ -1984,6 +2026,55 @@ paths:
         "503": { $ref: "#/components/responses/RestoreInProgress" }
         "200":
           description: Datum berichtigt
+          content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+
+  /api/mandates/{mandateId}/review:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+    get:
+      tags: [mandates]
+      operationId: getSumReview
+      summary: Ob und warum die Versicherungssummen eines eigenen Mandats zu überprüfen sind (040 FR-006)
+      responses:
+        "200":
+          description: Stand der Überprüfung; der Lesezugriff ist protokolliert
+          content: { application/json: { schema: { $ref: "#/components/schemas/SumReview" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+    post:
+      tags: [mandates]
+      operationId: confirmSumReview
+      summary: Überprüfung ohne Änderung der Summen festhalten (040 FR-007)
+      description: |
+        Die Frist beginnt am heutigen Tag neu; Tag und Vermerk stehen im Änderungsprotokoll. 409 ARCHIVED,
+        STALE_VERSION, VERSION_OPEN (Version in Bearbeitung) oder REVIEW_NOT_DUE (nicht fällig oder
+        gekündigt); 422 note mit REQUIRED, LENGTH oder INVALID_CHARACTERS.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, confirmed, note]
+              properties:
+                version: { type: integer, minimum: 0 }
+                confirmed: { const: true, description: Ausdrückliche Bestätigung im Dialog mit den Folgen }
+                note: { type: string, minLength: 1, maxLength: 500, description: "Vermerk, ohne Leerraum am Rand; mehrzeilig" }
+      responses:
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+        "200":
+          description: Überprüfung festgehalten
           content: { application/json: { schema: { $ref: "#/components/schemas/Mandate" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -3037,6 +3128,45 @@ paths:
         "200":
           description: Gespeichert
           content: { application/json: { schema: { $ref: "#/components/schemas/AdminHandoverRules" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /api/admin/organisation/review-rules:
+    get:
+      tags: [organisation]
+      operationId: getAdminSumReviewRules
+      summary: Regel für die Überprüfung der Versicherungssummen mit allen Einträgen, Version und letzter Änderung (040 FR-010)
+      responses:
+        "200":
+          description: Version 0 und ohne lastChangedAt, solange die Voreinstellung gilt (5 Jahre, 1 Jahr nach einer Überprüfung ohne Änderung, 20 %)
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminSumReviewRules" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeSumReviewRules
+      summary: Regel für die Überprüfung der Versicherungssummen ändern (erneute Anmeldung ≤ 5 min; 040 FR-010)
+      description: |
+        Ohne Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld REVIEW_RULES, alter und
+        neuer Stand) und Sicherheitsereignis ORGANISATION_CHANGED. Fehlercodes: periods REQUIRED,
+        TOO_MANY; an periods[i].validFrom REQUIRED, INVALID_FORMAT, INVALID_DATE, FIRST_FROM (frühester
+        Eintrag nicht ab 1900-01-01), OVERLAP (Tag doppelt); an periods[i].years und
+        periods[i].yearsAfterReview (je 1 bis 10) und periods[i].harvestDeviationPercent (5 bis 100) REQUIRED, OUT_OF_RANGE; version REQUIRED,
+        OUT_OF_RANGE.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SumReviewRulesChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminSumReviewRules" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
@@ -4281,6 +4411,48 @@ components:
           maxItems: 51
           items: { $ref: "#/components/schemas/HandoverRulesPeriodInput" }
         version: { type: integer, format: int64, minimum: 0 }
+    SumReviewRulesPeriod:
+      description: "Ab validFrom, bis der nächste Eintrag beginnt, sind Summen years Jahre nach dem Abschluss der letzten Version, yearsAfterReview Jahre nach einer Überprüfung ohne Änderung oder ab einer Abweichung des Erntewerts von harvestDeviationPercent zu überprüfen (040 FR-010)"
+      type: object
+      additionalProperties: false
+      required: [validFrom, years, yearsAfterReview, harvestDeviationPercent]
+      properties:
+        validFrom: { type: string, format: date }
+        years: { type: integer, minimum: 1, maximum: 10 }
+        yearsAfterReview: { type: integer, minimum: 1, maximum: 10 }
+        harvestDeviationPercent: { type: integer, minimum: 5, maximum: 100 }
+    AdminSumReviewRules:
+      type: object
+      additionalProperties: false
+      required: [periods, version]
+      properties:
+        periods:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: aufsteigend, der erste ab 1900-01-01
+          items: { $ref: "#/components/schemas/SumReviewRulesPeriod" }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    SumReviewRulesPeriodInput:
+      type: object
+      additionalProperties: false
+      properties:
+        validFrom: { type: [string, "null"], maxLength: 10 }
+        years: { type: [integer, "null"] }
+        yearsAfterReview: { type: [integer, "null"] }
+        harvestDeviationPercent: { type: [integer, "null"] }
+    SumReviewRulesChange:
+      type: object
+      additionalProperties: false
+      required: [periods, version]
+      properties:
+        periods:
+          type: array
+          maxItems: 51
+          items: { $ref: "#/components/schemas/SumReviewRulesPeriodInput" }
+        version: { type: integer, format: int64, minimum: 0 }
     AcquirerTerminationRulesPeriod:
       description: "Beginnt die Frist des Erwerbers ab validFrom und vor dem nächsten Eintrag, dauert sie months Monate (042 FR-018)"
       type: object
@@ -4829,7 +5001,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, ACQUIRER_TERMINATION_RULES, FAQ, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, REVIEW_RULES, ACQUIRER_TERMINATION_RULES, FAQ, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:
@@ -5273,6 +5445,68 @@ components:
         documentsHandedOverOn: { type: [string, "null"], format: date, description: "Aushändigung an den neuen Versicherungsnehmer; gesetzt beim Abschluss, danach nur mit correctHandover änderbar" }
         previousPolicyholder: { type: string, description: Name des bisherigen Versicherungsnehmers }
         previousDirectDebit: { type: boolean, description: "Ob eine Einzugsermächtigung des bisherigen gespeichert ist; sie lässt sich mit revokeDirectDebit widerrufen (042 FR-014)" }
+
+    SumReviewReasons:
+      description: "Gründe für eine Überprüfung (040 FR-002, FR-003); null, wenn der Grund nicht zutrifft"
+      type: object
+      additionalProperties: false
+      required: [overdueAfterYears, harvestValue]
+      properties:
+        overdueAfterYears: { type: [integer, "null"], minimum: 1, maximum: 10, description: "Abgelaufene Frist in Jahren seit der letzten Überprüfung" }
+        harvestValue:
+          oneOf:
+            - { $ref: "#/components/schemas/HarvestValueDeviation" }
+            - { type: "null" }
+    HarvestValueDeviation:
+      description: "Abweichung des Erntewerts durch veränderte Getreidepreise (LfL-Preistelegramm, nur Orientierung; 040 FR-016)"
+      type: object
+      additionalProperties: false
+      required: [deviationPercent, pricesBefore, pricesNow]
+      properties:
+        deviationPercent: { type: integer, description: "Gerundet; positiv, wenn der Erntewert heute höher wäre" }
+        pricesBefore: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$", description: "Monat der Preise bei der letzten Überprüfung" }
+        pricesNow: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$", description: "Monat der neuesten Preise" }
+    SumReview:
+      type: object
+      additionalProperties: false
+      required: [due, lastReviewedOn, deferredOn, openVersion, reasons, yearsAfterReview]
+      properties:
+        due: { type: boolean }
+        lastReviewedOn: { type: [string, "null"], format: date, description: "Späterer Tag aus Abschluss der letzten Version und letzter Überprüfung ohne Änderung (Europe/Berlin); null ohne abgeschlossene Version" }
+        deferredOn: { type: [string, "null"], format: date, description: "Tag der letzten Überprüfung ohne Änderung, solange danach keine Version abgeschlossen wurde" }
+        openVersion: { type: [integer, "null"], minimum: 1, description: Nummer der Version in Bearbeitung }
+        reasons: { $ref: "#/components/schemas/SumReviewReasons" }
+        yearsAfterReview: { type: integer, minimum: 1, maximum: 10, description: "So viele Jahre ruht der Hinweis, wenn die Überprüfung heute ohne Änderung bestätigt wird" }
+    DueReviewCount:
+      type: object
+      additionalProperties: false
+      required: [dueItems]
+      properties:
+        dueItems: { type: integer, minimum: 0 }
+    DueReview:
+      type: object
+      additionalProperties: false
+      required: [mandateId, mandateNumber, policyholderName, lastReviewedOn, openVersion, reasons]
+      properties:
+        mandateId: { type: string }
+        mandateNumber: { type: integer }
+        policyholderName: { type: string }
+        lastReviewedOn: { type: string, format: date }
+        openVersion: { type: [integer, "null"], minimum: 1, description: Nummer der Version in Bearbeitung }
+        reasons: { $ref: "#/components/schemas/SumReviewReasons" }
+    DueReviewPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems, unreadableItems]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/DueReview" }
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        totalItems: { type: integer, minimum: 0, description: Zahl aller fälligen Mandate }
+        unreadableItems: { type: integer, minimum: 0, description: Eigene Mandate, die sich nicht lesen lassen und hier fehlen }
 
     HandoverCorrectionRange:
       type: object

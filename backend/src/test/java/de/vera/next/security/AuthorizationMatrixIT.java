@@ -351,6 +351,21 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0,\"confirmed\":true,\"documentsHandedOverOn\":\"2026-11-29\","
                   + "\"reason\":\"Tippfehler\"}",
               TRUSTED),
+          new Operation("listDueReviews", HttpMethod.GET, "/api/mandates/reviews", null, TRUSTED),
+          new Operation(
+              "countDueReviews", HttpMethod.GET, "/api/mandates/reviews/count", null, TRUSTED),
+          new Operation(
+              "getSumReview",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/review",
+              null,
+              TRUSTED),
+          new Operation(
+              "confirmSumReview",
+              HttpMethod.POST,
+              "/api/mandates/" + MANDATE + "/review",
+              "{\"version\":0,\"confirmed\":true,\"note\":\"besprochen\"}",
+              TRUSTED),
           new Operation(
               "listVersions",
               HttpMethod.GET,
@@ -678,6 +693,19 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               HttpMethod.PUT,
               "/api/admin/organisation/handover-rules",
               "{\"version\":0,\"periods\":[{\"validFrom\":\"1900-01-01\",\"days\":30}]}",
+              ADMINS),
+          new Operation(
+              "getAdminSumReviewRules",
+              HttpMethod.GET,
+              "/api/admin/organisation/review-rules",
+              null,
+              ADMINS),
+          new Operation(
+              "changeSumReviewRules",
+              HttpMethod.PUT,
+              "/api/admin/organisation/review-rules",
+              "{\"version\":0,\"periods\":[{\"validFrom\":\"1900-01-01\",\"years\":5,\"yearsAfterReview\":1,"
+                  + "\"harvestDeviationPercent\":20}]}",
               ADMINS),
           new Operation(
               "getAdminAcquirerTerminationRules",
