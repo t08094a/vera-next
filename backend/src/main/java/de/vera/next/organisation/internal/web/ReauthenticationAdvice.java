@@ -23,7 +23,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
       AdminOrganisationController.class,
       LogoController.class,
       LegacyImportSettingController.class,
-      FaqController.class
+      FaqController.class,
+      LicenceNumberController.class
     })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class ReauthenticationAdvice {

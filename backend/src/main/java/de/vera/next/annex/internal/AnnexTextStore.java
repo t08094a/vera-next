@@ -3,9 +3,15 @@ package de.vera.next.annex.internal;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.annex.AnnexKind;
+import de.vera.next.annex.internal.AnnexBody.PlainText;
+import de.vera.next.annex.internal.AnnexBody.Sheet;
+import de.vera.next.annex.internal.document.ProductSheet;
+import de.vera.next.annex.internal.document.SheetField;
 import java.time.Instant;
 import java.util.Date;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.bson.Document;
 import org.springframework.dao.DuplicateKeyException;
@@ -15,8 +21,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 
 /**
- * The published texts in the collection {@code annex_texts} (041 data-model.md). Only reads and
- * inserts; the database role of the application allows nothing else (plan T-A4).
+ * The published texts in the collection {@code annex_texts} (041 and 043 data-model.md). Only reads
+ * and inserts; the database role of the application allows nothing else (plan T-A4).
  */
 @Component
 class AnnexTextStore {
@@ -27,6 +33,7 @@ class AnnexTextStore {
   private static final String KIND = "kind";
   private static final String NUMBER = "number";
   private static final String TEXT = "text";
+  private static final String SHEET = "sheet";
   private static final String PUBLISHED_AT = "publishedAt";
 
   private final MongoTemplate mongo;
@@ -47,13 +54,16 @@ class AnnexTextStore {
    * @throws DuplicateKeyException if the number exists already
    */
   void insert(AnnexText text) {
-    mongo.insert(
+    Document stored =
         new Document("_id", text.id())
             .append(KIND, text.kind().name())
             .append(NUMBER, text.number())
-            .append(TEXT, text.text())
-            .append(PUBLISHED_AT, Date.from(text.publishedAt())),
-        COLLECTION);
+            .append(PUBLISHED_AT, Date.from(text.publishedAt()));
+    switch (text.body()) {
+      case PlainText plain -> stored.append(TEXT, plain.text());
+      case Sheet sheet -> stored.append(SHEET, document(sheet.sheet()));
+    }
+    mongo.insert(stored, COLLECTION);
   }
 
   /**
@@ -96,7 +106,7 @@ class AnnexTextStore {
    */
   List<AnnexText.Version> versions(AnnexKind kind) {
     Query query = of(kind).with(Sort.by(Sort.Direction.DESC, NUMBER));
-    query.fields().exclude(TEXT);
+    query.fields().exclude(TEXT, SHEET);
     return mongo.find(query, Document.class, COLLECTION).stream()
         .map(stored -> new AnnexText.Version(stored.getInteger(NUMBER), publishedAt(stored)))
         .toList();
@@ -116,8 +126,38 @@ class AnnexTextStore {
             new AnnexText(
                 AnnexKind.valueOf(found.getString(KIND)),
                 found.getInteger(NUMBER),
-                found.getString(TEXT),
+                body(found),
                 publishedAt(found)));
+  }
+
+  /**
+   * The content of a version: exactly one of text and sheet (043 data-model.md).
+   *
+   * @param stored the document
+   * @return the content
+   */
+  private static AnnexBody body(Document stored) {
+    Document sheet = stored.get(SHEET, Document.class);
+    if (sheet == null) {
+      return new PlainText(stored.getString(TEXT));
+    }
+    Map<SheetField, String> texts = new EnumMap<>(SheetField.class);
+    for (SheetField field : SheetField.values()) {
+      texts.put(field, sheet.getString(field.key()));
+    }
+    return new Sheet(new ProductSheet(texts));
+  }
+
+  /**
+   * The document of a sheet.
+   *
+   * @param sheet the sheet
+   * @return the texts by the names of their fields
+   */
+  private static Document document(ProductSheet sheet) {
+    Document document = new Document();
+    sheet.texts().forEach((field, text) -> document.append(field.key(), text));
+    return document;
   }
 
   /**

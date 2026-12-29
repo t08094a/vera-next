@@ -729,6 +729,14 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "{\"version\":0,\"periods\":[{\"validFrom\":\"1900-01-01\",\"months\":2}]}",
               ADMINS),
           new Operation("getFaq", HttpMethod.GET, "/api/organisation/faq", null, TRUSTED),
+          new Operation(
+              "getLicenceNumber", HttpMethod.GET, "/api/admin/organisation/licence", null, ADMINS),
+          new Operation(
+              "changeLicenceNumber",
+              HttpMethod.PUT,
+              "/api/admin/organisation/licence",
+              "{}",
+              ADMINS),
           new Operation("getAdminFaq", HttpMethod.GET, "/api/admin/organisation/faq", null, ADMINS),
           new Operation(
               "changeFaq",

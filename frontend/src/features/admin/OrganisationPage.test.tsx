@@ -27,6 +27,7 @@ const CHANGE = {
   changes: [
     { field: 'SHORT_NAME', before: 'TV', after: 'Testverein' },
     { field: 'ACCESS_CONTACT_PHONE', before: '0911 1234', after: null },
+    { field: 'LICENCE_NUMBER', before: null, after: 'AB 12' },
   ],
 };
 
@@ -146,6 +147,7 @@ describe('OrganisationPage', () => {
     const cells = within(row as HTMLElement);
     expect(cells.getByText(/Kurzname: vorher „TV“, jetzt „Testverein“/)).toBeVisible();
     expect(cells.getByText(/Kontakt: Telefon: vorher „0911 1234“, jetzt \(leer\)/)).toBeVisible();
+    expect(cells.getByText(/Zulassungsnummer: vorher \(leer\), jetzt „AB 12“/)).toBeVisible();
   });
 
   it('sendet die gelesene Version und lädt bei STALE_VERSION neu', async () => {

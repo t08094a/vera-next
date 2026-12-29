@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.43.0
+  version: 1.44.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -3277,6 +3277,44 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/admin/organisation/licence:
+    get:
+      tags: [organisation]
+      operationId: getLicenceNumber
+      summary: Zulassungsnummer des Vereins als Versicherer (043 FR-020)
+      responses:
+        "200":
+          description: number ist null ohne Nummer; Version 0 und ohne lastChangedAt vor der ersten Änderung
+          content: { application/json: { schema: { $ref: "#/components/schemas/LicenceNumber" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [organisation]
+      operationId: changeLicenceNumber
+      summary: Zulassungsnummer ändern oder entfernen (erneute Anmeldung ≤ 5 min; 043 FR-020 bis FR-022)
+      description: |
+        Steht sofort im Kopf jedes ausgegebenen Informationsblatts. null oder leer entfernt sie. Ohne
+        Unterschied bleibt alles unverändert. Sonst Verlaufseintrag (Feld LICENCE_NUMBER) und
+        Sicherheitsereignis ORGANISATION_CHANGED ohne Nummer. Erlaubt sind Buchstaben, Ziffern,
+        Leerzeichen und . - / ( ), beginnend mit Buchstabe oder Ziffer. Fehlercodes: number TOO_LONG
+        (über 60 Zeichen), INVALID_CHARACTERS; version REQUIRED, OUT_OF_RANGE.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LicenceNumberChange" } } }
+      responses:
+        "200":
+          description: Gespeichert
+          content: { application/json: { schema: { $ref: "#/components/schemas/LicenceNumber" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: REAUTHENTICATION_REQUIRED oder fehlende Rolle
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: STALE_VERSION
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+
   /api/admin/annexes:
     get:
       tags: [organisation]
@@ -3299,9 +3337,13 @@ paths:
       description: |
         Gilt sofort; frühere Fassungen bleiben unverändert. Ohne Unterschied zur neuesten Fassung bleibt
         alles unverändert. Sonst Sicherheitsereignis ANNEX_TEXT_PUBLISHED ohne Text. version ist die
-        Nummer der gelesenen Fassung, 0 ohne Fassung. Fehlercodes: text REQUIRED, TOO_LONG (über 20.000
-        Zeichen), TOO_MANY_LINES (über 1.000), INVALID_CHARACTERS; version REQUIRED, OUT_OF_RANGE. 429 ab
-        der 51. Veröffentlichung am Tag.
+        Nummer der gelesenen Fassung, 0 ohne Fassung. Das Produktinformationsblatt verlangt sheet, jede
+        andere Anlage text (043 FR-013). Fehlercodes: text REQUIRED, TOO_LONG (über 20.000 Zeichen),
+        TOO_MANY_LINES (über 1.000), INVALID_CHARACTERS, NOT_ALLOWED; sheet REQUIRED, NOT_ALLOWED, TOO_LONG
+        (zusammen über 20.000 Zeichen), TOO_MANY_PAGES (über drei Seiten); an jedem Feld von sheet, zum
+        Beispiel sheet.insured, REQUIRED, TOO_LONG, TOO_MANY_LINES, INVALID_CHARACTERS, ITEM_REQUIRED (keine
+        Zeile mit „- “, wo die Verordnung Zeichen verlangt); version REQUIRED, OUT_OF_RANGE. 429 ab der 51.
+        Veröffentlichung am Tag.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/AnnexTextChange" } } }
@@ -3330,7 +3372,7 @@ paths:
       summary: Eine Fassung einer Anlage (041 FR-011)
       responses:
         "200":
-          description: Die Fassung mit Text
+          description: Die Fassung mit Text oder Blatt
           content: { application/json: { schema: { $ref: "#/components/schemas/AnnexText" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -3344,7 +3386,7 @@ paths:
       tags: [organisation]
       operationId: createAnnexSample
       summary: Probedokument mit erfundenen Angaben und dem eingegebenen Text (041 FR-014)
-      description: Speichert nichts. Fehlercodes an text wie bei publishAnnexText.
+      description: Speichert nichts. Fehlercodes an text und sheet wie bei publishAnnexText, ohne TOO_MANY_PAGES.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/AnnexSample" } } }
@@ -4658,11 +4700,13 @@ components:
     AnnexText:
       type: object
       additionalProperties: false
-      required: [number, publishedAt, text]
+      required: [number, publishedAt]
+      description: Genau eines von text und sheet; sheet nur beim Produktinformationsblatt (043 FR-013)
       properties:
         number: { type: integer, minimum: 1 }
         publishedAt: { type: string, format: date-time }
         text: { type: string, maxLength: 20000 }
+        sheet: { $ref: "#/components/schemas/ProductSheet" }
     AnnexTextState:
       type: object
       additionalProperties: false
@@ -4689,16 +4733,58 @@ components:
     AnnexTextChange:
       type: object
       additionalProperties: false
-      required: [version, text]
+      required: [version]
+      description: Beim Produktinformationsblatt mit sheet, sonst mit text (043 FR-013)
       properties:
         version: { type: integer, minimum: 0 }
         text: { type: string, maxLength: 20000 }
+        sheet: { $ref: "#/components/schemas/ProductSheet" }
     AnnexSample:
       type: object
       additionalProperties: false
-      required: [text]
+      description: Beim Produktinformationsblatt mit sheet, sonst mit text (043 FR-013)
       properties:
         text: { type: string, maxLength: 20000 }
+        sheet: { $ref: "#/components/schemas/ProductSheet" }
+    ProductSheet:
+      type: object
+      additionalProperties: false
+      description: |
+        Informationsblatt zu Versicherungsprodukten nach der Durchführungsverordnung (EU) 2017/1469 (043
+        FR-010 bis FR-012). In den neun Abschnitten ab type: Leerzeile trennt Absätze, "# " beginnt eine
+        Zwischenüberschrift, "- " einen Punkt mit dem Zeichen des Abschnitts, "+ " eine wählbare
+        Zusatzleistung ohne Zeichen.
+      required: [company, status, product, notice, type, insured, notInsured, restrictions, area, obligations, payment, term, cancellation]
+      properties:
+        company: { type: string, maxLength: 200, description: "Name, Sitz und Mitgliedstaat; einzeilig" }
+        status: { type: string, maxLength: 200, description: "Aufsichtsrechtlicher Status; einzeilig" }
+        product: { type: string, maxLength: 150, description: einzeilig }
+        notice: { type: string, maxLength: 500, description: "Hinweis auf die vollständigen Informationen, höchstens 10 Zeilen" }
+        type: { type: string, maxLength: 5000, description: Um welche Art von Versicherung handelt es sich? }
+        insured: { type: string, maxLength: 5000, description: "Was ist versichert? Mindestens ein Punkt" }
+        notInsured: { type: string, maxLength: 5000, description: "Was ist nicht versichert? Mindestens ein Punkt" }
+        restrictions: { type: string, maxLength: 5000, description: "Gibt es Deckungsbeschränkungen? Mindestens ein Punkt" }
+        area: { type: string, maxLength: 5000, description: "Wo bin ich versichert? Mindestens ein Punkt" }
+        obligations: { type: string, maxLength: 5000, description: Welche Verpflichtungen habe ich? }
+        payment: { type: string, maxLength: 5000, description: Wann und wie zahle ich? }
+        term: { type: string, maxLength: 5000, description: Wann beginnt und endet die Deckung? }
+        cancellation: { type: string, maxLength: 5000, description: Wie kann ich den Vertrag kündigen? }
+    LicenceNumber:
+      type: object
+      additionalProperties: false
+      required: [number, version]
+      properties:
+        number: { type: [string, "null"], maxLength: 60 }
+        version: { type: integer, format: int64, minimum: 0 }
+        lastChangedAt: { type: string, format: date-time }
+        lastChangedBy: { type: string }
+    LicenceNumberChange:
+      type: object
+      additionalProperties: false
+      required: [number, version]
+      properties:
+        number: { type: [string, "null"], maxLength: 60 }
+        version: { type: integer, format: int64, minimum: 0 }
     ReferenceYield:
       type: object
       additionalProperties: false
@@ -5161,7 +5247,7 @@ components:
             properties:
               field:
                 type: string
-                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, REVIEW_RULES, ACQUIRER_TERMINATION_RULES, FAQ, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
+                enum: [NAME, SHORT_NAME, ACCESS_CONTACT_LABEL, ACCESS_CONTACT_EMAIL, ACCESS_CONTACT_PHONE, VAT_RATES, CLEARANCE_LIMIT, HARVEST_CLEARANCE_RANGE, SINGLE_ITEM_RULES, HANDOVER_RULES, REVIEW_RULES, ACQUIRER_TERMINATION_RULES, FAQ, LICENCE_NUMBER, VERSION_VALID_FROM_MONTHS, TRACTOR_VALUE_LIMIT, LETTERHEAD, DOCUMENT_TEXTS, PROGRAM_LOGO, CERTIFICATE_LOGO, LOGO_MAX_BYTES, LEGACY_IMPORT, MAX_POSITIONS, FIRST_MANDATE_NUMBER]
               before: { type: [string, "null"] }
               after: { type: [string, "null"] }
     AuthState:

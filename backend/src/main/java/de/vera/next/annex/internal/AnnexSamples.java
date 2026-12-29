@@ -4,9 +4,12 @@ import de.vera.next.annex.AnnexCreditor.Payee;
 import de.vera.next.annex.AnnexKind;
 import de.vera.next.annex.AnnexSubject;
 import de.vera.next.annex.DebitAccount;
+import de.vera.next.annex.internal.AnnexBody.PlainText;
+import de.vera.next.annex.internal.AnnexBody.Sheet;
 import de.vera.next.annex.internal.document.AnnexContent;
 import de.vera.next.annex.internal.document.AnnexContent.DirectDebit;
 import de.vera.next.annex.internal.document.AnnexDocument;
+import de.vera.next.annex.internal.document.SheetDocument;
 import de.vera.next.organisation.OrganisationDirectory;
 import de.vera.next.organisation.PublicOrganisation;
 import java.util.List;
@@ -33,16 +36,19 @@ public class AnnexSamples {
               "Erika Beispiel", "DE89370400440532013000", "Beispielbank", "BEISPIELXXX"));
 
   private final AnnexDocument document;
+  private final ProductSheets sheets;
   private final OrganisationDirectory organisation;
 
   /**
    * Creates the component.
    *
-   * @param document the layout
+   * @param document the layout of the texts
+   * @param sheets the layout of the product information
    * @param organisation the name of the association
    */
-  AnnexSamples(AnnexDocument document, OrganisationDirectory organisation) {
+  AnnexSamples(AnnexDocument document, ProductSheets sheets, OrganisationDirectory organisation) {
     this.document = document;
+    this.sheets = sheets;
     this.organisation = organisation;
   }
 
@@ -50,14 +56,28 @@ public class AnnexSamples {
    * Creates a sample.
    *
    * @param kind the annex
+   * @param body the checked text or sheet
+   * @return the PDF
+   */
+  public byte[] create(AnnexKind kind, AnnexBody body) {
+    return switch (body) {
+      case Sheet sheet -> sheets.create(sheet.sheet(), EDITION);
+      case PlainText plain -> create(kind, plain.text());
+    };
+  }
+
+  /**
+   * Creates a sample of a text.
+   *
+   * @param kind the annex
    * @param text the checked text
    * @return the PDF
    */
-  public byte[] create(AnnexKind kind, String text) {
+  private byte[] create(AnnexKind kind, String text) {
     List<String> documents =
         kind == AnnexKind.RECEIPT
             ? List.of(
-                AnnexKind.PRODUCT_INFORMATION.title(),
+                SheetDocument.TITLE,
                 AnnexKind.CONSULTATION_RECORD.title(),
                 AnnexKind.PRIVACY_NOTICE.title())
             : List.of();

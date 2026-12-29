@@ -26,7 +26,7 @@ export interface RuleSettingOptions<T> {
    * @param rules the rules
    */
   readonly onRules: (rules: T) => void;
-  /** Messages of the field errors by code. */
+  /** Messages of the field errors by code, or by `field:code` for a field with its own message. */
   readonly codeMessages: Readonly<Record<string, string>>;
   /** Messages per problem code of a page that keeps no rules, instead of those for rules. */
   readonly problemMessages?: Readonly<Record<string, string>>;
@@ -127,7 +127,9 @@ export function useRuleSetting<T>(options: RuleSettingOptions<T>): RuleSetting<T
     if (error instanceof ApiProblem) {
       const found: Record<string, string> = {};
       for (const problem of error.fieldErrors) {
-        const text = options.codeMessages[problem.code];
+        const text =
+          options.codeMessages[`${problem.field}:${problem.code}`] ??
+          options.codeMessages[problem.code];
         if (text !== undefined) {
           found[problem.field] = text;
         }

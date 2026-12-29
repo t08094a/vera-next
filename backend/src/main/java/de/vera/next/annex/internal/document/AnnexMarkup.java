@@ -8,14 +8,20 @@ import java.util.regex.Pattern;
  * The markup of a text (041 FR-003, plan T-A5; data-model.md „Auszeichnung“): empty lines separate
  * paragraphs, {@code "# "} begins a heading, {@code "- "} an item, a line of underscores is a line
  * to write on. Nothing else has an effect, so a text can bring neither links nor active content.
+ *
+ * <p>The sections of a product information sheet know {@code "+ "} for an optional cover and no
+ * lines to write on (043 FR-011).
  */
-final class AnnexMarkup {
+public final class AnnexMarkup {
 
   /** Beginning of a heading. */
   private static final String HEADING = "# ";
 
   /** Beginning of an item. */
   private static final String ITEM = "- ";
+
+  /** Beginning of an optional cover in a sheet. */
+  private static final String OPTION = "+ ";
 
   /** A line to write on: at least three underscores and nothing else but blanks behind. */
   private static final Pattern WRITING_LINE = Pattern.compile("_{3,}+ *+");
@@ -31,6 +37,8 @@ final class AnnexMarkup {
     PARAGRAPH,
     /** An item of a list. */
     ITEM,
+    /** An optional cover, only in a sheet. */
+    OPTION,
     /** A line to write on by hand. */
     WRITING_LINE
   }
@@ -50,6 +58,38 @@ final class AnnexMarkup {
    * @return the blocks in order
    */
   static List<Block> blocks(String text) {
+    return blocks(text, false);
+  }
+
+  /**
+   * Splits a section of a product information sheet into blocks (043 FR-011).
+   *
+   * @param text the text of the section
+   * @return the blocks in order
+   */
+  static List<Block> sheetBlocks(String text) {
+    return blocks(text, true);
+  }
+
+  /**
+   * Whether a section of a sheet has an item with the sign of the section (043 FR-011).
+   *
+   * @param text the text of the section
+   * @return {@code true} if there is an item with a text
+   */
+  public static boolean hasItem(String text) {
+    return sheetBlocks(text).stream()
+        .anyMatch(block -> block.kind() == Kind.ITEM && !block.text().isBlank());
+  }
+
+  /**
+   * Splits a text into blocks.
+   *
+   * @param text the text
+   * @param sheet whether it is a section of a sheet
+   * @return the blocks in order
+   */
+  private static List<Block> blocks(String text, boolean sheet) {
     List<Block> blocks = new ArrayList<>();
     List<String> paragraph = new ArrayList<>();
     for (String line : text.split("\n", -1)) {
@@ -61,7 +101,10 @@ final class AnnexMarkup {
       } else if (line.startsWith(ITEM)) {
         end(paragraph, blocks);
         blocks.add(new Block(Kind.ITEM, line.substring(ITEM.length())));
-      } else if (WRITING_LINE.matcher(line).matches()) {
+      } else if (sheet && line.startsWith(OPTION)) {
+        end(paragraph, blocks);
+        blocks.add(new Block(Kind.OPTION, line.substring(OPTION.length())));
+      } else if (!sheet && WRITING_LINE.matcher(line).matches()) {
         end(paragraph, blocks);
         blocks.add(new Block(Kind.WRITING_LINE, ""));
       } else {

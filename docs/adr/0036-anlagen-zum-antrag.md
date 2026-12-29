@@ -41,5 +41,6 @@ SEPA-Lastschriftmandat. Fest stehen dabei:
 - Zu Versionen, die vor der ersten Fassung abgeschlossen wurden, erscheint Fassung 1, nicht der damals übergebene Papiertext.
 - Ändert sich die Gestaltung im Code, sehen auch Anlagen zu alten Versionen neu aus; ihr Wortlaut bleibt gleich.
 - Das Standardformat der Durchführungsverordnung (EU) 2017/1469 für Produktinformationsblätter lässt sich mit Text nicht ganz
-  abbilden (Bildzeichen, Farben).
+  abbilden (Bildzeichen, Farben). Seit 043 druckt VERA dieses Blatt aus eigenen Feldern, siehe
+  [ADR 0038](0038-informationsblatt-im-eu-layout.md).
 - Die Datenbankrolle `veraApp` braucht Rechte auf `annex_texts`, bevor die Version eingespielt wird.

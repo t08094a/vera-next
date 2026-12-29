@@ -207,9 +207,14 @@ class AnnexTextsIT extends IdentityIntegrationTest {
 
   /** Das Probedokument zeigt den Text mit erfundenen Angaben und speichert nichts (FR-014). */
   @Test
-  @DisplayName("Probedokument jeder Anlage mit erfundenen Angaben, ohne erneute Anmeldung")
+  @DisplayName("Probedokument jeder Anlage aus Text mit erfundenen Angaben, ohne erneute Anmeldung")
   void samples() throws Exception {
-    for (AnnexKind kind : AnnexKind.values()) {
+    for (AnnexKind kind :
+        List.of(
+            AnnexKind.CONSULTATION_RECORD,
+            AnnexKind.RECEIPT,
+            AnnexKind.PRIVACY_NOTICE,
+            AnnexKind.SEPA_MANDATE)) {
       MvcResult result = sample(kind.name(), "Mein Text");
 
       assertThat(result.getResponse().getStatus()).as(kind.name()).isEqualTo(200);

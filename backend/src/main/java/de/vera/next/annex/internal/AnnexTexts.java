@@ -1,6 +1,7 @@
 package de.vera.next.annex.internal;
 
 import de.vera.next.annex.AnnexKind;
+import de.vera.next.annex.internal.AnnexBody.Sheet;
 import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
@@ -11,6 +12,8 @@ import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;
 import de.vera.next.shared.UserId;
+import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.shared.ValidationFailedException.FieldError;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
@@ -27,8 +30,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Reads and publishes the texts of the annexes (041 US1, FR-010 to FR-013, FR-031).
  *
  * <p>Security assumptions: the filter chain lets only administrators with both factors call these
- * operations; publishing checks the role once more and requires a renewed login. The text was
- * checked by {@link AnnexTextValidation}. It never goes into events or logs (plan T-A11).
+ * operations; publishing checks the role once more and requires a renewed login. The content was
+ * checked by {@link AnnexBodyValidation}. It never goes into events or logs (plan T-A11).
  */
 @Service
 public class AnnexTexts {
@@ -37,6 +40,7 @@ public class AnnexTexts {
   static final String STALE_VERSION = "STALE_VERSION";
 
   private final AnnexTextStore store;
+  private final ProductSheets sheets;
   private final RecentReauthentication reauthentication;
   private final UsageLimiter limiter;
   private final SecurityEventLog events;
@@ -47,6 +51,7 @@ public class AnnexTexts {
    * Creates the service.
    *
    * @param store the texts
+   * @param sheets the layout of the product information, to count its pages
    * @param reauthentication check of the renewed login
    * @param limiter the daily limit
    * @param events the security events
@@ -55,12 +60,14 @@ public class AnnexTexts {
    */
   AnnexTexts(
       AnnexTextStore store,
+      ProductSheets sheets,
       RecentReauthentication reauthentication,
       UsageLimiter limiter,
       SecurityEventLog events,
       PlatformTransactionManager transactionManager,
       Clock clock) {
     this.store = store;
+    this.sheets = sheets;
     this.reauthentication = reauthentication;
     this.limiter = limiter;
     this.events = events;
@@ -112,18 +119,19 @@ public class AnnexTexts {
   }
 
   /**
-   * Publishes a text as new version, in force at once; version and security event in one
-   * transaction. Without a difference nothing is written.
+   * Publishes a new version, in force at once; version and security event in one transaction.
+   * Without a difference nothing is written.
    *
    * @param kind the annex
-   * @param text the checked text
+   * @param body the checked text or sheet
    * @param version the number of the version read before, 0 without
    * @param request the request, for the renewed login and the source address
    * @return the state afterwards
    * @throws ReauthenticationRequiredException without renewed login
    * @throws StateConflictException {@value #STALE_VERSION} if there is a newer version
+   * @throws ValidationFailedException if a sheet has too many pages (043 FR-012)
    */
-  public State publish(AnnexKind kind, String text, long version, HttpServletRequest request) {
+  public State publish(AnnexKind kind, AnnexBody body, long version, HttpServletRequest request) {
     UserId admin = Administrator.require();
     requireReauthentication(admin, request);
     Optional<AnnexText> current = store.latest(kind);
@@ -131,11 +139,15 @@ public class AnnexTexts {
     if (newest != version) {
       throw new StateConflictException(STALE_VERSION);
     }
-    if (current.isPresent() && current.get().text().equals(text)) {
+    if (current.isPresent() && current.get().body().equals(body)) {
       return state(kind);
     }
+    if (body instanceof Sheet sheet && sheets.tooManyPages(sheet.sheet())) {
+      throw new ValidationFailedException(
+          List.of(new FieldError(AnnexBodyValidation.SHEET, "TOO_MANY_PAGES")));
+    }
     AnnexText next =
-        new AnnexText(kind, newest + 1, text, clock.instant().truncatedTo(ChronoUnit.MILLIS));
+        new AnnexText(kind, newest + 1, body, clock.instant().truncatedTo(ChronoUnit.MILLIS));
     try {
       TransactionRetries.run(() ->
           transactions.executeWithoutResult(status -> {

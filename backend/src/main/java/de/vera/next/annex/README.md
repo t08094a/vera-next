@@ -1,9 +1,11 @@
 # Modul `annex`
 
 Texte und PDFs der Anlagen zum Antrag: Produktinformationsblatt, Beratungsprotokoll, Empfangsbestätigung,
-Datenschutzinformation und SEPA-Lastschriftmandat (Feature 041; ADR 0036; specs/041-anlagen-antrag).
+Datenschutzinformation und SEPA-Lastschriftmandat (Feature 041; ADR 0036; specs/041-anlagen-antrag). Das
+Produktinformationsblatt erscheint im Layout der Durchführungsverordnung (EU) 2017/1469 (Feature 043; ADR 0038;
+specs/043-informationsblatt-eu).
 
-**Nutzt**: `organisation` (Name des Vereins), `identity.RecentReauthentication`, `audit.SecurityEventLog`,
+**Nutzt**: `organisation` (Name des Vereins, Logo, Zulassungsnummer), `identity.RecentReauthentication`, `audit.SecurityEventLog`,
 `shared` (`UsageLimiter`, `TransactionRetries`, Fehlerklassen). Kennt weder `mandate` noch `contribution`.
 
 **Veröffentlicht**:
@@ -15,16 +17,21 @@ Datenschutzinformation und SEPA-Lastschriftmandat (Feature 041; ADR 0036; specs/
 - `AnnexCreditor` (Port): Name und Gläubiger-ID; `contribution` setzt ihn um. Ohne Umsetzung gilt der
   Zahlungsempfänger als fehlend.
 
-**Eigene Daten**: `annex_texts`, ein Dokument je Fassung (`_id` = `<Art>:<Nummer>`). `veraApp` darf nur lesen
+**Eigene Daten**: `annex_texts`, ein Dokument je Fassung (`_id` = `<Art>:<Nummer>`) mit `text` oder, beim
+Informationsblatt seit 043, `sheet` (13 Felder). `veraApp` darf nur lesen
 und einfügen. Keine Person, keine Löschfrist.
 
 **Pakete**:
 
 - `internal`: `AnnexTexts` (Lesen und Veröffentlichen; Fassung und Ereignis in einer Transaktion),
-  `AnnexTextValidation`, `AnnexTextStore`, `AnnexText`, `AnnexService` (setzt `Annexes` um), `AnnexSamples`
-  (Probedokument mit erfundenen Angaben), `Administrator`.
+  `AnnexBody` (Text oder Blatt), `AnnexBodyValidation`, `AnnexTextValidation`, `ProductSheetValidation`,
+  `ProductSheets` (Logo, Zulassungsnummer, Seitenzahl), `AnnexTextStore`, `AnnexText`, `AnnexService` (setzt
+  `Annexes` um), `AnnexSamples` (Probedokument mit erfundenen Angaben), `Administrator`.
 - `internal.document`: `AnnexMarkup` (Absatz, `# ` Überschrift, `- ` Aufzählung, `___` Schreiblinie),
-  `AnnexDocument` (PDF mit OpenPDF), `AnnexContent`, `WinAnsi` (druckbare Zeichen).
+  `AnnexDocument` (PDF mit OpenPDF), `AnnexContent`, `PageFooter`, `WinAnsi` (druckbare Zeichen). Für das
+  Informationsblatt: `SheetField` (Felder mit Überschrift, Bildzeichen, Zeichen und Grenzen), `ProductSheet`,
+  `SheetContent`, `SheetDocument` (Aufbau des Blattes), `SheetColumn` (Satz einer Spalte), `SheetSign`, `SvgForms`
+  (Zeichen aus `resources/annex/icons` und Logo).
 - `internal.web`: `AdminAnnexController` (`/api/admin/annexes`, nur Administratoren).
 
 **Regeln**:
@@ -35,9 +42,13 @@ und einfügen. Keine Person, keine Löschfrist.
   gehen nie durch die Auszeichnung.
 - Höchstens 20.000 Zeichen und 1.000 Zeilen je Text, 50 Veröffentlichungen je Administrator und Tag
   (`ANNEX_TEXT_PUBLISH`); feste Schutzgrenzen.
+- Überschriften, Reihenfolge, Farben und Zeichen des Informationsblatts schreibt die Verordnung vor. Neue Fassungen
+  entstehen nur aus den 13 Feldern und haben höchstens drei Seiten. Das Blatt nennt keine Angaben zum Mitglied;
+  Logo und Zulassungsnummer zeigen den heutigen Stand.
 - Das Ereignis `ANNEX_TEXT_PUBLISHED` nennt Art und Nummer, nie den Text.
 - Der Quelltext enthält keine Texte eines Vereins; ohne veröffentlichten Text gibt es die Anlage nicht.
 
-**Tests**: `AnnexTextValidationTest`, `AnnexMarkupTest`, `AnnexDocumentTest`, `AnnexTextsIT`, `AnnexModuleTest`;
+**Tests**: `AnnexTextValidationTest`, `AnnexMarkupTest`, `AnnexDocumentTest`, `AnnexTextsIT`, `AnnexModuleTest`,
+`ProductSheetValidationTest`, `SheetDocumentTest`, `ProductSheetIT`;
 außerdem `VersionAnnexesIT` (Modul `mandate`), `SepaMandateIT` (Modul `contribution`), `AuthorizationMatrixIT`,
 `DatabaseRoleIT`, `UsageLimiterIT`.

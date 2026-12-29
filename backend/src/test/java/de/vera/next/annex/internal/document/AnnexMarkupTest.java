@@ -54,4 +54,19 @@ class AnnexMarkupTest {
     assertThat(AnnexMarkup.blocks("a\n\n  \n\nb"))
         .containsExactly(new Block(Kind.PARAGRAPH, "a"), new Block(Kind.PARAGRAPH, "b"));
   }
+
+  /** Only a sheet knows optional covers, and it has no lines to write on (043 FR-011). */
+  @Test
+  @DisplayName("Informationsblatt: „+ “ ist eine Zusatzleistung, Unterstriche erscheinen wörtlich")
+  void sheet() {
+    String text = "# Titel\n- eins\n+ wählbar\nText\n___\n+eng";
+    assertThat(AnnexMarkup.sheetBlocks(text))
+        .containsExactly(
+            new Block(Kind.HEADING, "Titel"),
+            new Block(Kind.ITEM, "eins"),
+            new Block(Kind.OPTION, "wählbar"),
+            new Block(Kind.PARAGRAPH, "Text\n___\n+eng"));
+    assertThat(AnnexMarkup.blocks("+ wählbar"))
+        .containsExactly(new Block(Kind.PARAGRAPH, "+ wählbar"));
+  }
 }

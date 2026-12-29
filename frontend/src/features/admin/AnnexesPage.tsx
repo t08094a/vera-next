@@ -1,11 +1,13 @@
 /**
- * Page „Anlagen zum Antrag“ of the administration (041 US1, FR-010 to FR-015; contracts/ui.md).
+ * Page „Anlagen zum Antrag“ of the administration (041 US1, FR-010 to FR-015; 043 US1, FR-010 to
+ * FR-014; contracts/ui.md).
  *
- * Administrators maintain the text of each annex. Publishing makes a new version with a renewed login;
+ * Administrators maintain the text of each annex, for the product information sheet the fields of the
+ * EU layout. Publishing makes a new version with a renewed login;
  * earlier versions stay readable, because members received them. There are no drafts: nothing typed
  * here stays in the browser.
  */
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { useDocumentPreview } from '../../shared/preview/useDocumentPreview';
@@ -19,21 +21,27 @@ import {
   getAnnexTextVersion,
   publishAnnexText,
   sampleAnnex,
+  type AnnexContent,
   type AnnexKind,
   type AnnexText,
   type AnnexTexts,
   type AnnexTextState,
 } from './annexesApi';
-import { AnnexTextForm, type AnnexTextFormProps } from './AnnexTextForm';
+import { AnnexTextForm } from './AnnexTextForm';
 import { adminProblemText } from './problems';
+import { EMPTY_SHEET, SHEET_FIELDS } from './productSheet';
+import { ProductSheetForm } from './ProductSheetForm';
 import { samplePreview } from './sampleDocument';
 import { useRuleSetting } from './useRuleSetting';
 
-/** Messages of the field errors by code. */
+/** Messages of the field errors by code; the whole sheet has its own limit (043 FR-012). */
 const CODE_MESSAGES: Readonly<Record<string, string>> = {
   REQUIRED: 'Bitte einen Text eingeben.',
-  TOO_LONG: 'Der Text ist zu lang. Erlaubt sind 20.000 Zeichen.',
-  TOO_MANY_LINES: 'Der Text hat zu viele Zeilen. Erlaubt sind 1.000.',
+  TOO_LONG: 'Der Text ist zu lang. Die Grenze steht unter dem Feld.',
+  'sheet:TOO_LONG': 'Das Blatt ist zu lang. Zusammen sind 20.000 Zeichen erlaubt.',
+  TOO_MANY_LINES: 'Der Text hat zu viele Zeilen.',
+  ITEM_REQUIRED: 'Hier braucht es mindestens einen Punkt, also eine Zeile, die mit „- “ beginnt.',
+  TOO_MANY_PAGES: 'Das Blatt hat mehr als drei Seiten. Bitte kürzen.',
   INVALID_CHARACTERS:
     'Der Text enthält Zeichen, die sich nicht drucken lassen, zum Beispiel Emojis oder Tabulatoren.',
 };
@@ -80,19 +88,19 @@ export function AnnexesPage(): React.JSX.Element {
   const { loaded } = setting;
 
   /**
-   * Publishes the text of an annex and closes its form.
+   * Publishes the content of an annex and closes its form.
    *
    * @param kind the annex
-   * @param text the typed text
+   * @param content the typed content
    */
-  async function publish(kind: AnnexKind, text: string): Promise<void> {
+  async function publish(kind: AnnexKind, content: AnnexContent): Promise<void> {
     if (loaded === undefined) {
       return;
     }
     const before = currentNumber(loaded, kind);
     await setting.save(
       async () => {
-        const saved = await publishAnnexText(kind, text, before);
+        const saved = await publishAnnexText(kind, content, before);
         setEditing(undefined);
         return { annexes: loaded.annexes.map((annex) => (annex.kind === kind ? saved : annex)) };
       },
@@ -106,22 +114,58 @@ export function AnnexesPage(): React.JSX.Element {
   }
 
   /**
-   * Shows a sample with the typed text; a rejected text is reported at the field.
+   * Shows a sample with the typed content; a rejected text is reported at its field.
    *
    * @param kind the annex
-   * @param text the typed text
+   * @param content the typed content
    */
-  async function sample(kind: AnnexKind, text: string): Promise<void> {
+  async function sample(kind: AnnexKind, content: AnnexContent): Promise<void> {
     await setting.attempt(() =>
       preview.openLoaded(
         samplePreview(async () => {
-          const file = await sampleAnnex(kind, text);
+          const file = await sampleAnnex(kind, content);
           return {
             blob: file.blob,
             fileName: file.fileName ?? `Probedokument-${ANNEX_NAMES[kind]}.pdf`,
           };
         }),
       ),
+    );
+  }
+
+  /** Closes the form without publishing. */
+  function cancel(): void {
+    setting.clear();
+    setEditing(undefined);
+  }
+
+  /**
+   * The form of an annex, for the product information sheet with the fields of the EU layout.
+   *
+   * @param annex the annex
+   * @returns the form
+   */
+  function form(annex: AnnexTextState): React.JSX.Element {
+    const { kind, current } = annex;
+    return kind === 'PRODUCT_INFORMATION' ? (
+      <ProductSheetForm
+        sheet={current?.sheet ?? EMPTY_SHEET}
+        errors={setting.fieldErrors}
+        ready={setting.ready}
+        onPublish={(sheet) => publish(kind, { sheet })}
+        onSample={(sheet) => sample(kind, { sheet })}
+        onCancel={cancel}
+      />
+    ) : (
+      <AnnexTextForm
+        kind={kind}
+        text={current?.text ?? ''}
+        error={setting.fieldErrors.text}
+        ready={setting.ready}
+        onPublish={(text) => publish(kind, { text })}
+        onSample={(text) => sample(kind, { text })}
+        onCancel={cancel}
+      />
     );
   }
 
@@ -147,25 +191,7 @@ export function AnnexesPage(): React.JSX.Element {
             setting.clear();
             setEditing(annex.kind);
           }}
-          form={
-            editing === annex.kind
-              ? {
-                  kind: annex.kind,
-                  text: annex.current?.text ?? '',
-                  error: setting.fieldErrors.text,
-                  ready: setting.ready,
-                  /** @inheritdoc */
-                  onPublish: (text) => publish(annex.kind, text),
-                  /** @inheritdoc */
-                  onSample: (text) => sample(annex.kind, text),
-                  /** @inheritdoc */
-                  onCancel: () => {
-                    setting.clear();
-                    setEditing(undefined);
-                  },
-                }
-              : undefined
-          }
+          form={editing === annex.kind ? form(annex) : undefined}
         />
       ))}
       {preview.dialog}
@@ -182,7 +208,7 @@ interface AnnexSectionProps {
   /** Opens the form. */
   readonly onEdit: () => void;
   /** The open form of this annex. */
-  readonly form: AnnexTextFormProps | undefined;
+  readonly form: React.JSX.Element | undefined;
 }
 
 /**
@@ -204,6 +230,12 @@ function AnnexSection(props: AnnexSectionProps): React.JSX.Element {
           ? 'Noch kein Text. Diese Anlage lässt sich nicht ausgeben.'
           : `Fassung ${String(current.number)}, gültig seit ${formatDateTime(current.publishedAt)}`}
       </p>
+      {annex.kind === 'PRODUCT_INFORMATION' && current?.text !== undefined && (
+        <p role="note" className="notice">
+          Diese Fassung ist ein einfacher Text. Im EU-Layout erscheint das Blatt, sobald Sie es neu
+          eingeben und veröffentlichen.
+        </p>
+      )}
       <div className="actions">
         <button
           type="button"
@@ -214,7 +246,7 @@ function AnnexSection(props: AnnexSectionProps): React.JSX.Element {
           {current === null ? 'Text eingeben' : 'Bearbeiten'}
         </button>
       </div>
-      {form !== undefined && <AnnexTextForm {...form} />}
+      {form}
       {annex.versions.length > 0 && <Versions annex={annex} />}
     </section>
   );
@@ -309,7 +341,18 @@ function VersionText(props: VersionTextProps): React.JSX.Element {
       }}
     >
       <p>Veröffentlicht {formatDateTime(version.publishedAt)}</p>
-      <div className="preserve-lines">{version.text}</div>
+      {version.sheet === undefined ? (
+        <div className="preserve-lines">{version.text}</div>
+      ) : (
+        <dl>
+          {SHEET_FIELDS.map(({ key, label }) => (
+            <Fragment key={key}>
+              <dt>{label}</dt>
+              <dd className="preserve-lines">{version.sheet?.[key]}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
       <div className="dialog-actions">
         <button type="button" onClick={onClose}>
           Schließen

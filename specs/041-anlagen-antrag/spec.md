@@ -235,7 +235,8 @@ Das Mitglied erteilt eine Einzugsermächtigung. Die Vertrauensperson druckt das 
 - Den Inhalt der Texte verantwortet der Verein. VERA prüft nicht, ob sie rechtlich vollständig sind.
 - **Produktinformationsblatt**: § 4 VVG-InfoV verlangt für Verbraucher das EU-Standardformat der Durchführungsverordnung (EU)
   2017/1469 mit fester Gliederung und Bildzeichen. VERA gibt einen gegliederten Text aus und bildet dieses Format nicht nach. Ob
-  der Verein es braucht, klärt er selbst.
+  der Verein es braucht, klärt er selbst. *Überholt durch [043](../043-informationsblatt-eu/spec.md): Neue Fassungen erscheinen im
+  EU-Layout.*
 - Der Wortlaut des SEPA-Lastschriftmandats kommt wie die übrigen Texte vom Verein, zum Beispiel aus dem Muster seiner Bank.
 - Anlagen gibt es zu abgeschlossenen Versionen, wie den Versicherungsschein. Eine Ausgabe vor dem Abschluss gehört nicht dazu.
 - Vorgegebene Profile bleiben, wie sie sind: Mit Anlagen ließen sie sich nicht ausgeben, solange Texte fehlen.

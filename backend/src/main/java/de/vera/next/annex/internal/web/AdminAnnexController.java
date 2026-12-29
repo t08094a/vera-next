@@ -1,11 +1,15 @@
 package de.vera.next.annex.internal.web;
 
 import de.vera.next.annex.AnnexKind;
+import de.vera.next.annex.internal.AnnexBody;
+import de.vera.next.annex.internal.AnnexBody.PlainText;
+import de.vera.next.annex.internal.AnnexBody.Sheet;
+import de.vera.next.annex.internal.AnnexBodyValidation;
 import de.vera.next.annex.internal.AnnexSamples;
 import de.vera.next.annex.internal.AnnexText;
-import de.vera.next.annex.internal.AnnexTextValidation;
 import de.vera.next.annex.internal.AnnexTexts;
 import de.vera.next.annex.internal.ReauthenticationRequiredException;
+import de.vera.next.annex.internal.document.SheetField;
 import de.vera.next.shared.CorrelationIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -60,16 +64,21 @@ class AdminAnnexController {
    * The input of a publication.
    *
    * @param version the number of the version read before, 0 without
-   * @param text the text
+   * @param text the text, not for the product information
+   * @param sheet the sheet, only for the product information (043 FR-013)
    */
-  record PublicationInput(@Nullable Long version, @Nullable String text) {}
+  record PublicationInput(
+      @Nullable Long version,
+      @Nullable String text,
+      @Nullable Map<SheetField, @Nullable String> sheet) {}
 
   /**
    * The input of a sample.
    *
-   * @param text the text
+   * @param text the text, not for the product information
+   * @param sheet the sheet, only for the product information
    */
-  record SampleInput(@Nullable String text) {}
+  record SampleInput(@Nullable String text, @Nullable Map<SheetField, @Nullable String> sheet) {}
 
   /**
    * Operation {@code getAnnexTexts}: all annexes, also those without text.
@@ -91,7 +100,7 @@ class AdminAnnexController {
    *
    * @param kind the annex
    * @param number the number
-   * @return the version with its text
+   * @return the version with its text or sheet
    */
   @GetMapping("/{kind}/versions/{number}")
   Map<String, Object> version(
@@ -103,7 +112,7 @@ class AdminAnnexController {
    * Operation {@code publishAnnexText}.
    *
    * @param kind the annex
-   * @param input version and text
+   * @param input version and text or sheet
    * @param request the request, for the renewed login
    * @return the state afterwards
    */
@@ -112,15 +121,16 @@ class AdminAnnexController {
       @PathVariable AnnexKind kind,
       @RequestBody PublicationInput input,
       HttpServletRequest request) {
-    String text = AnnexTextValidation.forPublishing(input.version(), input.text());
-    return view(texts.publish(kind, text, Objects.requireNonNull(input.version()), request));
+    AnnexBody body =
+        AnnexBodyValidation.forPublishing(kind, input.version(), input.text(), input.sheet());
+    return view(texts.publish(kind, body, Objects.requireNonNull(input.version()), request));
   }
 
   /**
    * Operation {@code createAnnexSample}; nothing is stored.
    *
    * @param kind the annex
-   * @param input the text
+   * @param input the text or sheet
    * @return the PDF as attachment, never cached
    */
   @PostMapping(
@@ -128,7 +138,7 @@ class AdminAnnexController {
       consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = MediaType.APPLICATION_PDF_VALUE)
   ResponseEntity<byte[]> sample(@PathVariable AnnexKind kind, @RequestBody SampleInput input) {
-    String text = AnnexTextValidation.text(input.text());
+    AnnexBody body = AnnexBodyValidation.forSample(kind, input.text(), input.sheet());
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_PDF)
         .header(
@@ -138,7 +148,7 @@ class AdminAnnexController {
                 .build()
                 .toString())
         .cacheControl(CacheControl.noStore())
-        .body(samples.create(kind, text));
+        .body(samples.create(kind, body));
   }
 
   /**
@@ -186,9 +196,20 @@ class AdminAnnexController {
    * A version as in the contract.
    *
    * @param text the version
-   * @return the fields
+   * @return the fields, with either a text or a sheet
    */
   private static Map<String, Object> view(AnnexText text) {
-    return Map.of("number", text.number(), "publishedAt", text.publishedAt(), "text", text.text());
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("number", text.number());
+    view.put("publishedAt", text.publishedAt());
+    switch (text.body()) {
+      case PlainText plain -> view.put("text", plain.text());
+      case Sheet sheet -> {
+        Map<String, String> fields = new LinkedHashMap<>();
+        sheet.sheet().texts().forEach((field, value) -> fields.put(field.key(), value));
+        view.put("sheet", fields);
+      }
+    }
+    return view;
   }
 }
