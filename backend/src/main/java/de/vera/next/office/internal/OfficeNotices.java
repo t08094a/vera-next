@@ -255,16 +255,14 @@ public class OfficeNotices {
         id,
         "QUERY_ASKED",
         (notice, manager) -> {
-          switch (notice.status()) {
-            case NEW -> throw new StateConflictException(UNREAD);
-            case DONE -> throw new StateConflictException("NOTICE_DONE");
-            case SEEN -> {
-              queries.ask(
-                  new OfficeQueries.Question(
-                      notice.mandateId(), id, checked, manager, clock.instant()));
-              notices.asked(id);
-            }
+          if (notice.status() != NoticeStatus.SEEN) {
+            throw new StateConflictException(
+                notice.status() == NoticeStatus.NEW ? UNREAD : "NOTICE_DONE");
           }
+          queries.ask(
+              new OfficeQueries.Question(
+                  notice.mandateId(), id, checked, manager, clock.instant()));
+          notices.asked(id);
         });
   }
 

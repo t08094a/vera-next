@@ -262,7 +262,11 @@ class OfficeNoticesIT extends OfficeIntegrationTest {
     assertThat(progress(open(both, id)).path("status").asString()).isEqualTo("SEEN");
   }
 
-  /** Unknown and malformed IDs behave alike (FR-017, T-G7). */
+  /**
+   * Unknown and malformed IDs behave alike (FR-017, T-G7).
+   *
+   * @param id the requested ID
+   */
   @ParameterizedTest
   @ValueSource(strings = {UNKNOWN, "x", "%24ne", "AAAAAAAAAAAAAAAAAAAAAAA"})
   @DisplayName("unbekannte und falsch geformte Kennung: dieselbe 404")
@@ -280,7 +284,12 @@ class OfficeNoticesIT extends OfficeIntegrationTest {
     assertThat(events("OFFICE_NOTICE_READ")).isZero();
   }
 
-  /** Wrong parameters are refused; a page beyond the end is the last one. */
+  /**
+   * Wrong parameters are refused; a page beyond the end is the last one.
+   *
+   * @param query the parameters
+   * @param status the expected status
+   */
   @ParameterizedTest
   @CsvSource({"status=ALL,400", "page=x,400", "page=-1,422", "page=100001,422", "page=7,200"})
   @DisplayName("falsche Eingaben abgewiesen, hinter dem Ende die letzte Seite")
@@ -420,7 +429,12 @@ class OfficeNoticesIT extends OfficeIntegrationTest {
         .isEqualTo(person.username());
   }
 
-  /** Reads and changes are limited per account (FR-017). */
+  /**
+   * Reads and changes are limited per account (FR-017).
+   *
+   * @param kind the limit
+   * @param change whether it concerns changes
+   */
   @ParameterizedTest
   @CsvSource({"OFFICE_READ,false", "OFFICE_CHANGE,true"})
   @DisplayName("Grenze je Konto erreicht: 429")
