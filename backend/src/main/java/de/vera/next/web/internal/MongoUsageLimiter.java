@@ -159,6 +159,15 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Answers to queries per day and trusted person (046 FR-017); fixed, likewise. */
   private static final int QUERY_ANSWERS_PER_DAY = 100;
 
+  /** Checks of certificates per 10 minutes (047 FR-017); fixed, a technical protection limit. */
+  private static final int CERTIFICATE_CHECKS_PER_WINDOW = 300;
+
+  /**
+   * Codes that do not match per 10 minutes (047 FR-017): room for typing errors, too few to guess;
+   * fixed, a technical protection limit.
+   */
+  private static final int FAILED_CERTIFICATE_CHECKS_PER_WINDOW = 20;
+
   private static final Logger LOG = LoggerFactory.getLogger(MongoUsageLimiter.class);
 
   private final MongoTemplate mongo;
@@ -275,6 +284,8 @@ class MongoUsageLimiter implements UsageLimiter {
       case OFFICE_READ -> OFFICE_READS_PER_WINDOW;
       case OFFICE_CHANGE -> OFFICE_CHANGES_PER_DAY;
       case QUERY_ANSWER -> QUERY_ANSWERS_PER_DAY;
+      case CERTIFICATE_CHECK -> CERTIFICATE_CHECKS_PER_WINDOW;
+      case CERTIFICATE_CHECK_FAILED -> FAILED_CERTIFICATE_CHECKS_PER_WINDOW;
     };
   }
 
@@ -319,7 +330,9 @@ class MongoUsageLimiter implements UsageLimiter {
     if (kind == UsageKind.MANDATE_READ
         || kind == UsageKind.POSITION_SEARCH
         || kind == UsageKind.MANDATE_LIST
-        || kind == UsageKind.OFFICE_READ) {
+        || kind == UsageKind.OFFICE_READ
+        || kind == UsageKind.CERTIFICATE_CHECK
+        || kind == UsageKind.CERTIFICATE_CHECK_FAILED) {
       long index = now.getEpochSecond() / READ_WINDOW.toSeconds();
       return new Window("T" + index, Instant.ofEpochSecond((index + 1) * READ_WINDOW.toSeconds()));
     }

@@ -9,6 +9,7 @@ import { OrganisationProvider } from './app/OrganisationContext';
 import { reloadWhenRestoredFromCache } from './app/pageCache';
 import { routes } from './app/Router';
 import { SessionProvider } from './app/SessionContext';
+import { watchCheckLink } from './features/check/checkLink';
 import { TrustedPersonProvider } from './features/settings/TrustedPersonContext';
 import './styles/app.css';
 import './print.css';
@@ -19,6 +20,9 @@ if (container === null) {
 }
 
 reloadWhenRestoredFromCache();
+
+// Before the router reads the address: check data never stays there (047 FR-019).
+watchCheckLink();
 
 createRoot(container).render(
   <StrictMode>

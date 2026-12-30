@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.48.0
+  version: 1.49.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -28,7 +28,7 @@ info:
     Wiederherstellung antworten sie wie /api/mandates mit 503 RESTORE_IN_PROGRESS.
     Alle Endpunkte unter /api/office verlangen die Rolle OFFICE_MANAGER („Geschäftsführer“) oder
     OFFICE_CLERK („Schreibkraft“) und beide Faktoren, POST und DELETE die Rolle OFFICE_MANAGER
-    (046). Nach einer Wiederherstellung antworten sie ebenfalls mit 503 RESTORE_IN_PROGRESS.
+    (046), außer den Prüfungen unter /checks und /legacy-checks, die beide Rollen dürfen (047). Nach einer Wiederherstellung antworten sie ebenfalls mit 503 RESTORE_IN_PROGRESS.
 servers:
   - url: /
 security:
@@ -80,7 +80,8 @@ tags:
     description: |
       Meldungen an die Geschäftsstelle (046) mit Versicherungsschein und Rückfragen. Unbekannte und
       falsch geformte Kennungen antworten gleich mit 404. Eine Antwort nennt nie Positionen,
-      Bemerkungen, Fotos oder Schreiben eines Mandats.
+      Bemerkungen, Fotos oder Schreiben eines Mandats. Dazu die Prüfung vorgelegter
+      Versicherungsscheine (047).
 
 paths:
   /api/auth/session:
@@ -3841,6 +3842,60 @@ paths:
         "429": { $ref: "#/components/responses/LimitExceeded" }
         "503": { $ref: "#/components/responses/ReadNotLogged" }
 
+  /api/office/checks:
+    post:
+      tags: [office]
+      operationId: checkCertificate
+      summary: Prüfcode eines Versicherungsscheins prüfen, OFFICE_MANAGER und OFFICE_CLERK (047 FR-006)
+      description: "Ändert nichts; POST, damit Prüfdaten nie in einer Adresse stehen. NOT_GENUINE hat immer denselben Rumpf, ob Mandat, Version oder Signatur falsch sind oder das Mandat gelöscht oder eingeschränkt ist. Protokolliert vor der Antwort. Nach 20 nicht passenden Codes in 10 Minuten 429."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CertificateCheckRequest" }
+      responses:
+        "200":
+          description: Ergebnis
+          content: { application/json: { schema: { $ref: "#/components/schemas/CertificateCheck" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "CHECK_NOT_POSSIBLE: Die Version lässt sich derzeit nicht lesen"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: code (INVALID_FORMAT)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/legacy-checks:
+    post:
+      tags: [office]
+      operationId: checkLegacyCertificate
+      summary: Prüfcode aus dem Altsystem prüfen, OFFICE_MANAGER und OFFICE_CLERK (047 FR-013)
+      description: "Deckt nur Gesamtsumme und Anzahl der Positionen ab, nicht Mandatsnummer, Name und Datum. Ändert nichts; dieselben Grenzen wie checkCertificate."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LegacyCertificateCheckRequest" }
+      responses:
+        "200":
+          description: Ergebnis
+          content: { application/json: { schema: { $ref: "#/components/schemas/LegacyCertificateCheck" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "LEGACY_CHECK_UNAVAILABLE: Das Geheimnis des Altsystems ist nicht hinterlegt"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: totalSum, positionCount (OUT_OF_RANGE), code (INVALID_FORMAT)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
   /api/exports:
     get:
       tags: [export]
@@ -6228,6 +6283,61 @@ components:
               status: { $ref: "#/components/schemas/QueryStatus" }
               answer: { type: [string, "null"] }
               answeredAt: { type: [string, "null"], format: date-time }
+    CertificateCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          pattern: "^[1-9][0-9]{0,8}\\.[1-9][0-9]{0,4}\\.[0-9A-Fa-f]{32}$"
+          description: "Mandatsnummer, Version und Signatur aus dem QR-Code"
+    CertificateCheckOutcome:
+      type: string
+      enum: [GENUINE, NOT_GENUINE]
+    CertificateCheck:
+      type: object
+      additionalProperties: false
+      required: [result, certificate]
+      properties:
+        result: { $ref: "#/components/schemas/CertificateCheckOutcome" }
+        certificate:
+          description: Eckdaten der geprüften Version zum Vergleich mit dem Ausdruck; nur bei GENUINE
+          oneOf:
+            - { $ref: "#/components/schemas/CheckedCertificate" }
+            - { type: "null" }
+    CheckedCertificate:
+      type: object
+      additionalProperties: false
+      required: [mandateNumber, versionNumber, policyholderName, totalSum, positionCount, validFrom, closedAt, currentVersion, liftedAt, contractEndsOn]
+      properties:
+        mandateNumber: { type: integer }
+        versionNumber: { type: integer, minimum: 1 }
+        policyholderName: { type: string }
+        totalSum: { $ref: "#/components/schemas/TotalAmount" }
+        positionCount: { type: integer, minimum: 0 }
+        validFrom: { type: string, format: date }
+        closedAt: { type: string, format: date-time }
+        currentVersion:
+          type: [integer, "null"]
+          description: Neueste geltende Version des Mandats; leer, wenn keine gilt
+        liftedAt: { type: [string, "null"], format: date-time, description: "Aufhebung dieser Version (045)" }
+        contractEndsOn: { type: [string, "null"], format: date, description: "Vertragsende einer geltenden Kündigung" }
+    LegacyCertificateCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [totalSum, positionCount, code]
+      properties:
+        totalSum: { type: integer, minimum: 0, maximum: 999999999, description: "Gesamtsumme in ganzen Euro" }
+        positionCount: { type: integer, minimum: 1, maximum: 10000 }
+        code: { type: string, pattern: "^[0-9A-Fa-f]{20}$" }
+    LegacyCertificateCheck:
+      type: object
+      additionalProperties: false
+      required: [result]
+      properties:
+        result: { $ref: "#/components/schemas/CertificateCheckOutcome" }
     OfficeNoticeCount:
       type: object
       additionalProperties: false

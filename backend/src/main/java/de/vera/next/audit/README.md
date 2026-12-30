@@ -117,3 +117,8 @@ neuer Ereignistyp.
 Neue Ereignistypen `OFFICE_NOTICES_READ`, `OFFICE_NOTICE_READ`, `OFFICE_CERTIFICATE_READ`, `OFFICE_NOTICE_CHANGED` (mit `action`
 `DONE`, `REOPENED` oder `QUERY_ASKED`), `OFFICE_QUERIES_READ` und `OFFICE_QUERY_ANSWERED`, nur mit Kennungen, nie mit Namen, Summen
 oder Texten (`SecurityEventLogIT`, `OfficeNoticesIT`, `OfficeQueriesIT`).
+
+## Ergänzung Feature 047
+
+Neuer Ereignistyp `OFFICE_CERTIFICATE_CHECKED` mit `kind` (`QR_CODE` oder `LEGACY`) und `result` (`GENUINE` oder `NOT_GENUINE`). Das Mandat steht
+nur bei einem echten Code dabei, Code, Summe und Name nie (`SecurityEventLogIT`, `CertificateCheckIT`, `LegacyCheckIT`).

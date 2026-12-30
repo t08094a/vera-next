@@ -22,9 +22,10 @@ import java.util.Map;
  * Writes the local {@code .env} file with fresh random secrets for development (research R17).
  *
  * <p>The file holds the database passwords for Docker Compose, a Tink keyset for the
- * application-side encryption, the key for invitation codes (feature 002, research R5) and the
- * start password of the local test accounts. It must never be committed ({@code .gitignore}) and is
- * only meant for invented test data (FR-030).
+ * application-side encryption, the key for invitation codes (feature 002, research R5), the key for
+ * the check codes of the certificates (feature 047, research R1) and the start password of the
+ * local test accounts. It must never be committed ({@code .gitignore}) and is only meant for
+ * invented test data (FR-030).
  *
  * <p>Security assumptions: the developer machine is trusted; the file is created with owner-only
  * permissions where the file system supports POSIX permissions. An existing file is kept unless
@@ -36,8 +37,8 @@ public final class LocalSecretsGenerator {
   /** Random bytes per generated password; 24 bytes give 192 bits, above the 128 of FR-057. */
   private static final int PASSWORD_BYTES = 24;
 
-  /** Random bytes of the key for invitation codes: 256 bits (research R5). */
-  private static final int INVITATION_KEY_BYTES = 32;
+  /** Random bytes of the keys for invitation codes and check codes: 256 bits (research R5). */
+  private static final int HMAC_KEY_BYTES = 32;
 
   /** Origin of the local application; passkeys are bound to it. */
   private static final String LOCAL_ORIGIN = "http://localhost:8080";
@@ -86,7 +87,8 @@ public final class LocalSecretsGenerator {
     values.put("MONGO_MAINTENANCE_PASSWORD", randomPassword());
     values.put("MONGO_RETENTION_PASSWORD", randomPassword());
     values.put("VERA_ENCRYPTION_KEYSET", newKeyset());
-    values.put("VERA_INVITATION_KEY", randomKey(INVITATION_KEY_BYTES));
+    values.put("VERA_INVITATION_KEY", randomKey(HMAC_KEY_BYTES));
+    values.put("VERA_CHECK_CODE_KEY", randomKey(HMAC_KEY_BYTES));
     values.put("VERA_SEED_START_PASSWORD", randomPassword());
     values.put("VERA_PUBLIC_ORIGIN", LOCAL_ORIGIN);
     return values;

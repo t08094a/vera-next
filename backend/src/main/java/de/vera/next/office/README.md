@@ -1,10 +1,12 @@
 # Modul `office`
 
 Meldungen an die Geschäftsstelle: neue und aktualisierte Mandate, Kündigungen und Löschungen, mit gemeinsamem
-Bearbeitungsstand (Feature 046; ADR 0041; specs/046-geschaeftsstelle-meldungen).
+Bearbeitungsstand (Feature 046; ADR 0041; specs/046-geschaeftsstelle-meldungen). Außerdem prüft die Geschäftsstelle hier vorgelegte
+Versicherungsscheine (Feature 047; ADR 0042; specs/047-pruefcode-qr).
 
 **Nutzt**: `mandate` (Ereignisse `VersionClosed`, `TerminationChanged`, `MandateRemoved`, `QueryAnswered`; lesend
-`ReportedMandates` und `SignedCertificates`; Rückfragen über `OfficeQueries`), `identity.AccountDirectory` und
+`ReportedMandates` und `SignedCertificates`; Rückfragen über `OfficeQueries`;
+Prüfcodes über `CertificateChecks`), `identity.AccountDirectory` und
 `trustedperson.TrustedPersonContact` für Namen, `audit.SecurityEventLog`, `shared`. `mandate` kennt dieses Modul nicht.
 
 **Veröffentlicht**: nichts.
@@ -18,7 +20,10 @@ Rückfragen liegen verschlüsselt bei `mandate`.
 - `internal`: `NoticeRecorder` (legt aus den Ereignissen Meldungen an), `NoticeStore`, `NoticeIndexes`, `Notice`, `NoticeKind`,
   `NoticeStatus`, `NoticeFilter`, `OfficeMembers` (angemeldetes Konto und seine Rolle), `OfficeNotices` (Liste, Öffnen, Erledigen,
   Rückfrage, Versicherungsschein), `NoticeViews` und `NoticeView` (ergänzen Namen, Summen und Änderungen beim Anzeigen).
-- `internal.web`: `OfficeNoticeController` (`/api/office/notices/**`).
+- `internal`, Prüfung: `OfficeChecks` (Rolle, Grenzen, Protokoll, beide Verfahren) und `LegacyCheckCodes` (Prüfcodes des Altsystems mit
+  dem Geheimnis aus `VERA_LEGACY_CHECK_SECRET`; ohne es `LEGACY_CHECK_UNAVAILABLE`).
+- `internal.web`: `OfficeNoticeController` (`/api/office/notices/**`) und `OfficeCheckController` (`POST /api/office/checks`,
+  `POST /api/office/legacy-checks`).
 
 **Regeln**:
 
@@ -31,8 +36,13 @@ Rückfragen liegen verschlüsselt bei `mandate`.
   nicht protokolliert.
 - `SignedCertificates` prüft keine Person: `OfficeNotices` prüft vorher Rolle und Grenze und ob das Blatt zur gemeldeten Version gehört.
 - Unbekannte und falsch geformte Kennungen antworten gleich. Die Kennung des Mandats verlässt den Server nie.
+- Prüfen dürfen beide Rollen. Das Ereignis `OFFICE_CERTIFICATE_CHECKED` steht vor der Antwort; es nennt das Mandat nur bei einem echten
+  Code und nie den Code.
+- Ein falscher Code, ein unbekanntes und ein eingeschränktes Mandat antworten gleich. Nach 20 nicht passenden Codes in 10 Minuten sieht
+  `OfficeChecks` keinen weiteren an; beide Verfahren zählen zusammen.
+- VERA bildet nie einen Prüfcode des Altsystems (R-37).
 - Ein nicht lesbares Mandat verdeckt die übrigen Zeilen der Liste nicht (`UNREADABLE`).
 
 **Tests**: `OfficeNoticeCreationIT`, `OfficeNoticesIT`, `OfficeCertificateIT`, `OfficeRemovalIT`, `OfficeQueriesIT`,
-`QueryKeyMaintenanceIT`, `OfficeNoticesLoadIT`, `OfficeModuleTest`; außerdem `RoleManagementIT`, `AuthorizationMatrixIT`,
-`HttpSurfaceIT`, `RestoreIT`, `ReduceIT`, `DatabaseRoleIT`, `UsageLimiterIT`, `MarkerValueLeakIT`.
+`QueryKeyMaintenanceIT`, `CertificateCheckIT`, `LegacyCheckIT`, `LegacyCheckCodesTest`, `OfficeNoticesLoadIT`,
+`OfficeModuleTest`; außerdem `RoleManagementIT`, `AuthorizationMatrixIT`, `HttpSurfaceIT`, `RestoreIT`, `ReduceIT`, `DatabaseRoleIT`, `UsageLimiterIT`, `MarkerValueLeakIT`.

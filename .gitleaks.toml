@@ -11,3 +11,7 @@ regexes = ['''^MarkerRuecksetzPasswort7q''']
 [[allowlists]]
 description = "Invented passwords of export files in 005 tests (EncryptedArchiveTest, ExportPage.test.tsx): fixed values in the alphabet of research R4 to check encryption and display; never a real password."
 regexes = ['''^K7MZQ2W9R4TX8PJ3NB6VHC5D$''', '''^ABCD2345EFGH6789JKLMNPQR$''']
+
+[[allowlists]]
+description = "Invented HMAC key of the test configuration, StartupSafetyTest (002 research R5) and CheckCodesTest (047): a repeating byte pattern, used by no instance; never a real key."
+regexes = ['''^q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=$''']

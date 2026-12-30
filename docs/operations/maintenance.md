@@ -11,7 +11,8 @@ Durchführung wird als Sicherheitsereignis ohne Benutzer protokolliert.
 
 - Datenbankbenutzer `vera_maintenance` mit Rolle `veraMaintenance` und eigenem Zertifikat
   (deploy/mongodb/README.md). Er wird nur für dieses Verfahren genutzt.
-- Dieselbe Konfiguration wie die Anwendung (`VERA_ENCRYPTION_KEYSET`, `VERA_PUBLIC_ORIGIN`),
+- Dieselbe Konfiguration wie die Anwendung (`VERA_ENCRYPTION_KEYSET`, `VERA_PUBLIC_ORIGIN`,
+  seit 047 auch `VERA_CHECK_CODE_KEY`),
   dazu `VERA_MAINTENANCE_MONGODB_URI` mit der Verbindung des Wartungsbenutzers.
 - Durchführung durch zwei benannte Personen (Vier-Augen-Prinzip), Eintrag ins Betriebsbuch mit
   Anlass, Zeitpunkt, Befehl und Ausgabe.
@@ -71,7 +72,8 @@ Start ohne Web-Server, Sperren, Entsperren und Rücksetzcodes durch den Betreibe
 
 ## Ersteinrichtung einer neuen Instanz (002 US5)
 
-1. Instanz bereitstellen; `VERA_INVITATION_KEY` (mindestens 256 Bit) im Secret-Dienst ablegen.
+1. Instanz bereitstellen; `VERA_INVITATION_KEY` und `VERA_CHECK_CODE_KEY` (je ein eigener Schlüssel, mindestens 256 Bit) im
+   Secret-Dienst ablegen.
 2. Wartungswerkzeug mit `setup-code` ausführen. Der Code erscheint einmal auf der Konsole.
 3. Code auf sicherem Weg (persönlich oder telefonisch) an die Person übergeben, die die Anwendung
    verwalten soll; Eintrag ins Betriebsbuch ohne den Code.
@@ -96,7 +98,8 @@ Webanwendung kennt diese Zugangsdaten nie. Ohne `VERA_RETENTION_MONGODB_URI` sta
 
 - Datenbankbenutzer `vera_retention` mit Rolle `veraRetention` und eigenem Zertifikat
   (deploy/mongodb/README.md), nur für den Löschlauf.
-- Dieselbe Konfiguration wie die Anwendung (`VERA_ENCRYPTION_KEYSET`), dazu
+- Dieselbe Konfiguration wie die Anwendung (`VERA_ENCRYPTION_KEYSET`, seit 047 auch
+  `VERA_CHECK_CODE_KEY`), dazu
   `VERA_RETENTION_MONGODB_URI` mit der Verbindung des Benutzers `vera_retention`.
 
 ### Aufruf
@@ -349,3 +352,35 @@ je Art, Abweichungen je Summe zum letzten Ausdruck). Verschlüsselte Dateien bra
 `LegacyImportLoadIT`, `MarkerValueLeakIT`, `HttpSurfaceIT`, `RequestSizeLimitFilterTest`; E2E
 `us43-altsystem-uebernahme.spec.ts`. Alle Testdateien sind künstlich
 (`backend/src/test/resources/legacy`, Testschlüssel nur für Tests).
+
+## Prüfcodes der Versicherungsscheine (Feature 047)
+
+Jeder Versicherungsschein trägt einen QR-Code, den VERA mit einem eigenen Schlüssel signiert (ADR 0042).
+
+### Einstellungen
+
+| Einstellung | Standard | Bedeutung |
+|-------------|----------|-----------|
+| `vera.check-code.key` (`VERA_CHECK_CODE_KEY`) | leer | Schlüssel der Signatur, Base64, mindestens 256 Bit. **Betriebsgeheimnis**: nur im Secret-Dienst, nie im Repository, in Tickets, Chats oder Logs. Leer oder zu kurz: kein Start, auch nicht von Wartungswerkzeug und Löschlauf. |
+| `vera.check-code.previous-keys` (`VERA_CHECK_CODE_PREVIOUS_KEYS`) | leer | frühere Schlüssel, durch Komma getrennt. Sie prüfen ältere Ausdrucke und signieren nicht mehr. |
+| `vera.legacy-check.secret` (`VERA_LEGACY_CHECK_SECRET`) | leer | festes Geheimnis der Prüfcodes des Altsystems, ebenfalls Betriebsgeheimnis. Leer: Alte Codes lassen sich nicht prüfen, alles andere läuft. |
+
+Einen Schlüssel direkt im Secret-Dienst erzeugen oder auf einem Betriebsrechner mit `openssl rand -base64 32`, ohne ihn in einer Datei oder
+im Verlauf der Konsole zu hinterlassen. Eine zweite Kopie offline verwahren wie den Schlüsselsatz (backup-restore.md).
+
+### Schlüssel wechseln
+
+1. Neuen Schlüssel erzeugen und als `VERA_CHECK_CODE_KEY` ablegen.
+2. **Ohne Verdacht auf Missbrauch**: den alten Schlüssel vorn in `VERA_CHECK_CODE_PREVIOUS_KEYS` eintragen. Gedruckte Codes gelten weiter.
+3. **Schlüssel bekannt geworden**: den alten Schlüssel nirgends mehr eintragen. Alle damit gedruckten Codes gelten sofort als nicht
+   bestätigt, auch echte. Die Geschäftsstelle vorher informieren; sie vergleicht solche Scheine mit der Meldung der Version.
+4. Neu starten und je einen Ausdruck von vorher und nachher prüfen. Eintrag ins Betriebsbuch ohne den Schlüssel.
+
+### Verlust des Schlüssels
+
+Mandate und Dokumente bleiben lesbar. Gedruckte QR-Codes lassen sich nicht mehr prüfen, auch bereits gespeicherte Dokumente behalten ihren
+alten Code. Neuen Schlüssel ablegen; ab der nächsten Version tragen Versicherungsscheine wieder prüfbare Codes.
+
+### Nachweise
+
+`CheckCodesTest` (Schlüssel, frühere Schlüssel), `StartupSafetyTest`, `CertificateCheckIT`, `LegacyCheckIT`.

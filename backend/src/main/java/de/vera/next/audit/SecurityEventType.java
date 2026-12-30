@@ -364,5 +364,11 @@ public enum SecurityEventType {
   OFFICE_QUERIES_READ,
 
   /** A trusted person answered a query (046 FR-022): query and mandate as subjects; no text. */
-  OFFICE_QUERY_ANSWERED
+  OFFICE_QUERY_ANSWERED,
+
+  /**
+   * The office checked the code of a certificate (047 FR-016): method as {@code kind}, {@code
+   * GENUINE} or {@code NOT_GENUINE} as {@code result}; the mandate as subject only if genuine.
+   */
+  OFFICE_CERTIFICATE_CHECKED
 }
