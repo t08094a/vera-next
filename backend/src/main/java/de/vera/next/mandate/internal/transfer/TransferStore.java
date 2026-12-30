@@ -37,7 +37,7 @@ public class TransferStore {
   static final int MAX_LISTED = 200;
 
   /** The IDs of the mandates of a transfer. */
-  static final String MANDATE_IDS = Transfer.MANDATES + ".id";
+  static final String MANDATE_IDS = Transfer.MANDATES_FIELD + ".id";
 
   private final MongoTemplate mongo;
 
@@ -82,7 +82,8 @@ public class TransferStore {
     return listed(
         new Criteria()
             .orOperator(
-                where(Transfer.FROM).is(person.value()), where(Transfer.TO).is(person.value())));
+                where(Transfer.FROM_FIELD).is(person.value()),
+                where(Transfer.TO_FIELD).is(person.value())));
   }
 
   /**
@@ -97,9 +98,9 @@ public class TransferStore {
         new Criteria()
             .orOperator(
                 where(Transfer.BY_STAFF).is(true),
-                where(Transfer.FROM)
+                where(Transfer.FROM_FIELD)
                     .in(locked.stream().map(UserId::value).toList())
-                    .and(Transfer.STATUS)
+                    .and(Transfer.STATUS_FIELD)
                     .is(TransferStatus.OPEN.name())));
   }
 
@@ -110,7 +111,7 @@ public class TransferStore {
    * @return the number
    */
   long countOpenTo(UserId to) {
-    return mongo.count(Query.query(open(where(Transfer.TO).is(to.value()))), COLLECTION);
+    return mongo.count(Query.query(open(where(Transfer.TO_FIELD).is(to.value()))), COLLECTION);
   }
 
   /**
@@ -123,7 +124,7 @@ public class TransferStore {
     Query query = Query.query(open(where(MANDATE_IDS).in(mandateIds)));
     query.fields().include(MANDATE_IDS);
     return mongo.find(query, Document.class, COLLECTION).stream()
-        .flatMap(found -> found.getList(Transfer.MANDATES, Document.class).stream())
+        .flatMap(found -> found.getList(Transfer.MANDATES_FIELD, Document.class).stream())
         .map(item -> item.getString("id"))
         .collect(Collectors.toUnmodifiableSet());
   }
@@ -139,7 +140,7 @@ public class TransferStore {
   boolean decide(String id, TransferStatus status, Transfer.Decision decision) {
     Update update =
         new Update()
-            .set(Transfer.STATUS, status.name())
+            .set(Transfer.STATUS_FIELD, status.name())
             .set(Transfer.DECIDED_BY, decision.by().value())
             .set(Transfer.DECIDED_AT, Date.from(decision.at()))
             .set(Transfer.EXPIRES_AT, Date.from(decision.at().plus(KEPT)));
@@ -159,7 +160,7 @@ public class TransferStore {
    * @return the criteria
    */
   private static Criteria open(Criteria selected) {
-    return selected.and(Transfer.STATUS).is(TransferStatus.OPEN.name());
+    return selected.and(Transfer.STATUS_FIELD).is(TransferStatus.OPEN.name());
   }
 
   /**
@@ -173,10 +174,11 @@ public class TransferStore {
     String open = TransferStatus.OPEN.name();
     List<Transfer> found =
         new ArrayList<>(
-            page(selected, where(Transfer.STATUS).is(open), Transfer.OFFERED_AT, MAX_LISTED));
+            page(selected, where(Transfer.STATUS_FIELD).is(open), Transfer.OFFERED_AT, MAX_LISTED));
     int left = MAX_LISTED - found.size();
     if (left > 0) {
-      found.addAll(page(selected, where(Transfer.STATUS).ne(open), Transfer.DECIDED_AT, left));
+      found.addAll(
+          page(selected, where(Transfer.STATUS_FIELD).ne(open), Transfer.DECIDED_AT, left));
     }
     return List.copyOf(found);
   }

@@ -30,11 +30,11 @@ record Transfer(
     TransferStatus status,
     @Nullable Decision decision) {
 
-  static final String FROM = "from";
-  static final String TO = "to";
+  static final String FROM_FIELD = "from";
+  static final String TO_FIELD = "to";
   static final String BY_STAFF = "byStaff";
-  static final String MANDATES = "mandates";
-  static final String STATUS = "status";
+  static final String MANDATES_FIELD = "mandates";
+  static final String STATUS_FIELD = "status";
   static final String OFFERED_AT = "offeredAt";
   static final String DECIDED_AT = "decidedAt";
   static final String DECIDED_BY = "decidedBy";
@@ -124,17 +124,17 @@ record Transfer(
    */
   Document toBson() {
     return new Document("_id", id)
-        .append(FROM, from.value())
-        .append(TO, to.value())
+        .append(FROM_FIELD, from.value())
+        .append(TO_FIELD, to.value())
         .append(OFFERED_BY, offer.by().value())
         .append(BY_STAFF, offer.byStaff())
         .append(REASON, offer.reason().name())
         .append(
-            MANDATES,
+            MANDATES_FIELD,
             mandates.stream()
                 .map(item -> new Document("id", item.id()).append(NUMBER, item.number()))
                 .toList())
-        .append(STATUS, status.name())
+        .append(STATUS_FIELD, status.name())
         .append(OFFERED_AT, Date.from(offer.at()));
   }
 
@@ -159,17 +159,17 @@ record Transfer(
   static Transfer fromBson(Document document) {
     return new Transfer(
         document.getString("_id"),
-        new UserId(document.get(FROM, UUID.class)),
-        new UserId(document.get(TO, UUID.class)),
+        new UserId(document.get(FROM_FIELD, UUID.class)),
+        new UserId(document.get(TO_FIELD, UUID.class)),
         new Offer(
             new UserId(document.get(OFFERED_BY, UUID.class)),
             document.getBoolean(BY_STAFF),
             TransferReason.valueOf(document.getString(REASON)),
             document.getDate(OFFERED_AT).toInstant()),
-        document.getList(MANDATES, Document.class).stream()
+        document.getList(MANDATES_FIELD, Document.class).stream()
             .map(item -> new Item(item.getString("id"), item.getInteger(NUMBER)))
             .toList(),
-        TransferStatus.valueOf(document.getString(STATUS)),
+        TransferStatus.valueOf(document.getString(STATUS_FIELD)),
         decision(document));
   }
 

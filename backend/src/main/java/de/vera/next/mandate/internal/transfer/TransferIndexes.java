@@ -47,8 +47,10 @@ class TransferIndexes implements SmartLifecycle {
             .named("one_open_transfer_per_mandate")
             .on(TransferStore.MANDATE_IDS, Sort.Direction.ASC)
             .unique()
-            .partial(PartialIndexFilter.of(where(Transfer.STATUS).is(TransferStatus.OPEN.name()))));
-    for (String field : List.of(Transfer.FROM, Transfer.TO, Transfer.BY_STAFF)) {
+            .partial(
+                PartialIndexFilter.of(
+                    where(Transfer.STATUS_FIELD).is(TransferStatus.OPEN.name()))));
+    for (String field : List.of(Transfer.FROM_FIELD, Transfer.TO_FIELD, Transfer.BY_STAFF)) {
       indexes.createIndex(
           new Index().on(field, Sort.Direction.ASC).on(Transfer.OFFERED_AT, Sort.Direction.DESC));
     }

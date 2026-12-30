@@ -42,7 +42,7 @@ record Notice(
     @Nullable Mark done) {
 
   static final String MANDATE_ID = "mandateId";
-  static final String TRANSFER = "transfer";
+  static final String TRANSFER_FIELD = "transfer";
   static final String OCCURRED_AT = "occurredAt";
   static final String STATUS_FIELD = "status";
   static final String QUERY_FIELD = "query";
@@ -154,7 +154,7 @@ record Notice(
       document.append("mandateNumber", mandateNumber);
     }
     if (transfer != null) {
-      document.append(TRANSFER, transfer.toBson());
+      document.append(TRANSFER_FIELD, transfer.toBson());
     }
     return document
         .append("kind", kind.name())
@@ -170,7 +170,7 @@ record Notice(
    */
   static Notice fromBson(Document document) {
     String query = document.getString(QUERY_FIELD);
-    Document transfer = document.get(TRANSFER, Document.class);
+    Document transfer = document.get(TRANSFER_FIELD, Document.class);
     return new Notice(
         document.getString("_id"),
         document.getString(MANDATE_ID),
