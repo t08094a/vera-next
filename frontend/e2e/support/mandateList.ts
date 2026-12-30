@@ -80,6 +80,9 @@ export async function showMandateList(page: Page, options: ListOptions = {}): Pr
     route.fulfill({ json: { dueItems: 0 } }),
   );
   await page.route('**/api/mandates/queries', (route) => route.fulfill({ json: { mandates: [] } }));
+  await page.route('**/api/mandates/transfers/count', (route) =>
+    route.fulfill({ json: { incoming: 0 } }),
+  );
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({
       json: {
