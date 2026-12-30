@@ -68,7 +68,7 @@ Installationsskripte sind abgeschaltet.
   Die Entscheidung bleibt; das Restrisiko R-28 hat Jochen am 2026-12-29 mit Auflage akzeptiert.
 - **Neubewertung für #75 (2026-12-29, Feature 049)**: Nach einer Übergabe öffnet die neue Vertrauensperson Schreiben, Fotos und Dokumente, die
   eine andere abgelegt hat. Prüfung, Auslieferung und Darstellung bleiben gleich; eine Lücke in pdf.js träfe eine Sitzung, die nur eigene Mandate
-  liest. Die Entscheidung bleibt; über R-26 und R-28 entscheidet Jochen erneut.
+  liest. Die Entscheidung bleibt; R-26 und R-28 hat Jochen am 2026-12-30 erneut akzeptiert.
 
 ## Verworfen
 

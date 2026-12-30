@@ -190,8 +190,8 @@ und den Mandatsnummern.
 - **FR-010**: Mit der Annahme MUSS die neue Person allein zuständig sein; die bisherige DARF ab der nächsten Anfrage nichts mehr lesen
   oder ändern. Mandatsnummer, Inhalt, Versionen, Versicherungsscheine, Dokumente, Schreiben, Fotos, Rückfragen und Änderungsprotokoll
   MÜSSEN unverändert bleiben.
-- **FR-011**: Die neue Vertrauensperson MUSS ablehnen, die anbietende zurückziehen können, solange das Angebot offen ist. Bei
-  gleichzeitigen Entscheidungen DARF genau eine gelten.
+- **FR-011**: Die neue Vertrauensperson MUSS ablehnen, die bisherige zurückziehen können, solange das Angebot offen ist, auch ein Angebot
+  nach FR-013, wenn ihr Konto wieder entsperrt ist. Bei gleichzeitigen Entscheidungen DARF genau eine gelten.
 - **FR-012**: Beide Personen MÜSSEN den Stand ihrer Übergaben sehen: offen, angenommen, abgelehnt oder zurückgezogen, mit Zeitpunkt.
 
 #### Ausfall der bisherigen Vertrauensperson
@@ -216,7 +216,7 @@ und den Mandatsnummern.
   bisheriger und neuer Person, Grund und den Nummern der übergegangenen Mandate. Sie wird wie jede andere gesehen und erledigt; eine
   Rückfrage und ein Versicherungsschein gehören nicht dazu.
 - **FR-020**: Anbieten, Annehmen, Ablehnen und Zurückziehen sowie jeder Abruf von Mandatsnummern oder Namen MÜSSEN als Sicherheitsereignis mit
-  Konto und betroffenen Mandaten protokolliert werden, Abrufe vor der Ausgabe.
+  Konto und betroffenen Mandaten protokolliert werden, Abrufe vor der Ausgabe. Ohne Protokoll DARF VERA keine Daten ausgeben.
 
 #### Schutz und Löschung
 
@@ -250,7 +250,7 @@ und den Mandatsnummern.
 ## Assumptions
 
 - Die Zustimmung des Mitglieds und das Gespräch zwischen den Vertrauenspersonen finden außerhalb von VERA statt.
-- Interne Bemerkungen gehen mit über. Die Auswahl weist darauf hin.
+- Interne Bemerkungen, Schreiben, Fotos und abgelegte Dokumente gehen mit über. Die Auswahl weist darauf hin.
 - Eine Genehmigung durch die Geschäftsstelle ist nicht nötig; sie wird informiert (#78).
 - Alle Vertrauenspersonen dürfen Name und Telefon der anderen sehen. Beides steht auf jedem Versicherungsschein.
 - Unter „kann nicht mehr handeln“ fällt nur, was ein Administrator durch Sperren des Kontos festgestellt hat. Wer die Rolle

@@ -71,7 +71,7 @@ Anwendung zu Datenbank.
 mit der er sich abgesprochen hat oder deren Konto er kontrolliert. Diese liest danach alle Angaben der Mandate. Dagegen stehen die Annahme
 mit eigenen Faktoren, der unveränderliche Eintrag je Mandat, die Meldung an die Geschäftsstelle und die Sicherheitsereignisse; verhindert wird es
 nicht. Dazu gehört, dass die neue Person auch frühere interne Bemerkungen und Dokumente sieht. **R-26 und R-28** sind neu zu bewerten
-(research R13). Alle drei nimmt nur Jochen an.
+(research R13). Alle drei hat Jochen am 2026-12-30 akzeptiert.
 
 ## Constitution Check
 

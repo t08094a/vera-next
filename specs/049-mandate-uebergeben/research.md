@@ -115,4 +115,4 @@ Beide sagen, dass VERA hochgeladene Fotos, Schreiben und unterschriebene Dokumen
 akzeptiert, sie neu zu bewerten, bevor weitere Personen Dateien öffnen. Mit der Übergabe öffnet die neue Vertrauensperson Dateien, die eine
 andere hochgeladen hat. **Bewertung**: Eintritt bleibt „gering“. Hochladen kann nur ein freigeschaltetes Konto mit beiden Faktoren; Größe,
 Format und Inhalt werden geprüft, Bilder neu kodiert, PDF mit aktiven Inhalten abgewiesen, Dateien nur als Anhang oder in der abgeschotteten
-Vorschau gezeigt. Neu ist nur der Kreis der Öffnenden, um eine Person je Übergabe. Jochen entscheidet.
+Vorschau gezeigt. Neu ist nur der Kreis der Öffnenden, um eine Person je Übergabe. Jochen hat beide am 2026-12-30 erneut akzeptiert.

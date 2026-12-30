@@ -22,10 +22,10 @@
 
 ## Weitere Punkte
 
-- **Restrisiko R-39** steht in docs/risk-acceptance.md; Jochens Entscheidung ist angefragt.
+- **Restrisiko R-39** steht in docs/risk-acceptance.md; Jochen hat es am 2026-12-30 akzeptiert.
 - **R-26 und R-28** (Dateien anderer Personen öffnen): Mit der Übergabe öffnet die neue Vertrauensperson Schreiben, Fotos und unterschriebene
   Dokumente, die eine andere hochgeladen hat. Prüfung beim Ablegen, Auslieferung als Anhang und Vorschau als bloßes Bild gelten unverändert. Der
-  Kreis wächst um eine Person je Übergabe, und diese liest nur ihre eigenen Mandate. Jochens Entscheidung ist angefragt.
+  Kreis wächst um eine Person je Übergabe, und diese liest nur ihre eigenen Mandate. Jochen hat beide am 2026-12-30 erneut akzeptiert.
 - **Restlücke bei Entwürfen** (research R5): Speichert die bisherige Person genau während der Annahme einen Entwurf, kann er bei ihr stehen
   bleiben. Er enthält nur, was sie selbst eingegeben hat, lässt sich nicht mehr übernehmen und endet mit Kürzung oder Löschung des Mandats.
 - **Vor der Annahme** gibt der Server der neuen Person nur Absender, Grund, Zeitpunkt und Mandatsnummern. Die Adresse eines angebotenen Mandats
