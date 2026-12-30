@@ -94,7 +94,7 @@ zuerst fehlschlagen.
 - [X] T027 [P] docs/release-notes.md, docs/data-retention.md, docs/operations/{atlas-rolle-veraapp,security-inventory}.md.
 - [X] T028 docs/risk-acceptance.md: R-39 neu, R-26 und R-28 neu bewertet, ADR 0031 ergänzt; Stand nach Jochens Entscheidung.
 - [X] T029 security-review.md: Prüfung gegen T-H1 bis T-H14 und ASVS.
-- [ ] T030 `./gradlew -p backend check`, `npm run check`, Abdeckung neuer Zeilen mindestens 80 %, quickstart.md.
+- [X] T030 `./gradlew -p backend check`, `npm run check`, Abdeckung neuer Zeilen mindestens 80 %, quickstart.md.
 
 ## Dependencies & Execution Order
 
