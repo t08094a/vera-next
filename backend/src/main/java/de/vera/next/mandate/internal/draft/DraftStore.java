@@ -2,8 +2,11 @@ package de.vera.next.mandate.internal.draft;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.bson.Document;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -188,6 +191,38 @@ public class DraftStore {
    */
   public void removeAllOf(String mandateId) {
     mongo.remove(Query.query(where(MANDATE).is(mandateId)), COLLECTION);
+  }
+
+  /**
+   * The mandates for which an account has a draft with input that was not saved in the mandate (049
+   * FR-004); drafts in the state SAVED hold nothing back.
+   *
+   * @param accountId the account
+   * @return the IDs of the mandates
+   */
+  public Set<String> mandatesWithOpenDraftOf(String accountId) {
+    Query query =
+        Query.query(
+            where(ACCOUNT)
+                .is(accountId)
+                .and("state")
+                .is(DraftDocument.StoredState.OPEN.name())
+                .and(MANDATE)
+                .ne(null));
+    query.fields().include(MANDATE);
+    return mongo.find(query, Document.class, COLLECTION).stream()
+        .map(draft -> draft.getString(MANDATE))
+        .collect(Collectors.toUnmodifiableSet());
+  }
+
+  /**
+   * Removes all drafts of mandates that change hands, in the transaction of the transfer (049
+   * FR-017): they belong to the former trusted person.
+   *
+   * @param mandateIds the mandates
+   */
+  public void removeAllOf(Collection<String> mandateIds) {
+    mongo.remove(Query.query(where(MANDATE).in(mandateIds)), COLLECTION);
   }
 
   /**

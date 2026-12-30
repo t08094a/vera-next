@@ -166,6 +166,9 @@ public final class RetentionFields {
       Set.of(
           "id",
           "ownerId",
+          // Feature 049: why and by whom the mandate was offered; a constant and an account ID.
+          "transferReason",
+          "transferredBy",
           "dataKey",
           "version",
           "creationRequestId",

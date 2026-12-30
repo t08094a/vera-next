@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.50.0
+  version: 1.51.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -32,6 +32,9 @@ info:
     Nach einer Wiederherstellung antworten sie ebenfalls mit 503 RESTORE_IN_PROGRESS.
     Ausnahme: /api/office/position-proposals und /api/office/other-positions verlangen die Rolle
     OFFICE_MANAGER oder ADMINISTRATOR, auch lesend (048).
+    Alle Endpunkte unter /api/absence-transfers verlangen die Rolle OFFICE_MANAGER oder
+    ADMINISTRATOR und beide Faktoren (049). Nach einer Wiederherstellung antworten sie ebenfalls
+    mit 503 RESTORE_IN_PROGRESS.
 servers:
   - url: /
 security:
@@ -70,6 +73,10 @@ tags:
     description: Eigene Vorschläge für Positionsvorlagen (048), nur Vertrauenspersonen
   - name: office-proposals
     description: Über Vorschläge entscheiden, freie Positionen auswerten und zuordnen (048), Rolle OFFICE_MANAGER oder ADMINISTRATOR
+  - name: transfers
+    description: |
+      Mandate an eine andere Vertrauensperson übergeben (049). Unter /api/mandates/transfers nur Rolle
+      TRUSTED_PERSON für eigene Mandate; unter /api/absence-transfers für Mandate eines gesperrten Kontos.
   - name: trusted-person
     description: Eigene Angaben der Vertrauensperson (023), nur Rolle TRUSTED_PERSON und nur das angemeldete Konto
   - name: legacy-import
@@ -1350,6 +1357,150 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "422":
           description: "Feldfehler: query (TOO_SHORT, TOO_LONG, INVALID_CHARACTERS); page und size (OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/mandates/transfers:
+    get:
+      tags: [transfers]
+      operationId: listTransfers
+      summary: Eigene Übergaben, offene zuerst, dann neueste (049 FR-008, FR-012)
+      description: |
+        Höchstens 200. Nennt Mandatsnummern, nie Namen oder andere Inhalte der Mandate. Der Lesezugriff ist
+        vor der Antwort protokolliert (049 FR-020).
+      responses:
+        "200":
+          description: Die Übergaben
+          content: { application/json: { schema: { $ref: "#/components/schemas/MandateTransfers" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+    post:
+      tags: [transfers]
+      operationId: offerTransfer
+      summary: Eigene Mandate einer anderen Vertrauensperson anbieten (049 FR-001 bis FR-006)
+      description: |
+        Ändert keine Zuständigkeit; das tut erst acceptTransfer. Verlangt eine Anmeldung mit beiden Faktoren, die
+        höchstens 5 Minuten zurückliegt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferOffer" }
+      responses:
+        "201":
+          description: Das offene Angebot
+          content: { application/json: { schema: { $ref: "#/components/schemas/MandateTransfer" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "REAUTHENTICATION_REQUIRED, wenn die Anmeldung mit beiden Faktoren länger als 5 Minuten zurückliegt; sonst fehlt Rolle oder Faktor"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404":
+          description: "Mindestens ein Mandat ist kein eigenes oder nicht verfügbar"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: "MANDATE_UNSETTLED (offene Version oder offener Entwurf) oder ALREADY_OFFERED (steht in einem offenen Angebot)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: mandateIds (REQUIRED, TOO_MANY, DUPLICATE), to (REQUIRED, NOT_ALLOWED), reason (REQUIRED, NOT_ALLOWED)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/mandates/transfers/count:
+    get:
+      tags: [transfers]
+      operationId: countTransfers
+      summary: Zahl der Angebote, die auf die eigene Entscheidung warten (049 FR-008)
+      description: |
+        Nennt kein Mandat und wird nicht als Lesezugriff protokolliert.
+      responses:
+        "200":
+          description: Die Zahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/TransferCount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/mandates/transfers/candidates:
+    get:
+      tags: [transfers]
+      operationId: listTransferCandidates
+      summary: Eigene Mandate und mögliche neue Vertrauenspersonen (049 FR-001, FR-002, FR-004)
+      description: |
+        Alle eigenen Mandate nach Nummer, auch gekündigte und archivierte. Der Lesezugriff ist vor der Antwort
+        protokolliert.
+      responses:
+        "200":
+          description: Die Auswahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/TransferCandidates" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/mandates/transfers/{transferId}/acceptance:
+    parameters:
+      - { $ref: "#/components/parameters/TransferId" }
+    post:
+      tags: [transfers]
+      operationId: acceptTransfer
+      summary: Angebot annehmen, nur die neue Vertrauensperson (049 FR-007, FR-009, FR-010)
+      description: |
+        Übergibt alle Mandate, die noch übergehen können, zusammen oder keines; die übrigen stehen in keptBack.
+      responses:
+        "200":
+          description: Die Übergabe mit ihrem neuen Stand
+          content: { application/json: { schema: { $ref: "#/components/schemas/MandateTransfer" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "TRANSFER_CLOSED, PERSON_NOT_LOCKED (Angebot nach Ausfall, Konto inzwischen entsperrt) oder NOTHING_TRANSFERABLE (kein Mandat kann übergehen; das Angebot bleibt offen)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/mandates/transfers/{transferId}/refusal:
+    parameters:
+      - { $ref: "#/components/parameters/TransferId" }
+    post:
+      tags: [transfers]
+      operationId: refuseTransfer
+      summary: Angebot ablehnen, nur die neue Vertrauensperson (049 FR-011)
+      responses:
+        "200":
+          description: Die Übergabe mit ihrem neuen Stand
+          content: { application/json: { schema: { $ref: "#/components/schemas/MandateTransfer" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "TRANSFER_CLOSED, wenn schon entschieden ist"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/mandates/transfers/{transferId}/withdrawal:
+    parameters:
+      - { $ref: "#/components/parameters/TransferId" }
+    post:
+      tags: [transfers]
+      operationId: withdrawTransfer
+      summary: Angebot zurückziehen, nur die bisherige Vertrauensperson (049 FR-011)
+      responses:
+        "200":
+          description: Die Übergabe mit ihrem neuen Stand
+          content: { application/json: { schema: { $ref: "#/components/schemas/MandateTransfer" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "TRANSFER_CLOSED, wenn schon entschieden ist"
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "429": { $ref: "#/components/responses/LimitExceeded" }
         "503": { $ref: "#/components/responses/ReadNotLogged" }
@@ -3750,6 +3901,99 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/absence-transfers:
+    get:
+      tags: [transfers]
+      operationId: listAbsenceTransfers
+      summary: Gesperrte Konten mit Mandaten und Übergaben dazu (049 FR-013, FR-016)
+      description: |
+        Offene Übergaben gesperrter Personen und alle nach Ausfall angebotenen, höchstens 200, offene zuerst. Der
+        Lesezugriff ist vor der Antwort protokolliert.
+      responses:
+        "200":
+          description: Personen und Übergaben
+          content: { application/json: { schema: { $ref: "#/components/schemas/AbsenceTransfers" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+    post:
+      tags: [transfers]
+      operationId: offerAbsenceTransfer
+      summary: Mandate eines gesperrten Kontos anbieten (049 FR-013 bis FR-015)
+      description: |
+        Auch Mandate mit offener Version oder Entwurf. Die handelnde Person kann sich nicht selbst wählen. Verlangt eine
+        Anmeldung mit beiden Faktoren, die höchstens 5 Minuten zurückliegt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AbsenceTransferOffer" }
+      responses:
+        "201":
+          description: Das offene Angebot
+          content: { application/json: { schema: { $ref: "#/components/schemas/AbsenceTransfer" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "REAUTHENTICATION_REQUIRED, wenn die Anmeldung mit beiden Faktoren länger als 5 Minuten zurückliegt; sonst fehlt Rolle oder Faktor"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404":
+          description: "Mindestens ein Mandat gehört nicht der Person oder ist nicht verfügbar"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "409":
+          description: "PERSON_NOT_LOCKED oder ALREADY_OFFERED"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler wie bei offerTransfer, dazu from (REQUIRED)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/absence-transfers/candidates:
+    get:
+      tags: [transfers]
+      operationId: listAbsenceTransferCandidates
+      summary: Mandate eines gesperrten Kontos und mögliche neue Vertrauenspersonen (049 FR-014)
+      description: |
+        policyholderName ist nur für die Rolle OFFICE_MANAGER gefüllt. Der Lesezugriff ist vor der Antwort protokolliert.
+      parameters:
+        - { name: from, in: query, required: true, description: Die gesperrte Person, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Die Auswahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/TransferCandidates" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "PERSON_NOT_LOCKED"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/absence-transfers/{transferId}/withdrawal:
+    parameters:
+      - { $ref: "#/components/parameters/TransferId" }
+    post:
+      tags: [transfers]
+      operationId: withdrawAbsenceTransfer
+      summary: Angebot zurückziehen (049 FR-016)
+      description: |
+        Nach Ausfall angebotene und offene eigene Angebote eines gesperrten Kontos; andere ergeben 404.
+      responses:
+        "200":
+          description: Die Übergabe mit ihrem neuen Stand
+          content: { application/json: { schema: { $ref: "#/components/schemas/AbsenceTransfer" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "TRANSFER_CLOSED, wenn schon entschieden ist"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
   /api/office/notices:
     get:
       tags: [office]
@@ -4640,6 +4884,12 @@ components:
       in: path
       required: true
       description: ID einer Meldung an die Geschäftsstelle (046)
+      schema: { $ref: "#/components/schemas/RandomId" }
+    TransferId:
+      name: transferId
+      in: path
+      required: true
+      description: ID einer Übergabe von Mandaten (049)
       schema: { $ref: "#/components/schemas/RandomId" }
     PositionId:
       name: positionId
@@ -6613,6 +6863,182 @@ components:
       required: [result]
       properties:
         result: { $ref: "#/components/schemas/CertificateCheckOutcome" }
+    TransferReason:
+      type: string
+      description: "Wunsch des Mitglieds, Umzug des Mitglieds, Nachfolge, Ausfall der Vertrauensperson, anderer Grund"
+      enum: [MEMBER_REQUEST, MEMBER_MOVED, SUCCESSION, ABSENCE, OTHER]
+    TransferStatus:
+      type: string
+      enum: [OPEN, ACCEPTED, REFUSED, WITHDRAWN]
+    TransferObstacle:
+      type: string
+      description: "OPEN_VERSION: offene Version; DRAFT: offener Entwurf; OFFERED: steht in einem offenen Angebot; NOT_AVAILABLE: bei der Annahme gelöscht, eingeschränkt oder nicht mehr bei der bisherigen Person"
+      enum: [OPEN_VERSION, DRAFT, OFFERED, NOT_AVAILABLE]
+    TransferOffer:
+      type: object
+      additionalProperties: false
+      required: [to, reason, mandateIds]
+      properties:
+        to: { type: string, format: uuid, description: Die neue Vertrauensperson aus recipients }
+        reason: { $ref: "#/components/schemas/TransferReason" }
+        mandateIds:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/RandomId" }
+    AbsenceTransferOffer:
+      type: object
+      additionalProperties: false
+      required: [from, to, reason, mandateIds]
+      properties:
+        from: { type: string, format: uuid, description: Die gesperrte Person }
+        to: { type: string, format: uuid, description: Die neue Vertrauensperson aus recipients }
+        reason: { $ref: "#/components/schemas/TransferReason" }
+        mandateIds:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/RandomId" }
+    MandateTransfer:
+      type: object
+      additionalProperties: false
+      required: [id, direction, from, to, byStaff, reason, status, offeredAt, decidedAt, mandateNumbers, keptBack]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        direction: { type: string, enum: [INCOMING, OUTGOING], description: "Aus Sicht des angemeldeten Kontos" }
+        from: { type: string, description: Name der bisherigen Vertrauensperson }
+        to: { type: string, description: Name der neuen Vertrauensperson }
+        byStaff: { type: boolean, description: Nach Ausfall angeboten durch Geschäftsführer oder Administrator }
+        reason: { $ref: "#/components/schemas/TransferReason" }
+        status: { $ref: "#/components/schemas/TransferStatus" }
+        offeredAt: { type: string, format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        mandateNumbers:
+          type: array
+          description: Alle angebotenen Mandate
+          maxItems: 1000
+          items: { type: integer }
+        keptBack:
+          type: array
+          description: Bei ACCEPTED, was nicht übergegangen ist
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [number, obstacle]
+            properties:
+              number: { type: integer }
+              obstacle: { $ref: "#/components/schemas/TransferObstacle" }
+    AbsenceTransfer:
+      type: object
+      additionalProperties: false
+      required: [id, from, to, byStaff, reason, status, offeredAt, decidedAt, mandateNumbers, keptBack]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        from: { type: string, description: Name der bisherigen Vertrauensperson }
+        to: { type: string, description: Name der neuen Vertrauensperson }
+        byStaff: { type: boolean, description: Nach Ausfall angeboten durch Geschäftsführer oder Administrator }
+        reason: { $ref: "#/components/schemas/TransferReason" }
+        status: { $ref: "#/components/schemas/TransferStatus" }
+        offeredAt: { type: string, format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        mandateNumbers:
+          type: array
+          description: Alle angebotenen Mandate
+          maxItems: 1000
+          items: { type: integer }
+        keptBack:
+          type: array
+          description: Bei ACCEPTED, was nicht übergegangen ist
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [number, obstacle]
+            properties:
+              number: { type: integer }
+              obstacle: { $ref: "#/components/schemas/TransferObstacle" }
+    MandateTransfers:
+      type: object
+      additionalProperties: false
+      required: [transfers]
+      properties:
+        transfers:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/MandateTransfer" }
+    TransferCount:
+      type: object
+      additionalProperties: false
+      required: [incoming]
+      properties:
+        incoming: { type: integer, minimum: 0 }
+    TransferCandidates:
+      type: object
+      additionalProperties: false
+      required: [mandates, recipients]
+      properties:
+        mandates:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, number, policyholderName, status, obstacles]
+            properties:
+              id: { $ref: "#/components/schemas/RandomId" }
+              number: { type: integer }
+              policyholderName: { type: [string, "null"], description: "null, wenn das Mandat nicht lesbar ist oder der Leser den Namen nicht sehen darf" }
+              status: { type: string, enum: [RUNNING, TERMINATED, ARCHIVED] }
+              obstacles:
+                type: array
+                items: { $ref: "#/components/schemas/TransferObstacle" }
+        recipients:
+          type: array
+          description: Freigeschaltete, nicht gesperrte Vertrauenspersonen mit Name und Telefon, nach Name
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, phone]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              phone: { type: string }
+    AbsenceTransfers:
+      type: object
+      additionalProperties: false
+      required: [persons, transfers]
+      properties:
+        persons:
+          type: array
+          description: Gesperrte Konten mit mindestens einem Mandat, nach Name
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, mandateCount]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string, description: Name oder Benutzerkennung }
+              mandateCount: { type: integer, minimum: 1 }
+        transfers:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/AbsenceTransfer" }
+    OfficeNoticeTransfer:
+      type: object
+      additionalProperties: false
+      required: [from, to, reason, mandateNumbers]
+      properties:
+        from: { type: string, description: Name oder Benutzerkennung der bisherigen Vertrauensperson }
+        to: { type: string, description: Name oder Benutzerkennung der neuen Vertrauensperson }
+        reason: { $ref: "#/components/schemas/TransferReason" }
+        mandateNumbers:
+          type: array
+          description: Die übergegangenen Mandate
+          minItems: 1
+          maxItems: 1000
+          items: { type: integer }
     OfficeNoticeCount:
       type: object
       additionalProperties: false
@@ -6653,12 +7079,12 @@ components:
     OfficeNotice:
       type: object
       additionalProperties: false
-      required: [id, kind, occurredAt, progress, mandateState, mandateNumber, policyholderName, trustedPerson, totalSum]
+      required: [id, kind, occurredAt, progress, mandateState, mandateNumber, policyholderName, trustedPerson, totalSum, transfer]
       properties:
         id: { $ref: "#/components/schemas/RandomId" }
         kind:
           type: string
-          enum: [NEW_MANDATE, TAKEN_OVER, INCREASE, DECREASE, DATA_CHANGE, TERMINATED, TERMINATION_LIFTED, MANDATE_REMOVED]
+          enum: [NEW_MANDATE, TAKEN_OVER, INCREASE, DECREASE, DATA_CHANGE, TERMINATED, TERMINATION_LIFTED, MANDATE_REMOVED, TRANSFERRED]
         occurredAt: { type: string, format: date-time }
         progress: { $ref: "#/components/schemas/OfficeNoticeProgress" }
         mandateState:
@@ -6669,6 +7095,11 @@ components:
         policyholderName: { type: [string, "null"], description: "Laut gemeldeter Version; nur bei AVAILABLE" }
         trustedPerson: { type: [string, "null"], description: "Name oder Benutzerkennung; nur bei AVAILABLE" }
         totalSum: { type: [string, "null"], description: "Gesamtsumme der gemeldeten Version; nur bei AVAILABLE" }
+        transfer:
+          description: Nur bei TRANSFERRED (049); mandateState ist dann UNAVAILABLE, weil die Meldung kein einzelnes Mandat zeigt
+          oneOf:
+            - { $ref: "#/components/schemas/OfficeNoticeTransfer" }
+            - { type: "null" }
     OfficeNoticePage:
       type: object
       additionalProperties: false

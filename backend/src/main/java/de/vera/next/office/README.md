@@ -4,7 +4,7 @@ Meldungen an die Geschäftsstelle: neue und aktualisierte Mandate, Kündigungen 
 Bearbeitungsstand (Feature 046; ADR 0041; specs/046-geschaeftsstelle-meldungen). Außerdem prüft die Geschäftsstelle hier vorgelegte
 Versicherungsscheine (Feature 047; ADR 0042; specs/047-pruefcode-qr).
 
-**Nutzt**: `mandate` (Ereignisse `VersionClosed`, `TerminationChanged`, `MandateRemoved`, `QueryAnswered`; lesend
+**Nutzt**: `mandate` (Ereignisse `VersionClosed`, `TerminationChanged`, `MandateRemoved`, `QueryAnswered`, `MandatesTransferred`; lesend
 `ReportedMandates` und `SignedCertificates`; Rückfragen über `OfficeQueries`;
 Prüfcodes über `CertificateChecks`), `identity.AccountDirectory` und
 `trustedperson.TrustedPersonContact` für Namen, `audit.SecurityEventLog`, `shared`. `mandate` kennt dieses Modul nicht.
@@ -12,7 +12,7 @@ Prüfcodes über `CertificateChecks`), `identity.AccountDirectory` und
 **Veröffentlicht**: nichts.
 
 **Eigene Daten**: `office_notices` (Verweis auf Mandat und Version, Art, Zeitpunkt, Stand mit Person und Zeitpunkt; TTL 731
-Tage nach dem Erledigen). Eine Meldung speichert keine Mandatsinhalte; nur „Mandat gelöscht“ nennt die Mandatsnummer. Texte der
+Tage nach dem Erledigen). Eine Meldung speichert keine Mandatsinhalte; nur „Mandat gelöscht“ und „Übergabe“ (049) nennen Mandatsnummern. Texte der
 Rückfragen liegen verschlüsselt bei `mandate`.
 
 **Pakete**:
@@ -41,8 +41,10 @@ Rückfragen liegen verschlüsselt bei `mandate`.
 - Ein falscher Code, ein unbekanntes und ein eingeschränktes Mandat antworten gleich. Nach 20 nicht passenden Codes in 10 Minuten sieht
   `OfficeChecks` keinen weiteren an; beide Verfahren zählen zusammen.
 - VERA bildet nie einen Prüfcode des Altsystems (R-37).
+- Die Meldung „Übergabe“ (049) steht für alle Mandate einer angenommenen Übergabe. Sie nennt Personen, Grund und Nummern; Rückfrage und
+  Versicherungsschein gibt es zu ihr nicht (`OfficeTransferIT`).
 - Ein nicht lesbares Mandat verdeckt die übrigen Zeilen der Liste nicht (`UNREADABLE`).
 
 **Tests**: `OfficeNoticeCreationIT`, `OfficeNoticesIT`, `OfficeCertificateIT`, `OfficeRemovalIT`, `OfficeQueriesIT`,
-`QueryKeyMaintenanceIT`, `CertificateCheckIT`, `LegacyCheckIT`, `LegacyCheckCodesTest`, `OfficeNoticesLoadIT`,
+`OfficeTransferIT`, `QueryKeyMaintenanceIT`, `CertificateCheckIT`, `LegacyCheckIT`, `LegacyCheckCodesTest`, `OfficeNoticesLoadIT`,
 `OfficeModuleTest`; außerdem `RoleManagementIT`, `AuthorizationMatrixIT`, `HttpSurfaceIT`, `RestoreIT`, `ReduceIT`, `DatabaseRoleIT`, `UsageLimiterIT`, `MarkerValueLeakIT`.

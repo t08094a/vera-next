@@ -351,6 +351,24 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> asRetention.getCollection("office_notices").find().first());
   }
 
+  /**
+   * 049: transfers are stored and decided by the application, never removed (a TTL index does); the
+   * retention run knows none (049 data-model.md).
+   */
+  @Test
+  @DisplayName("049: Übergaben anlegen und ändern ja, entfernen nein; Löschlauf ohne Zugriff")
+  void applicationOnMandateTransfers() {
+    MongoCollection<Document> transfers = database.getCollection("mandate_transfers");
+    transfers.insertOne(new Document("_id", "t-1").append("status", "OPEN"));
+    transfers.updateOne(
+        new Document("_id", "t-1"), new Document("$set", new Document("status", "REFUSED")));
+    assertThat(transfers.find(new Document("_id", "t-1")).first())
+        .containsEntry("status", "REFUSED");
+    assertUnauthorized(() -> transfers.deleteOne(new Document("_id", "t-1")));
+    assertUnauthorized(transfers::drop);
+    assertUnauthorized(() -> asRetention.getCollection("mandate_transfers").find().first());
+  }
+
   /** 037: templates are never removed, their history is append-only (data-model.md 037). */
   @Test
   @DisplayName("037: Vorlagen anlegen und ändern ja, entfernen nein; Verlauf nur anhängen")

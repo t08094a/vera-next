@@ -5,6 +5,7 @@ import de.vera.next.mandate.ReportedMandates;
 import de.vera.next.mandate.ReportedVersion;
 import de.vera.next.mandate.ReportedVersion.ReportedTermination;
 import de.vera.next.mandate.SignedCertificates.SignedCertificate;
+import de.vera.next.mandate.TransferReason;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -25,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param policyholderName the name in the reported version, if it can be shown
  * @param trustedPerson the responsible trusted person, if it can be shown
  * @param totalSum the total of the reported version, if it can be shown
+ * @param transfer who handed which mandates over to whom; only for a transfer
  */
 public record NoticeView(
     String id,
@@ -35,11 +37,41 @@ public record NoticeView(
     @Nullable Integer mandateNumber,
     @Nullable String policyholderName,
     @Nullable String trustedPerson,
-    @Nullable String totalSum) {
+    @Nullable String totalSum,
+    @Nullable Transfer transfer) {
 
   @Override
   public String toString() {
     return "NoticeView[id=" + id + ", kind=" + kind + "]";
+  }
+
+  /**
+   * Mandates that were handed over (contracts/openapi.yaml: OfficeNoticeTransfer).
+   *
+   * @param from the name of the former trusted person
+   * @param to the name of the new trusted person
+   * @param reason why
+   * @param mandateNumbers the mandates that changed hands
+   */
+  public record Transfer(
+      String from, String to, TransferReason reason, List<Integer> mandateNumbers) {
+
+    /**
+     * Copies the list.
+     *
+     * @param from the former trusted person
+     * @param to the new trusted person
+     * @param reason why
+     * @param mandateNumbers the mandates
+     */
+    public Transfer {
+      mandateNumbers = List.copyOf(mandateNumbers);
+    }
+
+    @Override
+    public String toString() {
+      return "Transfer[" + reason + "]";
+    }
   }
 
   /**

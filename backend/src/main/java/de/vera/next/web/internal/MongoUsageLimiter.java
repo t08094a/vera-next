@@ -177,6 +177,15 @@ class MongoUsageLimiter implements UsageLimiter {
    */
   private static final int EVALUATIONS_PER_WINDOW = 60;
 
+  /**
+   * Offered and decided transfers of mandates per day (049 FR-021): each may name 1,000 mandates;
+   * fixed, a technical protection limit.
+   */
+  private static final int TRANSFER_CHANGES_PER_DAY = 50;
+
+  /** Reads of transfers per 10 minutes (049 FR-021); fixed, a technical protection limit. */
+  private static final int TRANSFER_READS_PER_WINDOW = 300;
+
   private static final Logger LOG = LoggerFactory.getLogger(MongoUsageLimiter.class);
 
   private final MongoTemplate mongo;
@@ -297,6 +306,8 @@ class MongoUsageLimiter implements UsageLimiter {
       case CERTIFICATE_CHECK_FAILED -> FAILED_CERTIFICATE_CHECKS_PER_WINDOW;
       case TEMPLATE_PROPOSAL -> TEMPLATE_PROPOSALS_PER_DAY;
       case OTHER_POSITIONS_READ -> EVALUATIONS_PER_WINDOW;
+      case TRANSFER_CHANGE -> TRANSFER_CHANGES_PER_DAY;
+      case TRANSFER_READ -> TRANSFER_READS_PER_WINDOW;
     };
   }
 
@@ -342,6 +353,7 @@ class MongoUsageLimiter implements UsageLimiter {
         || kind == UsageKind.POSITION_SEARCH
         || kind == UsageKind.MANDATE_LIST
         || kind == UsageKind.OFFICE_READ
+        || kind == UsageKind.TRANSFER_READ
         || kind == UsageKind.CERTIFICATE_CHECK
         || kind == UsageKind.CERTIFICATE_CHECK_FAILED
         || kind == UsageKind.OTHER_POSITIONS_READ) {

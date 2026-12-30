@@ -119,6 +119,9 @@ class MandateModuleTest {
   // 041: the annexes of an output.
   @MockitoBean private de.vera.next.annex.Annexes annexes;
 
+  // 049: offering mandates needs a renewed login.
+  @MockitoBean private de.vera.next.identity.RecentReauthentication reauthentication;
+
   private final UserId owner = UserId.random();
   private final SecureRandom random = new SecureRandom();
 

@@ -61,3 +61,10 @@ Neuer Vorgang `AUF_NULL_GESETZT` und das Feld `version.aufgehoben` im Verlauf. E
 `aufgehobenAm` und `aufhebungsgrund`.
 
 **Tests zusätzlich**: `ExportFormatContractTest`, `ZeroVersionRevocationIT`.
+
+## Ergänzung Feature 049
+
+Neuer Vorgang `UEBERGEBEN` mit dem Feld `uebergabe.grund`, nur im Verlauf des Vollexports. Die beteiligten Vertrauenspersonen nennt der Export
+nicht.
+
+**Tests zusätzlich**: `ExportFormatContractTest.transferInFullHistoryOnly`.

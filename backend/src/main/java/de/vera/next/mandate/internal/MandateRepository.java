@@ -399,6 +399,73 @@ class MandateRepository {
         .toList();
   }
 
+  /**
+   * Finds mandates of a trusted person by ID, for their transfer (049 research R4).
+   *
+   * @param owner the trusted person
+   * @param ids the public IDs
+   * @return those that are hers and neither deleted nor restricted, by number
+   */
+  List<MandateDocument> ownedBy(UserId owner, Collection<String> ids) {
+    Query query =
+        Query.query(transferable(owner).and("_id").in(ids))
+            .with(Sort.by(Sort.Direction.ASC, "mandateNumber"));
+    return mongo.find(query, Document.class, COLLECTION).stream()
+        .map(MandateDocument::fromBson)
+        .toList();
+  }
+
+  /**
+   * Counts the mandates of a trusted person.
+   *
+   * @param owner the trusted person
+   * @return the number of those that are neither deleted nor restricted
+   */
+  long countOf(UserId owner) {
+    return mongo.count(Query.query(transferable(owner)), COLLECTION);
+  }
+
+  /**
+   * Makes another trusted person responsible for mandates (049 data-model.md: mandates), in the
+   * transaction that read them. The only change of {@code ownerId}. The version goes up, so a form
+   * opened before can no longer be saved.
+   *
+   * @param move from whom to whom
+   * @param ids the public IDs
+   * @param now the time of the change
+   * @return how many changed hands; the caller rolls back unless it is all of them
+   */
+  long changeOwner(TransferableMandates.Move move, Collection<String> ids, Instant now) {
+    Criteria selected = transferable(move.from()).and("_id").in(ids);
+    if (!move.withOpenVersion()) {
+      selected = selected.and("openVersion").isNull();
+    }
+    return mongo
+        .updateMulti(
+            Query.query(selected),
+            new Update()
+                .set("ownerId", move.to().value())
+                .set("updatedAt", Date.from(now))
+                .inc("version", 1),
+            COLLECTION)
+        .getModifiedCount();
+  }
+
+  /**
+   * The mandates of a trusted person that can change hands.
+   *
+   * @param owner the trusted person
+   * @return active and archived ones that are not restricted (004 FR-010)
+   */
+  private static Criteria transferable(UserId owner) {
+    return where("ownerId")
+        .is(owner.value())
+        .and("status")
+        .in(MandateStatus.ACTIVE.name(), MandateStatus.ARCHIVED.name())
+        .and(RetentionMarks.RESTRICTED_AT)
+        .isNull();
+  }
+
   /** Technical field: when the office asked last; see {@link #markQueried}. */
   static final String QUERY_ASKED_AT = "queryAskedAt";
 

@@ -53,7 +53,9 @@ final class ExportFormat {
     /** Kind of termination, converted to the German constant. */
     TERMINATION,
     /** Reason of a change of the policyholder, converted to the German constant (042). */
-    CHANGE_REASON
+    CHANGE_REASON,
+    /** Reason of a transfer to another trusted person. */
+    TRANSFER_REASON
   }
 
   /**
@@ -243,6 +245,15 @@ final class ExportFormat {
               false,
               true,
               "Vermerk zur Überprüfung der Versicherungssummen ohne Änderung"),
+          // Feature 049 (FR-018): who was responsible is no part of the file, only why it changed.
+          new Field(
+              "uebergabe.grund",
+              "transferReason",
+              Type.TRANSFER_REASON,
+              false,
+              true,
+              "Grund der Übergabe an eine andere Vertrauensperson: WUNSCH_DES_MITGLIEDS,"
+                  + " UMZUG_DES_MITGLIEDS, NACHFOLGE, AUSFALL oder ANDERER_GRUND"),
           // Feature 042 (FR-019): the last change of the policyholder; the handover to the new one
           // is only part of the full export, like the first handover.
           new Field(
@@ -306,6 +317,8 @@ final class ExportFormat {
           Map.entry("VERSION_ITEM_RESET", "ZURUECKGESETZT"),
           // Feature 045: a terminated mandate set to 0,00 €.
           Map.entry("MANDATE_ZEROED", "AUF_NULL_GESETZT"),
+          // Feature 049: another trusted person became responsible.
+          Map.entry("TRANSFERRED", "UEBERGEBEN"),
           // Feature 024: a mandate created from a file of the old system.
           Map.entry("IMPORTED", "UEBERNOMMEN"));
 
@@ -486,6 +499,23 @@ final class ExportFormat {
     return switch (reason) {
       case "FARM_TRANSFER" -> "HOFUEBERGABE";
       case "INHERITANCE" -> "ERBFALL";
+      default -> throw new IllegalArgumentException("unknown reason");
+    };
+  }
+
+  /**
+   * The constant of a reason of a transfer (049 FR-003).
+   *
+   * @param reason the reason in the change log
+   * @return the constant of the file
+   */
+  static String transferReason(String reason) {
+    return switch (reason) {
+      case "MEMBER_REQUEST" -> "WUNSCH_DES_MITGLIEDS";
+      case "MEMBER_MOVED" -> "UMZUG_DES_MITGLIEDS";
+      case "SUCCESSION" -> "NACHFOLGE";
+      case "ABSENCE" -> "AUSFALL";
+      case "OTHER" -> "ANDERER_GRUND";
       default -> throw new IllegalArgumentException("unknown reason");
     };
   }
@@ -779,7 +809,8 @@ final class ExportFormat {
             "ANGELEGT, GEAENDERT, GEKUENDIGT, KUENDIGUNG_ZURUECKGENOMMEN,"
                 + " KUENDIGUNG_IRRTUEMLICH_ERFASST, RUECKNAHME_IRRTUEMLICH_ERFASST,"
                 + " AUSHAENDIGUNG_BERICHTIGT, SUMMEN_UEBERPRUEFT, VERSICHERUNGSNEHMER_GEWECHSELT,"
-                + " WECHSEL_ZURUECKGENOMMEN, AUF_NULL_GESETZT, ARCHIVIERT, GELOESCHT oder WIDERSPROCHEN");
+                + " WECHSEL_ZURUECKGENOMMEN, AUF_NULL_GESETZT, UEBERGEBEN, ARCHIVIERT, GELOESCHT"
+                + " oder WIDERSPROCHEN");
     ObjectNode name = properties.putObject("feld");
     name.put("type", "string").put("description", "Feldname wie in mandate (Punktschreibweise)");
     ArrayNode names = name.putArray("enum");
@@ -804,7 +835,7 @@ final class ExportFormat {
         switch (field.type()) {
           case DATE -> DATE_PATTERN;
           case AMOUNT -> AMOUNT_PATTERN;
-          case TEXT, BOOLEAN, TERMINATION, CHANGE_REASON -> null;
+          case TEXT, BOOLEAN, TERMINATION, CHANGE_REASON, TRANSFER_REASON -> null;
         };
     if (pattern != null) {
       value.put("pattern", pattern);

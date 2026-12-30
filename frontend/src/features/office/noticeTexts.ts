@@ -15,6 +15,7 @@ export const NOTICE_KINDS: Readonly<Record<OfficeNotice['kind'], string>> = {
   TERMINATED: 'Kündigung oder Ausschluss',
   TERMINATION_LIFTED: 'Kündigung aufgehoben',
   MANDATE_REMOVED: 'Mandat gelöscht',
+  TRANSFERRED: 'Übergabe',
 };
 
 /** Names of the states. */

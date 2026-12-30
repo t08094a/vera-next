@@ -376,5 +376,18 @@ public enum SecurityEventType {
    * Positions of all running mandates were evaluated (048 FR-023): the number of mandates as
    * detail, no single mandate as subject, because it is always all of them.
    */
-  OTHER_POSITIONS_READ
+  OTHER_POSITIONS_READ,
+
+  /**
+   * Numbers or names of mandates were read to hand them over (049 FR-020): the shown transfers and
+   * mandates as subjects.
+   */
+  MANDATE_TRANSFERS_READ,
+
+  /**
+   * A transfer of mandates was offered or decided (049 FR-020): transfer and mandates as subjects,
+   * the action {@code OFFERED}, {@code ACCEPTED}, {@code REFUSED} or {@code WITHDRAWN} and the
+   * number of mandates; after {@code ACCEPTED} only those that changed hands.
+   */
+  MANDATE_TRANSFER_CHANGED
 }

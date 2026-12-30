@@ -95,6 +95,14 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
           }),
         );
       }
+      if (url.startsWith('/api/mandates/transfers') || url.startsWith('/api/absence-transfers')) {
+        return Promise.resolve(
+          new Response('{"incoming":0,"transfers":[],"persons":[],"mandates":[],"recipients":[]}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
       if (url.startsWith('/api/mandates')) {
         return Promise.resolve(
           new Response(JSON.stringify(listPage([]).body), {
@@ -217,6 +225,10 @@ describe('Router', () => {
     ],
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/geschaeftsstelle/vorschlaege', '/mandate'],
     ['AUTHENTICATED', ['OFFICE_MANAGER'], '/vorschlaege', '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_CLERK'], '/geschaeftsstelle/uebergaben', '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/uebergaben', '/verwaltung/freigaben'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/verwaltung/uebergaben', '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/mandate/uebergaben', '/geschaeftsstelle'],
   ] as const)(
     'leitet im Schritt %s mit Rollen %j von %s nach %s um',
     async (step, roles, from, to) => {
@@ -250,6 +262,10 @@ describe('Router', () => {
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/vorschlaege'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/sonstige-positionen'],
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/vorschlaege'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/geschaeftsstelle/uebergaben'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/verwaltung/uebergaben'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/mandate/uebergaben'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/mandate/uebergaben/neu'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'OFFICE_CLERK'], '/geschaeftsstelle'],
     ['AUTHENTICATED', ['OFFICE_CLERK'], '/pruefung'],
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/pruefung'],

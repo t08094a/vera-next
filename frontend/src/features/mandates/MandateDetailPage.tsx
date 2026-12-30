@@ -325,6 +325,12 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
     ...sumLimitHints(mandate.content.insuredSums, limits?.clearanceMaxPercent),
     harvestValue: clearanceWorkHint(mandate, limits),
   };
+  // The ID goes with the state of the navigation, never with the address (049 FR-022).
+  const handOverLink = (
+    <LockableLink to="/mandate/uebergaben/neu" state={{ mandateId: mandate.id }}>
+      Mandat übergeben
+    </LockableLink>
+  );
   const vat =
     content.vatDeductible === null || content.vatDeductible === undefined
       ? 'keine Angabe'
@@ -426,9 +432,10 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
                 </button>
               )}
             {correctHandoverButton}
+            {handOverLink}
           </div>
         )}
-        {archived && (directDebitRevocable || handoverCorrectable) && (
+        {archived && (
           <div className="actions">
             {directDebitRevocable && (
               <button
@@ -441,6 +448,7 @@ function MandateDetails({ id }: { readonly id: string }): React.JSX.Element {
               </button>
             )}
             {correctHandoverButton}
+            {handOverLink}
           </div>
         )}
         {dialog === 'directDebit' && (

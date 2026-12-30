@@ -19,7 +19,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param id public ID, 128 random bits in Base64url (FR-014, FR-057)
  * @param mandateNumber number from 10000 to 99999, never reassigned (FR-020)
- * @param ownerId the responsible trusted person, unchangeable (FR-011, FR-012)
+ * @param ownerId the responsible trusted person (FR-011); changes only with an accepted transfer
+ *     (049 FR-007)
  * @param status the stored status
  * @param documentsHandedOverOn handover of policy and statutes (FR-071)
  * @param termination the termination, if any (FR-063, FR-069)

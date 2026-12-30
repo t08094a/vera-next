@@ -206,6 +206,22 @@ class HttpSurfaceIT extends MandateIntegrationTest {
     }
   }
 
+  /** The pages of the transfers (049 contracts/ui.md) open the application. */
+  @Test
+  @DisplayName("049: Seiten der Übergaben öffnen die Oberfläche")
+  void servesTransferPages() throws Exception {
+    for (String path :
+        List.of(
+            "/mandate/uebergaben",
+            "/mandate/uebergaben/neu",
+            "/geschaeftsstelle/uebergaben",
+            "/verwaltung/uebergaben")) {
+      MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
+      assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);
+      assertThat(result.getResponse().getForwardedUrl()).as(path).isEqualTo("/index.html");
+    }
+  }
+
   /** TRACE is rejected and echoes nothing, not even the session cookie. */
   @Test
   @DisplayName("TRACE wird abgewiesen")

@@ -123,6 +123,23 @@ describe('MandateListPage', () => {
     expect(await screen.findByText(/erste Anmeldung/)).toBeVisible();
   });
 
+  it('führt zu den Übergaben und weist auf ein wartendes Angebot hin (049)', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      [LIST]: listPage([]),
+      'GET /api/mandates/transfers/count': { status: 200, body: { incoming: 1 } },
+    });
+    await renderPage(PAGE, 'Meine Mandate');
+
+    expect(screen.getByRole('link', { name: 'Übergaben' })).toHaveAttribute(
+      'href',
+      '/mandate/uebergaben',
+    );
+    expect(
+      await screen.findByText('Ihnen wird die Übergabe von Mandaten angeboten.'),
+    ).toBeVisible();
+  });
+
   it('zeigt bei leerer Liste einen Hinweis und „Neues Mandat“', async () => {
     stubServer({ 'GET /api/auth/session': SESSION, [LIST]: listPage([]) });
 

@@ -3,6 +3,27 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 049 – Mandate an eine andere Vertrauensperson übergeben
+
+**Grundlage**: specs/049-mandate-uebergeben, ADR 0044, Issue #75
+
+- **Erst die Datenbankrolle ausrollen, dann VERA.** Neue Sammlung `mandate_transfers`: `veraApp` braucht find, insert und update, dazu
+  createCollection, createIndex und listIndexes (`deploy/mongodb/app-role.js`, docs/operations/atlas-rolle-veraapp.md). Ohne die Rechte startet
+  VERA nicht. `veraRetention` bleibt unverändert.
+- Eine Vertrauensperson bietet einzelne, mehrere oder alle Mandate einer anderen an, über „Übergaben“ in der Mandatsliste oder „Mandat
+  übergeben“ am Mandat. Dafür meldet sie sich erneut an und wählt einen Grund. Mandate mit offener Version oder offenem Entwurf muss sie vorher
+  klären.
+- **Die neue Person nimmt an oder lehnt ab.** Bis dahin sieht sie nur die Mandatsnummern, und die bisherige Person arbeitet weiter. Danach ist
+  allein die neue zuständig. Mandatsnummer, Referenz des SEPA-Mandats, Versionen, Dokumente, Fotos, Schreiben, Rückfragen und Verlauf bleiben.
+- **Ausfall einer Vertrauensperson**, etwa bei Tod: Ein Administrator sperrt das Konto. Danach bieten der Geschäftsführer oder ein
+  Administrator die Mandate unter „Übergaben bei Ausfall“ einer oder mehreren anderen an. Hier gehen auch offene Versionen mit. Administratoren
+  sehen dabei Nummern und Status, keine Namen von Mitgliedern.
+- Die Geschäftsstelle bekommt je angenommener Übergabe eine Meldung „Übergabe“ mit Personen, Grund und Nummern.
+- Ausgestellte Versicherungsscheine nennen weiter die Vertrauensperson, die sie abgeschlossen hat; erst die nächste Version nennt die neue.
+- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md, Feature 049). Zu den Risiken R-26, R-28
+  und R-39 siehe docs/risk-acceptance.md.
+- OpenAPI 1.51.0. Keine neuen Umgebungsvariablen und Abhängigkeiten.
+
 ## Feature 048 – „Sonstige“ Positionen vorschlagen und auswerten
 
 **Grundlage**: specs/048-sonstige-positionen, ADR 0043, Issue #90

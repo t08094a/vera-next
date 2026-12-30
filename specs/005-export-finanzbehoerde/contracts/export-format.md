@@ -153,7 +153,7 @@ ohne geltende Version; der Vollexport enthält sie mit `entwurf: true`.
 |------|-----|-----------|
 | `mandatsnummer` | Ganzzahl | |
 | `zeitpunkt` | Zeitpunkt | ISO 8601, UTC |
-| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, seit 030 `KUENDIGUNG_IRRTUEMLICH_ERFASST`, `RUECKNAHME_IRRTUEMLICH_ERFASST`, seit 039 `AUSHAENDIGUNG_BERICHTIGT`, seit 040 `SUMMEN_UEBERPRUEFT`, seit 042 `VERSICHERUNGSNEHMER_GEWECHSELT`, `WECHSEL_ZURUECKGENOMMEN`, seit 045 `AUF_NULL_GESETZT`, … wie im Änderungsprotokoll |
+| `vorgang` | Text | `ANGELEGT`, `GEAENDERT`, `GEKUENDIGT`, `ARCHIVIERT`, seit 020 `VERSION_GEOEFFNET`, `VERSION_ABGESCHLOSSEN`, `VERSION_VERWORFEN`, `ZURUECKGESETZT`, seit 024 `UEBERNOMMEN`, seit 030 `KUENDIGUNG_IRRTUEMLICH_ERFASST`, `RUECKNAHME_IRRTUEMLICH_ERFASST`, seit 039 `AUSHAENDIGUNG_BERICHTIGT`, seit 040 `SUMMEN_UEBERPRUEFT`, seit 042 `VERSICHERUNGSNEHMER_GEWECHSELT`, `WECHSEL_ZURUECKGENOMMEN`, seit 045 `AUF_NULL_GESETZT`, seit 049 `UEBERGEBEN`, … wie im Änderungsprotokoll |
 | `feld` | Text | Feldname wie in `mandate` (Punktschreibweise) |
 | `alterWert`, `neuerWert` | Text? | Werte als Text; Beträge mit zwei Nachkommastellen |
 
@@ -164,7 +164,9 @@ und seit 039 `unterlagenAusgehaendigtBegruendung` (Text, nur im Verlauf). Ebenso
 Vollexports, mit `summenUeberprueftAm` und seit 040 `summenUeberprueftVermerk` (Text, nur im Verlauf). Seit 042 kommen
 `versicherungsnehmerwechsel.grund` (`HOFUEBERGABE`, `ERBFALL`), `.uebergangAm`, `.kenntnisAm` und `.lastschriftBisheriger` (nur beim Widerruf nach einer
 Kündigung des Erwerbers) dazu, im Vollexport auch `.unterlagenAusgehaendigtAm`. Seit 045 nennt
-`version.aufgehoben` die Nummer der aufgehobenen Version, als alten Wert, wenn sie wieder gilt. Eingescannte Schreiben sowie ihr Ablegen, Ersetzen und Entfernen stehen in keinem Export (030 FR-032).
+`version.aufgehoben` die Nummer der aufgehobenen Version, als alten Wert, wenn sie wieder gilt. Eine Übergabe an eine andere Vertrauensperson (`UEBERGEBEN`) steht seit 049
+nur im Verlauf des Vollexports, mit `uebergabe.grund` (`WUNSCH_DES_MITGLIEDS`, `UMZUG_DES_MITGLIEDS`, `NACHFOLGE`, `AUSFALL`,
+`ANDERER_GRUND`) und ohne die Personen. Eingescannte Schreiben sowie ihr Ablegen, Ersetzen und Entfernen stehen in keinem Export (030 FR-032).
 
 ## Regeln
 

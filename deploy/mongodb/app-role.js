@@ -113,6 +113,9 @@ const collections = {
   // and removed after their mandate. Neither holds contents of a mandate besides a title.
   position_template_proposals: full,
   position_assignments: full,
+  // Feature 049 (data-model.md): transfers of mandates are offered and decided, never removed by
+  // the application; a TTL index ends decided ones.
+  mandate_transfers: noRemove,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

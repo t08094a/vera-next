@@ -94,11 +94,9 @@ class NoticeViews {
    * @return everything the office sees of it
    */
   NoticeView.Details details(Notice notice) {
-    Integer number = notice.versionNumber();
+    Reference reference = reference(notice);
     Reading<ReportedVersion> reading =
-        number == null
-            ? new Reading<>(State.UNAVAILABLE, null)
-            : mandates.version(new Reference(notice.mandateId(), number));
+        reference == null ? new Reading<>(State.UNAVAILABLE, null) : mandates.version(reference);
     ReportedVersion version = reading.value();
     NoticeView row =
         row(
@@ -107,20 +105,20 @@ class NoticeViews {
             version == null ? null : version.head(),
             names(List.of(notice)),
             new HashMap<>());
-    if (number == null) {
+    if (reference == null) {
       return new NoticeView.Details(row, null, false, List.of(), null, List.of());
     }
     if (version == null) {
       // The version may be unreadable, but the answer that made the notice new is still shown.
-      return new NoticeView.Details(row, null, false, List.of(), null, queries(notice));
+      return new NoticeView.Details(row, null, false, List.of(), null, queries(reference, notice));
     }
     return new NoticeView.Details(
         row,
-        NoticeView.Version.of(number, version),
+        NoticeView.Version.of(reference.number(), version),
         version.certificate(),
-        signed.ofVersion(notice.mandateId(), number),
+        signed.ofVersion(reference.mandateId(), reference.number()),
         version.termination(),
-        queries(notice));
+        queries(reference, notice));
   }
 
   /**
@@ -137,11 +135,12 @@ class NoticeViews {
    * The version a notice reports.
    *
    * @param notice the notice
-   * @return the reference, or {@code null} after the deletion of the mandate
+   * @return the reference, or {@code null} after the deletion of the mandate and for a transfer
    */
   static @Nullable Reference reference(Notice notice) {
     Integer number = notice.versionNumber();
-    return number == null ? null : new Reference(notice.mandateId(), number);
+    String mandateId = notice.mandateId();
+    return number == null || mandateId == null ? null : new Reference(mandateId, number);
   }
 
   /**
@@ -171,7 +170,26 @@ class NoticeViews {
         head == null
             ? null
             : trusted.computeIfAbsent(head.trustedPerson(), this::trustedPersonName),
-        head == null ? null : NoticeView.amount(head.totalSum()));
+        head == null ? null : NoticeView.amount(head.totalSum()),
+        transfer(notice.transfer(), trusted));
+  }
+
+  /**
+   * Names the people of a transfer.
+   *
+   * @param transfer the transfer, or {@code null}
+   * @param trusted names of trusted persons found so far
+   * @return the transfer with names, or {@code null}
+   */
+  private NoticeView.@Nullable Transfer transfer(
+      Notice.@Nullable Transfer transfer, Map<UserId, String> trusted) {
+    return transfer == null
+        ? null
+        : new NoticeView.Transfer(
+            trusted.computeIfAbsent(transfer.from(), this::trustedPersonName),
+            trusted.computeIfAbsent(transfer.to(), this::trustedPersonName),
+            transfer.reason(),
+            transfer.mandates().stream().map(Notice.TransferredMandate::number).toList());
   }
 
   /**
@@ -190,11 +208,12 @@ class NoticeViews {
   /**
    * The queries of a notice.
    *
+   * @param reference the reported version
    * @param notice the notice
    * @return the queries, newest first
    */
-  private List<NoticeView.Query> queries(Notice notice) {
-    List<OfficeQuery> found = queries.of(notice.mandateId(), notice.id());
+  private List<NoticeView.Query> queries(Reference reference, Notice notice) {
+    List<OfficeQuery> found = queries.of(reference.mandateId(), notice.id());
     Map<UserId, String> names =
         accounts.usernames(found.stream().map(OfficeQuery::askedBy).collect(Collectors.toSet()));
     return found.stream()

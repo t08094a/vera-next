@@ -11,12 +11,14 @@ import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.mandate.MandateIntegrationTest;
 import de.vera.next.mandate.MandateTestData;
+import de.vera.next.mandate.TransferRequests;
 import de.vera.next.mandate.internal.document.QrCodes;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
 import de.vera.next.mandate.internal.web.MandateInput.BankAccountInput;
 import de.vera.next.mandate.internal.web.MandateInput.ContactInput;
 import de.vera.next.mandate.internal.web.MandateInput.PolicyholderInput;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -590,6 +592,71 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
     outside.add(output.getAll());
 
     assertThat(String.join("\n", outside)).doesNotContain(title, key, reason, amount);
+  }
+
+  /**
+   * 049 FR-008, FR-022, SC-006: a transfer names mandates by number only. The policyholder leaves
+   * in the choice of the giver, and to the new person only after the acceptance.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("049: Name in keiner Übergabe, keinem Log, Ereignis, Fehler oder Header")
+  void transferMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson giver = loggedIn();
+    TrustedPerson receiver = loggedIn();
+    TrustedPerson admin = loggedIn();
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("_id", admin.id().value()),
+            new Document("$set", new Document("roles", List.of("ADMINISTRATOR"))));
+    String marker = "MarkerUebergabe3k";
+    String mandate = createClosedMandate(giver, marked(marker, IBAN));
+    String own = "/api/mandates/transfers";
+    List<String> outside = new ArrayList<>();
+
+    MvcResult candidates = get(giver, own + "/candidates");
+    assertThat(body(candidates)).contains(marker);
+    outside.add(headers(candidates));
+    String transfer = TransferRequests.offered(giver, receiver, mandate);
+    outside.add(everything(get(receiver, own)) + everything(get(receiver, own + "/count")));
+    outside.add(everything(get(receiver, "/api/mandates/" + mandate)));
+    TransferRequests.lock(mongo, giver, Instant.now());
+    outside.add(everything(get(admin, "/api/absence-transfers")));
+    MvcResult absent = get(admin, "/api/absence-transfers/candidates?from=" + giver.id().value());
+    assertThat(absent.getResponse().getStatus()).isEqualTo(200);
+    outside.add(everything(absent));
+    outside.add(everything(TransferRequests.decide(receiver, transfer, "acceptance")));
+    outside.add(everything(get(receiver, own)));
+    assertThat(body(get(receiver, "/api/mandates/" + mandate))).contains(marker);
+    for (String collection :
+        List.of(
+            "mandate_transfers",
+            "office_notices",
+            "security_events",
+            "change_log",
+            "usage_limits",
+            "mandates")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+      }
+    }
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside)).doesNotContain(marker, IBAN);
+  }
+
+  /**
+   * Body and headers of an answer.
+   *
+   * @param result the answer
+   * @return both as one text
+   * @throws Exception if the body cannot be read
+   */
+  private static String everything(MvcResult result) throws Exception {
+    return body(result) + headers(result);
   }
 
   /**

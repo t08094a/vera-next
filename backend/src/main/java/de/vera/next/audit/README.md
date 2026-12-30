@@ -122,3 +122,11 @@ oder Texten (`SecurityEventLogIT`, `OfficeNoticesIT`, `OfficeQueriesIT`).
 
 Neuer Ereignistyp `OFFICE_CERTIFICATE_CHECKED` mit `kind` (`QR_CODE` oder `LEGACY`) und `result` (`GENUINE` oder `NOT_GENUINE`). Das Mandat steht
 nur bei einem echten Code dabei, Code, Summe und Name nie (`SecurityEventLogIT`, `CertificateCheckIT`, `LegacyCheckIT`).
+
+## Ergänzung Feature 049
+
+**Veröffentlicht zusätzlich**: `ChangeAction.TRANSFERRED` (Mandat übergegangen) mit alter und neuer `ownerId`, `transferReason` und
+`transferredBy`; im Export `UEBERGEBEN`. Neue Ereignistypen `MANDATE_TRANSFERS_READ` und `MANDATE_TRANSFER_CHANGED` (mit `action` `OFFERED`, `ACCEPTED`,
+`REFUSED` oder `WITHDRAWN` und `count`), nur mit Kennungen.
+
+**Tests zusätzlich**: `SecurityEventLogIT`, `TransferIT`, `AbsenceTransferIT`.

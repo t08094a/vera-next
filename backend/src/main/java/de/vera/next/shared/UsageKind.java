@@ -102,5 +102,11 @@ public enum UsageKind {
   TEMPLATE_PROPOSAL,
 
   /** Evaluation of the positions of all mandates, per 10 minutes, fixed (048 FR-024). */
-  OTHER_POSITIONS_READ
+  OTHER_POSITIONS_READ,
+
+  /** Offering or deciding a transfer of mandates, per calendar day, fixed (049 FR-021). */
+  TRANSFER_CHANGE,
+
+  /** Any read of transfers and of what can be handed over, per 10 minutes, fixed (049 FR-021). */
+  TRANSFER_READ
 }

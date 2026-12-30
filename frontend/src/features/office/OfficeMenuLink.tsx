@@ -44,7 +44,11 @@ export function OfficeMenuLink(): React.JSX.Element {
   return (
     <MenuLink
       to="/geschaeftsstelle"
-      current={pathname.startsWith('/geschaeftsstelle') && !isDecisionPage(pathname)}
+      current={
+        pathname.startsWith('/geschaeftsstelle') &&
+        !isDecisionPage(pathname) &&
+        pathname !== '/geschaeftsstelle/uebergaben'
+      }
     >
       Meldungen{count > 0 ? ` (${count.toLocaleString('de-DE')})` : ''}
     </MenuLink>

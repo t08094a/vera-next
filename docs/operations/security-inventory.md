@@ -64,6 +64,7 @@ mitzupflegen (Constitution V).
 | Vorschläge für Vorlagen (048) | `position_template_proposals` (Titel, Summe, Gruppe, Art, Eigenschaften, Personen, Begründung, Kennung von Mandat und Position) | mittel (Titel frei eingetragen, R-38) | ohne Betrag und Bemerkungen, unverschlüsselt wie der Katalog; eigene sieht die Vertrauensperson, alle nur Geschäftsführer und Administratoren (`PositionProposalsIT`, `AuthorizationMatrixIT`); Kennungen nie in Antworten; 50 je Tag | 731 Tage nach Entscheidung oder Vorschlag (TTL), zurückgezogene sofort (048 FR-026) |
 | Zuordnungen von Positionen (048) | `position_assignments` (Kennungen von Position, Mandat und Vorlage) | niedrig | keine Mandatsinhalte; kein Schreibweg ins Mandat (`OtherPositionsIT.mandatesUnchanged`) | bis zur Kürzung oder Löschung des Mandats (`AssignmentCleanupIT`) |
 | Auswertung freier Positionen (048): Titel, Häufigkeit, Beträge | nur Arbeitsspeicher während der Anfrage | hoch (Titel und Beträge aller Mandate, R-38) | feste Felder ohne Bezug zum Mandat (`OtherPositionsIT.withoutReferences`), nur Geschäftsführer und Administratoren, `no-store`, Ereignis vor der Ausgabe, 60 je 10 Minuten | keine Aufbewahrung |
+| Übergaben von Mandaten (049) | `mandate_transfers` (Konten der Beteiligten, Grund, Stand, Kennung und Nummer der Mandate) | mittel | ohne Mandatsinhalte, deshalb unverschlüsselt (`MarkerValueLeakIT.transferMarkersNowhere`); nur die Beteiligten, bei gesperrtem Konto Geschäftsführer und Administrator (`TransferIT`, `AbsenceTransferIT`); `veraApp` ohne Entfernen (`DatabaseRoleIT`) | 731 Tage nach dem Ende (TTL `expiresAt`, 049 FR-023) |
 | Ausgegebene Anlagen (041): Name, Anschrift, Mandatsnummer, beim SEPA-Lastschriftmandat Konto | nur Arbeitsspeicher während der Anfrage | sehr hoch (IBAN) | nur die zuständige Vertrauensperson, fremd = nicht vorhanden (`VersionAnnexesIT`, `ForeignMandateAccessIT`); `no-store`, ein Lesezugriff je Ausgabe | keine Aufbewahrung |
 | Messwerte (035) | Arbeitsspeicher von VERA, Prometheus | niedrig | nur Zahlen und feste Bezeichnungen nach Positivliste, nie Benutzer, Adressen, Mandate oder Eingaben (`MetricsEndpointIT`); eigener Anschluss mit Token, ohne Einstellung aus | Prometheus 90 Tage |
 | Technisches Log in Loki (035, nur lokaler Aufbau) | Volume `loki-data` | niedrig | Inhalt wie „Technisches Log“ unten; kein Anschluss nach außen, Lesen nur über Grafana mit Kennwort | 90 Tage |
@@ -102,7 +103,7 @@ mitzupflegen (Constitution V).
 | Kündigungs- und Rücknahmeschreiben (030) | Tink AES-256-GCM mit dem Datenschlüssel des Mandats; Kontext `mandate_letters` und Kennung der Datei | Schlüssel des Mandats; `reencrypt` verschlüsselt auch Schreiben neu (`LetterKeyMaintenanceIT`) | `mandate.internal` (030 research R1) |
 | Unterschriebene Dokumente und ihre Bezeichnung (044) | Tink AES-256-GCM mit dem Datenschlüssel des Mandats; Kontext `signed_documents.content` oder `signed_documents.label` und Kennung | Schlüssel des Mandats; `reencrypt` verschlüsselt beides neu (`SignedDocumentKeyMaintenanceIT`) | `mandate.internal` (044 research R1) |
 | Rückfragen und Antworten (046) | Tink AES-256-GCM mit dem Datenschlüssel des Mandats; Kontext `mandate_queries`, Kennung und Feld | Schlüssel des Mandats; `reencrypt` verschlüsselt auch Rückfragen neu (`QueryKeyMaintenanceIT`) | `mandate.internal` (046 research R10) |
-| Kennung einer Meldung oder Rückfrage (046) | 128 Bit Zufall, `SecureRandom` | – | `office`, `mandate.internal` |
+| Kennung einer Meldung oder Rückfrage (046) und einer Übergabe (049) | 128 Bit Zufall, `SecureRandom` | – | `office`, `mandate.internal` |
 | QR-Prüfcode des Versicherungsscheins (047) | HMAC-SHA-256 über Zweck, Mandatsnummer, Version, Gesamtsumme, Anzahl der Positionen, „gültig ab“ und Abschluss, gekürzt auf 128 Bit; Vergleich in gleichbleibender Zeit; nicht gespeichert | `VERA_CHECK_CODE_KEY`, mindestens 256 Bit; frühere Schlüssel prüfen nur | `mandate.internal` (047 research R1, R4) |
 | Prüfcode des Altsystems (047) | PBKDF2 mit HMAC-SHA-512, 80 Bit, Durchläufe = Anzahl der Positionen (Verfahren des Altsystems, nur geprüft, nie gebildet) | `VERA_LEGACY_CHECK_SECRET` als Salz | `office` (047 research R9, Risiko R-37) |
 | Kennung eines Vorschlags (048) | 128 Bit Zufall, `SecureRandom` | – | `catalog` |
@@ -197,6 +198,11 @@ mitzupflegen (Constitution V).
   Mandate noch Inhalt, Fotos, Schreiben, Verwaltung, Export und Beitragseinzug. Sie sind mit jeder anderen verbindbar, auch mit
   „Administrator“; niemand gibt sie sich selbst (`RoleManagementIT`). Rückfragen liest und beantwortet am Mandat nur die zuständige
   Vertrauensperson (`OfficeQueriesIT.foreign`). Während einer Wiederherstellung 503 (`RestoreIT`).
+- Mandate übergeben (049): `/api/mandates/transfers/**` nur Vertrauenspersonen, Angebote nur für eigene Mandate und mit erneuter Anmeldung (5
+  Minuten), Annahme nur durch die genannte Person; davor sieht sie nur Nummern. `/api/absence-transfers/**` nur „Geschäftsführer“ und
+  „Administrator“, nur für gesperrte Konten, geprüft beim Anbieten und bei der Annahme; niemand wählt sich selbst, und der Administrator
+  bekommt keine Namen. Fremd, unbekannt und falsch geformt gleich 404. Nach der Annahme hat die bisherige Person keinen Zugriff mehr
+  (`TransferIT`, `TransferAccessIT`, `AbsenceTransferIT`, `AuthorizationMatrixIT`). Während einer Wiederherstellung 503 (`RestoreIT`).
 - Datenbankrollen: `veraApp`, `veraMaintenance` und `veraRetention` (ADR 0006,
   deploy/mongodb/README.md). Nur `veraRetention` darf Mandate, Änderungsprotokolle und
   Löschnachweise entfernen; die Webanwendung kennt ihre Zugangsdaten nicht (004 research R1, R2;

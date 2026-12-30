@@ -67,7 +67,8 @@ class OfficeNoticesIT extends OfficeIntegrationTest {
                 {"kind":"NEW_MANDATE","occurredAt":"2026-11-29T09:00:00Z",
                  "progress":{"status":"NEW","query":null,"seen":null,"done":null},
                  "mandateState":"AVAILABLE","mandateNumber":%d,"policyholderName":"%s",
-                 "trustedPerson":"Test %s","totalSum":"3400.00"}
+                 "trustedPerson":"Test %s","totalSum":"3400.00",
+                 "transfer":null}
                 """
                     .formatted(number(older), MandateTestData.NAME, first.username())));
   }

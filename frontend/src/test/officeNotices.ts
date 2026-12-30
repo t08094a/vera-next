@@ -22,6 +22,7 @@ export function notice(extra: Partial<OfficeNotice> = {}): OfficeNotice {
     policyholderName: 'Erika Beispiel',
     trustedPerson: 'Verena Vertrauen',
     totalSum: '3400.00',
+    transfer: null,
     ...extra,
   };
 }
@@ -56,6 +57,22 @@ export function details(
     ...extra,
   };
 }
+
+/** Values of a notice that three mandates changed hands (049). */
+export const TRANSFERRED: Partial<OfficeNotice> = {
+  kind: 'TRANSFERRED',
+  mandateState: 'UNAVAILABLE',
+  mandateNumber: null,
+  policyholderName: null,
+  trustedPerson: null,
+  totalSum: null,
+  transfer: {
+    from: 'Verena Vertrauen',
+    to: 'Nora Nachfolgerin',
+    reason: 'SUCCESSION',
+    mandateNumbers: [10001, 10002, 10003],
+  },
+};
 
 /**
  * Session of an account of the office.

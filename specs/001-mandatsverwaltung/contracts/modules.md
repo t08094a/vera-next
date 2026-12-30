@@ -277,3 +277,16 @@ Neuer Ereignistyp `OTHER_POSITIONS_READ` in `audit`, neue Nutzungsarten `TEMPLAT
 `OTHER_POSITIONS_READ` (60 je 10 Minuten) in `shared`. `/api/position-proposals/**` nur für Vertrauenspersonen,
 `/api/office/position-proposals/**` und `/api/office/other-positions/**` nur für `OFFICE_MANAGER` und `ADMINISTRATOR`. Einzelheiten:
 [048 contracts/api.md](../../048-sonstige-positionen/contracts/api.md).
+
+## Ergänzung Feature 049
+
+Keine neue Abhängigkeit zwischen Modulen. Die Zuständigkeit ändert nur `mandate` selbst; keine Schnittstelle bietet das anderen Modulen an.
+
+- `mandate` veröffentlicht das Ereignis `MandatesTransferred` (mit `TransferReason`), synchron in der Transaktion der Annahme. `office` macht
+  daraus eine Meldung `TRANSFERRED`. Die Sammlung `mandate_transfers` gehört `mandate`.
+- `identity.AccountDirectory` nennt zusätzlich `availableTrustedPersons`, `lockedAccounts` und `locked`.
+- `audit` kennt zusätzlich die Vorgangsart `TRANSFERRED` und die Ereignistypen `MANDATE_TRANSFERS_READ` und `MANDATE_TRANSFER_CHANGED`, `shared` die
+  Nutzungsarten `TRANSFER_CHANGE` (50 je Kalendertag) und `TRANSFER_READ` (300 je 10 Minuten).
+
+`/api/mandates/transfers/**` nur für Vertrauenspersonen, `/api/absence-transfers/**` nur für `OFFICE_MANAGER` und `ADMINISTRATOR`. Einzelheiten:
+[049 contracts/api.md](../../049-mandate-uebergeben/contracts/api.md).

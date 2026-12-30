@@ -66,6 +66,9 @@ Installationsskripte sind abgeschaltet.
   Eintrag im Änderungsprotokoll. Prüfung, Auslieferung und Darstellung als bloßes Bild bleiben gleich. Eine Lücke in pdf.js träfe aber eine
   Sitzung, die alle gemeldeten Mandate liest. Ein abgeschottetes `<iframe>` würde das mindern, verlangt aber weiter eine gelockerte CSP.
   Die Entscheidung bleibt; das Restrisiko R-28 hat Jochen am 2026-12-29 mit Auflage akzeptiert.
+- **Neubewertung für #75 (2026-12-29, Feature 049)**: Nach einer Übergabe öffnet die neue Vertrauensperson Schreiben, Fotos und Dokumente, die
+  eine andere abgelegt hat. Prüfung, Auslieferung und Darstellung bleiben gleich; eine Lücke in pdf.js träfe eine Sitzung, die nur eigene Mandate
+  liest. Die Entscheidung bleibt; R-26 und R-28 hat Jochen am 2026-12-30 erneut akzeptiert.
 
 ## Verworfen
 

@@ -167,3 +167,13 @@ Geschäftsstelle, weil eine Prüfung nichts ändert. Die Seite `/pruefung` ist o
 nur die Anmeldung.
 
 **Tests zusätzlich**: `AuthorizationMatrixIT`, `HttpSurfaceIT`.
+
+## Ergänzung Feature 049
+
+**Veröffentlicht zusätzlich** in `AccountDirectory`, für die Übergabe von Mandaten in `mandate`: `availableTrustedPersons` (freigeschaltet, nicht
+gesperrt, Rolle „Vertrauensperson“), `lockedAccounts` und `locked`. „Gesperrt“ ist nur die Sperre durch einen Administrator oder den Betreiber,
+nicht die Wartezeit nach Fehlversuchen. Geliefert werden nur Kennungen.
+
+**Zugriffsregeln zusätzlich**: `/api/absence-transfers/**` mit beiden Faktoren und der Rolle `OFFICE_MANAGER` oder `ADMINISTRATOR`.
+
+**Tests zusätzlich**: `AccountDirectoryIT`, `AuthorizationMatrixIT`.

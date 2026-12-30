@@ -53,6 +53,9 @@ import { NoticeListPage } from '../features/office/NoticeListPage';
 import { NoticePage } from '../features/office/NoticePage';
 import { OtherPositionsPage } from '../features/office/OtherPositionsPage';
 import { ProposalListPage } from '../features/office/ProposalListPage';
+import { AdminAbsencePage, OfficeAbsencePage } from '../features/transfers/AbsenceTransfersPage';
+import { TransferFormPage } from '../features/transfers/TransferFormPage';
+import { TransfersPage } from '../features/transfers/TransfersPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
@@ -186,6 +189,9 @@ const OFFICE = { steps: ['AUTHENTICATED'], roles: OFFICE_ROLES } as const;
 /** Pages of those who decide on proposals after a complete login (048). */
 const DECIDER = { steps: ['AUTHENTICATED'], roles: DECIDING_ROLES } as const;
 
+/** Pages of a „Geschäftsführer“ after a complete login (049). */
+const OFFICE_MANAGER = { steps: ['AUTHENTICATED'], roles: ['OFFICE_MANAGER'] } as const;
+
 /** All pages of contracts/ui.md. */
 const PAGES: readonly PageRoute[] = [
   { path: '/anmelden', steps: ['ANONYMOUS'], title: 'Anmelden', page: LoginPage },
@@ -263,6 +269,13 @@ const PAGES: readonly PageRoute[] = [
     title: 'Zur Überprüfung fällig',
     page: SumReviewListPage,
   },
+  { path: '/mandate/uebergaben', ...TRUSTED, title: 'Übergaben', page: TransfersPage },
+  {
+    path: '/mandate/uebergaben/neu',
+    ...TRUSTED,
+    title: 'Mandate übergeben',
+    page: TransferFormPage,
+  },
   { path: '/mandate/:id', ...TRUSTED, title: 'Mandat', page: MandateDetailPage },
   {
     path: '/mandate/:id/bearbeiten',
@@ -308,6 +321,12 @@ const PAGES: readonly PageRoute[] = [
   },
   { path: '/verwaltung/freigaben', ...ADMIN, title: 'Freigaben', page: ApprovalsPage },
   { path: '/verwaltung/konten', ...ADMIN, title: 'Konten und Rollen', page: AccountsPage },
+  {
+    path: '/verwaltung/uebergaben',
+    ...ADMIN,
+    title: 'Mandate bei Ausfall übergeben',
+    page: AdminAbsencePage,
+  },
   { path: '/verwaltung/aufbewahrung', ...ADMIN, title: 'Aufbewahrung', page: RetentionPage },
   {
     path: '/verwaltung/steuersaetze',
@@ -403,6 +422,12 @@ const PAGES: readonly PageRoute[] = [
     steps: ['AUTHENTICATED'],
     title: 'Versicherungsschein prüfen',
     page: CheckPage,
+  },
+  {
+    path: '/geschaeftsstelle/uebergaben',
+    ...OFFICE_MANAGER,
+    title: 'Mandate bei Ausfall übergeben',
+    page: OfficeAbsencePage,
   },
   { path: EXPORT_HOME, ...EXPORTER, title: 'Export', page: ExportPage },
   {

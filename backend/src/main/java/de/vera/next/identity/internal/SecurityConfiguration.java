@@ -262,6 +262,11 @@ class SecurityConfiguration {
                         steps, Authorities.OFFICE_MANAGER_ROLE, Authorities.OFFICE_CLERK_ROLE))
                 .requestMatchers("/api/office", "/api/office/**")
                 .access(authenticatedWithRole(steps, Authorities.OFFICE_MANAGER_ROLE))
+                // 049 FR-013, FR-014: mandates of a locked account; never the office clerk.
+                .requestMatchers("/api/absence-transfers", "/api/absence-transfers/**")
+                .access(
+                    authenticatedWithRole(
+                        steps, Authorities.OFFICE_MANAGER_ROLE, Authorities.ADMINISTRATOR_ROLE))
                 .requestMatchers("/api/**")
                 .access(authenticatedWithRole(steps, Authorities.TRUSTED_PERSON_ROLE))
                 .requestMatchers(HttpMethod.GET, PAGES)
