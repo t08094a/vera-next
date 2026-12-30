@@ -82,7 +82,7 @@ class FreePositionsService implements FreePositions {
   }
 
   @Override
-  public boolean isFree(String mandateId, String positionId) {
+  public boolean isFree(String mandateId, String positionId, String insuredSum) {
     Document found =
         mongo.findOne(
             Query.query(
@@ -93,7 +93,9 @@ class FreePositionsService implements FreePositions {
     if (found != null) {
       addPositions(found, positions);
     }
-    return positions.stream().anyMatch(position -> position.positionId().equals(positionId));
+    return positions.stream()
+        .anyMatch(position ->
+            position.positionId().equals(positionId) && position.insuredSum().equals(insuredSum));
   }
 
   @Override

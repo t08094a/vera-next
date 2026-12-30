@@ -31,6 +31,30 @@ const CHANGE = `PUT /api/mandates/${MANDATE_ID}/positions/${FREE.id}`;
 /** Request of the state of the position. */
 const STATE = `GET /api/mandates/${MANDATE_ID}/positions/${FREE.id}/template`;
 
+/** A draft of the position in which the box was ticked. */
+const DRAFT = {
+  id: 'DDDDDDDDDDDDDDDDDDDDDD',
+  form: 'POSITION',
+  mandateId: MANDATE_ID,
+  objectId: FREE.id,
+  state: 'OPEN',
+  savedAt: '2026-12-23T13:05:00Z',
+};
+
+/** Answers of a server that keeps the draft. */
+const DRAFT_WITH_BOX: Readonly<Record<string, StubAnswer>> = {
+  'GET /api/drafts': { status: 200, body: { drafts: [DRAFT] } },
+  [`GET /api/drafts/${DRAFT.id}`]: {
+    status: 200,
+    body: {
+      ...DRAFT,
+      baseVersion: 0,
+      mandateChanged: false,
+      values: { proposeTemplate: 'yes' },
+    },
+  },
+};
+
 /**
  * Opens the form.
  *
@@ -142,6 +166,20 @@ describe('Vorschlag im Positionsformular', () => {
 
     expect(await screen.findByText('Aus der Vorlage „Grubber“')).toBeVisible();
     expect(screen.queryByRole('checkbox', { name: BOX })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['inzwischen zugeordnet', { templateId: GRUBBER_ID, proposed: false }],
+    ['inzwischen vorgeschlagen', { proposed: true }],
+  ])('speichert einen fortgesetzten Entwurf mit Haken ohne Vorschlag: %s', async (_, state) => {
+    const requests = open(FREE, {
+      [STATE]: { status: 200, body: state },
+      ...DRAFT_WITH_BOX,
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Entwurf fortsetzen' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
+
+    expect(await sent(requests, CHANGE)).not.toHaveProperty('proposeTemplate');
   });
 
   it('bietet den Haken an, wenn der Stand nicht zu laden ist', async () => {

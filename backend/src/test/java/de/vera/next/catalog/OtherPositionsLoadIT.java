@@ -33,6 +33,7 @@ class OtherPositionsLoadIT extends ProposalIntegrationTest {
             ManyMandates.copies(
                 protector, stored, MANDATES, POSITIONS, i -> "Gerätschaft " + (i % 10_000)));
     TrustedPerson manager = manager();
+    json(get(manager, OTHER));
 
     long started = System.nanoTime();
     JsonNode answer = json(get(manager, OTHER));

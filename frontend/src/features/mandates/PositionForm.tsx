@@ -771,8 +771,10 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     setSending(true);
     setFailure(undefined);
     try {
+      // A continued draft may still hold the tick of a position proposed or assigned meanwhile.
+      const decided = shownOrigin !== undefined || state?.proposed === true;
       const input = toInput(
-        values,
+        decided ? { ...values, proposeTemplate: 'no' } : values,
         amount.value,
         harvest,
         singleItem ? singleItemInput(values, itemPrice) : null,

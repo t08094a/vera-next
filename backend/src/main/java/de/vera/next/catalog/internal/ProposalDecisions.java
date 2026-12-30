@@ -194,7 +194,7 @@ public class ProposalDecisions {
         details(Action.PROPOSAL_ACCEPTED),
         () -> {
           additions.add(List.of(created));
-          decide(proposal, ProposalStatus.ACCEPTED, author, now, created.id(), null);
+          decide(proposal, ProposalStatus.ACCEPTED, author, now, created, null);
           return history.write(author, now, Action.PROPOSAL_ACCEPTED, null, created);
         });
     return view(id);
@@ -227,7 +227,7 @@ public class ProposalDecisions {
               template.properties().insuredSum(), proposal.properties().insuredSum())) {
             throw invalid("templateId", "SUM_MISMATCH");
           }
-          decide(proposal, ProposalStatus.MERGED, author, now, template.id(), null);
+          decide(proposal, ProposalStatus.MERGED, author, now, template, null);
           return history.write(
               author, now, Action.PROPOSAL_MERGED, template.properties().title(), null);
         });
@@ -262,14 +262,14 @@ public class ProposalDecisions {
   }
 
   /**
-   * Stores a decision and assigns the position, if it still exists without a template of its own;
-   * belongs to the running transaction.
+   * Stores a decision and assigns the position, if it still exists without a template of its own in
+   * the insured sum of the template; belongs to the running transaction.
    *
    * @param proposal the proposal
    * @param status the new state
    * @param author who decides
    * @param now the time
-   * @param templateId the template, or {@code null} for a rejection
+   * @param template the template, or {@code null} for a rejection
    * @param reason the reason of a rejection, else {@code null}
    */
   private void decide(
@@ -277,15 +277,22 @@ public class ProposalDecisions {
       ProposalStatus status,
       Author author,
       Instant now,
-      @Nullable String templateId,
+      @Nullable StoredTemplate template,
       @Nullable String reason) {
+    String templateId = template == null ? null : template.id();
     if (!proposals.decide(
         proposal.id(), status, new Proposal.Decision(author.id(), now, templateId, reason))) {
       throw new StateConflictException(PROPOSAL_DECIDED);
     }
-    if (templateId != null && positions.isFree(proposal.mandateId(), proposal.positionId())) {
+    if (template != null
+        && positions.isFree(
+            proposal.mandateId(),
+            proposal.positionId(),
+            Objects.requireNonNull(template.properties().insuredSum()))) {
       assignments.put(
-          new AssignmentStore.Target(proposal.mandateId(), proposal.positionId()), templateId, now);
+          new AssignmentStore.Target(proposal.mandateId(), proposal.positionId()),
+          template.id(),
+          now);
     }
   }
 

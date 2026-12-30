@@ -97,7 +97,10 @@ function Acceptance(props: ProposalDecisionProps): React.JSX.Element {
       onCancel={onCancel}
     >
       <Subject proposal={proposal} />
-      <p>Sie können die Angaben ändern. Die Entscheidung ist endgültig.</p>
+      <p>
+        Sie können die Angaben ändern. Mit einer anderen Summe wird die vorgeschlagene Position
+        nicht zugeordnet. Die Entscheidung ist endgültig.
+      </p>
     </TemplateFormDialog>
   );
 }

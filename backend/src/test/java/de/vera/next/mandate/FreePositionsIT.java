@@ -131,21 +131,22 @@ class FreePositionsIT extends MandateIntegrationTest {
     assertThat(reading.positions()).extracting(Found::title).containsExactly("Lesbar");
     assertThat(reading.mandates()).isEqualTo(1);
     assertThat(reading.unreadable()).isEqualTo(1);
-    assertThat(free.isFree(broken, position)).isFalse();
+    assertThat(free.isFree(broken, position, "deadStock")).isFalse();
   }
 
   /** Whether a position can be assigned. */
   @Test
-  @DisplayName("isFree nur für vorhandene Positionen in ungekürzten Mandaten")
+  @DisplayName("isFree nur für vorhandene Positionen dieser Summe in ungekürzten Mandaten")
   void tellsWhetherFree() throws Exception {
     String mandate = with("Frei");
     String position = found(free.read(), "Frei").positionId();
 
-    assertThat(free.isFree(mandate, position)).isTrue();
-    assertThat(free.isFree(mandate, "andere")).isFalse();
-    assertThat(free.isFree("unbekannt", position)).isFalse();
+    assertThat(free.isFree(mandate, position, "deadStock")).isTrue();
+    assertThat(free.isFree(mandate, position, "livestock")).isFalse();
+    assertThat(free.isFree(mandate, "andere", "deadStock")).isFalse();
+    assertThat(free.isFree("unbekannt", position, "deadStock")).isFalse();
     storeDirectly(mandate, mark("restrictedAt"));
-    assertThat(free.isFree(mandate, position)).isFalse();
+    assertThat(free.isFree(mandate, position, "deadStock")).isFalse();
   }
 
   /**

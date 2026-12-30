@@ -22,13 +22,16 @@ public interface FreePositions {
   Reading read();
 
   /**
-   * Tells whether a position exists that has no template of its own.
+   * Tells whether a position exists in an insured sum and has no template of its own. A template
+   * belongs to one sum, so a position that has moved to another one no longer matches it (048
+   * FR-009).
    *
    * @param mandateId the mandate
    * @param positionId the position
+   * @param insuredSum the field name of the insured sum
    * @return {@code false} also for a deleted, restricted, reduced or unreadable mandate
    */
-  boolean isFree(String mandateId, String positionId);
+  boolean isFree(String mandateId, String positionId, String insuredSum);
 
   /**
    * Tells which mandates still have positions: neither deleted nor reduced by the retention run.

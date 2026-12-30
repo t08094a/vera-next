@@ -44,11 +44,11 @@ Index: `mandateId`.
 
 ## `FreePositions` (Schnittstelle von `mandate`)
 
-| Operation                       | Ergebnis                                                                                                                                                               |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read()`                        | `Reading(positions, mandates, unreadable)`; `Found(mandateId, positionId, insuredSum, group, title, words, value)` für Positionen der Summen 1 bis 4 ohne `templateId` |
-| `isFree(mandateId, positionId)` | ob es die Position ohne eigene Vorlage in einem ungekürzten Mandat gibt                                                                                                |
-| `kept(mandateIds)`              | die davon, die es ungekürzt und nicht gelöscht noch gibt                                                                                                               |
+| Operation                                   | Ergebnis                                                                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read()`                                    | `Reading(positions, mandates, unreadable)`; `Found(mandateId, positionId, insuredSum, group, title, words, value)` für Positionen der Summen 1 bis 4 ohne `templateId` |
+| `isFree(mandateId, positionId, insuredSum)` | ob es die Position ohne eigene Vorlage in dieser Summe in einem ungekürzten Mandat gibt                                                                                |
+| `kept(mandateIds)`                          | die davon, die es ungekürzt und nicht gelöscht noch gibt                                                                                                               |
 
 `group` ist die Raum-, Stall- oder Standardgruppenart; freie Gruppen (`GENERAL`) zählen als „ohne Gruppe“, weil Vorlagen sie nicht kennen
 (037). `words` sind die normalisierten Wörter des Titels.

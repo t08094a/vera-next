@@ -414,6 +414,35 @@ class PositionProposalsIT extends ProposalIntegrationTest {
     assertThat(count("position_assignments", new Document())).isZero();
   }
 
+  /**
+   * A template belongs to one sum, so a position of another one is never assigned to it (FR-009).
+   */
+  @Test
+  @DisplayName("Summe bei der Annahme oder seither an der Position geändert: keine Zuordnung")
+  void otherSum() throws Exception {
+    TrustedPerson person = loggedIn();
+    TrustedPerson manager = manager();
+    String changed = propose(person, "Futtertisch");
+
+    json(
+        send(
+            manager,
+            PROPOSALS + "/" + changed + "/acceptance",
+            template("Futtertisch").put("insuredSum", "livestock")));
+
+    assertThat(count("position_assignments", new Document())).isZero();
+
+    String mandate = createMandate(person);
+    String position = added(person, mandate, position("Heuraupe").put("proposeTemplate", true));
+    String moved = json(get(person, OWN)).path("proposals").path(0).path("id").asString();
+    json(change(person, mandate, position, position("Heuraupe").put("insuredSum", "livestock")));
+    storeTemplate(PLOUGH, "Pflug", true);
+
+    json(send(manager, PROPOSALS + "/" + moved + "/merge", merge(PLOUGH)));
+
+    assertThat(count("position_assignments", new Document())).isZero();
+  }
+
   /** The trusted person is told of decisions until she has seen them (FR-011). */
   @Test
   @DisplayName("Hinweis auf Entscheidungen, bis die Vertrauensperson sie gesehen hat")

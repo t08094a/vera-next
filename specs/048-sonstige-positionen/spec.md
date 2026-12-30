@@ -135,6 +135,7 @@ legt er dabei eine neue Vorlage an. Die Positionen gehören danach zur Vorlage u
 
 - Die Position wird nach dem Vorschlag geändert: Der Vorschlag bleibt, wie er abgeschickt wurde.
 - Position oder Mandat sind bei der Annahme gelöscht: Die Vorlage entsteht, eine Zuordnung entfällt ohne Fehler.
+- Die Vorlage bekommt bei der Annahme eine andere Summe, oder die Position steht inzwischen in einer anderen: Auch dann entfällt die Zuordnung.
 - Die Position wurde seit dem Vorschlag schon über die Auswertung zugeordnet: Die Entscheidung ersetzt die Zuordnung.
 - Eine offene Version wird verworfen oder ein Element zurückgesetzt (020), auch wenn die Position darin schon entfernt war: Die Zuordnung
   gilt wieder.
@@ -175,8 +176,8 @@ legt er dabei eine neue Vorlage an. Die Positionen gehören danach zur Vorlage u
   (037 FR-001 bis FR-004).
 - **FR-007**: Ein offener Vorschlag MUSS sich mit einer gültigen Vorlage zusammenführen lassen.
 - **FR-008**: Ein offener Vorschlag MUSS sich ablehnen lassen, nur mit Begründung (1 bis 500 Zeichen, ohne Steuer- und Richtungszeichen).
-- **FR-009**: Annahme und Zusammenführen MÜSSEN gemeinsam mit der Entscheidung die vorgeschlagene Position der Vorlage zuordnen, wenn es sie noch gibt und sie frei oder
-  zugeordnet ist.
+- **FR-009**: Annahme und Zusammenführen MÜSSEN gemeinsam mit der Entscheidung die vorgeschlagene Position der Vorlage zuordnen, wenn es sie noch gibt, sie frei oder
+  zugeordnet ist und zur Summe der Vorlage gehört.
 - **FR-010**: Eine Entscheidung ist endgültig. Bei gleichzeitigen Entscheidungen DARF nur eine gelten.
 - **FR-011**: Die vorschlagende Vertrauensperson MUSS über ihrer Mandatsliste sehen, dass entschieden wurde, bis sie „Meine Vorschläge“
   geöffnet hat. Sie sieht die Entscheidung, nicht die Person. Andere Benachrichtigungen gibt es nicht.

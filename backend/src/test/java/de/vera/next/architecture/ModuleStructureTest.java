@@ -64,7 +64,7 @@ class ModuleStructureTest {
               "contribution", Set.of("shared", "audit", "identity", "mandate", "banking", "annex")),
           Map.entry("annex", Set.of("shared", "audit", "identity", "organisation")),
           Map.entry("reference", Set.of("shared", "audit")),
-          Map.entry("catalog", Set.of("shared", "audit", "mandate")),
+          Map.entry("catalog", Set.of("shared", "audit", "mandate", "identity", "trustedperson")),
           Map.entry("monitoring", Set.of("shared")),
           Map.entry("office", Set.of("shared", "audit", "identity", "mandate", "trustedperson")),
           Map.entry(
@@ -418,7 +418,8 @@ class ModuleStructureTest {
    * The export interfaces have one user each; the export module never decrypts itself and is the
    * only user of zip4j (005 contracts/modules.md, Architekturregeln). Since 023 the module {@code
    * trustedperson} also reads the change log with values, for the history of the own details (023
-   * FR-009, FR-011); the certificate no longer needs the user names.
+   * FR-009, FR-011); the certificate no longer needs the user names. Since 048 the module {@code
+   * catalog} reads the user names of those who decided on a proposal.
    */
   @Test
   @DisplayName("005: Exportschnittstellen nur für den vorgesehenen Nutzer, zip4j nur im Export")
@@ -438,7 +439,10 @@ class ModuleStructureTest {
     ArchRuleDefinition.noClasses()
         .that()
         .resideOutsideOfPackages(
-            "de.vera.next.export..", "de.vera.next.identity..", "de.vera.next.office..")
+            "de.vera.next.export..",
+            "de.vera.next.identity..",
+            "de.vera.next.office..",
+            "de.vera.next.catalog..")
         .should()
         .dependOnClassesThat()
         .haveFullyQualifiedName(ACCOUNT_DIRECTORY)

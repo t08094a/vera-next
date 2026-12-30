@@ -531,8 +531,9 @@ test('US4-3: nur mit der Tastatur, Fokus sichtbar und nie verdeckt', async ({ pa
     await page.setViewportSize({ width, height });
     await page.goto('/mandate');
     await expect(page.locator('.mandate-list tbody tr')).toHaveCount(25);
-    // Menu 5, logout, new mandate, due reviews, search 4, filter 2, area, headings 7, links 50.
-    const stops = 72;
+    // Menu 5, logout, new mandate, own proposals, due reviews, search 4, filter 2, area, headings 7,
+    // links 50.
+    const stops = 73;
     const down = await walk(page, 'Tab', stops);
     expect(down.names[0]).toBe('Meine Mandate');
     expect(down.names.at(-1)).toBe('Musterhof 25');
@@ -575,13 +576,13 @@ test('US4-3: die Sitzungswarnung verdeckt den Fokus nie', async ({ page }) => {
 
   // The menu stands at the upper edge, where the page cannot scroll any further.
   await page.getByRole('link', { name: 'Musterhof 25', exact: true }).focus();
-  const up = await walk(page, 'Shift+Tab', 71);
+  const up = await walk(page, 'Shift+Tab', 72);
   expect(up.names.at(-1)).toBe('Meine Mandate');
   await test.info().attach('Sitzungswarnung ausgewichen, 320', {
     body: await page.screenshot(),
     contentType: 'image/png',
   });
-  const down = await walk(page, 'Tab', 71);
+  const down = await walk(page, 'Tab', 72);
   expect(down.names.at(-1)).toBe('Musterhof 25');
   await expect(warning).toBeVisible();
   expect([...up.problems, ...down.problems]).toEqual([]);

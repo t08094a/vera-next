@@ -38,7 +38,7 @@ zuerst fehlschlagen.
 - [x] T008 [US1] BM/mandate/PositionProposed.java, `proposeTemplate` in BM/mandate/internal/web/PositionInput.java, Prüfung und Veröffentlichung in BM/mandate/internal/{MandatePositions,MandateService}.java (research R2), bis die Teile von T007 zum Speichern übersetzen.
 - [x] T009 [US1] BM/catalog/internal/{Proposal,ProposalStore,ProposalRecorder,OwnProposals}.java nach data-model.md „Sammlung `position_template_proposals`“ (`openPositionId`, `status`, `reason`, `expiresAt`), Indizes in TemplateIndexes, BM/catalog/internal/web/ProposalController.java, bis T007 grün ist.
 - [x] T010 [US1] Test in BT/mandate/PositionTemplateIT.java, danach `PositionTemplates` um Zuordnung und offenen Vorschlag erweitern, `GET /api/mandates/{id}/positions/{positionId}/template` in BM/mandate/internal/web/PositionController.java, BM/catalog/internal/TemplateDirectory.java (FR-003, FR-019).
-- [X] T011 [P] [US1] Tests, danach Haken und Stand in FS/features/mandates/PositionForm.tsx, `proposeTemplate` in backend/src/main/resources/mandate/draft-fields.json, FS/features/mandates/{OwnProposalsPage.tsx,proposalsApi.ts}, Route `/vorschlaege` in FS/app/Router.tsx (contracts/ui.md).
+- [x] T011 [P] [US1] Tests, danach Haken und Stand in FS/features/mandates/PositionForm.tsx, `proposeTemplate` in backend/src/main/resources/mandate/draft-fields.json, FS/features/mandates/{OwnProposalsPage.tsx,proposalsApi.ts}, Route `/vorschlaege` in FS/app/Router.tsx (contracts/ui.md).
 
 **Checkpoint**: Vorschläge entstehen und lassen sich zurückziehen.
 
@@ -50,7 +50,7 @@ zuerst fehlschlagen.
 
 - [x] T012 [US2] Test BT/catalog/PositionProposalsIT.java, Teil Entscheidung (FR-005 bis FR-012, FR-022, T-S1, T-S8, T-S10): beide Rollen, Schreibkraft, annehmen mit und ohne Änderung, gleiche Vorlage, voller Katalog, zusammenführen, zurückgezogene Vorlage, ablehnen, `reasonRules`, `simultaneousDecisions`, gelöschte Position, Verlauf, Ereignis, Zahl, Hinweis und Bestätigung, Name der Vorschlagenden, Ablauf.
 - [x] T013 [US2] BM/catalog/internal/{AssignmentStore,ProposalDecisions}.java nach data-model.md „Sammlung `position_assignments`“, `PROPOSAL_*` in TemplateHistory, Rollenprüfung in Author, BM/catalog/internal/web/OfficeProposalController.java, Abhängigkeiten in BM/catalog/package-info.java, bis T012 grün ist.
-- [X] T014 [P] [US2] Tests, danach FS/features/office/{ProposalListPage,ProposalDecision,ProposalsMenuLink}.tsx, FS/features/office/proposalsApi.ts, FS/features/mandates/ProposalNotice.tsx, je eine Ergänzung in FS/app/{Layout,Router}.tsx und MandateListPage.tsx, neue Aktionen in FS/features/admin/PositionTemplateHistory.tsx (contracts/ui.md).
+- [x] T014 [P] [US2] Tests, danach FS/features/office/{ProposalListPage,ProposalDecision,ProposalsMenuLink}.tsx, FS/features/office/proposalsApi.ts, FS/features/mandates/ProposalNotice.tsx, je eine Ergänzung in FS/app/{Layout,Router}.tsx und MandateListPage.tsx, neue Aktionen in FS/features/admin/PositionTemplateHistory.tsx (contracts/ui.md).
 
 **Checkpoint**: Der Weg vom Vorschlag zur Vorlage ist geschlossen.
 
@@ -63,7 +63,7 @@ zuerst fehlschlagen.
 - [x] T015 [P] [US3] Test BT/catalog/internal/TitleGroupsTest.java (FR-014, FR-015, T-S13, data-model.md „Zeile der Auswertung“), danach BM/catalog/internal/TitleGroups.java.
 - [x] T016 [US3] Test BT/catalog/OtherPositionsIT.java, Teil Auswertung (FR-013, FR-016, FR-023, T-S1, T-S2, T-S4): Zeilen, Rollen, `withoutReferences`, Protokoll vor Ausgabe, ohne Protokoll keine Daten, Grenze; BT/catalog/OtherPositionsLoadIT.java (SC-004).
 - [x] T017 [US3] BM/catalog/internal/OtherPositions.java und BM/catalog/internal/web/OtherPositionsController.java, bis T016 grün ist.
-- [X] T018 [P] [US3] Tests, danach FS/features/office/{OtherPositionsPage.tsx,otherPositionsApi.ts} mit Route und Verweis (contracts/ui.md).
+- [x] T018 [P] [US3] Tests, danach FS/features/office/{OtherPositionsPage.tsx,otherPositionsApi.ts} mit Route und Verweis (contracts/ui.md).
 
 **Checkpoint**: Die Auswertung ist nutzbar.
 
@@ -76,17 +76,17 @@ zuerst fehlschlagen.
 - [x] T019 [US4] Test BT/catalog/OtherPositionsIT.java, Teil Zuordnung (FR-017 bis FR-022, T-S5): vorhandene und neue Vorlage, andere Summe, zurückgezogene Vorlage, verschwundene Zeile, 101 Zeilen, `mandatesUnchanged`, offenes Formular bleibt gültig, „Zugeordnet“, aufheben, Verlauf, Ereignis; BT/mandate Vollexport nennt die Vorlage, Finanzbehörde nicht.
 - [x] T020 [US4] Zuordnen und Aufheben in BM/catalog/internal/OtherPositions.java und OtherPositionsController, `POSITIONS_ASSIGNED` und `ASSIGNMENTS_REMOVED` in TemplateHistory, BM/mandate/internal/MandateExportService.java, bis T019 grün ist.
 - [x] T021 [US4] Test BT/catalog/AssignmentCleanupIT.java (FR-026, T-S12), danach BM/catalog/internal/AssignmentCleanup.java (research R9).
-- [X] T022 [P] [US4] Tests, danach FS/features/office/AssignmentDialog.tsx und „Zugeordnet“ in OtherPositionsPage.tsx (contracts/ui.md).
+- [x] T022 [P] [US4] Tests, danach FS/features/office/AssignmentDialog.tsx und „Zugeordnet“ in OtherPositionsPage.tsx (contracts/ui.md).
 
 **Checkpoint**: Alle Stories sind nutzbar.
 
 ## Phase 7: Abschluss
 
-- [ ] T023 E2E frontend/e2e/us68-sonstige-positionen.spec.ts (SC-001 bis SC-003, SC-005): vorschlagen, annehmen, Hinweis, auswerten, zuordnen, Schreibkraft abgewiesen, axe und 320 Bildpunkte, Browser-Speicher.
-- [X] T024 [P] docs/adr/0043-sonstige-positionen.md, Nachtrag in docs/adr/0007-read-access-log.md; README in BM/catalog und BM/mandate; specs/001 (FR-015, contracts/modules.md), specs/037 (Verweis auf #90).
-- [X] T025 [P] docs/release-notes.md, docs/data-retention.md, docs/risk-acceptance.md (R-38), docs/operations/security-inventory.md, docs/operations/atlas-rolle-veraapp.md.
-- [X] T026 BT/security/MarkerValueLeakIT.java um Vorschlag, Begründung und Auswertung ergänzen (FR-025, T-S11); specs/048-sonstige-positionen/security-review.md: Threat Model gegen Umsetzung prüfen.
-- [ ] T027 `./gradlew -p backend check`, `npm run check` in frontend, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, us68 und berührte E2E-Tests lokal nach quickstart.md.
+- [x] T023 E2E frontend/e2e/us68-sonstige-positionen.spec.ts (SC-001 bis SC-003, SC-005): vorschlagen, annehmen, Hinweis, auswerten, zuordnen, Schreibkraft abgewiesen, axe und 320 Bildpunkte, Browser-Speicher.
+- [x] T024 [P] docs/adr/0043-sonstige-positionen.md, Nachtrag in docs/adr/0007-read-access-log.md; README in BM/catalog und BM/mandate; specs/001 (FR-015, contracts/modules.md), specs/037 (Verweis auf #90).
+- [x] T025 [P] docs/release-notes.md, docs/data-retention.md, docs/risk-acceptance.md (R-38), docs/operations/security-inventory.md, docs/operations/atlas-rolle-veraapp.md.
+- [x] T026 BT/security/MarkerValueLeakIT.java um Vorschlag, Begründung und Auswertung ergänzen (FR-025, T-S11); specs/048-sonstige-positionen/security-review.md: Threat Model gegen Umsetzung prüfen.
+- [x] T027 `./gradlew -p backend check`, `npm run check` in frontend, Abdeckung neuer Zeilen mit .github/scripts/new-coverage.py, us68 und berührte E2E-Tests lokal nach quickstart.md.
 
 ## Dependencies
 
