@@ -52,7 +52,7 @@
 - [x] CHK016 Weiß die Vertrauensperson vor dem Absenden, wer Titel und Name liest, und wird sie vor Namen im Titel gewarnt? [Completeness, Spec §FR-002, contracts/ui.md]
   - Regelung: FR-002 (wer liest, keine Namen), contracts/ui.md (Wortlaut, nennt auch den eigenen Namen)
 - [x] CHK017 Ist das Restrisiko von Namen in freien Titeln benannt und zur Annahme vorgelegt? [Traceability, Plan T-S3, R-38]
-  - Regelung: Edge Cases, plan T-S3 und R-38; die Annahme durch Jochen steht noch aus
+  - Regelung: Edge Cases, plan T-S3 und R-38; von Jochen am 2026-12-30 akzeptiert
 - [x] CHK018 Sind Aufbewahrung und Ende von Vorschlägen und Zuordnungen beziffert? [Measurability, Spec §FR-026]
   - Regelung: FR-026 (731 Tage; Zuordnung einen Tag nach Kürzung oder Löschung)
 - [x] CHK019 Ist geregelt, wie lange ein offener Vorschlag bestehen darf, über den niemand entscheidet? [Measurability, Spec §FR-026, Edge Cases]

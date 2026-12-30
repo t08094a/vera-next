@@ -21,7 +21,7 @@
 
 ## Weitere Punkte
 
-- **Restrisiko R-38** steht in docs/risk-acceptance.md und wartet auf Jochens Entscheidung.
+- **Restrisiko R-38** steht in docs/risk-acceptance.md; von Jochen am 2026-12-30 akzeptiert.
 - **Ohne erneute Anmeldung**: Entscheidungen und Zuordnungen verlangen sie wie die Pflege der Vorlagen nicht (R-29). Sie ändern weder Beträge noch
   Mandate, stehen im Verlauf, und Zuordnungen lassen sich aufheben.
 - **Kennung des Mandats im Vorschlag**: Sie wird für die Zuordnung gebraucht, nie ausgegeben und endet mit dem Vorschlag (731 Tage).
