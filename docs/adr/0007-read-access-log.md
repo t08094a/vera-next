@@ -61,3 +61,10 @@ Die Prüfung eines vorgelegten Versicherungsscheins (ADR 0042) zeigt Eckdaten ei
 auch die eines alten Prüfcodes, erzeugt `OFFICE_CERTIFICATE_CHECKED` mit Verfahren (`QR_CODE` oder `LEGACY`) und Ergebnis (`GENUINE` oder
 `NOT_GENUINE`), und zwar vor der Antwort. Das Mandat steht nur bei einem echten Code dabei, der Code selbst nie. Nachweise:
 `CertificateCheckIT.noResultWithoutEvent`, `LegacyCheckIT`.
+
+## Nachtrag 2026-12-29 (Feature 048)
+
+Die Auswertung der freien Positionen liest alle laufenden Mandate (ADR 0043). Ihr Ereignis `OTHER_POSITIONS_READ` nennt deshalb nicht
+die Kennungen, sondern Konto und Zahl der ausgewerteten Mandate: Tausende Kennungen je Ereignis sagten nur „alle laufenden“. Es bleibt bei
+der Regel: erst das Ereignis, dann die Daten. Vorschläge sind Angaben für den Katalog, keine Mandatsinhalte; ihr Lesen wird wie beim
+Katalog nicht protokolliert. Nachweise: `OtherPositionsIT.recordsTheRead`, `OtherPositionsIT.withoutReferences`.

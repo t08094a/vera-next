@@ -169,6 +169,10 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
   /** Complete logins that may process notices (046 FR-001); the clerk only reads. */
   private static final Set<Step> OFFICE_MANAGERS = EnumSet.of(Step.OFFICE_MANAGER);
 
+  /** Complete logins that decide on proposals for templates (048 FR-005); never the clerk. */
+  private static final Set<Step> DECIDERS =
+      EnumSet.of(Step.OFFICE_MANAGER, Step.ADMINISTRATOR, Step.BOTH_ROLES);
+
   /** Who hands over the mandates of a locked account (049 FR-013, FR-014). */
   private static final Set<Step> ABSENCE_STAFF =
       EnumSet.of(Step.OFFICE_MANAGER, Step.ADMINISTRATOR, Step.BOTH_ROLES);
@@ -1177,6 +1181,83 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/office/notices/AAAAAAAAAAAAAAAAAAAAAA/signed-certificates/AAAAAAAAAAAAAAAAAAAAAA",
               null,
               OFFICE),
+          // 048: own proposals of a trusted person; managers and administrators decide.
+          new Operation(
+              "getPositionTemplateState",
+              HttpMethod.GET,
+              "/api/mandates/" + MANDATE + "/positions/AAAAAAAAAAAAAAAAAAAAAA/template",
+              null,
+              TRUSTED),
+          new Operation(
+              "listOwnProposals", HttpMethod.GET, "/api/position-proposals", null, TRUSTED),
+          new Operation(
+              "countUnseenProposals",
+              HttpMethod.GET,
+              "/api/position-proposals/unseen-count",
+              null,
+              TRUSTED),
+          new Operation(
+              "markProposalsSeen", HttpMethod.POST, "/api/position-proposals/seen", null, TRUSTED),
+          new Operation(
+              "withdrawProposal",
+              HttpMethod.DELETE,
+              "/api/position-proposals/AAAAAAAAAAAAAAAAAAAAAA",
+              null,
+              TRUSTED),
+          new Operation(
+              "listProposals",
+              HttpMethod.GET,
+              "/api/office/position-proposals?status=OPEN",
+              null,
+              DECIDERS),
+          new Operation(
+              "countOpenProposals",
+              HttpMethod.GET,
+              "/api/office/position-proposals/count",
+              null,
+              DECIDERS),
+          new Operation(
+              "listAssignableTemplates",
+              HttpMethod.GET,
+              "/api/office/position-proposals/templates",
+              null,
+              DECIDERS),
+          new Operation(
+              "acceptProposal",
+              HttpMethod.POST,
+              "/api/office/position-proposals/AAAAAAAAAAAAAAAAAAAAAA/acceptance",
+              "{}",
+              DECIDERS),
+          new Operation(
+              "mergeProposal",
+              HttpMethod.POST,
+              "/api/office/position-proposals/AAAAAAAAAAAAAAAAAAAAAA/merge",
+              "{\"templateId\":\"AAAAAAAAAAAAAAAAAAAAAA\"}",
+              DECIDERS),
+          new Operation(
+              "rejectProposal",
+              HttpMethod.POST,
+              "/api/office/position-proposals/AAAAAAAAAAAAAAAAAAAAAA/rejection",
+              "{\"reason\":\"x\"}",
+              DECIDERS),
+          new Operation(
+              "evaluateOtherPositions",
+              HttpMethod.GET,
+              "/api/office/other-positions",
+              null,
+              DECIDERS),
+          new Operation(
+              "assignOtherPositions",
+              HttpMethod.POST,
+              "/api/office/other-positions/assignments",
+              "{\"rows\":[{\"insuredSum\":\"deadStock\",\"key\":\"x\"}],\"templateId\":\"AAAAAAAAAAAAAAAAAAAAAA\"}",
+              DECIDERS),
+          new Operation(
+              "removeAssignments",
+              HttpMethod.POST,
+              "/api/office/other-positions/assignment-removals",
+              "{\"row\":{\"insuredSum\":\"deadStock\",\"key\":\"x\"},\"templateId\":\"AAAAAAAAAAAAAAAAAAAAAA\"}",
+              DECIDERS),
           new Operation(
               "checkCertificate",
               HttpMethod.POST,

@@ -129,6 +129,25 @@ class PositionTemplateIT extends MandateIntegrationTest {
     assertThat(audit.history()).noneMatch(change -> change.field().contains("template"));
   }
 
+  /** Der Vollexport nennt auch die später zugeordnete Vorlage, die Behörde nicht (048 FR-021). */
+  @Test
+  @DisplayName("048: Vollexport nennt die zugeordnete Vorlage, Export für die Finanzbehörde nicht")
+  void exportNamesTheAssignedTemplate() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createMandate(person);
+    String free =
+        position(add(person, id, 0, null, "Mein Gerät"), "Mein Gerät").path("id").asString();
+    closeVersion(person, id);
+    mongo.insert(
+        new Document("_id", free).append("mandateId", id).append("templateId", PLOUGH),
+        "position_assignments");
+
+    assertThat(exported(ExportKind.FULL).values())
+        .containsEntry("positions." + free + ".template", "Pflug");
+    assertThat(exported(ExportKind.TAX_AUDIT).values().keySet())
+        .noneMatch(field -> field.contains("template"));
+  }
+
   /**
    * Stores a template directly.
    *

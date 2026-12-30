@@ -266,6 +266,18 @@ nicht. `mandate` veröffentlicht dafür:
 Nutzungsarten `OFFICE_READ`, `OFFICE_CHANGE` und `QUERY_ANSWER` in `shared`. `/api/office/**` nur für diese Rollen, ändernd nur
 `OFFICE_MANAGER`. Einzelheiten: [046 contracts/api.md](../../046-geschaeftsstelle-meldungen/contracts/api.md).
 
+## Ergänzung Feature 048
+
+`mandate` veröffentlicht für `catalog` das Ereignis `PositionProposed` (synchron in der Transaktion der Änderung) und `FreePositions`:
+Positionen ohne eigene Vorlage aus allen laufenden Mandaten mit festen Feldern. Rolle und Protokoll sind Sache des Aufrufers. Der Port
+`PositionTemplates` nennt zusätzlich zugeordnete Vorlagen und offene Vorschläge. `catalog` nutzt zusätzlich `identity` und `trustedperson` für die Namen der
+Vertrauenspersonen. Die Sammlungen `position_template_proposals` und `position_assignments` gehören `catalog`.
+
+Neuer Ereignistyp `OTHER_POSITIONS_READ` in `audit`, neue Nutzungsarten `TEMPLATE_PROPOSAL` (50 je Kalendertag) und
+`OTHER_POSITIONS_READ` (60 je 10 Minuten) in `shared`. `/api/position-proposals/**` nur für Vertrauenspersonen,
+`/api/office/position-proposals/**` und `/api/office/other-positions/**` nur für `OFFICE_MANAGER` und `ADMINISTRATOR`. Einzelheiten:
+[048 contracts/api.md](../../048-sonstige-positionen/contracts/api.md).
+
 ## Ergänzung Feature 049
 
 Keine neue Abhängigkeit zwischen Modulen. Die Zuständigkeit ändert nur `mandate` selbst; keine Schnittstelle bietet das anderen Modulen an.

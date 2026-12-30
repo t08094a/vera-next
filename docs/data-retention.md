@@ -531,6 +531,20 @@ Mitglieder. Zweck ist die Führung der Versicherungsscheine durch den Verein (Ar
 Versicherungsschein auf Papier. Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten. Eine Auskunft nach Art. 15
 DSGVO über ein Mandat umfasst auch dessen Rückfragen und Antworten; sie stehen am Mandat und nicht im Export (005).
 
+## Ergänzung Feature 048 („Sonstige“ Positionen)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Vorschläge `position_template_proposals` (Titel, Summe, Gruppe, Art, Eigenschaften, vorschlagende und entscheidende Person, Begründung, Verweis auf die Position) | 731 Tage nach der Entscheidung, offene 731 Tage nach dem Vorschlag (TTL `expiresAt`); zurückgezogene sofort | 048 FR-026, wie der Verlauf des Katalogs |
+| Zuordnungen `position_assignments` (Kennungen von Position, Mandat und Vorlage) | solange das Mandat Positionen hat; ein nächtlicher Lauf entfernt sie nach Kürzung oder Löschung | 048 FR-026 |
+| Verlauf des Katalogs: Entscheidungen, Zuordnungen und Aufhebungen mit Person, Vorlage und Anzahl | 731 Tage wie bisher | 048 FR-022 |
+| Sicherheitsereignis `OTHER_POSITIONS_READ` (Konto, Zahl der Mandate) | 731 Tage wie alle Sicherheitsereignisse | 048 FR-023 |
+| Auswertung der freien Positionen | nicht gespeichert | 048 FR-016 |
+
+**Neue Empfänger im Verein**: Geschäftsführer und Administratoren lesen Titel, Häufigkeit und Beträge freier Positionen ohne Bezug zum
+Mitglied. Steht ein Name im Titel, ist er lesbar. Zweck ist die Pflege des Katalogs (Art. 6 Abs. 1 lit. f DSGVO). **Der Verantwortliche
+muss Rechtsgrundlage und Fristen noch bestätigen** und ergänzt das Verzeichnis der Verarbeitungstätigkeiten.
+
 ## Ergänzung Feature 049 (Mandate übergeben)
 
 | Daten | Dauer | Grundlage |

@@ -294,7 +294,8 @@ vergleichen; übertragene Anfragen und Sicherheitsvorgaben prüfen.
   - an Eingaben: Löschen oder Verwerfen eines Entwurfs, Verwerfen ungespeicherter Änderungen und ein Abmelden, bei dem
     Eingaben verloren gehen;
   - in Verwaltung und Zugang: Ablehnen eines Kontos, Freigeben einer Löschung, Entfernen und Ersetzen eines Logos,
-    Entfernen eines Passkeys und Ersetzen der Ersatzcodes.
+    Entfernen eines Passkeys und Ersetzen der Ersatzcodes;
+  - an Vorschlägen für Vorlagen: Ablehnen und Zurückziehen (048).
 
   Zusätzliche Rückfragen entstehen dadurch nicht (FR-004). „Version abschließen“ gehört nicht dazu, weil nichts
   verloren geht; der Hinweis auf die Unveränderlichkeit bleibt. Neue endgültige Aktionen MÜSSEN hier ergänzt werden.

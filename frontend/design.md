@@ -131,7 +131,7 @@ Kontrollkästchen umschließt sie es. Zusammengehörige Felder stehen in `fields
 | `TableScroll`        | Bereich um jede Tabelle, die breiter oder länger als der Bildschirm werden kann; `label` nennt ihn für Screenreader, die Tastatur erreicht ihn                                                       |
 | `visually-hidden`    | Text nur für Screenreader. Fehlt Sehenden dadurch etwas, muss es anders erkennbar sein                                                                                                               |
 | `access-page`        | Seite rund um die Anmeldung: eine schmale Spalte auf eigener Fläche                                                                                                                                  |
-| `MenuLink`           | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt, `except` Pfade darunter, die ein anderer Punkt hat                                                                         |
+| `MenuLink`           | Punkt im Hauptmenü; `area` nennt den Pfad, unter dem er als aktuell gilt; `current` legt es fest, wenn ein anderer Punkt darunter liegt                                                              |
 | `AdminPage`          | Rahmen jeder Seite der Verwaltung: Navigation, Hinweise, Inhalt; ab 64 rem steht die Navigation links                                                                                                |
 | `ResultMessage`      | Meldung nach einer Aktion; `succeeded` und `refused` legen fest, ob sie Erfolg oder Fehler zeigt                                                                                                     |
 | `code-display`       | Code zum Weitergeben, in gleich breiten Zeichen                                                                                                                                                      |
@@ -206,6 +206,7 @@ Endgültig ist, was etwas löscht, verwirft, ablehnt oder archiviert, das VERA n
   Eingaben verloren gehen.
 - **In Verwaltung und Zugang:** Ablehnen eines Kontos, Freigeben einer Löschung, Entfernen und Ersetzen eines Logos,
   Entfernen eines Passkeys und Ersetzen der Ersatzcodes.
+- **An Vorschlägen für Vorlagen:** Ablehnen und Zurückziehen (048).
 
 „Version abschließen“ gehört nicht dazu, weil nichts verloren geht.
 

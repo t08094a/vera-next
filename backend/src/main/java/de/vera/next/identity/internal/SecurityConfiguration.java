@@ -73,6 +73,7 @@ class SecurityConfiguration {
     "/konto",
     "/einstellungen",
     "/entwuerfe",
+    "/vorschlaege",
     "/haeufige-fragen",
     "/konto-anlegen",
     "/konto-anlegen/**",
@@ -244,6 +245,16 @@ class SecurityConfiguration {
                 .access(
                     authenticatedWithRole(
                         steps, Authorities.OFFICE_MANAGER_ROLE, Authorities.OFFICE_CLERK_ROLE))
+                // 048 FR-005: managers and administrators decide and evaluate; the clerk may not
+                // read.
+                .requestMatchers(
+                    "/api/office/position-proposals",
+                    "/api/office/position-proposals/**",
+                    "/api/office/other-positions",
+                    "/api/office/other-positions/**")
+                .access(
+                    authenticatedWithRole(
+                        steps, Authorities.OFFICE_MANAGER_ROLE, Authorities.ADMINISTRATOR_ROLE))
                 // 046 FR-001, FR-002: both roles of the office read, only the manager changes.
                 .requestMatchers(HttpMethod.GET, "/api/office/**")
                 .access(

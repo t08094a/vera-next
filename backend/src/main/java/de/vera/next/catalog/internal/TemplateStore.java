@@ -3,6 +3,8 @@ package de.vera.next.catalog.internal;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 import de.vera.next.mandate.TemplateRules;
+import de.vera.next.shared.ValidationFailedException;
+import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.bson.Document;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
@@ -56,6 +59,24 @@ public class TemplateStore {
   Optional<StoredTemplate> find(String id) {
     return Optional.ofNullable(mongo.findById(id, Document.class, COLLECTION))
         .map(StoredTemplate::from);
+  }
+
+  /**
+   * Finds a template that positions can be assigned to (048 FR-007, FR-017).
+   *
+   * @param id the unchecked ID
+   * @return the valid template
+   * @throws ValidationFailedException at {@code templateId}: {@code REQUIRED}, or {@code UNKNOWN},
+   *     also for a withdrawn one
+   */
+  StoredTemplate assignable(@Nullable String id) {
+    if (id == null) {
+      throw new ValidationFailedException(List.of(new FieldError("templateId", "REQUIRED")));
+    }
+    return find(id)
+        .filter(StoredTemplate::active)
+        .orElseThrow(
+            () -> new ValidationFailedException(List.of(new FieldError("templateId", "UNKNOWN"))));
   }
 
   /**

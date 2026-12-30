@@ -8,14 +8,11 @@ import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 /**
@@ -30,29 +27,24 @@ import org.springframework.stereotype.Service;
 @Service
 public class TemplateAdministration {
 
-  /** Most templates of a catalog, withdrawn ones included; fixed, a technical limit (FR-004). */
-  static final int MAX_TEMPLATES = 2000;
-
   /** Conflict code for a change based on an outdated version. */
   private static final String STALE_VERSION = "STALE_VERSION";
 
   /** Conflict code for a change of a withdrawn template. */
   private static final String NOT_ACTIVE = "NOT_ACTIVE";
 
-  /** Bytes of an ID: 128 random bits. */
-  private static final int ID_BYTES = 16;
-
   private final TemplateStore store;
+  private final NewTemplates additions;
   private final TemplateHistory history;
   private final TemplateRules rules;
   private final CatalogTransactions transactions;
   private final Clock clock;
-  private final SecureRandom random = new SecureRandom();
 
   /**
    * Creates the service.
    *
    * @param store the templates
+   * @param additions adds templates
    * @param history the history of changes
    * @param rules the rules for templates
    * @param transactions the transaction with daily limit and security event
@@ -60,11 +52,13 @@ public class TemplateAdministration {
    */
   TemplateAdministration(
       TemplateStore store,
+      NewTemplates additions,
       TemplateHistory history,
       TemplateRules rules,
       CatalogTransactions transactions,
       Clock clock) {
     this.store = store;
+    this.additions = additions;
     this.history = history;
     this.rules = rules;
     this.transactions = transactions;
@@ -83,14 +77,13 @@ public class TemplateAdministration {
     Author author = Author.current();
     TemplateProperties properties = rules.check(input);
     Instant now = clock.instant();
-    StoredTemplate created = new StoredTemplate(newId(), properties, true, null, 1, now);
+    StoredTemplate created = NewTemplates.of(properties, null, now);
     transactions.run(
         author,
         now,
         details(Action.CREATED),
         () -> {
-          requireRoom(1);
-          unique(() -> store.insert(List.of(created)));
+          additions.add(List.of(created));
           return history.write(author, now, Action.CREATED, null, created);
         });
     return created;
@@ -163,8 +156,7 @@ public class TemplateAdministration {
     Instant now = clock.instant();
     List<StoredTemplate> missing =
         LegacyList.missing(rules.legacyList(), store.all()).stream()
-            .map(entry ->
-                new StoredTemplate(newId(), entry.properties(), true, entry.articleId(), 1, now))
+            .map(entry -> NewTemplates.of(entry.properties(), entry.articleId(), now))
             .toList();
     if (missing.isEmpty()) {
       return 0;
@@ -180,8 +172,7 @@ public class TemplateAdministration {
         now,
         details,
         () -> {
-          requireRoom(missing.size());
-          unique(() -> store.insert(missing));
+          additions.add(missing);
           return history.writeAdoption(author, now, missing.size());
         });
     return missing.size();
@@ -232,7 +223,7 @@ public class TemplateAdministration {
         after.updatedAt(),
         details(action),
         () -> {
-          unique(() -> {
+          NewTemplates.unique(() -> {
             if (!store.replace(after)) {
               throw new StateConflictException(STALE_VERSION);
             }
@@ -258,30 +249,6 @@ public class TemplateAdministration {
   }
 
   /**
-   * Requires that the catalog can take more templates.
-   *
-   * @param more the number of new templates
-   */
-  private void requireRoom(int more) {
-    if (store.count() + more > MAX_TEMPLATES) {
-      throw new ValidationFailedException(List.of(new FieldError("templates", "TOO_MANY")));
-    }
-  }
-
-  /**
-   * Runs a write and reports a valid template of the same title, sum and group as field error.
-   *
-   * @param write the write
-   */
-  private static void unique(Runnable write) {
-    try {
-      write.run();
-    } catch (DuplicateKeyException duplicate) {
-      throw new ValidationFailedException(List.of(new FieldError("title", "DUPLICATE")));
-    }
-  }
-
-  /**
    * Requires the version a change is based on.
    *
    * @param version the input
@@ -302,16 +269,5 @@ public class TemplateAdministration {
    */
   private static Map<String, String> details(Action action) {
     return Map.of(SecurityEvent.DETAIL_ACTION, action.name());
-  }
-
-  /**
-   * Creates a random ID.
-   *
-   * @return 22 characters Base64url
-   */
-  private String newId() {
-    byte[] bytes = new byte[ID_BYTES];
-    random.nextBytes(bytes);
-    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   }
 }

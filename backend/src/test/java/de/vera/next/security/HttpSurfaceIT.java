@@ -187,6 +187,25 @@ class HttpSurfaceIT extends MandateIntegrationTest {
     }
   }
 
+  /**
+   * The pages of the proposals (048) open the application on a reload or a bookmark.
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("048: Vorschläge und Auswertung öffnen die Anwendung auch beim direkten Aufruf")
+  void servesProposalPages() throws Exception {
+    for (String path :
+        List.of(
+            "/vorschlaege",
+            "/geschaeftsstelle/vorschlaege",
+            "/geschaeftsstelle/sonstige-positionen")) {
+      MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
+      assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);
+      assertThat(result.getResponse().getForwardedUrl()).as(path).isEqualTo("/index.html");
+    }
+  }
+
   /** The pages of the transfers (049 contracts/ui.md) open the application. */
   @Test
   @DisplayName("049: Seiten der Übergaben öffnen die Oberfläche")

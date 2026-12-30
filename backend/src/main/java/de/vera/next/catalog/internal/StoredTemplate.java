@@ -82,15 +82,7 @@ public record StoredTemplate(
   static StoredTemplate from(Document document) {
     return new StoredTemplate(
         document.getString("_id"),
-        new TemplateProperties(
-            document.getString("insuredSum"),
-            document.getString("group"),
-            document.getString("title"),
-            document.getString("kind"),
-            document.getString("machineType"),
-            document.getString("vehicleType"),
-            document.getString("cropType"),
-            document.getString("measureUnit")),
+        TemplateFields.from(document),
         document.getBoolean("active", false),
         document.getString(LEGACY_ARTICLE),
         document.get("version", Number.class).longValue(),

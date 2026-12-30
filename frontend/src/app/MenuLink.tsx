@@ -3,7 +3,7 @@
  * below its area, also where the link itself leads to one of those pages, as „Verwaltung“ does.
  */
 import type { ReactNode } from 'react';
-import { useLocation, useMatch } from 'react-router';
+import { useMatch } from 'react-router';
 import { LockableLink } from '../shared/ui/PageLock';
 
 /** Properties of {@link MenuLink}. */
@@ -12,8 +12,8 @@ export interface MenuLinkProps {
   readonly to: string;
   /** Path above all pages of the item; without it the page itself. */
   readonly area?: string;
-  /** Page below the area that has its own item. */
-  readonly except?: string;
+  /** Whether the item is the current one, if its path does not tell. */
+  readonly current?: boolean;
   /** Text of the item. */
   readonly children: ReactNode;
 }
@@ -24,15 +24,14 @@ export interface MenuLinkProps {
  * @param props the properties
  * @param props.to page the link opens
  * @param props.area path above all pages of the item
- * @param props.except page below the area that has its own item
+ * @param props.current whether the item is the current one, if its path does not tell
  * @param props.children text of the item
  * @returns the link, marked as current for screen readers too
  */
-export function MenuLink({ to, area = to, except, children }: MenuLinkProps): React.JSX.Element {
-  const { pathname } = useLocation();
-  const current = useMatch(`${area}/*`) !== null && pathname !== except;
+export function MenuLink({ to, area = to, current, children }: MenuLinkProps): React.JSX.Element {
+  const below = useMatch(`${area}/*`) !== null;
   return (
-    <LockableLink to={to} aria-current={current ? 'page' : undefined}>
+    <LockableLink to={to} aria-current={(current ?? below) ? 'page' : undefined}>
       {children}
     </LockableLink>
   );

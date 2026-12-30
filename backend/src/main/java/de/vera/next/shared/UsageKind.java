@@ -98,6 +98,12 @@ public enum UsageKind {
    */
   CERTIFICATE_CHECK_FAILED,
 
+  /** Proposal of a position as template for everybody, per calendar day, fixed (048 FR-003). */
+  TEMPLATE_PROPOSAL,
+
+  /** Evaluation of the positions of all mandates, per 10 minutes, fixed (048 FR-024). */
+  OTHER_POSITIONS_READ,
+
   /** Offering or deciding a transfer of mandates, per calendar day, fixed (049 FR-021). */
   TRANSFER_CHANGE,
 

@@ -46,6 +46,7 @@ const POSITION_FIELDS = [
   'insuredSum',
   'groupId',
   'templateId',
+  'proposeTemplate',
   'title',
   'amount',
   'quantity',

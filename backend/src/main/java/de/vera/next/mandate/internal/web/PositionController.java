@@ -1,5 +1,6 @@
 package de.vera.next.mandate.internal.web;
 
+import de.vera.next.mandate.PositionTemplateState;
 import de.vera.next.mandate.internal.MandatePhotos;
 import de.vera.next.mandate.internal.MandatePositions;
 import jakarta.validation.Valid;
@@ -99,6 +100,19 @@ class PositionController {
       @PathVariable String positionId,
       @RequestParam @Min(0) long version) {
     return responses.of(positions.remove(mandateId, positionId, version));
+  }
+
+  /**
+   * Operation {@code getPositionTemplateState} (048 FR-003, FR-019).
+   *
+   * @param mandateId the mandate
+   * @param positionId the position
+   * @return its template, if any, and whether a proposal is open
+   */
+  @GetMapping(path = "/{positionId}/template", produces = MediaType.APPLICATION_JSON_VALUE)
+  PositionTemplateState templateState(
+      @PathVariable String mandateId, @PathVariable String positionId) {
+    return positions.templateState(mandateId, positionId);
   }
 
   /**

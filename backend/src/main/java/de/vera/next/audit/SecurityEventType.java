@@ -373,6 +373,12 @@ public enum SecurityEventType {
   OFFICE_CERTIFICATE_CHECKED,
 
   /**
+   * Positions of all running mandates were evaluated (048 FR-023): the number of mandates as
+   * detail, no single mandate as subject, because it is always all of them.
+   */
+  OTHER_POSITIONS_READ,
+
+  /**
    * Numbers or names of mandates were read to hand them over (049 FR-020): the shown transfers and
    * mandates as subjects.
    */

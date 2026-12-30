@@ -158,6 +158,8 @@ und den Mandatsnummern.
 - Ein abgeschlossener Versicherungsschein nennt weiter die Vertrauensperson, die ihn abgeschlossen hat. Erst die nächste Version nennt
   die neue.
 - Zurück an die bisherige Person: Das ist eine neue Übergabe mit eigener Annahme.
+- Vorschläge für Positionsvorlagen (048) bleiben bei der Person, die sie gemacht hat; sie sieht darin kein Mandat und keinen Betrag. Die
+  Zuordnung einer Position zu einer Vorlage geht mit.
 - Ein laufender Beitragseinzug oder Export ist nicht betroffen; Mandatsreferenz und Gläubiger bleiben gleich.
 
 ## Requirements *(mandatory)*
