@@ -103,6 +103,16 @@ class LegacyMandateMapperTest {
     public Map<String, String> titles(Set<String> templateIds) {
       return Map.of();
     }
+
+    @Override
+    public Map<String, String> assigned(Set<String> positionIds) {
+      return Map.of();
+    }
+
+    @Override
+    public boolean proposed(String positionId) {
+      return false;
+    }
   }
 
   /** More positions than the check limits allow reject the file (024, Jochen 2026-12-23). */

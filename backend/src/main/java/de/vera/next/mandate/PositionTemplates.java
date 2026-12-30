@@ -33,4 +33,21 @@ public interface PositionTemplates {
    * @return ID to title; unknown IDs are missing
    */
   Map<String, String> titles(Set<String> templateIds);
+
+  /**
+   * Returns the templates that positions without a template of their own were assigned to later
+   * (048 FR-019, FR-021).
+   *
+   * @param positionIds the positions
+   * @return position ID to template ID; positions without an assignment are missing
+   */
+  Map<String, String> assigned(Set<String> positionIds);
+
+  /**
+   * Tells whether a proposal for a position is open (048 FR-003).
+   *
+   * @param positionId the position
+   * @return {@code true} if it is
+   */
+  boolean proposed(String positionId);
 }

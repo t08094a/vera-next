@@ -61,6 +61,9 @@ mitzupflegen (Constitution V).
 | Meldungen an die Geschäftsstelle (046) | `office_notices` (Verweis auf Mandat und Version, Art, Zeitpunkt, Stand mit Konto; bei gelöschten Mandaten die Nummer) | mittel | ohne Mandatsinhalte, deshalb unverschlüsselt (`OfficeNoticeCreationIT.noContents`); nur die Rollen der Geschäftsstelle, Kennung des Mandats nie in Antworten (`OfficeNoticesIT`) | 731 Tage nach dem Erledigen (TTL `expiresAt`, 046 FR-019) |
 | Rückfragen und Antworten (046) | `mandate_queries.question` und `.answer` (Datenschlüssel des Mandats, Kontext Sammlung, ID und Feld) | sehr hoch (freier Text zu einem Mitglied) | Tink AES-256-GCM wie Mandate; nur Geschäftsstelle und zuständige Vertrauensperson, fremd = nicht vorhanden (`OfficeQueriesIT`); nur als Text ausgegeben | mit der Meldung, längstens bis zur Kürzung des Mandats (046 FR-024) |
 | Angaben und Seite „Versicherungsschein“ für die Geschäftsstelle (046): Name, Anschrift, IBAN, Summen | nur Arbeitsspeicher während der Anfrage | sehr hoch | feste Felder, Seite vom Server abgetrennt (`OfficeCertificateIT`); `no-store`, Lesezugriff vor der Ausgabe, 600 Abrufe je 10 Minuten | keine Aufbewahrung |
+| Vorschläge für Vorlagen (048) | `position_template_proposals` (Titel, Summe, Gruppe, Art, Eigenschaften, Personen, Begründung, Kennung von Mandat und Position) | mittel (Titel frei eingetragen, R-38) | ohne Betrag und Bemerkungen, unverschlüsselt wie der Katalog; eigene sieht die Vertrauensperson, alle nur Geschäftsführer und Administratoren (`PositionProposalsIT`, `AuthorizationMatrixIT`); Kennungen nie in Antworten; 50 je Tag | 731 Tage nach Entscheidung oder Vorschlag (TTL), zurückgezogene sofort (048 FR-026) |
+| Zuordnungen von Positionen (048) | `position_assignments` (Kennungen von Position, Mandat und Vorlage) | niedrig | keine Mandatsinhalte; kein Schreibweg ins Mandat (`OtherPositionsIT.mandatesUnchanged`) | bis zur Kürzung oder Löschung des Mandats (`AssignmentCleanupIT`) |
+| Auswertung freier Positionen (048): Titel, Häufigkeit, Beträge | nur Arbeitsspeicher während der Anfrage | hoch (Titel und Beträge aller Mandate, R-38) | feste Felder ohne Bezug zum Mandat (`OtherPositionsIT.withoutReferences`), nur Geschäftsführer und Administratoren, `no-store`, Ereignis vor der Ausgabe, 60 je 10 Minuten | keine Aufbewahrung |
 | Ausgegebene Anlagen (041): Name, Anschrift, Mandatsnummer, beim SEPA-Lastschriftmandat Konto | nur Arbeitsspeicher während der Anfrage | sehr hoch (IBAN) | nur die zuständige Vertrauensperson, fremd = nicht vorhanden (`VersionAnnexesIT`, `ForeignMandateAccessIT`); `no-store`, ein Lesezugriff je Ausgabe | keine Aufbewahrung |
 | Messwerte (035) | Arbeitsspeicher von VERA, Prometheus | niedrig | nur Zahlen und feste Bezeichnungen nach Positivliste, nie Benutzer, Adressen, Mandate oder Eingaben (`MetricsEndpointIT`); eigener Anschluss mit Token, ohne Einstellung aus | Prometheus 90 Tage |
 | Technisches Log in Loki (035, nur lokaler Aufbau) | Volume `loki-data` | niedrig | Inhalt wie „Technisches Log“ unten; kein Anschluss nach außen, Lesen nur über Grafana mit Kennwort | 90 Tage |
@@ -102,6 +105,7 @@ mitzupflegen (Constitution V).
 | Kennung einer Meldung oder Rückfrage (046) | 128 Bit Zufall, `SecureRandom` | – | `office`, `mandate.internal` |
 | QR-Prüfcode des Versicherungsscheins (047) | HMAC-SHA-256 über Zweck, Mandatsnummer, Version, Gesamtsumme, Anzahl der Positionen, „gültig ab“ und Abschluss, gekürzt auf 128 Bit; Vergleich in gleichbleibender Zeit; nicht gespeichert | `VERA_CHECK_CODE_KEY`, mindestens 256 Bit; frühere Schlüssel prüfen nur | `mandate.internal` (047 research R1, R4) |
 | Prüfcode des Altsystems (047) | PBKDF2 mit HMAC-SHA-512, 80 Bit, Durchläufe = Anzahl der Positionen (Verfahren des Altsystems, nur geprüft, nie gebildet) | `VERA_LEGACY_CHECK_SECRET` als Salz | `office` (047 research R9, Risiko R-37) |
+| Kennung eines Vorschlags (048) | 128 Bit Zufall, `SecureRandom` | – | `catalog` |
 | Token der Messwerte (035) | Vergleich der SHA-256-Werte in gleicher Zeit | `VERA_MONITORING_TOKEN`, mindestens 32 Zeichen | `monitoring` (035 research R3) |
 | Zufall | `SecureRandom` | – | alle Module |
 
@@ -112,7 +116,7 @@ mitzupflegen (Constitution V).
 | Änderungsprotokoll `change_log` | Anlage, Änderung, Kündigung, Ausschluss, Rücknahme, Archivierung, Löschung, Widerspruch mit Benutzer (oder „System“), Zeitpunkt, Feldnamen, verschlüsselte alte und neue Werte | Klartextwerte | Datenbank (geschützter Fachdatenbestand, FR-036) |
 | Sicherheitsereignisse `security_events` | Typen aus data-model.md (Anmeldung, Faktoren, Wartezeiten, Änderungen am Zugang, Sitzungen, verweigerte Zugriffe, abgewiesene Eingaben, Mengengrenzen, Lesezugriffe, Wartung) mit Zeitpunkt in UTC, Benutzer, Quelladresse, Korrelations-ID, Mandats-IDs | Passwörter, Codes, Feldinhalte, eingegebene Kennungen | Datenbank; im Produktivbetrieb zusätzlich getrenntes System (FR-061) |
 | Änderungsverlauf der Organisation `organisation_history` (006) | Anlage und Änderung mit Feld, altem und neuem Wert, Administrator, Zeitpunkt | Passwörter, Codes | Datenbank, 731 Tage |
-| Verlauf der Positionsvorlagen `position_template_history` (037) | Anlegen, Ändern, Zurückziehen, Wiederaufnehmen und Übernahme der Liste mit altem und neuem Wert, Administrator, Zeitpunkt | Mandatsdaten | Datenbank, 731 Tage |
+| Verlauf der Positionsvorlagen `position_template_history` (037, 048) | Anlegen, Ändern, Zurückziehen, Wiederaufnehmen und Übernahme der Liste mit altem und neuem Wert, entscheidende Person, Zeitpunkt; Entscheidungen über Vorschläge und Zuordnungen mit Vorlage und Anzahl | Mandatsdaten | Datenbank, 731 Tage |
 | Technisches Log | Ereignisnamen, Ausnahmeklasse, Korrelations-ID, Zähler; Mandats-ID nur bei einem technischen Fehler an diesem Mandat | Anfrage- und Antwortinhalte, Mandatsdaten (`MarkerValueLeakIT`); Konto-ID, Quelladresse, Sitzungs-ID (035 FR-017, `StructuredLogIT`) | Standardausgabe; im Produktivbetrieb getrenntes System (FR-061), Vorlage für Splunk mit 90 Tagen (docs/operations/monitoring.md) |
 
 ## 4. Berechtigungsregeln
@@ -184,6 +188,10 @@ mitzupflegen (Constitution V).
   `/api/admin/position-templates/**` nur Administratoren mit beiden Faktoren, mit Versionsbedingung, aber
   bewusst ohne erneute Anmeldung (ADR 0034), weil eine Vorlage keinen Betrag und keine bestehende Position
   ändert (`AuthorizationMatrixIT`, `TemplateAdministrationIT`).
+- „Sonstige“ Positionen (048): `/api/position-proposals/**` nur Vertrauenspersonen, nur eigene Vorschläge;
+  `/api/office/position-proposals/**` und `/api/office/other-positions/**` auch lesend nur „Geschäftsführer“ und „Administrator“ mit beiden
+  Faktoren, nicht „Schreibkraft“; der Dienst prüft die Rolle erneut (`AuthorizationMatrixIT`, `PositionProposalsIT.onlyDeciders`,
+  `OtherPositionsIT.onlyDeciders`). Ohne erneute Anmeldung wie bei den Vorlagen (R-29).
 - Geschäftsstelle (046): `/api/office/**` nur mit beiden Faktoren und der Rolle „Geschäftsführer“ oder „Schreibkraft“, ändernd nur
   „Geschäftsführer“; der Dienst prüft die Rolle erneut (`AuthorizationMatrixIT`, `OfficeNoticesIT.roles`). Die Rollen öffnen weder
   Mandate noch Inhalt, Fotos, Schreiben, Verwaltung, Export und Beitragseinzug. Sie sind mit jeder anderen verbindbar, auch mit

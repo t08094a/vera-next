@@ -68,8 +68,21 @@ class CatalogTransactions {
     TransactionRetries.run(() ->
         transactions.executeWithoutResult(status -> {
           limiter.consume(author.id(), UsageKind.TEMPLATE_CHANGE);
-          events.recordInTransaction(event(author, now, details, change.write()));
+          events.recordInTransaction(changed(author, now, details, change.write()));
         }));
+  }
+
+  /**
+   * Records a further change made in the same transaction as {@link #run}, for example a template
+   * created for an assignment (048 FR-022).
+   *
+   * @param author who changes the catalog
+   * @param now time of the change
+   * @param details plain details of the security event, never titles
+   * @param entry the ID of the history entry
+   */
+  void alsoRecord(Author author, Instant now, Map<String, String> details, String entry) {
+    events.recordInTransaction(changed(author, now, details, entry));
   }
 
   /**
@@ -81,15 +94,35 @@ class CatalogTransactions {
    * @param entry the ID of the history entry
    * @return the event
    */
-  private static SecurityEvent event(
+  private static SecurityEvent changed(
       Author author, Instant now, Map<String, String> details, String entry) {
+    return event(
+        author, now, SecurityEventType.POSITION_TEMPLATES_CHANGED, details, List.of(entry));
+  }
+
+  /**
+   * A security event of the current request.
+   *
+   * @param author who acts
+   * @param now the time
+   * @param type what is done
+   * @param details plain details, never titles
+   * @param subjects the affected IDs
+   * @return the event
+   */
+  static SecurityEvent event(
+      Author author,
+      Instant now,
+      SecurityEventType type,
+      Map<String, String> details,
+      List<String> subjects) {
     return new SecurityEvent(
         now,
-        SecurityEventType.POSITION_TEMPLATES_CHANGED,
+        type,
         author.id(),
         sourceAddress(),
         CorrelationIds.current(),
-        List.of(entry),
+        subjects,
         null,
         details,
         null);

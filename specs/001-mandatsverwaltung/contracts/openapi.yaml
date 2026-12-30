@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.49.0
+  version: 1.50.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -28,7 +28,10 @@ info:
     Wiederherstellung antworten sie wie /api/mandates mit 503 RESTORE_IN_PROGRESS.
     Alle Endpunkte unter /api/office verlangen die Rolle OFFICE_MANAGER („Geschäftsführer“) oder
     OFFICE_CLERK („Schreibkraft“) und beide Faktoren, POST und DELETE die Rolle OFFICE_MANAGER
-    (046), außer den Prüfungen unter /checks und /legacy-checks, die beide Rollen dürfen (047). Nach einer Wiederherstellung antworten sie ebenfalls mit 503 RESTORE_IN_PROGRESS.
+    (046), außer den Prüfungen unter /checks und /legacy-checks, die beide Rollen dürfen (047).
+    Nach einer Wiederherstellung antworten sie ebenfalls mit 503 RESTORE_IN_PROGRESS.
+    Ausnahme: /api/office/position-proposals und /api/office/other-positions verlangen die Rolle
+    OFFICE_MANAGER oder ADMINISTRATOR, auch lesend (048).
 servers:
   - url: /
 security:
@@ -63,6 +66,10 @@ tags:
       Auswahllisten für Positionen (037): Lesen nur Rolle TRUSTED_PERSON, Pflege nur Rolle
       ADMINISTRATOR, jeweils mit beiden Faktoren. Vorlagen werden zurückgezogen, nie gelöscht; eine
       Änderung wirkt sofort für alle und ändert keine Position.
+  - name: position-proposals
+    description: Eigene Vorschläge für Positionsvorlagen (048), nur Vertrauenspersonen
+  - name: office-proposals
+    description: Über Vorschläge entscheiden, freie Positionen auswerten und zuordnen (048), Rolle OFFICE_MANAGER oder ADMINISTRATOR
   - name: trusted-person
     description: Eigene Angaben der Vertrauensperson (023), nur Rolle TRUSTED_PERSON und nur das angemeldete Konto
   - name: legacy-import
@@ -2702,6 +2709,25 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/LimitExceeded" }
 
+  /api/mandates/{mandateId}/positions/{positionId}/template:
+    parameters:
+      - { $ref: "#/components/parameters/MandateId" }
+      - { $ref: "#/components/parameters/PositionId" }
+    get:
+      tags: [positions]
+      operationId: getPositionTemplateState
+      summary: Vorlage und offener Vorschlag einer Position (048 FR-003, FR-019)
+      description: "templateId ist die Herkunft (037) oder die Zuordnung (048); beides ändert das Mandat nicht."
+      responses:
+        "200":
+          description: Der Stand
+          content: { application/json: { schema: { $ref: "#/components/schemas/PositionTemplateState" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
   /api/mandates/{mandateId}/positions/{positionId}/photo:
     parameters:
       - { $ref: "#/components/parameters/MandateId" }
@@ -2864,6 +2890,60 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/ReferenceValues" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/position-proposals:
+    get:
+      tags: [position-proposals]
+      operationId: listOwnProposals
+      summary: Eigene Vorschläge, neueste zuerst (048 FR-004)
+      description: "Höchstens 200. Nennt nicht, wer entschieden hat."
+      responses:
+        "200":
+          description: Die Vorschläge
+          content: { application/json: { schema: { $ref: "#/components/schemas/OwnProposals" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/position-proposals/unseen-count:
+    get:
+      tags: [position-proposals]
+      operationId: countUnseenProposals
+      summary: Zahl der entschiedenen, noch nicht gesehenen eigenen Vorschläge (048 FR-011)
+      responses:
+        "200":
+          description: Die Zahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/UnseenProposalCount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/position-proposals/seen:
+    post:
+      tags: [position-proposals]
+      operationId: markProposalsSeen
+      summary: Entschiedene eigene Vorschläge als gesehen vermerken (048 FR-011)
+      responses:
+        "204":
+          description: Vermerkt
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/position-proposals/{proposalId}:
+    delete:
+      tags: [position-proposals]
+      operationId: withdrawProposal
+      summary: Offenen eigenen Vorschlag zurückziehen (048 FR-004)
+      description: "Der Vorschlag wird gelöscht; die Position bleibt. Fremde und unbekannte gleich: 404."
+      parameters:
+        - { $ref: "#/components/parameters/ProposalId" }
+      responses:
+        "204":
+          description: Zurückgezogen
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: PROPOSAL_DECIDED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
 
   /api/position-templates:
     get:
@@ -4182,6 +4262,195 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/office/position-proposals:
+    get:
+      tags: [office-proposals]
+      operationId: listProposals
+      summary: Vorschläge aller Vertrauenspersonen (048 FR-005)
+      description: "Nur OFFICE_MANAGER oder ADMINISTRATOR, wie alle Pfade unter /api/office/position-proposals und /api/office/other-positions. OPEN: älteste zuerst; DECIDED: neueste zuerst. 50 je Seite."
+      parameters:
+        - { name: status, in: query, required: true, schema: { type: string, enum: [OPEN, DECIDED] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: Eine Seite
+          content: { application/json: { schema: { $ref: "#/components/schemas/ProposalPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/position-proposals/count:
+    get:
+      tags: [office-proposals]
+      operationId: countOpenProposals
+      summary: Zahl der offenen Vorschläge für das Menü (048 FR-012)
+      responses:
+        "200":
+          description: Die Zahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/OpenProposalCount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/position-proposals/templates:
+    get:
+      tags: [office-proposals]
+      operationId: listAssignableTemplates
+      summary: Gültige Vorlagen zum Zusammenführen und Zuordnen (048 FR-007, FR-017)
+      responses:
+        "200":
+          description: Die Vorlagen
+          content: { application/json: { schema: { $ref: "#/components/schemas/PositionTemplates" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/position-proposals/{proposalId}/acceptance:
+    post:
+      tags: [office-proposals]
+      operationId: acceptProposal
+      summary: "Annehmen: neue Vorlage, Position zugeordnet (048 FR-006, FR-009)"
+      description: "Fehlercodes wie beim Anlegen einer Vorlage (037)."
+      parameters:
+        - { $ref: "#/components/parameters/ProposalId" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PositionTemplateInput" } } }
+      responses:
+        "200":
+          description: Entschieden
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeProposal" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: PROPOSAL_DECIDED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/position-proposals/{proposalId}/merge:
+    post:
+      tags: [office-proposals]
+      operationId: mergeProposal
+      summary: Mit einer gültigen Vorlage zusammenführen (048 FR-007, FR-009)
+      description: "422 UNKNOWN am Feld templateId, auch bei einer zurückgezogenen; SUM_MISMATCH bei anderer Summe."
+      parameters:
+        - { $ref: "#/components/parameters/ProposalId" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProposalMerge" } } }
+      responses:
+        "200":
+          description: Entschieden
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeProposal" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: PROPOSAL_DECIDED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/position-proposals/{proposalId}/rejection:
+    post:
+      tags: [office-proposals]
+      operationId: rejectProposal
+      summary: Mit Begründung ablehnen (048 FR-008)
+      description: "422 am Feld reason: REQUIRED, TOO_LONG, INVALID_CHARACTERS."
+      parameters:
+        - { $ref: "#/components/parameters/ProposalId" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProposalRejection" } } }
+      responses:
+        "200":
+          description: Entschieden
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeProposal" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: PROPOSAL_DECIDED
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/other-positions:
+    get:
+      tags: [office-proposals]
+      operationId: evaluateOtherPositions
+      summary: Freie oder zugeordnete Positionen aller laufenden Mandate (048 FR-013 bis FR-016, FR-020)
+      description: "Nennt weder Mandat noch Position. Der Lesezugriff ist vor der Antwort protokolliert (OTHER_POSITIONS_READ); gelingt das nicht: 503. Höchstens 60 je 10 Minuten."
+      parameters:
+        - { name: assigned, in: query, required: false, schema: { type: boolean, default: false }, description: "true: zugeordnete Positionen mit Vorlage" }
+      responses:
+        "200":
+          description: Die Auswertung
+          content: { application/json: { schema: { $ref: "#/components/schemas/OtherPositions" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/other-positions/assignments:
+    post:
+      tags: [office-proposals]
+      operationId: assignOtherPositions
+      summary: Zeilen einer vorhandenen oder neuen Vorlage zuordnen (048 FR-017, FR-018)
+      description: "Genau eines von templateId und template. Kein Mandat ändert sich. Der Server ordnet zu, was in diesem Moment frei ist."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OtherPositionsAssignment" } } }
+      responses:
+        "200":
+          description: Zugeordnet
+          content: { application/json: { schema: { $ref: "#/components/schemas/OtherPositionsAssigned" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: NO_FREE_POSITIONS (eine Zeile hat keine freie Position mehr; nichts zugeordnet)
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/other-positions/assignment-removals:
+    post:
+      tags: [office-proposals]
+      operationId: removeAssignments
+      summary: Zuordnungen einer Zeile aufheben (048 FR-020)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentRemoval" } } }
+      responses:
+        "200":
+          description: Aufgehoben
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssignmentsRemoved" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: NO_ASSIGNED_POSITIONS
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
   /api/admin/position-templates:
     get:
       tags: [position-templates]
@@ -4376,6 +4645,12 @@ components:
       name: positionId
       in: path
       required: true
+      schema: { $ref: "#/components/schemas/RandomId" }
+    ProposalId:
+      name: proposalId
+      in: path
+      required: true
+      description: ID eines Vorschlags (048)
       schema: { $ref: "#/components/schemas/RandomId" }
     TemplateId:
       name: templateId
@@ -7035,7 +7310,172 @@ components:
             - { type: "null" }
         groupId: { type: [string, "null"], description: "Gruppe derselben Summe (015 FR-003); fehlt oder gehört zu anderer Summe: 422 GROUP_NOT_IN_SUM. Unter householdContents ohne Angabe: Sonstiges häusliches Inventar des ersten Gebäudes (016 FR-004)" }
         templateId: { type: [string, "null"], description: "Vorlage, aus der die Position entsteht (037 FR-008, FR-009). Anlegen: falsche Form 422 FORMAT, unbekannt 422 UNKNOWN; zurückgezogene werden angenommen. Ändern: fehlt sie, bleibt die gespeicherte; eine andere 422 NOT_ALLOWED" }
+        proposeTemplate: { type: [boolean, "null"], description: "Position für alle Vertrauenspersonen vorschlagen (048 FR-001). 422 NOT_ALLOWED bei einer Position mit Vorlage; 409 ALREADY_PROPOSED oder ALREADY_ASSIGNED" }
 
+    PositionTemplateState:
+      description: Vorlage und Vorschlag einer Position (048); templateId fehlt bei einer freien
+      type: object
+      additionalProperties: false
+      required: [proposed]
+      properties:
+        templateId: { $ref: "#/components/schemas/RandomId" }
+        proposed: { type: boolean, description: Es gibt einen offenen Vorschlag zu dieser Position }
+    OwnProposal:
+      description: Eigener Vorschlag (048 data-model.md)
+      type: object
+      additionalProperties: false
+      required: [id, insuredSum, title, kind, status, proposedAt]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        insuredSum: { type: string, enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents] }
+        group: { type: string, enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, HOUSEHOLD_MISC, HOUSEHOLD_NON_OWNER] }
+        title: { type: string }
+        kind: { type: string, enum: [GENERAL, VEHICLE, MACHINE, HARVEST] }
+        machineType: { type: string, enum: [SOIL_AND_CROP_CARE, HARVESTER, COMBINE_HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER] }
+        vehicleType: { type: string, enum: [CAR, TRUCK, TRACTOR, TRAILER, SELF_PROPELLED_MACHINE, MOTORCYCLE, OTHER] }
+        cropType: { $ref: "#/components/schemas/HarvestCropType" }
+        measureUnit: { type: string, enum: [TONNE, QUINTAL, KILOGRAM, CUBIC_METRE, LITRE, SQUARE_METRE, METRE, KILOWATT] }
+        status: { type: string, enum: [OPEN, ACCEPTED, MERGED, REJECTED] }
+        proposedAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+        templateTitle: { type: string, description: Heutiger Titel der Vorlage bei ACCEPTED und MERGED }
+        reason: { type: string, description: Begründung bei REJECTED }
+    OwnProposals:
+      type: object
+      additionalProperties: false
+      required: [proposals]
+      properties:
+        proposals:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/OwnProposal" }
+    UnseenProposalCount:
+      type: object
+      additionalProperties: false
+      required: [unseen]
+      properties:
+        unseen: { type: integer, format: int64, minimum: 0 }
+    OpenProposalCount:
+      type: object
+      additionalProperties: false
+      required: [open]
+      properties:
+        open: { type: integer, format: int64, minimum: 0 }
+    OfficeProposal:
+      description: Vorschlag für die Entscheidenden (048)
+      type: object
+      additionalProperties: false
+      required: [id, insuredSum, title, kind, status, proposedAt, proposedBy]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        insuredSum: { type: string, enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents] }
+        group: { type: string, enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, HOUSEHOLD_MISC, HOUSEHOLD_NON_OWNER] }
+        title: { type: string }
+        kind: { type: string, enum: [GENERAL, VEHICLE, MACHINE, HARVEST] }
+        machineType: { type: string, enum: [SOIL_AND_CROP_CARE, HARVESTER, COMBINE_HARVESTER, LOADING_AND_TRANSPORT, INDOOR_AND_INSTALLATIONS, WORKSHOP, OTHER] }
+        vehicleType: { type: string, enum: [CAR, TRUCK, TRACTOR, TRAILER, SELF_PROPELLED_MACHINE, MOTORCYCLE, OTHER] }
+        cropType: { $ref: "#/components/schemas/HarvestCropType" }
+        measureUnit: { type: string, enum: [TONNE, QUINTAL, KILOGRAM, CUBIC_METRE, LITRE, SQUARE_METRE, METRE, KILOWATT] }
+        status: { type: string, enum: [OPEN, ACCEPTED, MERGED, REJECTED] }
+        proposedAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+        templateTitle: { type: string, description: Heutiger Titel der Vorlage bei ACCEPTED und MERGED }
+        reason: { type: string, description: Begründung bei REJECTED }
+        proposedBy: { type: string, description: "Name der Vertrauensperson; ersatzweise die Benutzerkennung" }
+        decidedBy: { type: string, description: Benutzerkennung der entscheidenden Person }
+    ProposalPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, totalItems]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/OfficeProposal" }
+        page: { type: integer, minimum: 0 }
+        pageSize: { type: integer, minimum: 1 }
+        totalItems: { type: integer, format: int64, minimum: 0 }
+    ProposalMerge:
+      type: object
+      additionalProperties: false
+      required: [templateId]
+      properties:
+        templateId: { $ref: "#/components/schemas/RandomId" }
+    ProposalRejection:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    OtherPositionsRowKey:
+      description: Verweist auf eine Zeile der Auswertung (048)
+      type: object
+      additionalProperties: false
+      required: [insuredSum, key]
+      properties:
+        insuredSum: { type: string, enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents] }
+        group: { type: string, enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, HOUSEHOLD_MISC, HOUSEHOLD_NON_OWNER] }
+        key: { type: string, minLength: 1, maxLength: 800, description: "Vereinheitlichte Bezeichnung aus der Auswertung" }
+    OtherPositionsRow:
+      description: Gleiche Bezeichnungen einer Summe und Gruppe (048 FR-014, FR-015)
+      type: object
+      additionalProperties: false
+      required: [insuredSum, key, title, count, total, smallest, largest]
+      properties:
+        insuredSum: { type: string, enum: [harvestValue, deadStock, deadStockCommercial, deadStockSingleItems, livestock, householdContents] }
+        group: { type: string, enum: [LIVING_ROOM, DINING_ROOM, KITCHEN, BEDROOM, CHILDRENS_ROOM, YOUTH_ROOM, GUEST_ROOM, SEWING_ROOM, BATHROOM, HALLWAY, STUDY, CELLAR, ATTIC, GARAGE, OTHER_ROOM, CATTLE_STABLE, PIG_STABLE, OTHER_STABLE, GENERAL, HOUSEHOLD_MISC, HOUSEHOLD_NON_OWNER] }
+        key: { type: string, minLength: 1, maxLength: 800, description: "Vereinheitlichte Bezeichnung aus der Auswertung" }
+        title: { type: string, description: Häufigste Schreibweise }
+        count: { type: integer, minimum: 1 }
+        total: { $ref: "#/components/schemas/Amount" }
+        smallest: { $ref: "#/components/schemas/Amount" }
+        largest: { $ref: "#/components/schemas/Amount" }
+        cluster: { type: integer, minimum: 1, description: Zeilen mit derselben Zahl sind einander ähnlich }
+        templateId: { $ref: "#/components/schemas/RandomId" }
+        templateTitle: { type: string, description: Nur bei zugeordneten }
+    OtherPositions:
+      type: object
+      additionalProperties: false
+      required: [rows, totalRows, mandates, unreadable]
+      properties:
+        rows:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/OtherPositionsRow" }
+        totalRows: { type: integer, minimum: 0 }
+        mandates: { type: integer, minimum: 0, description: Ausgewertete Mandate }
+        unreadable: { type: integer, minimum: 0, description: Mandate, die sich nicht lesen ließen und fehlen }
+    OtherPositionsAssignment:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: "#/components/schemas/OtherPositionsRowKey" }
+        templateId: { $ref: "#/components/schemas/RandomId" }
+        template: { $ref: "#/components/schemas/PositionTemplateInput" }
+    OtherPositionsAssigned:
+      type: object
+      additionalProperties: false
+      required: [assigned]
+      properties:
+        assigned: { type: integer, minimum: 1 }
+    AssignmentRemoval:
+      type: object
+      additionalProperties: false
+      required: [row, templateId]
+      properties:
+        row: { $ref: "#/components/schemas/OtherPositionsRowKey" }
+        templateId: { $ref: "#/components/schemas/RandomId" }
+    AssignmentsRemoved:
+      type: object
+      additionalProperties: false
+      required: [removed]
+      properties:
+        removed: { type: integer, minimum: 1 }
     PositionTemplate:
       description: Vorlage für eine Position (037 data-model.md); fehlende Merkmale entfallen
       type: object
@@ -7129,9 +7569,9 @@ components:
       properties:
         occurredAt: { type: string, format: date-time }
         userName: { type: string, description: Benutzerkennung }
-        action: { type: string, enum: [CREATED, CHANGED, WITHDRAWN, RESTORED, LEGACY_LIST_ADOPTED] }
-        title: { type: string, description: Titel nach der Änderung; fehlt bei LEGACY_LIST_ADOPTED }
-        count: { type: integer, minimum: 1, description: Zahl der neuen Vorlagen bei LEGACY_LIST_ADOPTED }
+        action: { type: string, enum: [CREATED, CHANGED, WITHDRAWN, RESTORED, LEGACY_LIST_ADOPTED, PROPOSAL_ACCEPTED, PROPOSAL_MERGED, PROPOSAL_REJECTED, POSITIONS_ASSIGNED, ASSIGNMENTS_REMOVED] }
+        title: { type: string, description: Titel nach der Änderung; fehlt bei LEGACY_LIST_ADOPTED und PROPOSAL_REJECTED }
+        count: { type: integer, minimum: 1, description: "Zahl der neuen Vorlagen bei LEGACY_LIST_ADOPTED, der Positionen bei POSITIONS_ASSIGNED und ASSIGNMENTS_REMOVED (048)" }
         changes:
           type: array
           items:

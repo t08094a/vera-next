@@ -3,6 +3,7 @@ package de.vera.next.catalog.internal;
 import de.vera.next.mandate.TemplateProperties;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 
 /** The properties of a template by field name, for storage, history and answers (037). */
@@ -28,5 +29,23 @@ public final class TemplateFields {
     fields.put("cropType", properties.cropType());
     fields.put("measureUnit", properties.measureUnit());
     return fields;
+  }
+
+  /**
+   * Reads the properties of a stored template or proposal.
+   *
+   * @param document the document
+   * @return the properties; missing ones as {@code null}
+   */
+  static TemplateProperties from(Document document) {
+    return new TemplateProperties(
+        document.getString("insuredSum"),
+        document.getString("group"),
+        document.getString("title"),
+        document.getString("kind"),
+        document.getString("machineType"),
+        document.getString("vehicleType"),
+        document.getString("cropType"),
+        document.getString("measureUnit"));
   }
 }

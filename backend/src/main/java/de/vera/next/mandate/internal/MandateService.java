@@ -369,7 +369,8 @@ public class MandateService {
             .withHolder(checked.holder(), before.content().policyholderChanges())
             .withBuildings(before.content().buildings(), before.content().groups(), positions),
         UsageKind.MANDATE_CHANGE,
-        now);
+        now,
+        null);
   }
 
   /**
@@ -679,6 +680,21 @@ public class MandateService {
    *     of the insurance certificate, {@code VERSION_NOT_OPEN} (020 FR-003)
    */
   MandateView changeContent(String id, long version, ContentChange change) {
+    return changeContent(id, version, change, null);
+  }
+
+  /**
+   * Changes the content like {@link #changeContent(String, long, ContentChange)} and runs a further
+   * step in the same transaction, also if the content stays as it is (048 FR-001).
+   *
+   * @param id the public ID
+   * @param version the version the change is based on
+   * @param change computes the new content from the stored one
+   * @param step the further step, or {@code null}; if it fails, nothing is stored
+   * @return the mandate after the change
+   */
+  MandateView changeContent(
+      String id, long version, ContentChange change, @Nullable StoredStep step) {
     UserId owner = trustedPersons.current();
     Instant now = clock.instant();
     MandateDocument current = findOwnOrReject(owner, id, now);
@@ -688,7 +704,7 @@ public class MandateService {
     }
     StoredContent before = protection.decrypt(current);
     MandateContent after = change.apply(before.content(), current, now);
-    return storeContent(owner, current, before, after, UsageKind.POSITION_CHANGE, now);
+    return storeContent(owner, current, before, after, UsageKind.POSITION_CHANGE, now, step);
   }
 
   /**
@@ -723,6 +739,20 @@ public class MandateService {
      * @return the new content
      */
     MandateContent apply(MandateContent content, MandateDocument document, Instant now);
+  }
+
+  /** A further step in the transaction that stores a content. */
+  @FunctionalInterface
+  interface StoredStep {
+
+    /**
+     * Runs the step.
+     *
+     * @param owner the trusted person
+     * @param content the content as stored
+     * @param now the time of the change
+     */
+    void run(UserId owner, MandateContent content, Instant now);
   }
 
   /**
@@ -788,6 +818,7 @@ public class MandateService {
    * @param content the new content
    * @param usage the usage limit the change counts against
    * @param now the time of the change
+   * @param step a further step in the transaction, or {@code null}
    * @return the mandate after the change
    */
   @SuppressWarnings("TooManyParameters") // the parts of one content change
@@ -797,7 +828,8 @@ public class MandateService {
       StoredContent before,
       MandateContent content,
       UsageKind usage,
-      Instant now) {
+      Instant now,
+      @Nullable StoredStep step) {
     String id = current.id();
     StoredContent after =
         new StoredContent(content, before.totals().afterChange(content.insuredSums()));
@@ -806,13 +838,22 @@ public class MandateService {
             MandateChanges.values(before, current.documentsHandedOverOn()),
             MandateChanges.values(after, current.documentsHandedOverOn()));
     if (changes.isEmpty()) {
+      if (step != null) {
+        TransactionRetries.run(
+            () -> transactions.executeWithoutResult(status -> step.run(owner, content, now)));
+      }
       recordRead(owner, id);
       return MandateDeadlines.view(current, before, now);
     }
     MandateDocument updated =
         TransactionRetries.run(() ->
-            transactions.execute(
-                status -> storeChange(owner, current, after, changes, usage, now)));
+            transactions.execute(status -> {
+              MandateDocument stored = storeChange(owner, current, after, changes, usage, now);
+              if (step != null) {
+                step.run(owner, content, now);
+              }
+              return stored;
+            }));
     recordRead(owner, id);
     return MandateDeadlines.view(updated, after, clock.instant());
   }

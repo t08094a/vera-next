@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param singleItem the details of a single item above the value limit, only in the dead stock
  *     (019)
  * @param templateId the ID of the template the position is made from, optional (037)
+ * @param proposeTemplate whether to propose the position as template for everybody (048)
  */
 public record PositionInput(
     @Nullable String kind,
@@ -43,7 +44,8 @@ public record PositionInput(
     @Nullable HarvestInput harvest,
     @Nullable String groupId,
     @Nullable SingleItemInput singleItem,
-    @Nullable String templateId) {
+    @Nullable String templateId,
+    @Nullable Boolean proposeTemplate) {
 
   /**
    * A position without a template, as before 037.
@@ -97,6 +99,7 @@ public record PositionInput(
         harvest,
         groupId,
         singleItem,
+        null,
         null);
   }
 

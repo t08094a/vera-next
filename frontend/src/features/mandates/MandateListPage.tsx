@@ -14,6 +14,7 @@ import { DraftNotice } from '../drafts/DraftNotice';
 import { getLegacyImportStatus } from './legacyImportApi';
 import { MandateListSection } from './MandateListSection';
 import { OfficeQueryNotice } from './OfficeQueryNotice';
+import { ProposalNotice } from './ProposalNotice';
 import { SumReviewNotice } from './SumReviewNotice';
 
 /** The search of this page covers all own mandates (026 FR-001). */
@@ -78,6 +79,7 @@ export function MandateListPage(): React.JSX.Element {
         )}
       </p>
       <OfficeQueryNotice />
+      <ProposalNotice />
       <SumReviewNotice />
       <PositionSearchForm area={ALL_MANDATES} />
       <MandateListSection />

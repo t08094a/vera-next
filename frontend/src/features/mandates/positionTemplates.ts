@@ -121,7 +121,9 @@ export function areaLabel(template: Pick<PositionTemplate, 'insuredSum' | 'group
  * @param template the template
  * @returns for example „Menge in Liter (l)“; empty without properties
  */
-export function propertiesText(template: PositionTemplate): string {
+export function propertiesText(
+  template: Pick<PositionTemplate, 'machineType' | 'vehicleType' | 'cropType' | 'measureUnit'>,
+): string {
   const unit = MEASURE_UNITS.find(({ value }) => value === template.measureUnit)?.label;
   return [
     MACHINE_TYPES.find(({ value }) => value === template.machineType)?.label,

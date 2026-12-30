@@ -372,6 +372,22 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> history.deleteOne(new Document("_id", "h-1")));
   }
 
+  /** 048: proposals and assignments are changed and removed; the retention run knows neither. */
+  @Test
+  @DisplayName("048: Vorschläge und Zuordnungen anlegen, ändern, entfernen; Löschlauf nichts")
+  void applicationOnProposalsAndAssignments() {
+    for (String name : java.util.List.of("position_template_proposals", "position_assignments")) {
+      MongoCollection<Document> collection = database.getCollection(name);
+      collection.insertOne(new Document("_id", "p-1").append("templateId", "t-1"));
+      collection.updateOne(
+          new Document("_id", "p-1"), new Document("$set", new Document("templateId", "t-2")));
+      assertThat(collection.find().first()).containsEntry("templateId", "t-2");
+      collection.deleteOne(new Document("_id", "p-1"));
+      assertThat(collection.countDocuments()).isZero();
+      assertUnauthorized(() -> asRetention.getCollection(name).find().first());
+    }
+  }
+
   /** 041: published texts of the annexes can neither be changed nor removed (T-A4). */
   @Test
   @DisplayName("041: Fassungen der Anlagen nur anhängen")

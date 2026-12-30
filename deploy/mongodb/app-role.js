@@ -108,6 +108,11 @@ const collections = {
   // Feature 046 (research R10): queries of the office to a mandate, encrypted like its content; the
   // key maintenance, which inherits this role, encrypts them anew.
   mandate_queries: full,
+  // Feature 048 (data-model.md): proposals for templates change their state, are removed when
+  // withdrawn and end by a TTL index; assignments of positions to templates are replaced, lifted
+  // and removed after their mandate. Neither holds contents of a mandate besides a title.
+  position_template_proposals: full,
+  position_assignments: full,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

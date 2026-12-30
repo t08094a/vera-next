@@ -47,9 +47,12 @@ import { MandateEditPage } from '../features/mandates/MandateEditPage';
 import { PolicyholderChangePage } from '../features/mandates/PolicyholderChangePage';
 import { MandateVersionPage } from '../features/mandates/MandateVersionPage';
 import { MandateListPage } from '../features/mandates/MandateListPage';
+import { OwnProposalsPage } from '../features/mandates/OwnProposalsPage';
 import { SumReviewListPage } from '../features/mandates/SumReviewListPage';
 import { NoticeListPage } from '../features/office/NoticeListPage';
 import { NoticePage } from '../features/office/NoticePage';
+import { OtherPositionsPage } from '../features/office/OtherPositionsPage';
+import { ProposalListPage } from '../features/office/ProposalListPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { Layout } from './Layout';
 import { useSession, type AuthState } from './SessionContext';
@@ -110,6 +113,19 @@ export function isOffice(state: AuthState): boolean {
   return OFFICE_ROLES.some((role) => hasRole(state, role));
 }
 
+/** The roles that decide on proposals and evaluate free positions (048 FR-005). */
+const DECIDING_ROLES: readonly Role[] = ['OFFICE_MANAGER', 'ADMINISTRATOR'];
+
+/**
+ * Tells whether the session may decide on proposals.
+ *
+ * @param state the session state
+ * @returns true if the account has one of the deciding roles
+ */
+export function decidesOnProposals(state: AuthState): boolean {
+  return DECIDING_ROLES.some((role) => hasRole(state, role));
+}
+
 /**
  * Returns the start page of a session; after a complete login a scanned certificate comes first
  * (047 FR-007).
@@ -166,6 +182,9 @@ const DIRECT_DEBITOR = { steps: ['AUTHENTICATED'], roles: ['DIRECT_DEBIT'] } as 
 
 /** Pages of an account of the office after a complete login (046). */
 const OFFICE = { steps: ['AUTHENTICATED'], roles: OFFICE_ROLES } as const;
+
+/** Pages of those who decide on proposals after a complete login (048). */
+const DECIDER = { steps: ['AUTHENTICATED'], roles: DECIDING_ROLES } as const;
 
 /** All pages of contracts/ui.md. */
 const PAGES: readonly PageRoute[] = [
@@ -266,6 +285,7 @@ const PAGES: readonly PageRoute[] = [
   },
   { path: '/einstellungen', ...TRUSTED, title: 'Einstellungen', page: SettingsPage, guarded: true },
   { path: '/entwuerfe', ...TRUSTED, title: 'Meine Entwürfe', page: DraftsPage },
+  { path: '/vorschlaege', ...TRUSTED, title: 'Meine Vorschläge', page: OwnProposalsPage },
   { path: '/haeufige-fragen', ...TRUSTED, title: 'Häufige Fragen', page: FaqPage },
   {
     path: '/konto',
@@ -364,6 +384,18 @@ const PAGES: readonly PageRoute[] = [
     ...OFFICE,
     title: 'Meldung',
     page: NoticePage,
+  },
+  {
+    path: '/geschaeftsstelle/vorschlaege',
+    ...DECIDER,
+    title: 'Vorschläge',
+    page: ProposalListPage,
+  },
+  {
+    path: '/geschaeftsstelle/sonstige-positionen',
+    ...DECIDER,
+    title: 'Sonstige Positionen',
+    page: OtherPositionsPage,
   },
   {
     // For every account: the page itself says that only the office checks (047 FR-007).

@@ -96,5 +96,11 @@ public enum UsageKind {
    * Check of a certificate whose code does not match, per 10 minutes, fixed; when used up, every
    * further check is refused (047 FR-017).
    */
-  CERTIFICATE_CHECK_FAILED
+  CERTIFICATE_CHECK_FAILED,
+
+  /** Proposal of a position as template for everybody, per calendar day, fixed (048 FR-003). */
+  TEMPLATE_PROPOSAL,
+
+  /** Evaluation of the positions of all mandates, per 10 minutes, fixed (048 FR-024). */
+  OTHER_POSITIONS_READ
 }

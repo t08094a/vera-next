@@ -258,6 +258,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
   NOT_FOUND: 'Diese Position gibt es nicht mehr. Bitte die Seite neu laden.',
   USAGE_LIMIT_EXCEEDED:
     'Heute wurden bereits sehr viele Änderungen gespeichert. Weitere Änderungen sind ab morgen möglich.',
+  ALREADY_PROPOSED:
+    'Diese Position ist bereits für alle vorgeschlagen. Bitte den Haken entfernen und erneut speichern.',
+  ALREADY_ASSIGNED:
+    'Diese Position gehört inzwischen zu einer Vorlage. Bitte den Haken entfernen und erneut speichern.',
   PAYLOAD_TOO_LARGE: 'Das Foto ist größer als 10 MB.',
   UNSUPPORTED_MEDIA_TYPE: 'Bitte ein Foto im Format JPEG oder PNG wählen.',
   'positions:CONTENT_TOO_LARGE':

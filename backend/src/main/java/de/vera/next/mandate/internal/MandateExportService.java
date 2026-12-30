@@ -192,7 +192,7 @@ class MandateExportService implements MandateExport {
             values.put(field, value);
           }
         });
-    nameTemplates(stored.content(), values);
+    nameTemplates(stored.content(), kind, values);
     values.put(TOTAL, stored.totals().totalSumNew().toPlainString());
     Termination termination = mandate.termination();
     if (termination != null) {
@@ -223,21 +223,31 @@ class MandateExportService implements MandateExport {
 
   /**
    * Replaces the IDs of templates by their titles of today under {@code positions.<id>.template}
-   * (037 research R4): an ID says nothing outside VERA. Only a full export has them.
+   * (037 research R4): an ID says nothing outside VERA. Only a full export has them, and it also
+   * names the templates that free positions were assigned to later (048 FR-021).
    *
    * @param content the content
+   * @param kind the kind of the export
    * @param values the exported values, changed in place
    */
-  private void nameTemplates(MandateContent content, Map<String, String> values) {
+  private void nameTemplates(MandateContent content, ExportKind kind, Map<String, String> values) {
     Map<String, String> used = new LinkedHashMap<>();
+    Map<String, String> free = new LinkedHashMap<>();
     for (Position position : content.positions()) {
       String prefix = "positions." + position.id() + ".template";
       String templateId = values.remove(prefix + "Id");
       if (templateId != null) {
         used.put(prefix, templateId);
+      } else if (kind == ExportKind.FULL) {
+        free.put(position.id(), prefix);
       }
     }
     PositionTemplates catalog = templates.getIfAvailable();
+    if (catalog != null && !free.isEmpty()) {
+      catalog
+          .assigned(free.keySet())
+          .forEach((positionId, templateId) -> used.put(free.get(positionId), templateId));
+    }
     if (used.isEmpty() || catalog == null) {
       return;
     }

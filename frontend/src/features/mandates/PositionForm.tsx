@@ -12,7 +12,8 @@
  * dead stock a position above the value limit of the settings is a single item: the form asks for
  * its conditions and details, in 2c also for the first depreciation (019 FR-001 to FR-007,
  * FR-018). A new position may come from a template of the catalog, which fills in the form; the
- * position remembers it (037).
+ * position remembers it (037). A position without template may be proposed for all trusted persons
+ * (048).
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -86,7 +87,9 @@ import {
   type VehicleInput,
 } from './positionsApi';
 import { policyholderName } from './policyholderName';
+import { ProposalField } from './ProposalField';
 import { usePositionTemplates } from './usePositionTemplates';
+import { usePositionTemplateState } from './usePositionTemplateState';
 
 /** Properties of the dialog. */
 export interface PositionFormProps {
@@ -118,6 +121,8 @@ export interface PositionFormValues {
   groupId: string;
   /** ID of the template a new position is made from; empty without one (037 FR-009). */
   templateId: string;
+  /** Whether to propose the position for all trusted persons (048 FR-001). */
+  proposeTemplate: 'yes' | 'no';
   title: string;
   amount: string;
   quantity: string;
@@ -186,6 +191,7 @@ function initialValues(position: Position | undefined, validFrom: string): Posit
     insuredSum: (position?.insuredSum as SumField | undefined) ?? 'deadStock',
     groupId: position?.groupId ?? '',
     templateId: '',
+    proposeTemplate: 'no',
     title: position?.title ?? '',
     amount: position === undefined ? '' : formatAmount(position.amount),
     quantity: position?.quantity ?? '1',
@@ -441,6 +447,7 @@ function toInput(
     measure,
     harvest: values.kind === 'HARVEST' ? harvestInput(values, harvest) : null,
     singleItem,
+    ...(values.proposeTemplate === 'yes' ? { proposeTemplate: true } : {}),
   };
 }
 
@@ -582,7 +589,13 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
   const [references, setReferences] = useState<ReferenceValues | undefined>(undefined);
   const titleField = useRef<HTMLInputElement>(null);
   const origin = position?.templateId ?? undefined;
-  const catalog = usePositionTemplates(position === undefined || origin !== undefined);
+  const state = usePositionTemplateState(
+    mandate.id,
+    origin === undefined ? position?.id : undefined,
+  );
+  // An assigned position names its template like one made from it (048 FR-019).
+  const shownOrigin = origin ?? state?.templateId;
+  const catalog = usePositionTemplates(position === undefined || shownOrigin !== undefined);
   // Only the ID is a value of the form, so a continued draft keeps the template (037, 025).
   const template =
     catalog === 'failed' ? undefined : catalog?.find((entry) => entry.id === values.templateId);
@@ -713,6 +726,7 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
       setValues((current) => ({
         ...fillFromTemplate(current, chosen, template, mandate),
         templateId: chosen.id,
+        proposeTemplate: 'no',
       }));
     });
     titleField.current?.focus();
@@ -757,8 +771,10 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
     setSending(true);
     setFailure(undefined);
     try {
+      // A continued draft may still hold the tick of a position proposed or assigned meanwhile.
+      const decided = shownOrigin !== undefined || state?.proposed === true;
       const input = toInput(
-        values,
+        decided ? { ...values, proposeTemplate: 'no' } : values,
         amount.value,
         harvest,
         singleItem ? singleItemInput(values, itemPrice) : null,
@@ -1211,7 +1227,9 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
               onChoose={chooseTemplate}
             />
           ) : (
-            origin !== undefined && <PositionOrigin catalog={catalog} templateId={origin} />
+            shownOrigin !== undefined && (
+              <PositionOrigin catalog={catalog} templateId={shownOrigin} />
+            )
           )}
           {isHarvest ? (
             <p>
@@ -1289,6 +1307,17 @@ export function PositionForm(props: PositionFormProps): React.JSX.Element {
           {groupField()}
           {isHarvest && harvestFields()}
           {!isHarvest && textField('title', 'Titel', { required: true })}
+          {values.templateId === '' && shownOrigin === undefined && state !== undefined && (
+            <ProposalField
+              proposed={state.proposed}
+              checked={values.proposeTemplate === 'yes'}
+              error={errors.proposeTemplate}
+              saved={savedChoice('proposeTemplate', (value) => (value === 'yes' ? 'Ja' : 'Nein'))}
+              onChange={(checked) => {
+                set('proposeTemplate', checked ? 'yes' : 'no');
+              }}
+            />
+          )}
           {!isHarvest &&
             textField('amount', 'Betrag je Stück in Euro', {
               required: true,

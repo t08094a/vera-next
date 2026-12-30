@@ -79,6 +79,14 @@ function stubSession(step: Step, roles: readonly Role[] = ['TRUSTED_PERSON']): s
           new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }),
         );
       }
+      if (url.includes('/position-proposals') || url.startsWith('/api/office/other-positions')) {
+        return Promise.resolve(
+          new Response(
+            '{"items":[],"proposals":[],"rows":[],"page":0,"pageSize":50,"totalItems":0,"open":0,"unseen":0,"totalRows":0,"mandates":0,"unreadable":0}',
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
       if (url.startsWith('/api/office/notices?') || url === '/api/mandates/queries') {
         return Promise.resolve(
           new Response('{"items":[],"page":0,"size":50,"totalItems":0,"mandates":[]}', {
@@ -200,6 +208,15 @@ describe('Router', () => {
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/geschaeftsstelle', '/mandate'],
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/meldungen/a', '/verwaltung/freigaben'],
     ['AUTHENTICATED', ['EXPORT'], '/geschaeftsstelle', '/export'],
+    ['AUTHENTICATED', ['OFFICE_CLERK'], '/geschaeftsstelle/vorschlaege', '/geschaeftsstelle'],
+    [
+      'AUTHENTICATED',
+      ['OFFICE_CLERK'],
+      '/geschaeftsstelle/sonstige-positionen',
+      '/geschaeftsstelle',
+    ],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/geschaeftsstelle/vorschlaege', '/mandate'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/vorschlaege', '/geschaeftsstelle'],
   ] as const)(
     'leitet im Schritt %s mit Rollen %j von %s nach %s um',
     async (step, roles, from, to) => {
@@ -229,6 +246,10 @@ describe('Router', () => {
     ['AUTHENTICATED', ['ADMINISTRATOR', 'EXPORT'], '/export'],
     ['AUTHENTICATED', ['OFFICE_MANAGER'], '/geschaeftsstelle'],
     ['AUTHENTICATED', ['OFFICE_CLERK'], '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_MANAGER'], '/geschaeftsstelle/vorschlaege'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/vorschlaege'],
+    ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/sonstige-positionen'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/vorschlaege'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'OFFICE_CLERK'], '/geschaeftsstelle'],
     ['AUTHENTICATED', ['OFFICE_CLERK'], '/pruefung'],
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/pruefung'],
