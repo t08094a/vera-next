@@ -112,7 +112,7 @@ class OtherPositionsIT extends ProposalIntegrationTest {
   void limitsEvaluations() throws Exception {
     TrustedPerson manager = manager();
     for (int i = 0; i < 60; i++) {
-      json(get(manager, OTHER));
+      assertThat(json(get(manager, OTHER)).path("rows")).isEmpty();
     }
 
     refused(get(manager, OTHER), 429, "USAGE_LIMIT_EXCEEDED");
@@ -234,6 +234,7 @@ class OtherPositionsIT extends ProposalIntegrationTest {
     refused(send(manager, ASSIGN, assignment(WITHDRAWN, "x")), 422, "templateId", "UNKNOWN");
     refused(send(manager, REMOVE, JSON.createObjectNode()), 422, "row", "REQUIRED");
     refused(send(manager, REMOVE, removal("x", "x")), 422, "templateId", "UNKNOWN");
+    assertThat(count(STORED, new Document())).isZero();
   }
 
   /** Removing the assignments of a row makes its positions free again (FR-020). */

@@ -346,6 +346,9 @@ class PositionProposalsIT extends ProposalIntegrationTest {
     for (String unknown : List.of("AAAAAAAAAAAAAAAAAAAAAA", "kurz")) {
       refused(send(manager, PROPOSALS + "/" + unknown + "/rejection", reason("Nein")), 404);
     }
+    assertThat(count("position_template_proposals", new Document("status", "REJECTED")))
+        .isEqualTo(1);
+    assertThat(count("position_templates", new Document())).isEqualTo(1);
   }
 
   /** Of two decisions at the same time exactly one counts, without a leftover template (FR-010). */
