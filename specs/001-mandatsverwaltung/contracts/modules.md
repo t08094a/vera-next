@@ -265,3 +265,16 @@ nicht. `mandate` veröffentlicht dafür:
 `identity` kennt zusätzlich die Rollen `OFFICE_MANAGER` und `OFFICE_CLERK`. Neue Ereignistypen `OFFICE_*` in `audit`, neue
 Nutzungsarten `OFFICE_READ`, `OFFICE_CHANGE` und `QUERY_ANSWER` in `shared`. `/api/office/**` nur für diese Rollen, ändernd nur
 `OFFICE_MANAGER`. Einzelheiten: [046 contracts/api.md](../../046-geschaeftsstelle-meldungen/contracts/api.md).
+
+## Ergänzung Feature 049
+
+Keine neue Abhängigkeit zwischen Modulen. Die Zuständigkeit ändert nur `mandate` selbst; keine Schnittstelle bietet das anderen Modulen an.
+
+- `mandate` veröffentlicht das Ereignis `MandatesTransferred` (mit `TransferReason`), synchron in der Transaktion der Annahme. `office` macht
+  daraus eine Meldung `TRANSFERRED`. Die Sammlung `mandate_transfers` gehört `mandate`.
+- `identity.AccountDirectory` nennt zusätzlich `availableTrustedPersons`, `lockedAccounts` und `locked`.
+- `audit` kennt zusätzlich die Vorgangsart `TRANSFERRED` und die Ereignistypen `MANDATE_TRANSFERS_READ` und `MANDATE_TRANSFER_CHANGED`, `shared` die
+  Nutzungsarten `TRANSFER_CHANGE` (50 je Kalendertag) und `TRANSFER_READ` (300 je 10 Minuten).
+
+`/api/mandates/transfers/**` nur für Vertrauenspersonen, `/api/absence-transfers/**` nur für `OFFICE_MANAGER` und `ADMINISTRATOR`. Einzelheiten:
+[049 contracts/api.md](../../049-mandate-uebergeben/contracts/api.md).

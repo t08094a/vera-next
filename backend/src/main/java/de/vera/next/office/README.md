@@ -3,14 +3,14 @@
 Meldungen an die Geschäftsstelle: neue und aktualisierte Mandate, Kündigungen und Löschungen, mit gemeinsamem
 Bearbeitungsstand (Feature 046; ADR 0041; specs/046-geschaeftsstelle-meldungen).
 
-**Nutzt**: `mandate` (Ereignisse `VersionClosed`, `TerminationChanged`, `MandateRemoved`, `QueryAnswered`; lesend
+**Nutzt**: `mandate` (Ereignisse `VersionClosed`, `TerminationChanged`, `MandateRemoved`, `QueryAnswered`, `MandatesTransferred`; lesend
 `ReportedMandates` und `SignedCertificates`; Rückfragen über `OfficeQueries`), `identity.AccountDirectory` und
 `trustedperson.TrustedPersonContact` für Namen, `audit.SecurityEventLog`, `shared`. `mandate` kennt dieses Modul nicht.
 
 **Veröffentlicht**: nichts.
 
 **Eigene Daten**: `office_notices` (Verweis auf Mandat und Version, Art, Zeitpunkt, Stand mit Person und Zeitpunkt; TTL 731
-Tage nach dem Erledigen). Eine Meldung speichert keine Mandatsinhalte; nur „Mandat gelöscht“ nennt die Mandatsnummer. Texte der
+Tage nach dem Erledigen). Eine Meldung speichert keine Mandatsinhalte; nur „Mandat gelöscht“ und „Übergabe“ (049) nennen Mandatsnummern. Texte der
 Rückfragen liegen verschlüsselt bei `mandate`.
 
 **Pakete**:
@@ -31,8 +31,10 @@ Rückfragen liegen verschlüsselt bei `mandate`.
   nicht protokolliert.
 - `SignedCertificates` prüft keine Person: `OfficeNotices` prüft vorher Rolle und Grenze und ob das Blatt zur gemeldeten Version gehört.
 - Unbekannte und falsch geformte Kennungen antworten gleich. Die Kennung des Mandats verlässt den Server nie.
+- Die Meldung „Übergabe“ (049) steht für alle Mandate einer angenommenen Übergabe. Sie nennt Personen, Grund und Nummern; Rückfrage und
+  Versicherungsschein gibt es zu ihr nicht (`OfficeTransferIT`).
 - Ein nicht lesbares Mandat verdeckt die übrigen Zeilen der Liste nicht (`UNREADABLE`).
 
 **Tests**: `OfficeNoticeCreationIT`, `OfficeNoticesIT`, `OfficeCertificateIT`, `OfficeRemovalIT`, `OfficeQueriesIT`,
-`QueryKeyMaintenanceIT`, `OfficeNoticesLoadIT`, `OfficeModuleTest`; außerdem `RoleManagementIT`, `AuthorizationMatrixIT`,
+`OfficeTransferIT`, `QueryKeyMaintenanceIT`, `OfficeNoticesLoadIT`, `OfficeModuleTest`; außerdem `RoleManagementIT`, `AuthorizationMatrixIT`,
 `HttpSurfaceIT`, `RestoreIT`, `ReduceIT`, `DatabaseRoleIT`, `UsageLimiterIT`, `MarkerValueLeakIT`.

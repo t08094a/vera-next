@@ -530,3 +530,16 @@ Die Positionen selbst stehen in der vorigen abgeschlossenen Version (020) und fo
 Mitglieder. Zweck ist die Führung der Versicherungsscheine durch den Verein (Art. 6 Abs. 1 lit. b DSGVO); bisher bekamen sie den
 Versicherungsschein auf Papier. Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten. Eine Auskunft nach Art. 15
 DSGVO über ein Mandat umfasst auch dessen Rückfragen und Antworten; sie stehen am Mandat und nicht im Export (005).
+
+## Ergänzung Feature 049 (Mandate übergeben)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Übergaben `mandate_transfers` (Konten der Beteiligten, Grund, Stand, Kennung und Nummer der Mandate; keine Namen und Mandatsinhalte) | 731 Tage nach dem Ende (TTL `expiresAt`); offene, bis sie angenommen, abgelehnt oder zurückgezogen sind | 049 FR-023, wie Lesezugriffe (D5) |
+| Eintrag `TRANSFERRED` im Änderungsprotokoll des Mandats (bisherige und neue Vertrauensperson, Grund, wer angeboten hat) | wie das Mandat | 049 FR-018 |
+| Meldung „Übergabe“ in `office_notices` (Konten, Grund, Mandatsnummern) | wie andere Meldungen (046) | 049 FR-019 |
+| Sicherheitsereignisse `MANDATE_TRANSFERS_READ` und `MANDATE_TRANSFER_CHANGED` (nur Kennungen) | 731 Tage wie alle Sicherheitsereignisse | 049 FR-020 |
+
+**Neuer Empfänger im Verein**: Nach der Annahme liest die neue Vertrauensperson alle Angaben des Mandats, auch frühere Bemerkungen und
+Dokumente. Zweck ist die weitere Betreuung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO). Der Verantwortliche ergänzt das Verzeichnis der
+Verarbeitungstätigkeiten und sagt dem Mitglied, wer es künftig betreut; VERA benachrichtigt es nicht.

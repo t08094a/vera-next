@@ -117,3 +117,11 @@ neuer Ereignistyp.
 Neue Ereignistypen `OFFICE_NOTICES_READ`, `OFFICE_NOTICE_READ`, `OFFICE_CERTIFICATE_READ`, `OFFICE_NOTICE_CHANGED` (mit `action`
 `DONE`, `REOPENED` oder `QUERY_ASKED`), `OFFICE_QUERIES_READ` und `OFFICE_QUERY_ANSWERED`, nur mit Kennungen, nie mit Namen, Summen
 oder Texten (`SecurityEventLogIT`, `OfficeNoticesIT`, `OfficeQueriesIT`).
+
+## Ergänzung Feature 049
+
+**Veröffentlicht zusätzlich**: `ChangeAction.TRANSFERRED` (Mandat übergegangen) mit alter und neuer `ownerId`, `transferReason` und
+`transferredBy`; im Export `UEBERGEBEN`. Neue Ereignistypen `MANDATE_TRANSFERS_READ` und `MANDATE_TRANSFER_CHANGED` (mit `action` `OFFERED`, `ACCEPTED`,
+`REFUSED` oder `WITHDRAWN` und `count`), nur mit Kennungen.
+
+**Tests zusätzlich**: `SecurityEventLogIT`, `TransferIT`, `AbsenceTransferIT`.

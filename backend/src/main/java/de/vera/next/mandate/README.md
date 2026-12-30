@@ -483,3 +483,30 @@ kollidieren, damit kein Text zurückbleibt.
 
 **Tests zusätzlich** (im Modul `office`, weil sie eine Meldung brauchen): `OfficeQueriesIT`, `QueryKeyMaintenanceIT`,
 `OfficeCertificateIT`, `OfficeRemovalIT`; außerdem `ReduceIT.removesQueries`, `MarkerValueLeakIT.officeMarkersNowhere`.
+
+## Ergänzung Feature 049
+
+**Mandate übergeben** (specs/049-mandate-uebergeben, ADR 0044). `ownerId` ändert nur die Annahme einer Übergabe; kein anderes Modul kann das.
+
+**Veröffentlicht zusätzlich**: Ereignis `MandatesTransferred` mit `TransferReason`, in der Transaktion der Annahme, nur für `office`.
+
+**Pakete zusätzlich**: `internal.transfer` mit `MandateTransfers` (Vertrauensperson), `AbsenceTransfers` (Geschäftsführer und Administrator bei
+gesperrtem Konto), `TransferOffers` (prüft und legt ein Angebot an), `TransferAcceptance` (Übergang in einer Transaktion), `TransferPeople` und
+`TransferStaff` (wählbare und handelnde Personen), `TransferStore`, `TransferEvents` und `TransferView`; `internal.transfer.web` mit
+`MandateTransferController` (`/api/mandates/transfers/**`) und `AbsenceTransferController` (`/api/absence-transfers/**`). `TransferableMandates`
+ist der einzige Zugang dieses Pakets zu den Mandaten.
+
+**Daten zusätzlich**: `mandate_transfers`: Personen, Grund, Stand und je Mandat Kennung und Nummer, keine Namen und Inhalte. Ein eindeutiger
+Teilindex auf `mandates.id` lässt je Mandat nur ein offenes Angebot zu; beendete enden nach 731 Tagen (TTL `expiresAt`).
+
+**Regeln**:
+
+- Vor der Annahme öffnet ein Angebot nichts. Danach ist nur die neue Person zuständig; Nummer, Inhalt und Datenschlüssel bleiben.
+- Eine offene Version oder ein offener Entwurf hält ein Mandat bei eigenen Angeboten zurück, bei der Annahme erneut geprüft. Bei gesperrtem
+  Konto geht die offene Version mit; Entwürfe der bisherigen Person löscht `DraftStore.removeAllOf` immer.
+- Neue Daten an einem Mandat, die nicht über `ownerId` geschützt sind, müssen beim Übergang mitgehen oder enden.
+- Anbieten verlangt die erneute Anmeldung. Fremd, unbekannt und falsch geformt antworten gleich.
+- Für den Administrator wird kein Name entschlüsselt.
+
+**Tests zusätzlich**: `TransferIT`, `TransferAccessIT`, `AbsenceTransferIT`, `TransferLoadIT`, `MarkerValueLeakIT.transferMarkersNowhere`; im Modul
+`office` `OfficeTransferIT`; außerdem `AuthorizationMatrixIT`, `HttpSurfaceIT`, `RestoreIT`, `DatabaseRoleIT`.

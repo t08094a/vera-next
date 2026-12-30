@@ -30,3 +30,7 @@ Tag (`UsageLimiterIT`).
 
 `Authorities` für die Rollen `OFFICE_MANAGER` und `OFFICE_CLERK`. `UsageKind.OFFICE_READ` (600 Lesezugriffe der Geschäftsstelle je 10
 Minuten), `OFFICE_CHANGE` (500 Änderungen je Tag) und `QUERY_ANSWER` (100 Antworten je Vertrauensperson und Tag) (`UsageLimiterIT`).
+
+## Ergänzung Feature 049
+
+`UsageKind.TRANSFER_CHANGE` (50 Änderungen an Übergaben je Konto und Tag) und `TRANSFER_READ` (300 Abrufe je 10 Minuten) (`UsageLimiterIT`).

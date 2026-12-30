@@ -52,19 +52,19 @@ Anwendung zu Datenbank.
 
 | # | Bedrohung | Maßnahme | Nachweis |
 |---|-----------|----------|----------|
-| T-H1 | Jemand gibt fremde Mandate weg oder holt sie sich | Angebot nur für eigene Mandate, Annahme nur durch die genannte Person; Prüfung im Dienst und im Filter der Änderung; fremd, unbekannt und falsch geformt gleich beantwortet | `TransferIT.foreign*`, `AuthorizationMatrixIT` |
-| T-H2 | Übernommene Sitzung gibt alle Mandate weg | erneute Anmeldung mit beiden Faktoren, 50 Änderungen je Tag, Zurückziehen bis zur Annahme, Meldung an die Geschäftsstelle | `TransferIT.renewedLogin`, `UsageLimiterIT` |
-| T-H3 | Falsche Person ausgewählt, sie liest Mitgliedsdaten | Annahme nötig, davor nur Nummern; Name und Telefon in der Auswahl | `TransferIT.offerNamesNoContents` |
-| T-H4 | Bisherige Person liest oder ändert nach der Annahme weiter | alle Zugriffe filtern nach `ownerId`; offene Formulare scheitern beim Speichern; Entwürfe gelöscht | `TransferAccessIT` |
-| T-H5 | Halb übergegangene Mandate, zwei oder keine Zuständigen | eine Transaktion, bedingte Änderung, Wiederholung bei Konflikt | `TransferIT.acceptAndWithdraw`, `TransferIT.nothingWithoutChangeLog` |
-| T-H6 | Mandat in zwei Angeboten | eindeutiger Teilindex | `TransferIT.offeredTwice` |
-| T-H7 | Geschäftsführer oder Administrator nimmt einer aktiven Person Mandate weg | nur bei gesperrtem Konto, geprüft beim Anbieten und bei der Annahme; Drosselung nach Fehlversuchen zählt nicht | `AbsenceTransferIT.lockedOnly`, `AbsenceTransferIT.unlockedMeanwhile` |
-| T-H8 | Geschäftsführer oder Administrator verschafft sich selbst Mandate | sich selbst wählen geht nicht; die neue Person nimmt mit eigenem Konto an; Protokoll, Meldung | `AbsenceTransferIT.notToOneself`; Restrisiko R-39 |
-| T-H9 | Administrator liest Namen von Mitgliedern | für ihn wird nichts entschlüsselt | `AbsenceTransferIT.administratorSeesNoNames` |
-| T-H10 | Übergabe ohne Nachweis | Eintrag je Mandat, Meldung und Ereignis in derselben Transaktion; Lesen erst nach dem Ereignis, sonst 503 | `TransferIT.changeLog`, `TransferIT.noDataWithoutReadEvent` |
-| T-H11 | Auswahl verrät Konten oder ihren Zustand | nur wählbare Personen mit Name und Telefon; jede nicht wählbare gleich abgewiesen | `TransferIT.recipientRules` |
-| T-H12 | Mandatsinhalte in Übergabe, Logs, Adressen oder Browser-Speicher | nur Kennung und Nummer gespeichert; Vorwahl im Zustand der Navigation; `toString` ohne Inhalt | `MarkerValueLeakIT`, `us69` |
-| T-H13 | Überlastung mit großen Angeboten | höchstens 1.000 Mandate, 64 KB je Anfrage, Grenzen je Tag und je 10 Minuten | `TransferIT.limits`, `TransferLoadIT` |
+| T-H1 | Jemand gibt fremde Mandate weg oder holt sie sich | Angebot nur für eigene Mandate, Annahme nur durch die genannte Person; Prüfung im Dienst und im Filter der Änderung; fremd, unbekannt und falsch geformt gleich beantwortet | `TransferIT.foreignMandates`, `.wrongPerson`, `.sameForm`, `AuthorizationMatrixIT` |
+| T-H2 | Übernommene Sitzung gibt alle Mandate weg | erneute Anmeldung mit beiden Faktoren, 50 Änderungen je Tag, Zurückziehen bis zur Annahme, Meldung an die Geschäftsstelle | `TransferIT.needsRenewedLogin`, `UsageLimiterIT` |
+| T-H3 | Falsche Person ausgewählt, sie liest Mitgliedsdaten | Annahme nötig, davor nur Nummern; Name und Telefon in der Auswahl | `TransferIT.offers`, `TransferAccessIT.offerOpensNothing` |
+| T-H4 | Bisherige Person liest oder ändert nach der Annahme weiter | alle Zugriffe filtern nach `ownerId`; offene Formulare scheitern beim Speichern; Entwürfe gelöscht | `TransferAccessIT.readingMoves`, `.changingMoves` |
+| T-H5 | Halb übergegangene Mandate, zwei oder keine Zuständigen | eine Transaktion, bedingte Änderung, Wiederholung bei Konflikt | `TransferIT.decidedOnce`, `.allOrNothing` |
+| T-H6 | Mandat in zwei Angeboten | eindeutiger Teilindex | `TransferIT.onceOnly` |
+| T-H7 | Geschäftsführer oder Administrator nimmt einer aktiven Person Mandate weg | nur bei gesperrtem Konto, geprüft beim Anbieten und bei der Annahme; Drosselung nach Fehlversuchen zählt nicht | `AbsenceTransferIT.lockedOnly`, `.unlockedBefore` |
+| T-H8 | Geschäftsführer oder Administrator verschafft sich selbst Mandate | sich selbst wählen geht nicht; die neue Person nimmt mit eigenem Konto an; Protokoll, Meldung | `AbsenceTransferIT.validates`; Restrisiko R-39 |
+| T-H9 | Administrator liest Namen von Mitgliedern | für ihn wird nichts entschlüsselt | `AbsenceTransferIT.handsOver` |
+| T-H10 | Übergabe ohne Nachweis | Eintrag je Mandat, Meldung und Ereignis in derselben Transaktion; Lesen erst nach dem Ereignis, sonst 503 | `TransferIT.accepts`, `.allOrNothing`, `.recordedFirst` |
+| T-H11 | Auswahl verrät Konten oder ihren Zustand | nur wählbare Personen mit Name und Telefon; jede nicht wählbare gleich abgewiesen | `TransferIT.candidates`, `.validates` |
+| T-H12 | Mandatsinhalte in Übergabe, Logs, Adressen oder Browser-Speicher | nur Kennung und Nummer gespeichert; Vorwahl im Zustand der Navigation; `toString` ohne Inhalt | `MarkerValueLeakIT.transferMarkersNowhere`, `us69` |
+| T-H13 | Überlastung mit großen Angeboten | höchstens 1.000 Mandate, 64 KB je Anfrage, Grenzen je Tag und je 10 Minuten | `TransferIT.limited`, `TransferLoadIT` |
 | T-H14 | Rücksicherung stellt eine alte Zuständigkeit her | gilt wie für jede andere Änderung: Während des Abgleichs sperrt `RestoreFilter` auch die Übergaben; die Rücksicherung holt den Stand der Sicherung zurück | `RestoreIT` |
 
 **Restrisiko R-39** (neu in docs/risk-acceptance.md): Ein Administrator kann allein ein Konto sperren und dessen Mandate einer Person anbieten,

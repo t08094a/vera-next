@@ -51,3 +51,8 @@ Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/ex
 
 Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/office/**` (`RestoreIT`). `veraRetention` darf
 `mandate_queries` lesen und löschen; Kürzung und Löschung entfernen die Rückfragen über `MandateRetention` (`ReduceIT`).
+
+## Ergänzung Feature 049
+
+Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/absence-transfers/**` (`RestoreIT`). `mandate_transfers` braucht
+keinen Löschlauf: Beendete Übergaben enden über ihren TTL-Index.

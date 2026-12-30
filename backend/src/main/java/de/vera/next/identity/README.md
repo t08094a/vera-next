@@ -159,3 +159,13 @@ verbindbar. Beide stehen nicht in `SELF_GRANTABLE`: Ein Administrator gibt sie s
 `OFFICE_MANAGER`; die Seiten unter `/geschaeftsstelle` sind erreichbar wie alle übrigen.
 
 **Tests zusätzlich**: `RoleManagementIT`, `AuthorizationMatrixIT`, `HttpSurfaceIT`.
+
+## Ergänzung Feature 049
+
+**Veröffentlicht zusätzlich** in `AccountDirectory`, für die Übergabe von Mandaten in `mandate`: `availableTrustedPersons` (freigeschaltet, nicht
+gesperrt, Rolle „Vertrauensperson“), `lockedAccounts` und `locked`. „Gesperrt“ ist nur die Sperre durch einen Administrator oder den Betreiber,
+nicht die Wartezeit nach Fehlversuchen. Geliefert werden nur Kennungen.
+
+**Zugriffsregeln zusätzlich**: `/api/absence-transfers/**` mit beiden Faktoren und der Rolle `OFFICE_MANAGER` oder `ADMINISTRATOR`.
+
+**Tests zusätzlich**: `AccountDirectoryIT`, `AuthorizationMatrixIT`.
