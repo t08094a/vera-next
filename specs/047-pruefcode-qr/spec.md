@@ -187,10 +187,11 @@ Der Ausdruck stammt aus dem Altsystem. Die Geschäftsstelle gibt Gesamtsumme, An
 - **FR-017**: Prüfungen MÜSSEN je Konto begrenzt sein: 300 je 10 Minuten. Nach 20 nicht passenden Codes je 10 Minuten, über beide
   Verfahren gezählt, MUSS VERA bis zum Ende dieses Zeitfensters jede weitere Prüfung abweisen.
 - **FR-018**: Der Server MUSS alle Eingaben auf Länge, Bereich und erlaubte Zeichen prüfen.
-- **FR-019**: Schlüssel, Signaturen, eingegebene Prüfcodes, Namen und Summen DÜRFEN weder in Logs und Sicherheitsereignissen noch im
+- **FR-019**: Schlüssel, das Geheimnis des Altsystems, Signaturen, eingegebene Prüfcodes, Namen und Summen DÜRFEN weder in Logs und Sicherheitsereignissen noch im
   Browser-Speicher stehen. Die Prüfdaten MÜSSEN aus der Adresszeile verschwinden, sobald VERA sie übernommen hat.
 - **FR-020**: Ohne Schlüssel für die Signatur DARF VERA im Produktivbetrieb nicht starten. Frühere Schlüssel MÜSSEN sich zum Prüfen
-  hinterlegen lassen, damit ein Wechsel alte Ausdrucke nicht entwertet.
+  hinterlegen lassen, damit ein Wechsel alte Ausdrucke nicht entwertet. Wird ein Schlüssel bekannt, MUSS er sich entfernen lassen; seine
+  Codes gelten dann nicht mehr.
 
 ### Key Entities
 
