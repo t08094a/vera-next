@@ -108,5 +108,14 @@ public enum UsageKind {
   TRANSFER_CHANGE,
 
   /** Any read of transfers and of what can be handed over, per 10 minutes, fixed (049 FR-021). */
-  TRANSFER_READ
+  TRANSFER_READ,
+
+  /** Question to the office, per calendar day, fixed (050 FR-021). */
+  QUESTION_ASK,
+
+  /** Entry to an own question or its closing, per calendar day, fixed (050 FR-021). */
+  QUESTION_REPLY,
+
+  /** Any read of the own questions to the office, per 10 minutes, fixed (050 FR-021). */
+  QUESTION_READ
 }

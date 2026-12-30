@@ -389,5 +389,14 @@ public enum SecurityEventType {
    * the action {@code OFFERED}, {@code ACCEPTED}, {@code REFUSED} or {@code WITHDRAWN} and the
    * number of mandates; after {@code ACCEPTED} only those that changed hands.
    */
-  MANDATE_TRANSFER_CHANGED
+  MANDATE_TRANSFER_CHANGED,
+
+  /** The office read questions of trusted persons (050 FR-018): questions and their mandates. */
+  QUESTIONS_READ,
+
+  /**
+   * A question to the office was changed (050 FR-018): question and mandate as subjects, the action
+   * {@code ASKED}, {@code REPLIED}, {@code ANSWERED} or {@code CLOSED}; never subject or text.
+   */
+  QUESTION_CHANGED
 }

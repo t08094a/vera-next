@@ -1,11 +1,12 @@
 /**
- * Field for a text to another person with counter and button (046 contracts/ui.md: „Rückfragen“ and
+ * Form for a text to another person with counter and button (046 contracts/ui.md: „Rückfragen“ and
  * „Mandat der Vertrauensperson“). The text stays in this form and never gets into the storage of the
  * browser; a refusal keeps it.
  */
-import { useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { SessionEndedError } from '../api/client';
-import { checkMessage, MAX_MESSAGE_LENGTH, messageLength, refusedMessage } from './messageText';
+import { MessageField } from './MessageField';
+import { checkMessage, refusedMessage } from './messageText';
 
 /** Properties of {@link MessageForm}. */
 export interface MessageFormProps {
@@ -29,7 +30,6 @@ export interface MessageFormProps {
  */
 export function MessageForm(props: MessageFormProps): React.JSX.Element {
   const { label, hint, submitLabel, onSend, describeProblem } = props;
-  const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
@@ -81,34 +81,14 @@ export function MessageForm(props: MessageFormProps): React.JSX.Element {
         void send();
       }}
     >
-      <div className="field">
-        <label htmlFor={id}>{label}</label>
-        <textarea
-          ref={field}
-          id={id}
-          autoComplete="off"
-          required
-          rows={4}
-          aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={`${error === undefined ? '' : `${id}-error `}${id}-hint ${id}-count`}
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-        />
-        {error !== undefined && (
-          <p id={`${id}-error`} className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-        <p id={`${id}-hint`} className="hint">
-          {hint}
-        </p>
-        <p id={`${id}-count`} className="hint">
-          {messageLength(text).toLocaleString('de-DE')} von{' '}
-          {MAX_MESSAGE_LENGTH.toLocaleString('de-DE')} Zeichen
-        </p>
-      </div>
+      <MessageField
+        ref={field}
+        label={label}
+        hint={hint}
+        value={text}
+        error={error}
+        onChange={setText}
+      />
       {problem !== undefined && <p role="alert">{problem}</p>}
       <button type="submit" disabled={sending}>
         {submitLabel}

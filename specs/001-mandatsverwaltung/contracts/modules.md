@@ -14,8 +14,9 @@ alles unter `internal` ist privat. `ApplicationModules.verify()` prüft das in d
 | `mandate` | `shared`, `protection`, `audit` | Mandate | `mandates`, `sequences` |
 | `web` | `shared`, `audit` | Fehlerantworten, Sicherheitsheader, Korrelations-ID, Mengenbegrenzung | `usage_limits` |
 | `office` | `shared`, `audit`, `identity`, `mandate`, `trustedperson` | Meldungen an die Geschäftsstelle und ihr Bearbeitungsstand (046) | `office_notices` |
+| `question` | `shared`, `protection`, `audit`, `identity`, `trustedperson`, `mandate` | Fragen an die Geschäftsstelle und ihre Antworten (050) | `office_questions` |
 | `monitoring` | `shared` | Messwerte für den Betrieb am eigenen Anschluss (035) | – |
-| `maintenance` | `shared`, `identity`, `mandate`, `audit` | Wartungswerkzeug des Betreibers ohne Web-Server (FR-046, FR-055) | – |
+| `maintenance` | `shared`, `identity`, `mandate`, `audit`, `trustedperson`, `question` | Wartungswerkzeug des Betreibers ohne Web-Server (FR-046, FR-055) | – |
 
 `mandate` und `identity` kennen sich nicht. Beide nutzen den Principal-Typ aus `shared`.
 
@@ -290,3 +291,14 @@ Keine neue Abhängigkeit zwischen Modulen. Die Zuständigkeit ändert nur `manda
 
 `/api/mandates/transfers/**` nur für Vertrauenspersonen, `/api/absence-transfers/**` nur für `OFFICE_MANAGER` und `ADMINISTRATOR`. Einzelheiten:
 [049 contracts/api.md](../../049-mandate-uebergeben/contracts/api.md).
+
+## Ergänzung Feature 050
+
+Neues Modul `question` (nutzt `shared`, `protection`, `audit`, `identity`, `trustedperson`, `mandate`). Es liest `ReportedMandates` und hört auf
+`MandateRemoved`; `mandate` kennt es nicht. Es veröffentlicht `QuestionKeyMaintenance` für `maintenance`. Die Sammlung `office_questions` gehört `question`.
+
+`shared` bekommt `RandomIds`, `TextCharacters`, `LoggedIn` und `RequestOrigin` sowie die Nutzungsarten `QUESTION_ASK` (20 je Kalendertag), `QUESTION_REPLY` (100 je
+Kalendertag) und `QUESTION_READ` (300 je 10 Minuten), `audit` die Ereignistypen `QUESTIONS_READ` und `QUESTION_CHANGED`.
+
+`/api/questions/**` nur für Vertrauenspersonen, `/api/office/questions/**` für `OFFICE_MANAGER` und `OFFICE_CLERK`, auch ändernd. Einzelheiten:
+[050 contracts/api.md](../../050-fragen-geschaeftsstelle/contracts/api.md).

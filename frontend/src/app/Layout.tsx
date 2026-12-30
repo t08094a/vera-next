@@ -13,6 +13,7 @@ import { requestDraftFlush } from '../features/drafts/useDraft';
 import { MandateListProvider } from '../features/mandates/MandateListContext';
 import { OfficeMenuLink } from '../features/office/OfficeMenuLink';
 import { ProposalsMenuLink } from '../features/office/ProposalsMenuLink';
+import { QuestionsMenuLink } from '../features/questions/QuestionsMenuLink';
 import { hasUnsavedChanges } from '../shared/UnsavedChanges';
 import { LogoutConfirmation } from './LogoutConfirmation';
 import { MenuLink } from './MenuLink';
@@ -108,7 +109,8 @@ export function Layout(): React.JSX.Element {
                 )}
                 {state.step === 'AUTHENTICATED' && isOffice(state) && (
                   <>
-                    <OfficeMenuLink /> <MenuLink to="/pruefung">Prüfen</MenuLink>{' '}
+                    <OfficeMenuLink /> <QuestionsMenuLink />{' '}
+                    <MenuLink to="/pruefung">Prüfen</MenuLink>{' '}
                   </>
                 )}
                 {state.step === 'AUTHENTICATED' && decidesOnProposals(state) && (

@@ -369,6 +369,24 @@ class DatabaseRoleIT {
     assertUnauthorized(() -> asRetention.getCollection("mandate_transfers").find().first());
   }
 
+  /**
+   * 050: questions are asked, answered and removed with their mandate by the application; the
+   * retention run knows none (050 data-model.md).
+   */
+  @Test
+  @DisplayName("050: Fragen anlegen, ändern und entfernen ja; Löschlauf ohne Zugriff")
+  void applicationOnOfficeQuestions() {
+    MongoCollection<Document> questions = database.getCollection("office_questions");
+    questions.insertOne(new Document("_id", "f-1").append("status", "WAITING"));
+    questions.updateOne(
+        new Document("_id", "f-1"), new Document("$set", new Document("status", "CLOSED")));
+    assertThat(questions.find(new Document("_id", "f-1")).first())
+        .containsEntry("status", "CLOSED");
+    assertThat(questions.deleteOne(new Document("_id", "f-1")).getDeletedCount()).isEqualTo(1);
+    assertUnauthorized(questions::drop);
+    assertUnauthorized(() -> asRetention.getCollection("office_questions").find().first());
+  }
+
   /** 037: templates are never removed, their history is append-only (data-model.md 037). */
   @Test
   @DisplayName("037: Vorlagen anlegen und ändern ja, entfernen nein; Verlauf nur anhängen")

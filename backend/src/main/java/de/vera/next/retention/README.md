@@ -56,3 +56,8 @@ Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/of
 
 Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/absence-transfers/**` (`RestoreIT`). `mandate_transfers` braucht
 keinen Löschlauf: Beendete Übergaben enden über ihren TTL-Index.
+
+## Ergänzung Feature 050
+
+Der `RestoreFilter` sperrt während einer Wiederherstellung zusätzlich `/api/questions/**` (`RestoreIT.questionsBlocked`). `office_questions` braucht keinen
+Löschlauf: Beantwortete und abgeschlossene Fragen enden über ihren TTL-Index.

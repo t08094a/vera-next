@@ -551,3 +551,8 @@ in der Webanwendung an; der Löschlauf hat keine Rechte auf die Sammlung.
 
 **Tests zusätzlich**: `TransferIT`, `TransferAccessIT`, `AbsenceTransferIT`, `TransferLoadIT`, `MarkerValueLeakIT.transferMarkersNowhere`; im Modul
 `office` `OfficeTransferIT`; außerdem `AuthorizationMatrixIT`, `HttpSurfaceIT`, `RestoreIT`, `DatabaseRoleIT`.
+
+## Ergänzung Feature 050
+
+`ReportedMandates` und das Ereignis `MandateRemoved` nutzt zusätzlich `question`: für den Bezug einer Frage und um sie mit dem Mandat zu löschen. Hier ändert
+sich nichts; dieses Modul kennt `question` nicht.

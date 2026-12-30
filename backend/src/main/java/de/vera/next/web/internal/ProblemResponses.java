@@ -9,6 +9,7 @@ import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.shared.CorrelationIds;
+import de.vera.next.shared.RequestOrigin;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UsageLimitExceededException;

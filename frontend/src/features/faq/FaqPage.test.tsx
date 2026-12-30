@@ -90,15 +90,18 @@ describe('FaqPage (038 US1)', () => {
     });
 
     expect(await screen.findByText(/Ihre Frage ist nicht dabei\?/)).toHaveTextContent(
-      'Bitte wenden Sie sich an die Geschäftsstelle.',
+      'Ihre Frage ist nicht dabei? Stellen Sie eine Frage an die Geschäftsstelle.',
     );
+    expect(
+      screen.getByRole('link', { name: 'Stellen Sie eine Frage an die Geschäftsstelle' }),
+    ).toHaveAttribute('href', '/fragen/neu');
   });
 
   it('sagt, wenn keine Fragen hinterlegt sind', async () => {
     await show({ status: 200, body: { entries: [] } });
 
     expect(await screen.findByText('Es sind noch keine Fragen hinterlegt.')).toBeVisible();
-    expect(screen.getByText(/Bitte wenden Sie sich an die Geschäftsstelle/)).toBeVisible();
+    expect(screen.getByText(/Ihre Frage ist nicht dabei/)).toBeVisible();
   });
 
   it('sagt, dass die Fragen geladen werden', async () => {
@@ -125,5 +128,6 @@ describe('FaqPage (038 US1)', () => {
       'Die häufigen Fragen konnten nicht geladen werden. Bitte später erneut versuchen.',
     );
     expect(screen.queryByText('Es sind noch keine Fragen hinterlegt.')).toBeNull();
+    expect(screen.getByText(/Ihre Frage ist nicht dabei/)).toBeVisible();
   });
 });

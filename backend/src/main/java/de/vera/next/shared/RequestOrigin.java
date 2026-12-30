@@ -1,7 +1,5 @@
-package de.vera.next.web.internal;
+package de.vera.next.shared;
 
-import de.vera.next.shared.AuthenticatedUser;
-import de.vera.next.shared.UserId;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -9,8 +7,11 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-/** Who sent the current request: user and client address, for security events. */
-final class RequestOrigin {
+/**
+ * Who sent the current request: user and client address, for security events (since 050 shared by
+ * the modules instead of a copy in each).
+ */
+public final class RequestOrigin {
 
   /** Not instantiable; static lookups only. */
   private RequestOrigin() {}
@@ -20,7 +21,7 @@ final class RequestOrigin {
    *
    * @return the user, or null if nobody is logged in
    */
-  static @Nullable UserId user() {
+  public static @Nullable UserId user() {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user) {
       return user.id();
@@ -34,7 +35,7 @@ final class RequestOrigin {
    *
    * @return the address, or null outside a request
    */
-  static @Nullable String sourceAddress() {
+  public static @Nullable String sourceAddress() {
     RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
     if (attributes instanceof ServletRequestAttributes servlet) {
       return servlet.getRequest().getRemoteAddr();

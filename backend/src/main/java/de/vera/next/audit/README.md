@@ -130,3 +130,8 @@ nur bei einem echten Code dabei, Code, Summe und Name nie (`SecurityEventLogIT`,
 `REFUSED` oder `WITHDRAWN` und `count`), nur mit Kennungen.
 
 **Tests zusätzlich**: `SecurityEventLogIT`, `TransferIT`, `AbsenceTransferIT`.
+
+## Ergänzung Feature 050
+
+Neue Ereignistypen `QUESTIONS_READ` (Geschäftsstelle liest Fragen) und `QUESTION_CHANGED` (mit `action` `ASKED`, `REPLIED`, `ANSWERED` oder `CLOSED`), nur
+mit Kennungen von Fragen und Mandaten, nie mit Betreff oder Text (`SecurityEventLogIT`, `QuestionIT`, `OfficeQuestionIT`).

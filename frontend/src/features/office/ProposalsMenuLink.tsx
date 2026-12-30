@@ -2,9 +2,9 @@
  * Menu item „Vorschläge“ with the number of open proposals (048 FR-012; contracts/ui.md: „Menü“);
  * the number is read again on every change of the page and after a decision.
  */
-import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { MenuLink } from '../../app/MenuLink';
+import { useMenuCount } from '../../app/useMenuCount';
 import { countOpenProposals, PROPOSALS_CHANGED_EVENT } from './proposalsApi';
 
 /** Pages of those who decide; they lie below the pages of the office, but belong to this item. */
@@ -30,35 +30,10 @@ export function isDecisionPage(pathname: string): boolean {
  */
 export function ProposalsMenuLink(): React.JSX.Element {
   const { pathname } = useLocation();
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    let latest = 0;
-
-    /** Reads the number; only the newest request counts. */
-    function read(): void {
-      latest += 1;
-      const own = latest;
-      countOpenProposals().then(
-        (open) => {
-          if (own === latest) {
-            setCount(open);
-          }
-        },
-        () => undefined,
-      );
-    }
-    read();
-    window.addEventListener(PROPOSALS_CHANGED_EVENT, read);
-    return () => {
-      latest = -1;
-      window.removeEventListener(PROPOSALS_CHANGED_EVENT, read);
-    };
-  }, [pathname]);
-
+  const count = useMenuCount(countOpenProposals, PROPOSALS_CHANGED_EVENT);
   return (
     <MenuLink to="/geschaeftsstelle/vorschlaege" current={isDecisionPage(pathname)}>
-      Vorschläge{count > 0 ? ` (${count.toLocaleString('de-DE')})` : ''}
+      Vorschläge{count}
     </MenuLink>
   );
 }

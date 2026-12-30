@@ -75,6 +75,8 @@ class SecurityConfiguration {
     "/entwuerfe",
     "/vorschlaege",
     "/haeufige-fragen",
+    "/fragen",
+    "/fragen/**",
     "/konto-anlegen",
     "/konto-anlegen/**",
     "/freigabe-ausstehend",
@@ -240,8 +242,13 @@ class SecurityConfiguration {
                 // 009 FR-001: the contribution file only with the role DIRECT_DEBIT.
                 .requestMatchers("/api/contribution", "/api/contribution/**")
                 .access(authenticatedWithRole(steps, Authorities.DIRECT_DEBIT_ROLE))
-                // 047 FR-006: checking changes nothing, so both roles of the office may.
-                .requestMatchers(HttpMethod.POST, "/api/office/checks", "/api/office/legacy-checks")
+                // 047 FR-006: checking changes nothing; 050 FR-008: both roles of the office answer
+                // and close questions.
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/office/checks",
+                    "/api/office/legacy-checks",
+                    "/api/office/questions/**")
                 .access(
                     authenticatedWithRole(
                         steps, Authorities.OFFICE_MANAGER_ROLE, Authorities.OFFICE_CLERK_ROLE))
@@ -255,7 +262,7 @@ class SecurityConfiguration {
                 .access(
                     authenticatedWithRole(
                         steps, Authorities.OFFICE_MANAGER_ROLE, Authorities.ADMINISTRATOR_ROLE))
-                // 046 FR-001, FR-002: both roles of the office read, only the manager changes.
+                // 046 FR-001, FR-002: both roles of the office read, else only the manager changes.
                 .requestMatchers(HttpMethod.GET, "/api/office/**")
                 .access(
                     authenticatedWithRole(

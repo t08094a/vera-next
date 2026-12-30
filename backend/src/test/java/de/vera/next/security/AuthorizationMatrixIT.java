@@ -1142,6 +1142,50 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               "/api/absence-transfers/" + MANDATE + "/withdrawal",
               null,
               ABSENCE_STAFF),
+          new Operation("listQuestions", HttpMethod.GET, "/api/questions", null, TRUSTED),
+          new Operation(
+              "askQuestion",
+              HttpMethod.POST,
+              "/api/questions",
+              "{\"subject\":\"Rabatt\",\"text\":\"Gilt er auch hier?\"}",
+              TRUSTED),
+          new Operation(
+              "countUnreadQuestions", HttpMethod.GET, "/api/questions/count", null, TRUSTED),
+          new Operation("getQuestion", HttpMethod.GET, "/api/questions/" + MANDATE, null, TRUSTED),
+          new Operation(
+              "replyToQuestion",
+              HttpMethod.POST,
+              "/api/questions/" + MANDATE + "/entries",
+              "{\"text\":\"Bitte prüfen\",\"seenEntries\":1}",
+              TRUSTED),
+          new Operation(
+              "closeQuestion",
+              HttpMethod.POST,
+              "/api/questions/" + MANDATE + "/completion",
+              "{\"seenEntries\":1}",
+              TRUSTED),
+          new Operation(
+              "listOfficeQuestions", HttpMethod.GET, "/api/office/questions", null, OFFICE),
+          new Operation(
+              "countWaitingQuestions", HttpMethod.GET, "/api/office/questions/count", null, OFFICE),
+          new Operation(
+              "getOfficeQuestion",
+              HttpMethod.GET,
+              "/api/office/questions/" + MANDATE,
+              null,
+              OFFICE),
+          new Operation(
+              "answerQuestion",
+              HttpMethod.POST,
+              "/api/office/questions/" + MANDATE + "/entries",
+              "{\"text\":\"Bitte prüfen\",\"seenEntries\":1}",
+              OFFICE),
+          new Operation(
+              "closeOfficeQuestion",
+              HttpMethod.POST,
+              "/api/office/questions/" + MANDATE + "/completion",
+              "{\"seenEntries\":1}",
+              OFFICE),
           new Operation("listOfficeNotices", HttpMethod.GET, "/api/office/notices", null, OFFICE),
           new Operation(
               "countOfficeNotices", HttpMethod.GET, "/api/office/notices/count", null, OFFICE),

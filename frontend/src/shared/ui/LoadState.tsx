@@ -1,4 +1,4 @@
-/** Progress and failure of loading on the pages of the transfers (049 contracts/ui.md). */
+/** Progress and failure of loading on a page (049, 050 contracts/ui.md). */
 import type { Loaded } from './useLoaded';
 
 /**
@@ -10,7 +10,7 @@ import type { Loaded } from './useLoaded';
  * @returns the message, or nothing
  */
 export function LoadState(props: {
-  readonly loaded: Loaded<unknown>;
+  readonly loaded: Omit<Loaded<unknown>, 'replace'>;
   readonly progress: string;
 }): React.JSX.Element | null {
   const { value, failure, busy, reload } = props.loaded;

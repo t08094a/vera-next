@@ -557,3 +557,21 @@ muss Rechtsgrundlage und Fristen noch bestätigen** und ergänzt das Verzeichnis
 **Neuer Empfänger im Verein**: Nach der Annahme liest die neue Vertrauensperson alle Angaben des Mandats, auch frühere Bemerkungen und
 Dokumente. Zweck ist die weitere Betreuung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO). Der Verantwortliche ergänzt das Verzeichnis der
 Verarbeitungstätigkeiten und sagt dem Mitglied, wer es künftig betreut; VERA benachrichtigt es nicht.
+
+## Ergänzung Feature 050 (Fragen an die Geschäftsstelle)
+
+| Daten | Dauer | Grundlage |
+|-------|-------|-----------|
+| Fragen `office_questions` (Betreff und Texte verschlüsselt mit einem Schlüssel je Frage; Konten der Schreibenden, Zeitpunkte, Stand, Kennung und Nummer eines Mandats) | abgeschlossene 731 Tage nach dem Abschluss, beantwortete 731 Tage nach dem letzten Beitrag (TTL `expiresAt`); wartende, bis sie beantwortet oder abgeschlossen sind | 050 FR-019, wie Lesezugriffe (D5) |
+| Fragen zu einem Mandat, das nach Widerspruch oder als Fehlanlage gelöscht wird | sofort, in derselben Transaktion | 050 FR-020 |
+| Sicherheitsereignisse `QUESTIONS_READ` und `QUESTION_CHANGED` (nur Kennungen) | 731 Tage wie alle Sicherheitsereignisse | 050 FR-018 |
+
+**Freitext**: Trotz Hinweis können Namen und Angaben zu Mitgliedern in einer Frage stehen. Sie bleiben dann bis zum Ende der Frage erhalten, auch wenn das
+Mandat vorher gekürzt oder nach Fristablauf gelöscht wird (R-40). Eine Auskunft nach Art. 15 DSGVO über ein Mandat umfasst auch Fragen mit Bezug dazu; sie
+stehen nicht im Export (005).
+
+**Rücksicherung**: Der Abgleich (004 FR-016) holt nur Löschungen an Mandaten nach. Eine Frage zu einem Mandat, das nach der Sicherung nach Widerspruch oder als
+Fehlanlage gelöscht wurde, ist danach wieder da und endet erst nach ihrer eigenen Frist.
+
+Geschäftsführer und Schreibkraft lesen alle Fragen. Zweck ist die Betreuung der Vertrauenspersonen und ihrer Verträge (Art. 6 Abs. 1 lit. b und f DSGVO). **Der
+Verantwortliche muss Rechtsgrundlage und Fristen noch bestätigen** und ergänzt das Verzeichnis der Verarbeitungstätigkeiten.

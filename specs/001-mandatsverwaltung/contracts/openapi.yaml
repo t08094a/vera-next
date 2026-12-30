@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: VERA next – Mandatsverwaltung
-  version: 1.51.0
+  version: 1.52.0
   description: |
     Same-Origin-API für das React-Frontend.
     Alle Anfragen mit Zustandsänderung brauchen den Header X-XSRF-TOKEN (Wert aus dem Cookie
@@ -35,6 +35,9 @@ info:
     Alle Endpunkte unter /api/absence-transfers verlangen die Rolle OFFICE_MANAGER oder
     ADMINISTRATOR und beide Faktoren (049). Nach einer Wiederherstellung antworten sie ebenfalls
     mit 503 RESTORE_IN_PROGRESS.
+    Alle Endpunkte unter /api/questions verlangen die Rolle TRUSTED_PERSON und beide Faktoren und
+    kennen nur eigene Fragen (050). Nach einer Wiederherstellung antworten sie ebenfalls mit 503
+    RESTORE_IN_PROGRESS.
 servers:
   - url: /
 security:
@@ -77,6 +80,8 @@ tags:
     description: |
       Mandate an eine andere Vertrauensperson übergeben (049). Unter /api/mandates/transfers nur Rolle
       TRUSTED_PERSON für eigene Mandate; unter /api/absence-transfers für Mandate eines gesperrten Kontos.
+  - name: questions
+    description: Fragen an die Geschäftsstelle (050); eigene nur Rolle TRUSTED_PERSON, alle nur die Rollen der Geschäftsstelle
   - name: trusted-person
     description: Eigene Angaben der Vertrauensperson (023), nur Rolle TRUSTED_PERSON und nur das angemeldete Konto
   - name: legacy-import
@@ -4506,6 +4511,258 @@ paths:
           content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
         "422": { $ref: "#/components/responses/Invalid" }
 
+  /api/questions:
+    get:
+      tags: [questions]
+      operationId: listQuestions
+      summary: Eigene Fragen an die Geschäftsstelle (050 FR-004)
+      description: "Zuletzt geänderte zuerst, 50 je Seite."
+      parameters:
+        - name: page
+          in: query
+          description: Seite ab 0; liegt sie hinter dem Ende, die letzte vorhandene
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        "200":
+          description: Seite der eigenen Fragen
+          content: { application/json: { schema: { $ref: "#/components/schemas/QuestionPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: "Feldfehler: page (OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+    post:
+      tags: [questions]
+      operationId: askQuestion
+      summary: Frage an die Geschäftsstelle stellen (050 FR-001 bis FR-005)
+      description: "Ein Mandat, das kein eigenes mit abgeschlossener Version ist, wird immer gleich abgewiesen. Höchstens 20 Fragen je Tag."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionInput" }
+      responses:
+        "201":
+          description: Die Frage
+          content: { application/json: { schema: { $ref: "#/components/schemas/QuestionDetails" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: "Feldfehler: subject, text (REQUIRED, LENGTH, INVALID_CHARACTERS), mandateId (NOT_ALLOWED)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/questions/count:
+    get:
+      tags: [questions]
+      operationId: countUnreadQuestions
+      summary: Zahl der eigenen Fragen mit Neuem von der Geschäftsstelle (050 FR-014)
+      responses:
+        "200":
+          description: Die Zahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/UnreadQuestionCount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/questions/{questionId}:
+    parameters:
+      - { $ref: "#/components/parameters/QuestionId" }
+    get:
+      tags: [questions]
+      operationId: getQuestion
+      summary: Eigene Frage mit allen Beiträgen (050 FR-004, FR-014)
+      description: "Danach gilt sie als gelesen."
+      responses:
+        "200":
+          description: Die Frage
+          content: { application/json: { schema: { $ref: "#/components/schemas/QuestionDetails" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/questions/{questionId}/entries:
+    parameters:
+      - { $ref: "#/components/parameters/QuestionId" }
+    post:
+      tags: [questions]
+      operationId: replyToQuestion
+      summary: Zur eigenen Frage weiterschreiben (050 FR-011, FR-015)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionEntryInput" }
+      responses:
+        "200":
+          description: Die Frage mit dem neuen Beitrag
+          content: { application/json: { schema: { $ref: "#/components/schemas/QuestionDetails" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "QUESTION_CLOSED, QUESTION_CHANGED (inzwischen ein weiterer Beitrag) oder TOO_MANY_ENTRIES (50 je Frage)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: text (REQUIRED, LENGTH, INVALID_CHARACTERS), seenEntries (REQUIRED, OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/questions/{questionId}/completion:
+    parameters:
+      - { $ref: "#/components/parameters/QuestionId" }
+    post:
+      tags: [questions]
+      operationId: closeQuestion
+      summary: Eigene Frage endgültig abschließen (050 FR-013)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionClosingInput" }
+      responses:
+        "200":
+          description: Die abgeschlossene Frage
+          content: { application/json: { schema: { $ref: "#/components/schemas/QuestionDetails" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "QUESTION_CLOSED, QUESTION_CHANGED (inzwischen ein weiterer Beitrag)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: seenEntries (REQUIRED, OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/questions:
+    get:
+      tags: [questions]
+      operationId: listOfficeQuestions
+      summary: Fragen der Vertrauenspersonen (050 FR-006)
+      description: "WAITING: am längsten wartende zuerst; ANSWERED und CLOSED: neueste zuerst. 50 je Seite. Der Lesezugriff ist vor der Antwort protokolliert (050 FR-018)."
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/QuestionStatus", default: WAITING } }
+        - name: page
+          in: query
+          description: Seite ab 0; liegt sie hinter dem Ende, die letzte vorhandene
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        "200":
+          description: Seite der Fragen
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeQuestionPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: "Feldfehler: page (OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/questions/count:
+    get:
+      tags: [questions]
+      operationId: countWaitingQuestions
+      summary: Zahl der wartenden Fragen für das Menü (050 FR-009)
+      description: "Nennt keine Frage und wird nicht als Lesezugriff protokolliert."
+      responses:
+        "200":
+          description: Die Zahl
+          content: { application/json: { schema: { $ref: "#/components/schemas/WaitingQuestionCount" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/RestoreInProgress" }
+
+  /api/office/questions/{questionId}:
+    parameters:
+      - { $ref: "#/components/parameters/QuestionId" }
+    get:
+      tags: [questions]
+      operationId: getOfficeQuestion
+      summary: Frage mit allen Beiträgen und Telefonnummer (050 FR-007)
+      description: "Der Lesezugriff ist vor der Antwort protokolliert."
+      responses:
+        "200":
+          description: Die Frage
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeQuestionDetails" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/questions/{questionId}/entries:
+    parameters:
+      - { $ref: "#/components/parameters/QuestionId" }
+    post:
+      tags: [questions]
+      operationId: answerQuestion
+      summary: Frage beantworten, auch OFFICE_CLERK (050 FR-008, FR-011, FR-015)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionEntryInput" }
+      responses:
+        "200":
+          description: Die Frage mit der Antwort
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeQuestionDetails" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "QUESTION_CLOSED, QUESTION_CHANGED (inzwischen ein weiterer Beitrag) oder TOO_MANY_ENTRIES (50 je Frage)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: text (REQUIRED, LENGTH, INVALID_CHARACTERS), seenEntries (REQUIRED, OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
+  /api/office/questions/{questionId}/completion:
+    parameters:
+      - { $ref: "#/components/parameters/QuestionId" }
+    post:
+      tags: [questions]
+      operationId: closeOfficeQuestion
+      summary: Beantwortete Frage endgültig abschließen, auch OFFICE_CLERK (050 FR-008, FR-013)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionClosingInput" }
+      responses:
+        "200":
+          description: Die abgeschlossene Frage
+          content: { application/json: { schema: { $ref: "#/components/schemas/OfficeQuestionDetails" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "QUESTION_CLOSED, QUESTION_CHANGED (inzwischen ein weiterer Beitrag) oder QUESTION_UNANSWERED (noch keine Antwort)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "422":
+          description: "Feldfehler: seenEntries (REQUIRED, OUT_OF_RANGE)"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "429": { $ref: "#/components/responses/LimitExceeded" }
+        "503": { $ref: "#/components/responses/ReadNotLogged" }
+
   /api/office/position-proposals:
     get:
       tags: [office-proposals]
@@ -4884,6 +5141,12 @@ components:
       in: path
       required: true
       description: ID einer Meldung an die Geschäftsstelle (046)
+      schema: { $ref: "#/components/schemas/RandomId" }
+    QuestionId:
+      name: questionId
+      in: path
+      required: true
+      description: ID einer Frage an die Geschäftsstelle (050)
       schema: { $ref: "#/components/schemas/RandomId" }
     TransferId:
       name: transferId
@@ -7039,6 +7302,116 @@ components:
           minItems: 1
           maxItems: 1000
           items: { type: integer }
+    QuestionStatus:
+      type: string
+      enum: [WAITING, ANSWERED, CLOSED]
+      description: Wartet auf die Geschäftsstelle, von ihr beantwortet oder endgültig abgeschlossen (050 FR-012, FR-013)
+    QuestionInput:
+      type: object
+      additionalProperties: false
+      required: [subject, text]
+      properties:
+        subject: { type: string, minLength: 3, maxLength: 120, description: "Ohne Leerraum am Rand; einzeilig" }
+        text: { type: string, minLength: 1, maxLength: 2000, description: "Ohne Leerraum am Rand; mehrzeilig" }
+        mandateId: { oneOf: [{ $ref: "#/components/schemas/RandomId" }, { type: "null" }], description: "Eigenes Mandat mit mindestens einer abgeschlossenen Version" }
+    QuestionEntryInput:
+      type: object
+      additionalProperties: false
+      required: [text, seenEntries]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 2000, description: "Ohne Leerraum am Rand; mehrzeilig" }
+        seenEntries: { $ref: "#/components/schemas/SeenEntries" }
+    QuestionClosingInput:
+      type: object
+      additionalProperties: false
+      required: [seenEntries]
+      properties:
+        seenEntries: { $ref: "#/components/schemas/SeenEntries" }
+    SeenEntries:
+      type: integer
+      minimum: 1
+      maximum: 50
+      description: Zahl der Beiträge, die die Person gesehen hat (050 FR-015)
+    QuestionEntry:
+      type: object
+      additionalProperties: false
+      required: [side, writtenBy, writtenAt, text]
+      properties:
+        side: { type: string, enum: [TRUSTED_PERSON, OFFICE] }
+        writtenBy: { type: [string, "null"], description: "Benutzerkennung, nur für die Geschäftsstelle und nur bei ihren Beiträgen; sonst null (050 FR-007, FR-016)" }
+        writtenAt: { type: string, format: date-time }
+        text: { type: [string, "null"], description: "null, wenn er sich nicht entschlüsseln lässt" }
+    Question:
+      type: object
+      additionalProperties: false
+      required: [id, subject, mandateNumber, status, askedAt, since, changedAt, unread]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        subject: { type: [string, "null"], description: "null, wenn er sich nicht entschlüsseln lässt" }
+        mandateNumber: { type: [integer, "null"], description: "Mandat, auf das sich die Frage bezieht" }
+        status: { $ref: "#/components/schemas/QuestionStatus" }
+        askedAt: { type: string, format: date-time }
+        since: { type: string, format: date-time, description: Seit wann der Stand gilt }
+        changedAt: { type: string, format: date-time, description: Letzter Beitrag oder Abschluss }
+        unread: { type: boolean, description: "Neues von der Geschäftsstelle, seit die Person die Frage zuletzt geöffnet hat (050 FR-014)" }
+    QuestionDetails:
+      type: object
+      additionalProperties: false
+      required: [question, entries]
+      properties:
+        question: { $ref: "#/components/schemas/Question" }
+        entries: { type: array, minItems: 1, maxItems: 50, items: { $ref: "#/components/schemas/QuestionEntry" } }
+    QuestionPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems]
+      properties:
+        items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Question" } }
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        totalItems: { type: integer, minimum: 0 }
+    UnreadQuestionCount:
+      type: object
+      additionalProperties: false
+      required: [unread]
+      properties:
+        unread: { type: integer, minimum: 0 }
+    OfficeQuestion:
+      type: object
+      additionalProperties: false
+      required: [id, subject, mandateNumber, status, askedAt, since, changedAt, trustedPerson]
+      properties:
+        id: { $ref: "#/components/schemas/RandomId" }
+        subject: { type: [string, "null"], description: "null, wenn er sich nicht entschlüsseln lässt" }
+        mandateNumber: { type: [integer, "null"], description: "Mandat, auf das sich die Frage bezieht" }
+        status: { $ref: "#/components/schemas/QuestionStatus" }
+        askedAt: { type: string, format: date-time }
+        since: { type: string, format: date-time, description: Seit wann der Stand gilt }
+        changedAt: { type: string, format: date-time, description: Letzter Beitrag oder Abschluss }
+        trustedPerson: { type: string, description: Name der fragenden Vertrauensperson }
+    OfficeQuestionDetails:
+      type: object
+      additionalProperties: false
+      required: [question, phone, entries]
+      properties:
+        question: { $ref: "#/components/schemas/OfficeQuestion" }
+        phone: { type: [string, "null"], description: Telefonnummer der Vertrauensperson }
+        entries: { type: array, minItems: 1, maxItems: 50, items: { $ref: "#/components/schemas/QuestionEntry" } }
+    OfficeQuestionPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalItems]
+      properties:
+        items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/OfficeQuestion" } }
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        totalItems: { type: integer, minimum: 0 }
+    WaitingQuestionCount:
+      type: object
+      additionalProperties: false
+      required: [waiting]
+      properties:
+        waiting: { type: integer, minimum: 0 }
     OfficeNoticeCount:
       type: object
       additionalProperties: false

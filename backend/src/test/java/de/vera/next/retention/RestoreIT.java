@@ -262,6 +262,34 @@ class RestoreIT extends RetentionWebTest {
   }
 
   /**
+   * While the restore lasts, the questions to the office answer 503 on both sides: a restore may
+   * bring back questions about removed mandates (050 research R10).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("050: Fragen an die Geschäftsstelle gesperrt bis zum Abschluss")
+  void questionsBlocked() throws Exception {
+    SoftwarePasskey passkey = new SoftwarePasskey(LoginBrowser.ORIGIN);
+    String username = activeAccount(passkey);
+    provisioning.grantRole(username, de.vera.next.identity.AccountRole.OFFICE_MANAGER);
+    LoginBrowser both = new LoginBrowser(mvc);
+    assertThat(both.login(username, IdentityTestSupport.OWN_PASSWORD)).isEqualTo(200);
+    assertThat(both.loginWithPasskey(passkey, true, false)).isEqualTo(200);
+
+    restored();
+    clock.advance(CACHE);
+
+    for (String path : java.util.List.of("/api/questions", "/api/office/questions")) {
+      assertThat(status(both, path)).as(path).isEqualTo(503);
+    }
+
+    unsetRestore();
+    clock.advance(CACHE);
+    assertThat(status(both, "/api/questions")).isEqualTo(200);
+  }
+
+  /**
    * Without a restore there is nothing to confirm.
    *
    * @throws Exception if a request fails

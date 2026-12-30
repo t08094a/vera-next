@@ -53,6 +53,11 @@ import { NoticeListPage } from '../features/office/NoticeListPage';
 import { NoticePage } from '../features/office/NoticePage';
 import { OtherPositionsPage } from '../features/office/OtherPositionsPage';
 import { ProposalListPage } from '../features/office/ProposalListPage';
+import { OfficeQuestionListPage } from '../features/questions/OfficeQuestionListPage';
+import { OfficeQuestionPage } from '../features/questions/OfficeQuestionPage';
+import { QuestionFormPage } from '../features/questions/QuestionFormPage';
+import { QuestionListPage } from '../features/questions/QuestionListPage';
+import { QuestionPage } from '../features/questions/QuestionPage';
 import { AdminAbsencePage, OfficeAbsencePage } from '../features/transfers/AbsenceTransfersPage';
 import { TransferFormPage } from '../features/transfers/TransferFormPage';
 import { TransfersPage } from '../features/transfers/TransfersPage';
@@ -300,6 +305,14 @@ const PAGES: readonly PageRoute[] = [
   { path: '/entwuerfe', ...TRUSTED, title: 'Meine Entwürfe', page: DraftsPage },
   { path: '/vorschlaege', ...TRUSTED, title: 'Meine Vorschläge', page: OwnProposalsPage },
   { path: '/haeufige-fragen', ...TRUSTED, title: 'Häufige Fragen', page: FaqPage },
+  { path: '/fragen', ...TRUSTED, title: 'Meine Fragen', page: QuestionListPage },
+  {
+    path: '/fragen/neu',
+    ...TRUSTED,
+    title: 'Frage an die Geschäftsstelle',
+    page: QuestionFormPage,
+  },
+  { path: '/fragen/:id', ...TRUSTED, title: 'Frage', page: QuestionPage },
   {
     path: '/konto',
     steps: ['AUTHENTICATED', 'AWAITING_APPROVAL'],
@@ -403,6 +416,18 @@ const PAGES: readonly PageRoute[] = [
     ...OFFICE,
     title: 'Meldung',
     page: NoticePage,
+  },
+  {
+    path: '/geschaeftsstelle/fragen',
+    ...OFFICE,
+    title: 'Fragen',
+    page: OfficeQuestionListPage,
+  },
+  {
+    path: '/geschaeftsstelle/fragen/:id',
+    ...OFFICE,
+    title: 'Frage',
+    page: OfficeQuestionPage,
   },
   {
     path: '/geschaeftsstelle/vorschlaege',

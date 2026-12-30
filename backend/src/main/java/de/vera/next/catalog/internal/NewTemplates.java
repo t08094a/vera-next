@@ -1,6 +1,7 @@
 package de.vera.next.catalog.internal;
 
 import de.vera.next.mandate.TemplateProperties;
+import de.vera.next.shared.RandomIds;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import java.time.Instant;

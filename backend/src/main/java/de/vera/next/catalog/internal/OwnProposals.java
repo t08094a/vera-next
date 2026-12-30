@@ -1,5 +1,6 @@
 package de.vera.next.catalog.internal;
 
+import de.vera.next.shared.RandomIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UserId;

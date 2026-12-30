@@ -6,6 +6,7 @@ import de.vera.next.identity.AccountDirectory;
 import de.vera.next.mandate.FreePositions;
 import de.vera.next.mandate.TemplateProperties;
 import de.vera.next.mandate.TemplateRules;
+import de.vera.next.shared.RandomIds;
 import de.vera.next.shared.ResourceNotAccessibleException;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UserId;

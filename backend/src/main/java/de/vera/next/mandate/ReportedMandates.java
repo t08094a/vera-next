@@ -7,8 +7,9 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Reading of closed versions for the notices to the office, only for the module {@code office} (046
- * FR-009 to FR-011; research R3).
+ * Reading of closed versions for the notices to the office, for the module {@code office} (046
+ * FR-009 to FR-011; research R3). The module {@code question} only checks with {@link #heads}
+ * whether a trusted person refers to a mandate of her own that the office knows (050 FR-005).
  *
  * <p>Reads the mandates of all trusted persons, so it hands out fixed fields only: never positions,
  * remarks, photos or letters. Restricted, deleted and erased mandates (004) are unavailable. The
